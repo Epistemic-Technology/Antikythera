@@ -476,6 +476,49 @@ impl GameState {
         seen
     }
 
+    /// The colors among the cards in `p`'s graveyard matching `filter`
+    /// ("any color among legendary creature cards in your graveyard",
+    /// The Grey Havens).
+    pub(super) fn colors_among_graveyard(
+        &self,
+        p: PlayerId,
+        filter: &crate::card::ObjFilter,
+    ) -> crate::mana::ColorSet {
+        let mut seen = crate::mana::ColorSet::default();
+        for id in &self.player(p).graveyard {
+            let o = &self.objects[*id];
+            let c = self.base_characteristics(o);
+            if filter.matches(*id, o.owner, &c, None, Some(p)) && self.status_ok(filter, *id) {
+                for col in c.colors.iter() {
+                    seen = seen.with(col);
+                }
+            }
+        }
+        seen
+    }
+
+    /// The colors one mana of "any color among ..." may be
+    /// (`Effect::AddManaColorAmong`, `Effect::AddManaSourceColor`).
+    pub(super) fn color_among_choices(
+        &self,
+        e: &Effect,
+        p: PlayerId,
+        src: ObjId,
+    ) -> crate::mana::ColorSet {
+        match e {
+            Effect::AddManaColorAmong {
+                filter,
+                graveyard: true,
+            } => self.colors_among_graveyard(p, filter),
+            Effect::AddManaColorAmong { filter, .. } => self.colors_among(p, filter, src),
+            Effect::AddManaSourceColor => self
+                .characteristics(src)
+                .map(|c| c.colors)
+                .unwrap_or_default(),
+            _ => crate::mana::ColorSet::default(),
+        }
+    }
+
     /// The kinds of the extra mana triggered mana abilities add as
     /// `tapped` is tapped for mana, making `own` (the kinds of each of its
     /// mana), and the extra mana a mana replacement makes of it; `None`
@@ -592,7 +635,13 @@ impl GameState {
     /// only) could produce (CR 106.7): their mana abilities' mana, whatever
     /// they cost and whether or not they could be activated. Abilities
     /// that themselves ask what lands could produce add nothing.
-    pub(super) fn lands_could_produce(&self, p: PlayerId, whose: Who, basic: bool) -> Kinds {
+    pub(super) fn lands_could_produce(
+        &self,
+        p: PlayerId,
+        whose: Who,
+        basic: bool,
+        gate: bool,
+    ) -> Kinds {
         let mut kinds: Kinds = 0;
         for id in &self.battlefield {
             let o = &self.objects[*id];
@@ -607,7 +656,10 @@ impl GameState {
             let Some(ch) = self.characteristics(*id) else {
                 continue;
             };
-            if !ch.is_land() || (basic && !ch.supertypes.contains(crate::card::Supertype::Basic)) {
+            if !ch.is_land()
+                || (basic && !ch.supertypes.contains(crate::card::Supertype::Basic))
+                || (gate && !ch.subtypes.contains(&crate::card::Subtype::GATE))
+            {
                 continue;
             }
             for s in &ch.subtypes {
@@ -867,6 +919,34 @@ impl GameState {
                             .push(mana.first().map_or(COLORLESS, |m| kinds_of(*m)));
                     }
                 }
+                // "Choose a color. Add an amount of mana of that color
+                // equal to your devotion to that color." (Nykthos): payment
+                // foresees the color (or colors) with the most.
+                Effect::AddManaTimes {
+                    mana: Mana::Any,
+                    count,
+                } if self.is_devotion_chosen(*count, ctx) => {
+                    let mut best = (0u32, 0 as Kinds);
+                    for c in crate::mana::Color::ALL {
+                        let d =
+                            self.devotion(ctx.controller, crate::mana::ColorSet::default().with(c));
+                        if d > best.0 {
+                            best = (d, 1 << (c as u8));
+                        } else if d == best.0 && d > 0 {
+                            best.1 |= 1 << (c as u8);
+                        }
+                    }
+                    let n = best.0.min(MAX_OUT);
+                    if n == 0 {
+                        continue;
+                    }
+                    if n > 1 && best.1.count_ones() > 1 && !set_tie(Tie::Same, &mut made.tie) {
+                        return None;
+                    }
+                    for _ in 0..n {
+                        made.out.push(best.1);
+                    }
+                }
                 Effect::AddManaTimes { mana, count } => {
                     let n = self.eval_num(*count, ctx).min(MAX_OUT);
                     let k = match *mana {
@@ -906,15 +986,24 @@ impl GameState {
                     whose,
                     basic,
                     any_type,
+                    gate,
+                    times,
                 } => {
-                    let mut k = self.lands_could_produce(ctx.controller, *whose, *basic);
+                    let mut k = self.lands_could_produce(ctx.controller, *whose, *basic, *gate);
                     // "any type": colorless only when no color is possible
                     // (as it resolves).
                     if !*any_type || k & ANY_COLOR != 0 {
                         k &= ANY_COLOR;
                     }
+                    let n = u32::from((*times).max(1)).min(MAX_OUT);
                     if k != 0 {
-                        made.out.push(k);
+                        // "three mana of that type": one kind for all.
+                        if n > 1 && k.count_ones() > 1 && !set_tie(Tie::Same, &mut made.tie) {
+                            return None;
+                        }
+                        for _ in 0..n {
+                            made.out.push(k);
+                        }
                     }
                 }
                 // CR 903.4f: no commander, no mana.
@@ -940,6 +1029,14 @@ impl GameState {
                 Effect::AddManaEachExiledColor => {
                     for c in self.exiled_colors(id).iter() {
                         made.out.push(1 << (c as u8));
+                    }
+                }
+                // "one mana of any color among legendary creatures and
+                // planeswalkers you control".
+                Effect::AddManaColorAmong { .. } | Effect::AddManaSourceColor => {
+                    let k = color_kinds(self.color_among_choices(e, ctx.controller, id));
+                    if k != 0 {
+                        made.out.push(k);
                     }
                 }
                 // "one mana of any of the exiled cards' colors".

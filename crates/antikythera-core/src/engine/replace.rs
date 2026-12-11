@@ -353,7 +353,7 @@ impl GameState {
 
 /// A token-creation replacement found: (source definition, replacement,
 /// creature tokens only, artifact tokens only, the source object).
-type FoundTokenReplacement = (CardRef, Replacement, bool, bool, ObjId);
+type FoundTokenReplacement = (CardRef, Replacement, bool, (bool, bool), ObjId);
 
 impl GameState {
     /// The tokens to create when `n` tokens of `def` would be created under
@@ -433,13 +433,16 @@ impl GameState {
                     if let AbilityDef::Replacement(ReplacementAbility {
                         replaces:
                             Replaces::CreateTokens {
-                                creature, artifact, ..
+                                creature,
+                                artifact,
+                                treasure,
+                                ..
                             },
                         replacement,
                         ..
                     }) = self.pool.ability(ability)
                     {
-                        found.push((o.def, *replacement, *creature, *artifact, *id));
+                        found.push((o.def, *replacement, *creature, (*artifact, *treasure), *id));
                     }
                 }
             }
@@ -453,21 +456,32 @@ impl GameState {
                 continue;
             }
             if let Replaces::CreateTokens {
-                creature, artifact, ..
+                creature,
+                artifact,
+                treasure,
+                ..
             } = e.ability.replaces
                 && !matches!(e.ability.replacement, Replacement::CopiesOfAttached { .. })
                 && let Some(source) = e.source
             {
-                found.push((e.def, e.ability.replacement, creature, artifact, source));
+                found.push((
+                    e.def,
+                    e.ability.replacement,
+                    creature,
+                    (artifact, treasure),
+                    source,
+                ));
             }
         }
         if found.is_empty() {
             return out;
         }
-        let covers = |state: &GameState, d: CardRef, creature: bool, artifact: bool| {
-            let types = state.pool.get(d).types;
-            (!creature || types.contains(crate::card::CardType::Creature))
-                && (!artifact || types.contains(crate::card::CardType::Artifact))
+        let covers = |state: &GameState, d: CardRef, creature: bool, kind: (bool, bool)| {
+            let (artifact, treasure) = kind;
+            let def = state.pool.get(d);
+            (!creature || def.types.contains(crate::card::CardType::Creature))
+                && (!artifact || def.types.contains(crate::card::CardType::Artifact))
+                && (!treasure || def.subtypes.iter().any(|s| &**s == "Treasure"))
         };
         if !found
             .iter()

@@ -3394,6 +3394,9 @@ impl Compiler<'_> {
             )),
             // `x where <count> 6 or more`: the earlier sentence's X,
             // counted again.
+            StaticCond::XWhereAtLeastLibrary(c) => {
+                StaticCondition::CountAtLeastLibrary(Box::new(self.count_expr(c)))
+            }
             StaticCond::CountAtLeast(c, n) | StaticCond::XWhereAtLeast(c, n) => {
                 StaticCondition::CountAtLeast(Box::new(self.count_expr(c)), *n)
             }
@@ -4352,6 +4355,9 @@ impl Compiler<'_> {
             A::SpentTreasure => C::SpentTreasure,
             A::SpentCave => C::SpentCave,
             A::SpentSnow => C::SpentSnow,
+            A::SpentPairs { color, .. } => C::SpentPairs(*color),
+            A::DevotionChosen => C::DevotionChosen,
+            A::UnspentMana(c) => C::UnspentMana(*c),
             A::CardsInOpponentsGraveyards(f) => {
                 C::CardsInOpponentsGraveyards(f.as_ref().map(|f| self.filter(f)))
             }
@@ -5254,6 +5260,34 @@ impl Compiler<'_> {
                     }
                     self.effect(&e, &mut out)?;
                     break;
+                }
+                // "For each {R}{R} spent to cast it, it gets +1/+0 and gains
+                // trample and haste until end of turn." (Bladecoil
+                // Serpent): the grant after a pump led by `count foreach`
+                // happens as many times as the pump, none for 0.
+                if i > 0
+                    && let Effect::Grant { to, .. } = e
+                    && let Some(Effect::PumpVar {
+                        times: times @ Num::Count(c),
+                        to: pumped,
+                        ..
+                    }) = s.effects.first()
+                    && pumped == to
+                    && self
+                        .card
+                        .counts
+                        .get(usize::from(*c))
+                        .is_some_and(|c| c.style == crate::ast::CountStyle::ForEach)
+                {
+                    let at = out.len();
+                    self.effect(e, &mut out)?;
+                    let effects = out.split_off(at);
+                    out.push(CoreEffect::Repeat {
+                        extra: *times,
+                        effects,
+                        exact: true,
+                    });
+                    continue;
                 }
                 self.effect(e, &mut out)?;
             }
@@ -6666,10 +6700,14 @@ impl Compiler<'_> {
                 whose,
                 basic,
                 any_type,
+                gate,
+                times,
             } => out.push(CoreEffect::AddManaLandCould {
                 whose: *whose,
                 basic: *basic,
                 any_type: *any_type,
+                gate: *gate,
+                times: *times,
             }),
             Effect::AddManaProduced => out.push(CoreEffect::AddManaProduced),
             Effect::AddManaExiledColors => out.push(CoreEffect::AddManaExiledColors),
@@ -6695,6 +6733,18 @@ impl Compiler<'_> {
                 out.push(CoreEffect::AddManaColorsAmong(self.filter(f)));
             }
             Effect::AddManaCraftColors => out.push(CoreEffect::AddManaEachExiledColor),
+            Effect::AddManaColorAmong { filter, graveyard } => {
+                out.push(CoreEffect::AddManaColorAmong {
+                    filter: self.filter(filter),
+                    graveyard: *graveyard,
+                });
+            }
+            Effect::AddManaSourceColor => out.push(CoreEffect::AddManaSourceColor),
+            Effect::DoublePool => out.push(CoreEffect::DoublePool),
+            Effect::SpellGainsForever(keywords) => out.push(CoreEffect::SpellGainsForever(
+                KeywordSet::of(keywords.iter().copied()),
+            )),
+            Effect::SpellUncounterable => out.push(CoreEffect::SpellUncounterable),
             Effect::AddManaCommander { rider } => {
                 out.push(CoreEffect::AddManaCommander { rider: *rider });
             }
@@ -7668,6 +7718,12 @@ impl Compiler<'_> {
                         CoreEffect::CopySpell
                             | CoreEffect::CopySpells { .. }
                             | CoreEffect::Grant { .. }
+                            // "that creature enters with an additional
+                            // +1/+1 counter on it" (Guildmages' Forum).
+                            | CoreEffect::SpellEntersWith {
+                                what: antikythera_core::card::Recipient::TriggeringObject,
+                                ..
+                            }
                     ) && (text.contains("TriggeringObject") || text.contains("Source"))
                 }) {
                     return self.err(
@@ -10232,11 +10288,13 @@ impl Compiler<'_> {
                 effect,
                 artifact,
                 you,
+                treasure,
             } => CoreReplaces::CreateTokens {
                 creature: *creature,
                 effect: *effect,
                 artifact: *artifact,
                 you: *you,
+                treasure: *treasure,
             },
             Replaces::PlusCounters { on, you, .. } => CoreReplaces::PlusCounters {
                 on: self.filter(on),
@@ -10439,6 +10497,7 @@ impl Compiler<'_> {
                 Modification::CantHaveKeywords(KeywordSet::of(k.iter().copied()))
             }
             Mod::RemoveAllAbilities => Modification::RemoveAllAbilities,
+            Mod::RemoveAllButManaAbilities => Modification::RemoveAllButManaAbilities,
             // The card is marked as goading too (`Builder::goads`).
             Mod::Goaded => Modification::AddKeywords(
                 KeywordSet::NONE.with(antikythera_core::card::Keyword::MustAttack),

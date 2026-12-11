@@ -865,6 +865,9 @@ impl Decompiler<'_> {
             StaticCondition::CountAtLeast(c, n) => {
                 StaticCond::CountAtLeast(Box::new(self.cda_count(c)), *n)
             }
+            StaticCondition::CountAtLeastLibrary(c) => {
+                StaticCond::XWhereAtLeastLibrary(Box::new(self.cda_count(c)))
+            }
             StaticCondition::CardTypesInGraveyard(n) => StaticCond::CardTypesInGraveyard(*n),
             StaticCondition::YouControl { filter, at_least } => StaticCond::YouControl {
                 filter: unowned(filter),
@@ -2058,10 +2061,14 @@ impl Decompiler<'_> {
                 whose,
                 basic,
                 any_type,
+                gate,
+                times,
             } => Effect::AddManaLandCould {
                 whose: *whose,
                 basic: *basic,
                 any_type: *any_type,
+                gate: *gate,
+                times: *times,
             },
             CoreEffect::AddManaCommander { rider } => Effect::AddManaCommander { rider: *rider },
             CoreEffect::AddManaProduced => Effect::AddManaProduced,
@@ -2073,6 +2080,14 @@ impl Decompiler<'_> {
             },
             CoreEffect::AddManaColorsAmong(f) => Effect::AddManaColorsAmong(self.filter(f)),
             CoreEffect::AddManaEachExiledColor => Effect::AddManaCraftColors,
+            CoreEffect::AddManaColorAmong { filter, graveyard } => Effect::AddManaColorAmong {
+                filter: self.filter(filter),
+                graveyard: *graveyard,
+            },
+            CoreEffect::AddManaSourceColor => Effect::AddManaSourceColor,
+            CoreEffect::DoublePool => Effect::DoublePool,
+            CoreEffect::SpellGainsForever(k) => Effect::SpellGainsForever(keywords(*k)),
+            CoreEffect::SpellUncounterable => Effect::SpellUncounterable,
             CoreEffect::PumpVar {
                 power,
                 toughness,
@@ -4176,11 +4191,13 @@ impl Decompiler<'_> {
                     effect,
                     artifact,
                     you,
+                    treasure,
                 } => Replaces::CreateTokens {
                     creature: *creature,
                     effect: *effect,
                     artifact: *artifact,
                     you: *you,
+                    treasure: *treasure,
                 },
                 CoreReplaces::PlusCounters { on, you } => Replaces::PlusCounters {
                     on: self.filter(on),
@@ -4253,6 +4270,7 @@ impl Decompiler<'_> {
             Modification::RemoveKeywords(k) => Mod::LosesKeywords(keywords(*k)),
             Modification::CantHaveKeywords(k) => Mod::CantHaveKeywords(keywords(*k)),
             Modification::RemoveAllAbilities => Mod::RemoveAllAbilities,
+            Modification::RemoveAllButManaAbilities => Mod::RemoveAllButManaAbilities,
             Modification::AllCreatureTypes => Mod::AllCreatureTypes { every: true },
             Modification::OffBattlefieldToo => Mod::OffBattlefieldToo,
             Modification::NoCreatureTypes => Mod::NoCreatureTypes,

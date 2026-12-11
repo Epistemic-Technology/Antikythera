@@ -1204,6 +1204,28 @@ impl GameState {
         self.eval_count(expr, ctx)
     }
 
+    /// Whether `n` is "your devotion to that color" (`DevotionChosen`).
+    pub(super) fn is_devotion_chosen(&self, n: crate::card::Num, ctx: &EffectCtx) -> bool {
+        let crate::card::Num::Count(i) = n else {
+            return false;
+        };
+        let def = ctx
+            .counts
+            .or_else(|| self.objects.get(ctx.source).map(|o| o.def));
+        def.and_then(|d| self.pool.get(d).counts.get(i as usize))
+            .is_some_and(|c| matches!(c, crate::card::CountExpr::DevotionChosen))
+    }
+
+    /// `you`'s devotion to `colors` (CR 700.5): the mana symbols of those
+    /// colors in the mana costs of permanents they control (a face-down
+    /// one has none, CR 708.2).
+    pub(super) fn devotion(&self, you: PlayerId, colors: crate::mana::ColorSet) -> u32 {
+        self.permanents_of(you)
+            .filter(|id| self.characteristics(*id).is_some())
+            .map(|id| self.mana_cost_of(&self.objects[id]).devotion(colors))
+            .sum()
+    }
+
     /// A count the source's own definition doesn't have, outside a
     /// resolution that names its definition: one of an ability another
     /// card granted it ("Each Angel you control gains '{T}: Destroy target
@@ -1446,6 +1468,9 @@ impl GameState {
             }
             CountExpr::SpentCave => usize::from(self.spent_on(ctx.source).cave),
             CountExpr::SpentSnow => usize::from(self.spent_on(ctx.source).snow),
+            CountExpr::SpentPairs(c) => {
+                usize::from(self.spent_on(ctx.source).colored[*c as usize] / 2)
+            }
             CountExpr::SpentTotal => self
                 .spent_on(ctx.source)
                 .count(crate::card::SpentKind::Total) as usize,
@@ -2054,13 +2079,19 @@ impl GameState {
             }
             // CR 700.5: each permanent's mana cost (a face-down one has
             // none, CR 708.2).
-            CountExpr::Devotion(colors) => {
-                return self
-                    .permanents_of(you)
-                    .filter(|id| self.characteristics(*id).is_some())
-                    .map(|id| self.mana_cost_of(&self.objects[id]).devotion(*colors))
-                    .sum();
+            CountExpr::Devotion(colors) => return self.devotion(you, *colors),
+            // "your devotion to that color": the color this resolution
+            // chose, else the source's.
+            CountExpr::DevotionChosen => {
+                let c = match ctx.chosen {
+                    Chosen::Color(c) => Some(c),
+                    _ => self.chosen_color_of(ctx.source),
+                };
+                return c.map_or(0, |c| {
+                    self.devotion(you, crate::mana::ColorSet::default().with(c))
+                });
             }
+            CountExpr::UnspentMana(c) => return self.unspent_mana_of(you, *c),
             CountExpr::TargetLibrary(n) => match ctx.targets.get(*n) {
                 Some(Target::Player(p)) => self.player(*p).library.len(),
                 _ => 0,
@@ -11980,6 +12011,15 @@ impl GameState {
         let caster = self.objects[spell].controller;
         for (p, r) in riders {
             if r.spells.matches(spell, caster, &c, Some(r.source), Some(p)) {
+                // "that spell can't be countered" (Boseiju, Who Shelters
+                // All): as the spell becomes cast, not a trigger that could
+                // be answered.
+                if let crate::card::AbilityDef::Triggered(t) = self.pool.ability(r.ability)
+                    && t.effects == [crate::card::Effect::SpellUncounterable]
+                {
+                    self.uncounterable_spells.push(spell);
+                    continue;
+                }
                 let timestamp = self.tick();
                 self.pending_triggers.push(crate::state::PendingTrigger {
                     trigger_other: None,
@@ -18449,7 +18489,7 @@ impl GameState {
     fn apply_spell_grants(&mut self, spell: ObjId, new: ObjId) {
         let mut i = 0;
         while i < self.spell_grants.len() {
-            let (s, keywords, source, controller) = self.spell_grants[i];
+            let (s, keywords, source, controller, forever) = self.spell_grants[i];
             if s != spell {
                 i += 1;
                 continue;
@@ -18462,7 +18502,7 @@ impl GameState {
             {
                 continue;
             }
-            if keywords.intersects(KeywordSet::TRIGGERED) {
+            if keywords.intersects(KeywordSet::TRIGGERED) && !forever {
                 self.eot_grants += 1;
             }
             let timestamp = self.tick();
@@ -18470,7 +18510,11 @@ impl GameState {
                 source: Some(source),
                 controller,
                 timestamp,
-                duration: Duration::UntilEndOfTurn,
+                duration: if forever {
+                    Duration::Permanent
+                } else {
+                    Duration::UntilEndOfTurn
+                },
                 affected: Affected::Objects(smallvec::smallvec![new]),
                 parts: smallvec::smallvec![Modification::AddKeywords(keywords)],
             });
@@ -19497,6 +19541,18 @@ impl GameState {
             }
             Effect::AddManaTimes { mana, count } => {
                 let p = ctx.controller;
+                // "Choose a color. Add an amount of mana of that color equal
+                // to your devotion to that color." (Nykthos): the color is
+                // chosen before the amount is counted.
+                let early = if *mana == Mana::Any && self.is_devotion_chosen(*count, ctx) {
+                    let options: Vec<Choice> = Color::ALL.into_iter().map(Choice::Color).collect();
+                    let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
+                    let c = Color::ALL[k.min(4)];
+                    ctx.chosen = Chosen::Color(c);
+                    Some(c)
+                } else {
+                    None
+                };
                 let n = self.eval_num(*count, ctx);
                 // "Choose a color. Target player adds three mana of the
                 // chosen color ..." (Radiant Lotus): with no color the
@@ -19508,6 +19564,9 @@ impl GameState {
                 });
                 if n > 0 && (*mana != Mana::Chosen || chosen.is_some()) {
                     let m = match *mana {
+                        Mana::Any if early.is_some() => {
+                            Mana::Colored(early.unwrap_or(Color::White))
+                        }
                         Mana::Any => {
                             let options: Vec<Choice> =
                                 Color::ALL.into_iter().map(Choice::Color).collect();
@@ -19538,9 +19597,15 @@ impl GameState {
                     self.bump();
                 }
             }
-            Effect::AddManaExiledColors => {
+            Effect::AddManaExiledColors
+            | Effect::AddManaColorAmong { .. }
+            | Effect::AddManaSourceColor => {
                 let p = ctx.controller;
-                let colors = self.exiled_colors(ctx.source);
+                let colors = if matches!(effect, Effect::AddManaExiledColors) {
+                    self.exiled_colors(ctx.source)
+                } else {
+                    self.color_among_choices(effect, p, ctx.source)
+                };
                 let options: Vec<Choice> = colors.iter().map(Choice::Color).collect();
                 let m = match options.len() {
                     0 => None,
@@ -19572,16 +19637,21 @@ impl GameState {
                 whose,
                 basic,
                 any_type,
+                gate,
+                times,
             } => {
                 // CR 106.7: the colors those lands could produce now.
                 let p = ctx.controller;
-                let k = self.lands_could_produce(p, *whose, *basic);
+                let n = (*times).max(1);
+                let k = self.lands_could_produce(p, *whose, *basic, *gate);
                 // "any type": {C} when no color is possible (the choice
                 // offers colors only).
                 // No color bit (the low five), the colorless one (bit 5).
                 let colorless = *any_type && k.trailing_zeros() == 5;
                 if colorless {
-                    self.player_mut(p).mana_pool.add(Mana::Colorless);
+                    for _ in 0..n {
+                        self.player_mut(p).mana_pool.add(Mana::Colorless);
+                    }
                     self.bump();
                 }
                 let options: Vec<Choice> = Color::ALL
@@ -19598,7 +19668,9 @@ impl GameState {
                     }
                 };
                 if let Some(Choice::Color(c)) = c {
-                    self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                    for _ in 0..n {
+                        self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                    }
                     self.bump();
                 }
             }
@@ -19992,6 +20064,25 @@ impl GameState {
                     self.suspended_count += 1;
                 }
             }
+            // "Double the amount of each type of unspent mana you have."
+            Effect::DoublePool => {
+                let p = ctx.controller;
+                let pool = &mut self.player_mut(p).mana_pool;
+                for n in &mut pool.colored {
+                    *n = n.saturating_mul(2);
+                }
+                pool.colorless = pool.colorless.saturating_mul(2);
+                if !self.restricted_pool.is_empty() {
+                    let more: Vec<_> = self
+                        .restricted_pool
+                        .iter()
+                        .filter(|u| u.player == p)
+                        .cloned()
+                        .collect();
+                    self.restricted_pool.extend(more);
+                }
+                self.bump();
+            }
             Effect::ExileAllGraveyards => {
                 let cards: Vec<ObjId> = self
                     .players
@@ -20145,6 +20236,21 @@ impl GameState {
                 // CR 305.2: additional land plays this turn.
                 let p = ctx.controller;
                 self.player_mut(p).extra_land_plays += *n;
+            }
+            Effect::SpellGainsForever(keywords) => {
+                if let Some(id) = ctx.trigger_obj
+                    && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
+                {
+                    self.spell_grants
+                        .push((id, *keywords, ctx.source, ctx.controller, true));
+                }
+            }
+            Effect::SpellUncounterable => {
+                if let Some(id) = ctx.trigger_obj
+                    && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
+                {
+                    self.uncounterable_spells.push(id);
+                }
             }
             Effect::SpellGains { what, keywords } => {
                 for t in self.recipients(ctx, *what) {
@@ -20416,7 +20522,7 @@ impl GameState {
                         // gains haste until end of turn." (Generator
                         // Servant): the permanent the spell becomes has it.
                         self.spell_grants
-                            .push((id, *keywords, ctx.source, ctx.controller));
+                            .push((id, *keywords, ctx.source, ctx.controller, false));
                     }
                 }
             }

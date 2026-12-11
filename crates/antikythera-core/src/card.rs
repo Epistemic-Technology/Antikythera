@@ -984,6 +984,7 @@ impl Subtype {
     pub const CASE: Subtype = Subtype(5 + 33);
     pub const SAGA: Subtype = Subtype(5 + 39);
     pub const SIEGE: Subtype = Subtype(5 + 47);
+    pub const GATE: Subtype = Subtype(5 + 3);
     /// Not interned: "is every creature type" (layer 4), held among an
     /// object's subtypes in place of its creature types; `has_subtype`
     /// treats it as each of them, like changeling (CR 702.73a) but as a
@@ -2567,6 +2568,9 @@ pub enum Modification {
     CantHaveKeywords(KeywordSet),
     /// "loses all abilities" (layer 6).
     RemoveAllAbilities,
+    /// "lose all abilities except mana abilities" (Blood Sun; layer 6,
+    /// CR 605.1): every ability but its mana abilities.
+    RemoveAllButManaAbilities,
     /// "is every creature type", "gains all creature types" (layer 4):
     /// its creature types become all of them (`Subtype::ALL_CREATURE_TYPES`).
     AllCreatureTypes,
@@ -2674,7 +2678,8 @@ impl Modification {
             | Modification::AddActivatedOf(_)
             | Modification::RemoveKeywords(_)
             | Modification::CantHaveKeywords(_)
-            | Modification::RemoveAllAbilities => Layer::L6Ability,
+            | Modification::RemoveAllAbilities
+            | Modification::RemoveAllButManaAbilities => Layer::L6Ability,
             Modification::CdaPt { granted: false, .. } => Layer::L7aCda,
             Modification::SetPt { .. } | Modification::CdaPt { granted: true, .. } => {
                 Layer::L7bSetPt
@@ -2934,6 +2939,19 @@ pub enum CountExpr {
     /// chroma's "the number of red mana symbols in the mana costs of
     /// permanents you control".
     Devotion(ColorSet),
+    /// "your devotion to that color" (Nykthos, Shrine to Nyx; CR 700.5):
+    /// devotion to the color the resolution chose ("Choose a color. Add
+    /// an amount of mana of that color equal to ..."), else the source's
+    /// chosen color; 0 with none.
+    DevotionChosen,
+    /// "the amount of unspent mana you have" (CR 106.4: the mana in the
+    /// controller's pool, restricted mana included); with a color, "for
+    /// each unspent green mana you have" (Omnath, Locus of Mana).
+    UnspentMana(Option<crate::mana::Color>),
+    /// "for each {U}{U} spent to cast it" (Bladecoil Serpent, CR 601.2h):
+    /// the mana of this color spent to cast the source, halved, rounded
+    /// down.
+    SpentPairs(crate::mana::Color),
     /// Card types among cards in your graveyard (CR 205.2a; Nethergoyf).
     CardTypesInGraveyard,
     /// Counters of every kind on the source ("the number of counters on
@@ -3451,6 +3469,7 @@ impl CountExpr {
             | CountExpr::GreatestManaValueOf(_)
             | CountExpr::GreatestManaValueInGraveyard(_)
             | CountExpr::Devotion(_)
+            | CountExpr::UnspentMana(_)
             | CountExpr::CardsInHand
             | CountExpr::CardTypesInGraveyard
             | CountExpr::SourceAllCounters
@@ -3523,6 +3542,8 @@ impl CountExpr {
             | CountExpr::SpentTreasure
             | CountExpr::SpentCave
             | CountExpr::SpentSnow
+            | CountExpr::SpentPairs(_)
+            | CountExpr::DevotionChosen
             | CountExpr::SpentTotal
             | CountExpr::ThatSpellSpent
             | CountExpr::ThatSpellKicks
@@ -5055,6 +5076,10 @@ pub enum StaticCondition {
     /// of Cave cards in your graveyard is three or greater". Only counts a
     /// static ability can read (`CountExpr::in_static`).
     CountAtLeast(Box<CountExpr>, u32),
+    /// "If X is greater than or equal to the number of cards in your
+    /// library" (Thassa's Oracle): the count against the controller's
+    /// library size, as it is judged.
+    CountAtLeastLibrary(Box<CountExpr>),
 }
 
 impl StaticCondition {
@@ -5180,6 +5205,9 @@ pub enum SpentKind {
     /// spell", CR 107.4h): its mana ability was activated while the spell
     /// was being paid for.
     Snow,
+    /// Colors of mana: "unless two or more colors of mana were spent to
+    /// cast it" (Steel Exemplar), the count of `SpentMana::colors`.
+    Colors,
     /// Colorless mana ("if {C} was spent to cast it", CR 106.1b).
     Colorless,
     /// Mana of any one color: the most of one color spent ("if at least
@@ -6993,6 +7021,14 @@ pub enum Effect {
         /// possible (Reflecting Pool, Naga Vitalist).
         #[serde(default)]
         any_type: bool,
+        /// "that a Gate you control could produce" (Plaza of Harmony):
+        /// Gates only.
+        #[serde(default)]
+        gate: bool,
+        /// "add three mana of that type instead" (Incubation Druid): this
+        /// many of the one kind chosen (0 is one).
+        #[serde(default)]
+        times: u8,
     },
     /// "Add one mana of any color in your commander's color identity."
     /// The game has no commanders, so it adds no mana (CR 903.4f). `rider`
@@ -7024,6 +7060,25 @@ pub enum Effect {
     /// color" (vivid): one mana of each color among the controller's
     /// permanents matching the filter.
     AddManaColorsAmong(ObjFilter),
+    /// "Add one mana of any color among legendary creatures and
+    /// planeswalkers you control." (Mox Amber), "... among legendary
+    /// creature cards in your graveyard" (`graveyard`, The Grey Havens):
+    /// one mana of a color its controller chooses among the colors of
+    /// the controller's permanents (or graveyard cards) matching the
+    /// filter, judged as it resolves; none when they have no color.
+    AddManaColorAmong {
+        filter: ObjFilter,
+        graveyard: bool,
+    },
+    /// "Add one mana of any of this creature's colors." (Katilda,
+    /// Dawnhart Prime's granted ability): one mana of a color of the
+    /// source, its controller's choice; none for a colorless source.
+    AddManaSourceColor,
+    /// "Double the amount of each type of unspent mana you have."
+    /// (Doubling Cube; CR 106.4): the controller's pool, restricted mana
+    /// included, each unit with its restriction. A mana ability (it adds
+    /// mana), though payment doesn't use it.
+    DoublePool,
     /// The recipient player discards N cards of their choice (CR 701.8).
     Discard {
         count: Num,
@@ -7199,6 +7254,17 @@ pub enum Effect {
         what: Recipient,
         count: Num,
     },
+    /// "If that mana is spent on a creature spell, it gains haste." (Hall
+    /// of the Bandit Lord): in a spent-on rider, the spell the mana was
+    /// spent on; the permanent it becomes has the keywords from the moment
+    /// it enters, for as long as it is that object
+    /// (`GameState::spell_grants`).
+    SpellGainsForever(KeywordSet),
+    /// "If that mana is spent on an instant or sorcery spell, that spell
+    /// can't be countered." (Boseiju, Who Shelters All; CR 101.2): the
+    /// spell the mana was spent on, as it is cast
+    /// (`GameState::uncounterable_spells`).
+    SpellUncounterable,
     /// "Artifact spells you cast this turn cost {1} less to cast", "Spells
     /// you cast this turn that are black and/or red cost {X} less to cast,
     /// where X is the amount of life you lost this turn" (X fixed as it
@@ -9297,6 +9363,9 @@ impl Effect {
             | Effect::AddManaExiledColors
             | Effect::AddManaEachExiledColor
             | Effect::AddManaColorsAmong(_)
+            | Effect::AddManaColorAmong { .. }
+            | Effect::AddManaSourceColor
+            | Effect::DoublePool
             | Effect::AddManaOneOfTimes { .. }
             | Effect::AddManaCommander { .. } => true,
             Effect::Instead { base, alt, .. } => base.iter().chain(alt).any(Effect::adds_mana),
@@ -9423,6 +9492,8 @@ impl Effect {
                 | Effect::AddMana(_)
                 | Effect::AddManaOneOf(_)
                 | Effect::AddManaExiledColors
+                | Effect::AddManaColorAmong { .. }
+                | Effect::AddManaSourceColor
                 | Effect::AddManaTimes { .. }
                 | Effect::AddManaTwoColors(_)
                 | Effect::AddManaCombination { .. }
@@ -10162,6 +10233,13 @@ pub enum PlayerStaticKind {
     /// 500.4, 106.4): the controller's red mana stays in their pool as
     /// each step and phase ends, cleanup included.
     KeepRedMana,
+    /// "You don't lose unspent green mana as steps and phases end."
+    /// (Omnath, Locus of Mana; CR 500.4): as `KeepRedMana`, green.
+    KeepGreenMana,
+    /// "Players don't lose unspent mana as steps and phases end."
+    /// (Upwelling; CR 500.4): no player's mana empties from their pool,
+    /// restricted mana included, while the source is on the battlefield.
+    PlayersKeepMana,
     /// "If you would lose unspent mana, that mana becomes red instead."
     /// (Ozai, the Phoenix King; CR 500.4, 106.4): as each step and phase
     /// ends, the controller's mana stays in their pool as red mana, any
@@ -11120,6 +11198,10 @@ pub enum Replaces {
         effect: bool,
         artifact: bool,
         you: bool,
+        /// "If you would create one or more Treasure tokens" (Xorn): only
+        /// Treasure tokens are covered.
+        #[serde(default)]
+        treasure: bool,
     },
     /// A permanent matching `what` would produce mana as it is tapped for
     /// mana by a mana ability with {T} in its cost (CR 106.12, 605.1a):
@@ -16204,7 +16286,12 @@ impl DefFlags {
                 matches!(a, AbilityDef::Static(sa)
                     if matches!(sa.condition, Some(StaticCondition::TopCard(_) | StaticCondition::UnspentMana(_)))
                         || sa.parts.iter().any(|m| matches!(m,
-                            Modification::AddActivatedOf(f) if matches!(**f, CountExpr::LibraryTop))))
+                            Modification::AddActivatedOf(f) if matches!(**f, CountExpr::LibraryTop)))
+                        // "for each unspent green mana you have".
+                        || sa.parts.iter().any(|m| matches!(m,
+                            Modification::CdaPt { count, .. }
+                                | Modification::ModifyPtPer { count, .. }
+                                if matches!(count, CountExpr::UnspentMana(_)))))
             }),
         );
         // Two "enters" replacements of its own whose order matters: its
@@ -17409,12 +17496,21 @@ impl CardPool {
     /// What `def`'s text asks about the mana spent to cast it (see
     /// `SpentUse`): its intervening "if"s, its "If {B} was spent ..."
     /// sentences, and its converge and Treasure counts.
+    #[allow(clippy::too_many_lines)] // one arm per kind of spent mana read
     fn spent_use(&self, def: &CardDef) -> SpentUse {
         fn want(out: &mut SpentUse, c: &StaticCondition) {
             // "If {U}{B} was spent to cast this spell" (the Mythos cycle).
             if let StaticCondition::And(a, b) = c {
                 want(out, a);
                 want(out, b);
+            }
+            // "unless two or more colors of mana were spent" (Steel
+            // Exemplar): read, but not wanted (the player prefers the
+            // counters).
+            if let StaticCondition::Not(a) = c
+                && matches!(**a, StaticCondition::ManaSpent { that: false, .. })
+            {
+                out.record = true;
             }
             if *c == StaticCondition::NoManaSpent {
                 out.record = true;
@@ -17433,6 +17529,8 @@ impl CardPool {
                     }
                     SpentKind::Treasure => out.treasure = out.treasure.max(1),
                     SpentKind::Snow => out.snow = true,
+                    // As many colors as the payment can include.
+                    SpentKind::Colors => out.converge = true,
                     SpentKind::Total | SpentKind::Colorless | SpentKind::SameColor => {}
                 }
             }
@@ -17506,6 +17604,12 @@ impl CardPool {
                     out.snow = true;
                 }
                 CountExpr::SpentTotal => out.record = true,
+                // "for each {U}{U} spent": as much of that color as the
+                // payment can include.
+                CountExpr::SpentPairs(col) => {
+                    out.record = true;
+                    out.colors[*col as usize] = u8::MAX;
+                }
                 _ => {}
             }
         }

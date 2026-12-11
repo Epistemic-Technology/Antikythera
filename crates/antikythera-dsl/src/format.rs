@@ -1121,10 +1121,12 @@ impl Fmt {
                 effect,
                 artifact,
                 you: true,
+                treasure,
             } => format!(
-                "{}{}tokens you create{}",
+                "{}{}{}tokens you create{}",
                 if *creature { "creature " } else { "" },
                 if *artifact { "artifact " } else { "" },
+                if *treasure { "Treasure " } else { "" },
                 if *effect { " by an effect" } else { "" }
             ),
             Replaces::CreateTokens {
@@ -1132,6 +1134,7 @@ impl Fmt {
                 effect,
                 artifact,
                 you: false,
+                ..
             } => format!(
                 "{}{}tokens created under your control{}",
                 if *creature { "creature " } else { "" },
@@ -4681,6 +4684,24 @@ impl Fmt {
                 }
             }
             Effect::AddManaColorsAmong(f) => format!("add each color among {}", filter(f)),
+            Effect::AddManaColorAmong {
+                filter: f,
+                graveyard,
+            } => format!(
+                "add any color among {}{}",
+                if *graveyard { "graveyard " } else { "" },
+                filter(f)
+            ),
+            Effect::AddManaSourceColor => "add own color".to_string(),
+            Effect::DoublePool => "double unspent mana".to_string(),
+            Effect::SpellGainsForever(ks) => format!(
+                "that spell gains {} indefinitely",
+                ks.iter()
+                    .map(|k| keyword_name(*k))
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            ),
+            Effect::SpellUncounterable => "that spell can't be countered".to_string(),
             Effect::AddManaCraftColors => {
                 "add each color among exiled cards used to craft".to_string()
             }
@@ -4688,13 +4709,21 @@ impl Fmt {
                 whose,
                 basic,
                 any_type,
+                gate,
+                times,
             } => format!(
-                "add any {}that {}land {} could produce",
+                "add any {}that {}{} {} could produce{}",
                 if *any_type { "type " } else { "" },
                 if *basic { "basic " } else { "" },
+                if *gate { "Gate" } else { "land" },
                 match whose {
                     Who::Opponents => "opponent controls",
                     _ => "you control",
+                },
+                if *times > 1 {
+                    format!(" {times}")
+                } else {
+                    String::new()
                 }
             ),
             Effect::AddManaOneOf(m) => format!(
@@ -7275,6 +7304,21 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SpentTreasure => "treasure spent".to_string(),
         CountExpr::SpentCave => "cave spent".to_string(),
         CountExpr::SpentSnow => "snow spent".to_string(),
+        CountExpr::SpentPairs { color, of } => format!(
+            "{} pairs spent{}",
+            crate::render::color_name(*color),
+            match of {
+                crate::ast::SpentOf::Creature => " creature",
+                crate::ast::SpentOf::Spell => " spell",
+                crate::ast::SpentOf::That => " that spell",
+                crate::ast::SpentOf::Default => "",
+            }
+        ),
+        CountExpr::DevotionChosen => "devotion chosen".to_string(),
+        CountExpr::UnspentMana(c) => match c {
+            Some(c) => format!("unspent {} mana", crate::render::color_name(*c)),
+            None => "unspent mana".to_string(),
+        },
         CountExpr::CardsInOpponentsGraveyards(None) => "opponents graveyards".to_string(),
         CountExpr::ExiledWith(None) => "exiled with this".to_string(),
         CountExpr::LastChosen => "last chosen card".to_string(),
@@ -11228,6 +11272,7 @@ fn modification(m: &Mod) -> String {
         Mod::LosesKeywords(ks) => format!("loses {}", keywords(ks)),
         Mod::CantHaveKeywords(ks) => format!("cant have {}", keywords(ks)),
         Mod::RemoveAllAbilities => "loses all abilities".to_string(),
+        Mod::RemoveAllButManaAbilities => "loses all abilities except mana abilities".to_string(),
         Mod::Goaded => "goaded".to_string(),
         Mod::OffBattlefieldToo => "same off battlefield".to_string(),
         Mod::AllCreatureTypes { every: true } => "add subtype every".to_string(),
@@ -11867,6 +11912,9 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::XWhereAtLeast(c, n) => {
             format!("x where {} {n} or more", count_expr_text(c))
+        }
+        StaticCond::XWhereAtLeastLibrary(c) => {
+            format!("x where {} at least library", count_expr_text(c))
         }
         StaticCond::NoneCastWithMana => "none of them cast with mana".to_string(),
         StaticCond::CameFrom { zone, wording } => {
@@ -13779,6 +13827,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if *first {
                 let _ = writeln!(out, "{indent}if {}, enters with {what}", static_cond(cond));
+            } else if let StaticCond::Not(inner) = cond {
+                let _ = writeln!(
+                    out,
+                    "{indent}enters with {what} unless {}",
+                    static_cond(inner)
+                );
             } else {
                 let _ = writeln!(out, "{indent}enters with {what} if {}", static_cond(cond));
             }
@@ -14488,6 +14542,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::TopHasPlot => "top card has plot".to_string(),
                 K::PlotFromTop => "may plot from top".to_string(),
                 K::KeepRedMana => "you don't lose unspent red mana".to_string(),
+                K::KeepGreenMana => "you don't lose unspent green mana".to_string(),
+                K::PlayersKeepMana => "players don't lose unspent mana".to_string(),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
                 K::DiceAdvantage => "dice advantage".to_string(),
@@ -14822,6 +14878,7 @@ fn spent_cond(kind: antikythera_core::card::SpentKind, at_least: u8) -> String {
         SpentKind::Snow => format!("spent {}", "{S}".repeat(at_least as usize)),
         SpentKind::Colorless => format!("spent {}", "{C}".repeat(at_least as usize)),
         SpentKind::SameColor => format!("spent {at_least} same"),
+        SpentKind::Colors => format!("spent {at_least} colors"),
     }
 }
 

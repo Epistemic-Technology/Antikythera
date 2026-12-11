@@ -855,6 +855,18 @@ pub enum CountExpr {
     /// `snow spent`: "the amount of {S} spent to cast this spell", "for
     /// each {S} spent to cast this spell" (CR 107.4h).
     SpentSnow,
+    /// `blue pairs spent`: "{U}{U} spent to cast it" ("for each {U}{U}
+    /// spent to cast it", Bladecoil Serpent); `... creature` "this
+    /// creature", `... spell` "this spell".
+    SpentPairs {
+        color: antikythera_core::mana::Color,
+        of: SpentOf,
+    },
+    /// `devotion chosen`: "your devotion to that color" (Nykthos).
+    DevotionChosen,
+    /// `unspent mana`: "the amount of unspent mana you have"; `unspent
+    /// green mana`: "unspent green mana you have" ("for each ...").
+    UnspentMana(Option<antikythera_core::mana::Color>),
     /// `mana spent`: "the amount of mana spent to cast it"; `mana spent
     /// that spell`: "... to cast that spell", the spell that triggered the
     /// ability (CR 601.2h).
@@ -5706,6 +5718,9 @@ pub enum StaticCond {
     /// more", where an earlier sentence said "where X is the number of
     /// ..." (The Destruction of Praxis): the count again, as it resolves.
     XWhereAtLeast(Box<CountExpr>, u32),
+    /// `x where devotion blue at least library`: "X is greater than or
+    /// equal to the number of cards in your library" (Thassa's Oracle).
+    XWhereAtLeastLibrary(Box<CountExpr>),
     /// `that creature entered from graveyard or you cast it from
     /// graveyard` (0), `they entered or were cast from graveyard` (1),
     /// `one or more of them entered from exile or was cast from exile`
@@ -6226,6 +6241,9 @@ pub enum Replaces {
         /// `artifact tokens you create`: "If you would create one or more
         /// artifact tokens, instead create ...".
         you: bool,
+        /// `Treasure tokens you create`: "If you would create one or more
+        /// Treasure tokens, ..." (Xorn).
+        treasure: bool,
     },
     /// `this put into a graveyard`: "If ~ would be put into a graveyard
     /// from anywhere" (CR 113.6b).
@@ -7237,6 +7255,8 @@ pub enum Mod {
     /// and a player other than the source's controller if able.
     Goaded,
     RemoveAllAbilities,
+    /// `loses all abilities except mana abilities` (Blood Sun).
+    RemoveAllButManaAbilities,
     /// `add subtype every`: "is every creature type"; `add subtype all`:
     /// "is all creature types" (`every` false). Layer 4.
     AllCreatureTypes {
@@ -9044,6 +9064,11 @@ pub enum Effect {
         basic: bool,
         /// `add any type that ...`: "one mana of any type".
         any_type: bool,
+        /// `... that Gate you control could produce` (Plaza of Harmony).
+        gate: bool,
+        /// `... could produce 3`: "add three mana of that type" (the
+        /// `instead` of Incubation Druid).
+        times: u8,
     },
     /// `add commander`, `add commander rider counters`, `add commander
     /// rider scry`: "Add one mana of any color in your commander's color
@@ -9071,6 +9096,25 @@ pub enum Effect {
     /// `add each color among permanent you control`: "For each color among
     /// permanents you control, add one mana of that color."
     AddManaColorsAmong(Filter),
+    /// `add any color among legendary creature or planeswalker you
+    /// control`: "Add one mana of any color among legendary creatures and
+    /// planeswalkers you control." (`graveyard`: "... among legendary
+    /// creature cards in your graveyard").
+    AddManaColorAmong {
+        filter: Filter,
+        graveyard: bool,
+    },
+    /// `add own color`: "Add one mana of any of this creature's colors."
+    AddManaSourceColor,
+    /// `double unspent mana`: "Double the amount of each type of unspent
+    /// mana you have." (Doubling Cube).
+    DoublePool,
+    /// `that spell gains haste indefinitely` in a spent-on rider: "it
+    /// gains haste" (Hall of the Bandit Lord), for good.
+    SpellGainsForever(Vec<Keyword>),
+    /// `that spell can't be countered` in a spent-on rider (Boseiju, Who
+    /// Shelters All).
+    SpellUncounterable,
     /// `add each color among exiled cards used to craft`: "For each color
     /// among the exiled cards used to craft this creature, add one mana of
     /// that color." (CR 702.167c; the core `AddManaEachExiledColor`).
