@@ -102,6 +102,13 @@ fn format_inner(card: &Card) -> String {
     if let Some(c) = &card.optional_cost {
         let _ = writeln!(out, "  additional cost may {}", cost_text(c));
     }
+    if let Some((f, n)) = &card.hand_exile_less {
+        let _ = writeln!(
+            out,
+            "  additional cost may exile any number {} cards from hand less {{{n}}} each",
+            filter(f)
+        );
+    }
     if let Some(a) = &card.alt_cost {
         let mut text = cost_text(&a.cost);
         if a.count > 1 {
@@ -1846,8 +1853,9 @@ impl Fmt {
                 joined,
                 players,
                 rider,
+                spells,
             } => format!(
-                "{}may {} {}{} {}{}{}",
+                "{}may {} {}{}{} {}{}{}",
                 if *players {
                     "players "
                 } else if *owner {
@@ -1856,6 +1864,9 @@ impl Fmt {
                     ""
                 },
                 if *play { "play" } else { "cast" },
+                spells
+                    .as_ref()
+                    .map_or(String::new(), |f| format!("{} ", filter(f))),
                 if *them {
                     "them"
                 } else if *those && *among {
@@ -1899,7 +1910,9 @@ impl Fmt {
             } => {
                 use crate::ast::AmongWords;
                 use antikythera_core::card::AmongCost;
-                let mut s = if *cost == AmongCost::Free {
+                let mut s = if *cost == AmongCost::PlayFree {
+                    "play free "
+                } else if *cost == AmongCost::Free {
                     "cast free "
                 } else {
                     "cast now "
@@ -3592,6 +3605,7 @@ impl Fmt {
             ),
             Effect::NextSpellLess(n) => format!("next spell costs {{{n}}} less"),
             Effect::NextSpellFree(f) => format!("next {} spell free", filter(f)),
+            Effect::SpellsFreeThisTurn => "may cast spells from hand free this turn".to_string(),
             Effect::NextSpellFlash { filter: f, play } => {
                 if *play {
                     format!("next {} card flash play", filter(f))
@@ -3654,6 +3668,9 @@ impl Fmt {
                 }
             }
             Effect::ExtraLandPlays(1) => "play additional land this turn".to_string(),
+            Effect::ExtraLandPlays(antikythera_core::card::EXTRA_LANDS_X) => {
+                "play x additional land this turn".to_string()
+            }
             Effect::ExtraLandPlays(n) => format!("play {n} additional land this turn"),
             Effect::FaceDownSpellsLess(n) => {
                 format!("face-down spells cost {{{n}}} less this turn")
@@ -5560,6 +5577,27 @@ impl Fmt {
                 }
                 s
             }
+            Effect::WishCard { filter, exile, top } => match filter {
+                None if *top => "wish top".to_string(),
+                None => "wish".to_string(),
+                Some(f) => {
+                    let named = f.same == Some(crate::ast::SameRef::NamedThis);
+                    let base = Filter {
+                        same: None,
+                        ..f.clone()
+                    };
+                    let kind = if base == Filter::default() {
+                        String::new()
+                    } else {
+                        format!("{} ", self::filter(&base))
+                    };
+                    format!(
+                        "wish reveal {kind}card{}{}",
+                        if named { " named this" } else { "" },
+                        if *exile { " or exile" } else { "" }
+                    )
+                }
+            },
             Effect::ProtectionFromChosen { to } => format!(
                 "{} gains protection from chosen color",
                 self.recipient(*to, t)
@@ -7642,6 +7680,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::OpponentsLostLife => "opponents lost life this turn".to_string(),
         CountExpr::CreaturesEnteredThisTurn => "creatures entered this turn".to_string(),
         CountExpr::DiscardedThisTurn => "discarded this turn".to_string(),
+        CountExpr::CycledOrDiscardedThisTurn => "cycled or discarded this turn".to_string(),
         CountExpr::Tally(t) => t.words().join(" "),
 
         CountExpr::OpponentsMoreCards => "opponents more cards in hand".to_string(),
@@ -8512,6 +8551,8 @@ fn filter_one(f: &Filter) -> String {
             "colored".to_string()
         } else if cc == antikythera_core::card::ColorCount::TwoColors {
             "two-colored".to_string()
+        } else if cc == antikythera_core::card::ColorCount::ThreeColors {
+            "three-colored".to_string()
         } else {
             format!("{cc:?}").to_lowercase()
         });
@@ -11682,6 +11723,9 @@ fn top_play_body(lands: bool, spells: Option<&Filter>, more: &crate::ast::TopMor
         TopWording::Cards => s.push_str(" cards"),
         TopWording::TopCard => s.push_str(" card"),
         TopWording::Split => {
+            if lands && more.lands_filtered {
+                s.push_str(" filtered");
+            }
             if lands {
                 s.push_str(" lands");
             }
@@ -13831,10 +13875,20 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 filter(f)
             );
         }
-        Ability::SelfCost { per, times, colors } => {
+        Ability::SelfCost {
+            per,
+            times,
+            colors,
+            max,
+        } => {
+            let cap = if *max > 0 {
+                format!(" max {{{max}}}")
+            } else {
+                String::new()
+            };
             let _ = writeln!(
                 out,
-                "{indent}this spell costs {} less {}",
+                "{indent}this spell costs {} less {}{cap}",
                 less_mana(*per, colors),
                 num(*times)
             );
@@ -13912,7 +13966,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Vanishing(0) => "vanishing".to_string(),
                 crate::ast::Mechanic::Vanishing(n) => format!("vanishing {n}"),
                 crate::ast::Mechanic::CumulativeUpkeep(c) => format!("cumulative upkeep {c}"),
-                crate::ast::Mechanic::Escape(c, n) => format!("escape {c} exile {n}"),
+                crate::ast::Mechanic::Escape(c, n, worded) => format!(
+                    "escape {c} exile {n}{}",
+                    if *worded { " worded" } else { "" }
+                ),
                 crate::ast::Mechanic::EscapesWith(n) => {
                     format!("escapes with {n} +1/+1 counters")
                 }

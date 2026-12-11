@@ -1513,6 +1513,12 @@ fn top_play_text(
         TopWording::Split => {
             let what = match (lands, spells) {
                 (true, None) => "play lands".to_string(),
+                // "play historic lands and cast historic spells" (Crystal
+                // Skull, Isu Spyglass).
+                (true, Some(s)) if more.lands_filtered => match s.strip_suffix(" spells") {
+                    Some(q) => format!("play {q} lands and cast {s}"),
+                    None => format!("play lands and cast {s}"),
+                },
                 (true, Some(s)) => format!("play lands and cast {s}"),
                 (false, Some(s)) => format!("cast {s}"),
                 (false, None) => String::new(),
@@ -5274,6 +5280,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if let Some(cc) = f.color_count
         && cc != antikythera_core::card::ColorCount::Colored
         && cc != antikythera_core::card::ColorCount::TwoColors
+        && cc != antikythera_core::card::ColorCount::ThreeColors
     {
         words.push(format!("{cc:?}").to_lowercase());
     }
@@ -6032,6 +6039,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         } else {
             " that's exactly two colors"
         });
+    }
+    // "spells with exactly three colors" (Meeting of the Five).
+    if f.color_count == Some(antikythera_core::card::ColorCount::ThreeColors) {
+        s.push_str(" with exactly three colors");
     }
     s
 }
@@ -9860,6 +9871,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "card you've discarded this turn".to_string(),
             "cards you've discarded this turn".to_string(),
         ),
+        CountExpr::CycledOrDiscardedThisTurn => (
+            "card you've cycled or discarded this turn".to_string(),
+            "cards you've cycled or discarded this turn".to_string(),
+        ),
 
         CountExpr::CreaturesEnteredThisTurn => (
             "creature that entered the battlefield under your control this turn".to_string(),
@@ -13335,9 +13350,42 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             joined,
             players,
             rider,
+            spells,
         } => {
             use antikythera_core::card::PlayUntil;
             let verb = if *play { "play" } else { "cast" };
+            // "You may cast red spells from among them this turn."
+            // (Chandra, Dressed to Kill); "Until end of turn, you may cast
+            // noncreature spells from among those cards without paying
+            // their mana costs." (Narset, Enlightened Master).
+            if let Some(f) = spells {
+                let kind = filter_phrase(f, ctx.card, true);
+                // "red spells", "spells with exactly three colors".
+                let kind = if kind.contains("permanents") {
+                    kind.replacen("permanents", "spells", 1)
+                } else {
+                    format!("{kind} spells")
+                };
+                let kind = kind.trim().to_string();
+                let among = if *those {
+                    "from among those cards"
+                } else {
+                    "from among them"
+                };
+                let tail = rider_words(rider.as_ref(), true);
+                return Clause::imperative(if *free {
+                    format!(
+                        "until end of turn, you may cast {kind} {among}{}{tail}",
+                        if *free {
+                            " without paying their mana costs"
+                        } else {
+                            ""
+                        }
+                    )
+                } else {
+                    format!("you may cast {kind} {among} this turn{tail}")
+                });
+            }
             // "Until your next turn, players may play cards they exiled
             // this way" (the sentence prints the duration).
             if *players {
@@ -13527,8 +13575,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let one = *count == Some(1);
             let free = match (cost, words.many() && *words != AmongWords::AExiled && !one) {
-                (AmongCost::Free, true) => " without paying their mana costs",
-                (AmongCost::Free, false) => " without paying its mana cost",
+                (AmongCost::Free | AmongCost::PlayFree, true) => " without paying their mana costs",
+                (AmongCost::Free | AmongCost::PlayFree, false) => " without paying its mana cost",
                 (AmongCost::Discard, _) => " by discarding a card rather than paying its mana cost",
                 (AmongCost::Paid, _) => "",
             };
@@ -13569,7 +13617,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
                 _ => bound,
             };
-            Clause::imperative(format!("you may cast {what}{free}{bound}"))
+            let verb = if *cost == AmongCost::PlayFree {
+                "play"
+            } else {
+                "cast"
+            };
+            Clause::imperative(format!("you may {verb} {what}{free}{bound}"))
         }
         Effect::ExileUntilCard { who, filter } => {
             // Other cards named since: "... until you exile a nonland card.
@@ -13922,7 +13975,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 lowercase_first(&body)
             };
-            let pred = if *card {
+            let pred = if *card
+                && let Some([c]) = filter.colors.as_deref()
+                && (Filter {
+                    colors: None,
+                    ..filter.clone()
+                }) == Filter::default()
+            {
+                // "If it's red, you may cast it this turn." (Chandra,
+                // Dressed to Kill): a card of a color only.
+                color_name(*c).to_string()
+            } else if *card {
                 card_filter_a(filter, ctx.card)
             } else {
                 target_predicate(filter, ctx.card)
@@ -17335,6 +17398,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::ExtraLandPlays(1) => {
             Clause::imperative("you may play an additional land this turn".to_string())
         }
+        Effect::ExtraLandPlays(antikythera_core::card::EXTRA_LANDS_X) => {
+            Clause::imperative("you may play X additional lands this turn".to_string())
+        }
         Effect::ExtraLandPlays(n) => Clause::imperative(format!(
             "you may play up to {} this turn",
             additional_lands(*n)
@@ -17537,6 +17603,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .trim_start_matches("a ")
                 .trim_start_matches("an ")
         )),
+        Effect::SpellsFreeThisTurn => Clause::imperative(
+            "until end of turn, you may cast spells from your hand without paying their mana costs"
+                .to_string(),
+        ),
         Effect::NextSpellLess(n) => Clause::imperative(format!(
             "the next spell you cast this turn costs {{{n}}} less to cast"
         )),
@@ -23011,6 +23081,42 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 )
             })
         }
+        Effect::WishCard {
+            filter: None, top, ..
+        } => {
+            let place = if *top {
+                "on top of your library"
+            } else {
+                "into your hand"
+            };
+            Clause::imperative(format!(
+                "put a card you own from outside the game {place}"
+            ))
+        }
+        Effect::WishCard {
+            filter: Some(f),
+            exile,
+            ..
+        } => {
+            // "a card you own named Legion Angel": the owner before the
+            // name.
+            let a = card_filter_a(f, ctx.card);
+            let own = match a.find(" named ") {
+                Some(i) => format!("{} you own{}", &a[..i], &a[i..]),
+                None => format!("{a} you own"),
+            };
+            Clause::imperative(if *exile {
+                let bare = a
+                    .strip_prefix("an ")
+                    .or_else(|| a.strip_prefix("a "))
+                    .unwrap_or(&a);
+                format!(
+                    "reveal {own} from outside the game or choose a face-up {bare} you own in exile. Put that card into your hand"
+                )
+            } else {
+                format!("reveal {own} from outside the game and put it into your hand")
+            })
+        }
         Effect::Choose(kind) | Effect::ChooseKept(kind) => {
             if matches!(
                 kind,
@@ -24910,6 +25016,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::AnimateBase { animate, n, .. } => {
             let mut c = clause(animate, ctx);
+            // "up to one target noncreature artifact becomes an artifact
+            // creature with power and toughness each equal to its mana
+            // value" (Karn, the Great Creator): its own mana value, the
+            // base power and toughness (CR 613.4b).
+            if let Num::Count(i) = n
+                && let Some(cnt) = ctx.card.counts.get(usize::from(*i))
+                && matches!(
+                    cnt.expr,
+                    crate::ast::CountExpr::TargetManaValue {
+                        n: 0,
+                        that: false,
+                        the_spell: false
+                    }
+                )
+                && matches!(animate.as_ref(), Effect::Animate { to: Recipient::Target(0), .. })
+            {
+                c.text
+                    .push_str(" with power and toughness each equal to its mana value");
+                return c;
+            }
             let v = match n {
                 Num::XPlus(k) => format!("X plus {k}"),
                 n => digits(*n),
@@ -34513,6 +34639,7 @@ fn protection_text(f: &Filter, card: &Card) -> String {
                 antikythera_core::card::ColorCount::Colorless => "colorless",
                 antikythera_core::card::ColorCount::Colored => "each color",
                 antikythera_core::card::ColorCount::TwoColors => "exactly two colors",
+                antikythera_core::card::ColorCount::ThreeColors => "exactly three colors",
             }
         )
     } else if *f
@@ -39691,7 +39818,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 crate::ast::TargetNoun::Card => card_filter_a(filter, card),
             }
         ),
-        Ability::SelfCost { per, times, colors } => {
+        Ability::SelfCost {
+            per,
+            times,
+            colors,
+            max,
+        } => {
             // "This spell costs {X} less to cast, where X is the greatest
             // power among creatures you control."
             if let Num::Count(i) = times
@@ -39728,8 +39860,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     .unwrap_or_default(),
                 _ => String::new(),
             };
+            // "This effect can't reduce the amount of mana this spell
+            // costs by more than {5}." (Valiant Changeling).
+            let cap = if *max > 0 {
+                format!(
+                    " This effect can't reduce the amount of mana this spell costs by more than {{{max}}}."
+                )
+            } else {
+                String::new()
+            };
             format!(
-                "This spell costs {} less to cast{tail}.",
+                "This spell costs {} less to cast{tail}.{cap}",
                 crate::format::less_mana(*per, colors)
             )
         }
@@ -39902,7 +40043,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     format!("Cumulative upkeep {c}")
                 }
             }
-            crate::ast::Mechanic::Escape(c, n) => format!(
+            // "You may cast this card from your graveyard by paying {3}{R}
+            // and exiling four other cards from your graveyard rather than
+            // paying its mana cost." (Squee, Dubious Monarch).
+            crate::ast::Mechanic::Escape(c, n, true) => format!(
+                "You may cast this card from your graveyard by paying {c} and exiling {} other cards from your graveyard rather than paying its mana cost.",
+                count_words(Num::N(*n), "a")
+            ),
+            crate::ast::Mechanic::Escape(c, n, false) => format!(
                 "Escape\u{2014}{c}, Exile {} other cards from your graveyard.",
                 count_words(Num::N(*n), "a")
             ),
@@ -42303,6 +42451,13 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             line.push_str(&ability_text(card, a, lookup));
         }
         lines.push(line);
+    }
+    // The Kamigawa Marches (CR 601.2b, 601.2f).
+    if let Some((f, n)) = &card.hand_exile_less {
+        lines.push(format!(
+            "As an additional cost to cast this spell, you may exile any number of {} cards from your hand. This spell costs {{{n}}} less to cast for each card exiled this way.",
+            card_filter_phrase(f, card)
+        ));
     }
     // An alternative cost prints before keywords ("You may pay {1}{W} and
     // exile a creature card from your graveyard rather than pay this

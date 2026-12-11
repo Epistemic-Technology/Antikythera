@@ -81,7 +81,7 @@ impl GameState {
                     .map_or(0, |h| h.2)
             } else {
                 0
-            },
+            } + self.hand_exile_less(spell),
             rider: match &self.exile_casts {
                 Some(e) if e.riders => e
                     .rider_spells
@@ -91,6 +91,29 @@ impl GameState {
                 _ => crate::card::CastRider::default(),
             },
         }
+    }
+
+    /// "This spell costs {2} less to cast for each card exiled this way"
+    /// (`CardDef::hand_exile_less`): the generic mana the cards chosen so
+    /// far take off.
+    fn hand_exile_less(&self, spell: ObjId) -> u32 {
+        if self.hand_exile_picks.is_empty() {
+            return 0;
+        }
+        let Some(h) = self
+            .pool
+            .get(self.objects[spell].def)
+            .hand_exile_less
+            .as_deref()
+        else {
+            return 0;
+        };
+        let n = self
+            .hand_exile_picks
+            .iter()
+            .filter(|(s, _)| *s == spell)
+            .count();
+        u32::try_from(n).unwrap_or(u32::MAX) * u32::from(h.1)
     }
 
     /// The rider of a permission `p` has to play the card `id` (CR

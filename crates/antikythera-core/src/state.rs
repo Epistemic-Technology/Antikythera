@@ -2294,6 +2294,12 @@ pub enum Flow {
     ChoosingSplice {
         spell: ObjId,
     },
+    /// Choosing hand cards for "you may exile any number of white cards
+    /// from your hand" (`CardDef::hand_exile_less`), one at a time, after
+    /// splice and before X.
+    ChoosingHandExile {
+        spell: ObjId,
+    },
     /// Attackers declared; each chooses the player or planeswalker it
     /// attacks (CR 508.1a) when the defender controls a planeswalker.
     AttackTargets {
@@ -2649,6 +2655,10 @@ pub struct GameState {
     /// creature chosen to tap, and its power then: the generic mana the
     /// cost is reduced by.
     pub harmonized: Vec<(ObjId, ObjId, u32)>,
+    /// Spells being cast and the hand cards chosen for their "you may
+    /// exile any number of white cards from your hand" additional cost
+    /// (`CardDef::hand_exile_less`), exiled as the costs are paid.
+    pub hand_exile_picks: Vec<(ObjId, ObjId)>,
     /// Spells being cast or on the stack and how many of their Phyrexian
     /// mana symbols the caster chose to pay with life (CR 601.2b): for
     /// compleated (CR 702.150a). Kept from the choice until the spell
@@ -2681,8 +2691,11 @@ pub struct GameState {
     pub next_spell_less: [u16; 4],
     /// "The next red or green creature spell you cast this turn can be
     /// cast without paying its mana cost" (`Effect::NextSpellFree`): the
-    /// player and the spells' filter; empty in most games.
-    pub next_spell_free: Vec<(PlayerId, crate::card::ObjFilter)>,
+    /// player and the spells' filter, and whether it lasts the turn
+    /// (`Effect::SpellsFreeThisTurn`: "Until end of turn, you may cast
+    /// spells from your hand without paying their mana costs.") rather than
+    /// being used up; empty in most games.
+    pub next_spell_free: Vec<(PlayerId, crate::card::ObjFilter, bool)>,
     /// Players (by index bit) whose next spell this turn can't be
     /// countered (`Effect::NextSpellUncounterable`); zero in most games.
     pub next_uncounterable: u8,

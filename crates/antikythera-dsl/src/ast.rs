@@ -437,6 +437,11 @@ pub struct Card {
     /// `additional cost may collect evidence 6`: "As an additional cost to
     /// cast this spell, you may collect evidence 6." (CR 601.2b).
     pub optional_cost: Option<Cost>,
+    /// `additional cost may exile any number white cards from hand less
+    /// {2} each`: "As an additional cost to cast this spell, you may exile
+    /// any number of white cards from your hand. This spell costs {2} less
+    /// to cast for each card exiled this way." (the Kamigawa Marches).
+    pub hand_exile_less: Option<(Filter, u8)>,
     /// `alternative cost sacrifice Mountain`: "You may sacrifice a
     /// Mountain rather than pay this spell's mana cost." (CR 118.9).
     pub alt_cost: Option<AltCost>,
@@ -574,6 +579,7 @@ impl Card {
             additional: None,
             additional_or: None,
             optional_cost: None,
+            hand_exile_less: None,
             alt_cost: None,
             flash_if: None,
             flash_if_may: false,
@@ -1136,6 +1142,10 @@ pub enum CountExpr {
     CreaturesEnteredThisTurn,
     /// `discarded this turn`: "for each card you've discarded this turn".
     DiscardedThisTurn,
+    /// `cycled or discarded this turn`: "for each card you've cycled or
+    /// discarded this turn" (Hollow One): the same count, as cycling's
+    /// cost discards the card (CR 702.29a); wording only.
+    CycledOrDiscardedThisTurn,
     /// `times descended this turn`, `lands entered this turn`, ...: a
     /// turn-log count worded by its own phrase (`Tally`).
     Tally(Tally),
@@ -3252,6 +3262,9 @@ pub enum Ability {
         /// control`: colored symbols of the reduction, taken off that many
         /// times each (CR 601.2f).
         colors: Vec<antikythera_core::mana::Color>,
+        /// `max {5}`: "This effect can't reduce the amount of mana this
+        /// spell costs by more than {5}." (Valiant Changeling); 0: no cap.
+        max: u32,
     },
     /// `this spell costs {3} less if it targets tapped creature`, `... {2}
     /// more if it targets Dragon`.
@@ -4171,8 +4184,12 @@ pub enum Mechanic {
     /// CR 702.42: `entwine {2}`: every mode of the "choose one" spell for
     /// this cost on top.
     Entwine(ManaCost),
-    /// CR 702.138: `escape {W} exile 2`.
-    Escape(ManaCost, u32),
+    /// CR 702.138: `escape {W} exile 2`; `escape {3}{R} exile 4 worded`:
+    /// "You may cast this card from your graveyard by paying {3}{R} and
+    /// exiling four other cards from your graveyard rather than paying its
+    /// mana cost." (Squee, Dubious Monarch: the escape rule, CR 702.138a,
+    /// without the keyword's name).
+    Escape(ManaCost, u32, bool),
     /// `escapes with 2 +1/+1 counters`.
     EscapesWith(u32),
     /// `escapes with 12 +1/+1 counters instead`: "It escapes with twelve
@@ -7291,6 +7308,11 @@ pub struct TopMore {
     pub counter: bool,
     /// `cards`, `card`: how "lands and spells" is worded.
     pub wording: TopWording,
+    /// `play from top filtered lands and spells historic`: "You may play
+    /// historic lands and cast historic spells from the top of your
+    /// library." (Crystal Skull, Isu Spyglass): the lands match the
+    /// spells' filter too.
+    pub lands_filtered: bool,
 }
 
 /// `Effect::TopPermission`: what is permitted until end of turn.
@@ -8386,6 +8408,10 @@ pub enum Effect {
     /// turn can be cast without paying its mana cost." (any filter before
     /// `spell`).
     NextSpellFree(Filter),
+    /// `may cast spells from hand free this turn`: "Until end of turn, you
+    /// may cast spells from your hand without paying their mana costs."
+    /// (Chandra, Flame's Catalyst).
+    SpellsFreeThisTurn,
     /// `next sorcery spell flash`: "The next sorcery spell you cast this
     /// turn can be cast as though it had flash." (Quicken); with `play`
     /// (`next creature card flash play`): "The next creature card you play
@@ -9563,6 +9589,19 @@ pub enum Effect {
         legendary_creature: bool,
         library: bool,
     },
+    /// `wish reveal multicolored card`: "reveal a multicolored card you
+    /// own from outside the game and put it into your hand" (Glittering
+    /// Wish); `wish reveal card named this` ("reveal a card you own named
+    /// Legion Angel from outside the game ..."); `wish reveal Eldrazi card
+    /// or exile`: "reveal an Eldrazi card you own from outside the game or
+    /// choose a face-up Eldrazi card you own in exile. Put that card into
+    /// your hand"; `wish top`: "put a card you own from outside the game on
+    /// top of your library" (The Raven's Warning).
+    WishCard {
+        filter: Option<Filter>,
+        exile: bool,
+        top: bool,
+    },
     /// `each land you control becomes that type`: the type chosen earlier
     /// (until end of turn).
     BecomeChosen {
@@ -10644,6 +10683,10 @@ pub enum Effect {
         /// the duration printed first by the sentence, Memory Vessel).
         players: bool,
         rider: Option<Rider>,
+        /// `may cast red spells from among them this turn`: "You may cast
+        /// red spells from among them this turn." (Chandra, Dressed to
+        /// Kill), with `among`: only matching cards.
+        spells: Option<Filter>,
     },
     /// Casting from among the cards the resolution exiled or revealed
     /// (CR 608.2g): `cast now that card` ("You may cast that card."),

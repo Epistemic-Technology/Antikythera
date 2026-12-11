@@ -633,6 +633,7 @@ impl GameState {
             granters: Vec::new(),
             ninjutsu: Vec::new(),
             harmonized: Vec::new(),
+            hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
             bargains: Vec::new(),
             divisions: Vec::new(),
@@ -1422,6 +1423,31 @@ impl GameState {
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::Splice { spell },
+                        options,
+                        labels: Vec::new(),
+                    });
+                }
+                // "you may exile any number of white cards from your hand":
+                // done (none) first, then each card that could be chosen.
+                Flow::ChoosingHandExile { spell } => {
+                    let Some(obj) = self.objects.get(spell) else {
+                        self.flow = Flow::Priority;
+                        continue;
+                    };
+                    let player = obj.controller;
+                    let cands = self.hand_exile_candidates(spell);
+                    if cands.is_empty() {
+                        self.flow = self.after_hand_exile(spell);
+                        continue;
+                    }
+                    let mut options = vec![Choice::Done];
+                    options.extend(cands.into_iter().map(|id| Choice::Discard {
+                        card: id,
+                        def: self.objects[id].def,
+                    }));
+                    return StepResult::Decision(Decision {
+                        player,
+                        kind: DecisionKind::ChooseCard,
                         options,
                         labels: Vec::new(),
                     });
@@ -2900,6 +2926,14 @@ impl GameState {
             (Flow::ChoosingSplice { spell }, Choice::Done) => {
                 self.flow = self.after_splice(spell);
             }
+            // CR 601.2b: the card is exiled as the costs are paid; each takes
+            // its generic mana off the total cost (CR 601.2f).
+            (Flow::ChoosingHandExile { spell }, Choice::Discard { card, .. }) => {
+                self.hand_exile_picks.push((spell, card));
+            }
+            (Flow::ChoosingHandExile { spell }, Choice::Done) => {
+                self.flow = self.after_hand_exile(spell);
+            }
             (
                 Flow::Priority,
                 Choice::Activate {
@@ -3478,6 +3512,44 @@ impl GameState {
     }
 
     fn after_splice(&self, spell: ObjId) -> Flow {
+        if self
+            .pool
+            .get(self.objects[spell].def)
+            .hand_exile_less
+            .is_some()
+            && !self.hand_exile_candidates(spell).is_empty()
+        {
+            return Flow::ChoosingHandExile { spell };
+        }
+        self.after_hand_exile(spell)
+    }
+
+    /// The cards in `spell`'s caster's hand that could still be chosen for
+    /// its "exile any number of white cards from your hand" cost.
+    fn hand_exile_candidates(&self, spell: ObjId) -> Vec<ObjId> {
+        let o = &self.objects[spell];
+        let Some(h) = self.pool.get(o.def).hand_exile_less.as_deref() else {
+            return Vec::new();
+        };
+        let p = o.controller;
+        self.player(p)
+            .hand
+            .iter()
+            .copied()
+            .filter(|id| {
+                !self
+                    .hand_exile_picks
+                    .iter()
+                    .any(|(s, c)| *s == spell && c == id)
+            })
+            .filter(|id| {
+                let c = &self.objects[*id];
+                h.0.matches(*id, p, &self.base_characteristics(c), Some(spell), Some(p))
+            })
+            .collect()
+    }
+
+    fn after_hand_exile(&self, spell: ObjId) -> Flow {
         let def = self.pool.get(self.objects[spell].def);
         let add = self.additional_of(spell);
         // CR 107.3: an alternative cost with {X} in it ("Madness
@@ -4023,6 +4095,7 @@ impl GameState {
             self.divisions.retain(|(id, _)| *id != spell);
             self.bargains.retain(|(id, _)| *id != spell);
             self.harmonized.retain(|(id, ..)| *id != spell);
+            self.hand_exile_picks.retain(|(id, _)| *id != spell);
             self.phyrexian_life.retain(|(id, _)| *id != spell);
             self.splices.retain(|s| s.spell != spell);
             let card = self.move_object(spell, back, false);
