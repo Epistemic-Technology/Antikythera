@@ -10562,9 +10562,19 @@ impl Compiler<'_> {
         {
             use antikythera_core::card::Replacement as O;
             let ok = match replacement {
-                O::TripleToThat | O::HalfDown | O::PreventAllBut(_) | O::PreventHalfUp => {
+                O::TripleToThat | O::PreventAllBut(_) | O::PreventHalfUp => {
                     matches!(replaces, CoreReplaces::Damage { .. })
                 }
+                // "they put half that many of each of those kinds of
+                // counters ..., rounded down" (Vorinclex): an opponent's.
+                O::HalfDown => matches!(
+                    replaces,
+                    CoreReplaces::Damage { .. }
+                        | CoreReplaces::AnyCounters {
+                            by: antikythera_core::card::CountersBy::OpponentsOrPlayers,
+                            ..
+                        }
+                ),
                 O::DamageInstead => {
                     matches!(replaces, CoreReplaces::Damage { .. }) && !r.then.is_empty()
                 }

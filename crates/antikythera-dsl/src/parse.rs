@@ -22289,7 +22289,9 @@ impl P {
                 let what = self.recipient()?;
                 Ok(Effect::NewTargets { what, how: 2 })
             }
-            "change" if self.at_words(&["target", "of"]) || self.at_words(&["a", "target", "of"]) => {
+            "change"
+                if self.at_words(&["target", "of"]) || self.at_words(&["a", "target", "of"]) =>
+            {
                 let a = self.eat_word("a");
                 self.pos += 2;
                 let what = self.recipient()?;
@@ -33675,6 +33677,27 @@ impl P {
                 }
                 _ => self.pos = at,
             }
+        }
+        // `counters an opponent puts on permanent or player`: "If an
+        // opponent would put one or more counters on a permanent or
+        // player" (Vorinclex, Monstrous Raider).
+        if kind.is_none()
+            && self.eat_words(&[
+                "counters",
+                "an",
+                "opponent",
+                "puts",
+                "on",
+                "permanent",
+                "or",
+                "player",
+            ])
+        {
+            return Ok(Replaces::AnyCounters {
+                on: Filter::default(),
+                by: antikythera_core::card::CountersBy::OpponentsOrPlayers,
+                kind: None,
+            });
         }
         if self.at_words(&["counters", "put", "on"])
             || self.at_words(&["counters", "put", "by", "effect", "on"])

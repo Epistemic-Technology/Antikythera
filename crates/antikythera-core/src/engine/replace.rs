@@ -58,6 +58,9 @@ pub(crate) struct Enter {
     /// replacements of counters of any kind (Doubling Season, CR 122.6).
     pub intrinsic_doubled: u8,
     pub intrinsic_plus: u8,
+    /// Then halved, rounded down, this many times (Vorinclex, Monstrous
+    /// Raider: an opponent's planeswalker's loyalty).
+    pub intrinsic_halved: u8,
 }
 
 impl Enter {
@@ -963,6 +966,10 @@ impl GameState {
                                 .or_else(|| self.objects.get(*obj).map(|o| o.controller))
                                 == Some(controller)
                         }
+                        crate::card::CountersBy::OpponentsOrPlayers => self
+                            .effect_controller
+                            .or_else(|| self.objects.get(*obj).map(|o| o.controller))
+                            .is_some_and(|p| p != controller),
                     }
                     && self.filter_matches(on, *obj, source, controller)
             }
@@ -997,6 +1004,8 @@ impl GameState {
                     by,
                     crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers
                 ) || self.effect_controller.unwrap_or(*ctl) == controller)
+                    && (*by != crate::card::CountersBy::OpponentsOrPlayers
+                        || self.effect_controller.unwrap_or(*ctl) != controller)
                     && self.objects.contains_key(*obj)
                     && on.matches(
                         *obj,
@@ -1273,6 +1282,42 @@ impl GameState {
     /// put twice that many ..." (Innkeeper's Talent) `by` controls. Poison
     /// and energy counters are kept as numbers, not proposed events, so
     /// they are scaled here as they are given.
+    /// How many of `n` counters `by` puts on a player arrive: doubled for
+    /// each "If you would put one or more counters on a permanent or
+    /// player, put twice that many ..." `by` controls (Innkeeper's
+    /// Talent), then halved, rounded down, for each "If an opponent would
+    /// put one or more counters on a permanent or player, they put half
+    /// that many ..." an opponent of `by` controls (Vorinclex, Monstrous
+    /// Raider).
+    pub(super) fn player_counters(&self, by: PlayerId, n: u32) -> u32 {
+        let mut n = n.saturating_mul(self.player_counter_factor(by));
+        let granted = self.grant_sources > 0;
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.controller == by || (!granted && !self.flags_of(o).has_replacements()) {
+                continue;
+            }
+            let Some(c) = self.characteristics(*id) else {
+                continue;
+            };
+            for ability in c.abilities.iter().copied() {
+                if let AbilityDef::Replacement(r) = self.pool.ability(ability)
+                    && matches!(
+                        r.replaces,
+                        Replaces::AnyCounters {
+                            by: crate::card::CountersBy::OpponentsOrPlayers,
+                            ..
+                        }
+                    )
+                    && matches!(r.replacement, Replacement::HalfDown)
+                {
+                    n /= 2;
+                }
+            }
+        }
+        n
+    }
+
     pub(super) fn player_counter_factor(&self, by: PlayerId) -> u32 {
         if self.replacement_sources == 0 {
             return 1;
@@ -1986,6 +2031,46 @@ impl GameState {
                     target,
                     amount: amount.saturating_add(more),
                     combat,
+                })
+            }
+            // "they put half that many of each of those kinds of counters
+            // on that permanent or player instead, rounded down"
+            // (Vorinclex, Monstrous Raider): none of 1.
+            (Replacement::HalfDown, Proposed::AddCounters { obj, kind, n }) => {
+                self.emit(Event::Replaced { by: c.def });
+                if n / 2 == 0 {
+                    Outcome::Nothing
+                } else {
+                    Outcome::Event(Proposed::AddCounters {
+                        obj,
+                        kind,
+                        n: n / 2,
+                    })
+                }
+            }
+            (
+                Replacement::HalfDown,
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                },
+            ) => {
+                self.emit(Event::Replaced { by: c.def });
+                let half = |(k, n): (CounterKind, u32)| (k, n / 2);
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter: Enter {
+                        counters: enter.counters.map(half),
+                        more: enter.more.map(half),
+                        intrinsic_halved: enter.intrinsic_halved + 1,
+                        ..enter
+                    },
                 })
             }
             // "twice that many +1/+1 counters are put on that creature

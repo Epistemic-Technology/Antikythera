@@ -1153,6 +1153,10 @@ impl Fmt {
                 by: antikythera_core::card::CountersBy::YouOrPlayers,
                 ..
             } => "counters you put on permanent or player".to_string(),
+            Replaces::AnyCounters {
+                by: antikythera_core::card::CountersBy::OpponentsOrPlayers,
+                ..
+            } => "counters an opponent puts on permanent or player".to_string(),
             Replaces::AnyCounters { on, by, kind } => format!(
                 "{}counters {} {}",
                 kind.map_or(String::new(), |k| format!("{} ", k.name())),
@@ -1162,6 +1166,9 @@ impl Fmt {
                     antikythera_core::card::CountersBy::You
                     | antikythera_core::card::CountersBy::YouOrPlayers => {
                         "you put on"
+                    }
+                    antikythera_core::card::CountersBy::OpponentsOrPlayers => {
+                        "an opponent puts on"
                     }
                 },
                 filter(on)
@@ -13201,16 +13208,20 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 // A reflexive ability with targets of its own (Phyrexian
                 // Vindicator): its sentences, the block declaring them.
                 match rep.then.as_slice() {
-                    [s] if rep.wording == crate::ast::ThenWording::When => match s.effects.as_slice() {
-                        [Effect::WhenYouDo {
-                            targets, effects, ..
-                        }] => {
-                            let _ = writeln!(out, "{indent}  {}", fmt.line(effects, targets));
+                    [s] if rep.wording == crate::ast::ThenWording::When => {
+                        match s.effects.as_slice() {
+                            [
+                                Effect::WhenYouDo {
+                                    targets, effects, ..
+                                },
+                            ] => {
+                                let _ = writeln!(out, "{indent}  {}", fmt.line(effects, targets));
+                            }
+                            _ => {
+                                let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
+                            }
                         }
-                        _ => {
-                            let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
-                        }
-                    },
+                    }
                     _ => {
                         let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
                     }

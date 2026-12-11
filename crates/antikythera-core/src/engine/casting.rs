@@ -15470,7 +15470,10 @@ impl GameState {
             return;
         }
         if let Target::Object(id) = new
-            && self.objects.get(id).is_none_or(|n| n.zone != Zone::Battlefield)
+            && self
+                .objects
+                .get(id)
+                .is_none_or(|n| n.zone != Zone::Battlefield)
         {
             return;
         }
@@ -15483,8 +15486,10 @@ impl GameState {
         let slots: Vec<usize> = (0..o.targets.len())
             .filter(|i| !o.targets[*i].is_none())
             .filter(|i| {
-                crate::card::spec_for(&specs, *i)
-                    .is_some_and(|spec| self.legal_targets(controller, spec, Some(source)).contains(&new))
+                crate::card::spec_for(&specs, *i).is_some_and(|spec| {
+                    self.legal_targets(controller, spec, Some(source))
+                        .contains(&new)
+                })
             })
             .collect();
         let i = match slots.as_slice() {
@@ -24504,7 +24509,7 @@ impl GameState {
                 let n = self.eval_num(*count, ctx);
                 // "If you would put one or more counters on a permanent or
                 // player, put twice that many ..." (Innkeeper's Talent).
-                let n = n.saturating_mul(self.player_counter_factor(ctx.controller));
+                let n = self.player_counters(ctx.controller, n);
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         self.player_mut(p).energy += n;
@@ -26079,7 +26084,7 @@ impl GameState {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         }
                         if self.player(p).energy > 0 {
-                            let n = self.player_counter_factor(ctx.controller);
+                            let n = self.player_counters(ctx.controller, 1);
                             self.player_mut(p).energy += n;
                             self.bump();
                         }
@@ -29174,7 +29179,9 @@ impl GameState {
             }
             // "Until end of turn, if target player would draw a card"
             // (Plagiarize).
-            Replaces::Draw { target: Some(i), .. } => {
+            Replaces::Draw {
+                target: Some(i), ..
+            } => {
                 let i = usize::from(*i);
                 if !ctx.legal.get(i).copied().unwrap_or(false) {
                     return;

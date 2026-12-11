@@ -25150,7 +25150,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "you may have The Irencrag become ...": a name with
                 // "The" in it, lowercased as the clause began.
                 || (ctx.card.name.starts_with("The ")
-                    && body.starts_with(&lowercase_first(&this_ref(ctx.card))));
+                    && body.starts_with(&lowercase_first(&this_ref(ctx.card))))
+                // "you may have Channel Harm deal that much damage to
+                // target creature": a spell's name, lowercased as the
+                // clause began.
+                || body.starts_with(&format!("{} deals ", lowercase_first(short_name(ctx.card))));
             // "You may have Shapeshifters you control become copies of that
             // creature until end of turn." (Absorb Identity).
             if !subject_led && body.contains(" you control become copies of ") {
@@ -25200,6 +25204,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     && let Some(rest) = text.strip_prefix(&lowercase_first(&named))
                 {
                     text = format!("{named}{rest}");
+                }
+                // "you may have Channel Harm deal ...": the name keeps its
+                // capital.
+                let short = short_name(ctx.card);
+                if let Some(rest) = text.strip_prefix(&format!("{} deals ", lowercase_first(short))) {
+                    text = format!("{short} deals {rest}");
                 }
                 // "you may have this creature's base power and toughness
                 // become 4/2 until end of turn".
@@ -31748,6 +31758,17 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             filter_a(on, ctx.card),
             k = counter_name(*k)
         ),
+        // "If an opponent would put one or more counters on a permanent
+        // or player, they put half that many of each of those kinds of
+        // counters on that permanent or player instead, rounded down."
+        // (Vorinclex, Monstrous Raider).
+        (
+            Replaces::AnyCounters {
+                by: antikythera_core::card::CountersBy::OpponentsOrPlayers,
+                ..
+            },
+            Outcome::HalfDown,
+        ) if !this_turn => "If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.".to_string(),
         (Replaces::AnyCounters { on, by, kind }, Outcome::Double | Outcome::PlusOne) => {
             use antikythera_core::card::CountersBy;
             let on_text = filter_a(on, ctx.card);
@@ -31799,6 +31820,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     } else {
                         "it"
                     }
+                ),
+                CountersBy::OpponentsOrPlayers => format!(
+                    "If an opponent would put one or more counters on a permanent or player, they put {many} of each of those kinds of counters on that permanent or player instead."
                 ),
             }
         }

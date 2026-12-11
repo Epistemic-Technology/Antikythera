@@ -11355,6 +11355,11 @@ pub enum CountersBy {
     /// (Innkeeper's Talent): as `You`, and the counters the controller
     /// gives players too (poison and energy; doubling only).
     YouOrPlayers,
+    /// "If an opponent would put one or more counters on a permanent or
+    /// player" (Vorinclex, Monstrous Raider): the replacement's
+    /// controller's opponents' putting, players' counters too (halving
+    /// only).
+    OpponentsOrPlayers,
 }
 
 /// `Effect::CollectEvidence`'s "collect evidence X": X chosen as it

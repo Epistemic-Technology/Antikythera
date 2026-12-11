@@ -5406,6 +5406,14 @@ impl GameState {
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
             || (self.pool.draw_effects && replacers >= 1)
+            // "If damage is prevented this way, you may have Channel Harm
+            // deal that much damage to target creature.": a spell's
+            // stored prevention asks as whatever damage it meets is dealt.
+            || (!self.replacements.is_empty()
+                && self
+                    .replacements
+                    .iter()
+                    .any(|r| r.ability.then.iter().any(crate::card::Effect::asks)))
             // A card exiled "until this leaves the battlefield" comes back
             // with no spell or ability on the stack, at whatever event
             // removes its exiler (combat damage, a sacrifice): if a card
