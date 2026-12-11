@@ -7446,6 +7446,16 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::MostThisWay(verb) => {
             format!("most {} this way", crate::ast::this_way_word(*verb))
         }
+        CountExpr::MovedSymbols { color, verb, noun } => format!(
+            "{} symbols of the {} {noun}",
+            crate::render::color_name(*color),
+            crate::ast::this_way_word(*verb)
+        ),
+        CountExpr::RevealedSymbols { color, long } => format!(
+            "{} symbols revealed this way{}",
+            crate::render::color_name(*color),
+            if *long { " long" } else { "" }
+        ),
         CountExpr::GraveyardSymbols(c) => {
             format!(
                 "{} mana symbols in graveyard",
@@ -8960,6 +8970,18 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.has_activated {
         words.push("with activated abilities".to_string());
+    }
+    if f.status.has_mana_ability {
+        words.push("with mana ability".to_string());
+    }
+    if f.status.has_nonmana_activated {
+        words.push("with nonmana ability".to_string());
+    }
+    if f.status.phyrexian_cost {
+        words.push("with phyrexian cost".to_string());
+    }
+    if f.status.could_produce_c {
+        words.push("could produce colorless".to_string());
     }
     if f.status.x_in_cost {
         words.push("with X cost".to_string());
@@ -12334,6 +12356,15 @@ fn static_cond(c: &StaticCond) -> String {
             if *that { "that spell " } else { "" },
             spent_cond(*kind, *at_least)
         ),
+        StaticCond::ActivationSpent { kind, n, exactly } => {
+            let c = spent_cond(*kind, *n);
+            let rest = c.strip_prefix("spent ").unwrap_or(&c);
+            if *exactly {
+                format!("activation spent exactly {rest}")
+            } else {
+                format!("activation spent {rest}")
+            }
+        }
         StaticCond::Saddled => "saddled".to_string(),
         StaticCond::NotSaddled => "not saddled".to_string(),
         StaticCond::NoManaSpent => "no mana spent".to_string(),
@@ -13014,6 +13045,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::RestrictedMana { mana, restriction } => {
             let _ = writeln!(out, "{indent}mana {}", restricted_mana(mana, restriction));
         }
+        Ability::SpendOnlyFrom { from, this_way } => {
+            let _ = writeln!(
+                out,
+                "{indent}spend only mana from {}{}",
+                filter(from),
+                if *this_way { " this way" } else { "" }
+            );
+        }
         Ability::XManaColor(c) => {
             let _ = writeln!(
                 out,
@@ -13498,6 +13537,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 Some(antikythera_core::card::Condition::Evolves) => head.push_str(" if evolves"),
                 Some(antikythera_core::card::Condition::Increments) => {
                     head.push_str(" if increments")
+                }
+                Some(antikythera_core::card::Condition::SpentOverPower) => {
+                    head.push_str(" if spent over power")
                 }
                 Some(antikythera_core::card::Condition::Trains) => head.push_str(" if trains"),
                 Some(antikythera_core::card::Condition::Blitzed) => head.push_str(" if blitzed"),
@@ -15555,6 +15597,7 @@ fn spent_cond(kind: antikythera_core::card::SpentKind, at_least: u8) -> String {
         SpentKind::Snow => format!("spent {}", "{S}".repeat(at_least as usize)),
         SpentKind::Colorless => format!("spent {}", "{C}".repeat(at_least as usize)),
         SpentKind::SameColor => format!("spent {at_least} same"),
+        SpentKind::Creature => format!("spent {at_least} from creature"),
         SpentKind::Colors => format!("spent {at_least} colors"),
     }
 }

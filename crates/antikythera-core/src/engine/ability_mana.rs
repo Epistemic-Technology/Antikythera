@@ -662,32 +662,58 @@ impl GameState {
             {
                 continue;
             }
-            for s in &ch.subtypes {
-                if let Some(color) = s.basic_color() {
-                    kinds |= 1 << (color as u8);
-                }
+            kinds |= self.kinds_could_produce(o, &ch);
+        }
+        kinds
+    }
+
+    /// Whether permanent `id` could produce colorless mana (CR 106.7, "a
+    /// land ... that could produce {C}", `StatusQuals::could_produce_c`).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn could_produce_colorless(&self, id: ObjId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let Some(ch) = self.characteristics(id) else {
+            return false;
+        };
+        self.kinds_could_produce(o, &ch) & COLORLESS != 0
+    }
+
+    /// The kinds of mana one permanent's mana abilities could produce
+    /// (`lands_could_produce`).
+    fn kinds_could_produce(
+        &self,
+        o: &crate::state::GameObject,
+        ch: &crate::state::Characteristics,
+    ) -> Kinds {
+        let mut kinds: Kinds = 0;
+        for s in &ch.subtypes {
+            if let Some(color) = s.basic_color() {
+                kinds |= 1 << (color as u8);
             }
-            let chosen = o.chosen.color().map_or(0, |c| 1 << (c as u8));
-            let of = |m: Mana| {
-                if m == Mana::Chosen {
-                    chosen
-                } else {
-                    kinds_of(m)
+        }
+        let chosen = o.chosen.color().map_or(0, |c| 1 << (c as u8));
+        let of = |m: Mana| {
+            if m == Mana::Chosen {
+                chosen
+            } else {
+                kinds_of(m)
+            }
+        };
+        for a in &ch.abilities {
+            match self.pool.ability(*a) {
+                AbilityDef::TapForMana(mana) | AbilityDef::SacForMana(mana) => {
+                    kinds |= of(*mana);
                 }
-            };
-            for a in &ch.abilities {
-                match self.pool.ability(*a) {
-                    AbilityDef::TapForMana(mana) | AbilityDef::SacForMana(mana) => {
-                        kinds |= of(*mana);
+                AbilityDef::RestrictedMana { mana, .. } => kinds |= of(*mana),
+                AbilityDef::Activated(ab) if ab.is_mana_ability() => {
+                    for e in &ab.effects {
+                        kinds |= effect_kinds(e, chosen);
                     }
-                    AbilityDef::RestrictedMana { mana, .. } => kinds |= of(*mana),
-                    AbilityDef::Activated(ab) if ab.is_mana_ability() => {
-                        for e in &ab.effects {
-                            kinds |= effect_kinds(e, chosen);
-                        }
-                    }
-                    _ => {}
                 }
+                _ => {}
             }
         }
         kinds

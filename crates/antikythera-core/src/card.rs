@@ -1796,6 +1796,22 @@ pub struct StatusQuals {
     /// printed.
     #[serde(default)]
     pub has_activated: bool,
+    /// "an artifact card with a mana ability" (Moonsilver Key, CR
+    /// 605.1a): judged as `has_activated`.
+    #[serde(default)]
+    pub has_mana_ability: bool,
+    /// "a land with an activated ability that isn't a mana ability"
+    /// (Ravager Wurm, CR 602.1, 605.1a): judged as `has_activated`.
+    #[serde(default)]
+    pub has_nonmana_activated: bool,
+    /// "a spell with {H} in its mana cost" (Rage Extractor): a Phyrexian
+    /// mana symbol in its mana cost (CR 107.4f). Judged on the card.
+    #[serde(default)]
+    pub phyrexian_cost: bool,
+    /// "a land ... that could produce {C}" (Obsidian Charmaw, CR 106.7):
+    /// one of its mana abilities makes colorless mana, whatever it costs.
+    #[serde(default)]
+    pub could_produce_c: bool,
     /// "a card with a kicker ability" (CR 702.33; multikicker too):
     /// judged on the card.
     #[serde(default)]
@@ -1941,6 +1957,10 @@ impl StatusQuals {
             || self.has_warp
             || self.has_flashback
             || self.has_activated
+            || self.has_mana_ability
+            || self.has_nonmana_activated
+            || self.phyrexian_cost
+            || self.could_produce_c
             || self.warped
             || self.underpaid
             || self.controller_combat_damaged
@@ -3326,6 +3346,17 @@ pub enum CountExpr {
     /// your graveyard (chroma, Umbra Stalker; CR 107.4, a hybrid symbol
     /// counting once).
     GraveyardSymbols(ColorSet),
+    /// The mana symbols of these colors in the mana cost of the first
+    /// object the resolution, or its costs, moved `verb`'s way, as it last
+    /// existed ("the number of red mana symbols in the sacrificed
+    /// creature's mana cost", Fiery Bombardment; CR 107.4, a hybrid
+    /// symbol counting once).
+    MovedSymbols { verb: ThisWay, colors: ColorSet },
+    /// The mana symbols of these colors in the mana costs of the
+    /// resolution's revealed cards ("for each green mana symbol in those
+    /// cards' mana costs" after "Reveal any number of cards in your
+    /// hand", Phosphorescent Feast).
+    RevealedSymbols(ColorSet),
     /// Different mana costs among the cards in your graveyard matching the
     /// filter ("for each different mana cost among nonland cards in your
     /// graveyard", Embodiment of Agonies: {2}{B} and {1}{B}{B} differ).
@@ -3626,6 +3657,8 @@ impl CountExpr {
             | CountExpr::TriggerStat(_)
             | CountExpr::AttachedStat(_)
             | CountExpr::MovedStat { .. }
+            | CountExpr::MovedSymbols { .. }
+            | CountExpr::RevealedSymbols(_)
             | CountExpr::TargetHand(_)
             | CountExpr::GreatestToughness(_)
             | CountExpr::GreatestPowerOrToughness(_)
@@ -5020,6 +5053,18 @@ pub enum StaticCondition {
         at_least: u8,
         that: bool,
     },
+    /// "If mana from a Treasure was spent to activate this ability"
+    /// (Jetmir's Fixer), "if exactly three colors of mana were spent to
+    /// activate this ability" (Paragon of Modernity, `exactly`): of the
+    /// mana paid to activate the resolving ability (CR 602.2b, 601.2h),
+    /// at least (or exactly) `n` was of that kind. An activation records
+    /// what it spent only when its own effects ask
+    /// (`GameState::spent_mana`, read through `ThisWayLog`).
+    ActivationSpent {
+        kind: SpentKind,
+        n: u8,
+        exactly: bool,
+    },
     /// "if it wasn't cast or no mana was spent to cast it": no mana was
     /// paid to cast the source (CR 601.2h; cast without paying its mana
     /// cost, plotted, or not cast at all); in a trigger with a triggering
@@ -5361,6 +5406,10 @@ pub enum SpentKind {
     /// Mana of any one color: the most of one color spent ("if at least
     /// three mana of the same color was spent", adamant on an artifact).
     SameColor,
+    /// Mana creatures made ("if three or more mana from creatures was
+    /// spent to cast it", Inga and Esika): their mana abilities were
+    /// activated while the spell was being paid for.
+    Creature,
 }
 
 /// What a definition's own text asks about the mana spent to cast it
@@ -13644,6 +13693,10 @@ pub enum Condition {
     /// mana spent to cast the triggering spell is greater than its power or
     /// its toughness.
     Increments,
+    /// "if the amount of mana spent to cast that spell is greater than
+    /// Liberator's power" (Liberator, Urza's Battlethopter): increment's
+    /// comparison with power alone.
+    SpentOverPower,
     /// The pool's `n`th static condition ("if you control an artifact",
     /// "if you have 5 or less life").
     Static(u16),
@@ -15214,6 +15267,17 @@ pub enum AbilityDef {
     /// "Spend only black mana on X." (CR 107.3): the X in this card's cost
     /// is paid with mana of this color only.
     XManaColor(crate::mana::Color),
+    /// "Spend only mana produced by basic lands to cast this spell."
+    /// (Imperiosaur, CR 106.6): the spell's mana is paid only with mana
+    /// that permanents matching `from` make as it is cast, none from the
+    /// pool (the pool doesn't remember where its mana came from). With
+    /// `this_way`, only when it is cast for its alternative cost ("Spend
+    /// only mana produced by Treasures to cast it this way.", Security
+    /// Rhox).
+    SpendOnlyFrom {
+        from: Box<ObjFilter>,
+        this_way: bool,
+    },
     /// A blocking restriction on this creature (CR 509.1b–c): "can't be
     /// blocked by Walls", "can block only creatures with flying".
     BlockRule(BlockRule),
@@ -15473,6 +15537,7 @@ impl AbilityDef {
             | AbilityDef::SacForMana(_)
             | AbilityDef::RestrictedMana { .. }
             | AbilityDef::XManaColor(_)
+            | AbilityDef::SpendOnlyFrom { .. }
             | AbilityDef::BlockRule(_)
             | AbilityDef::CostChange(_)
             | AbilityDef::AttackUnless { .. }
@@ -15521,6 +15586,7 @@ impl AbilityDef {
             | AbilityDef::SacForMana(_)
             | AbilityDef::RestrictedMana { .. }
             | AbilityDef::XManaColor(_)
+            | AbilityDef::SpendOnlyFrom { .. }
             | AbilityDef::BlockRule(_)
             | AbilityDef::CostChange(_)
             | AbilityDef::AttackUnless { .. }
@@ -16406,6 +16472,11 @@ pub struct CardDef {
     /// spent to cast it.
     #[serde(skip)]
     pub spent: SpentUse,
+    /// Filled in by `CardPool::add` from `AbilityDef::SpendOnlyFrom`: the
+    /// permanents whose mana alone may pay for it, and whether only for
+    /// its alternative cost.
+    #[serde(skip)]
+    pub spend_from: Option<(Box<ObjFilter>, bool)>,
     /// Filled in by `CardPool::add`: a Saga's final chapter number (CR
     /// 714.2d), the greatest among its chapter abilities; 0 without any.
     #[serde(skip)]
@@ -18304,6 +18375,7 @@ impl CardPool {
             };
             matches!(t.condition, Some(Condition::Static(i)) if that(i))
                 || t.condition == Some(Condition::Increments)
+                || t.condition == Some(Condition::SpentOverPower)
                 // "if none of them were cast or no mana was spent to cast
                 // them" (Satoru, the Infiltrator): the other creatures'.
                 || (matches!(t.trigger, TriggerSpec::EntersBatch(_))
@@ -18360,7 +18432,10 @@ impl CardPool {
                     SpentKind::Snow => out.snow = true,
                     // As many colors as the payment can include.
                     SpentKind::Colors => out.converge = true,
-                    SpentKind::Total | SpentKind::Colorless | SpentKind::SameColor => {}
+                    SpentKind::Total
+                    | SpentKind::Colorless
+                    | SpentKind::SameColor
+                    | SpentKind::Creature => {}
                 }
             }
         }
@@ -18949,6 +19024,10 @@ impl CardPool {
             matches!(a, AbilityDef::Static(sa) if matches!(sa.condition, Some(StaticCondition::During(_))))
         });
         def.spent = self.spent_use(&def);
+        def.spend_from = def.abilities.iter().find_map(|a| match a {
+            AbilityDef::SpendOnlyFrom { from, this_way } => Some((from.clone(), *this_way)),
+            _ => None,
+        });
         def.cast_targets = match def.spell_ability() {
             // Targets only a kicked spell has aren't needed to cast it.
             Some((t, _)) => t[..def
@@ -19093,6 +19172,17 @@ impl CardPool {
             DefFlags::SPENT_WATCH,
             reads_that || mana_from || others_treasure || self.watches_spent(&def.abilities),
         );
+        // "Creatures you control have '{T}: Add one mana of any color.
+        // Spend this mana only to cast a creature spell.'" (Inga and
+        // Esika): a granted restricted mana ability counts its granter in
+        // `GameState::restricted_mana_sources`, and payment then looks at
+        // every permanent's abilities while an ability granter is in play.
+        if def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(m,
+                Modification::AddAbility(id) if matches!(self.ability(*id), AbilityDef::RestrictedMana { .. }))))
+        }) {
+            flags.set(DefFlags::RESTRICTED_MANA, true);
+        }
         // "Enchanted creature ... can only attack alone" (Errantry): a
         // granted attack restriction counts its source in
         // `GameState::attack_rule_sources` too.
@@ -19515,6 +19605,7 @@ impl Builder {
             targeted_life: false,
             mana_req: crate::mana::ManaRequirement::default(),
             spent: SpentUse::default(),
+            spend_from: None,
             step_static: false,
             any_static: false,
             history_static: false,

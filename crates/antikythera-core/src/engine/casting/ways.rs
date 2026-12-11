@@ -775,6 +775,14 @@ impl GameState {
         let srcs = all.as_ref().unwrap_or(sources);
         let ps = self.player(p);
         let req = self.cost_of(b, changers);
+        // CR 106.6: "Spend only mana produced by basic lands to cast this
+        // spell." Only those sources, and none of the pool.
+        if let Some((from, this_way)) = &def.spend_from
+            && (!*this_way || b.alt == AltCast::AltCost)
+        {
+            return self.payable_only_from(p, from, srcs, &req)
+                && self.additional_payable(p, &def.additional, id);
+        }
         // CR 118.9, 601.2h: an alternative cost that taps permanents
         // ("{3}{U}, Tap an untapped artifact you control", Zahid) leaves
         // enough of the mana untapped, as payment's choice of them

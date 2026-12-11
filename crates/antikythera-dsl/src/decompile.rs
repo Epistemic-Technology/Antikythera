@@ -1319,6 +1319,11 @@ impl Decompiler<'_> {
                 at_least: *at_least,
                 that: *that,
             },
+            StaticCondition::ActivationSpent { kind, n, exactly } => StaticCond::ActivationSpent {
+                kind: *kind,
+                n: *n,
+                exactly: *exactly,
+            },
             StaticCondition::ActivatedThisTurn(n) => StaticCond::ActivatedThisTurn(*n),
             StaticCondition::HandExactly(n) => StaticCond::HandExactly(*n),
             StaticCondition::CardsInHand { n, at_most } => StaticCond::CardsInHand {
@@ -4945,6 +4950,10 @@ impl Decompiler<'_> {
                 restriction: self.mana_restriction(restriction),
             },
             AbilityDef::XManaColor(c) => Ability::XManaColor(*c),
+            AbilityDef::SpendOnlyFrom { from, this_way } => Ability::SpendOnlyFrom {
+                from: self.filter(from),
+                this_way: *this_way,
+            },
             AbilityDef::BlockRule(r) => Ability::BlockRule(match r {
                 antikythera_core::card::BlockRule::NotBy(f) => {
                     crate::ast::BlockRule::NotBy(self.filter(f))

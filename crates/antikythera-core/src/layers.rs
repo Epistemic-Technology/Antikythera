@@ -2395,6 +2395,8 @@ fn per_count(
         | CountExpr::TriggerStat(_)
         | CountExpr::AttachedStat(_)
         | CountExpr::MovedStat { .. }
+        | CountExpr::MovedSymbols { .. }
+        | CountExpr::RevealedSymbols(_)
         | CountExpr::TargetHand(_)
         | CountExpr::GreatestToughness(_)
         | CountExpr::GreatestPowerOrToughness(_)

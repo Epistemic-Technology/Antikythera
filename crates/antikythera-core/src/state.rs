@@ -645,6 +645,8 @@ pub struct SpentMana {
     pub cave: u8,
     /// Mana snow permanents made ({S}, CR 107.4h).
     pub snow: u8,
+    /// Mana creatures made ("mana from creatures", Inga and Esika).
+    pub creature: u8,
 }
 
 impl SpentMana {
@@ -655,6 +657,7 @@ impl SpentMana {
             SpentKind::Color(c) => u32::from(self.colored[c as usize]),
             SpentKind::Treasure => u32::from(self.treasure),
             SpentKind::Snow => u32::from(self.snow),
+            SpentKind::Creature => u32::from(self.creature),
             SpentKind::Colorless => u32::from(self.colorless),
             SpentKind::SameColor => u32::from(self.colored.iter().copied().max().unwrap_or(0)),
             SpentKind::Colors => self.colors(),
@@ -1917,6 +1920,9 @@ pub struct ThisWayLog {
     /// abilities your opponents control can't cause you to sacrifice
     /// permanents.").
     pub controller: Option<PlayerId>,
+    /// The mana spent to activate the resolving ability, when its
+    /// activation recorded it (`StaticCondition::ActivationSpent`).
+    pub activation_spent: Option<SpentMana>,
     pub moved: Vec<Moved>,
     /// How many of `moved`, first, the stack object's costs paid (seeded
     /// by `begin_this_way`) rather than its resolution.
@@ -6540,6 +6546,14 @@ impl GameState {
     /// the Adventure's own).
     pub fn card_quals_ok(q: &crate::card::StatusQuals, def: &crate::card::CardDef) -> bool {
         (!q.x_in_cost || def.mana_cost.has_x())
+            && (!q.phyrexian_cost
+                || def.mana_cost.symbols().iter().any(|s| {
+                    matches!(
+                        s,
+                        crate::mana::ManaSymbol::Phyrexian(_)
+                            | crate::mana::ManaSymbol::HybridPhyrexian(..)
+                    )
+                }))
             && q.cost_symbol.is_none_or(|c| {
                 def.mana_cost
                     .devotion(crate::mana::ColorSet::of([c]))
@@ -6613,21 +6627,35 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn has_activated_ability(&self, id: ObjId, o: &GameObject) -> bool {
+        self.has_ability_of(id, o, true, true)
+    }
+
+    /// `has_activated_ability` for mana abilities only (`mana`), for
+    /// activated abilities that aren't mana abilities only (`nonmana`), or
+    /// both.
+    #[cold]
+    #[inline(never)]
+    fn has_ability_of(&self, id: ObjId, o: &GameObject, mana: bool, nonmana: bool) -> bool {
+        use crate::card::AbilityDef;
         let c = if o.zone == Zone::Battlefield {
             self.characteristics(id)
         } else {
             Some(self.base_characteristics(o))
         };
         c.is_some_and(|c| {
-            (c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
-                || c.abilities.iter().any(|a| {
-                    matches!(
-                        self.pool.ability(*a),
-                        crate::card::AbilityDef::Activated(_)
-                            | crate::card::AbilityDef::TapForMana(_)
-                            | crate::card::AbilityDef::SacForMana(_)
-                            | crate::card::AbilityDef::RestrictedMana { .. }
-                    )
+            (mana && c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+                || c.abilities.iter().any(|a| match self.pool.ability(*a) {
+                    AbilityDef::Activated(ab) => {
+                        if ab.is_mana_ability() {
+                            mana
+                        } else {
+                            nonmana
+                        }
+                    }
+                    AbilityDef::TapForMana(_)
+                    | AbilityDef::SacForMana(_)
+                    | AbilityDef::RestrictedMana { .. } => mana,
+                    _ => false,
                 })
         })
     }
@@ -6644,12 +6672,20 @@ impl GameState {
             || q.has_modular
             || q.has_disturb
             || q.has_awaken
-            || q.has_cycling)
+            || q.has_cycling
+            || q.phyrexian_cost)
             && !Self::card_quals_ok(&q, self.pool.get(o.def))
         {
             return false;
         }
         if q.has_activated && !self.has_activated_ability(id, o) {
+            return false;
+        }
+        if (q.has_mana_ability && !self.has_ability_of(id, o, true, false))
+            || (q.has_nonmana_activated && !self.has_ability_of(id, o, false, true))
+            || (q.could_produce_c
+                && (o.zone != Zone::Battlefield || !self.could_produce_colorless(id)))
+        {
             return false;
         }
         if let Some(b) = q.blocked {
@@ -8045,6 +8081,19 @@ impl GameState {
                 at_least,
                 that: false,
             } => self.spent_on(source).count(*kind) >= u32::from(*at_least),
+            C::ActivationSpent { kind, n, exactly } => {
+                let k = self
+                    .this_way
+                    .as_ref()
+                    .and_then(|l| l.activation_spent)
+                    .unwrap_or_default()
+                    .count(*kind);
+                if *exactly {
+                    k == u32::from(*n)
+                } else {
+                    k >= u32::from(*n)
+                }
+            }
             // Judged by `condition_for`, which knows the triggering spell;
             // the vote is the resolution's (`IfCondition` reads it).
             // `NotTheirTurn` is judged by `condition_about` (it knows

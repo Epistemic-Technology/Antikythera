@@ -4347,6 +4347,10 @@ impl GameState {
                 let this = self.characteristics_or_lki(source);
                 self.increments(this.as_ref(), trigger_obj)
             }
+            Condition::SpentOverPower => {
+                let this = self.characteristics_or_lki(source);
+                self.spent_over_power(this.as_ref(), trigger_obj)
+            }
             Condition::Evoked => self
                 .objects
                 .get(source)
@@ -4430,6 +4434,7 @@ impl GameState {
                 .is_some_and(|o| o.marks & crate::state::OBJ_HARNESSED != 0),
             Condition::Evolves => self.evolves(Some(&w.chars), trigger_obj),
             Condition::Increments => self.increments(Some(&w.chars), trigger_obj),
+            Condition::SpentOverPower => self.spent_over_power(Some(&w.chars), trigger_obj),
             Condition::Evoked => self.objects.get(w.source).is_some_and(|o| o.cast.evoked()),
             Condition::Static(i) | Condition::While(i) | Condition::WhileSecond(i) => self
                 .condition_about(
@@ -4549,6 +4554,18 @@ impl GameState {
             i64::from(self.spent_on(s).count(crate::card::SpentKind::Total))
         });
         spent > i64::from(this.power()) || spent > i64::from(this.toughness())
+    }
+
+    /// `Condition::SpentOverPower`: the mana spent to cast `spell` is
+    /// greater than the power of `this`.
+    fn spent_over_power(&self, this: Option<&Characteristics>, spell: Option<ObjId>) -> bool {
+        let Some(this) = this else {
+            return false;
+        };
+        let spent = spell.map_or(0, |s| {
+            i64::from(self.spent_on(s).count(crate::card::SpentKind::Total))
+        });
+        spent > i64::from(this.power())
     }
 
     /// CR 702.33c: whether the object (or, once it has moved, the object it
