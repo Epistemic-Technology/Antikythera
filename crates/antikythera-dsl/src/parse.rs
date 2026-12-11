@@ -11039,7 +11039,10 @@ impl P {
         {
             return true;
         }
-        if self.at_words(&["controller", "of", "that", "target"]) {
+        if self.at_words(&["controller", "of", "that", "target"])
+            || (self.at_words(&["controller", "of", "target"])
+                && !matches!(self.peek_at(3), Some(Tok::Num(_))))
+        {
             return true;
         }
         if w == "up" && self.word_at(1).as_deref() == Some("to") {
@@ -11065,6 +11068,8 @@ impl P {
             || self.at_words(&["controller", "of", "that", "source"])
             || self.at_words(&["controller", "of", "enchanted"])
             || self.at_words(&["controller", "of", "granter"])
+            || self.at_words(&["controller", "of", "this"])
+            || self.at_words(&["each", "other", "than", "that", "player"])
         {
             return true;
         }
@@ -12109,6 +12114,17 @@ impl P {
                 card,
                 negated: false,
                 wording: ThisWayWording::You,
+            });
+        }
+        // `that spell is countered this way`: "If that spell is countered
+        // this way" (Fold into Aether).
+        if self.eat_words(&["that", "spell", "is", "countered", "this", "way"]) {
+            return Ok(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::Countered,
+                filter: None,
+                card: false,
+                negated: false,
+                wording: ThisWayWording::Is,
             });
         }
         // `player is damaged this way`: "a player is dealt damage this way".
@@ -13411,6 +13427,9 @@ impl P {
             {
                 self.pos += 4;
                 Some(DontWords::ThePlayer)
+            } else if self.at_words(&["if", "that", "player", "doesnt"]) {
+                self.pos += 4;
+                Some(DontWords::ThatPlayer)
             } else {
                 None
             };
@@ -14766,6 +14785,19 @@ impl P {
                 self.expect_word("hand")?;
                 if self.eat_word("discarding") {
                     return self.discard_chosen(subject, false);
+                }
+                // `reveals hand battlefield may creature card`: "You may put
+                // a creature card from it onto the battlefield under your
+                // control." (Treacherous Urge).
+                if self.eat_word("battlefield") {
+                    let mut e = self.discard_chosen(subject, false)?;
+                    if let Effect::DiscardChosen { words, .. } = &mut e {
+                        if *words != crate::ast::HandWords::Plain {
+                            return self.unexpected("the end of the hand reveal");
+                        }
+                        *words = crate::ast::HandWords::Battlefield;
+                    }
+                    return Ok(e);
                 }
                 // `reveals hand shuffling card`: "You choose a card from
                 // it. That player shuffles that card into their library."
@@ -17373,6 +17405,13 @@ impl P {
         };
         let act = if act == ChooseAct::ReturnFromGraveyard && self.eat_words(&["at", "random"]) {
             ChooseAct::ReturnRandomFromGraveyard
+        } else if act == ChooseAct::ReturnFromGraveyard
+            && self.eat_words(&["chosen", "by", "opponent"])
+        {
+            // `return 1 nonland card from your graveyard to hand chosen by
+            // opponent`: "return a nonland card of an opponent's choice
+            // from your graveyard to your hand" (Tasigur).
+            ChooseAct::ReturnFromGraveyardOpponentChooses
         } else if act == ChooseAct::ExileFromGraveyard && self.eat_words(&["at", "random"]) {
             // `exile 1 card from your graveyard at random`; `... at random
             // last`: "exile a permanent card from your graveyard at
@@ -19692,25 +19731,42 @@ impl P {
                 }
                 if self.eat_words(&["graveyard", "of"]) {
                     let who = self.recipient()?;
-                    return Ok(Effect::ExileGraveyard { who, filter: None });
+                    return Ok(Effect::ExileGraveyard {
+                        who,
+                        filter: None,
+                        hand: false,
+                    });
                 }
-                // `exile all creature card from graveyard of target player`.
+                // `exile all creature card from graveyard of target player`;
+                // `exile all card from hand and graveyard of target player`
+                // (Identity Crisis).
                 if self.at_word("all")
-                    && (2..6).any(|k| {
+                    && (1..6).any(|k| {
                         matches!(self.word_at(k).as_deref(), Some("card" | "cards"))
                             && self.word_at(k + 1).as_deref() == Some("from")
-                            && self.word_at(k + 2).as_deref() == Some("graveyard")
-                            && self.word_at(k + 3).as_deref() == Some("of")
+                            && (self.word_at(k + 2).as_deref() == Some("graveyard")
+                                && self.word_at(k + 3).as_deref() == Some("of")
+                                || self.word_at(k + 2).as_deref() == Some("hand")
+                                    && self.word_at(k + 3).as_deref() == Some("and")
+                                    && self.word_at(k + 4).as_deref() == Some("graveyard")
+                                    && self.word_at(k + 5).as_deref() == Some("of"))
                     })
                 {
                     self.pos += 1;
-                    let filter = self.filter()?;
+                    let filter = if self.at_word("card") || self.at_word("cards") {
+                        Filter::default()
+                    } else {
+                        self.filter()?
+                    };
                     self.cards_word()?;
-                    self.expect_words(&["from", "graveyard", "of"])?;
+                    self.expect_word("from")?;
+                    let hand = self.eat_words(&["hand", "and"]);
+                    self.expect_words(&["graveyard", "of"])?;
                     let who = self.recipient()?;
                     return Ok(Effect::ExileGraveyard {
                         who,
                         filter: Some(filter),
+                        hand,
                     });
                 }
                 let what = self.recipients()?;
@@ -20441,7 +20497,30 @@ impl P {
                 // "Look at target opponent's hand and choose a card from
                 // it. Put that card on top of that player's library."
                 if self.eat_word("topping") {
-                    return self.discard_chosen_with(who, true, false, true);
+                    // `topping 2 card`: two cards (Agonizing Memories).
+                    let two = matches!(self.peek(), Some(Tok::Num(2)));
+                    if two {
+                        self.pos += 1;
+                    }
+                    let mut e = self.discard_chosen_with(who, true, false, true)?;
+                    if two && let Effect::DiscardChosen { words, may, .. } = &mut e {
+                        if *may {
+                            return self.fail("`topping 2` takes no `may`");
+                        }
+                        *words = crate::ast::HandWords::TopTwo;
+                    }
+                    return Ok(e);
+                }
+                // `bottoming may nonland card`: "You may choose a nonland
+                // card from it. If you do, that player reveals the chosen
+                // card, puts it on the bottom of their library, ..."
+                // (Vendilion Clique).
+                if self.eat_word("bottoming") {
+                    let mut e = self.discard_chosen_with(who, true, false, false)?;
+                    if let Effect::DiscardChosen { place, .. } = &mut e {
+                        *place = Some(antikythera_core::card::LibraryPlace::Bottom);
+                    }
+                    return Ok(e);
                 }
                 // "Look at target opponent's hand. You may exile a nonland
                 // card from it until this creature leaves the battlefield."
@@ -24718,6 +24797,17 @@ impl P {
                 _ => self.fail("expected targets"),
             };
         }
+        // `controller of target instant or sorcery spell`: "the controller
+        // of target instant or sorcery spell" (Meletis Charlatan).
+        if self.at_words(&["controller", "of", "target"])
+            && !matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 2;
+            return match self.recipient()? {
+                Recipient::Target(i) => Ok(Recipient::TargetController(i)),
+                _ => self.fail("`controller of target ...` takes one target"),
+            };
+        }
         // `controller of that target 1`: "that creature's controller";
         // `controller of the target 1`: "the creature's controller".
         if self.at_words(&["controller", "of", "that", "target"])
@@ -24901,6 +24991,15 @@ impl P {
         // `controller of granter`: "Hold for Ransom's controller".
         if self.eat_words(&["controller", "of", "granter"]) {
             return Ok(Recipient::GranterController);
+        }
+        // `each other than that player`: "each other player", all but the
+        // triggering player (Hive Mind).
+        if self.eat_words(&["each", "other", "than", "that", "player"]) {
+            return Ok(Recipient::OthersThanTriggeringPlayer);
+        }
+        // `controller of this`: "This Aura's controller" (Soul Ransom).
+        if self.eat_words(&["controller", "of", "this"]) {
+            return Ok(Recipient::SourceController);
         }
         // In a triggered ability with no targets, `its controller` is the
         // triggering object's; `controller of that creature` names it.

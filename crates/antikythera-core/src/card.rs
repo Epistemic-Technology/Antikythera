@@ -6197,6 +6197,15 @@ pub enum Recipient {
     /// sacrifices it and draws a card"), as it last existed if it has
     /// left the battlefield.
     GranterController,
+    /// The source's controller ("This Aura's controller sacrifices it,
+    /// then draws two cards.", Soul Ransom, whose ability only an
+    /// opponent may activate), as it last existed if it has left the
+    /// battlefield (CR 608.2h).
+    SourceController,
+    /// Every player in the game other than the triggering player
+    /// ("Whenever a player casts an instant or sorcery spell, each other
+    /// player copies that spell.", Hive Mind).
+    OthersThanTriggeringPlayer,
     /// The cards the source's abilities exiled (CR 607.2a), still in
     /// exile, that match the pool's `n`th filter: "Return all cards
     /// exiled with this artifact to their owner's hand", "each creature
@@ -6834,6 +6843,17 @@ pub enum Effect {
         /// its owner's library there instead.
         #[serde(default)]
         place: Option<LibraryPlace>,
+        /// "You may put a creature card from it onto the battlefield under
+        /// your control." (Treacherous Urge): the chosen card enters under
+        /// the controller's control, and is "that creature" after it.
+        #[serde(default)]
+        battlefield: bool,
+        /// "choose two cards from it. Put them on top of that player's
+        /// library in any order." (Agonizing Memories): with `top`, this
+        /// many cards are chosen (0 is one), the last chosen ending on
+        /// top.
+        #[serde(default)]
+        picks: u8,
         /// "Target player reveals three cards from their hand and you
         /// choose one of them" (Blackmail): the player reveals that many
         /// cards of their choice (all of them with no more in hand), and
@@ -7016,6 +7036,10 @@ pub enum Effect {
     ExileGraveyard {
         who: Recipient,
         filter: Option<Box<ObjFilter>>,
+        /// "Exile all cards from target player's hand and graveyard."
+        /// (Identity Crisis): the hand's matching cards too.
+        #[serde(default)]
+        hand: bool,
     },
     /// Create a replacement or prevention effect that lasts until end of
     /// turn (CR 614.3, 615.3): "Prevent all combat damage that would be
@@ -9481,6 +9505,11 @@ pub enum ThisWay {
     /// creature an opponent controls this way", Rhino's Rampage): a
     /// permanent in `ThisWayLog::excess_to`; in a condition only.
     ExcessDamaged,
+    /// A spell or ability countered (CR 701.6: it left the stack): "If
+    /// that spell is countered this way" (Fold into Aether);
+    /// `ThisWayLog::countered`, not a zone change; in a condition only, no
+    /// filter.
+    Countered,
     /// Drawn (CR 121.1): from a library to a hand ("You lose life equal
     /// to the number of cards drawn this way", Rise of the Deathbringer).
     Drawn,
@@ -9658,6 +9687,11 @@ pub enum ChooseAct {
     /// "return a Zombie card at random from your graveyard to your hand":
     /// the cards are picked at random, not by the controller.
     ReturnRandomFromGraveyard,
+    /// "return a nonland card of an opponent's choice from your graveyard
+    /// to your hand" (Tasigur, the Golden Fang): the controller's
+    /// graveyard, an opponent choosing (CR 608.2d; the next opponent in
+    /// turn order, the only one with two players).
+    ReturnFromGraveyardOpponentChooses,
     /// "exile a card at random from your graveyard" (Tersa Lightshatter):
     /// picked at random; the card exiled is "that card" after it.
     ExileRandomFromGraveyard,
