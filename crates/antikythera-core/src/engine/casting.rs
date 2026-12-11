@@ -1091,6 +1091,20 @@ impl GameState {
         controller: PlayerId,
         trigger_obj: Option<ObjId>,
     ) -> u32 {
+        self.eval_num_trigger_amount(n, source, controller, trigger_obj, 0)
+    }
+
+    /// `eval_num_triggered` with the triggering event's amount ("target
+    /// creature card with mana value X or less, where X is the amount of
+    /// damage this creature dealt to that player", Venerable Warsinger).
+    pub(crate) fn eval_num_trigger_amount(
+        &self,
+        n: crate::card::Num,
+        source: ObjId,
+        controller: PlayerId,
+        trigger_obj: Option<ObjId>,
+        trigger_amount: u32,
+    ) -> u32 {
         let ctx = EffectCtx {
             source,
             controller,
@@ -1100,7 +1114,7 @@ impl GameState {
             trigger_obj,
             trigger_player: None,
             trigger_other: None,
-            trigger_amount: 0,
+            trigger_amount,
             created: None,
             revealed: Vec::new(),
             x: 0,
@@ -1533,6 +1547,12 @@ impl GameState {
                     .objects
                     .get(ctx.source)
                     .map_or(0, |o| self.mana_value(o));
+            }
+            CountExpr::ItsCounters(kind) => {
+                return self
+                    .objects
+                    .get(ctx.source)
+                    .map_or(0, |o| o.counters(*kind));
             }
             CountExpr::ItsSymbols(colors) => self
                 .objects
@@ -10314,10 +10334,12 @@ impl GameState {
         }
         // "with lesser mana value", "other than that creature": against
         // the triggering object.
-        if let Some(trigger_obj) = o.ability.and_then(|a| a.trigger_obj) {
+        // A bound read from the triggering event's amount is judged
+        // here too (`count_reads_trigger`).
+        if let Some(a) = o.ability {
             options.retain(|c| match c {
                 Choice::Target(t) => {
-                    self.trigger_rel_ok(spec, *t, Some(trigger_obj), o.ability.map(|a| a.source))
+                    self.trigger_rel_ok(spec, *t, a.trigger_obj, Some(a.source), a.trigger_amount)
                 }
                 _ => true,
             });
@@ -14161,8 +14183,15 @@ impl GameState {
             let specs = spliced.as_ref().map_or(specs, |s| s.targets.as_slice());
             // CR 608.2b: targets that are no longer legal are ignored; if all
             // are illegal the spell does not resolve.
-            let legal =
-                self.targets_legal(obj.controller, specs, &obj.targets, Some(spell), None, None);
+            let legal = self.targets_legal(
+                obj.controller,
+                specs,
+                &obj.targets,
+                Some(spell),
+                None,
+                None,
+                0,
+            );
             // A spell whose optional targets were all declined has none.
             if all_illegal(&legal, &obj.targets) {
                 self.emit(Event::Fizzle {
@@ -15537,6 +15566,7 @@ impl GameState {
         source: Option<ObjId>,
         trigger_player: Option<PlayerId>,
         trigger_obj: Option<ObjId>,
+        trigger_amount: u32,
     ) -> Vec<bool> {
         targets
             .iter()
@@ -15546,7 +15576,7 @@ impl GameState {
                     !t.is_none()
                         && self.is_legal_target_for(controller, spec, *t, source)
                         && self.that_player_ok(spec, *t, trigger_player, targets)
-                        && self.trigger_rel_ok(spec, *t, trigger_obj, source)
+                        && self.trigger_rel_ok(spec, *t, trigger_obj, source, trigger_amount)
                 })
             })
             .collect()

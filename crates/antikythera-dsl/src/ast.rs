@@ -905,6 +905,9 @@ pub enum CountExpr {
     /// `its mana value`: "where X is its mana value" (each affected
     /// creature's own, as `ItsColors`).
     ItsManaValue,
+    /// `slime counters on them`: "for each slime counter on them" (each
+    /// affected creature's own, as `ItsColors`; Toxrill, the Corrosive).
+    ItsCounters(antikythera_core::card::CounterKind),
     /// `its white mana symbols`: "for each white mana symbol in its mana
     /// cost" (as `ItsColors`).
     ItsSymbols(antikythera_core::mana::Color),

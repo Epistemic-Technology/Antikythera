@@ -7204,6 +7204,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::OpponentsPoison => "poison counters opponents have".to_string(),
         CountExpr::ItsColors => "its colors".to_string(),
         CountExpr::ItsManaValue => "its mana value".to_string(),
+        CountExpr::ItsCounters(kind) => format!("{} counters on them", kind.name()),
         CountExpr::ItsSymbols(c) => {
             format!("its {} mana symbols", crate::render::color_name(*c))
         }

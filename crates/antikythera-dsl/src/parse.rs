@@ -23373,6 +23373,11 @@ impl P {
             if self.eat_word("this") {
                 return Ok(CountExpr::SourceCounters { kind, it: false });
             }
+            // `slime counters on them`: each affected creature's own
+            // (Toxrill, the Corrosive).
+            if self.eat_word("them") {
+                return Ok(CountExpr::ItsCounters(kind));
+            }
             if self.eat_word("it") {
                 // In a triggered ability `it` is the triggering object
                 // ("for each +1/+1 counter on it" of the creature that
