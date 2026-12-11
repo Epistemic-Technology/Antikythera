@@ -10742,9 +10742,7 @@ pub enum PlayerStaticKind {
     /// Bane of the Dead). Only the controller's spells and abilities
     /// ignore the hexproof (and hexproof from a quality, CR 702.11d);
     /// shroud and ward still apply.
-    ExposeToYou {
-        permanents: bool,
-    },
+    ExposeToYou { permanents: bool },
     /// "Planeswalkers you control aren't put into their owners' graveyards
     /// for having 0 loyalty." (CR 704.5i, Sanctum Lurker): that
     /// state-based action doesn't apply to the controller's planeswalkers.

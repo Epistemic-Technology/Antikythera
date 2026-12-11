@@ -15318,7 +15318,9 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         } => "number".to_string(),
         ChoiceKind::Number { min, max } => format!("number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
-        ChoiceKind::CardType { only, .. } if only[..] == crate::ast::NONCREATURE_NONLAND_TYPES[..] => {
+        ChoiceKind::CardType { only, .. }
+            if only[..] == crate::ast::NONCREATURE_NONLAND_TYPES[..] =>
+        {
             "card type except creature or land".to_string()
         }
         ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
@@ -15428,7 +15430,6 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         _ => None,
     }
 }
-
 
 /// The stat of `StatusQuals::stat_span` as the filter names it ("power",
 /// "toughness", "mana value").

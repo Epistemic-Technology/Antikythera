@@ -28969,7 +28969,8 @@ impl P {
                 // "each nonland permanent that's not historic"
                 // (Desynchronization; CR 700.6).
                 "that"
-                    if self.at_words(&["that", "isnt", "historic"]) && f.not_subtypes.is_empty() =>
+                    if self.at_words(&["that", "isnt", "historic"])
+                        && f.not_subtypes.is_empty() =>
                 {
                     self.pos += 3;
                     f.not_subtypes.push(crate::ast::HISTORIC.to_string());
@@ -29379,9 +29380,7 @@ impl P {
                     let n = self.number()?;
                     // `with power 4 to 6`: "with power 4, 5, or 6"
                     // (Sarkhan's Unsealing), both ends included.
-                    if !either
-                        && self.at_word("to")
-                        && matches!(self.peek_at(1), Some(Tok::Num(_)))
+                    if !either && self.at_word("to") && matches!(self.peek_at(1), Some(Tok::Num(_)))
                     {
                         self.pos += 1;
                         let m = self.number()?;

@@ -6252,6 +6252,61 @@ impl GameState {
 
     /// Whether an Equipment may be attached to `host`: not if it "can't be
     /// equipped" (CR 301.5c).
+    /// A filter's "with mana value 4 or 5" (`StatusQuals::mana_value_range`,
+    /// "with mana cost {0} or {1}") and "with power 4, 5, or 6"
+    /// (`stat_span`), for `status_ok`.
+    fn value_ranges_ok(&self, f: &crate::card::ObjFilter, id: ObjId, o: &GameObject) -> bool {
+        if let Some(span) = f.status.stat_span
+            && !self.stat_span_ok(span, id, o)
+        {
+            return false;
+        }
+        if let Some((lo, hi)) = f.status.mana_value_range {
+            let mv = self.mana_value(o);
+            if mv != u32::from(lo) && mv != u32::from(hi) {
+                return false;
+            }
+            if !crate::card::generic_cost_fits(f, &self.pool.get(o.def).mana_cost) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// "with power 4, 5, or 6", "with mana value 4, 5, or 6"
+    /// (`StatusQuals::stat_span`): the stat from `lo` to `hi`, both
+    /// included.
+    fn stat_span_ok(
+        &self,
+        (stat, lo, hi): (crate::card::Stat, u8, u8),
+        id: ObjId,
+        o: &GameObject,
+    ) -> bool {
+        let v = match stat {
+            crate::card::Stat::ManaValue => {
+                let cost = &self.pool.get(o.def).mana_cost;
+                let mut mv = self.mana_value(o);
+                // CR 202.3b: on the stack, X is the value chosen.
+                if o.zone == Zone::Stack && cost.has_x() {
+                    let xs = cost
+                        .symbols()
+                        .iter()
+                        .filter(|s| **s == crate::mana::ManaSymbol::X)
+                        .count();
+                    mv += u32::try_from(xs).unwrap_or(1) * self.x_of(id);
+                }
+                i64::from(mv)
+            }
+            crate::card::Stat::Power => self
+                .characteristics(id)
+                .map_or(i64::MIN, |c| i64::from(c.power)),
+            crate::card::Stat::Toughness => self
+                .characteristics(id)
+                .map_or(i64::MIN, |c| i64::from(c.toughness)),
+        };
+        (i64::from(lo)..=i64::from(hi)).contains(&v)
+    }
+
     /// Whether Equipment `equipment` may be attached to `host` by its own
     /// "can be attached only to ..." (`AbilityDef::AttachOnly`, Gate
     /// Smasher; CR 301.5c). Without one, always.
@@ -6382,43 +6437,8 @@ impl GameState {
                 return false;
             }
         }
-        // "with power 4, 5, or 6", "with mana value 4, 5, or 6".
-        if let Some((stat, lo, hi)) = f.status.stat_span {
-            let v = match stat {
-                crate::card::Stat::ManaValue => {
-                    let cost = &self.pool.get(o.def).mana_cost;
-                    let mut mv = self.mana_value(o);
-                    // CR 202.3b: on the stack, X is the value chosen.
-                    if o.zone == Zone::Stack && cost.has_x() {
-                        let xs = cost
-                            .symbols()
-                            .iter()
-                            .filter(|s| **s == crate::mana::ManaSymbol::X)
-                            .count();
-                        mv += u32::try_from(xs).unwrap_or(1) * self.x_of(id);
-                    }
-                    i64::from(mv)
-                }
-                crate::card::Stat::Power => self
-                    .characteristics(id)
-                    .map_or(i64::MIN, |c| i64::from(c.power)),
-                crate::card::Stat::Toughness => self
-                    .characteristics(id)
-                    .map_or(i64::MIN, |c| i64::from(c.toughness)),
-            };
-            if v < i64::from(lo) || v > i64::from(hi) {
-                return false;
-            }
-        }
-        // "with mana value 4 or 5".
-        if let Some((lo, hi)) = f.status.mana_value_range {
-            let mv = self.mana_value(o);
-            if mv != u32::from(lo) && mv != u32::from(hi) {
-                return false;
-            }
-            if !crate::card::generic_cost_fits(f, &self.pool.get(o.def).mana_cost) {
-                return false;
-            }
+        if !self.value_ranges_ok(f, id, o) {
+            return false;
         }
         if let Some(stat) = f.status.greatest
             && !self.is_greatest(f, stat, id, o)

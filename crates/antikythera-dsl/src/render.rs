@@ -41261,10 +41261,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         // "This Equipment can be attached only to a creature with
         // toughness 4 or greater." (Gate Smasher).
-        Ability::AttachOnly(f) => format!(
+        Ability::AttachOnly(only) => format!(
             "{} can be attached only to {}.",
             capitalize(&this_ref(card)),
-            with_article(&filter_phrase(f, card, false))
+            with_article(&filter_phrase(only, card, false))
         ),
         // "Spells your opponents cast that target this creature cost an
         // additional 3 life to cast." (Terror of the Peaks).
