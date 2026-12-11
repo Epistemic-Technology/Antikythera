@@ -2260,6 +2260,9 @@ struct Ctx<'a> {
     sacrificer_did: bool,
     /// After "any player may ...": "If a player does" / "If no one does".
     any_player_did: bool,
+    /// After "any opponent may ..." written `worded they`: "If they do"
+    /// (Reservoir Kraken).
+    any_they_did: bool,
     /// In a "When you cast this spell" trigger: "counter Brain Gorgers"
     /// names the spell.
     cast_this: bool,
@@ -2385,6 +2388,7 @@ impl<'a> Ctx<'a> {
             the_player: false,
             sacrificer_did: false,
             any_player_did: false,
+            any_they_did: false,
             cast_this: false,
             any_player_said: false,
             player_they: false,
@@ -7989,6 +7993,11 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         words.extend(x.colors.iter().map(|c| color_name(*c).to_string()));
         words.extend(x.subtypes.iter().cloned());
         words.extend(x.types.iter().map(|t| type_noun(*t).to_string()));
+        // "except it's a 3/3 black Wraith with menace" (Sauron, the
+        // Necromancer).
+        if x.keywords_with && !x.keywords.is_empty() {
+            words.push(format!("with {}", keywords_list(&x.keywords)));
+        }
         parts.push(format!("it's {}", with_article(&words.join(" "))));
     } else if x.pt.is_some() && (x.pt_apart || x.subtypes.is_empty() && x.types.is_empty()) {
         // "except it's 1/1"; "it's 1/1 and it's a Nightmare in addition
@@ -10533,6 +10542,11 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     crate::ast::CountExpr::SourcePower => {
                         format!("{}'s power", this_ref(ctx.card))
                     }
+                    // "equal to that spell's mana value" (Scattering
+                    // Stroke): the target's own noun.
+                    other @ crate::ast::CountExpr::TargetManaValue { .. } => {
+                        count_phrase_in(other, ctx, false)
+                    }
                     other => count_phrase(other, ctx.card, false),
                 };
                 let _ = write!(c.tail, " equal to {what}");
@@ -12064,11 +12078,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Recruit { you: true } => {
             Clause::with_subject(Recipient::You, "you".to_string(), "recruit".to_string())
         }
-        Effect::Incubate { count, you: false } => {
-            Clause::imperative(format!("incubate {}", digits(*count)))
-        }
+        Effect::Incubate {
+            count,
+            you: false,
+            times: Num::N(1),
+        } => Clause::imperative(format!("incubate {}", digits(*count))),
+        // "incubate 3 X times" (Progenitor Exarch).
+        Effect::Incubate {
+            count,
+            you: false,
+            times,
+        } => Clause::imperative(format!(
+            "incubate {} {} times",
+            digits(*count),
+            digits(*times)
+        )),
         // "If they do, you incubate 2." (Assimilate Essence).
-        Effect::Incubate { count, you: true } => Clause::with_subject(
+        Effect::Incubate {
+            count, you: true, ..
+        } => Clause::with_subject(
             Recipient::You,
             "you".to_string(),
             format!("incubate {}", digits(*count)),
@@ -12330,7 +12358,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "your"
             };
-            let head = if *dig > 0 {
+            // "Look at the top two cards of target opponent's library.
+            // Exile one of them face down and put the other on the bottom
+            // of that library." (Siphon Insight: two cards, one exiled).
+            let siphon = *dig == 2 && one && !*spells && from.is_some();
+            let head = if siphon {
+                format!(
+                    "look at the top two cards of {whose} library. Exile one of them face down and put the other on the bottom of that library"
+                )
+            } else if *dig > 0 {
                 // "look at the top nine cards of target opponent's library,
                 // exile two of them face down, then put the rest on the
                 // bottom of their library in a random order".
@@ -12421,6 +12457,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let what = match (one || *choose, *it) {
                 _ if *this_way => "cards exiled this way",
                 _ if gonti => "that card",
+                _ if siphon => "the exiled card",
                 _ if *dig > 0 => "the exiled cards",
                 // "you may cast spells from among those cards".
                 _ if *spells => "spells from among those cards",
@@ -12683,7 +12720,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             who, have: true, ..
         } => Clause::imperative(format!("have {} shuffle", ctx.obj(*who))),
         Effect::Shuffle {
-            who, rest: true, ..
+            who,
+            rest: true,
+            library,
+            ..
         } => {
             let subject = ctx.subj(*who);
             let v = ctx.verb(*who, "shuffles", "shuffle");
@@ -12692,7 +12732,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "their"
             };
-            Clause::with_subject(*who, subject, format!("{v} the rest into {whose} library"))
+            // "then shuffles all other cards revealed this way into their
+            // library" (Polymorph).
+            let what = if *library {
+                "all other cards revealed this way"
+            } else {
+                "the rest"
+            };
+            Clause::with_subject(*who, subject, format!("{v} {what} into {whose} library"))
         }
         // "Shuffle your library, then mill four cards." (Random
         // Encounter).
@@ -13157,8 +13204,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             who,
             filter,
             passive,
+            the_player,
         } => {
             let pred = card_filter_a(filter, ctx.card);
+            // "Its controller reveals cards ... until they reveal a
+            // creature card. The player puts ..." (Polymorph).
+            if *the_player {
+                ctx.the_player = true;
+            }
             match who {
                 None => Clause::imperative(format!(
                     "reveal cards from the top of your library until you reveal {pred}"
@@ -14705,6 +14758,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "Creatures target player controls don't untap during that
         // player's next untap step." (Misstep).
+        // "creatures that player controls don't untap during the player's
+        // next untap step" (Pollen Lullaby).
+        Effect::SkipNext {
+            who,
+            what: antikythera_core::card::SkipWhat::ControlledCreatureUntap,
+            bare: true,
+        } => Clause::imperative(format!(
+            "creatures {} controls don't untap during the player's next untap step",
+            ctx.obj(*who)
+        )),
         Effect::SkipNext {
             who,
             what: antikythera_core::card::SkipWhat::ControlledCreatureUntap,
@@ -14732,6 +14795,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         // "Skip your next turn." (Magosi, the Waterveil).
+        // "Skip the untap step of that turn." (Savor the Moment): after an
+        // extra turn, your next untap step.
+        Effect::SkipNext {
+            bare: true,
+            what: antikythera_core::card::SkipWhat::UntapStep,
+            ..
+        } => Clause::imperative("skip the untap step of that turn".to_string()),
         Effect::SkipNext { bare: true, .. } => {
             Clause::imperative("skip your next turn".to_string())
         }
@@ -18485,6 +18555,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ),
                 );
             }
+            // "Target opponent sacrifices a creature or planeswalker they
+            // control with the greatest mana value among creatures and
+            // planeswalkers they control." (Riveteers Charm): the
+            // comparison after the controller.
+            if *who != Recipient::You
+                && and.is_none()
+                && let Some(st) = filter.status.greatest
+            {
+                let mut g = filter.clone();
+                g.status.greatest = None;
+                let base = some(*count, &g);
+                if base.ends_with(" they control") {
+                    let h = Filter {
+                        who: None,
+                        greatest_per_player: false,
+                        ..g
+                    };
+                    return Clause::with_subject(
+                        *who,
+                        s,
+                        format!(
+                            "{} {base} {}",
+                            ctx.verb(*who, "sacrifices", "sacrifice"),
+                            greatest_phrase(&h, st)
+                        ),
+                    );
+                }
+            }
             let mut what = some(*count, filter);
             // "an artifact and a land of their choice".
             if let Some(b) = and {
@@ -18614,12 +18712,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         // "a permanent spell with equal or lesser mana value
                         // from your hand" (Kellan, the Kid): the triggering
                         // spell's.
+                        // "an instant or sorcery spell with equal or lesser
+                        // mana value from your hand" (Press the Enemy): the
+                        // target's ("its mana value").
                         Some(Num::Count(i))
                             if matches!(
                                 ctx.card.counts[usize::from(*i)].expr,
                                 crate::ast::CountExpr::TriggerStat {
                                     stat: antikythera_core::card::Stat::ManaValue,
                                     spell: true,
+                                    ..
+                                } | crate::ast::CountExpr::TargetManaValue {
+                                    that: false,
+                                    the_spell: false,
                                     ..
                                 }
                             ) =>
@@ -20086,10 +20191,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             for t in &texts[1..] {
                 out.push_str(" or ");
                 // "Put a charge counter on this artifact or remove one from
-                // it." (Jinxed Choker).
+                // it." (Jinxed Choker); but "Put a plague counter on this
+                // artifact or remove a plague counter from it." (Plague
+                // Boiler, the one card naming the kind again).
                 if let Some(kind) = t
                     .strip_prefix("remove a ")
                     .and_then(|r| r.strip_suffix(" from it"))
+                    && kind != "plague counter"
                     && texts[0].starts_with(&format!("put a {kind} on "))
                 {
                     out.push_str("remove one from it");
@@ -20928,6 +21036,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Up to two target creatures you control each deal damage
             // equal to their power to ...".
             let group = matches!(source, Recipient::Targets(..)) || ctx.is_many(*source);
+            // "Each of those creatures deals damage equal to its power to
+            // Polukranos." (Polukranos, World Eater): the group named
+            // again (on a permanent; a spell says "They each deal ...").
+            if group && s == "they" && twice.is_empty() && !is_spell(ctx.card) {
+                return Clause::with_subject(
+                    *source,
+                    "each of those creatures".to_string(),
+                    format!("deals damage equal to its power to {o}"),
+                );
+            }
             let text = if group {
                 format!("each deal damage equal to {twice}their power to {o}")
             } else {
@@ -21976,7 +22094,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let who = if std::mem::take(&mut ctx.lost_life_did) {
                 "you lost life this way"
             } else if std::mem::take(&mut ctx.any_player_did) {
-                "a player does"
+                if std::mem::take(&mut ctx.any_they_did) {
+                    "they do"
+                } else {
+                    "a player does"
+                }
             } else if std::mem::take(&mut ctx.player_did) {
                 ctx.player_they = true;
                 // "If they do, they add {C} for each counter on it."
@@ -22835,7 +22957,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "If the creature you control entered this turn" (Malamet
                 // Battle Glyph).
-                (TargetTense::TheFullIs, _) => {
+                (TargetTense::TheFullIs, ref has) => {
                     let who = ctx.obj(Recipient::TheTargetFull(*n, false));
                     let entered_only = (Filter {
                         status: antikythera_core::card::StatusQuals::default(),
@@ -22849,6 +22971,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             };
                     if entered_only {
                         format!("{who} entered this turn")
+                    } else if let Some(k) = has {
+                        // "If the creature you control has trample" (Ram
+                        // Through).
+                        format!("{who} has {k}")
                     } else {
                         format!("{who} is {pred}")
                     }
@@ -23703,7 +23829,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let _ = write!(c.tail, " unless {who} {body}");
             c
         }
-        Effect::AnyPlayerMay { opponents, inner } => {
+        Effect::AnyPlayerMay {
+            opponents,
+            inner,
+            they,
+        } => {
+            ctx.any_they_did = *they;
             let body = sentences(inner, ctx);
             let body = if starts_with_name(&body, ctx.card) {
                 body
@@ -23718,6 +23849,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = body
                 .replace("your graveyard", "their graveyard")
                 .replace("pay half your life", "pay half their life");
+            // "tap an untapped creature they control" (Reservoir Kraken).
+            let body = body.replace(" you control", " they control");
             let body = if body.starts_with("sacrifice ") {
                 format!("{body} of their choice")
             } else if let Some((who, dmg)) = body.split_once(" deals ")
@@ -27480,10 +27613,17 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 ""
             }
         ),
-        Trigger::YouOrYoursTargeted { whose, and_or } => format!(
+        Trigger::YouOrYoursTargeted {
+            whose,
+            and_or,
+            another,
+        } => format!(
             "whenever you {} becomes the target of a spell or ability{}",
             if *and_or {
                 "and/or at least one permanent you control"
+            } else if *another {
+                // Valkmira, Protector's Shield.
+                "or another permanent you control"
             } else {
                 "or a permanent you control"
             },
@@ -29530,6 +29670,13 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 _ if !cond.is_empty() || matches!(to, Affects::ThatPlayerAnd) => {
                     "double that damage".to_string()
                 }
+                // "If a source you control would deal noncombat damage to
+                // an opponent or a permanent an opponent controls, it deals
+                // double that damage to that player or permanent instead."
+                // (Solphim, Mayhem Dominus).
+                _ if matches!(to, Affects::OpponentsAnd(_)) && matches!(combat, Some(false)) => {
+                    "double that damage to that player or permanent".to_string()
+                }
                 _ if matches!(to, Affects::OpponentsAnd(_)) => format!("double that {kind}"),
                 _ => format!("double that {kind}{that}"),
             };
@@ -31125,13 +31272,21 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
     {
         let mut f = filter.clone();
         f.who = None;
+        // "Other creatures you control are Assassins in addition to their
+        // other types. The same is true for creature spells you control
+        // ..." (Roshan, Hidden Magister): "other" only on the battlefield.
+        crate::format::relation_any(&mut f);
         let noun = filter_phrase(&f, card, false);
         // "permanent spells you control and nonland permanent cards you
         // own" (Encroaching Mycosynth): a land is never a spell.
         let spell_noun = noun.strip_prefix("nonland ").unwrap_or(&noun);
+        let head = static_text(filter, rest, card, lookup).replacen(
+            " in addition to their other creature types.",
+            " in addition to their other types.",
+            1,
+        );
         return format!(
-            "{} The same is true for {spell_noun} spells you control and {noun} cards you own that aren't on the battlefield.",
-            static_text(filter, rest, card, lookup)
+            "{head} The same is true for {spell_noun} spells you control and {noun} cards you own that aren't on the battlefield."
         );
     }
     // "you and other Heroes you control have hexproof", "Yuna and
@@ -32504,7 +32659,7 @@ fn block_rule_phrase(r: &crate::ast::BlockRule, card: &Card, this_turn: bool) ->
             "can't be blocked{turn} by creatures with power less than {}'s power",
             this_ref(card)
         ),
-        BlockRule::NotByGreaterPower => {
+        BlockRule::NotByGreaterPower | BlockRule::NotByGreaterPowerWorded => {
             format!("can't be blocked{turn} by creatures with greater power")
         }
         BlockRule::BlocksOnly(f) => format!("can block only {}{turn}", pl(f)),
@@ -33001,6 +33156,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 && (Filter {
                     status: antikythera_core::card::StatusQuals::default(),
                     types: Vec::new(),
+                    greatest_on_battlefield: false,
                     ..f.clone()
                 }) == Filter::default()
                 && let Some(stat) = f.status.greatest
@@ -33008,6 +33164,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 let stat = format!("{stat:?}").to_lowercase();
                 let stat = stat.replace("manavalue", "mana value");
                 let noun = type_noun(f.types[0]);
+                // "if you control a creature with the greatest power among
+                // creatures on the battlefield" (Primal Empathy).
+                if filter.greatest_on_battlefield {
+                    return format!(
+                        "you control a {noun} with the greatest {stat} among {noun}s on the battlefield"
+                    );
+                }
                 return format!(
                     "you control the {noun} with the greatest {stat} or tied for the greatest {stat}"
                 );
@@ -36489,11 +36652,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 .iter()
                 .find_map(|s| alt.strip_prefix(s.as_str()))
                 .map_or_else(|| lowercase_first(&alt), |rest| format!("It {rest}"));
+            let cond = static_cond_text(cond, card);
+            // "Equipped creature gets +1/+1. If it's a Warrior, it gets
+            // +2/+1 instead." (Relic Axe): a type of the equipped creature.
+            if let Some(ty) = cond.strip_prefix("equipped creature is ")
+                && base.starts_with("Equipped creature ")
+                && let Some(rest) = alt.strip_prefix("It ")
+            {
+                return format!(
+                    "{}. If it's {ty}, it {} instead.",
+                    base.trim_end_matches('.'),
+                    rest.trim_end_matches('.')
+                );
+            }
             format!(
                 "{}. {} instead as long as {}.",
                 base.trim_end_matches('.'),
                 alt.trim_end_matches('.'),
-                static_cond_text(cond, card)
+                cond
             )
         }
         // "Otherwise, it gets -2/-2." (CR 611.3a): the same objects, the
@@ -36721,6 +36897,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // Wandering Wolf.
                 return format!(
                     "Creatures with power less than {}'s power can't block it.",
+                    this_ref(card)
+                );
+            }
+            if *r == crate::ast::BlockRule::NotByGreaterPowerWorded {
+                // Silumgar Assassin.
+                return format!(
+                    "Creatures with power greater than {}'s power can't block it.",
                     this_ref(card)
                 );
             }
@@ -37736,6 +37919,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Escape(c, n) => format!(
                 "Escape\u{2014}{c}, Exile {} other cards from your graveyard.",
                 count_words(Num::N(*n), "a")
+            ),
+            // "It escapes with twelve +1/+1 counters on it instead."
+            // (Polukranos, Unchained), after its enters-with line.
+            crate::ast::Mechanic::EscapesWithInstead(n) => format!(
+                "It escapes with {} on it instead.",
+                counters(Num::N(*n), CounterKind::PlusOnePlusOne)
             ),
             crate::ast::Mechanic::EscapesWith(n) => format!(
                 "{} escapes with {} on it.",
@@ -40176,8 +40365,11 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                 joined
             }
             // "This creature enters with ... counters on it. If X is 2 or
-            // less, it enters tapped."
-            Ability::EntersTappedIf(_) => {
+            // less, it enters tapped."; "Polukranos enters with six +1/+1
+            // counters on it. It escapes with twelve +1/+1 counters on it
+            // instead."
+            Ability::EntersTappedIf(_)
+            | Ability::Mechanic(crate::ast::Mechanic::EscapesWithInstead(_)) => {
                 i > 0
                     && matches!(
                         &card.abilities[i - 1],
@@ -40743,6 +40935,7 @@ fn is_instant_or_sorcery(card: &Card) -> bool {
 fn mode_head_text(head: crate::ast::ModeHead) -> String {
     match head {
         crate::ast::ModeHead::OneOrMore => "choose one or more".to_string(),
+        crate::ast::ModeHead::AnyNumber => "choose any number".to_string(),
         crate::ast::ModeHead::OneOrBoth => "choose one or both".to_string(),
         crate::ast::ModeHead::UpTo(n) => {
             format!("choose up to {}", count_words(Num::N(u32::from(n)), "one"))

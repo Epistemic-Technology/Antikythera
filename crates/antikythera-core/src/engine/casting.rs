@@ -14380,6 +14380,25 @@ impl GameState {
             {
                 log.excess_to_controller = true;
             }
+            // "If the creature you control has trample, excess damage is
+            // dealt to that creature's controller instead." (Ram Through):
+            // a sentence after the damage that modifies it (CR 608.2c),
+            // judged before the damage is dealt.
+            for e in effects {
+                if let Effect::IfTarget {
+                    n,
+                    filter,
+                    then,
+                    negated,
+                    last_known,
+                } = e
+                    && then.as_slice() == [Effect::ExcessToController]
+                    && self.nth_target_matches(&ctx, *n, filter, *last_known) != *negated
+                    && let Some(log) = &mut self.this_way
+                {
+                    log.excess_to_controller = true;
+                }
+            }
             // CR 702.131a: ascend on an instant or sorcery, first.
             if def.marks.has(crate::card::Marks::ASCEND) {
                 self.ascend(obj.controller);
@@ -19667,12 +19686,39 @@ impl GameState {
                                 .is_none_or(|x| x.zone != Zone::Battlefield)
                     }));
                 }
+                // "If the creature you control has trample, excess damage is
+                // dealt to that creature's controller instead." (Ram
+                // Through, CR 120.4a).
+                let excess_away = self
+                    .this_way
+                    .as_ref()
+                    .is_some_and(|l| l.excess_to_controller);
                 for x in sources {
                     let p = self.characteristics_or_lki(x).map_or(0, |c| c.power.max(0));
                     let p = u32::try_from(p).unwrap_or(0);
                     let p = if *twice { p.saturating_mul(2) } else { p };
                     for &y in &to_all {
                         if other && y == Target::Object(x) {
+                            continue;
+                        }
+                        if excess_away
+                            && let Target::Object(id) = y
+                            && let Some(c) = self.characteristics(id)
+                            && c.is_creature()
+                            && self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                        {
+                            let deathtouch = self
+                                .characteristics_or_lki(x)
+                                .is_some_and(|s| s.has(crate::card::Keyword::Deathtouch));
+                            let lethal = self.lethal_left(id, &c, deathtouch);
+                            let ctl = self.objects[id].controller;
+                            self.deal_damage(x, y, p.min(lethal), false);
+                            if p > lethal {
+                                self.deal_damage(x, Target::Player(ctl), p - lethal, false);
+                            }
                             continue;
                         }
                         self.deal_damage(x, y, p, false);
@@ -22329,6 +22375,13 @@ impl GameState {
                 let no_counter = inner.iter().any(|e| {
                     let (to, kind, n) = match e {
                         Effect::RemoveCounterChosen { to, kind, .. } => (*to, *kind, 1),
+                        // "you may remove all of them" (Sarulf, Realm
+                        // Eater): one counter is enough.
+                        Effect::RemoveCounters {
+                            kind,
+                            count: crate::card::Num::N(crate::card::REMOVE_ALL),
+                            to,
+                        } => (*to, Some(*kind), 1),
                         Effect::RemoveCounters { kind, count, to } => {
                             (*to, Some(*kind), self.eval_num(*count, ctx).max(1))
                         }
@@ -24901,26 +24954,33 @@ impl GameState {
                 }
                 self.end_turn = true;
             }
-            Effect::Incubate { count, token } => {
+            Effect::Incubate {
+                count,
+                token,
+                times,
+            } => {
                 // CR 701.53a: it enters with the counters (CR 122.6).
                 let n = self.eval_num(*count, ctx);
+                let times = self.eval_num(*times, ctx);
                 // CR 614.1a: token-creation replacement effects apply; each
                 // Incubator enters with the counters.
-                for (d, k) in self.tokens_to_create(ctx.controller, *token, 1) {
-                    for _ in 0..k {
-                        let counters =
-                            (d == *token && n > 0).then_some((CounterKind::PlusOnePlusOne, n));
-                        let new = self.create_token_entering(
-                            d,
-                            ctx.controller,
-                            super::replace::Enter {
-                                tapped: false,
-                                counters,
-                                ..super::replace::Enter::default()
-                            },
-                        );
-                        if self.objects.contains_key(new) {
-                            ctx.created = Some(new);
+                for _ in 0..times {
+                    for (d, k) in self.tokens_to_create(ctx.controller, *token, 1) {
+                        for _ in 0..k {
+                            let counters =
+                                (d == *token && n > 0).then_some((CounterKind::PlusOnePlusOne, n));
+                            let new = self.create_token_entering(
+                                d,
+                                ctx.controller,
+                                super::replace::Enter {
+                                    tapped: false,
+                                    counters,
+                                    ..super::replace::Enter::default()
+                                },
+                            );
+                            if self.objects.contains_key(new) {
+                                ctx.created = Some(new);
+                            }
                         }
                     }
                 }

@@ -1505,8 +1505,19 @@ impl Fmt {
                 "cloak disguised".to_string()
             }
             Effect::Recruit { you: true } => "you recruit".to_string(),
-            Effect::Incubate { count, you: false } => format!("incubate {}", num(*count)),
-            Effect::Incubate { count, you: true } => format!("you incubate {}", num(*count)),
+            Effect::Incubate {
+                count,
+                you: false,
+                times: Num::N(1),
+            } => format!("incubate {}", num(*count)),
+            Effect::Incubate {
+                count,
+                you: false,
+                times,
+            } => format!("incubate {} {} times", num(*count), num(*times)),
+            Effect::Incubate {
+                count, you: true, ..
+            } => format!("you incubate {}", num(*count)),
             Effect::Discover(n) => format!("discover {}", num(*n)),
             Effect::DiscoverAgain => "discover again".to_string(),
             Effect::MoveSourceCounters { .. }
@@ -1692,6 +1703,12 @@ impl Fmt {
             Effect::Shuffle {
                 who, have: true, ..
             } => format!("have {} shuffle", self.recipient(*who, t)),
+            Effect::Shuffle {
+                who,
+                rest: true,
+                library: true,
+                ..
+            } => format!("{} shuffles all other revealed", self.recipient(*who, t)),
             Effect::Shuffle {
                 who, rest: true, ..
             } => format!("{} shuffles the rest", self.recipient(*who, t)),
@@ -1981,6 +1998,7 @@ impl Fmt {
                 who,
                 filter: f,
                 passive,
+                the_player,
             } => match who {
                 None => format!("reveal until {} card", filter(f)),
                 Some(w) => {
@@ -1989,7 +2007,13 @@ impl Fmt {
                     } else {
                         "reveals"
                     };
-                    let tail = if *passive { " is revealed" } else { "" };
+                    let tail = if *passive {
+                        " is revealed"
+                    } else if *the_player {
+                        " worded the player"
+                    } else {
+                        ""
+                    };
                     format!(
                         "{} {v} until {} card{tail}",
                         self.recipient(*w, t),
@@ -2700,6 +2724,19 @@ impl Fmt {
                 what: antikythera_core::card::SkipWhat::Turns(Num::N(1)),
                 ..
             } => "skip next turn".to_string(),
+            Effect::SkipNext {
+                bare: true,
+                what: antikythera_core::card::SkipWhat::UntapStep,
+                ..
+            } => "skip untap step of that turn".to_string(),
+            Effect::SkipNext {
+                who,
+                what: antikythera_core::card::SkipWhat::ControlledCreatureUntap,
+                bare: true,
+            } => format!(
+                "{} skips next controlled creature untap worded the player",
+                self.recipient(*who, t)
+            ),
             Effect::SkipNext { who, what, .. } => {
                 let v = if *who == Recipient::You {
                     "skip"
@@ -5394,9 +5431,14 @@ impl Fmt {
                 };
                 format!("{e} unless {} may {act}", self.recipient(*who, t))
             }
-            Effect::AnyPlayerMay { opponents, inner } => format!(
-                "any {} may {}",
+            Effect::AnyPlayerMay {
+                opponents,
+                inner,
+                they,
+            } => format!(
+                "any {}{} may {}",
                 if *opponents { "opponent" } else { "player" },
+                if *they { " worded they" } else { "" },
                 self.line(inner, t)
             ),
             Effect::IfKicked(inner) => format!("if kicked, {}", self.line(inner, t)),
@@ -8286,6 +8328,9 @@ fn filter_one(f: &Filter) -> String {
         if f.status.greatest_all {
             words.push("of all".to_string());
         }
+        if f.greatest_on_battlefield {
+            words.push("on battlefield".to_string());
+        }
     }
     if let Some(s) = &f.attached_sub {
         words.push(format!("with attached {s}"));
@@ -8803,7 +8848,12 @@ pub fn targeting_suffix(t: &crate::ast::Targeting, phrase: impl Fn(&Filter) -> S
     if t.single
         && let Some(f) = &t.filter
     {
-        return format!(" that targets only a single {}", phrase(f));
+        let p = phrase(f);
+        // "that targets only this creature" (Reflective Golem).
+        if p == "this" || p.starts_with("this ") {
+            return format!(" that targets only {p}");
+        }
+        return format!(" that targets only a single {p}");
     }
     if t.one_or_more
         && let Some(f) = &t.filter
@@ -10406,9 +10456,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             },
             if *spells { " spell" } else { "" }
         ),
-        Trigger::YouOrYoursTargeted { whose, and_or } => format!(
-            "whenever you {} permanent you control becomes targeted by{}",
+        Trigger::YouOrYoursTargeted {
+            whose,
+            and_or,
+            another,
+        } => format!(
+            "whenever you {}{} permanent you control becomes targeted by{}",
             if *and_or { "andor" } else { "or" },
+            if *another { " another" } else { "" },
             if *whose == Who::Opponents {
                 " opponent"
             } else {
@@ -12965,6 +13020,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::BlockRule::NotByGreaterPower => {
                     "can't be blocked by creature with greater power".to_string()
                 }
+                crate::ast::BlockRule::NotByGreaterPowerWorded => {
+                    "can't be blocked by creature with greater power worded".to_string()
+                }
                 crate::ast::BlockRule::BlocksOnly(f) => format!("can block only {}", filter(f)),
                 crate::ast::BlockRule::CantBlock(f) => format!("can't block {}", filter(f)),
                 crate::ast::BlockRule::NotByWorded(f) => format!("can't block this: {}", filter(f)),
@@ -13386,6 +13444,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Escape(c, n) => format!("escape {c} exile {n}"),
                 crate::ast::Mechanic::EscapesWith(n) => {
                     format!("escapes with {n} +1/+1 counters")
+                }
+                crate::ast::Mechanic::EscapesWithInstead(n) => {
+                    format!("escapes with {n} +1/+1 counters instead")
                 }
                 crate::ast::Mechanic::CounterChoice([a, b], escapes) => format!(
                     "{} with choice {} or {}",
@@ -14727,6 +14788,7 @@ pub(crate) fn those_word(t: crate::ast::Those) -> &'static str {
 fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
     match head {
         crate::ast::ModeHead::OneOrMore => "choose one or more".to_string(),
+        crate::ast::ModeHead::AnyNumber => "choose any number".to_string(),
         crate::ast::ModeHead::OneOrBoth => "choose one or both".to_string(),
         crate::ast::ModeHead::UpTo(n) => format!("choose up to {n}"),
         crate::ast::ModeHead::Unchosen {

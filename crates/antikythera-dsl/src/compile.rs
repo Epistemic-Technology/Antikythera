@@ -790,6 +790,8 @@ impl Compiler<'_> {
             // all charge counters from this artifact. Add one mana of any
             // color for each charge counter removed this way.").
             && !format!("{:?}", card.abilities).contains("count: N(4294967295)")
+            // ... worded "remove all of them" (Sarulf, Realm Eater).
+            && !format!("{:?}", card.abilities).contains("RemoveAllWorded")
             // Or a chosen removal (`ChooseAct::RemoveCounter`), whose
             // counters removed are the resolution's X (Garnet, Princess of
             // Alexandria).
@@ -3164,7 +3166,7 @@ impl Compiler<'_> {
                 }
                 return Ok(singles);
             }
-            ModeHead::OneOrMore | ModeHead::UpToNum(_) => n,
+            ModeHead::OneOrMore | ModeHead::AnyNumber | ModeHead::UpToNum(_) => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
             ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
@@ -3191,7 +3193,10 @@ impl Compiler<'_> {
         }
         if matches!(
             head,
-            ModeHead::UpTo(_) | ModeHead::UpToNum(_) | ModeHead::ReturnTargets(_)
+            ModeHead::UpTo(_)
+                | ModeHead::AnyNumber
+                | ModeHead::UpToNum(_)
+                | ModeHead::ReturnTargets(_)
         ) {
             out.push(combined_mode(&[]));
         }
@@ -7541,7 +7546,9 @@ impl Compiler<'_> {
                 });
                 out.push(CoreEffect::Otherwise(effects));
             }
-            Effect::AnyPlayerMay { opponents, inner } => {
+            Effect::AnyPlayerMay {
+                opponents, inner, ..
+            } => {
                 let effects = self.sentences(inner)?;
                 out.push(CoreEffect::AnyPlayerMay {
                     opponents: *opponents,
@@ -8515,13 +8522,14 @@ impl Compiler<'_> {
                 };
                 out.push(CoreEffect::Recruit { token });
             }
-            Effect::Incubate { count, .. } => {
+            Effect::Incubate { count, times, .. } => {
                 let Some(token) = self.pool.lookup(INCUBATOR) else {
                     return self.err(format!("unknown token \"{INCUBATOR}\""));
                 };
                 out.push(CoreEffect::Incubate {
                     count: *count,
                     token,
+                    times: *times,
                 });
             }
             Effect::Discover(n) => out.push(CoreEffect::Discover(*n)),
@@ -9958,9 +9966,14 @@ impl Compiler<'_> {
                 to: *to,
                 combat: *combat,
             },
-            Trigger::YouOrYoursTargeted { whose, and_or } => TriggerSpec::YouOrYoursTargeted {
+            Trigger::YouOrYoursTargeted {
+                whose,
+                and_or,
+                another,
+            } => TriggerSpec::YouOrYoursTargeted {
                 whose: *whose,
                 and_or: *and_or,
+                another: *another,
             },
             Trigger::PermanentTransforms { what, into } => TriggerSpec::PermanentTransforms {
                 what: self.trigger_obj(what),
@@ -10996,6 +11009,36 @@ impl Compiler<'_> {
                 let c = self.static_cond(r.cond.as_ref().expect("checked"));
                 return self.while_holds(a, c, "a replacement's \"while\"");
             }
+            // "Polukranos enters with six +1/+1 counters on it. It escapes
+            // with twelve +1/+1 counters on it instead.": the enters-with
+            // counters only if it didn't escape.
+            Ability::Replacement(Replacement {
+                event: Replaces::Enters,
+                outcome:
+                    antikythera_core::card::Replacement::EnterWithCounters {
+                        kind,
+                        n: Num::N(n),
+                    },
+                ..
+            }) if self.card.abilities.iter().any(|a| {
+                matches!(a, Ability::Mechanic(Mechanic::EscapesWithInstead(_)))
+            }) =>
+            {
+                let cond = self.pool.intern_condition(StaticCondition::Not(Box::new(
+                    StaticCondition::Escaped,
+                )));
+                AbilityDef::Replacement(ReplacementAbility {
+                    replaces: antikythera_core::card::Replaces::Enters,
+                    replacement: antikythera_core::card::Replacement::EnterWithCountersIf {
+                        cond,
+                        kind: *kind,
+                        n: *n,
+                    },
+                    then: Vec::new(),
+                    condition: None,
+                    joined: false,
+                })
+            }
             Ability::Replacement(r) => AbilityDef::Replacement(self.replacement(r)?),
             // CR 701.43: modeled as an attack trigger: exerting is "it
             // doesn't untap during your next untap step".
@@ -11275,7 +11318,8 @@ impl Compiler<'_> {
                     antikythera_core::card::BlockRule::OnlyBy(self.filter(f))
                 }
                 crate::ast::BlockRule::AtMostOne => antikythera_core::card::BlockRule::AtMostOne,
-                crate::ast::BlockRule::NotByGreaterPower => {
+                crate::ast::BlockRule::NotByGreaterPower
+                | crate::ast::BlockRule::NotByGreaterPowerWorded => {
                     antikythera_core::card::BlockRule::NotByGreaterPower
                 }
                 crate::ast::BlockRule::NotByLesserPower => {
@@ -11700,9 +11744,12 @@ impl Compiler<'_> {
                 }
                 Mechanic::Bloodthirst(n)
                 | Mechanic::EscapesWith(n)
+                | Mechanic::EscapesWithInstead(n)
                 | Mechanic::KickedWith(n, ..) => {
                     let cond = self.pool.intern_condition(match m {
-                        Mechanic::EscapesWith(_) => StaticCondition::Escaped,
+                        Mechanic::EscapesWith(_) | Mechanic::EscapesWithInstead(_) => {
+                            StaticCondition::Escaped
+                        }
                         Mechanic::KickedWith(..) => StaticCondition::Kicked,
                         _ => StaticCondition::happened(TurnEvent::Damaged, TurnWho::Opponent),
                     });
@@ -13662,6 +13709,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Entwine(_)
         | Mechanic::Escape(..)
         | Mechanic::EscapesWith(_)
+        | Mechanic::EscapesWithInstead(_)
         | Mechanic::CounterChoice(..)
         | Mechanic::KickedWith(..)
         | Mechanic::Buyback(_)

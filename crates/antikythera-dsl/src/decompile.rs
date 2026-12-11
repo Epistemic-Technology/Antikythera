@@ -573,6 +573,7 @@ impl Decompiler<'_> {
 
             basic_land_type: false,
             greatest_per_player: false,
+            greatest_on_battlefield: false,
             unchosen_wording: crate::ast::UnchosenWording::Other,
             and_you: false,
             and_this: false,
@@ -2478,6 +2479,7 @@ impl Decompiler<'_> {
             CoreEffect::AnyPlayerMay { opponents, effects } => Effect::AnyPlayerMay {
                 opponents: *opponents,
                 inner: self.sentences(effects),
+                they: false,
             },
             CoreEffect::PlayerMay {
                 who,
@@ -2943,9 +2945,10 @@ impl Decompiler<'_> {
             CoreEffect::Airbend { what } => Effect::Airbend {
                 what: vec![r(*what)],
             },
-            CoreEffect::Incubate { count, .. } => Effect::Incubate {
+            CoreEffect::Incubate { count, times, .. } => Effect::Incubate {
                 count: *count,
                 you: false,
+                times: *times,
             },
             CoreEffect::Hideaway { count } => Effect::DigFaceDown {
                 count: *count,
@@ -3186,6 +3189,7 @@ impl Decompiler<'_> {
                 },
                 filter: self.filter(filter),
                 passive: false,
+                the_player: false,
             },
             CoreEffect::IfCard {
                 filter,
@@ -3913,9 +3917,14 @@ impl Decompiler<'_> {
                     one_of: false,
                 }
             }
-            TriggerSpec::YouOrYoursTargeted { whose, and_or } => Trigger::YouOrYoursTargeted {
+            TriggerSpec::YouOrYoursTargeted {
+                whose,
+                and_or,
+                another,
+            } => Trigger::YouOrYoursTargeted {
                 whose: *whose,
                 and_or: *and_or,
+                another: *another,
             },
             TriggerSpec::PermanentTransforms { what, into } => Trigger::PermanentTransforms {
                 what: self.trigger_obj(what),

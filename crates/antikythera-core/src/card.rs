@@ -8673,9 +8673,12 @@ pub enum Effect {
     EndTurn,
     /// Incubate N (CR 701.53a): create `token` (an Incubator, a
     /// double-faced token, CR 111.10i) entering with N +1/+1 counters.
+    /// `times`: "incubate 3 X times" (Progenitor Exarch), that many
+    /// separate incubates (`Num::N(1)`: once).
     Incubate {
         count: Num,
         token: CardRef,
+        times: Num,
     },
     /// Fabricate N (CR 702.123a): the controller may put N +1/+1 counters
     /// on the source; if they don't (or can't: it has left the
@@ -12182,6 +12185,10 @@ pub enum TriggerSpec {
         whose: Who,
         #[serde(default)]
         and_or: bool,
+        /// "you or another permanent you control" (Valkmira, Protector's
+        /// Shield): the source itself doesn't count.
+        #[serde(default)]
+        another: bool,
     },
 }
 
