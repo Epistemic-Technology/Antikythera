@@ -143,8 +143,8 @@ pub struct DelayedTrigger {
 /// (`TriggerSpec::ThatExtraTurnStep`): bound to that turn's number as it
 /// begins.
 #[must_use]
-pub const fn extra_turn_anchor(i: usize) -> u32 {
-    u32::MAX - i as u32
+pub fn extra_turn_anchor(i: usize) -> u32 {
+    u32::MAX - u32::try_from(i).unwrap_or(0)
 }
 
 /// How long a delayed trigger that triggers on every matching event lasts
@@ -7921,6 +7921,7 @@ impl GameState {
             | C::YouControlGreaterMv { .. }
             | C::TriggerAttachedTo(_)
             | C::DefenderMostLife
+            | C::ItEnteredUnderYourControl
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {
@@ -8110,7 +8111,6 @@ impl GameState {
                         )
                     }) && self.status_ok(filter, host)
                 }),
-            C::ItEnteredUnderYourControl => false,
             C::SourceOnBattlefield => self
                 .objects
                 .get(source)

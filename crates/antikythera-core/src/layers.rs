@@ -1189,6 +1189,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::NotTheirTurn
         | StaticCondition::ThatLife { .. }
         | StaticCondition::Attacking { .. }
+        | StaticCondition::ItEnteredUnderYourControl
         | StaticCondition::TriggerIs(_) => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
         // Fixed as the permanent enters (CR 702.33c), so no cache bump.
@@ -1325,7 +1326,6 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                         }))
             }),
         StaticCondition::SourceOnBattlefield => work.index.get(&source).is_some(),
-        StaticCondition::ItEnteredUnderYourControl => false,
         StaticCondition::SourceModified => {
             let has = |id: ObjId, sub: crate::card::Subtype| {
                 work.index
