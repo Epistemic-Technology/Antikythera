@@ -28588,6 +28588,39 @@ impl P {
                 return Ok(Trigger::YouOrYoursTargeted { whose, and_or });
             }
         }
+        // "Whenever you become the target of a spell [or ability an
+        // opponent controls]" (CR 115.10).
+        if self.eat_words(&["you", "become", "targeted", "by"]) {
+            let whose = if self.eat_word("opponent") {
+                Who::Opponents
+            } else {
+                Who::Any
+            };
+            let spells = self.eat_word("spell");
+            return Ok(Trigger::YouTargeted { whose, spells });
+        }
+        // "Whenever a spell or ability you control counters a spell" (CR
+        // 701.5).
+        for (words, whose) in [
+            (
+                &["a", "spell", "or", "ability", "you", "control"][..],
+                Who::You,
+            ),
+            (
+                &["a", "spell", "or", "ability", "an", "opponent", "controls"][..],
+                Who::Opponents,
+            ),
+            (&["a", "spell", "or", "ability"][..], Who::Any),
+        ] {
+            if self.at_words(words) {
+                let at = self.pos;
+                self.pos += words.len();
+                if self.eat_words(&["counters", "a", "spell"]) {
+                    return Ok(Trigger::CountersSpell { whose });
+                }
+                self.pos = at;
+            }
+        }
         if self.eat_words(&["you", "scry", "or", "surveil"]) {
             return Ok(Trigger::ScriesOrSurveils);
         }
@@ -29017,6 +29050,15 @@ impl P {
             if self.eat_words(words) {
                 return Ok(Trigger::Draws { whose });
             }
+        }
+        // "When a spell or ability an opponent controls causes you to
+        // discard this card" (CR 701.9b).
+        if self.eat_words(&[
+            "a", "spell", "or", "ability", "an", "opponent", "controls", "causes", "you", "to",
+            "discard", "this",
+        ]) {
+            self.eat_word("card");
+            return Ok(Trigger::DiscardedByOpponent);
         }
         // "When you discard this card" (CR 701.9).
         if self.eat_words(&["you", "discard", "this"]) {
@@ -29926,6 +29968,25 @@ impl P {
         {
             return Ok(Trigger::PutIntoGraveyardFromBattlefield(f.clone()));
         }
+        // "a creature is put into an opponent's graveyard from the
+        // battlefield" (Magus of the Bridge): owned by another player.
+        if let TriggerObj::Filter(f) = &obj
+            && !f.status.not_own
+            && self.eat_words(&[
+                "is",
+                "put",
+                "into",
+                "an",
+                "opponent's",
+                "graveyard",
+                "from",
+                "battlefield",
+            ])
+        {
+            let mut f = f.clone();
+            f.status.not_own = true;
+            return Ok(Trigger::PutIntoGraveyardFromBattlefield(f));
+        }
         // "a creature enters from your graveyard".
         if let TriggerObj::Filter(f) = &obj
             && self.eat_words(&["enters", "from", "your", "graveyard"])
@@ -30180,6 +30241,17 @@ impl P {
                 _ => self
                     .fail("`enters under opponent's control` takes a filter without a controller"),
             },
+            // "Whenever a permanent you control enters tapped" (Amulet of
+            // Vigor): judged as it enters.
+            "enters" if self.at_word("tapped") => match obj {
+                TriggerObj::Filter(mut f) if f.tapped.is_none() => {
+                    self.pos += 1;
+                    f.tapped = Some(true);
+                    f.enters_tapped = true;
+                    Ok(Trigger::Enters(TriggerObj::Filter(f)))
+                }
+                _ => self.fail("`enters tapped` takes a filter without `tapped`"),
+            },
             "enters" => Ok(Trigger::Enters(obj)),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {
                 self.pos += 5;
@@ -30189,6 +30261,16 @@ impl P {
             "dies" => Ok(Trigger::Dies(obj)),
             // CR 701.27: "transforms into <this face>".
             "transforms" if obj == TriggerObj::This => Ok(Trigger::Transforms),
+            // "Whenever a permanent you control transforms into a
+            // non-Human creature", "When equipped creature transforms".
+            "transforms" => {
+                let into = if self.eat_word("into") {
+                    Some(Box::new(self.filter()?))
+                } else {
+                    None
+                };
+                Ok(Trigger::PermanentTransforms { what: obj, into })
+            }
             // CR 701.37b.
             "becomes" if obj == TriggerObj::This && self.eat_word("monstrous") => {
                 Ok(Trigger::Acts {

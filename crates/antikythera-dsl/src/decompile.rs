@@ -476,6 +476,7 @@ impl Decompiler<'_> {
             put_there_anywhere: false,
             each: false,
             enters_under: false,
+            enters_tapped: false,
             status: f.status,
             counter_many: false,
             counter_some: false,
@@ -3741,6 +3742,7 @@ impl Decompiler<'_> {
             },
             TriggerSpec::Draws { whose } => Trigger::Draws { whose: *whose },
             TriggerSpec::DiscardsThis => Trigger::DiscardsThis,
+            TriggerSpec::DiscardedByOpponent => Trigger::DiscardedByOpponent,
             TriggerSpec::Discards { whose, filter } => Trigger::Discards {
                 whose: *whose,
                 filter: self.filter(filter),
@@ -3858,6 +3860,15 @@ impl Decompiler<'_> {
             TriggerSpec::YouOrYoursTargeted { whose, and_or } => Trigger::YouOrYoursTargeted {
                 whose: *whose,
                 and_or: *and_or,
+            },
+            TriggerSpec::PermanentTransforms { what, into } => Trigger::PermanentTransforms {
+                what: self.trigger_obj(what),
+                into: into.as_ref().map(|f| Box::new(self.filter(f))),
+            },
+            TriggerSpec::CountersSpell { whose } => Trigger::CountersSpell { whose: *whose },
+            TriggerSpec::YouTargeted { whose, spells } => Trigger::YouTargeted {
+                whose: *whose,
+                spells: *spells,
             },
             TriggerSpec::ThisToGraveyardFrom { from, named } => Trigger::ThisToGraveyardFrom {
                 from: *from,

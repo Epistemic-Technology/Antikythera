@@ -509,6 +509,7 @@ impl Event {
             | Event::BecameSaddled { .. }
             | Event::Activated { .. }
             | Event::Transformed { .. }
+            | Event::Countered { .. }
             | Event::Acted { .. }
             | Event::RingTempted { .. }
             | Event::CompletedDungeon { .. }

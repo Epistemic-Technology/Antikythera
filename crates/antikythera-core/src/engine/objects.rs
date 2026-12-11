@@ -2825,14 +2825,7 @@ impl GameState {
         // it into your graveyard." (Wilt-Leaf Liege, CR 701.9b, 614.1): the
         // discard is made by the resolving spell or ability, the top of
         // the stack, of another player's. It is still discarded.
-        if self.this_way.is_some()
-            && self.pool.get(def).opponent_discard_enters
-            && self
-                .stack
-                .last()
-                .and_then(|s| self.objects.get(*s))
-                .is_some_and(|o| o.controller != p)
-        {
+        if self.pool.get(def).opponent_discard_enters && self.discard_by_opponent(p) {
             // "with two +1/+1 counters on it" (Dodecapod).
             let n = self.pool.get(def).opponent_discard_counters;
             if n > 0 {
@@ -2886,6 +2879,7 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn discard_this_triggers(&mut self, p: PlayerId, card: ObjId, def: CardRef) {
+        let by_opponent = self.discard_by_opponent(p);
         let abilities: SmallVec<[crate::card::AbilityId; 2]> = self
             .pool
             .get(def)
@@ -2894,7 +2888,11 @@ impl GameState {
             .copied()
             .filter(|a| {
                 matches!(self.pool.ability(*a),
-                    crate::card::AbilityDef::Triggered(t) if t.trigger.discards_this())
+                    crate::card::AbilityDef::Triggered(t) if t.trigger.discards_this()
+                        // "When a spell or ability an opponent controls
+                        // causes you to discard this card" (CR 701.9b).
+                        && (by_opponent
+                            || t.trigger != crate::card::TriggerSpec::DiscardedByOpponent))
             })
             .collect();
         for ability in abilities {
@@ -2913,6 +2911,19 @@ impl GameState {
                 timestamp,
             });
         }
+    }
+
+    /// Whether a discard by `p` now is caused by a spell or ability another
+    /// player controls (CR 701.9b): it is made as the top of the stack
+    /// resolves, and that object is another player's. A discard as a cost,
+    /// to hand size, or by `p`'s own spell or ability isn't.
+    fn discard_by_opponent(&self, p: PlayerId) -> bool {
+        self.this_way.is_some()
+            && self
+                .stack
+                .last()
+                .and_then(|s| self.objects.get(*s))
+                .is_some_and(|o| o.controller != p)
     }
 
     /// Puts one of the pool's built-in triggered abilities (madness,

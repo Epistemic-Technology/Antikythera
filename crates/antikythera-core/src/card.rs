@@ -11652,6 +11652,11 @@ pub enum TriggerSpec {
     /// "When you discard this card" (CR 701.9): triggers from the card
     /// itself as it is discarded, controlled by the discarding player.
     DiscardsThis,
+    /// "When a spell or ability an opponent controls causes you to discard
+    /// this card" (CR 701.9b): as `DiscardsThis`, only when the discard is
+    /// made by the resolving spell or ability (the top of the stack) of
+    /// another player's, as for `discarded by opponent enters`.
+    DiscardedByOpponent,
     /// "When you cast this spell" (CR 603.2, 601.2i): triggers from the
     /// spell itself as it becomes cast, so it goes on the stack above the
     /// spell and resolves first; countering the spell doesn't stop it.
@@ -11884,6 +11889,27 @@ pub enum TriggerSpec {
     /// "Whenever this creature transforms into Ashling, Rimebound" (CR
     /// 701.27): the source transformed and now shows this ability's face.
     Transforms,
+    /// "Whenever a permanent you control transforms into a non-Human
+    /// creature", "When equipped creature transforms" (CR 701.27): a
+    /// permanent matching `what` transforms; with `into`, only when it
+    /// matches that filter afterwards (judged on the face it transformed
+    /// into). The permanent is the triggering object.
+    PermanentTransforms {
+        what: TriggerObj,
+        into: Option<Box<ObjFilter>>,
+    },
+    /// "Whenever a spell or ability you control counters a spell" (CR
+    /// 701.5): a spell (not an ability) is countered by the resolving
+    /// spell or ability, the top of the stack, whose controller matches
+    /// `whose`. The countered spell is the triggering object, the
+    /// counterer's controller the triggering player.
+    CountersSpell { whose: Who },
+    /// "Whenever you become the target of a spell" (`spells`), "... of a
+    /// spell or ability an opponent controls" (CR 115.10): a spell or
+    /// ability whose controller matches `whose` targets the source's
+    /// controller. The spell or ability is the triggering object, its
+    /// controller the triggering player.
+    YouTargeted { whose: Who, spells: bool },
     /// "Whenever a creature you control attacking causes a triggered
     /// ability of that creature to trigger" (Firebender Ascension): as an
     /// ability of a creature the controller controls that triggers on
@@ -12359,7 +12385,7 @@ impl TriggerSpec {
     /// "When you discard this card", alone or as one of two events.
     pub fn discards_this(&self) -> bool {
         match self {
-            TriggerSpec::DiscardsThis => true,
+            TriggerSpec::DiscardsThis | TriggerSpec::DiscardedByOpponent => true,
             TriggerSpec::Either(pair) => pair.0.discards_this() || pair.1.discards_this(),
             _ => false,
         }
@@ -12489,6 +12515,7 @@ impl TriggerSpec {
             | TriggerSpec::TargetedFirstTime
             | TriggerSpec::TargetedByYouFirstTime
             | TriggerSpec::YouOrYoursTargeted { .. }
+            | TriggerSpec::YouTargeted { .. }
             | TriggerSpec::CommitsCrime { .. } => WATCH_TARGETED,
             TriggerSpec::BecomesAttachedTo(_)
             | TriggerSpec::AuraAttachedTo { .. }
@@ -12496,6 +12523,7 @@ impl TriggerSpec {
             TriggerSpec::ThisAttachment { attached: false } => WATCH_ATTACH | WATCH_ZONE_CHANGE,
             TriggerSpec::Discards { .. }
             | TriggerSpec::DiscardsThis
+            | TriggerSpec::DiscardedByOpponent
             | TriggerSpec::DiscardsBatch { .. }
             | TriggerSpec::Cycles {
                 or_discard: true, ..
@@ -12537,6 +12565,8 @@ impl TriggerSpec {
             | TriggerSpec::Activates { .. }
             | TriggerSpec::ActivatesOfSubtype { .. }
             | TriggerSpec::Transforms
+            | TriggerSpec::PermanentTransforms { .. }
+            | TriggerSpec::CountersSpell { .. }
             | TriggerSpec::Acts { .. }
             | TriggerSpec::YouTap(_) => WATCH_ACT,
             TriggerSpec::AttackTriggersAbility => WATCH_TRIGGERED,
@@ -15387,7 +15417,8 @@ impl DefFlags {
     /// battlefield, taps and counters put are counted per object
     /// (`GameState::object_events`).
     const OBJECT_FIRSTS: u64 = 1 << 32;
-    /// A `TriggerSpec::TargetedByYourAbility` trigger: while one is on the
+    /// A `TriggerSpec::TargetedByYourAbility` (or `YouOrYoursTargeted`,
+    /// `YouTargeted`) trigger: while one is on the
     /// battlefield, players becoming targets are reported
     /// (`Event::PlayerTargeted`).
     const PLAYER_TARGETED: u64 = 1 << 33;
@@ -15921,7 +15952,9 @@ impl DefFlags {
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Triggered(t) if matches!(
                     t.trigger,
-                    TriggerSpec::TargetedByYourAbility | TriggerSpec::YouOrYoursTargeted { .. }
+                    TriggerSpec::TargetedByYourAbility
+                        | TriggerSpec::YouOrYoursTargeted { .. }
+                        | TriggerSpec::YouTargeted { .. }
                 ))
             }),
         );
