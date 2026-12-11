@@ -2399,6 +2399,7 @@ fn per_count(
         | CountExpr::TimesResolved
         | CountExpr::ThatSpellSymbols(_)
         | CountExpr::TriggerStat(_)
+        | CountExpr::DefendingGraveyard(_)
         | CountExpr::AttachedStat(_)
         | CountExpr::MovedStat { .. }
         | CountExpr::TargetHand(_)

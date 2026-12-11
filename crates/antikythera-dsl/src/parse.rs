@@ -9444,6 +9444,20 @@ impl P {
                 self.pos += k + 4;
                 return Ok(StaticCond::PutIntoGraveyardThisTurn(types));
             }
+            // `enchantment to your graveyard from battlefield this turn`.
+            let tail = [
+                "to",
+                "your",
+                "graveyard",
+                "from",
+                "battlefield",
+                "this",
+                "turn",
+            ];
+            if (0..7).all(|i| self.word_at(k + i).as_deref() == Some(tail[i])) {
+                self.pos += k + 7;
+                return Ok(StaticCond::PutIntoYourGraveyardThisTurn(types));
+            }
             // `creature card to your graveyard this turn`.
             let tail = ["card", "to", "your", "graveyard", "this", "turn"];
             if (0..6).all(|i| self.word_at(k + i).as_deref() == Some(tail[i])) {
@@ -10863,7 +10877,10 @@ impl P {
         } else if self.eat_words(&["a", "spell", "from", "among", "exiled", "cards"]) {
             (AmongWords::AExiled, Some(1), None)
         } else {
-            let count = if self.eat_words(&["up", "to"]) {
+            let all = self.eat_word("all");
+            let count = if all {
+                None
+            } else if self.eat_words(&["up", "to"]) {
                 let Some(Tok::Num(n)) = self.peek().cloned() else {
                     return self.unexpected("a number");
                 };
@@ -10882,7 +10899,10 @@ impl P {
                 Some(self.filter()?)
             };
             self.expect_words(&["spell", "from", "among"])?;
-            let words = if self.eat_word("them") {
+            let words = if all {
+                self.expect_word("them")?;
+                AmongWords::ThemAll
+            } else if self.eat_word("them") {
                 AmongWords::Them
             } else if self.eat_words(&["those", "cards"]) {
                 AmongWords::Those
@@ -11977,6 +11997,8 @@ impl P {
             CardWords::It
         } else if self.eat_words(&["that", "card"]) {
             CardWords::ThatCard
+        } else if self.eat_words(&["all", "revealed", "not", "cast", "this", "way"]) {
+            CardWords::RevealedNotCast
         } else if self.eat_words(&["all", "revealed"]) {
             CardWords::AllRevealed
         } else if self.eat_words(&["all", "other", "revealed"]) {
@@ -12732,6 +12754,37 @@ impl P {
                 card,
                 negated,
                 wording,
+            });
+        }
+        // `two nonland cards that share a color were milled this way`
+        // (Sphinx's Tutelage).
+        if self.at_word("two")
+            && (1..5).any(|k| {
+                self.word_at(k).as_deref() == Some("cards")
+                    && self.word_at(k + 1).as_deref() == Some("that")
+                    && self.word_at(k + 2).as_deref() == Some("share")
+                    && self.word_at(k + 3).as_deref() == Some("a")
+                    && self.word_at(k + 4).as_deref() == Some("color")
+            })
+        {
+            self.pos += 1;
+            let filter = if self.at_word("cards") {
+                None
+            } else {
+                Some(self.filter()?)
+            };
+            self.expect_words(&["cards", "that", "share", "a", "color", "were"])?;
+            let Some(verb) = verb_at(self) else {
+                return self.unexpected("`milled`, `exiled`, ...");
+            };
+            self.pos += 1;
+            self.expect_words(&["this", "way"])?;
+            return Ok(ThisWayCond {
+                verb,
+                filter,
+                card: true,
+                negated: false,
+                wording: ThisWayWording::TwoShareColor,
             });
         }
         // `two cards that share card type were milled this way` (The Tale
@@ -13641,7 +13694,16 @@ impl P {
         let among = self.word_at(2).as_deref() == Some("it")
             || self.word_pair_at(2) == ("that", "card")
             || self.word_pair_at(2) == ("up", "to")
-            || self.word_pair_at(2) == ("any", "number");
+            || self.word_pair_at(2) == ("any", "number")
+            // `cast free all instant or sorcery spell from among them`
+            // (Epic Experiment).
+            || (self.word_at(2).as_deref() == Some("all")
+                && (3..8).any(|k| {
+                    self.word_at(k).as_deref() == Some("spell")
+                        && self.word_at(k + 1).as_deref() == Some("from")
+                        && self.word_at(k + 2).as_deref() == Some("among")
+                        && self.word_at(k + 3).as_deref() == Some("them")
+                }));
         // `cast free exiled card` after a dig's `exile` (The Key to the
         // Vault): the card the resolution exiled, not a linked one.
         if self.at_words(&["cast", "now"])
@@ -13746,6 +13808,23 @@ impl P {
                 owner_hand,
                 your_hand,
                 put: true,
+            });
+        }
+        // `put exiled cards not cast this way into graveyard`: "Then put
+        // all cards exiled this way that weren't cast into your
+        // graveyard." (Epic Experiment).
+        if self.eat_words(&[
+            "put", "exiled", "cards", "not", "cast", "this", "way", "into", "graveyard",
+        ]) {
+            return Ok(Effect::PutCard {
+                what: crate::ast::CardWords::NotCastThisWay,
+                to: antikythera_core::card::CardDest::Graveyard,
+                who: None,
+                that_player: false,
+                their: false,
+                random: false,
+                rest: None,
+                attacking: false,
             });
         }
         if self.eat_words(&[
@@ -17873,6 +17952,7 @@ impl P {
                         tapped,
                         attacking,
                         trailing,
+                        token_enters,
                         ..
                     } if !attacking => Ok(Effect::CreateTokenCopy {
                         of,
@@ -17881,6 +17961,7 @@ impl P {
                         tapped,
                         attacking,
                         trailing,
+                        token_enters,
                         who: Some(subject),
                         each_opponent: false,
                         alt_except: false,
@@ -18975,7 +19056,7 @@ impl P {
             || (w(0).as_deref() == Some("hand")
                 && w(1).as_deref() == Some("and")
                 && w(2).as_deref() == Some("graveyard")
-                && w(3).as_deref() == Some("into"))
+                && matches!(w(3).as_deref(), Some("into" | "and")))
             || (w(0).as_deref() == Some("cards") && w(1).as_deref() == Some("from") && zone(2))
             || (w(0).as_deref() == Some("all")
                 && (1..7).any(|k| w(k).as_deref() == Some("from") && zone(k + 1)))
@@ -19022,6 +19103,9 @@ impl P {
         };
         // "their hand and graveyard into their library".
         let both = hand && filter.is_none() && !cards && self.eat_words(&["and", "graveyard"]);
+        // "their hand, graveyard, and all permanents they own" (Sway of
+        // the Stars).
+        let permanents = both && self.eat_words(&["and", "permanents"]);
         let of = if self.eat_word("of") {
             Some(self.recipient()?)
         } else {
@@ -19036,6 +19120,7 @@ impl P {
             filter,
             cards,
             this,
+            permanents,
         })
     }
 
@@ -19139,6 +19224,13 @@ impl P {
             // `with one fewer revival counter` (Nine-Lives Familiar).
             let n = if self.eat_words(&["one", "fewer"]) {
                 antikythera_core::card::RETURN_ONE_FEWER
+            } else if self.word_at(0).is_some_and(|w| w.eq_ignore_ascii_case("x"))
+                && self.word_at(1).as_deref() == Some("additional")
+            {
+                // `with x additional +1/+1 counter` (Abuelo's Awakening):
+                // the resolution's X.
+                self.pos += 1;
+                antikythera_core::card::RETURN_X
             } else {
                 self.count()?
             };
@@ -20949,6 +21041,29 @@ impl P {
                 }
                 Ok(Effect::RemoveCounters { kind, count, to })
             }
+            // `exile all creature or planeswalker with mana value 3 or less
+            // from battlefield and graveyards` (Shadows' Verdict), `return
+            // all creature from battlefield and graveyards to hand`
+            // (Soulquake): the permanents and the graveyard cards matching
+            // the filter, moved together.
+            "return" | "exile"
+                if self.at_word("all")
+                    && (1..16).any(|k| {
+                        self.word_at(k).as_deref() == Some("from")
+                            && self.word_at(k + 1).as_deref() == Some("battlefield")
+                            && self.word_at(k + 2).as_deref() == Some("and")
+                            && self.word_at(k + 3).as_deref() == Some("graveyards")
+                    }) =>
+            {
+                self.pos += 1;
+                let filter = self.filter()?;
+                self.expect_words(&["from", "battlefield", "and", "graveyards"])?;
+                let to_hand = w == "return";
+                if to_hand {
+                    self.expect_words(&["to", "hand"])?;
+                }
+                Ok(Effect::BattlefieldAndGraveyards { filter, to_hand })
+            }
             // `return 1 land you control chosen`: the controller chooses.
             "return"
                 if matches!(self.peek(), Some(Tok::Num(_)))
@@ -21388,7 +21503,7 @@ impl P {
                 if self.at_word("top")
                     && (matches!(self.peek_at(1), Some(Tok::Num(_)))
                         || self.word_at(1).as_deref() == Some("count")
-                        || self.word_at(1).as_deref() == Some("X")
+                        || self.word_at(1).is_some_and(|w| w.eq_ignore_ascii_case("x"))
                         || (self.word_at(1).as_deref() == Some("that")
                             && self.word_at(2).as_deref() == Some("much")))
                 {
@@ -22185,8 +22300,15 @@ impl P {
             "reveal" if self.at_word("until") => {
                 self.pos += 1;
                 self.revealed = true;
-                let filter = self.filter()?;
+                let mut filter = self.filter()?;
                 self.expect_word("card")?;
+                // `reveal until nonland card with mana value 3 or less`:
+                // "until you reveal a nonland card with mana value 3 or
+                // less" (Treasure Keeper): the mana value after the noun.
+                if filter.mana_value.is_none() && self.at_words(&["with", "mana", "value"]) {
+                    let g = self.filter()?;
+                    filter.mana_value = g.mana_value;
+                }
                 Ok(Effect::RevealUntil {
                     who: None,
                     filter,
@@ -23614,6 +23736,9 @@ impl P {
                     except &= !alt_except;
                     let trailing =
                         skip == 0 && self.eat_words(&["entering", "tapped", "and", "attacking"]);
+                    // `... token enters`: "The token enters tapped and
+                    // attacking." (Thousand-Faced Shadow).
+                    let token_enters = attack && self.eat_words(&["entering", "after"]);
                     // `create tapped token copy of ... attacking each
                     // opponent` (Mardu Siegebreaker).
                     let each_opponent =
@@ -23626,6 +23751,7 @@ impl P {
                         tapped: skip > 0 || trailing,
                         attacking: attack || trailing,
                         trailing,
+                        token_enters,
                         who: None,
                         each_opponent,
                         alt_except,
@@ -23656,6 +23782,7 @@ impl P {
                         tapped: false,
                         attacking: false,
                         trailing: false,
+                        token_enters: false,
                         who: None,
                         each_opponent: false,
                         alt_except: false,
@@ -23683,6 +23810,7 @@ impl P {
                         tapped: skip > 0 || trailing,
                         attacking: attack || trailing,
                         trailing,
+                        token_enters: false,
                         who: None,
                         each_opponent: false,
                         alt_except: false,
@@ -24647,6 +24775,19 @@ impl P {
                 stat: antikythera_core::card::Stat::Power,
             });
         }
+        // `total mana value milled this way`: "the total mana value of
+        // those cards" (Combustible Gearhulk, Palantír of Orthanc).
+        if self.at_words(&["total", "mana", "value"])
+            && self.word_at(4).as_deref() == Some("this")
+            && self.word_at(5).as_deref() == Some("way")
+            && let Some(verb) = self.word_at(3).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 6;
+            return Ok(crate::ast::CountExpr::TotalThisWay {
+                verb,
+                stat: antikythera_core::card::Stat::ManaValue,
+            });
+        }
         // `greatest mana value discarded this way`: "the greatest mana
         // value among cards discarded this way".
         if self.at_words(&["greatest", "mana", "value"])
@@ -24658,6 +24799,16 @@ impl P {
             return Ok(crate::ast::CountExpr::GreatestThisWay {
                 verb,
                 stat: antikythera_core::card::Stat::ManaValue,
+            });
+        }
+        // `greatest power graveyarded this way`: "the greatest power among
+        // creature cards put into your graveyard this way" (Discerning
+        // Taste; a noncreature card's power is 0).
+        if self.at_words(&["greatest", "power", "graveyarded", "this", "way"]) {
+            self.pos += 5;
+            return Ok(crate::ast::CountExpr::GreatestThisWay {
+                verb: antikythera_core::card::ThisWay::PutInGraveyard,
+                stat: antikythera_core::card::Stat::Power,
             });
         }
         // `half down <count>`, `half up <count>`, `every 7 <count>`.
@@ -26229,6 +26380,12 @@ impl P {
         if host {
             self.pos += 2;
         }
+        // `defending graveyard creature`: "creature cards in defending
+        // player's graveyard".
+        let defending = self.at_words(&["defending", "graveyard"]);
+        if defending {
+            self.pos += 1;
+        }
         if in_all || in_each || self.at_word("graveyard") {
             self.pos += if self.at_word("graveyard") { 1 } else { 2 };
             let f = if self.at_stmt_end()
@@ -26256,7 +26413,9 @@ impl P {
                 }
                 Some(f)
             };
-            return Ok(if host {
+            return Ok(if defending {
+                CountExpr::DefendingGraveyard(f)
+            } else if host {
                 CountExpr::HostGraveyard(f)
             } else if in_all || in_each {
                 CountExpr::CardsInGraveyards {
@@ -26461,6 +26620,9 @@ impl P {
         (self.at_word("x") && target(1))
             || (self.at_words(&["up", "to", "x"])
                 && (target(3) || (self.word_at(3).as_deref() == Some("another") && target(4))))
+            || (self.at_words(&["up", "to", "x", "times"])
+                && matches!(self.peek_at(4), Some(Tok::Num(_)))
+                && target(5))
             || (self.at_words(&["up", "to", "that", "much"])
                 && (target(4) || (self.word_at(4).as_deref() == Some("another") && target(5))))
             || (self.at_words(&["any", "number", "of"])
@@ -26477,6 +26639,11 @@ impl P {
     fn many_target(&mut self) -> R<Recipient> {
         let (min, max) = if self.eat_word("x") {
             (Num::X, Some(Num::X))
+        } else if self.eat_words(&["up", "to", "x", "times"]) {
+            // "Exile up to twice X target cards from graveyards."
+            // (Erebos's Intervention).
+            let n = self.number()?;
+            (Num::N(0), Some(Num::XTimes(n)))
         } else if self.eat_words(&["up", "to", "x"]) {
             // "up to X target cards" (CR 601.2c).
             (Num::N(0), Some(Num::X))
@@ -26521,6 +26688,7 @@ impl P {
             total,
             different,
             each_type: false,
+            each_color: false,
         });
         Ok(Recipient::Target(i))
     }
@@ -26615,7 +26783,10 @@ impl P {
             // "up to one target nonland card of each card type from your
             // graveyard" (Uldaros Theorix): one group, a card per type.
             let each_type = up_to && count == 1 && self.eat_words(&["per", "card", "type"]);
-            if total.is_some() || different || each_type {
+            // "For each color, return up to one target card of that color
+            // from your graveyard" (All Suns' Dawn).
+            let each_color = up_to && count == 1 && !each_type && self.eat_words(&["per", "color"]);
+            if total.is_some() || different || each_type || each_color {
                 let i = self.targets.len();
                 self.targets.push(Target::Many {
                     target: Box::new(spec),
@@ -26624,6 +26795,7 @@ impl P {
                     total,
                     different,
                     each_type,
+                    each_color,
                 });
                 return Ok(vec![Recipient::Target(i)]);
             }
@@ -32957,6 +33129,16 @@ impl P {
         }
         // "this creature enters from a graveyard", "a permanent you
         // control enters from exile".
+        // "When this creature enters from your hand" (Thousand-Faced
+        // Shadow: ninjutsu puts it there from the hand; a cast creature
+        // enters from the stack).
+        if self.eat_words(&["enters", "from", "your", "hand"]) {
+            return Ok(Trigger::EntersFrom {
+                obj,
+                zone: antikythera_core::state::Zone::Hand,
+                yours: true,
+            });
+        }
         if self.eat_words(&["enters", "from"]) {
             let yours = self.eat_word("your");
             let zone = self.came_from_zone()?;

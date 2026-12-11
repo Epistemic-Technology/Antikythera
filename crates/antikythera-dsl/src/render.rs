@@ -2541,9 +2541,20 @@ impl<'a> Ctx<'a> {
             total,
             different,
             each_type,
+            each_color,
             ..
         } = &self.targets[i]
         {
+            // "up to one target card of each color from your graveyard"
+            // (All Suns' Dawn; reworded "For each color, ... of that
+            // color" by `wording_fixups`).
+            if *each_color {
+                let phrase = self.target_phrase_of(i);
+                return match phrase.split_once(" from ") {
+                    Some((a, b)) => format!("up to one {a} of each color from {b}"),
+                    None => format!("up to one {phrase} of each color"),
+                };
+            }
             // "up to one target nonland card of each card type from your
             // graveyard" (Uldaros Theorix).
             if *each_type {
@@ -6859,7 +6870,13 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
     } else if f.or.is_none()
         && let Some((kind, quality)) = p.split_once(" with ")
     {
-        // "a creature card with power 2 or less".
+        // "a creature card with power 2 or less"; "a nonland card with
+        // mana value 3 or less" (Treasure Keeper: `nonland` alone is no
+        // permanent card).
+        let kind = match kind.strip_suffix(" permanent") {
+            Some(k) if f.types.is_empty() && f.not_types == [CardType::Land] => k,
+            _ => kind,
+        };
         with_article(&format!("{kind} card with {quality}"))
     } else {
         with_article(&format!("{p} card"))
@@ -8714,6 +8731,23 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 ),
             )
         }
+        // "for each creature put into your graveyard from the battlefield
+        // this turn" (Fresh Meat): `creature you own died this turn`, the
+        // creatures its owner's graveyard received (CR 404.1).
+        CountExpr::DiedThisTurn(f) if f.status.you_own && f.who.is_none() => {
+            let mut g = f.clone();
+            g.status.you_own = false;
+            (
+                format!(
+                    "{} put into your graveyard from the battlefield this turn",
+                    filter_phrase(&g, card, false)
+                ),
+                format!(
+                    "{} put into your graveyard from the battlefield this turn",
+                    filter_phrase(&g, card, true)
+                ),
+            )
+        }
         // "for each Zubera that died this turn".
         CountExpr::DiedThisTurn(f) => (
             format!("{} that died this turn", filter_phrase(f, card, false)),
@@ -9603,6 +9637,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         } if card.additional.is_some() => {
             return format!("the total {} of the sacrificed creatures", stat_word(*stat));
         }
+        // "the total mana value of those cards" (Combustible Gearhulk:
+        // after "you mill three cards").
+        CountExpr::TotalThisWay {
+            stat: antikythera_core::card::Stat::ManaValue,
+            ..
+        } => {
+            return "the total mana value of those cards".to_string();
+        }
         CountExpr::TotalThisWay { stat, .. } => {
             return format!("their total {}", stat_word(*stat));
         }
@@ -9614,6 +9656,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 stat_word(*stat),
                 crate::ast::this_way_word(*verb)
             );
+        }
+        CountExpr::GreatestThisWay {
+            verb: antikythera_core::card::ThisWay::PutInGraveyard,
+            stat: antikythera_core::card::Stat::Power,
+        } => {
+            return "the greatest power among creature cards put into your graveyard this way"
+                .to_string();
         }
         CountExpr::GreatestThisWay { verb, stat } => {
             return format!(
@@ -9716,6 +9765,19 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             (
                 format!("{names} mana symbol in the mana costs of permanents you control"),
                 format!("{names} mana symbols in the mana costs of permanents you control"),
+            )
+        }
+        CountExpr::DefendingGraveyard(f) => {
+            let f = f.clone().unwrap_or_default();
+            (
+                format!(
+                    "{} in defending player's graveyard",
+                    cards_phrase(&f, card, false)
+                ),
+                format!(
+                    "{} in defending player's graveyard",
+                    cards_phrase(&f, card, true)
+                ),
             )
         }
         CountExpr::HostGraveyard(f) => {
@@ -13686,6 +13748,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 AmongWords::DiscardedCard => "the discarded card".to_string(),
                 AmongWords::AExiled => "a spell from among the exiled cards".to_string(),
                 AmongWords::Them
+                | AmongWords::ThemAll
                 | AmongWords::Those
                 | AmongWords::TheExiled
                 | AmongWords::ThisWay => {
@@ -13695,7 +13758,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     };
                     let kind = filter.as_ref().map_or(String::new(), |f| {
                         let p = card_filter_phrase(f, ctx.card);
-                        let p = if f.and_or {
+                        // "instant and sorcery spells" (Epic Experiment).
+                        let p = if *words == AmongWords::ThemAll {
+                            p.replacen(" or ", " and ", 1)
+                        } else if f.and_or {
                             p.replacen(" or ", " and/or ", 1)
                         } else {
                             p
@@ -13703,7 +13769,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!("{} ", p.trim())
                     });
                     let among = match words {
-                        AmongWords::Them => "them",
+                        AmongWords::Them | AmongWords::ThemAll => "them",
                         AmongWords::Those => "those cards",
                         AmongWords::ThisWay => "cards exiled this way",
                         _ => "the exiled cards",
@@ -13732,6 +13798,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // Mindseeker): one.
                     if *count == Some(1) {
                         with_article(&format!("{kind}spell{x} from among {among}"))
+                    } else if *words == AmongWords::ThemAll {
+                        format!("{kind}spells{x} from among {among}")
                     } else {
                         format!("{many} {kind}spells{x} from among {among}")
                     }
@@ -14247,6 +14315,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 CardWords::It => "it",
                 CardWords::ThatCard => "that card",
                 CardWords::AllRevealed => "all cards revealed this way",
+                CardWords::RevealedNotCast => "all revealed cards not cast this way",
                 CardWords::Those => "those cards",
                 CardWords::TheRevealed => "the revealed cards",
                 CardWords::TheRest => "the rest",
@@ -14281,6 +14350,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "Then put the exiled cards that weren't cast this way on
                 // the bottom of that library in a random order." (Chaos
                 // Wand).
+                // "Then put all cards exiled this way that weren't cast
+                // into your graveyard." (Epic Experiment).
+                CardWords::NotCastThisWay if *to == CardDest::Graveyard => {
+                    return Clause::imperative(
+                        "then put all cards exiled this way that weren't cast into your graveyard"
+                            .to_string(),
+                    );
+                }
                 CardWords::NotCastThisWay if *that_player => {
                     return Clause::imperative(
                         "put the exiled cards that weren't cast this way on the bottom of that library in a random order"
@@ -17391,6 +17468,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // counter on it" (Nine-Lives Familiar): no owner named.
                     text = text.replace(" under its owner's control", "");
                     format!("one fewer {} counter", counter_name(*kind))
+                } else if *n == antikythera_core::card::RETURN_X {
+                    counters(Num::X, *kind)
                 } else {
                     counters(Num::N(*n), *kind)
                 };
@@ -17601,6 +17680,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         Effect::ExileAllCardsFromAllGraveyards => {
             Clause::imperative("exile all cards from all graveyards".to_string())
+        }
+        Effect::BattlefieldAndGraveyards { filter, to_hand } => {
+            let perms = filter_phrase(filter, ctx.card, true);
+            let cards = cards_phrase(filter, ctx.card, true);
+            Clause::imperative(if *to_hand {
+                format!("return all {perms} on the battlefield and all {cards} in graveyards to their owners' hands")
+            } else {
+                format!("exile all {perms} from the battlefield and all {cards} from all graveyards")
+            })
         }
         Effect::ExileAllHandsAndGraveyards => {
             Clause::imperative("exile all cards from all hands and graveyards".to_string())
@@ -18950,6 +19038,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             tapped,
             attacking,
             trailing,
+            token_enters,
             who,
             each_opponent,
             alt_except,
@@ -19029,7 +19118,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "create a token that's a copy of", "create two tokens that are
             // copies of", "Create X tokens that are copies of"; "a tapped
             // [and attacking] token that's a copy of".
-            let entry = match (*tapped && !*trailing, *attacking) {
+            let entry = match (*tapped && !*trailing && !*token_enters, *attacking) {
                 (false, _) => "",
                 (true, false) => "tapped ",
                 (true, true) => "tapped and attacking ",
@@ -19099,6 +19188,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let mut alt = ctx.card.clone();
                 alt.except.clone_from(&ctx.card.except_alt);
                 let _ = write!(text, ", except {}", except_text(&alt, ctx.current));
+            }
+            // "... The token enters tapped and attacking." (Thousand-Faced
+            // Shadow).
+            if *token_enters {
+                text.push_str(if *count == Num::N(1) {
+                    ". The token enters tapped and attacking"
+                } else {
+                    ". The tokens enter tapped and attacking"
+                });
             }
             // "... and that's tapped and attacking" (Flamerush Rider).
             if *trailing {
@@ -21512,6 +21610,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::ExiledThisWayToBattlefield => {
                     format!("put {} exiled this way onto the battlefield", cards())
                 }
+                // "Return each card put into a graveyard this way to the
+                // battlefield under your control." (Sorin, Lord of
+                // Innistrad): every one, none chosen.
+                ChooseAct::ThisWayToBattlefield { any: true }
+                    if !*up_to
+                        && *count == Num::N(crate::ast::ANY_NUMBER)
+                        && filter == &Filter::default() =>
+                {
+                    "return each card put into a graveyard this way to the battlefield under your control"
+                        .to_string()
+                }
                 ChooseAct::ThisWayToBattlefield { any } => format!(
                     "return {} put into {} graveyard this way to the battlefield under your control",
                     cards(),
@@ -22549,6 +22658,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             filter,
             cards,
             this,
+            permanents,
         } => {
             // "Shuffle this artifact and your graveyard into their owner's
             // library." (Elixir of Immortality).
@@ -22558,7 +22668,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     this_ref(ctx.card)
                 ));
             }
-            let zone = if *both {
+            let zone = if *permanents {
+                "hand, graveyard, and all permanents they own"
+            } else if *both {
                 "hand and graveyard"
             } else if *hand {
                 "hand"
@@ -22994,6 +23106,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 let text = if keywords.is_empty() {
                     format!("{be} {noun} {rest}")
+                } else if !plural && pt.is_some() && types.contains(&CardType::Creature) {
+                    // "It's a 1/1 Spirit creature with flying in addition
+                    // to its other types." (Abuelo's Awakening).
+                    format!("{be} {noun} with {} {rest}", keywords_list(keywords))
                 } else {
                     format!(
                         "{} {} and {be} {noun} {rest}",
@@ -27136,6 +27252,12 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::TwoShareType => {
             format!("two cards that share a card type were {verb} this way")
         }
+        ThisWayWording::TwoShareColor => format!(
+            "two {} that share a color were {verb} this way",
+            c.filter
+                .as_ref()
+                .map_or_else(|| "cards".to_string(), |f| cards_phrase(f, card, true))
+        ),
         ThisWayWording::TwoShareTypeAre => {
             format!("two cards that share a card type are {verb} this way")
         }
@@ -28261,6 +28383,17 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                         s.effects.get(i),
                         Some(Effect::IfCondition(_, _, crate::ast::IfWording::After))
                     ) =>
+                {
+                    ", and "
+                }
+                // "you mill X cards, where X is the number of influence
+                // counters on Palantír of Orthanc, and that player loses
+                // life ..." (Palantír of Orthanc): after an explained X,
+                // another player's clause.
+                Some(Join::And)
+                    if matches!(c.subject, Some((Recipient::ThatTarget(_), _)))
+                        && (clauses[i - 1].text.contains(", where X is ")
+                            || clauses[i - 1].tail.contains(", where X is ")) =>
                 {
                     ", and "
                 }
@@ -29675,6 +29808,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::EntersFrom { obj, zone, yours } => {
             let z = match (zone, yours) {
                 (antikythera_core::state::Zone::Exile, _) => "exile",
+                (antikythera_core::state::Zone::Hand, _) => "your hand",
                 (_, true) => "your graveyard",
                 _ => "a graveyard",
             };
@@ -37698,6 +37832,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 with_article(&list)
             )
         }
+        StaticCond::PutIntoYourGraveyardThisTurn(t) => {
+            let names: Vec<&str> = t.iter().map(|c| type_noun(*c)).collect();
+            format!(
+                "{} was put into your graveyard from the battlefield this turn",
+                with_article(&names.join(" or "))
+            )
+        }
         StaticCond::DiscardedThisTurn => "you've discarded a card this turn".to_string(),
         StaticCond::Night => "it's night".to_string(),
         StaticCond::LifeGainedThisTurn(n) => {
@@ -38273,6 +38414,35 @@ fn conditional_static(
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "For each color, return up to one target card of that color from
+    // your graveyard to your hand." (All Suns' Dawn, Rogues' Gallery).
+    if let Some(rest) = text.strip_prefix("Return up to one target ")
+        && let Some((what, tail)) = rest.split_once(" of each color from ")
+    {
+        text = format!("For each color, return up to one target {what} of that color from {tail}");
+    }
+    // "Target opponent sacrifices a creature of their choice. If they
+    // can't, they lose 2 life and you draw a card. Then repeat this process
+    // for an enchantment and a planeswalker." (Invoke Despair): the same
+    // sacrifice and fallback, written out three times, for three types.
+    if let Some((head, rest)) = text.split_once(" of their choice. If they can't, ")
+        && let Some((fallback, rest)) = rest.split_once(". Then that player sacrifices ")
+    {
+        let again = format!(" of their choice. If they can't, {fallback}.");
+        let parts: Vec<&str> = rest.split(". Then that player sacrifices ").collect();
+        if let [second, third] = parts.as_slice()
+            && let (Some(b), Some(c)) = (
+                second.strip_suffix(again.trim_end_matches('.')),
+                third.strip_suffix(&again),
+            )
+            && b.split(' ').count() == 2
+            && c.split(' ').count() == 2
+        {
+            text = format!(
+                "{head} of their choice. If they can't, {fallback}. Then repeat this process for {b} and {c}."
+            );
+        }
+    }
     // "If that permanent was a Liliana planeswalker, her controller loses 3
     // life." (Liliana's Defeat): a planeswalker of a character's subtype
     // named by the check is "her" after it.

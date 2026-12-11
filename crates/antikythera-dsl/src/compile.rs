@@ -4222,6 +4222,16 @@ impl Compiler<'_> {
                 cmp: antikythera_core::card::Cmp::AtLeast,
                 n: 1,
             },
+            // A permanent the controller owned (`ToGraveyard` is logged by
+            // owner).
+            StaticCond::PutIntoYourGraveyardThisTurn(t) => StaticCondition::Happened {
+                count: TurnCount {
+                    types: TypeSet::of(t.iter().copied()),
+                    ..TurnCount::of(TurnEvent::ToGraveyard, TurnWho::You)
+                },
+                cmp: antikythera_core::card::Cmp::AtLeast,
+                n: 1,
+            },
             StaticCond::DiscardedThisTurn => {
                 StaticCondition::happened(TurnEvent::Discarded, TurnWho::You)
             }
@@ -4604,6 +4614,9 @@ impl Compiler<'_> {
             A::TriggerCounters(kind) => C::TriggerCounters(*kind),
             A::Those(_) => C::ThoseObjects,
             A::HostGraveyard(f) => C::HostGraveyard(f.as_ref().map(|f| self.filter(f))),
+            A::DefendingGraveyard(f) => {
+                C::DefendingGraveyard(f.as_ref().map(|f| self.filter(f)))
+            }
             A::Devotion { colors, .. } => C::Devotion(ColorSet::of(colors.iter().copied())),
             A::LifeGainedThisTurn { .. } => {
                 C::Happened(TurnCount::of(TurnEvent::LifeGained, TurnWho::You))
@@ -4792,6 +4805,7 @@ impl Compiler<'_> {
                 total,
                 different,
                 each_type,
+                each_color,
             } => {
                 let spec = self.target(target);
                 // "up to X target creatures you control get +X/+X ..., where
@@ -4826,10 +4840,15 @@ impl Compiler<'_> {
                     spec,
                     min: bound(*min),
                     // One for each card type: bounded by the types.
-                    max: if *each_type { None } else { max.map(bound) },
+                    max: if *each_type || *each_color {
+                        None
+                    } else {
+                        max.map(bound)
+                    },
                     total_mv: *total,
                     different_names: *different,
                     each_card_type: *each_type,
+                    each_color: *each_color,
                 })
             }
         }
@@ -5587,6 +5606,7 @@ impl Compiler<'_> {
                 crate::ast::ThisWayWording::TwoShareType
                     | crate::ast::ThisWayWording::TwoShareTypeAre
             ),
+            shared_color: c.wording == crate::ast::ThisWayWording::TwoShareColor,
         }
     }
 
@@ -6452,6 +6472,13 @@ impl Compiler<'_> {
                 what: r(*what),
                 n: *n,
             }),
+            Effect::BattlefieldAndGraveyards { filter, to_hand } => {
+                let f = self.filter(filter);
+                out.push(CoreEffect::BattlefieldAndGraveyards {
+                    group: self.pool.intern_filter(f),
+                    to_hand: *to_hand,
+                });
+            }
             Effect::ExileAllHandsAndGraveyards => {
                 out.push(CoreEffect::ExileFromHand {
                     count: antikythera_core::card::Num::N(1),
@@ -7791,6 +7818,7 @@ impl Compiler<'_> {
                 both,
                 filter,
                 this,
+                permanents,
                 ..
             } => {
                 let filter = filter.as_ref().map(|f| self.filter(f));
@@ -7808,6 +7836,7 @@ impl Compiler<'_> {
                     hand: *hand,
                     both: *both,
                     filter,
+                    permanents: *permanents,
                 });
             }
             // "Then those creatures fight each other." (CR 701.14a): the
@@ -8425,6 +8454,7 @@ impl Compiler<'_> {
                             by_you: true,
                             at_least: 0,
                             shared_type: false,
+                            shared_color: false,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -9534,6 +9564,7 @@ impl Compiler<'_> {
                         by_you: true,
                         at_least: 0,
                         shared_type: false,
+                        shared_color: false,
                     },
                     then,
                 });
@@ -9628,6 +9659,7 @@ impl Compiler<'_> {
                         | CardWords::TheCreature
                         | CardWords::TheRevealedCard => CardSet::It,
                         CardWords::AllRevealed
+                        | CardWords::RevealedNotCast
                         | CardWords::Those
                         | CardWords::TheRevealed
                         | CardWords::TheRest => CardSet::Revealed,
@@ -15219,7 +15251,16 @@ fn same_damage_recipients(effects: &[Sentence], before: &Sentence) -> Vec<Senten
 fn chooses_player_first(targets: &[Target], effects: &[Sentence]) -> bool {
     matches!(
         effects.first().and_then(|s| s.effects.first()),
-        Some(Effect::ChooseTarget(Recipient::Target(0)))
+        Some(
+            Effect::ChooseTarget(Recipient::Target(0))
+                // "Target opponent sacrifices a creature of their choice.
+                // If they can't, they lose 2 life ..." (Invoke Despair):
+                // "they" is the target.
+                | Effect::SacrificeChosen {
+                    who: Recipient::Target(0),
+                    ..
+                }
+        )
     ) && matches!(
         targets.first().map(Target::base),
         Some(Target::Spec(TargetSpec::Player | TargetSpec::Opponent))

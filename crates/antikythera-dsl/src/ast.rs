@@ -286,6 +286,10 @@ pub enum CardWords {
     /// "Put the exiled cards not cast this way on the bottom of your
     /// library in a random order." (Collected Conjuring): the same cards.
     NotCastThisWay,
+    /// `all revealed not cast this way`: "all revealed cards not cast this
+    /// way" (Treasure Keeper): the revealed cards still in the library,
+    /// as `all revealed` (a card cast has left it).
+    RevealedNotCast,
 }
 
 /// How `Effect::CastFree`'s "exile it instead" is worded (wording only).
@@ -317,6 +321,10 @@ pub enum AmongWords {
     DiscardedCard,
     /// `from among them`: "from among them" (the cards exiled).
     Them,
+    /// `cast free all instant or sorcery spell from among them`: "You may
+    /// cast instant and sorcery spells ... from among them" (Epic
+    /// Experiment): `Them` without "any number of". Wording only.
+    ThemAll,
     /// `from among those cards`: "from among those cards".
     Those,
     /// `from among exiled cards`: "from among the exiled cards".
@@ -334,7 +342,12 @@ impl AmongWords {
     pub const fn many(self) -> bool {
         matches!(
             self,
-            Self::Them | Self::Those | Self::TheExiled | Self::ThisWay | Self::AExiled
+            Self::Them
+                | Self::ThemAll
+                | Self::Those
+                | Self::TheExiled
+                | Self::ThisWay
+                | Self::AExiled
         )
     }
 }
@@ -1121,6 +1134,9 @@ pub enum CountExpr {
     /// `attached controller graveyard [<filter>]`: "the number of creature
     /// cards in its controller's graveyard" (of what the source enchants).
     HostGraveyard(Option<Filter>),
+    /// `defending graveyard creature`: "the number of creature cards in
+    /// defending player's graveyard" (Animus of Night's Reach).
+    DefendingGraveyard(Option<Filter>),
     /// `devotion green`: "your devotion to green" (CR 700.5); `devotion
     /// white and blue`: "your devotion to white and blue"; `red mana
     /// symbols`: "the number of red mana symbols in the mana costs of
@@ -2853,6 +2869,10 @@ pub enum Target {
         /// type`: "up to one target nonland card of each card type from
         /// your graveyard" (Uldaros Theorix), `max` 1 for each type.
         each_type: bool,
+        /// `up to 1 target card from your graveyard per color`: "For each
+        /// color, ... up to one target card of that color from your
+        /// graveyard" (All Suns' Dawn), `max` 1 for each color.
+        each_color: bool,
     },
 }
 
@@ -5668,6 +5688,11 @@ pub enum StaticCond {
     /// creature was put
     /// into a graveyard from the battlefield this turn".
     PutIntoGraveyardThisTurn(Vec<antikythera_core::card::CardType>),
+    /// `enchantment to your graveyard from battlefield this turn`: "an
+    /// enchantment was put into your graveyard from the battlefield this
+    /// turn" (Kami of Transience): a permanent its controller owned, by
+    /// whoever controlled it.
+    PutIntoYourGraveyardThisTurn(Vec<antikythera_core::card::CardType>),
     /// `discarded this turn`: "you've discarded a card this turn".
     DiscardedThisTurn,
     /// `night`: "it's night".
@@ -8557,6 +8582,15 @@ pub enum Effect {
     /// from all hands and graveyards.", Worldfire): each player's hand,
     /// then every graveyard.
     ExileAllHandsAndGraveyards,
+    /// `exile all <filter> from battlefield and graveyards` ("Exile all
+    /// creatures and planeswalkers with mana value 3 or less from the
+    /// battlefield and all creature and planeswalker cards with mana value
+    /// 3 or less from all graveyards.", Shadows' Verdict), `return all
+    /// creature from battlefield and graveyards to hand` ("Return all
+    /// creatures on the battlefield and all creature cards in graveyards
+    /// to their owners' hands.", Soulquake): the permanents and the cards
+    /// in every graveyard matching the filter, moved at once.
+    BattlefieldAndGraveyards { filter: Filter, to_hand: bool },
     /// `exile graveyards of all opponents`: "Exile all opponents'
     /// graveyards." (Kaya's Guile): `exile graveyard of each opponent`,
     /// worded so.
@@ -8886,6 +8920,10 @@ pub enum Effect {
         /// wording "create a token that's a copy of ... and that's tapped
         /// and attacking". Wording only.
         trailing: bool,
+        /// `create tapped and attacking token copy of ... entering after`:
+        /// "create a token that's a copy of ... . The token enters tapped
+        /// and attacking." (Thousand-Faced Shadow). Wording only.
+        token_enters: bool,
         /// `target player creates token copy of ...`: "Target player
         /// creates a token that's a copy of ..." (that player's token).
         who: Option<Recipient>,
@@ -9714,6 +9752,10 @@ pub enum Effect {
         /// artifact and your graveyard into their owner's library."
         /// (Elixir of Immortality): the source goes in too.
         this: bool,
+        /// `hand and graveyard and permanents`: "their hand, graveyard,
+        /// and all permanents they own" (Sway of the Stars): the
+        /// permanents each player owns too.
+        permanents: bool,
     },
     Fight {
         a: Recipient,
@@ -11822,6 +11864,11 @@ pub enum ThisWayWording {
     /// present tense, "If two cards that share a card type are discarded
     /// this way" (Rowdy Crew).
     TwoShareTypeAre,
+    /// `two nonland cards that share a color were milled this way`: "If
+    /// two nonland cards that share a color were milled this way"
+    /// (Sphinx's Tutelage; `ThisWayCond::shared_color`): two of the
+    /// objects moved so, each matching the filter, share a color.
+    TwoShareColor,
     /// `when many Equipment attached this way, ...`: "When one or more
     /// Equipment become attached to that creature this way, ..." (Thorin,
     /// Mountain-king), after `attach ... to target creature`.

@@ -456,11 +456,10 @@ impl GameState {
                 self.log_event(TurnEvent::NonlandLeft, old.controller, 1);
             }
             if to == Zone::Graveyard {
-                self.log_typed(
-                    TurnEvent::ToGraveyard,
-                    old.controller,
-                    characteristics.types,
-                );
+                // By the graveyard's owner (CR 404.1: its owner's
+                // graveyard): "if an enchantment was put into your
+                // graveyard from the battlefield this turn".
+                self.log_typed(TurnEvent::ToGraveyard, old.owner, characteristics.types);
                 if characteristics_is_artifact {
                     self.log_event(TurnEvent::ArtifactToGraveyard, old.controller, 1);
                 }
@@ -788,7 +787,11 @@ impl GameState {
         // CR 506.3a): attacking what an attacking creature its controller
         // controls attacks (the player's choice in the rules; the engine
         // takes the first such creature's).
-        if enter.attacking
+        if let Some(at) = enter.attacking_at
+            && to == Zone::Battlefield
+        {
+            self.enter_attacking(new, at);
+        } else if enter.attacking
             && to == Zone::Battlefield
             && let Some(c) = &self.combat
             && let Some(at) = c

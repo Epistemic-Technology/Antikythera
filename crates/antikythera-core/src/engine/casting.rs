@@ -2424,6 +2424,18 @@ impl GameState {
                         .unwrap_or(0),
                 };
             }
+            CountExpr::DefendingGraveyard(f) => {
+                let p = ctx
+                    .trigger_obj
+                    .and_then(|a| self.combat.as_ref()?.attacker(a).map(|at| at.attacking))
+                    .and_then(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(o) => self.objects.get(o).map(|o| o.controller),
+                    })
+                    .unwrap_or_else(|| self.opponent(ctx.controller));
+                let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
+                self.graveyard_count(std::slice::from_ref(&p), f.as_deref(), you)
+            }
             CountExpr::HostGraveyard(f) => {
                 let host = self
                     .objects
@@ -4520,6 +4532,30 @@ impl GameState {
                 .moved
                 .iter()
                 .any(|m| m.is(cond.verb) && (!by_you || m.owner == ctx.controller));
+        }
+        // "If two nonland cards that share a color were milled this way"
+        // (Sphinx's Tutelage): among those matching the filter.
+        if cond.shared_color {
+            let colors: SmallVec<[crate::mana::ColorSet; 4]> = log
+                .moved
+                .iter()
+                .filter(|m| m.is(cond.verb) && (!by_you || m.owner == ctx.controller))
+                .filter(|m| {
+                    cond.filter
+                        .as_ref()
+                        .is_none_or(|f| self.moved_matches(ctx, m, &self.chosen_filter(f, ctx)))
+                })
+                .filter_map(|m| {
+                    self.characteristics_or_lki(m.new)
+                        .or_else(|| self.characteristics_or_lki(m.old))
+                        .map(|c| c.colors)
+                })
+                .collect();
+            let shared = colors
+                .iter()
+                .enumerate()
+                .any(|(i, a)| colors[i + 1..].iter().any(|b| a.intersects(*b)));
+            return shared != cond.negated;
         }
         if cond.shared_type {
             let types: SmallVec<[crate::card::TypeSet; 4]> = log
@@ -21228,6 +21264,61 @@ impl GameState {
                 hand,
                 both,
                 filter,
+                permanents: true,
+            } => {
+                // "Each player shuffles their hand, graveyard, and all
+                // permanents they own into their library" (Sway of the
+                // Stars): every card moves first, then each library is
+                // shuffled (CR 701.24).
+                let players: Vec<PlayerId> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                let mut ids: Vec<ObjId> = Vec::new();
+                for &p in &players {
+                    ids.extend(
+                        self.battlefield
+                            .iter()
+                            .copied()
+                            .filter(|id| self.objects[*id].owner == p),
+                    );
+                }
+                for &p in &players {
+                    let ps = self.player(p);
+                    let zones: [&[ObjId]; 2] = if *both {
+                        [&ps.hand, &ps.graveyard]
+                    } else if *hand {
+                        [&ps.hand, &[]]
+                    } else {
+                        [&ps.graveyard, &[]]
+                    };
+                    ids.extend(zones.into_iter().flatten().copied().filter(|id| {
+                        filter.as_ref().is_none_or(|f| {
+                            let o = &self.objects[*id];
+                            let c = self.base_characteristics(o);
+                            f.matches(*id, p, &c, Some(ctx.source), Some(ctx.controller))
+                        })
+                    }));
+                }
+                for id in ids {
+                    if self.objects.contains_key(id) {
+                        self.move_object(id, Zone::Library, true);
+                    }
+                }
+                for p in players {
+                    self.shuffle_library(p);
+                }
+            }
+            Effect::ShuffleIntoLibrary {
+                who,
+                hand,
+                both,
+                filter,
+                ..
             } => {
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
@@ -21539,6 +21630,36 @@ impl GameState {
                     self.restricted_pool.extend(more);
                 }
                 self.bump();
+            }
+            Effect::BattlefieldAndGraveyards { group, to_hand } => {
+                let mut all: SmallVec<[Target; 2]> = SmallVec::new();
+                self.group_into(ctx, *group, &mut all);
+                let mut ids: Vec<ObjId> = all
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Object(id) => Some(id),
+                        Target::Player(_) => None,
+                    })
+                    .collect();
+                let f = self.pool.filter(*group);
+                for p in &self.players {
+                    for id in &p.graveyard {
+                        let o = &self.objects[*id];
+                        let c = self.base_characteristics(o);
+                        // The mana value is game state (`status_ok`).
+                        if f.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
+                            && self.status_ok(f, *id)
+                        {
+                            ids.push(*id);
+                        }
+                    }
+                }
+                let to = if *to_hand { Zone::Hand } else { Zone::Exile };
+                for id in ids {
+                    if self.objects.contains_key(id) {
+                        self.move_object(id, to, true);
+                    }
+                }
             }
             Effect::ExileAllGraveyards => {
                 let cards: Vec<ObjId> = self
@@ -25847,6 +25968,8 @@ impl GameState {
                                 .map_or(0, |l| l.object.counters(*k));
                             (had > 1).then(|| (*k, had - 1))
                         }
+                        // "with X additional +1/+1 counters on it".
+                        Some((k, crate::card::RETURN_X)) => (ctx.x > 0).then_some((*k, ctx.x)),
                         c => *c,
                     };
                     let new = self.put_onto_battlefield_with(
@@ -28098,6 +28221,7 @@ impl GameState {
                             by_you: true,
                             at_least: 0,
                             shared_type: false,
+                            shared_color: false,
                         },
                         then: vec![Effect::CreateToken {
                             token: *token,
@@ -29275,16 +29399,6 @@ impl GameState {
                 if o.zone != Zone::Hand {
                     return;
                 }
-                let new = self.put_onto_battlefield_with(
-                    ctx.source,
-                    ctx.controller,
-                    super::replace::Enter {
-                        tapped: true,
-                        counters: None,
-                        ..super::replace::Enter::default()
-                    },
-                );
-                ctx.created = Some(new);
                 let defender = at.unwrap_or_else(|| {
                     Target::Player(
                         self.players_in_game()
@@ -29292,7 +29406,17 @@ impl GameState {
                             .unwrap_or(ctx.controller),
                     )
                 });
-                self.enter_attacking(new, defender);
+                let new = self.put_onto_battlefield_with(
+                    ctx.source,
+                    ctx.controller,
+                    super::replace::Enter {
+                        tapped: true,
+                        counters: None,
+                        attacking_at: Some(defender),
+                        ..super::replace::Enter::default()
+                    },
+                );
+                ctx.created = Some(new);
             }
             Effect::CreateTokenCopy {
                 of,
