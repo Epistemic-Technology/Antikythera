@@ -376,6 +376,12 @@ pub enum LibraryWording {
     /// then those players shuffle their libraries." (Void Stalker; the
     /// same as shuffling them in, wording only).
     Topped,
+    /// `put this and each <filter> on top of library then those players
+    /// shuffle`: "Put this creature and each creature it's blocking on top
+    /// of their owners' libraries, then those players shuffle." (Gomazoa,
+    /// Vortex Elemental): each shuffled into its owner's library (the
+    /// place is `Shuffle`; what is `SourceAnd`).
+    TopThenShuffle,
 }
 use antikythera_core::mana::{Color, Mana, ManaCost};
 use antikythera_core::turn::Step;
@@ -4055,6 +4061,11 @@ pub enum ItIs {
     Pt(i16, i16),
     /// `if it has one or more <kind> counters`.
     HasCounters(CounterKind),
+    /// `if that creature entered this turn`: "Whenever a creature you
+    /// control deals combat damage to a player, if that creature entered
+    /// this turn, draw a card." (Samut, Vizier of Naktamun): its
+    /// timestamp is from this turn (`StatusQuals::entered_this_turn`).
+    EnteredThisTurn,
 }
 
 /// What `TrigCond::ItsStat` compares.
@@ -5828,6 +5839,30 @@ pub enum StaticCond {
     FirstCombatPhase,
     /// `first end step`: "it's the first end step of the turn".
     FirstEndStep,
+    /// `attached blocking or blocked by Goblin or Orc`: "it's blocking or
+    /// blocked by a Goblin or Orc" (Sting, the Glinting Dagger, trailing
+    /// a static ability of the equipped creature; the core
+    /// `AttachedInCombatWith`).
+    AttachedInCombatWith(Filter),
+    /// `equipped not dealt combat damage to creature this turn`: "equipped
+    /// creature didn't deal combat damage to a creature this turn"
+    /// (Thirsting Axe; without `not`, "dealt"; the core
+    /// `HostCombatDamagedCreature`).
+    HostCombatDamagedCreature {
+        not: bool,
+    },
+    /// `this dealt 10 or more damage to that player this turn`: "it has
+    /// dealt 10 or more damage to that player this turn" (Vessel of the
+    /// All-Consuming).
+    SourceDamagedThatPlayer(u32),
+    /// `not being declared attacker`: "it isn't being declared as an
+    /// attacker" (Verity Circle).
+    NotBeingDeclaredAttacker,
+    /// `first upkeep`: "it's the first upkeep of the turn"; after `at
+    /// beginning of enchanted controller's upkeep` on a Curse, "At the
+    /// beginning of enchanted player's first upkeep each turn" (Paradox
+    /// Haze).
+    FirstUpkeep,
     /// `put counter this turn`: "you've put one or more +1/+1 counters on
     /// a creature this turn".
     PutCounterThisTurn,
@@ -6835,6 +6870,10 @@ pub enum Trigger {
     /// next upkeep" in a delayed trigger (Phytotitan): the step of the
     /// owner of the object it is about.
     TheirNextStep(Step),
+    /// `that player's next end step`: the same, printed "at the beginning
+    /// of that player's next end step" (The Eternal Wanderer, after "under
+    /// its owner's control").
+    ThatPlayersNextStep(Step),
     /// `at beginning of that turn's end step`: "At the beginning of that
     /// turn's end step" after "Take an extra turn after this one."
     /// (Chance for Glory): the extra turn's.
@@ -6937,7 +6976,13 @@ pub enum Trigger {
     /// `whenever this blocks 2 or more creatures`: "Whenever this creature
     /// blocks two or more creatures" (Lairwatch Giant).
     BlocksMany(TriggerObj, u8),
+    /// `whenever one or more creatures block`: "Whenever one or more
+    /// creatures block" (Tide of War), any player's, once per declaration.
+    CreaturesBlock,
     DealsCombatDamageToPlayer(TriggerObj),
+    /// `whenever this attacks an opponent`: "Whenever Kaalia attacks an
+    /// opponent" (a player, not a planeswalker or battle).
+    AttacksOpponent(TriggerObj),
     /// `deals combat damage to a player or battle` (CR 310.6).
     DealsCombatDamageToPlayerOrBattle(TriggerObj),
     /// `deals combat damage to a player or planeswalker`.
@@ -7409,6 +7454,9 @@ pub enum Trigger {
         /// `whenever you attack with 2 or more Spider` (0 for "one or
         /// more").
         min: u8,
+        /// `whenever you attack a player or planeswalker with one or more
+        /// ...` (Rigo, Streetwise Mentor; with `player`).
+        planeswalkers: bool,
     },
     /// `whenever one or more creatures attack you`, `whenever one or more
     /// of your opponents are attacked`, `whenever one or more creatures
@@ -8740,6 +8788,12 @@ pub enum Effect {
         hand: bool,
     },
     Sacrifice {
+        what: Recipient,
+    },
+    /// `each blocking creature is sacrificed by its controller`: "each
+    /// blocking creature is sacrificed by its controller" (Tide of War):
+    /// the group sacrificed, each by its controller.
+    SacrificedByController {
         what: Recipient,
     },
     /// `that player sacrifices that creature`: a sacrifice of one named
@@ -11704,6 +11758,11 @@ pub enum Effect {
         also: Option<Filter>,
         /// `... onto battlefield tapped and attacking` (CR 508.4).
         attacking: bool,
+        /// `... onto battlefield blocking that creature`: "you may put a
+        /// creature card from your hand onto the battlefield blocking that
+        /// creature" (Aetherplasm, CR 509.1: never declared as a blocker;
+        /// the triggering attacker becomes blocked by it).
+        blocking: bool,
     },
     /// `each opponent gets 1 poison counter`.
     AddPoison {

@@ -1258,6 +1258,9 @@ impl Decompiler<'_> {
             StaticCondition::SourceBlocked => StaticCond::Blocked,
             StaticCondition::SourceBeingBlocked => StaticCond::BeingBlocked,
             StaticCondition::AttachedIs(f) => StaticCond::AttachedIs(unowned(f)),
+            StaticCondition::AttachedInCombatWith(f) => {
+                StaticCond::AttachedInCombatWith(unowned(f))
+            }
             StaticCondition::CastFrom(z) => StaticCond::CastFrom(*z),
             StaticCondition::CastSelfNamedThisGame => StaticCond::CastSelfNamedThisGame,
             StaticCondition::Night => StaticCond::Night,
@@ -1265,6 +1268,12 @@ impl Decompiler<'_> {
             StaticCondition::YourCombatPhase => StaticCond::YourCombatPhase,
             StaticCondition::FirstCombatPhase => StaticCond::FirstCombatPhase,
             StaticCondition::FirstEndStep => StaticCond::FirstEndStep,
+            StaticCondition::FirstUpkeep => StaticCond::FirstUpkeep,
+            StaticCondition::NotBeingDeclaredAttacker => StaticCond::NotBeingDeclaredAttacker,
+            StaticCondition::HostCombatDamagedCreature => {
+                StaticCond::HostCombatDamagedCreature { not: false }
+            }
+            StaticCondition::SourceDamagedThatPlayer(n) => StaticCond::SourceDamagedThatPlayer(*n),
             StaticCondition::NthResolution(n) => StaticCond::NthResolution {
                 n: *n,
                 again: false,
@@ -3132,6 +3141,7 @@ impl Decompiler<'_> {
             | CoreEffect::CreatedAttack
             | CoreEffect::LoseSubtype { .. }
             | CoreEffect::CreatedBlock { .. }
+            | CoreEffect::EnteredBlock { .. }
             | CoreEffect::CreatedAttackOpponent
             | CoreEffect::TokenPtX(_)
             | CoreEffect::EnteredAttack
@@ -3789,6 +3799,7 @@ impl Decompiler<'_> {
                 tapped: *tapped,
                 also: None,
                 attacking: false,
+                blocking: false,
             },
             CoreEffect::IfThisWay { cond, then } => {
                 Effect::IfThisWay(self.this_way_cond(cond), self.sentences(then))
@@ -3933,6 +3944,7 @@ impl Decompiler<'_> {
             TriggerSpec::Attacks(o) => Trigger::Attacks(self.trigger_obj(o)),
             TriggerSpec::AttacksFirstTime(o) => Trigger::AttacksFirstTime(self.trigger_obj(o)),
             TriggerSpec::AttacksBattle(o) => Trigger::AttacksBattle(self.trigger_obj(o)),
+            TriggerSpec::AttacksOpponent(o) => Trigger::AttacksOpponent(self.trigger_obj(o)),
             TriggerSpec::UnlocksDoor { .. } => Trigger::UnlocksDoor,
             TriggerSpec::BecomesStage(k) => Trigger::BecomesLevel(k + 1),
             TriggerSpec::Chapter(mask) => {
@@ -3970,6 +3982,7 @@ impl Decompiler<'_> {
             TriggerSpec::DiesOrExiled(o) => Trigger::DiesOrExiled(self.trigger_obj(o), false),
             TriggerSpec::Blocks(o) => Trigger::Blocks(self.trigger_obj(o)),
             TriggerSpec::BlocksMany(o, n) => Trigger::BlocksMany(self.trigger_obj(o), *n),
+            TriggerSpec::CreaturesBlock => Trigger::CreaturesBlock,
             TriggerSpec::BlockPair {
                 what,
                 other,
@@ -4239,10 +4252,12 @@ impl Decompiler<'_> {
                 filter,
                 player,
                 min,
+                planeswalkers,
             } => Trigger::AttacksWithFilter {
                 filter: self.filter(filter),
                 player: *player,
                 min: *min,
+                planeswalkers: *planeswalkers,
             },
             TriggerSpec::PlayersAttacked { whose, each } => Trigger::PlayersAttacked {
                 whose: *whose,

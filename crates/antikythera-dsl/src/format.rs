@@ -3012,14 +3012,16 @@ impl Fmt {
                 tapped,
                 also,
                 attacking,
+                blocking,
             } => format!(
                 "put {}{} from hand onto battlefield{}",
                 put_from_hand_words(f),
                 also.as_ref()
                     .map_or_else(String::new, |g| format!(" and {} card", filter(g))),
-                match (*tapped, *attacking) {
-                    (true, true) => " tapped and attacking",
-                    (true, false) => " tapped",
+                match (*tapped, *attacking, *blocking) {
+                    (true, true, _) => " tapped and attacking",
+                    (true, false, _) => " tapped",
+                    (false, _, true) => " blocking that creature",
                     _ => "",
                 }
             ),
@@ -3707,6 +3709,12 @@ impl Fmt {
                 format!("exile graveyard of {}", self.recipient(*who, t))
             }
             Effect::Sacrifice { what } => format!("sacrifice {}", self.recipient(*what, t)),
+            Effect::SacrificedByController { what } => {
+                format!(
+                    "{} is sacrificed by its controller",
+                    self.recipient(*what, t)
+                )
+            }
             Effect::SacrificeBy { who, what } => format!(
                 "{} sacrifices {}",
                 self.recipient(*who, t),
@@ -4339,6 +4347,9 @@ impl Fmt {
                     W::Owners => format!("owners of {what} {put} them {place}"),
                     W::By(who) => format!("{} {puts} {what} {place}", self.recipient(*who, t)),
                     W::Topped => format!("{put} {what} {place} topped"),
+                    W::TopThenShuffle => {
+                        format!("put {what} on top of library then those players shuffle")
+                    }
                 }
             }
             Effect::SacrificeChosen {
@@ -9327,6 +9338,12 @@ fn filter_one(f: &Filter) -> String {
     if f.status.attacked_or_blocked_this_turn {
         words.push("that attacked or blocked this turn".to_string());
     }
+    if f.status.entered_since_your_last_turn {
+        words.push("that entered since your last turn ended".to_string());
+    }
+    if f.status.entered_under_you_this_turn {
+        words.push("that entered under your control this turn".to_string());
+    }
     if let Some(n) = f.status.nth_cast_this_turn {
         words.push(format!(
             "that's the {} spell cast this turn",
@@ -10037,6 +10054,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::AttachedStep(_)
             | Trigger::ChosenStep(_)
             | Trigger::TheirNextStep(_)
+            | Trigger::ThatPlayersNextStep(_)
             | Trigger::ThatTurnsStep(_)
             | Trigger::State(_)
             | Trigger::EveryStep(_)
@@ -10591,6 +10609,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             let tail = if *step == Step::End { " step" } else { "" };
             format!("at beginning of their next {}{tail}", step_name(*step))
         }
+        Trigger::ThatPlayersNextStep(step) => {
+            let tail = if *step == Step::End { " step" } else { "" };
+            format!("at beginning of that player's next {}{tail}", step_name(*step))
+        }
         Trigger::Attacks(o) => format!("whenever {} attacks", trigger_obj(o)),
         Trigger::AttacksFirstTime(o) => format!(
             "whenever {} attacks for the first time each turn",
@@ -10652,6 +10674,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::BlocksMany(o, n) => {
             format!("whenever {} blocks {n} or more creatures", trigger_obj(o))
         }
+        Trigger::CreaturesBlock => "whenever one or more creatures block".to_string(),
         Trigger::BlockPair {
             obj,
             other,
@@ -10704,6 +10727,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             )
         }
         Trigger::AttacksBattle(o) => format!("whenever {} attacks a battle", trigger_obj(o)),
+        Trigger::AttacksOpponent(o) => {
+            format!("whenever {} attacks an opponent", trigger_obj(o))
+        }
         Trigger::UnlocksDoor => "when you unlock this door".to_string(),
         Trigger::BecomesLevel(n) => format!("when this becomes level {n}"),
         Trigger::Chapter(ns) => format!(
@@ -11246,9 +11272,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             filter: f,
             player,
             min,
+            planeswalkers,
         } => format!(
             "whenever you attack{} with {} {}",
-            if *player { " a player" } else { "" },
+            match (*player, *planeswalkers) {
+                (true, true) => " a player or planeswalker",
+                (true, false) => " a player",
+                _ => "",
+            },
             if *min > 1 {
                 format!("{min} or more")
             } else {
@@ -12972,6 +13003,18 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::YourCombatPhase => "your combat phase".to_string(),
         StaticCond::FirstCombatPhase => "first combat phase".to_string(),
         StaticCond::FirstEndStep => "first end step".to_string(),
+        StaticCond::FirstUpkeep => "first upkeep".to_string(),
+        StaticCond::NotBeingDeclaredAttacker => "not being declared attacker".to_string(),
+        StaticCond::AttachedInCombatWith(f) => {
+            format!("attached blocking or blocked by {}", filter(f))
+        }
+        StaticCond::SourceDamagedThatPlayer(n) => {
+            format!("this dealt {n} or more damage to that player this turn")
+        }
+        StaticCond::HostCombatDamagedCreature { not } => format!(
+            "equipped {}dealt combat damage to creature this turn",
+            if *not { "not " } else { "" }
+        ),
         StaticCond::PutCounterThisTurn => "put counter this turn".to_string(),
         StaticCond::NthResolution { n, again } => {
             format!("resolution {n}{}", if *again { " again" } else { "" })
@@ -13603,6 +13646,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         }
                         crate::ast::ItIs::Pt(p, t) => {
                             let _ = write!(head, " if that creature is {p}/{t}");
+                        }
+                        crate::ast::ItIs::EnteredThisTurn => {
+                            head.push_str(" if that creature entered this turn");
                         }
                         crate::ast::ItIs::HasCounters(k) => {
                             let _ = write!(head, " if it has one or more {} counters", k.name());
@@ -15537,6 +15583,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("loyalty abilities you activate cost additional +{n}")
                 }
                 K::KeepZeroLoyalty => "planeswalkers you control stay at zero loyalty".to_string(),
+                K::OneAttackerOnThis => "one attacker each combat on this".to_string(),
                 K::OneAttackerPerPlaneswalker => {
                     "planeswalkers you control one attacker each combat".to_string()
                 }

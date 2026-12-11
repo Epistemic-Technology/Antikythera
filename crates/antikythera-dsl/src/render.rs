@@ -3714,6 +3714,10 @@ impl<'a> Ctx<'a> {
             .get(usize::from(g))
             .cloned()
             .unwrap_or_default();
+        // "this creature and each creature it's blocking" (Gomazoa).
+        if f.same != Some(SameRef::NamedThis) {
+            return format!("each {}", filter_phrase(&f, self.card, false));
+        }
         f.same = None;
         f.relation = Relation::Any;
         format!(
@@ -6077,6 +6081,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.attacked_or_blocked_this_turn {
         s.push_str(" that attacked or blocked this turn");
+    }
+    if f.status.entered_since_your_last_turn {
+        s.push_str(" that entered since your last turn ended");
+    }
+    if f.status.entered_under_you_this_turn {
+        s.push_str(" that entered the battlefield under your control this turn");
     }
     if let Some(n) = f.status.nth_cast_this_turn {
         let _ = write!(
@@ -16337,6 +16347,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             tapped,
             also,
             attacking,
+            blocking,
         } => {
             let one = |f: &Filter| {
                 if *f == Filter::default() {
@@ -16384,8 +16395,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!(
                 "put {what} from your hand onto the battlefield{}{where_x}",
                 match (*tapped, *attacking) {
+                    // "Whenever Kaalia attacks an opponent, ... tapped and
+                    // attacking that opponent": what the source attacks.
+                    (true, true) if matches!(ctx.trigger, Some(Trigger::AttacksOpponent(_))) => {
+                        " tapped and attacking that opponent"
+                    }
                     (true, true) => " tapped and attacking",
                     (true, false) => " tapped",
+                    _ if *blocking => " blocking that creature",
                     _ => "",
                 }
             ))
@@ -17846,6 +17863,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Sacrifice { what } => {
             let o = ctx.obj_written(*what);
             Clause::imperative(format!("sacrifice {o}"))
+        }
+        // "each blocking creature is sacrificed by its controller" (Tide of
+        // War).
+        Effect::SacrificedByController { what } => {
+            let s = match *what {
+                Recipient::Group(i) => ctx
+                    .card
+                    .groups
+                    .get(usize::from(i))
+                    .map(|f| format!("each {}", filter_phrase(f, ctx.card, false))),
+                _ => None,
+            }
+            .unwrap_or_else(|| ctx.subj(*what));
+            Clause::imperative(format!("{s} is sacrificed by its controller"))
         }
         Effect::SacrificeBy { who, what } => {
             // "..., choose target creature that player controls. The player
@@ -19888,6 +19919,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "put {o} on top of their owners' libraries, then those players shuffle their libraries"
                 ));
             }
+            // "Put this creature and each creature it's blocking on top of
+            // their owners' libraries, then those players shuffle."
+            if *wording == W::TopThenShuffle {
+                let o = ctx.obj(*what);
+                return Clause::imperative(format!(
+                    "put {o} on top of their owners' libraries, then those players shuffle"
+                ));
+            }
             // "Shuffle this creature and target creature with a stun
             // counter on it into their owners' libraries."
             if *wording == W::Put
@@ -20132,6 +20171,33 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         keywords_list(&ks)
                     ),
                 );
+            }
+            // "Target opponent sacrifices a creature of their choice that
+            // attacked or blocked this turn. If you control a Gideon
+            // planeswalker, that player sacrifices two of those creatures
+            // of their choice instead." (Gideon's Triumph): the history
+            // after the choice; several, after the first sentence named
+            // them, "of those creatures".
+            if *who != Recipient::You
+                && and.is_none()
+                && filter.status.attacked_or_blocked_this_turn
+            {
+                let mut g = filter.clone();
+                g.status.attacked_or_blocked_this_turn = false;
+                let verb = ctx.verb(*who, "sacrifices", "sacrifice");
+                let text = if *count == Num::N(1) {
+                    format!(
+                        "{verb} {} of their choice that attacked or blocked this turn",
+                        some(*count, &g)
+                    )
+                } else {
+                    format!(
+                        "{verb} {} of those {} of their choice",
+                        count_words(*count, "a"),
+                        filter_phrase(&g, ctx.card, true)
+                    )
+                };
+                return Clause::with_subject(*who, s, text);
             }
             // "defending player sacrifices a creature of their choice that's
             // blocking it" (Labyrinth Raptor).
@@ -30064,9 +30130,14 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter: f,
             player,
             min,
+            planeswalkers,
         } => format!(
             "whenever you attack{} with {} {}",
-            if *player { " a player" } else { "" },
+            match (*player, *planeswalkers) {
+                (true, true) => " a player or planeswalker",
+                (true, false) => " a player",
+                _ => "",
+            },
             if *min > 1 {
                 format!("{} or more", number_word(u32::from(*min)))
             } else {
@@ -30534,6 +30605,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "at the beginning of their next {}",
             step_name(*step, Who::You).trim_start_matches("your ")
         ),
+        Trigger::ThatPlayersNextStep(step) => format!(
+            "at the beginning of that player's next {}",
+            step_name(*step, Who::You).trim_start_matches("your ")
+        ),
         Trigger::NextMainPhase => "at the beginning of your next main phase".to_string(),
         Trigger::BeginningOfStep { step, whose } => {
             if next && *step == Step::Upkeep && *whose == Who::Any {
@@ -30717,6 +30792,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             )
         }
         Trigger::Blocks(TriggerObj::This) => format!("whenever {} blocks", this(ctx)),
+        Trigger::CreaturesBlock => "whenever one or more creatures block".to_string(),
         Trigger::BlocksMany(o, n) => format!(
             "whenever {} blocks {} or more creatures",
             trigger_subject(o, ctx),
@@ -30809,6 +30885,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         }
         Trigger::AttacksBattle(o) => {
             format!("whenever {} attacks a battle", trigger_subject(o, ctx))
+        }
+        Trigger::AttacksOpponent(TriggerObj::This) => {
+            format!("whenever {} attacks an opponent", this(ctx))
+        }
+        Trigger::AttacksOpponent(o) => {
+            format!("whenever {} attacks an opponent", trigger_subject(o, ctx))
         }
         Trigger::DealsCombatDamageToDefending(o) => {
             let s = match o {
@@ -37987,6 +38069,22 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::YourCombatPhase => "it's your combat phase".to_string(),
         StaticCond::FirstCombatPhase => "it's the first combat phase of the turn".to_string(),
         StaticCond::FirstEndStep => "it's the first end step of the turn".to_string(),
+        StaticCond::FirstUpkeep => "it's the first upkeep of the turn".to_string(),
+        StaticCond::NotBeingDeclaredAttacker => {
+            "it isn't being declared as an attacker".to_string()
+        }
+        // Trailing the equipped creature's static ability: "it" is it.
+        StaticCond::AttachedInCombatWith(f) => format!(
+            "it's blocking or blocked by {}",
+            with_article(&filter_phrase(f, card, false))
+        ),
+        StaticCond::SourceDamagedThatPlayer(n) => {
+            format!("it has dealt {n} or more damage to that player this turn")
+        }
+        StaticCond::HostCombatDamagedCreature { not } => format!(
+            "equipped creature {} combat damage to a creature this turn",
+            if *not { "didn't deal" } else { "dealt" }
+        ),
         StaticCond::NthResolution { n, again: false } => format!(
             "this is the {} time this ability has resolved this turn",
             ordinal_word(u32::from(*n))
@@ -39364,6 +39462,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     crate::ast::ItIs::Pt(p, t) => {
                         let _ = write!(out, ", if that creature is {p}/{t}");
                     }
+                    crate::ast::ItIs::EnteredThisTurn => {
+                        out.push_str(", if that creature entered this turn");
+                    }
                     crate::ast::ItIs::HasCounters(k) => {
                         let _ = write!(
                             out,
@@ -39519,6 +39620,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     if out.to_lowercase().ends_with("whenever you draw a card") =>
                 {
                     out.push_str(" during an opponent's turn");
+                }
+                // "At the beginning of enchanted player's first upkeep each
+                // turn" (Paradox Haze): the condition in the event.
+                Some(crate::ast::TrigCond::Static(StaticCond::FirstUpkeep))
+                    if out.to_lowercase().ends_with("enchanted player's upkeep") =>
+                {
+                    let at = out.len() - "upkeep".len();
+                    out.truncate(at);
+                    out.push_str("first upkeep each turn");
                 }
                 // "At the end of the first combat phase on your turn"
                 // (Zariel's emblem): the condition in the event.
@@ -39823,8 +39933,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                             StaticCond::SourceHistory { what, .. }
                                 if *what != antikythera_core::card::SourceHistory::AttackedThisTurn
                         );
-                    ctx.attached_mentioned = matches!(c, StaticCond::AttachedIs(_));
-                    ctx.attached_by_cond = ctx.attached_mentioned;
+                    // "if equipped creature didn't deal combat damage to a
+                    // creature this turn, sacrifice it" (Thirsting Axe).
+                    ctx.attached_mentioned = matches!(
+                        c,
+                        StaticCond::AttachedIs(_) | StaticCond::HostCombatDamagedCreature { .. }
+                    );
+                    ctx.attached_by_cond = matches!(c, StaticCond::AttachedIs(_));
                     ctx.attached_by_type =
                         matches!(c, StaticCond::AttachedIs(f) if !f.subtypes.is_empty());
                 }
@@ -43115,6 +43230,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::OneCombatant { block } => format!(
                     "no more than one creature can {} each combat",
                     if *block { "block" } else { "attack" }
+                ),
+                K::OneAttackerOnThis => format!(
+                    "no more than one creature can attack {} each combat",
+                    this_ref(card)
                 ),
                 K::OneAttackerPerPlaneswalker => "planeswalkers you control have \"No more than one creature can attack this planeswalker each combat.\"".to_string(),
                 K::KeepZeroLoyalty => {

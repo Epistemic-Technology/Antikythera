@@ -2574,6 +2574,14 @@ impl GameState {
                         self.log_event(TurnEvent::DamagedByCreature, p, 1);
                     }
                 }
+                match self
+                    .damage_to_players_this_turn
+                    .iter_mut()
+                    .find(|(s, q, _)| *s == source && *q == p)
+                {
+                    Some(e) => e.2 = e.2.saturating_add(amount),
+                    None => self.damage_to_players_this_turn.push((source, p, amount)),
+                }
                 if combat && !self.combat_damaged_players_this_turn.contains(&(source, p)) {
                     self.combat_damaged_players_this_turn.push((source, p));
                 }
@@ -2732,6 +2740,9 @@ impl GameState {
                     self.remove_counters(id, CounterKind::Defense, amount);
                 }
                 if c.is_creature() {
+                    if combat && !self.combat_damaged_creature_this_turn.contains(&source) {
+                        self.combat_damaged_creature_this_turn.push(source);
+                    }
                     let o = &mut self.objects[id];
                     if !wither {
                         o.damage += amount;

@@ -836,6 +836,7 @@ fn condition_reads_pt(cond: &StaticCondition) -> bool {
         }
         StaticCondition::SourceIs(f)
         | StaticCondition::AttachedIs(f)
+        | StaticCondition::AttachedInCombatWith(f)
         | StaticCondition::YouControlNone(f)
         | StaticCondition::PlayerControlsNone(f)
         | StaticCondition::YouControl { filter: f, .. }
@@ -991,6 +992,9 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         }
         StaticCondition::FirstEndStep => {
             state.step == crate::turn::Step::End && state.end_steps_this_turn <= 1
+        }
+        StaticCondition::FirstUpkeep => {
+            state.step == crate::turn::Step::Upkeep && state.upkeeps_this_turn <= 1
         }
         StaticCondition::SourceAttacking => state
             .combat
@@ -1212,6 +1216,9 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::TriggerHadYourAura
         | StaticCondition::Attacking { .. }
         | StaticCondition::ItEnteredUnderYourControl
+        | StaticCondition::HostCombatDamagedCreature
+        | StaticCondition::NotBeingDeclaredAttacker
+        | StaticCondition::SourceDamagedThatPlayer(_)
         | StaticCondition::TriggerIs(_) => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
         // Fixed as the permanent enters (CR 702.33c), so no cache bump.
@@ -1312,6 +1319,32 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                     || state.objects[source].timestamp >= state.turn_started_at)
                 && is_token_ok(state, filter, source)
         }),
+        StaticCondition::AttachedInCombatWith(filter) => {
+            let Some(host) = state.objects[source].attached_to else {
+                return false;
+            };
+            let Some(c) = state.combat.as_ref() else {
+                return false;
+            };
+            c.attackers
+                .iter()
+                .flat_map(|a| {
+                    let theirs: &[ObjId] = if a.id == host { &a.blockers } else { &[] };
+                    let attacker = a.blockers.contains(&host).then_some(a.id);
+                    theirs.iter().copied().chain(attacker)
+                })
+                .any(|other| {
+                    work.index.get(&other).is_some_and(|i| {
+                        filter.matches(
+                            other,
+                            work.controller_of(other),
+                            &chars[*i],
+                            Some(source),
+                            Some(you),
+                        )
+                    })
+                })
+        }
         StaticCondition::AttachedIs(filter) => state.objects[source]
             .attached_to
             .and_then(|host| work.index.get(&host).map(|i| (host, *i)))

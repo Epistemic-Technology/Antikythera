@@ -29499,7 +29499,7 @@ impl GameState {
                     }
                 }
             }
-            Effect::CreatedBlock { what } => {
+            Effect::CreatedBlock { what } | Effect::EnteredBlock { what } => {
                 let attackers: Vec<ObjId> = self
                     .recipients(ctx, *what)
                     .into_iter()
@@ -29508,10 +29508,16 @@ impl GameState {
                         Target::Player(_) => None,
                     })
                     .collect();
-                let tokens: Vec<ObjId> = ctx
-                    .created_tokens
-                    .iter()
-                    .copied()
+                // "put ... onto the battlefield blocking that creature"
+                // (Aetherplasm): the permanent just put there.
+                let entered: SmallVec<[ObjId; 2]> = if matches!(effect, Effect::EnteredBlock { .. })
+                {
+                    ctx.created.into_iter().collect()
+                } else {
+                    ctx.created_tokens.iter().copied().collect()
+                };
+                let tokens: Vec<ObjId> = entered
+                    .into_iter()
                     .filter(|id| {
                         self.objects
                             .get(*id)

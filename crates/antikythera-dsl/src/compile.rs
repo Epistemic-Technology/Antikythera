@@ -4138,6 +4138,9 @@ impl Compiler<'_> {
             StaticCond::Blocked => StaticCondition::SourceBlocked,
             StaticCond::BeingBlocked => StaticCondition::SourceBeingBlocked,
             StaticCond::AttachedIs(filter) => StaticCondition::AttachedIs(self.filter(filter)),
+            StaticCond::AttachedInCombatWith(filter) => {
+                StaticCondition::AttachedInCombatWith(self.filter(filter))
+            }
             StaticCond::CastThisTurn {
                 filter,
                 at_least,
@@ -4303,6 +4306,15 @@ impl Compiler<'_> {
             StaticCond::YourCombatPhase => StaticCondition::YourCombatPhase,
             StaticCond::FirstCombatPhase => StaticCondition::FirstCombatPhase,
             StaticCond::FirstEndStep => StaticCondition::FirstEndStep,
+            StaticCond::FirstUpkeep => StaticCondition::FirstUpkeep,
+            StaticCond::NotBeingDeclaredAttacker => StaticCondition::NotBeingDeclaredAttacker,
+            StaticCond::SourceDamagedThatPlayer(n) => StaticCondition::SourceDamagedThatPlayer(*n),
+            StaticCond::HostCombatDamagedCreature { not: false } => {
+                StaticCondition::HostCombatDamagedCreature
+            }
+            StaticCond::HostCombatDamagedCreature { not: true } => {
+                StaticCondition::Not(Box::new(StaticCondition::HostCombatDamagedCreature))
+            }
             StaticCond::PutCounterThisTurn => {
                 StaticCondition::happened(TurnEvent::PlusCountersBy, TurnWho::You)
             }
@@ -6571,7 +6583,9 @@ impl Compiler<'_> {
                 who: r(*who),
                 what: r(*what),
             }),
-            Effect::Sacrifice { what } | Effect::SacrificeBy { what, .. } => {
+            Effect::Sacrifice { what }
+            | Effect::SacrificeBy { what, .. }
+            | Effect::SacrificedByController { what } => {
                 out.push(CoreEffect::Sacrifice { what: r(*what) });
             }
             Effect::TapOrUntap { to } => out.push(CoreEffect::TapOrUntap { to: r(*to) }),
@@ -7186,6 +7200,22 @@ impl Compiler<'_> {
                 // CR 400.7: a source that has left isn't moved (Void
                 // Stalker, Floodpits Drowner).
                 for what in [CoreRecipient::SourcePermanent, r(Recipient::Target(*a))] {
+                    out.push(CoreEffect::PutInLibrary {
+                        what,
+                        place: *place,
+                    });
+                }
+            }
+            // "Put this creature and each creature it's blocking on top of
+            // their owners' libraries, then those players shuffle."
+            // (Gomazoa): the group first, while its combat relation to
+            // the source still restricts it (CR 113.7a), then the source.
+            Effect::PutInLibrary {
+                what: Recipient::SourceAnd(g),
+                place,
+                ..
+            } => {
+                for what in [r(Recipient::Group(*g)), CoreRecipient::Source] {
                     out.push(CoreEffect::PutInLibrary {
                         what,
                         place: *place,
@@ -10321,6 +10351,7 @@ impl Compiler<'_> {
                 tapped,
                 also,
                 attacking,
+                blocking,
             } => {
                 for f in std::iter::once(filter).chain(also) {
                     out.push(CoreEffect::PutFromHand {
@@ -10329,6 +10360,12 @@ impl Compiler<'_> {
                     });
                     if *attacking {
                         out.push(CoreEffect::EnteredAttack);
+                    }
+                    // "blocking that creature" (Aetherplasm).
+                    if *blocking {
+                        out.push(CoreEffect::EnteredBlock {
+                            what: CoreRecipient::TriggeringObject,
+                        });
                     }
                 }
             }
@@ -10572,11 +10609,14 @@ impl Compiler<'_> {
             },
             Trigger::AttachedStep(step) => TriggerSpec::AttachedControllersStep(*step),
             Trigger::ChosenStep(step) => TriggerSpec::ChosenPlayersStep(*step),
-            Trigger::TheirNextStep(step) => TriggerSpec::TheirNextStep(*step),
+            Trigger::TheirNextStep(step) | Trigger::ThatPlayersNextStep(step) => {
+                TriggerSpec::TheirNextStep(*step)
+            }
             Trigger::ThatTurnsStep(step) => TriggerSpec::ThatExtraTurnStep(*step),
             Trigger::Attacks(o) => TriggerSpec::Attacks(self.trigger_obj(o)),
             Trigger::AttacksFirstTime(o) => TriggerSpec::AttacksFirstTime(self.trigger_obj(o)),
             Trigger::AttacksBattle(o) => TriggerSpec::AttacksBattle(self.trigger_obj(o)),
+            Trigger::AttacksOpponent(o) => TriggerSpec::AttacksOpponent(self.trigger_obj(o)),
             Trigger::UnlocksDoor => TriggerSpec::UnlocksDoor { door: 0 },
             Trigger::BecomesLevel(n) => TriggerSpec::BecomesStage(n - 1),
             Trigger::Chapter(ns) => TriggerSpec::Chapter(ns.iter().fold(0u16, |m, n| m | 1 << n)),
@@ -10593,6 +10633,7 @@ impl Compiler<'_> {
                 filter: self.filter(f),
                 player: *player,
                 min: if *min > 1 { *min } else { 0 },
+                planeswalkers: false,
             },
             Trigger::CreaturesYouControlAttack => TriggerSpec::AttacksWith {
                 this: false,
@@ -10626,6 +10667,7 @@ impl Compiler<'_> {
             Trigger::ReturnedToHand(o) => TriggerSpec::ReturnedToHand(self.trigger_obj(o)),
             Trigger::Blocks(o) => TriggerSpec::Blocks(self.trigger_obj(o)),
             Trigger::BlocksMany(o, n) => TriggerSpec::BlocksMany(self.trigger_obj(o), *n),
+            Trigger::CreaturesBlock => TriggerSpec::CreaturesBlock,
             Trigger::BlockPair {
                 obj,
                 other,
@@ -10932,7 +10974,9 @@ impl Compiler<'_> {
                 filter,
                 player,
                 min,
+                planeswalkers,
             } => TriggerSpec::AttacksWithFilter {
+                planeswalkers: *planeswalkers,
                 // "you attack with one or more Faeries": your Faeries (the
                 // engine reads whose from the filter).
                 filter: {
@@ -11949,6 +11993,11 @@ impl Compiler<'_> {
                                 toughness: Some((antikythera_core::card::Cmp::Exactly, *toughness)),
                                 ..ObjFilter::default()
                             },
+                            crate::ast::ItIs::EnteredThisTurn => {
+                                let mut f = ObjFilter::default();
+                                f.status.entered_this_turn = true;
+                                f
+                            }
                             crate::ast::ItIs::HasCounters(kind) => {
                                 let mut f = ObjFilter::default();
                                 f.status.counter =
@@ -13960,6 +14009,15 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         ),
         StaticCondition::TriggerIs(_) | StaticCondition::TriggerAttachedTo(_) => {
             Some("a static ability has no triggering object")
+        }
+        StaticCondition::SourceDamagedThatPlayer(_) => {
+            Some("\"that player\" has no player in a static ability")
+        }
+        StaticCondition::NotBeingDeclaredAttacker => {
+            Some("\"being declared as an attacker\" is judged as a trigger fires")
+        }
+        StaticCondition::HostCombatDamagedCreature => {
+            Some("this turn's combat damage is judged where it is read, not by a static ability")
         }
         StaticCondition::CardsInExile(_) => Some(
             "\"there are N cards in exile\" is judged where it is read, not by a static ability's layers",

@@ -3993,6 +3993,12 @@ impl P {
                     antikythera_core::card::PlayerStaticKind::OneAttackerPerPlaneswalker,
                 )
             }
+            // "No more than one creature can attack The Eternal Wanderer
+            // each combat."
+            "one" if self.at_words(&["one", "attacker", "each", "combat", "on", "this"]) => {
+                self.pos += 6;
+                self.player_static(antikythera_core::card::PlayerStaticKind::OneAttackerOnThis)
+            }
             "tapped"
                 if self.at_words(&["tapped", "creatures", "you", "control", "can", "block"]) =>
             {
@@ -6901,6 +6907,10 @@ impl P {
                             i16::try_from(power).unwrap_or(0),
                             i16::try_from(toughness).unwrap_or(0),
                         )))
+                    } else if self.eat_words(&["that", "creature", "entered", "this", "turn"]) {
+                        Some(crate::ast::TrigCond::ItIs(
+                            crate::ast::ItIs::EnteredThisTurn,
+                        ))
                     } else if self.eat_words(&["it", "has", "one", "or", "more"]) {
                         let k = self.counter_kind()?;
                         Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::HasCounters(k)))
@@ -9404,6 +9414,42 @@ impl P {
         if self.eat_words(&["first", "combat", "phase"]) {
             return Ok(StaticCond::FirstCombatPhase);
         }
+        // "equipped creature didn't deal combat damage to a creature this
+        // turn" (Thirsting Axe).
+        if self.at_word("equipped")
+            && let Some(not) = [false, true].into_iter().find(|not| {
+                let k = usize::from(*not);
+                (!*not || self.word_at(1).as_deref() == Some("not"))
+                    && [
+                        "dealt", "combat", "damage", "to", "creature", "this", "turn",
+                    ]
+                    .iter()
+                    .enumerate()
+                    .all(|(i, w)| self.word_at(1 + k + i).as_deref() == Some(*w))
+            })
+        {
+            self.pos += 8 + usize::from(not);
+            return Ok(StaticCond::HostCombatDamagedCreature { not });
+        }
+        // "if it has dealt 10 or more damage to that player this turn"
+        // (Vessel of the All-Consuming).
+        if self.at_words(&["this", "dealt"])
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && self.word_at(3).as_deref() == Some("or")
+        {
+            self.pos += 2;
+            let n = self.number()?;
+            self.expect_words(&[
+                "or", "more", "damage", "to", "that", "player", "this", "turn",
+            ])?;
+            return Ok(StaticCond::SourceDamagedThatPlayer(n));
+        }
+        if self.eat_words(&["not", "being", "declared", "attacker"]) {
+            return Ok(StaticCond::NotBeingDeclaredAttacker);
+        }
+        if self.eat_words(&["first", "upkeep"]) {
+            return Ok(StaticCond::FirstUpkeep);
+        }
         if self.eat_words(&["first", "end", "step"]) {
             return Ok(StaticCond::FirstEndStep);
         }
@@ -9506,6 +9552,11 @@ impl P {
                 u8::try_from(n).expect("ten nouns"),
                 self.filter()?,
             ));
+        }
+        // "as long as it's blocking or blocked by a Goblin or Orc" (Sting,
+        // the Glinting Dagger).
+        if self.eat_words(&["attached", "blocking", "or", "blocked", "by"]) {
+            return Ok(StaticCond::AttachedInCombatWith(self.filter()?));
         }
         if self.eat_words(&["attached", "is"]) {
             return Ok(StaticCond::AttachedIs(self.filter()?));
@@ -15924,6 +15975,12 @@ impl P {
                 let what = self.recipient()?;
                 Ok(Effect::SacrificeBy { who: subject, what })
             }
+            // "each blocking creature is sacrificed by its controller"
+            // (Tide of War).
+            "is" if self.at_words(&["sacrificed", "by", "its", "controller"]) => {
+                self.pos += 4;
+                Ok(Effect::SacrificedByController { what: subject })
+            }
             // "sacrifices half the creatures they control of their
             // choice, rounded up".
             // "Then sacrifices the rest.", "Then each player sacrifices all
@@ -20737,11 +20794,13 @@ impl P {
                 self.expect_words(&["from", "hand", "onto", "battlefield"])?;
                 let tapped = self.eat_word("tapped");
                 let attacking = tapped && self.eat_words(&["and", "attacking"]);
+                let blocking = !tapped && self.eat_words(&["blocking", "that", "creature"]);
                 Ok(Effect::PutFromHand {
                     filter,
                     tapped,
                     also,
                     attacking,
+                    blocking,
                 })
             }
             // `put 2 target land on top of library`: "Put two target lands
@@ -20776,6 +20835,23 @@ impl P {
                 } else {
                     self.recipient()?
                 };
+                // `put this and each creature blocked by this on top of
+                // library then those players shuffle`: "Put this creature
+                // and each creature it's blocking on top of their owners'
+                // libraries, then those players shuffle." (Gomazoa).
+                if what == Recipient::Source && self.at_word("and") {
+                    self.pos += 1;
+                    let Recipient::Group(g) = self.recipient()? else {
+                        return self.fail("`put this and each <filter> on top of library ...`");
+                    };
+                    self.expect_words(&["on", "top", "of", "library", "then", "those"])?;
+                    self.expect_words(&["players", "shuffle"])?;
+                    return Ok(Effect::PutInLibrary {
+                        what: Recipient::SourceAnd(g),
+                        place: LibraryPlace::Shuffle,
+                        wording: LibraryWording::TopThenShuffle,
+                    });
+                }
                 if self.eat_words(&["into", "graveyard"]) {
                     return Ok(Effect::PutInGraveyard(what, false));
                 }
@@ -30101,6 +30177,26 @@ impl P {
                     f.status.attacked_or_blocked_this_turn = true;
                     self.pos += 6;
                 }
+                // "target nonblack creature that entered since your last
+                // turn ended" (Premature Burial).
+                "that"
+                    if self.at_words(&[
+                        "that", "entered", "since", "your", "last", "turn", "ended",
+                    ]) =>
+                {
+                    f.status.entered_since_your_last_turn = true;
+                    self.pos += 7;
+                }
+                // "each creature that entered the battlefield under your
+                // control this turn" (Shaile, Dean of Radiance).
+                "that"
+                    if self.at_words(&[
+                        "that", "entered", "under", "your", "control", "this", "turn",
+                    ]) =>
+                {
+                    f.status.entered_under_you_this_turn = true;
+                    self.pos += 7;
+                }
                 // "target spell that's the second spell cast this turn"
                 // (Second Guess).
                 "that's"
@@ -31653,6 +31749,14 @@ impl P {
                 self.eat_word("step");
                 return Ok(Trigger::TheirNextStep(step));
             }
+            if self.eat_words(&["that", "player's", "next"]) {
+                let w = self.word()?;
+                let Some(step) = step_by_name(&w) else {
+                    return self.fail(format!("unknown step `{w}`"));
+                };
+                self.eat_word("step");
+                return Ok(Trigger::ThatPlayersNextStep(step));
+            }
             // `next upkeep`: "at the beginning of the next upkeep".
             if self.eat_words(&["next", "upkeep"]) {
                 return Ok(Trigger::NextUpkeep);
@@ -32765,6 +32869,13 @@ impl P {
         if self.eat_words(&["one", "or", "more", "creatures", "you", "control", "attack"]) {
             return Ok(Trigger::CreaturesYouControlAttack);
         }
+        // "Whenever one or more creatures block" (Tide of War).
+        if self.at_words(&["one", "or", "more", "creatures", "block"])
+            && !matches!(self.peek_at(5), Some(Tok::Word(_)))
+        {
+            self.pos += 5;
+            return Ok(Trigger::CreaturesBlock);
+        }
         // CR 508.1m: "one or more creatures attack you", "one or more of
         // your opponents are attacked", "one or more creatures attack one
         // of your opponents".
@@ -33279,6 +33390,7 @@ impl P {
             // "you attack with one or more Faeries", "you attack a player
             // with one or more creatures with power 4 or greater".
             let player = self.eat_words(&["a", "player"]);
+            let planeswalkers = player && self.eat_words(&["or", "planeswalker"]);
             if player || self.at_words(&["with", "one", "or", "more"]) {
                 self.expect_words(&["with", "one", "or", "more"])?;
                 let filter = self.filter()?;
@@ -33286,6 +33398,7 @@ impl P {
                     filter,
                     player,
                     min: 0,
+                    planeswalkers,
                 });
             }
             // "you attack with two or more Spiders": a filter other than
@@ -33301,6 +33414,7 @@ impl P {
                 self.expect_words(&["or", "more"])?;
                 let filter = self.filter()?;
                 return Ok(Trigger::AttacksWithFilter {
+                    planeswalkers: false,
                     filter,
                     player: false,
                     min: u8::try_from(n).unwrap_or(u8::MAX).max(2),
@@ -33875,6 +33989,9 @@ impl P {
                 if self.eat_words(&["a", "battle"]) {
                     return Ok(Trigger::AttacksBattle(obj));
                 }
+                if self.eat_words(&["an", "opponent"]) {
+                    return Ok(Trigger::AttacksOpponent(obj));
+                }
                 // CR 508.1: "attacks you [or a planeswalker you control]".
                 if matches!(obj, TriggerObj::Filter(_)) && self.eat_word("you") {
                     let planeswalkers =
@@ -33965,7 +34082,10 @@ impl P {
                 // "Whenever a creature deals damage to you".
                 if let TriggerObj::Filter(f) = &obj
                     && (self.at_words(&["to", "you"])
-                        || self.at_words(&["to", "enchanted", "player"]))
+                        || self.at_words(&["to", "enchanted", "player"])
+                        // "Whenever a creature deals combat damage to
+                        // Vraska" (Vraska the Unseen).
+                        || (combat && self.at_words(&["to", "this"])))
                 {
                     let to = self.damage_victim()?;
                     return Ok(Trigger::SourceDealsDamage {
@@ -36623,6 +36743,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::BeginningOfStep { .. }
         | Trigger::NextUpkeep
         | Trigger::TheirNextStep(_)
+        | Trigger::ThatPlayersNextStep(_)
         | Trigger::ThatTurnsStep(_)
         | Trigger::NextMainPhase
         | Trigger::CreaturesYouControlAttack

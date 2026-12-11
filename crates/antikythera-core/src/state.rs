@@ -2644,6 +2644,14 @@ pub struct GameState {
     /// this turn ("a creature dealt damage by this creature this turn"),
     /// each once.
     pub damaged_by_this_turn: Vec<(ObjId, ObjId)>,
+    /// Sources that dealt combat damage to a creature this turn ("if
+    /// equipped creature didn't deal combat damage to a creature this
+    /// turn", Thirsting Axe), each once.
+    pub combat_damaged_creature_this_turn: Vec<ObjId>,
+    /// (source, player, amount): the damage each source dealt each player
+    /// this turn ("if it has dealt 10 or more damage to that player this
+    /// turn", Vessel of the All-Consuming).
+    pub damage_to_players_this_turn: Vec<(ObjId, PlayerId, u32)>,
     /// Cards encoded on creatures (CR 702.99b): the exiled card and the
     /// creature, each as the object it was when encoded; an entry lapses
     /// once either has moved (702.99c).
@@ -2665,6 +2673,9 @@ pub struct GameState {
     /// not older entered this turn (power-up, CR 702.193a), as a
     /// permanent's timestamp is the time it entered (CR 613.7e).
     pub turn_started_at: Timestamp,
+    /// The first timestamp after each player's most recent turn ended
+    /// ("entered since your last turn ended", Premature Burial).
+    pub last_turn_ended_at: Vec<(PlayerId, Timestamp)>,
     /// X as chosen for spells on the stack (CR 107.3), kept off
     /// `GameObject` so the hot struct stays at 120 bytes.
     pub x_values: Vec<(ObjId, u32)>,
@@ -3371,6 +3382,15 @@ pub struct GameState {
     /// End steps begun this turn ("if it's the first end step of the
     /// turn").
     pub end_steps_this_turn: u8,
+    /// Upkeep steps begun this turn ("enchanted player's first upkeep
+    /// each turn", Paradox Haze).
+    pub upkeeps_this_turn: u8,
+    /// Attackers are being tapped as they're declared (CR 508.1f): "if it
+    /// isn't being declared as an attacker" (Verity Circle).
+    pub declaring_attackers: bool,
+    /// The block event being emitted is the first of its declaration
+    /// ("Whenever one or more creatures block", Tide of War).
+    pub first_block_event: bool,
     /// The coins that came up heads in the last "Flip five coins."
     /// (`CountExpr::CoinsHeads`).
     pub coins_heads: u8,
@@ -4522,9 +4542,13 @@ impl GameState {
             && self.objects.get(pw).is_some_and(|o| {
                 self.characteristics(pw)
                     .is_some_and(|c| c.is_planeswalker())
-                    && self.player_statics().any(|(who, kind)| {
-                        who == o.controller
-                            && kind == crate::card::PlayerStaticKind::OneAttackerPerPlaneswalker
+                    && self.player_statics_of().any(|(who, kind, src)| {
+                        (who == o.controller
+                            && kind == crate::card::PlayerStaticKind::OneAttackerPerPlaneswalker)
+                            // "No more than one creature can attack The
+                            // Eternal Wanderer each combat."
+                            || (src == pw
+                                && kind == crate::card::PlayerStaticKind::OneAttackerOnThis)
                     })
             })
     }
@@ -6737,6 +6761,21 @@ impl GameState {
                     .and_then(|cb| cb.attacker(id))
                     .is_some_and(|a| a.attacking == Target::Player(you)))
             && (!q.damaged_you || self.damaged_players_this_turn.contains(&(id, you)))
+            && (!q.entered_since_your_last_turn
+                || self.objects.get(id).is_some_and(|o| {
+                    o.zone == Zone::Battlefield
+                        && self
+                            .last_turn_ended_at
+                            .iter()
+                            .find(|(p, _)| *p == you)
+                            .is_none_or(|(_, t)| o.timestamp >= *t)
+                }))
+            && (!q.entered_under_you_this_turn
+                || (self.entered_this_turn.contains(&(you, id))
+                    && self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)))
     }
 
     /// Whether `id` has an activated ability, mana abilities included (CR
@@ -7803,6 +7842,12 @@ impl GameState {
                 // "if it has one or more oil counters on it": its state,
                 // while it's there.
                 && (f.status.counter.is_none() || self.status_ok(f, t))
+                // "if that creature entered this turn" (Samut, Vizier of
+                // Naktamun): a permanent from this turn, while it's there.
+                && (!f.status.entered_this_turn
+                    || self.objects.get(t).is_some_and(|o| {
+                        o.zone == Zone::Battlefield && o.timestamp >= self.turn_started_at
+                    }))
             });
         }
         // "if an Aura you controlled was attached to it" (Dawn Evangel).
@@ -7931,6 +7976,14 @@ impl GameState {
                 })
             }
             C::NotTheirTurn => that.is_some_and(|p| self.active_player != p),
+            C::SourceDamagedThatPlayer(n) => that.is_some_and(|p| {
+                self.damage_to_players_this_turn
+                    .iter()
+                    .filter(|(s, q, _)| *s == source && *q == p)
+                    .map(|(_, _, a)| *a)
+                    .sum::<u32>()
+                    >= *n
+            }),
             // "unless they control two or more basic lands": the
             // condition as that player's.
             C::ThatPlayer(c) => that.is_some_and(|p| self.condition_for(c, p, source, trigger_obj)),
@@ -8151,6 +8204,13 @@ impl GameState {
                 self.step.phase() == crate::turn::Phase::Combat && self.combats_this_turn <= 1
             }
             C::FirstEndStep => self.step == Step::End && self.end_steps_this_turn <= 1,
+            C::FirstUpkeep => self.step == Step::Upkeep && self.upkeeps_this_turn <= 1,
+            C::NotBeingDeclaredAttacker => !self.declaring_attackers,
+            C::HostCombatDamagedCreature => self
+                .objects
+                .get(source)
+                .and_then(|o| o.attached_to)
+                .is_some_and(|h| self.combat_damaged_creature_this_turn.contains(&h)),
             C::SourceAttacking => self
                 .combat
                 .as_ref()
@@ -8251,6 +8311,7 @@ impl GameState {
             | C::TriggerAttachedTo(_)
             | C::DefenderMostLife
             | C::ItEnteredUnderYourControl
+            | C::SourceDamagedThatPlayer(_)
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {
@@ -8425,6 +8486,31 @@ impl GameState {
                             .is_none_or(|t| (o.kind == ObjKind::Token) == t)
                 }),
             },
+            C::AttachedInCombatWith(filter) => {
+                let host = self.objects.get(source).and_then(|o| o.attached_to);
+                host.zip(self.combat.as_ref()).is_some_and(|(host, c)| {
+                    c.attackers
+                        .iter()
+                        .flat_map(|a| {
+                            let theirs: &[ObjId] = if a.id == host { &a.blockers } else { &[] };
+                            let attacker = a.blockers.contains(&host).then_some(a.id);
+                            theirs.iter().copied().chain(attacker)
+                        })
+                        .any(|other| {
+                            self.objects.get(other).is_some_and(|o| {
+                                self.characteristics(other).is_some_and(|ch| {
+                                    filter.matches(
+                                        other,
+                                        o.controller,
+                                        &ch,
+                                        Some(source),
+                                        Some(you),
+                                    )
+                                })
+                            })
+                        })
+                })
+            }
             C::AttachedIs(filter) => self
                 .objects
                 .get(source)

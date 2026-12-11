@@ -879,7 +879,9 @@ impl GameState {
                 .characteristics(id)
                 .is_some_and(|c| c.has(Keyword::Vigilance))
             {
+                self.declaring_attackers = true;
                 self.tap(id);
+                self.declaring_attackers = false;
             }
             self.attackers_this_turn.push(id);
             // "Each opponent who attacked you or a planeswalker you
@@ -1100,8 +1102,12 @@ impl GameState {
                 self.blockers_this_turn.push(*b);
             }
         }
+        let mut first = true;
         for (blocker, attacker) in blocks {
+            self.first_block_event = first;
+            first = false;
             self.emit(Event::Block { blocker, attacker });
+            self.first_block_event = false;
         }
         for attacker in newly_blocked {
             self.emit(Event::Blocked { attacker });

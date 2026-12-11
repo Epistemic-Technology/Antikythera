@@ -1932,6 +1932,10 @@ impl GameState {
             // "Whenever this creature blocks two or more creatures": once,
             // on its first block; the declaration's blocks are all
             // recorded before the events (CR 509.1).
+            // CR 509.1: the declaration's first block event stands for it.
+            (TriggerSpec::CreaturesBlock, Event::Block { .. }) => {
+                self.first_block_event.then_some((None, Some(w.controller)))
+            }
             (TriggerSpec::BlocksMany(what, n), Event::Block { blocker, attacker }) => {
                 let c = self.combat.as_ref()?;
                 if c.blocked_by(*blocker).is_some_and(|first| first != *attacker)
@@ -2167,6 +2171,18 @@ impl GameState {
                 }
                 let p = on_battlefield(what, *attacker)?;
                 Some((Some(*attacker), Some(p)))
+            }
+            // CR 508.1: an opponent of the attacker's controller, the
+            // triggering player ("that opponent").
+            (
+                TriggerSpec::AttacksOpponent(what),
+                Event::Attack {
+                    attacker,
+                    target: Target::Player(d),
+                },
+            ) => {
+                let p = on_battlefield(what, *attacker)?;
+                (p != *d).then_some((Some(*attacker), Some(*d)))
             }
             // CR 502.3: the controller's own permanents, untapped in their
             // untap step.
@@ -3412,6 +3428,7 @@ impl GameState {
                     filter,
                     player,
                     min,
+                    planeswalkers,
                 },
                 Event::Attack { attacker, target },
             ) => {
@@ -3434,6 +3451,13 @@ impl GameState {
                 match (player, target) {
                     (false, _) => Some((None, Some(w.controller))),
                     (true, Target::Player(p)) => Some((None, Some(*p))),
+                    (true, Target::Object(o)) if *planeswalkers => {
+                        let pw = self.objects.get(*o)?;
+                        self.characteristics(*o)?
+                            .types
+                            .contains(crate::card::CardType::Planeswalker)
+                            .then_some((None, Some(pw.controller)))
+                    }
                     (true, Target::Object(_)) => None,
                 }
             }
@@ -3772,6 +3796,7 @@ impl GameState {
                         | TriggerSpec::AttacksAlone(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksPlayerAlone(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksBattle(crate::card::TriggerObj::This)
+                        | TriggerSpec::AttacksOpponent(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksOrBlocks(crate::card::TriggerObj::This)
                 ) && self
                     .combat

@@ -1714,6 +1714,20 @@ pub struct StatusQuals {
     /// (CR 508.1, 509.1).
     #[serde(default)]
     pub attacked_or_blocked_this_turn: bool,
+    /// "creature that entered since your last turn ended" (Premature
+    /// Burial): a permanent whose timestamp (CR 613.7e) is not older than
+    /// the end of the judging player's most recent turn
+    /// (`GameState::last_turn_ended_at`; any, before their first turn).
+    /// Judged against a player (`player_quals`).
+    #[serde(default)]
+    pub entered_since_your_last_turn: bool,
+    /// "each creature that entered the battlefield under your control
+    /// this turn" (Shaile, Dean of Radiance): it entered this turn under
+    /// the judging player's control (`GameState::entered_this_turn`) and
+    /// is still the same permanent. Judged against a player
+    /// (`player_quals`).
+    #[serde(default)]
+    pub entered_under_you_this_turn: bool,
     /// "Noncreature spells with mana value equal to the chosen number",
     /// "a spell with mana value, power, or toughness equal to the chosen
     /// number" (Sanctum Prelate, Talion): the number the source chose as
@@ -1994,6 +2008,8 @@ impl StatusQuals {
             || self.not_cast
             || self.not_cast_from_hand
             || self.attacked_or_blocked_this_turn
+            || self.entered_since_your_last_turn
+            || self.entered_under_you_this_turn
             || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
@@ -2015,6 +2031,8 @@ impl StatusQuals {
             || self.attacking_opponent
             || self.attacking_you_player
             || self.damaged_you
+            || self.entered_since_your_last_turn
+            || self.entered_under_you_this_turn
     }
 }
 
@@ -4743,6 +4761,28 @@ pub enum StaticCondition {
     /// "it's the first end step of the turn" (CR 500.10: an additional
     /// end step is the second).
     FirstEndStep,
+    /// "if equipped creature didn't deal combat damage to a creature this
+    /// turn" (Thirsting Axe, with `Not`): the permanent the source is
+    /// attached to dealt combat damage to a creature this turn
+    /// (`GameState::combat_damaged_creature_this_turn`). Judged by
+    /// triggers and effects, not by a static ability.
+    HostCombatDamagedCreature,
+    /// "if it isn't being declared as an attacker" (Verity Circle, after
+    /// "Whenever a creature ... becomes tapped"): the tapping isn't
+    /// attacking's own (CR 508.1f; `GameState::declaring_attackers`, set
+    /// while attackers are tapped as they're declared). Judged by
+    /// triggers, not by a static ability.
+    NotBeingDeclaredAttacker,
+    /// "if it has dealt 10 or more damage to that player this turn"
+    /// (Vessel of the All-Consuming): the damage the source dealt to the
+    /// triggering player this turn, in all
+    /// (`GameState::damage_to_players_this_turn`), is at least this.
+    /// Judged by triggers, not by a static ability.
+    SourceDamagedThatPlayer(u32),
+    /// "At the beginning of enchanted player's first upkeep each turn"
+    /// (Paradox Haze): the current step is the turn's first upkeep step
+    /// (an additional one, CR 500.10, is the second).
+    FirstUpkeep,
     /// "this is the second time this ability has resolved this turn": the
     /// resolving ability's object has resolved it this many times this
     /// turn, counting this time.
@@ -5036,6 +5076,12 @@ pub enum StaticCondition {
     /// "equipped creature is legendary": the permanent the source is
     /// attached to matches.
     AttachedIs(ObjFilter),
+    /// "as long as it's blocking or blocked by a Goblin or Orc" (Sting,
+    /// the Glinting Dagger, of the equipped creature; CR 509.1g): the
+    /// permanent the source is attached to is blocking, or blocked by, a
+    /// creature matching the filter. Declaring blockers bumps the cache
+    /// (`combat_bump`, `CardDef::combat_static`).
+    AttachedInCombatWith(ObjFilter),
     /// "if you cast it from your hand", "if this spell was cast from a
     /// graveyard" (CR 601.2a): where the source was cast from; a
     /// permanent remembers it from its spell.
@@ -10040,6 +10086,12 @@ pub enum Effect {
     CreatedBlock {
         what: Recipient,
     },
+    /// "put a creature card from your hand onto the battlefield blocking
+    /// that creature" (Aetherplasm): `CreatedBlock` for the permanent the
+    /// effect just put onto the battlefield (`created`).
+    EnteredBlock {
+        what: Recipient,
+    },
     /// "for each opponent, create a tapped token that's a copy of ...
     /// attacking that opponent" (Mardu Siegebreaker; CR 508.4): the tokens
     /// the effect before it created enter attacking the opponent (the game
@@ -11083,6 +11135,9 @@ pub enum PlayerStaticKind {
     /// 508.1c): each of the controller's planeswalkers may be chosen as
     /// the attack target of one attacker at most in a declaration.
     OneAttackerPerPlaneswalker,
+    /// "No more than one creature can attack The Eternal Wanderer each
+    /// combat." (CR 508.1c): the same limit on the source alone.
+    OneAttackerOnThis,
     /// "No more than one creature can attack each combat." (`block`:
     /// "... can block each combat.", Silent Arbiter; CR 508.1c, 509.1c):
     /// a declaration has one attacker (blocker) at most, any player's.
@@ -12488,6 +12543,10 @@ pub enum TriggerSpec {
     /// Giant): once per declaration of blockers (CR 509.3a), when the
     /// blocker blocks at least this many attackers.
     BlocksMany(TriggerObj, u8),
+    /// "Whenever one or more creatures block" (Tide of War; CR 509.1):
+    /// once per declaration of blockers with any blocker, any player's;
+    /// the controller is the triggering player.
+    CreaturesBlock,
     /// "Whenever a creature you control attacks alone" (exalted, CR
     /// 506.5).
     AttacksAlone(TriggerObj),
@@ -12599,6 +12658,10 @@ pub enum TriggerSpec {
     DealsCombatDamageToPlayerOrPlaneswalker(TriggerObj),
     /// "Whenever this creature attacks a battle" (CR 310.5, 508.1).
     AttacksBattle(TriggerObj),
+    /// "Whenever Kaalia attacks an opponent" (CR 508.1): declared
+    /// attacking a player other than the controller, not a planeswalker
+    /// or battle; that player is the triggering player ("that opponent").
+    AttacksOpponent(TriggerObj),
     /// "When you unlock this door" (CR 709.5h): the door of the Room
     /// whose half has this ability (0 left, 1 right, set by
     /// `CardPool::add_room_doors`) is unlocked, as it enters or later.
@@ -13030,6 +13093,13 @@ pub enum TriggerSpec {
         player: bool,
         #[serde(default)]
         min: u8,
+        /// With `player`, "Whenever you attack a player or planeswalker
+        /// with one or more creatures with power 1 or less" (Rigo,
+        /// Streetwise Mentor): once for each player or planeswalker a
+        /// matching creature attacks; a planeswalker's controller is the
+        /// triggering player.
+        #[serde(default)]
+        planeswalkers: bool,
     },
     /// "Whenever this creature and at least one other Warrior attack"
     /// (Paired Tactician), "Whenever you attack with Merry and another
@@ -13686,6 +13756,7 @@ impl TriggerSpec {
             TriggerSpec::Attacks(_)
             | TriggerSpec::AttacksFirstTime(_)
             | TriggerSpec::AttacksBattle(_)
+            | TriggerSpec::AttacksOpponent(_)
             | TriggerSpec::AttacksAlone(_)
             | TriggerSpec::AttacksPlayerAlone(_)
             | TriggerSpec::AttacksWith { .. }
@@ -13697,6 +13768,7 @@ impl TriggerSpec {
             | TriggerSpec::AttacksYou { .. } => WATCH_ATTACK,
             TriggerSpec::Blocks(_)
             | TriggerSpec::BlocksMany(..)
+            | TriggerSpec::CreaturesBlock
             | TriggerSpec::BecomesBlocked(_)
             | TriggerSpec::BlocksOrBlocked(_)
             | TriggerSpec::BlockedBy(_)
@@ -19203,6 +19275,7 @@ impl CardPool {
                     | StaticCondition::SourceBlocked
                     | StaticCondition::SourceBeingBlocked
                     | StaticCondition::DefenderControls { .. }
+                    | StaticCondition::AttachedInCombatWith(_)
             ))
             // "As long as enchanted creature is attacking alone" (Security
             // Bypass).
