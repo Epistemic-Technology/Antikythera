@@ -9926,10 +9926,11 @@ impl Effect {
     pub fn names_batch(&self) -> bool {
         let b = Recipient::BatchKept;
         match self {
-            Effect::ReturnToBattlefield { what, .. } => *what == b,
             // "Whenever you discard one or more cards, exile them from your
             // graveyard." (Toluz, Clever Conductor).
-            Effect::Exile { what } | Effect::ExileLinked { what, .. } => *what == b,
+            Effect::ReturnToBattlefield { what, .. }
+            | Effect::Exile { what }
+            | Effect::ExileLinked { what, .. } => *what == b,
             Effect::ChooseAct {
                 act: ChooseAct::FromBatch,
                 ..
