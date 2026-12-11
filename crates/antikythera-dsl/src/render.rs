@@ -31546,11 +31546,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // control this turn, it enters under your control instead."
         // (Gather Specimens).
         (Replaces::OthersEnter { what, .. }, Outcome::EnterUnderYou) => {
-            let mut f = what.clone();
-            f.who = None;
+            let mut anyone = what.clone();
+            anyone.who = None;
             format!(
                 "If {} would enter the battlefield under an opponent's control{}, it enters under your control instead.",
-                filter_a(&f, ctx.card),
+                filter_a(&anyone, ctx.card),
                 if this_turn { " this turn" } else { "" }
             )
         }
@@ -39452,7 +39452,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let cond = match cond {
                 None => String::new(),
                 Some(StaticCond::Kicked) => "if it was kicked, ".to_string(),
-                Some(c) => format!("if {}, ", static_cond_text(c, card)),
+                Some(other) => format!("if {}, ", static_cond_text(other, card)),
             };
             format!(
                 "As {this} enters, {cond}{}",
@@ -40883,12 +40883,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // "Raid — If you attacked this turn, you may have this creature
         // enter as a copy of any creature on the battlefield." (Protean
         // Raider).
-        Ability::EntersAsCopyIf(f, way, cond) => format!(
+        Ability::EntersAsCopyIf(what, way, cond) => format!(
             "If {}, {}",
             static_cond_text(cond, card),
             lowercase_first(&ability_text_raw(
                 card,
-                &Ability::EntersAsCopy(f.clone(), *way),
+                &Ability::EntersAsCopy(what.clone(), *way),
                 lookup
             ))
         ),
