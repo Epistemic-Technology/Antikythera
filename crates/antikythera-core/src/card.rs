@@ -10070,6 +10070,13 @@ pub enum PlayerStaticKind {
     /// 508.1c): each of the controller's planeswalkers may be chosen as
     /// the attack target of one attacker at most in a declaration.
     OneAttackerPerPlaneswalker,
+    /// "No more than one creature can attack each combat." (`block`:
+    /// "... can block each combat.", Silent Arbiter; CR 508.1c, 509.1c):
+    /// a declaration has one attacker (blocker) at most, any player's.
+    OneCombatant { block: bool },
+    /// "Tapped creatures you control can block as though they were
+    /// untapped." (Masako the Humorless; CR 509.1a).
+    TappedCanBlock,
     /// "Your maximum hand size is equal to the number of hour counters on
     /// this enchantment.", "each opponent's maximum hand size is equal to
     /// seven minus the number of those card types" (CR 402.2): the size

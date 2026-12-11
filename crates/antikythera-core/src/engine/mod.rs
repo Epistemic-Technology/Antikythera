@@ -1953,7 +1953,12 @@ impl GameState {
                         })
                         .collect();
                     if incremental {
-                        let mut options: Vec<Choice> = if must.is_empty() {
+                        // "No more than one creature can attack each
+                        // combat." (Silent Arbiter).
+                        let full = !chosen.is_empty() && self.one_combatant_limit(false);
+                        let mut options: Vec<Choice> = if full {
+                            Vec::new()
+                        } else if must.is_empty() {
                             eligible
                                 .into_iter()
                                 .filter(|id| {
@@ -1971,8 +1976,9 @@ impl GameState {
                         // CR 506.5: a lone creature that can't attack
                         // alone isn't a declaration to stop at while
                         // another could join it.
-                        if must.is_empty()
-                            && (options.is_empty() || !self.attacks_alone_illegally(&chosen))
+                        if full
+                            || (must.is_empty()
+                                && (options.is_empty() || !self.attacks_alone_illegally(&chosen)))
                         {
                             options.push(Choice::Done);
                         }
@@ -1990,9 +1996,19 @@ impl GameState {
                         };
                         continue;
                     }
+                    // "No more than one creature can attack each combat."
+                    // (Silent Arbiter): one of those that must attack does
+                    // (CR 508.1d: as many requirements as possible).
+                    let one = must.len() > 1 && self.one_combatant_limit(false);
                     let mut options: Vec<Choice> = subsets(&eligible)
                         .into_iter()
-                        .filter(|set| must.iter().all(|m| set.contains(m)))
+                        .filter(|set| {
+                            if one {
+                                set.len() == 1 && must.contains(&set[0])
+                            } else {
+                                must.iter().all(|m| set.contains(m))
+                            }
+                        })
                         .filter(|set| {
                             self.set_legal(set, false) && !self.attacks_alone_illegally(set)
                         })

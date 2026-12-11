@@ -31956,7 +31956,12 @@ fn block_rule_phrase(r: &crate::ast::BlockRule, card: &Card, this_turn: bool) ->
         BlockRule::BlocksAsReach(f) => format!("can block {}{turn} as though it had reach", pl(f)),
         BlockRule::BlocksAdditional(n) => format!(
             "can block an additional {} creatures {}",
-            count_words(Num::N(u32::from(*n)), "one"),
+            // Hundred-Handed One spells its number out.
+            if *n == 99 {
+                "ninety-nine".to_string()
+            } else {
+                count_words(Num::N(u32::from(*n)), "one")
+            },
             if this_turn {
                 "this turn"
             } else {
@@ -38542,6 +38547,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger"
                         .to_string()
                 }
+                K::TappedCanBlock => {
+                    "tapped creatures you control can block as though they were untapped"
+                        .to_string()
+                }
+                K::OneCombatant { block } => format!(
+                    "no more than one creature can {} each combat",
+                    if *block { "block" } else { "attack" }
+                ),
                 K::OneAttackerPerPlaneswalker => "planeswalkers you control have \"No more than one creature can attack this planeswalker each combat.\"".to_string(),
                 K::KeepZeroLoyalty => {
                     "planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty"

@@ -4311,6 +4311,15 @@ impl GameState {
         }
     }
 
+    /// Whether no more than one creature can attack (with `block`, block)
+    /// each combat (`PlayerStaticKind::OneCombatant`, Silent Arbiter).
+    pub fn one_combatant_limit(&self, block: bool) -> bool {
+        self.player_static_sources > 0
+            && self
+                .player_statics()
+                .any(|(_, kind)| kind == crate::card::PlayerStaticKind::OneCombatant { block })
+    }
+
     /// Whether no more than one creature can attack the planeswalker `pw`
     /// each combat (`PlayerStaticKind::OneAttackerPerPlaneswalker`, Tomik,
     /// Orzhov Lawmage).

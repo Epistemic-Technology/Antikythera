@@ -333,13 +333,19 @@ impl GameState {
     /// Whether every creature of an attack (or block) declaration's set
     /// may take part with the others (`set_rules_allow`).
     pub(super) fn set_legal(&self, set: &[ObjId], block: bool) -> bool {
-        self.attack_rule_sources == 0 || set.iter().all(|id| self.set_rules_allow(*id, set, block))
+        (self.attack_rule_sources == 0 || set.iter().all(|id| self.set_rules_allow(*id, set, block)))
+            // "No more than one creature can attack each combat." (Silent
+            // Arbiter).
+            && !(set.len() > 1 && self.one_combatant_limit(block))
     }
 
     /// The largest part of a declaration's set whose creatures' conditions
     /// on the others hold: those that break one stay out, until none does.
     pub(super) fn legal_part(&self, set: &[ObjId], block: bool) -> Vec<ObjId> {
         let mut out = set.to_vec();
+        if out.len() > 1 && self.one_combatant_limit(block) {
+            out.truncate(1);
+        }
         while let Some(i) = out
             .iter()
             .position(|id| !self.set_rules_allow(*id, &out, block))
@@ -351,8 +357,12 @@ impl GameState {
 
     /// CR 509.1a: untapped creatures of the defending player.
     pub(super) fn eligible_blockers(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + '_ {
+        // "Tapped creatures you control can block as though they were
+        // untapped." (Masako the Humorless).
+        let tapped_ok = self.player_static_sources > 0
+            && self.has_player_static(p, crate::card::PlayerStaticKind::TappedCanBlock);
         self.creatures_of(p).filter(move |id| {
-            !self.objects[*id].tapped
+            (tapped_ok || !self.objects[*id].tapped)
                 && self.characteristics(*id).is_some_and(|c| {
                     // CR 702.147a: decayed creatures can't block.
                     !c.has(Keyword::CantBlock)
@@ -655,6 +665,14 @@ impl GameState {
 
     /// Menace (CR 702.110b): an attacker is blocked by zero or at least two.
     pub(super) fn block_set_legal(&self, blocks: &[(ObjId, ObjId)]) -> bool {
+        // "No more than one creature can block each combat." (Silent
+        // Arbiter).
+        if blocks.len() > 1
+            && self.one_combatant_limit(true)
+            && blocks.iter().any(|(b, _)| *b != blocks[0].0)
+        {
+            return false;
+        }
         if self.attack_rule_sources > 0 {
             let mut blockers: SmallVec<[ObjId; 4]> = SmallVec::new();
             for (b, _) in blocks {
@@ -703,6 +721,12 @@ impl GameState {
         can_block: &[Vec<ObjId>],
     ) -> bool {
         if self.too_many_blockers(blocks) {
+            return false;
+        }
+        if blocks.len() > 1
+            && self.one_combatant_limit(true)
+            && blocks.iter().any(|(b, _)| *b != blocks[0].0)
+        {
             return false;
         }
         // A combat tax only grows as blocks are added.

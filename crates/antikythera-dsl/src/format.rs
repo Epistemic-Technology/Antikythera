@@ -14108,6 +14108,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::OneAttackerPerPlaneswalker => {
                     "planeswalkers you control one attacker each combat".to_string()
                 }
+                K::TappedCanBlock => "tapped creatures you control can block".to_string(),
+                K::OneCombatant { block } => format!(
+                    "no more than one creature can {} each combat",
+                    if *block { "block" } else { "attack" }
+                ),
                 K::ExposeOpponentsCreatures => "creatures your opponents control exposed".to_string(),
                 K::HandSizeCount { opponents, n } => format!(
                     "hand size{} {}",

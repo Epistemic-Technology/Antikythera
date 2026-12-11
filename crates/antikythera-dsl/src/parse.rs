@@ -3709,6 +3709,23 @@ impl P {
                     antikythera_core::card::PlayerStaticKind::OneAttackerPerPlaneswalker,
                 )
             }
+            "tapped"
+                if self.at_words(&["tapped", "creatures", "you", "control", "can", "block"]) =>
+            {
+                self.pos += 6;
+                self.player_static(antikythera_core::card::PlayerStaticKind::TappedCanBlock)
+            }
+            // "No more than one creature can attack each combat." (Silent
+            // Arbiter).
+            "no" if self.at_words(&["no", "more", "than", "one", "creature", "can"])
+                && matches!(self.word_at(6).as_deref(), Some("attack" | "block"))
+                && self.word_at(7).as_deref() == Some("each")
+                && self.word_at(8).as_deref() == Some("combat") =>
+            {
+                let block = self.word_at(6).as_deref() == Some("block");
+                self.pos += 9;
+                self.player_static(antikythera_core::card::PlayerStaticKind::OneCombatant { block })
+            }
             "you" if self.at_words(&["you", "don't", "lose", "for", "zero", "life"]) => {
                 self.pos += 6;
                 self.player_static(antikythera_core::card::PlayerStaticKind::NoZeroLifeLoss)
