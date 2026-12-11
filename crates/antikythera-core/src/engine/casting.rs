@@ -1637,6 +1637,29 @@ impl GameState {
                 .iter()
                 .map(|id| self.mana_cost_of(&self.objects[*id]).devotion(*colors) as usize)
                 .sum(),
+            // CR 608.2h: the moved object as it last existed.
+            CountExpr::MovedSymbols { verb, colors } => self.this_way.as_ref().map_or(0, |log| {
+                log.moved.iter().find(|m| m.is(*verb)).map_or(0, |m| {
+                    self.objects
+                        .get(m.old)
+                        .or_else(|| self.lki.get(&m.old).map(|l| &l.object))
+                        .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize)
+                })
+            }),
+            CountExpr::RevealedSymbols(colors) => ctx
+                .revealed
+                .iter()
+                .filter_map(|id| {
+                    let id = if self.objects.contains_key(*id) {
+                        *id
+                    } else {
+                        self.current_object(*id)?
+                    };
+                    self.objects
+                        .get(id)
+                        .map(|o| self.mana_cost_of(o).devotion(*colors) as usize)
+                })
+                .sum(),
             CountExpr::DifferentManaCosts(filter) => {
                 let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
                 let f = f.as_deref();
@@ -11728,7 +11751,11 @@ impl GameState {
                 req.life_symbols = None;
             }
         }
-        self.pay_from(controller, &req, &sources, Some(sa.source));
+        if let Some(want) = self.activation_spent_use(ab) {
+            self.pay_recorded(obj, controller, &req, &sources, want, Some(sa.source));
+        } else {
+            self.pay_from(controller, &req, &sources, Some(sa.source));
+        }
         if ab.is_equip() {
             self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
         }
@@ -12348,7 +12375,9 @@ impl GameState {
         }
         for id in self.permanents_of(p) {
             let o = &self.objects[id];
-            if o.tapped || !self.flags_of(o).has_restricted_mana() {
+            // A granted one (Inga and Esika) only while something grants
+            // abilities.
+            if o.tapped || (self.grant_sources == 0 && !self.flags_of(o).has_restricted_mana()) {
                 continue;
             }
             let Some(c) = self.characteristics(id) else {
@@ -12474,7 +12503,10 @@ impl GameState {
             if f.status.kicked || f.or.as_ref().is_some_and(|o| o.status.kicked) {
                 return self.kicked_spell_filter(f, sc, id, kicking);
             }
-            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, id)
+            f.matches_characteristics(sc)
+                && self.spell_mana_value_ok(f, id)
+                // "without {X} in its mana cost" (Titans' Nest).
+                && (!f.status.no_x_cost || !self.pool.get(sc.def).mana_cost.has_x())
         });
         if r.wording == crate::card::SpendWording::CantCast {
             !matched
@@ -12717,6 +12749,47 @@ impl GameState {
         }
         all.extend_from_slice(sources);
         Some(all)
+    }
+
+    /// The sources among `sources` that are permanents matching `from`
+    /// (`AbilityDef::SpendOnlyFrom`, CR 106.6).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn sources_only_from(
+        &self,
+        p: PlayerId,
+        from: &crate::card::ObjFilter,
+        sources: &[(ObjId, Mana)],
+    ) -> Sources {
+        sources
+            .iter()
+            .copied()
+            .filter(|(id, _)| {
+                self.objects.get(*id).is_some_and(|o| {
+                    o.zone == Zone::Battlefield
+                        && self
+                            .characteristics(*id)
+                            .is_some_and(|c| from.matches(*id, o.controller, &c, None, Some(p)))
+                        && self.status_ok(from, *id)
+                })
+            })
+            .collect()
+    }
+
+    /// Whether `p` could pay `req` with the mana of `sources` matching
+    /// `from` alone, none of the pool (`AbilityDef::SpendOnlyFrom`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn payable_only_from(
+        &self,
+        p: PlayerId,
+        from: &crate::card::ObjFilter,
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+    ) -> bool {
+        let only = self.sources_only_from(p, from, sources);
+        let life = self.player(p).life;
+        payment_plan_from(&only, &crate::mana::ManaPool::default(), req, life).is_some()
     }
 
     /// Whether `p` could pay `req` from `sources` and the pool, restricted
@@ -13583,6 +13656,13 @@ impl GameState {
         {
             log.granter = Some(self.granters.swap_remove(i).1);
         }
+        // An activation that recorded its mana (`ActivationSpent`).
+        if !self.spent_mana.is_empty()
+            && self.objects.get(obj).is_some_and(|o| o.ability.is_some())
+            && let Some(i) = self.spent_mana.iter().position(|(o, _)| *o == obj)
+        {
+            log.activation_spent = Some(self.spent_mana.swap_remove(i).1);
+        }
         if !self.stack_batches.is_empty()
             && let Some(i) = self.stack_batches.iter().position(|(o, _)| *o == obj)
         {
@@ -13757,9 +13837,10 @@ impl GameState {
         req: &ManaRequirement,
         sources: &Sources,
         want: crate::card::SpentUse,
+        exclude: Option<ObjId>,
     ) {
         let outer = self.spending.replace(crate::state::SpentMana::default());
-        if self.mana_from_watchers > 0 {
+        if self.mana_from_watchers > 0 && exclude.is_none() {
             self.cast_sources.clear();
         }
         let ps = self.player(p);
@@ -13826,8 +13907,8 @@ impl GameState {
                 }
             }
         }
-        self.pay_from(p, &r, &sources, None);
-        if self.mana_from_watchers > 0 {
+        self.pay_from(p, &r, &sources, exclude);
+        if self.mana_from_watchers > 0 && exclude.is_none() {
             for e in &mut self.cast_sources {
                 if slotmap::Key::is_null(&e.0) {
                     e.0 = spell;
@@ -13836,6 +13917,42 @@ impl GameState {
         }
         let spent = std::mem::replace(&mut self.spending, outer).unwrap_or_default();
         self.spent_mana.push((spell, spent));
+    }
+
+    /// What an activated ability's own effects ask about the mana spent to
+    /// activate it (`StaticCondition::ActivationSpent`): `None` for almost
+    /// every ability, whose activations record nothing.
+    fn activation_spent_use(
+        &self,
+        ab: &crate::card::ActivatedAbility,
+    ) -> Option<crate::card::SpentUse> {
+        let mut out = None;
+        for e in &ab.effects {
+            let (Effect::IfCondition(i, _)
+            | Effect::Instead {
+                cond: crate::card::EffectCond::Static(i),
+                ..
+            }) = e
+            else {
+                continue;
+            };
+            if let crate::card::StaticCondition::ActivationSpent { kind, n, .. } =
+                self.pool.condition(*i)
+            {
+                let w = out.get_or_insert_with(crate::card::SpentUse::default);
+                w.record = true;
+                match kind {
+                    crate::card::SpentKind::Treasure => w.treasure = w.treasure.max(1),
+                    crate::card::SpentKind::Colors => w.converge = true,
+                    crate::card::SpentKind::Snow => w.snow = true,
+                    crate::card::SpentKind::Color(c) => {
+                        w.colors[*c as usize] = w.colors[*c as usize].max(*n);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        out
     }
 
     /// `n` mana permanent `id` made while a spell whose payment is
@@ -13857,6 +13974,14 @@ impl GameState {
             && let Some(s) = &mut self.spending
         {
             s.snow = s.snow.saturating_add(u8::try_from(n).unwrap_or(u8::MAX));
+        }
+        // "mana from creatures" (Inga and Esika).
+        if self.characteristics(id).is_some_and(|c| c.is_creature())
+            && let Some(s) = &mut self.spending
+        {
+            s.creature = s
+                .creature
+                .saturating_add(u8::try_from(n).unwrap_or(u8::MAX));
         }
     }
 
@@ -13921,6 +14046,12 @@ impl GameState {
             }
             if self.spending.is_some() {
                 self.note_spent_source(id, 1);
+                if let Mana::Colored(c) = mana
+                    && self.is_snow(id)
+                    && let Some(s) = &mut self.spending
+                {
+                    s.snow_colors |= 1 << (c as u8);
+                }
             }
             if self.sacrifices_for_mana(id) {
                 if self.spending.is_some()
@@ -14175,6 +14306,15 @@ impl GameState {
             }
             if self.spending.is_some() {
                 self.note_spent_source(act.id, act.mana.len());
+                if self.is_snow(act.id)
+                    && let Some(s) = &mut self.spending
+                {
+                    for m in &act.mana {
+                        if let Mana::Colored(c) = m {
+                            s.snow_colors |= 1 << (*c as u8);
+                        }
+                    }
+                }
             }
             // CR 106.11a: "Whenever you tap this creature for mana".
             if act.tap && made && self.mana_trigger_sources > 0 {
@@ -14409,10 +14549,31 @@ impl GameState {
                     .filter(|c| !self.objects[*c].tapped && !mana.contains(c))
                     .collect()
             });
+        // CR 106.6: "Spend only mana produced by creatures to cast this
+        // spell": only their mana, the pool set aside meanwhile.
+        let only_from = def
+            .spend_from
+            .as_ref()
+            .filter(|(_, this_way)| !*this_way || self.objects[spell].alt == AltCast::AltCost)
+            .map(|(f, _)| f.clone());
+        let (sources, set_aside) = match only_from {
+            Some(f) => (
+                self.sources_only_from(caster, &f, &sources),
+                Some(std::mem::take(&mut self.player_mut(caster).mana_pool)),
+            ),
+            None => (sources, None),
+        };
         if def.spent.record || self.spent_watchers > 0 {
-            self.pay_recorded(spell, caster, &req, &sources, def.spent);
+            self.pay_recorded(spell, caster, &req, &sources, def.spent, None);
         } else {
             self.pay_from(caster, &req, &sources, None);
+        }
+        if let Some(kept) = set_aside {
+            let pool = &mut self.player_mut(caster).mana_pool;
+            for (i, n) in kept.colored.iter().enumerate() {
+                pool.colored[i] += n;
+            }
+            pool.colorless += kept.colorless;
         }
         if let Some(before) = convokers {
             let tapped: SmallVec<[ObjId; 4]> = before

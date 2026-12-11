@@ -899,7 +899,28 @@ fn bare_spell(f: &Filter, card: &Card) -> String {
         .to_string()
 }
 
+#[allow(clippy::too_many_lines)] // one branch per wording
 fn a_spell(f: &Filter, card: &Card) -> String {
+    // "a spell that's one or more colors without {X} in its mana cost"
+    // (Titans' Nest).
+    if f.color_count == Some(antikythera_core::card::ColorCount::Colored) && f.or.is_none() {
+        let mut g = f.clone();
+        g.color_count = None;
+        let no_x = std::mem::take(&mut g.status.no_x_cost);
+        let a = if g == Filter::default() {
+            "a spell".to_string()
+        } else {
+            a_spell(&g, card)
+        };
+        return format!(
+            "{a} that's one or more colors{}",
+            if no_x {
+                " without {X} in its mana cost"
+            } else {
+                ""
+            }
+        );
+    }
     // "a spell that's both white and black" (CR 105.2).
     if f.status.all_colors
         && let Some(cs) = &f.colors
@@ -5685,6 +5706,34 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             " with an activated ability"
         });
     }
+    if f.status.has_mana_ability {
+        s.push_str(if plural_form {
+            " with mana abilities"
+        } else {
+            " with a mana ability"
+        });
+    }
+    if f.status.has_nonmana_activated {
+        s.push_str(if plural_form {
+            " with activated abilities that aren't mana abilities"
+        } else {
+            " with an activated ability that isn't a mana ability"
+        });
+    }
+    if f.status.phyrexian_cost {
+        s.push_str(if plural_form {
+            " with {H} in their mana costs"
+        } else {
+            " with {H} in its mana cost"
+        });
+    }
+    if f.status.no_x_cost {
+        s.push_str(if plural_form {
+            " without {X} in their mana costs"
+        } else {
+            " without {X} in its mana cost"
+        });
+    }
     if f.status.x_in_cost {
         // "Reveal any number of cards with {X} in their mana cost"
         // (Rosheen, Roaring Prophet).
@@ -5803,6 +5852,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.enchanted_player {
         s.push_str(" enchanted player controls");
+    }
+    // "each land your opponents control that could produce {C}"
+    // (Obsidian Charmaw).
+    if f.status.could_produce_c {
+        s.push_str(" that could produce {C}");
     }
     // "Each creature you control of the chosen type other than this
     // Vehicle" (Lifecraft Engine): after the choice.
@@ -6588,6 +6642,16 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     if g.or.is_none() && mv.is_empty() && g.basic_land_type {
         g.basic_land_type = false;
         mv = " with a basic land type".to_string();
+    }
+    // "an artifact card with a mana ability" (Moonsilver Key).
+    if g.or.is_none() && mv.is_empty() && g.status.has_mana_ability {
+        g.status.has_mana_ability = false;
+        mv = if plural_form {
+            " with mana abilities"
+        } else {
+            " with a mana ability"
+        }
+        .to_string();
     }
     // "a creature card with total power and toughness 5 or less".
     if g.or.is_none()
@@ -9979,6 +10043,24 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 "the greatest number of {} a player controls",
                 filter_phrase(f, card, true)
             );
+        }
+        CountExpr::MovedSymbols { color, verb, noun } => {
+            let whose = format!("the {} {noun}'s", crate::ast::this_way_word(*verb));
+            (
+                format!("{} mana symbol in {whose} mana cost", color_name(*color)),
+                format!("{} mana symbols in {whose} mana cost", color_name(*color)),
+            )
+        }
+        CountExpr::RevealedSymbols { color, long } => {
+            let tail = if *long {
+                "the mana costs of the revealed cards"
+            } else {
+                "those cards' mana costs"
+            };
+            (
+                format!("{} mana symbol in {tail}", color_name(*color)),
+                format!("{} mana symbols in {tail}", color_name(*color)),
+            )
         }
         CountExpr::GraveyardSymbols(c) => (
             format!(
@@ -31727,6 +31809,10 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
             "if it has greater power or toughness than {}",
             this_ref(ctx.card)
         ),
+        Condition::SpentOverPower => format!(
+            "if the amount of mana spent to cast that spell is greater than {}'s power",
+            this_ref(ctx.card)
+        ),
         Condition::Increments => format!(
             "if the amount of mana you spent is greater than {}'s power or toughness",
             this_ref(ctx.card)
@@ -34158,6 +34244,10 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             "{} protection from each mana value of the chosen quality",
             v("has", "have")
         ),
+        Mod::ProtectionFromColorsYouControl => format!(
+            "{} protection from each color among permanents you control",
+            v("has", "have")
+        ),
     }
 }
 
@@ -34967,14 +35057,26 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     }
                 );
             }
-            if let Mod::ActivatedOf { from, word, .. } = m {
-                return activated_of_phrase(
+            if let Mod::ActivatedOf {
+                from,
+                word,
+                except_mana,
+                ..
+            } = m
+            {
+                let p = activated_of_phrase(
                     from,
                     *word,
                     card,
                     plural_form,
                     filter.relation == Relation::This,
                 );
+                // "... except mana abilities" (Sharkey, Tyrant of the Shire).
+                return if *except_mana {
+                    format!("{p} except mana abilities")
+                } else {
+                    p
+                };
             }
             if let Mod::AddAbility(a) = m {
                 // "Enchanted creature can't be blocked except by Walls": a
@@ -37303,6 +37405,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     color_name(*c)
                 ),
                 SpentKind::Treasure => "mana from a Treasure".to_string(),
+                SpentKind::SnowOfItsColors => {
+                    return "{S} of any of that spell's colors was spent to cast it".to_string();
+                }
+                SpentKind::Creature => {
+                    return format!(
+                        "{} or more mana from creatures was spent to cast it",
+                        count_words(Num::N(u32::from(*at_least)), "one")
+                    );
+                }
                 SpentKind::Snow => "{S}".repeat(*at_least as usize),
                 SpentKind::Colorless => "{C}".repeat(*at_least as usize),
                 SpentKind::SameColor => format!(
@@ -37334,6 +37445,22 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     "it"
                 }
             )
+        }
+        StaticCond::ActivationSpent { kind, n, exactly } => {
+            use antikythera_core::card::SpentKind;
+            let words = count_words(Num::N(u32::from(*n)), "one");
+            let what = match kind {
+                SpentKind::Treasure => "mana from a Treasure was".to_string(),
+                SpentKind::Colors if *exactly => format!("exactly {words} colors of mana were"),
+                SpentKind::Colors => format!("{words} or more colors of mana were"),
+                SpentKind::Snow => format!("{} was", "{S}".repeat(*n as usize)),
+                SpentKind::Color(c) if *n <= 2 => {
+                    format!("{} was", format!("{{{}}}", c.letter()).repeat(*n as usize))
+                }
+                _ if *exactly => format!("exactly {words} mana was"),
+                _ => format!("at least {words} mana was"),
+            };
+            format!("{what} spent to activate this ability")
         }
         StaticCond::Saddled => "it's saddled".to_string(),
         StaticCond::NotSaddled => "it isn't saddled".to_string(),
@@ -38814,6 +38941,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             restricted_mana_text(card, mana, restriction)
         }
         Ability::XManaColor(c) => format!("Spend only {} mana on X.", color_name(*c)),
+        Ability::SpendOnlyFrom { from, this_way } => format!(
+            "Spend only mana produced by {} to cast {}.",
+            filter_phrase(from, card, true),
+            if *this_way {
+                "it this way"
+            } else {
+                "this spell"
+            }
+        ),
         // "As this creature enters, flip a coin. If the coin comes up
         // heads, this creature enters as a 5/2 creature with haste. If it
         // comes up tails, this creature enters as a 2/5 creature with
@@ -40923,6 +41059,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "You may spend mana as though it were mana of any color to
                 // activate abilities of creatures you control." (Agatha's
                 // Soul Cauldron).
+                // "You may spend mana as though it were mana of any color
+                // to activate those abilities." (Drana and Linvala, after
+                // the abilities it gains); "Mana of any type can be spent
+                // to activate Sharkey's abilities.": its own abilities.
+                if *only
+                    && (Filter {
+                        relation: Filter::default().relation,
+                        ..filter.clone()
+                    }) == Filter::default()
+                    && filter.relation == antikythera_core::card::Relation::This
+                {
+                    return if *kind == antikythera_core::card::SpendAs::AnyType {
+                        format!(
+                            "Mana of any type can be spent to activate {}'s abilities.",
+                            this_ref(card)
+                        )
+                    } else {
+                        "You may spend mana as though it were mana of any color to activate those abilities.".to_string()
+                    };
+                }
                 if *only {
                     let mut f = filter.clone();
                     f.who = None;
@@ -44197,6 +44353,18 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             Ability::XManaColor(_) => {
                 i > 0 && matches!(card.abilities[i - 1], Ability::Activated { .. })
             }
+            // "You may pay {R}{G} rather than pay this spell's mana cost.
+            // Spend only mana produced by Treasures to cast it this way."
+            Ability::SpendOnlyFrom { this_way: true, .. } => i > 0 || card.alt_cost.is_some(),
+            // "... has all activated abilities of all creatures your
+            // opponents control. You may spend mana as though it were mana
+            // of any color to activate those abilities." (Drana and
+            // Linvala): one paragraph.
+            Ability::SpellsHave {
+                spend: Some((antikythera_core::card::SpendAs::AnyColor, _, _, true)),
+                filter,
+                ..
+            } => i > 0 && filter.relation == antikythera_core::card::Relation::This,
             // "... Elenda gets +1/+1 and has menace. Elenda gets an
             // additional +5/+5 as long as ...": a bonus on top of the
             // static ability before it.

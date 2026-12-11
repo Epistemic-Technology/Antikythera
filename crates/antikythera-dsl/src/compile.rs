@@ -4387,6 +4387,11 @@ impl Compiler<'_> {
                 at_least: *at_least,
                 that: *that,
             },
+            StaticCond::ActivationSpent { kind, n, exactly } => StaticCondition::ActivationSpent {
+                kind: *kind,
+                n: *n,
+                exactly: *exactly,
+            },
         }
     }
 
@@ -4456,6 +4461,11 @@ impl Compiler<'_> {
             A::MostThisWay(verb) => C::MostThisWay(*verb),
             A::AmassedPower => C::CreatedStat(antikythera_core::card::Stat::Power),
             A::GraveyardSymbols(c) => C::GraveyardSymbols(ColorSet::of([*c])),
+            A::MovedSymbols { color, verb, .. } => C::MovedSymbols {
+                verb: *verb,
+                colors: ColorSet::of([*color]),
+            },
+            A::RevealedSymbols { color, .. } => C::RevealedSymbols(ColorSet::of([*color])),
             A::DifferentManaCosts(f) => C::DifferentManaCosts(f.as_ref().map(|f| self.filter(f))),
             A::DiscardedByTarget(n) => C::HappenedTo {
                 count: TurnCount::of(TurnEvent::Discarded, TurnWho::You),
@@ -11449,6 +11459,12 @@ impl Compiler<'_> {
                     ))
                 }))
             }
+            Mod::ProtectionFromColorsYouControl => Modification::ProtectionFromColorsYouControl,
+            Mod::ActivatedOf {
+                from,
+                except_mana: true,
+                ..
+            } => Modification::AddNonmanaActivatedOf(Box::new(self.count_expr(from))),
             Mod::ActivatedOf { from, .. } => {
                 Modification::AddActivatedOf(Box::new(self.count_expr(from)))
             }
@@ -11693,6 +11709,10 @@ impl Compiler<'_> {
                 }
             },
             Ability::XManaColor(c) => AbilityDef::XManaColor(*c),
+            Ability::SpendOnlyFrom { from, this_way } => AbilityDef::SpendOnlyFrom {
+                from: Box::new(self.filter(from)),
+                this_way: *this_way,
+            },
             Ability::Enchant(t) => AbilityDef::Enchant(self.target(t)),
             Ability::Spell { targets, effects } => AbilityDef::Spell {
                 targets: {

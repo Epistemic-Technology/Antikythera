@@ -3537,6 +3537,13 @@ impl P {
         self.returned_controller = false;
         let w = self.word_at(0).unwrap_or_default();
         match w.as_str() {
+            "spend" if self.at_words(&["spend", "only", "mana", "from"]) => {
+                self.pos += 4;
+                let from = self.filter()?;
+                let this_way = self.eat_words(&["this", "way"]);
+                self.end_stmt()?;
+                Ok(Ability::SpendOnlyFrom { from, this_way })
+            }
             "spend" if self.word_at(1).as_deref() == Some("only") => {
                 self.pos += 2;
                 let w = self.word()?;
@@ -8437,6 +8444,7 @@ impl P {
     }
 
     /// After `spent`: `{B}`, `{R}{R}`, `3 red`, `4 mana`, `treasure`.
+    #[allow(clippy::too_many_lines)] // one branch per kind of mana
     fn spent_cond(&mut self) -> R<StaticCond> {
         use antikythera_core::card::SpentKind;
         if self.eat_word("treasure") {
@@ -8506,6 +8514,23 @@ impl P {
         if self.eat_word("colors") {
             return Ok(StaticCond::ManaSpent {
                 kind: SpentKind::Colors,
+                at_least: n,
+                that: false,
+            });
+        }
+        // `spent snow of its colors`: "{S} of any of that spell's colors".
+        // (after `that spell`).
+        if n == 1 && self.eat_words(&["snow", "of", "its", "colors"]) {
+            return Ok(StaticCond::ManaSpent {
+                kind: SpentKind::SnowOfItsColors,
+                at_least: 1,
+                that: false,
+            });
+        }
+        // `spent 3 from creature`: "three or more mana from creatures".
+        if self.eat_words(&["from", "creature"]) {
+            return Ok(StaticCond::ManaSpent {
+                kind: SpentKind::Creature,
                 at_least: n,
                 that: false,
             });
@@ -10159,6 +10184,18 @@ impl P {
         }
         if self.eat_word("spent") {
             return self.spent_cond();
+        }
+        // `activation spent treasure`, `activation spent exactly 3 colors`.
+        if self.eat_words(&["activation", "spent"]) {
+            let exactly = self.eat_word("exactly");
+            return match self.spent_cond()? {
+                StaticCond::ManaSpent { kind, at_least, .. } => Ok(StaticCond::ActivationSpent {
+                    kind,
+                    n: at_least,
+                    exactly,
+                }),
+                _ => self.fail("`activation spent` takes one kind of mana"),
+            };
         }
         if self.eat_words(&["that", "spell", "spent"]) {
             self.that_spell_spent = true;
@@ -25999,6 +26036,30 @@ impl P {
         if self.eat_words(&["most", "controlled"]) {
             return Ok(CountExpr::MostControlled(self.filter()?));
         }
+        // `red symbols of the sacrificed creature` (Fiery Bombardment).
+        if self.word_at(1).as_deref() == Some("symbols")
+            && self.word_at(2).as_deref() == Some("of")
+            && self.word_at(3).as_deref() == Some("the")
+            && let Some(color) = self.word_at(0).as_deref().and_then(color)
+            && let Some(verb) = self.word_at(4).and_then(|w| crate::ast::this_way_verb(&w))
+            && let Some(noun) = self
+                .word_at(5)
+                .filter(|n| n.chars().all(|c| c.is_ascii_lowercase()))
+        {
+            self.pos += 6;
+            return Ok(CountExpr::MovedSymbols { color, verb, noun });
+        }
+        // `green symbols revealed this way` (Phosphorescent Feast).
+        if self.word_at(1).as_deref() == Some("symbols")
+            && self.word_at(2).as_deref() == Some("revealed")
+            && self.word_at(3).as_deref() == Some("this")
+            && self.word_at(4).as_deref() == Some("way")
+            && let Some(color) = self.word_at(0).as_deref().and_then(color)
+        {
+            self.pos += 5;
+            let long = self.eat_word("long");
+            return Ok(CountExpr::RevealedSymbols { color, long });
+        }
         if self.word_at(1).as_deref() == Some("mana")
             && self.word_at(2).as_deref() == Some("symbols")
             && self.word_at(3).as_deref() == Some("in")
@@ -28536,6 +28597,11 @@ impl P {
         if self.eat_words(&["with", "x", "cost"]) {
             f.status.x_in_cost = true;
         }
+        // `with phyrexian cost`: "with {H} in its mana cost" (Rage
+        // Extractor).
+        if self.eat_words(&["with", "phyrexian", "cost"]) {
+            f.status.phyrexian_cost = true;
+        }
         // `with blue symbols`: "with one or more blue mana symbols in its
         // mana cost" (Namor the Sub-Mariner).
         if self.at_word("with")
@@ -28722,8 +28788,12 @@ impl P {
                         | (Some("with" | "without"), Some("aura"))
                         | (
                             Some("with"),
-                            Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest")
+                            Some(
+                                "counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest"
+                                    | "nonmana" | "phyrexian"
+                            )
                         )
+                        | (Some("could"), Some("produce"))
                         | (Some("blocked" | "controlled"), Some("by"))
                         | (Some("blocking"), Some("this" | "it" | "or"))
                         | (Some("crewed" | "saddled"), Some("it"))
@@ -30320,6 +30390,44 @@ impl P {
                         && self.word_at(1).as_deref().and_then(color).is_some() =>
                 {
                     f.status.cost_symbol = self.word_at(1).as_deref().and_then(color);
+                    self.pos += 3;
+                }
+                // "an artifact card with a mana ability" (Moonsilver Key).
+                "with"
+                    if self.at_words(&["with", "mana", "ability"])
+                        && !f.status.has_mana_ability =>
+                {
+                    f.status.has_mana_ability = true;
+                    self.pos += 3;
+                }
+                // "a land with an activated ability that isn't a mana
+                // ability" (Ravager Wurm).
+                "with"
+                    if self.at_words(&["with", "nonmana", "ability"])
+                        && !f.status.has_nonmana_activated =>
+                {
+                    f.status.has_nonmana_activated = true;
+                    self.pos += 3;
+                }
+                // "a spell with {H} in its mana cost" (Rage Extractor).
+                "with"
+                    if self.at_words(&["with", "phyrexian", "cost"])
+                        && !f.status.phyrexian_cost =>
+                {
+                    f.status.phyrexian_cost = true;
+                    self.pos += 3;
+                }
+                // "a spell ... without {X} in its mana cost" (Titans' Nest).
+                "without" if self.at_words(&["without", "x", "cost"]) && !f.status.no_x_cost => {
+                    f.status.no_x_cost = true;
+                    self.pos += 3;
+                }
+                // "a land ... that could produce {C}" (Obsidian Charmaw).
+                "could"
+                    if self.at_words(&["could", "produce", "colorless"])
+                        && !f.status.could_produce_c =>
+                {
+                    f.status.could_produce_c = true;
                     self.pos += 3;
                 }
                 // "nonlands with activated abilities" (The Enigma Jewel).
@@ -33295,7 +33403,7 @@ impl P {
             let suffix_after = |p: &Self, n: usize| {
                 targets_after(p, n)
                     || (p.word_at(n).as_deref() == Some("with")
-                        && (matches!(p.word_at(n + 1).as_deref(), Some("x" | "a"))
+                        && (matches!(p.word_at(n + 1).as_deref(), Some("x" | "a" | "phyrexian"))
                             || p.word_at(n + 2).as_deref() == Some("symbols")))
                     || (p.word_at(n).as_deref() == Some("that")
                         && p.word_at(n + 1).as_deref() == Some("has"))
@@ -34334,6 +34442,9 @@ impl P {
         }
         if self.eat_word("increments") {
             return Ok(Condition::Increments);
+        }
+        if self.eat_words(&["spent", "over", "power"]) {
+            return Ok(Condition::SpentOverPower);
         }
         // Keyword triggers' conditions (training, dethrone, melee), judged
         // as the creature attacks.
@@ -36326,6 +36437,20 @@ impl P {
                 self.pos += 1;
                 Ok(Mod::AddAbility(Box::new(self.nested_ability()?)))
             }
+            "has" | "have"
+                if self.eat_words(&[
+                    "protection",
+                    "from",
+                    "each",
+                    "color",
+                    "among",
+                    "permanent",
+                    "you",
+                    "control",
+                ]) =>
+            {
+                Ok(Mod::ProtectionFromColorsYouControl)
+            }
             "has" | "have" if self.granted_mechanic_ahead() => Ok(Mod::AddAbility(Box::new(
                 self.granted_mechanic()?.expect("checked"),
             ))),
@@ -36351,6 +36476,7 @@ impl P {
                     word: crate::ast::GroupWord::The,
                     while_here: false,
                     once: false,
+                    except_mana: false,
                 })
             }
             // "has each activated ability of the exiled cards used to craft
@@ -36376,6 +36502,7 @@ impl P {
                     word: crate::ast::GroupWord::Crafted,
                     while_here: false,
                     once,
+                    except_mana: false,
                 })
             }
             "has" | "have" if self.at_words(&["all", "activated", "abilities"]) => {
@@ -36389,6 +36516,7 @@ impl P {
                         word: GroupWord::The,
                         while_here,
                         once: false,
+                        except_mana: false,
                     });
                 }
                 // "... of that card": the top card of your library.
@@ -36398,6 +36526,7 @@ impl P {
                         word: GroupWord::The,
                         while_here,
                         once: false,
+                        except_mana: false,
                     });
                 }
                 let word = if self.at_word("all") && !self.at_words(&["all", "graveyards"]) {
@@ -36422,11 +36551,13 @@ impl P {
                          `all graveyards`, or `exiled with this`",
                     );
                 }
+                let except_mana = self.eat_words(&["except", "mana", "abilities"]);
                 Ok(Mod::ActivatedOf {
                     from,
                     word,
                     while_here,
                     once: false,
+                    except_mana,
                 })
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "color"]) => {

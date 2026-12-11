@@ -653,8 +653,40 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
             for part in l.parts.iter().filter(|p| p.layer() == layer) {
                 // "has all activated abilities of ...": the abilities those
                 // objects have now, each granted (CR 613.1f).
-                if let Modification::AddActivatedOf(from) = part {
-                    let granted = activated_of(work, l.source, l.controller, from);
+                // "protection from each color among permanents you
+                // control": their colors as layer 5 left them.
+                if matches!(part, Modification::ProtectionFromColorsYouControl) {
+                    let you = l
+                        .controller
+                        .or_else(|| l.source.map(|s| work.controller_of(s)));
+                    let mut colors = crate::mana::ColorSet::default();
+                    for id in &work.state.battlefield {
+                        if Some(work.controller_of(*id)) == you
+                            && let Some(c) = work.get(*id)
+                        {
+                            colors = colors.union(c.colors);
+                        }
+                    }
+                    let ks = crate::card::KeywordSet::of(
+                        colors.iter().map(crate::card::Keyword::protection_from),
+                    );
+                    for t in &targets {
+                        if let Some(&wi) = work.index.get(t) {
+                            apply(work, wi, &Modification::AddKeywords(ks));
+                        }
+                    }
+                    continue;
+                }
+                if let Modification::AddActivatedOf(from)
+                | Modification::AddNonmanaActivatedOf(from) = part
+                {
+                    let mut granted = activated_of(work, l.source, l.controller, from);
+                    if matches!(part, Modification::AddNonmanaActivatedOf(_)) {
+                        let pool = &work.state.pool;
+                        granted.retain(|a| {
+                            matches!(pool.ability(*a), AbilityDef::Activated(ab) if !ab.is_mana_ability())
+                        });
+                    }
                     for t in &targets {
                         if let Some(&wi) = work.index.get(t) {
                             for a in &granted {
@@ -1812,7 +1844,7 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     // fall back to timestamp order.
     if layer == Layer::L6Ability
         && a.parts.iter().any(|p| {
-            matches!(p, Modification::AddActivatedOf(f)
+            matches!(p, Modification::AddActivatedOf(f) | Modification::AddNonmanaActivatedOf(f)
                 if matches!(**f, crate::card::CountExpr::Permanents(_)))
         })
         && b_parts.iter().any(|p| {
@@ -1820,6 +1852,7 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
                 p,
                 Modification::AddAbility(_)
                     | Modification::AddActivatedOf(_)
+                    | Modification::AddNonmanaActivatedOf(_)
                     | Modification::RemoveAllAbilities
                     | Modification::RemoveAllButManaAbilities
             )
@@ -2440,6 +2473,8 @@ fn per_count(
         | CountExpr::TriggerStat(_)
         | CountExpr::AttachedStat(_)
         | CountExpr::MovedStat { .. }
+        | CountExpr::MovedSymbols { .. }
+        | CountExpr::RevealedSymbols(_)
         | CountExpr::TargetHand(_)
         | CountExpr::GreatestToughness(_)
         | CountExpr::GreatestPowerOrToughness(_)
@@ -2724,10 +2759,12 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::CdaPt { .. }
         | Modification::ModifyPtPer { .. }
         | Modification::AddActivatedOf(_)
+        | Modification::AddNonmanaActivatedOf(_)
         | Modification::ChosenColor
         | Modification::ExiledKeywords(_)
         | Modification::ProtectionFromChosen
         | Modification::ProtectionFromChosenParity(_)
+        | Modification::ProtectionFromColorsYouControl
         | Modification::ChosenLandType
         | Modification::AddChosenType
         // Off the battlefield only (`GameState::add_zone_types`).

@@ -1373,6 +1373,11 @@ impl Decompiler<'_> {
                 at_least: *at_least,
                 that: *that,
             },
+            StaticCondition::ActivationSpent { kind, n, exactly } => StaticCond::ActivationSpent {
+                kind: *kind,
+                n: *n,
+                exactly: *exactly,
+            },
             StaticCondition::ActivatedThisTurn(n) => StaticCond::ActivatedThisTurn(*n),
             StaticCondition::HandExactly(n) => StaticCond::HandExactly(*n),
             StaticCondition::CardsInHand { n, at_most } => StaticCond::CardsInHand {
@@ -4615,6 +4620,7 @@ impl Decompiler<'_> {
             Modification::ChosenColor => Mod::ChosenColor,
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
             Modification::ProtectionFromChosenParity(_) => Mod::ProtectionFromChosenQuality,
+            Modification::ProtectionFromColorsYouControl => Mod::ProtectionFromColorsYouControl,
             Modification::AddKeywords(k) | Modification::ExiledKeywords(k) => {
                 Mod::AddKeywords(keywords(*k))
             }
@@ -4642,17 +4648,20 @@ impl Decompiler<'_> {
                 toughness: *toughness,
             },
             Modification::SwitchPt => Mod::SwitchPt,
-            Modification::AddActivatedOf(from) => Mod::ActivatedOf {
-                from: match &**from {
-                    antikythera_core::card::CountExpr::ExiledWith(f) => {
-                        crate::ast::CountExpr::ExiledWith(f.as_ref().map(|f| self.filter(f)))
-                    }
-                    other => self.cda_count(other),
-                },
-                word: crate::ast::GroupWord::All,
-                while_here: false,
-                once: false,
-            },
+            Modification::AddActivatedOf(from) | Modification::AddNonmanaActivatedOf(from) => {
+                Mod::ActivatedOf {
+                    from: match &**from {
+                        antikythera_core::card::CountExpr::ExiledWith(f) => {
+                            crate::ast::CountExpr::ExiledWith(f.as_ref().map(|f| self.filter(f)))
+                        }
+                        other => self.cda_count(other),
+                    },
+                    word: crate::ast::GroupWord::All,
+                    while_here: false,
+                    once: false,
+                    except_mana: matches!(m, Modification::AddNonmanaActivatedOf(_)),
+                }
+            }
             Modification::CdaColors(c) => Mod::CdaColors(colors(*c)),
             Modification::CdaPt {
                 count,
@@ -5116,6 +5125,10 @@ impl Decompiler<'_> {
                 restriction: self.mana_restriction(restriction),
             },
             AbilityDef::XManaColor(c) => Ability::XManaColor(*c),
+            AbilityDef::SpendOnlyFrom { from, this_way } => Ability::SpendOnlyFrom {
+                from: self.filter(from),
+                this_way: *this_way,
+            },
             AbilityDef::BlockRule(r) => Ability::BlockRule(match r {
                 antikythera_core::card::BlockRule::NotBy(f) => {
                     crate::ast::BlockRule::NotBy(self.filter(f))

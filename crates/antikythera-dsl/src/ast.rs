@@ -1481,6 +1481,21 @@ pub enum CountExpr {
     /// `black mana symbols in graveyard`: "the number of black mana
     /// symbols in the mana costs of cards in your graveyard" (chroma).
     GraveyardSymbols(antikythera_core::mana::Color),
+    /// `red symbols of the sacrificed creature`: "the number of red mana
+    /// symbols in the sacrificed creature's mana cost" (Fiery
+    /// Bombardment; `CountExpr::MovedSymbols`).
+    MovedSymbols {
+        color: antikythera_core::mana::Color,
+        verb: antikythera_core::card::ThisWay,
+        noun: String,
+    },
+    /// `green symbols revealed this way`: "green mana symbol(s) in those
+    /// cards' mana costs" (Phosphorescent Feast); with `long`, "... in the
+    /// mana costs of the revealed cards" (Sanity Grinding).
+    RevealedSymbols {
+        color: antikythera_core::mana::Color,
+        long: bool,
+    },
     /// `different mana costs among graveyard nonland`: "for each different
     /// mana cost among nonland cards in your graveyard".
     DifferentManaCosts(Option<Filter>),
@@ -3078,6 +3093,14 @@ pub enum Ability {
     },
     /// `spend only black mana on x`: "Spend only black mana on X."
     XManaColor(Color),
+    /// `spend only mana from basic land`: "Spend only mana produced by
+    /// basic lands to cast this spell."; `... this way` after an
+    /// alternative cost: "Spend only mana produced by Treasures to cast it
+    /// this way." (`AbilityDef::SpendOnlyFrom`).
+    SpendOnlyFrom {
+        from: Filter,
+        this_way: bool,
+    },
     Enchant(Target),
     Spell {
         targets: Vec<Target>,
@@ -5980,6 +6003,15 @@ pub enum StaticCond {
         at_least: u8,
         that: bool,
     },
+    /// `activation spent treasure`: "mana from a Treasure was spent to
+    /// activate this ability"; `activation spent exactly 3 colors`:
+    /// "exactly three colors of mana were spent to activate this ability"
+    /// (`StaticCondition::ActivationSpent`).
+    ActivationSpent {
+        kind: antikythera_core::card::SpentKind,
+        n: u8,
+        exactly: bool,
+    },
     /// `no mana spent`: "it wasn't cast or no mana was spent to cast it".
     NoManaSpent,
     /// `x 10 or more`: "X is 10 or more"; `x 2 or less`: "X is 2 or
@@ -7787,6 +7819,9 @@ pub enum Mod {
     /// mana value of the chosen quality" (Lavabrink Venturer, after `as
     /// this enters choose odd or even`).
     ProtectionFromChosenQuality,
+    /// `has protection from each color among permanent you control`
+    /// (Empty-Shrine Kannushi; `Modification::ProtectionFromColorsYouControl`).
+    ProtectionFromColorsYouControl,
     /// `has all activated abilities of [all|each] <count>`: "has all
     /// activated abilities of all Elf cards in your graveyard" (layer 6):
     /// those of the objects the count counts (permanents, cards in a
@@ -7802,6 +7837,9 @@ pub enum Mod {
         /// `once each turn`: "You may activate each of those abilities
         /// only once each turn." (`CardDef::granted_once`).
         once: bool,
+        /// `except mana abilities`: "... except mana abilities" (Sharkey,
+        /// Tyrant of the Shire; `Modification::AddNonmanaActivatedOf`).
+        except_mana: bool,
     },
     /// `base X <count>`, `base each <count>`: "has base power and
     /// toughness X/X, where X is your life total" (Aettir and Priwen),
