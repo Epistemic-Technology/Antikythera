@@ -4806,6 +4806,13 @@ impl GameState {
                 next = Step::PostcombatMain;
             }
             self.step = next;
+            // "Unblocked attacking Ninjas you control have lifelink"
+            // (Throatseeker): an attacker is blocked or unblocked only from
+            // the declare blockers step on (CR 509.1h), and the filter reads
+            // the step.
+            if next == Step::DeclareBlockers && self.combat.is_some() {
+                self.combat_bump();
+            }
             // "Until your next end step": the permission ends as it begins.
             if next == Step::End
                 && let Some(e) = &mut self.exile_casts
