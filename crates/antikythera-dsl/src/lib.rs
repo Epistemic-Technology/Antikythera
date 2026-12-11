@@ -121,9 +121,33 @@ pub enum LoadError {
     },
 }
 
+/// Run `f` with room for the parser's and compiler's debug-build stack
+/// frames. Those run to several hundred kilobytes each (`.cargo/config.toml`
+/// raises the stack of test threads for the same reason), and a nested
+/// ability a dozen frames deep overflows the 8 MB main thread of a debug
+/// binary. A release build is nowhere near it and runs `f` in place.
+fn with_room<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+    if cfg!(all(debug_assertions, not(target_family = "wasm"))) {
+        std::thread::scope(|s| {
+            std::thread::Builder::new()
+                .stack_size(256 << 20)
+                .spawn_scoped(s, f)
+                .expect("a thread to load the cards on")
+                .join()
+                .unwrap_or_else(|e| std::panic::resume_unwind(e))
+        })
+    } else {
+        f()
+    }
+}
+
 /// Parse every embedded card file, in compile order (tokens, emblems,
 /// cards; by name within each).
 pub fn builtin_cards() -> Result<Vec<ast::Card>, LoadError> {
+    with_room(builtin_cards_here)
+}
+
+fn builtin_cards_here() -> Result<Vec<ast::Card>, LoadError> {
     let files = card_files();
     // Most files hold one card; sized up front, the vector of (large)
     // cards isn't moved as it grows.
@@ -169,6 +193,10 @@ pub fn builtin_cards() -> Result<Vec<ast::Card>, LoadError> {
 
 /// The built-in card pool: every card in `cards/`, compiled.
 pub fn builtin_pool() -> CardPool {
+    with_room(builtin_pool_here)
+}
+
+fn builtin_pool_here() -> CardPool {
     // Read at run time (card authoring), a card that doesn't compile is
     // skipped like one that doesn't parse, so one draft on the cards path
     // doesn't take every tool down; the gate still reports it
@@ -191,10 +219,12 @@ pub fn builtin_pool() -> CardPool {
 }
 
 pub fn try_builtin_pool() -> Result<CardPool, LoadError> {
-    let cards = builtin_cards()?;
-    compile::compile_all(&cards).map_err(|source| LoadError::Compile {
-        path: source.card.clone(),
-        source,
+    with_room(|| {
+        let cards = builtin_cards()?;
+        compile::compile_all(&cards).map_err(|source| LoadError::Compile {
+            path: source.card.clone(),
+            source,
+        })
     })
 }
 
