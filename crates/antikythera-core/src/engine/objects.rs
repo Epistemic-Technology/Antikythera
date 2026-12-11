@@ -2543,7 +2543,10 @@ impl GameState {
                     self.damaged_players_this_turn.push((source, p));
                     // "if you've been dealt damage by two or more
                     // creatures this turn" (Inferno Trap).
-                    if src.as_ref().is_some_and(|c| c.is_creature()) {
+                    if src
+                        .as_ref()
+                        .is_some_and(crate::state::Characteristics::is_creature)
+                    {
                         self.log_event(TurnEvent::DamagedByCreature, p, 1);
                     }
                 }

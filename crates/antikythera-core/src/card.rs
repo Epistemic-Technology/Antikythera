@@ -20247,14 +20247,15 @@ impl Builder {
     }
 
     /// "This spell can't be copied."
-    #[must_use]
     /// "You can't choose an untapped creature as this spell's target as
     /// you cast it." (CR 601.2c).
+    #[must_use]
     pub fn cast_target_tapped(mut self) -> Self {
         self.0.cast_target_tapped = true;
         self
     }
 
+    #[must_use]
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
         self
@@ -20475,14 +20476,15 @@ impl Builder {
     }
 
     /// "This spell costs {1} less to cast for each ..." (affinity).
-    #[must_use]
     /// "... if you pay {1} more to cast it for each other creature card in
     /// your graveyard" (Risen Executioner).
+    #[must_use]
     pub fn grave_more(mut self, per: u32, times: Num) -> Self {
         self.0.grave_more = Some((per, times));
         self
     }
 
+    #[must_use]
     pub fn self_cost(mut self, c: SelfCost) -> Self {
         self.0.self_cost = Some(c);
         self

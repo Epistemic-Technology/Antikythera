@@ -3832,7 +3832,9 @@ pub enum Ability {
     /// an untapped creature as this spell's target as you cast it."
     /// (Enthralling Hold, Dream Leash; CR 601.2c): the Aura spell's target
     /// must be tapped as it is chosen, not as the spell resolves.
-    CastTargetTapped { creature: bool },
+    CastTargetTapped {
+        creature: bool,
+    },
     /// `x at most players`: "X can't be greater than the number of
     /// players in the game." (Open the Way).
     XMaxPlayers,
@@ -4764,6 +4766,7 @@ impl Tally {
     /// (`3 cards left your graveyard this turn`) or as a count (`count
     /// each times descended this turn`).
     #[must_use]
+    #[allow(clippy::too_many_lines)] // one entry per tally
     pub const fn words(self) -> &'static [&'static str] {
         match self {
             Tally::LeftGraveyard => &["cards", "left", "your", "graveyard", "this", "turn"],
@@ -4823,14 +4826,26 @@ impl Tally {
                 "turn",
             ],
             Tally::PlayedFromExile => &["cards", "played", "from", "exile", "this", "turn"],
-            Tally::DamagedByCreatures => &[
-                "creatures", "dealt", "damage", "to", "you", "this", "turn",
-            ],
+            Tally::DamagedByCreatures => {
+                &["creatures", "dealt", "damage", "to", "you", "this", "turn"]
+            }
             Tally::CreatureSpellCountered => &[
-                "creature", "spells", "countered", "by", "opponent", "this", "turn",
+                "creature",
+                "spells",
+                "countered",
+                "by",
+                "opponent",
+                "this",
+                "turn",
             ],
             Tally::NoncreatureDestroyed => &[
-                "noncreature", "permanents", "destroyed", "by", "opponent", "this", "turn",
+                "noncreature",
+                "permanents",
+                "destroyed",
+                "by",
+                "opponent",
+                "this",
+                "turn",
             ],
             Tally::OpponentExcessDamaged => &[
                 "opponent",

@@ -195,6 +195,7 @@ fn put_there_suffix(f: &mut Filter, plural: bool) -> String {
 
 /// A turn-log count's noun phrase, singular and plural ("for each time you
 /// descended this turn", "the number of times you descended this turn").
+#[allow(clippy::too_many_lines)] // one pair per tally
 fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
     use crate::ast::Tally;
     match t {
@@ -42426,6 +42427,7 @@ fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
         )
 }
 
+#[allow(clippy::too_many_lines)] // one clause per printed part
 fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
     // "You may cast this creature from your graveyard if you pay {1} more
     // to cast it for each other creature card in your graveyard." (Risen

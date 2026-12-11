@@ -1771,7 +1771,8 @@ impl GameState {
                     .is_some_and(|f| f.relation == crate::card::Relation::Other);
                 if other {
                     let f = f.as_deref().expect("other");
-                    return self.player(you)
+                    return self
+                        .player(you)
                         .graveyard
                         .iter()
                         .filter(|id| {
@@ -18444,7 +18445,11 @@ impl GameState {
             });
         let shown = |id: ObjId| moved.iter().find(|(n, ..)| *n == id).map_or(id, |m| m.1);
         let cards: Vec<(ObjId, ObjId)> = if graveyard {
-            self.player(p).graveyard.iter().map(|id| (*id, *id)).collect()
+            self.player(p)
+                .graveyard
+                .iter()
+                .map(|id| (*id, *id))
+                .collect()
         } else if exiled {
             moved
                 .iter()
