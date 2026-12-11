@@ -10672,6 +10672,7 @@ pub fn this_way_word(v: antikythera_core::card::ThisWay) -> &'static str {
         ThisWay::PutOntoBattlefield => "put",
         ThisWay::Searched => "searched",
         ThisWay::ExcessDamaged => "excess damaged",
+        ThisWay::Countered => "countered",
         ThisWay::Drawn => "drawn",
         ThisWay::PutOnTop => "topped",
         ThisWay::Attached => "attached",

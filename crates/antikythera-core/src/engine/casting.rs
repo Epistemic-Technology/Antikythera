@@ -4152,6 +4152,8 @@ impl GameState {
                 return log.damaged_players.is_empty() == cond.negated;
             }
             crate::card::ThisWay::Searched => return log.searched != cond.negated,
+            // Fold into Aether: the counter removed it from the stack.
+            crate::card::ThisWay::Countered => return (log.countered > 0) != cond.negated,
             // "When one or more Equipment become attached to that creature
             // this way": an Aura or Equipment the resolution attached,
             // matching the filter as it is.

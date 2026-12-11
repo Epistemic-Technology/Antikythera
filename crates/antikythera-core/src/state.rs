@@ -2055,6 +2055,7 @@ impl Moved {
             | ThisWay::DamagedPlayer
             | ThisWay::Searched
             | ThisWay::ExcessDamaged
+            | ThisWay::Countered
             | ThisWay::Attached => false,
             ThisWay::Drawn => self.from == Zone::Library && self.to == Zone::Hand,
             // Not a zone change: kept on top by a scry or surveil.

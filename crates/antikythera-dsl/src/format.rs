@@ -6736,6 +6736,9 @@ fn equal_before(n: Num) -> Option<String> {
 /// `the sacrificed creature was Human` (after `if`).
 fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
     use crate::ast::ThisWayWording;
+    if c.verb == antikythera_core::card::ThisWay::Countered {
+        return "that spell is countered this way".to_string();
+    }
     let verb = crate::ast::this_way_word(c.verb);
     let what = match (&c.filter, c.card) {
         (Some(f), true) => format!("{} card", filter(f)),

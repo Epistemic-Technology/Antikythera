@@ -9466,6 +9466,11 @@ pub enum ThisWay {
     /// creature an opponent controls this way", Rhino's Rampage): a
     /// permanent in `ThisWayLog::excess_to`; in a condition only.
     ExcessDamaged,
+    /// A spell or ability countered (CR 701.6: it left the stack): "If
+    /// that spell is countered this way" (Fold into Aether);
+    /// `ThisWayLog::countered`, not a zone change; in a condition only, no
+    /// filter.
+    Countered,
     /// Drawn (CR 121.1): from a library to a hand ("You lose life equal
     /// to the number of cards drawn this way", Rise of the Deathbringer).
     Drawn,

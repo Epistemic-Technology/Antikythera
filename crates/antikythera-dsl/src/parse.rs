@@ -12046,6 +12046,17 @@ impl P {
                 wording: ThisWayWording::You,
             });
         }
+        // `that spell is countered this way`: "If that spell is countered
+        // this way" (Fold into Aether).
+        if self.eat_words(&["that", "spell", "is", "countered", "this", "way"]) {
+            return Ok(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::Countered,
+                filter: None,
+                card: false,
+                negated: false,
+                wording: ThisWayWording::Is,
+            });
+        }
         // `player is damaged this way`: "a player is dealt damage this way".
         if self.eat_words(&["player", "is", "damaged", "this", "way"]) {
             return Ok(ThisWayCond {

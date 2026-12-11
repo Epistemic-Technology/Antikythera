@@ -24487,6 +24487,10 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
 #[allow(clippy::too_many_lines)] // one arm per wording
 fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     use crate::ast::ThisWayWording;
+    // Fold into Aether.
+    if c.verb == antikythera_core::card::ThisWay::Countered {
+        return "that spell is countered this way".to_string();
+    }
     // "If a Dragon is dealt damage this way", "If a player is dealt
     // damage this way".
     let verb = match c.verb {
