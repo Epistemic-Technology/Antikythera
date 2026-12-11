@@ -458,12 +458,15 @@ impl GameState {
         while i < self.delayed_triggers.len() {
             let dt = self.delayed_triggers[i];
             i += 1;
-            if !dt.this_turn {
-                continue;
-            }
             let AbilityDef::Triggered(t) = self.pool.ability(dt.ability.ability) else {
                 continue;
             };
+            // "When you lose control of that Equipment, unattach it." (Ogre
+            // Geargrabber): with no duration it waits until it triggers,
+            // once (CR 603.7c).
+            if !dt.this_turn && !matches!(t.trigger, TriggerSpec::YouLoseControl(_)) {
+                continue;
+            }
             let (spec, once) = match &t.trigger {
                 TriggerSpec::Next(inner) => (&**inner, true),
                 // CR 603.7c: "When you lose control of that Equipment this
@@ -925,16 +928,15 @@ impl GameState {
             .filter(|a| {
                 (!*per_player || player.is_some_and(|p| a.attacking == Target::Player(p)))
                     && self.objects.get(a.id).is_some_and(|o| {
-                        o.controller == w.controller
-                            && self.characteristics(a.id).is_some_and(|ch| {
-                                filter.matches(
-                                    a.id,
-                                    o.controller,
-                                    &ch,
-                                    Some(w.source),
-                                    Some(w.controller),
-                                ) && self.status_ok(filter, a.id)
-                            })
+                        self.characteristics(a.id).is_some_and(|ch| {
+                            filter.matches(
+                                a.id,
+                                o.controller,
+                                &ch,
+                                Some(w.source),
+                                Some(w.controller),
+                            ) && self.status_ok(filter, a.id)
+                        })
                     })
             })
             .count();
@@ -3166,9 +3168,10 @@ impl GameState {
                 },
                 Event::Attack { attacker, target },
             ) => {
-                if self.objects.get(*attacker)?.controller != w.controller {
-                    return None;
-                }
+                // Whose attackers count is the filter's: "you attack with
+                // one or more Faeries" compiles to Faeries you control;
+                // "Whenever one or more creatures attack" (Lightmine
+                // Field) is any player's (CR 508.1m).
                 let c = self.combat.as_ref()?;
                 let qualifies = |a: &&crate::state::Attacker| {
                     (!*player || a.attacking == *target) && matches_now(filter, a.id).is_some()
@@ -4044,18 +4047,18 @@ impl GameState {
                 let Some(o) = self.objects.get(a.id) else {
                     return false;
                 };
-                o.controller == controller
-                    && match trigger {
-                        TriggerSpec::AttacksWithFilter { filter, player, .. } => {
-                            (!*player
-                                || matches!(a.attacking, Target::Player(q) if Some(q) == attacked))
-                                && self.characteristics(a.id).is_some_and(|ch| {
-                                    filter.matches(a.id, o.controller, &ch, None, Some(controller))
-                                })
-                                && self.status_ok(filter, a.id)
-                        }
-                        _ => true,
+                match trigger {
+                    // The filter says whose (see `trigger_matches`).
+                    TriggerSpec::AttacksWithFilter { filter, player, .. } => {
+                        (!*player
+                            || matches!(a.attacking, Target::Player(q) if Some(q) == attacked))
+                            && self.characteristics(a.id).is_some_and(|ch| {
+                                filter.matches(a.id, o.controller, &ch, None, Some(controller))
+                            })
+                            && self.status_ok(filter, a.id)
                     }
+                    _ => o.controller == controller,
+                }
             })
             .map(|a| a.id)
             .collect()

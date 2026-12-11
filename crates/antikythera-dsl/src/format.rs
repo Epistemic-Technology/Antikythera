@@ -2122,6 +2122,7 @@ impl Fmt {
                     CardWords::NoncreatureRevealed => "all noncreature revealed",
                     CardWords::TheNonland => "the nonland card",
                     CardWords::TheCreature => "the creature card",
+                    CardWords::TheRevealedCard => "the revealed card",
                     CardWords::ExiledUnlessCast => {
                         return "put exiled card into hand unless cast".to_string();
                     }
@@ -5393,7 +5394,11 @@ impl Fmt {
                     (false, false) => "is",
                     (false, true) => "isnt",
                 };
-                let spell = if check.spell { " spell" } else { "" };
+                let spell = match (check.spell, check.card) {
+                    (true, _) => " spell",
+                    (false, true) => " card",
+                    (false, false) => "",
+                };
                 if check.after {
                     format!(
                         "{} if {subject} {verb} {}{spell}",
@@ -6253,7 +6258,8 @@ impl Fmt {
                 };
                 let head = self.effect(&Effect::CreateReplacement(bare), t);
                 let how = match rep.wording {
-                    crate::ast::ThenWording::Sentence => "",
+                    crate::ast::ThenWording::Sentence
+                    | crate::ast::ThenWording::AdditionalToken => "",
                     crate::ast::ThenWording::Joined => " and",
                     crate::ast::ThenWording::JoinedCard => " that card and",
                     crate::ast::ThenWording::Card => " that card",
@@ -10124,9 +10130,13 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => searches_words(*whose).to_string(),
         Trigger::PlaysLand {
+            play_card: true, ..
+        } => "whenever you play a card".to_string(),
+        Trigger::PlaysLand {
             whose,
             from,
             or_cast,
+            ..
         } => plays_land_words(*whose, *from, *or_cast),
         Trigger::PlayerDealtDamage { passive: true, .. } => {
             "whenever combat damage is dealt to you".to_string()
@@ -12605,8 +12615,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("enters {}{cond}", outcome(o))
                 }
                 (event, Outcome::PlusToken { that_many, .. }) => format!(
-                    "replace {}: plus {}\"{}\"",
+                    "replace {}: plus {}{}\"{}\"",
                     fmt.replaces(event, &[]),
+                    if rep.wording == crate::ast::ThenWording::AdditionalToken {
+                        "additional "
+                    } else {
+                        ""
+                    },
                     if *that_many { "that many " } else { "" },
                     rep.token.as_deref().unwrap_or_default()
                 ),
@@ -12639,7 +12654,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 let _ = writeln!(out, "{indent}{head}");
             } else {
                 let head = match rep.wording {
-                    crate::ast::ThenWording::Sentence => head,
+                    crate::ast::ThenWording::Sentence
+                    | crate::ast::ThenWording::AdditionalToken => head,
                     crate::ast::ThenWording::Joined => format!("{head} and"),
                     crate::ast::ThenWording::JoinedCard => format!("{head} that card and"),
                     crate::ast::ThenWording::Card => format!("{head} that card"),
