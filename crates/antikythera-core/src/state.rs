@@ -1458,6 +1458,12 @@ pub struct ReplacementEffect {
     /// Where a redirection effect sends the damage (CR 614.9), locked in
     /// when the effect was created.
     pub redirect: Option<Target>,
+    /// The creating spell's or ability's targets, with whether each was
+    /// legal as it resolved, for the effects that happen as it applies
+    /// ("If damage is prevented this way, Divine Deflection deals that
+    /// much damage to any target.", CR 615.5): empty for an effect locked
+    /// to one target or with no such effects.
+    pub then_targets: Vec<(Target, bool)>,
 }
 
 /// A "can't" effect from a resolved spell (CR 614.17), until end of turn.

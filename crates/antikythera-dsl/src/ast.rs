@@ -6240,6 +6240,9 @@ pub enum Replaces {
         /// `except first in draw step`: "except the first one you draw in
         /// each of your draw steps" (Bard, King of Dale).
         except_first: bool,
+        /// `target player draws`: "if target player would draw a card"
+        /// (Plagiarize), the ability's `n`th target.
+        target: Option<u8>,
     },
     /// `you draw cards`: "if you would draw one or more cards".
     DrawMany {
@@ -8651,6 +8654,14 @@ pub enum Effect {
     /// target." (CR 115.7a).
     ChangeTarget {
         what: Recipient,
+    },
+    /// `change a target of target spell or ability to this`: "Change a
+    /// target of target spell or ability to this creature." (Spellskite,
+    /// CR 115.7b); `change target of ... to this`: "Change the target of
+    /// ... to this creature." (Muck Drubb).
+    ChangeTargetToThis {
+        what: Recipient,
+        a: bool,
     },
     /// `choose new targets for that spell`: "you may choose new targets for
     /// that spell" (CR 115.7d). `how` 1: `change any targets of X`, "you

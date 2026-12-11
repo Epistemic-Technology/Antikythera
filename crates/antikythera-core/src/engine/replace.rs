@@ -866,10 +866,12 @@ impl GameState {
                     whose,
                     library_empty,
                     except_first,
+                    target,
                 },
                 Proposed::Draw { player },
             ) => {
                 whose_ok(*whose, *player)
+                    && (target.is_none() || lock.target == Some(Target::Player(*player)))
                     && (!*library_empty || self.player(*player).library.is_empty())
                     // "except the first one you draw in each of your draw
                     // steps" (Bard, King of Dale).
@@ -1456,6 +1458,10 @@ impl GameState {
             Proposed::Damage { amount, .. } => *amount,
             _ => 0,
         };
+        let ev_target = match &ev {
+            Proposed::Damage { target, .. } => Some(*target),
+            _ => None,
+        };
         // The damaged permanent, "that creature" in what follows ("Put a
         // +1/+1 counter on that creature for each 1 damage prevented this
         // way", Vigor).
@@ -1692,6 +1698,12 @@ impl GameState {
                     }
                 }
             }
+            // "put that many +1/+1 counters on it instead" (Phytohydra):
+            // the effects in `then`, below.
+            (Replacement::DamageInstead, Proposed::Damage { .. }) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Nothing
+            }
             // "instead that damage is dealt, but all other damage already
             // dealt to him is healed" (Wolverine, Fierce Fighter).
             (
@@ -1831,6 +1843,46 @@ impl GameState {
                     amount,
                     combat,
                 })
+            }
+            // "prevent half that damage, rounded up" (Gisela, Blade of
+            // Goldnight): what is left is the smaller half (CR 615.12:
+            // nothing of damage that can't be prevented).
+            (
+                Replacement::PreventHalfUp,
+                Proposed::Damage {
+                    source,
+                    target,
+                    amount,
+                    combat,
+                },
+            ) => {
+                if unpreventable || amount == 0 {
+                    Outcome::Event(Proposed::Damage {
+                        source,
+                        target,
+                        amount,
+                        combat,
+                    })
+                } else {
+                    let prevented = amount.div_ceil(2);
+                    self.emit(Event::Prevented {
+                        source,
+                        target,
+                        amount: prevented,
+                        by: c.def,
+                    });
+                    let left = amount - prevented;
+                    if left == 0 {
+                        Outcome::Nothing
+                    } else {
+                        Outcome::Event(Proposed::Damage {
+                            source,
+                            target,
+                            amount: left,
+                            combat,
+                        })
+                    }
+                }
             }
             // "prevent all but 1 of that damage" (Temple Altisaur, CR
             // 615.1): a prevention, so it prevents nothing of damage that
@@ -2803,17 +2855,36 @@ impl GameState {
                     .target
                     .map(|t| vec![t; n + 1])
                     .unwrap_or_default(),
+                (Key::Stored(i), _) if !self.replacements[i].then_targets.is_empty() => self
+                    .replacements[i]
+                    .then_targets
+                    .iter()
+                    .map(|(t, _)| *t)
+                    .collect(),
                 _ => Vec::new(),
             };
-            let targets_len = targets.len();
+            let legal = match c.key {
+                Key::Stored(i) if !self.replacements[i].then_targets.is_empty() => self
+                    .replacements[i]
+                    .then_targets
+                    .iter()
+                    .map(|(_, l)| *l)
+                    .collect(),
+                _ => vec![true; targets.len()],
+            };
             let mut ctx = EffectCtx {
                 source: c.source,
                 controller: c.controller,
                 targets,
                 division: Vec::new(),
-                legal: vec![true; targets_len],
+                legal,
                 trigger_obj: damaged,
-                trigger_player: None,
+                // "... and that player mills that many cards" (Szadek,
+                // Lord of Secrets): the damaged player.
+                trigger_player: match &ev_target {
+                    Some(Target::Player(p)) => Some(*p),
+                    _ => None,
+                },
                 trigger_other: None,
                 trigger_amount: that_much,
                 created: None,
