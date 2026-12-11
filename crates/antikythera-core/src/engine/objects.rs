@@ -2802,6 +2802,11 @@ impl GameState {
     }
 
     fn add_counters_now(&mut self, id: ObjId, kind: CounterKind, n: u32) {
+        // "each +1/+1 counter you've put on creatures under your control
+        // this turn": judged before the counters change it (and before
+        // the characteristics cache is bumped for them).
+        let was_creature = kind == CounterKind::PlusOnePlusOne
+            && self.characteristics(id).is_some_and(|c| c.is_creature());
         let Some(o) = self.objects.get_mut(id) else {
             return;
         };
@@ -2821,9 +2826,7 @@ impl GameState {
         if kind == CounterKind::PlusOnePlusOne {
             self.log_event(TurnEvent::PlusCountersOn, on, 1);
             self.log_event(TurnEvent::PlusCountersBy, by, 1);
-            // "each +1/+1 counter you've put on creatures under your
-            // control this turn": judged before the counters change it.
-            if by == on && self.characteristics(id).is_some_and(|c| c.is_creature()) {
+            if by == on && was_creature {
                 self.log_event(TurnEvent::PlusCountersOnOwnCreatures, by, n);
             }
         }
