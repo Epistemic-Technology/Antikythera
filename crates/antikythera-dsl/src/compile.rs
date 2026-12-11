@@ -5630,7 +5630,7 @@ impl Compiler<'_> {
             Effect::AddOrRemoveEachKind { to } => {
                 out.push(CoreEffect::AddOrRemoveEachKind { to: r(*to) });
             }
-            Effect::AddCounterChosen { to } => {
+            Effect::AddCounterChosen { to, .. } => {
                 out.push(CoreEffect::AddCounterChosen { to: r(*to) });
             }
             Effect::TriggerAgainWhileTapped { to } => {
@@ -6726,6 +6726,7 @@ impl Compiler<'_> {
                 face,
                 all,
                 filter,
+                ..
             } => out.push(CoreEffect::ExileFromHand {
                 count: *count,
                 who: r(*who),
@@ -9135,6 +9136,12 @@ impl Compiler<'_> {
             }
             Effect::PutMilledThatCardToHand => out.push(CoreEffect::ChooseAct {
                 act: antikythera_core::card::ChooseAct::MilledToHand,
+                filter: antikythera_core::card::ObjFilter::default(),
+                count: antikythera_core::card::Num::N(1),
+                up_to: false,
+            }),
+            Effect::ExileDiscardedIt => out.push(CoreEffect::ChooseAct {
+                act: antikythera_core::card::ChooseAct::DiscardedToExile,
                 filter: antikythera_core::card::ObjFilter::default(),
                 count: antikythera_core::card::Num::N(1),
                 up_to: false,
@@ -13513,6 +13520,21 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     // blue Illusion creature token, where X is the mana value of the
     // exiled card" (Skyclave Apparition): what its abilities exile.
     if def.oracle_text.contains("the exiled card's owner") {
+        def.links_exile = true;
+    }
+    // "You may copy the exiled card." (Isochron Scepter): what its
+    // imprint ability exiles.
+    if def.abilities.iter().any(|a| {
+        a.all_effects().iter().any(|e| {
+            matches!(
+                e,
+                CoreEffect::CastCopy {
+                    what: CoreRecipient::ExiledCard,
+                    ..
+                }
+            )
+        })
+    }) {
         def.links_exile = true;
     }
     // "return the exiled cards to their owner's graveyard" (Gravegouger).

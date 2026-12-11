@@ -2948,8 +2948,12 @@ impl GameState {
             ChooseAct::MilledToHand
             | ChooseAct::MilledToBattlefield
             | ChooseAct::MilledToTop
-            | ChooseAct::DiscardedToBattlefield => {
-                let kind = if act == ChooseAct::DiscardedToBattlefield {
+            | ChooseAct::DiscardedToBattlefield
+            | ChooseAct::DiscardedToExile => {
+                let kind = if matches!(
+                    act,
+                    ChooseAct::DiscardedToBattlefield | ChooseAct::DiscardedToExile
+                ) {
                     crate::card::ThisWay::Discarded
                 } else {
                     crate::card::ThisWay::Milled
@@ -3406,7 +3410,8 @@ impl GameState {
                 | ChooseAct::ExileFromAnyGraveyard
                 | ChooseAct::ExileFromHand
                 | ChooseAct::ExileTopOfGraveyard
-                | ChooseAct::ExileWithThisSpell => {
+                | ChooseAct::ExileWithThisSpell
+                | ChooseAct::DiscardedToExile => {
                     ctx.created = Some(self.move_object(id, Zone::Exile, false));
                 }
                 ChooseAct::Exile => {
