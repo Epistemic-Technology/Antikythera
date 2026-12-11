@@ -2584,8 +2584,6 @@ impl GameState {
                     return Some((Some(*source), controller));
                 }
                 match (to, target) {
-                    // "to that player": the delayed trigger's player,
-                    // checked by `delayed_turn_triggers`.
                     // "Whenever a creature you control deals combat
                     // damage to a player, if that creature ...": the
                     // creature that dealt it is the triggering object, as
@@ -2593,6 +2591,8 @@ impl GameState {
                     (crate::card::DamageTo::Player, Target::Player(p)) => {
                         Some((Some(*source), Some(*p)))
                     }
+                    // "to that player": the delayed trigger's player,
+                    // checked by `delayed_turn_triggers`.
                     (
                         crate::card::DamageTo::Any | crate::card::DamageTo::ThatPlayer,
                         Target::Player(p),

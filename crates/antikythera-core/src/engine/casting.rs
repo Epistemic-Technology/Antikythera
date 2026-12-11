@@ -9749,6 +9749,7 @@ impl GameState {
     /// activated by `p`.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one arm per kind of player static
     fn static_activation_cost(
         &self,
         source: ObjId,
@@ -31079,6 +31080,7 @@ impl GameState {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one case per way an effect is locked
     fn create_replacement(&mut self, ctx: &EffectCtx, r: &crate::card::ReplacementAbility) {
         // A group of targets: one effect per still-legal target, locked to
         // it, a divided shield holding that target's share (CR 601.2d).
