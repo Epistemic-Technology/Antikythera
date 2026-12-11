@@ -1359,6 +1359,9 @@ impl Decompiler<'_> {
             CoreRecipient::Batch(i) => Recipient::Batch(i),
             CoreRecipient::BatchKept => Recipient::BatchKept,
             CoreRecipient::OpponentsWithout(i) => Recipient::OpponentsWithout(i),
+            CoreRecipient::PlayersWhere { opponents, test } => {
+                Recipient::PlayersWhere { opponents, test }
+            }
             CoreRecipient::MostControl(i) => Recipient::MostControl(i),
             CoreRecipient::WithoutMaxSpeed => Recipient::WithoutMaxSpeed,
             CoreRecipient::OpponentsStack => Recipient::OpponentsStack,
@@ -3503,6 +3506,8 @@ impl Decompiler<'_> {
                 },
             },
             CoreEffect::LoyaltyAnyTime(f) => Effect::LoyaltyAnyTime(self.filter(f)),
+            CoreEffect::LoyaltyTwice(f) => Effect::LoyaltyTwice(self.filter(f)),
+            CoreEffect::LoyaltyAgain => Effect::LoyaltyAgain,
             CoreEffect::TopPermission(t) if t.face_down => Effect::LookFaceDownThisTurn,
             CoreEffect::TopPermission(t) => {
                 Effect::TopPermission(Box::new(crate::ast::TopPlayAst {
@@ -4503,6 +4508,32 @@ impl Decompiler<'_> {
                 filter: self.filter(self.pool.filter(*spells)),
             },
             AbilityDef::PlayerStatic {
+                kind: antikythera_core::card::PlayerStaticKind::UntapLimit { players, n, filter },
+                ..
+            } => Ability::UntapLimit {
+                players: *players,
+                n: *n,
+                filter: self.filter(self.pool.filter(*filter)),
+            },
+            AbilityDef::PlayerStatic {
+                kind:
+                    antikythera_core::card::PlayerStaticKind::ActivateRule {
+                        class,
+                        of,
+                        twice,
+                        your_turn,
+                        wording,
+                    },
+                condition,
+            } => Ability::ActivateRule {
+                class: *class,
+                of: of.map(|f| self.filter(self.pool.filter(f))),
+                twice: *twice,
+                your_turn: *your_turn,
+                wording: *wording,
+                cond: condition.map(|c| self.static_cond(self.pool.condition(c))),
+            },
+            AbilityDef::PlayerStatic {
                 kind: antikythera_core::card::PlayerStaticKind::NoLegendRuleFor { filter },
                 ..
             } => Ability::NoLegendRuleFor {
@@ -4675,9 +4706,14 @@ impl Decompiler<'_> {
                         .map(|c| Box::new(self.static_cond(self.pool.condition(c)))),
                 },
             },
-            AbilityDef::TopRevealed { players, hands } => Ability::TopRevealed {
+            AbilityDef::TopRevealed {
+                players,
+                hands,
+                opponents,
+            } => Ability::TopRevealed {
                 players: *players,
                 hands: *hands,
+                opponents: *opponents,
             },
             AbilityDef::MayLook {
                 top,

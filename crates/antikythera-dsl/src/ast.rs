@@ -3329,6 +3329,29 @@ pub enum Ability {
     NoLegendRuleFor {
         filter: Filter,
     },
+    /// `you may activate [the] loyalty abilities [of <filter> | of this |
+    /// her] (twice each turn | any time instant [any turn])`, `you may
+    /// activate equip abilities any time instant [during your turn]`
+    /// (`PlayerStaticKind::ActivateRule`): "You may activate the loyalty
+    /// abilities of planeswalkers you control twice each turn rather than
+    /// only once.", "You may activate equip abilities any time you could
+    /// cast an instant." `of` `None`: the source's own.
+    /// `players can't untap more than 1 creature`, `opponents can't untap
+    /// more than 2 permanent` (`PlayerStaticKind::UntapLimit`): "Players
+    /// can't untap more than one creature during their untap steps."
+    UntapLimit {
+        players: antikythera_core::card::RulePlayers,
+        n: u8,
+        filter: Filter,
+    },
+    ActivateRule {
+        class: antikythera_core::card::AbilityClass,
+        of: Option<Filter>,
+        twice: bool,
+        your_turn: bool,
+        wording: u8,
+        cond: Option<StaticCond>,
+    },
     /// `damage from this can't be prevented`, `combat damage from creature
     /// you control can't be prevented` (`PlayerStaticKind::Unpreventable`).
     Unpreventable {
@@ -3654,6 +3677,9 @@ pub enum Ability {
         /// `hands revealed players`: "Players play with their hands
         /// revealed."
         hands: bool,
+        /// `hands revealed opponents`: "Your opponents play with their
+        /// hands revealed." (Telepathy).
+        opponents: bool,
     },
     /// `as turned face up put 4 +1/+1 counters`: "As this creature is
     /// turned face up, put four +1/+1 counters on it." (CR 708.11);
@@ -7533,6 +7559,15 @@ pub enum Recipient {
     /// `each opponent who doesn't control Elf`: "each opponent who doesn't
     /// control an Elf" (the group's filter).
     OpponentsWithout(u16),
+    /// `each player who controls multicolored creature`, `each opponent
+    /// with poison 3` ("each opponent who has three or more poison
+    /// counters"), `each player with life exactly 13` ("each player with
+    /// exactly 13 life"): `Recipient::PlayersWhere` (a `Controls` test's
+    /// number is the group's index).
+    PlayersWhere {
+        opponents: bool,
+        test: antikythera_core::card::PlayerTest,
+    },
     /// `each player who doesn't have max speed` (CR 702.179e).
     WithoutMaxSpeed,
     /// `all spells and abilities your opponents control`: "all spells your
@@ -11003,6 +11038,15 @@ pub enum Effect {
     /// Jace planeswalkers you control on any player's turn any time you
     /// could cast an instant." (Jace's Machinations).
     LoyaltyAnyTime(Filter),
+    /// `loyalty abilities twice this turn of <filter>`: "You may activate
+    /// the loyalty abilities of planeswalkers you control twice this turn
+    /// rather than only once." (`Effect::LoyaltyTwice`).
+    LoyaltyTwice(Filter),
+    /// `loyalty abilities again this turn`: "For each planeswalker you
+    /// control, you may activate one of its loyalty abilities once this
+    /// turn as though none of its loyalty abilities have been activated
+    /// this turn." (The Chain Veil).
+    LoyaltyAgain,
     /// `may look face-down this turn`: "Until end of turn, you may look at
     /// face-down creatures you don't control any time." (CR 708.5).
     LookFaceDownThisTurn,

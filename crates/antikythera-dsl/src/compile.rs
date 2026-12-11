@@ -4970,6 +4970,18 @@ impl Compiler<'_> {
             Recipient::OpponentsWithout(i) => {
                 CoreRecipient::OpponentsWithout(groups[usize::from(i)])
             }
+            Recipient::PlayersWhere { opponents, test } => CoreRecipient::PlayersWhere {
+                opponents,
+                test: match test {
+                    antikythera_core::card::PlayerTest::Controls(i) => {
+                        antikythera_core::card::PlayerTest::Controls(groups[usize::from(i)])
+                    }
+                    antikythera_core::card::PlayerTest::DidntDiscard(i) => {
+                        antikythera_core::card::PlayerTest::DidntDiscard(groups[usize::from(i)])
+                    }
+                    t => t,
+                },
+            },
             Recipient::TargetAnd(t, i) => {
                 CoreRecipient::TargetAndGroup(ti(t), groups[usize::from(i)])
             }
@@ -5788,7 +5800,8 @@ impl Compiler<'_> {
                     | Recipient::GranterIt
                     | Recipient::Target(_)
                     | Recipient::ThatTarget(_)
-                    | Recipient::EachCreatureYouControl),
+                    | Recipient::EachCreatureYouControl
+                    | Recipient::Group(_)),
                 ..
             } => {
                 for t in to {
@@ -9474,6 +9487,11 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 out.push(CoreEffect::LoyaltyAnyTime(Box::new(f)));
             }
+            Effect::LoyaltyTwice(f) => {
+                let f = self.filter(f);
+                out.push(CoreEffect::LoyaltyTwice(Box::new(f)));
+            }
+            Effect::LoyaltyAgain => out.push(CoreEffect::LoyaltyAgain),
             Effect::TopPermission(t) => {
                 if t.more.cond.is_some() || t.more.flash {
                     return self.err("a permission until end of turn takes no condition or flash");
@@ -12075,6 +12093,44 @@ impl Compiler<'_> {
                     condition: None,
                 }
             }
+            Ability::UntapLimit { players, n, filter } => {
+                let f = self.filter(filter);
+                AbilityDef::PlayerStatic {
+                    kind: antikythera_core::card::PlayerStaticKind::UntapLimit {
+                        players: *players,
+                        n: *n,
+                        filter: self.pool.intern_filter(f),
+                    },
+                    condition: None,
+                }
+            }
+            Ability::ActivateRule {
+                class,
+                of,
+                twice,
+                your_turn,
+                wording,
+                cond,
+            } => {
+                let of = of.as_ref().map(|f| {
+                    let f = self.filter(f);
+                    self.pool.intern_filter(f)
+                });
+                let condition = cond.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
+                AbilityDef::PlayerStatic {
+                    kind: antikythera_core::card::PlayerStaticKind::ActivateRule {
+                        class: *class,
+                        of,
+                        twice: *twice,
+                        your_turn: *your_turn,
+                        wording: *wording,
+                    },
+                    condition,
+                }
+            }
             Ability::NoLegendRuleFor { filter } => {
                 let f = self.filter(filter);
                 AbilityDef::PlayerStatic {
@@ -13136,9 +13192,14 @@ impl Compiler<'_> {
                     not_owned: more.not_owned,
                 },
             },
-            Ability::TopRevealed { players, hands } => AbilityDef::TopRevealed {
+            Ability::TopRevealed {
+                players,
+                hands,
+                opponents,
+            } => AbilityDef::TopRevealed {
                 players: *players,
                 hands: *hands,
+                opponents: *opponents,
             },
             Ability::MayLook {
                 top,

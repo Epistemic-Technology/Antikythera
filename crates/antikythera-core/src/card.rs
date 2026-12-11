@@ -6166,6 +6166,22 @@ impl TargetSpec {
     }
 }
 
+/// What a player must pass to be among `Recipient::PlayersWhere`.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum PlayerTest {
+    /// "who controls a multicolored creature": a permanent matching the
+    /// pool's `n`th interned filter (judged for the source).
+    Controls(u16),
+    /// "who has three or more poison counters".
+    PoisonAtLeast(u8),
+    /// "with exactly 13 life".
+    LifeExactly(i16),
+    /// "who didn't discard a nonland card this way" (Kroxa, Titan of
+    /// Death's Hunger): no card matching the pool's `n`th interned filter
+    /// went from their hand to their graveyard in this resolution.
+    DidntDiscard(u16),
+}
+
 /// Who or what an effect acts on.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum Recipient {
@@ -6269,6 +6285,13 @@ pub enum Recipient {
     /// interned filter ("each opponent who doesn't control an Elf"),
     /// judged as the effect happens.
     OpponentsWithout(u16),
+    /// Each player (`opponents`: each opponent of the controller) who
+    /// passes the `test`, judged as the effect happens: "Each player who
+    /// controls a multicolored creature draws a card." (Depopulate), "Each
+    /// opponent who has three or more poison counters loses 3 life." (Feed
+    /// the Infection), "Each player with exactly 13 life loses the game"
+    /// (Triskaidekaphobia).
+    PlayersWhere { opponents: bool, test: PlayerTest },
     /// Each player who doesn't have max speed (CR 702.179e: speed below
     /// 4; no speed is speed 0), judged as the effect happens: "It deals 2
     /// damage to each player who doesn't have max speed." (Outpace
@@ -9271,6 +9294,18 @@ pub enum Effect {
     /// matching planeswalkers' loyalty abilities, still once each turn, for
     /// the rest of the turn (`GameState::loyalty_any_time`).
     LoyaltyAnyTime(Box<ObjFilter>),
+    /// "You may activate the loyalty abilities of planeswalkers you
+    /// control twice this turn rather than only once." (Urza Assembles the
+    /// Titans; CR 606.3): for the controller's matching planeswalkers, the
+    /// rest of the turn (`GameState::loyalty_twice`).
+    LoyaltyTwice(Box<ObjFilter>),
+    /// "For each planeswalker you control, you may activate one of its
+    /// loyalty abilities once this turn as though none of its loyalty
+    /// abilities have been activated this turn." (The Chain Veil; CR
+    /// 606.3): each planeswalker the controller controls as it resolves
+    /// may activate one more loyalty ability this turn
+    /// (`GameState::loyalty_again`).
+    LoyaltyAgain,
     /// "gains all creature types until end of turn" (`all`), "loses all
     /// creature types until end of turn" (layer 4).
     CreatureTypes {
@@ -10599,7 +10634,58 @@ pub enum PlayerStaticKind {
         during: SilenceWhen,
         activate: ActivateBan,
     },
+    /// A permission about when or how often its controller may activate
+    /// abilities of a `class` (CR 602.5d, 606.3): "You may activate equip
+    /// abilities any time you could cast an instant." (Leonin Shikari;
+    /// `your_turn`: "During your turn, ...", Forge Anew), "You may
+    /// activate loyalty abilities of Teferi on any player's turn any time
+    /// you could cast an instant." (`of` `None`: the source's own), "You
+    /// may activate the loyalty abilities of planeswalkers you control
+    /// twice each turn rather than only once." (`twice`, Oath of Teferi:
+    /// two loyalty activations per planeswalker each turn, however many
+    /// such statics). `of` is a pooled filter judged for the source;
+    /// `wording` holds `ACTIVATE_RULE_*` bits.
+    ActivateRule {
+        class: AbilityClass,
+        of: Option<u16>,
+        twice: bool,
+        your_turn: bool,
+        wording: u8,
+    },
+    /// "Players can't untap more than one creature during their untap
+    /// steps." (Stoic Angel), "Your opponents can't untap more than two
+    /// permanents during their untap steps." (Dovin Baan's emblem; CR
+    /// 502.3): in the untap step of one of those `players`, no more than
+    /// `n` of their permanents matching the pooled filter `filter` untap;
+    /// the active player chooses which.
+    UntapLimit {
+        players: RulePlayers,
+        n: u8,
+        filter: u16,
+    },
+    /// "Planeswalkers' loyalty abilities you activate cost an additional
+    /// [+1] to activate." (Carth the Lion; CR 606.4, 118.8): `n` loyalty
+    /// counters are put on the planeswalker as part of the cost of each
+    /// loyalty ability its controller activates, before any are removed.
+    LoyaltyCostAdd { n: u8 },
+    /// "Enchanted player can't activate abilities that aren't mana
+    /// abilities or loyalty abilities." (Overwhelming Splendor; CR
+    /// 605.1a, 606.3): those `players` activate only mana and loyalty
+    /// abilities, of any source in any zone.
+    OnlyManaLoyalty(RulePlayers),
+    /// "Players can't get counters." (Solemnity; CR 122.1): no poison or
+    /// energy counters are given to any player.
+    PlayersCantGetCounters,
 }
+
+/// `PlayerStaticKind::ActivateRule` wording: "the loyalty abilities".
+pub const ACTIVATE_RULE_THE: u8 = 1;
+/// `PlayerStaticKind::ActivateRule` wording: "on any player's turn any
+/// time you could cast an instant".
+pub const ACTIVATE_RULE_ANY_TURN: u8 = 2;
+/// `PlayerStaticKind::ActivateRule` wording: "her loyalty abilities" (The
+/// Wandering Emperor) for the source's own.
+pub const ACTIVATE_RULE_HER: u8 = 4;
 
 /// The zones a graveyard lock names (`PlayerStaticKind::CantEnterFrom`,
 /// `CantCastFrom`).
@@ -10637,6 +10723,10 @@ pub enum SilenceWhen {
     /// sorcery." (Teferi, Time Raveler; CR 307.1): whenever the player
     /// couldn't cast a sorcery (not their main phase with an empty stack).
     NotSorcery,
+    /// "As long as this creature is attacking, defending player can't
+    /// cast spells." (Wardscale Dragon; CR 506.2): while the source
+    /// attacks, for its defending player only.
+    Attacking,
 }
 
 /// Which activated abilities a `PlayerStaticKind::Silence` forbids.
@@ -14875,6 +14965,10 @@ pub enum AbilityDef {
         /// every card in a hand is known to every player instead.
         #[serde(default)]
         hands: bool,
+        /// With `hands`: "Your opponents play with their hands revealed."
+        /// (Telepathy): only the hands of the controller's opponents.
+        #[serde(default)]
+        opponents: bool,
     },
     /// "As this creature is turned face up, put four +1/+1 counters on
     /// it." (CR 708.11: applied while it is being turned face up, before

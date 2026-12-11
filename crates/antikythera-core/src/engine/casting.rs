@@ -6813,6 +6813,76 @@ impl GameState {
             })
     }
 
+    /// Whether a player-level static (`PlayerStaticKind::ActivateRule`
+    /// with this `twice`) lets `p` activate the ability `ab` of `id` any
+    /// time they could cast an instant, or twice each turn.
+    #[cold]
+    #[inline(never)]
+    fn activate_rule(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        ab: &crate::card::ActivatedAbility,
+        twice: bool,
+    ) -> bool {
+        self.player_statics_of().any(|(who, kind, src)| match kind {
+            crate::card::PlayerStaticKind::ActivateRule {
+                class,
+                of,
+                twice: t,
+                your_turn,
+                ..
+            } => {
+                who == p
+                    && t == twice
+                    && (!your_turn || self.active_player == p)
+                    && class.includes(ab)
+                    && match of {
+                        None => class == crate::card::AbilityClass::Equip || id == src,
+                        Some(f) => {
+                            let f = self.pool.filter(f);
+                            self.characteristics(id).is_some_and(|c| {
+                                f.matches(id, self.objects[id].controller, &c, Some(src), Some(p))
+                            })
+                        }
+                    }
+            }
+            _ => false,
+        })
+    }
+
+    /// The loyalty counters added to the cost of each loyalty ability `p`
+    /// activates ("cost an additional [+1]", Carth the Lion).
+    #[cold]
+    #[inline(never)]
+    fn loyalty_cost_add(&self, p: PlayerId) -> u8 {
+        self.player_statics_of()
+            .map(|(who, kind, _)| match kind {
+                crate::card::PlayerStaticKind::LoyaltyCostAdd { n } if who == p => n,
+                _ => 0,
+            })
+            .fold(0u8, u8::saturating_add)
+    }
+
+    /// CR 606.3: whether `p`'s planeswalker `id` may activate another
+    /// loyalty ability this turn: one each turn, two with "twice each
+    /// turn" (`ActivateRule`, `Effect::LoyaltyTwice`), and one more for
+    /// each `Effect::LoyaltyAgain` (The Chain Veil).
+    fn loyalty_room(&self, p: PlayerId, id: ObjId, ab: &crate::card::ActivatedAbility) -> bool {
+        let used = self.loyalty_activated.iter().filter(|x| **x == id).count();
+        if used == 0 {
+            return true;
+        }
+        let twice = self.loyalty_twice.iter().any(|(q, f)| {
+            *q == p
+                && self
+                    .characteristics(id)
+                    .is_some_and(|c| f.matches(id, p, &c, Some(id), Some(p)))
+        }) || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, true));
+        let again = self.loyalty_again.iter().filter(|x| **x == id).count();
+        used < usize::from(twice) + 1 + again
+    }
+
     /// Whether a static ability makes the spell `id` uncounterable ("Spells
     /// you control can't be countered"; a `SpellGrant`).
     #[cold]
@@ -8850,10 +8920,11 @@ impl GameState {
                 }
                 // Jace's Machinations: loyalty abilities any time an instant
                 // could be cast.
-                if ab.sorcery_speed
-                    && !sorcery_timing
-                    && !(ab.is_loyalty() && self.loyalty_any_time_for(p, id))
-                {
+                // Jace's Machinations, Teferi, Master of Time, Leonin
+                // Shikari: any time an instant could be cast.
+                let instant_ok = (ab.is_loyalty() && self.loyalty_any_time_for(p, id))
+                    || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, false));
+                if ab.sorcery_speed && !sorcery_timing && !instant_ok {
                     continue;
                 }
                 if !self.activation_allowed(ab, *a, p, id) {
@@ -8988,12 +9059,22 @@ impl GameState {
                 // CR 606.3: one loyalty ability per planeswalker per turn, at
                 // sorcery speed; CR 606.5: a −N cost needs N loyalty.
                 if ab.is_loyalty() {
-                    if !(sorcery_timing || self.loyalty_any_time_for(p, id))
-                        || self.loyalty_activated.contains(&id)
+                    if !(sorcery_timing
+                        || self.loyalty_any_time_for(p, id)
+                        || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, false)))
+                        || !self.loyalty_room(p, id, ab)
                     {
                         continue;
                     }
-                    let need = u32::try_from(-ab.cost.loyalty).unwrap_or(0);
+                    let need = u32::try_from(
+                        -ab.cost.loyalty
+                            - if self.player_static_sources > 0 {
+                                i32::from(self.loyalty_cost_add(p))
+                            } else {
+                                0
+                            },
+                    )
+                    .unwrap_or(0);
                     if o.counters(CounterKind::Loyalty) < need {
                         continue;
                     }
@@ -9263,7 +9344,7 @@ impl GameState {
             // 101.2).
             && !(self.player_static_sources > 0
                 && (self.name_cant_activate(source, ab.is_mana_ability())
-                    || self.activation_silenced(p, source, ab.is_mana_ability())))
+                    || self.activation_silenced(p, source, ab.is_mana_ability(), ab.is_loyalty())))
     }
 
     /// Whether an ability with this keyword may be activated now (CR
@@ -9299,6 +9380,20 @@ impl GameState {
         }
         if k.once_ever() {
             !self.activated_ever.contains(&(id, a)) || self.exhaust_again(k, id)
+        } else if self.player_static_sources > 0
+            && k == ActivatedKeyword::Boast
+            && let AbilityDef::Activated(ab) = self.pool.ability(a)
+            && self.activate_rule(self.objects[id].controller, id, ab, true)
+        {
+            // "Creatures you control can boast twice during each of your
+            // turns rather than once." (Birgi, God of Storytelling).
+            self.attackers_this_turn.contains(&id)
+                && self
+                    .activated_once
+                    .iter()
+                    .filter(|e| **e == (id, a))
+                    .count()
+                    < 2
         } else {
             self.attackers_this_turn.contains(&id) && !self.activated_once.contains(&(id, a))
         }
@@ -11392,6 +11487,14 @@ impl GameState {
                 cycled = self.current_object(sa.source).map(|c| (c, card_def));
             }
         }
+        // Carth the Lion: "cost an additional [+1]" (CR 606.4): put on
+        // first, so a -N cost may use them.
+        if ab.is_loyalty() && self.player_static_sources > 0 {
+            let add = self.loyalty_cost_add(controller);
+            if add > 0 {
+                self.add_counters(sa.source, CounterKind::Loyalty, u32::from(add));
+            }
+        }
         self.pay_costs_recorded(obj, |s| {
             // "the tapped creature's power" (station, CR 702.184a).
             for c in tapped_paid {
@@ -11775,7 +11878,7 @@ impl GameState {
             // name).
             if c.has(Keyword::CantActivate)
                 || (self.player_static_sources > 0
-                    && (self.name_cant_activate(id, true) || self.activation_silenced(p, id, true)))
+                    && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
             {
                 continue;
             }
@@ -11839,8 +11942,7 @@ impl GameState {
                     && !self.activates_as_haste(o.controller))
                     || c.has(Keyword::CantActivate)
                     || (self.player_static_sources > 0
-                        && (self.name_cant_activate(id, true)
-                            || self.activation_silenced(p, id, true)))
+                        && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
@@ -17031,6 +17133,53 @@ impl GameState {
                     .collect();
                 out.extend(players.into_iter().map(Target::Player));
             }
+            Recipient::PlayersWhere { opponents, test } => {
+                let players: SmallVec<[PlayerId; 4]> = self
+                    .players_in_game()
+                    .filter(|q| !opponents || *q != ctx.controller)
+                    .collect();
+                let source = self.current_object(ctx.source);
+                for q in players {
+                    let pass = match test {
+                        crate::card::PlayerTest::Controls(f) => {
+                            let filter = self.pool.filter(f);
+                            self.permanents_of(q).any(|id| {
+                                self.characteristics(id).is_some_and(|c| {
+                                    filter.matches(id, q, &c, source, Some(ctx.controller))
+                                }) && self.status_ok(filter, id)
+                            })
+                        }
+                        crate::card::PlayerTest::PoisonAtLeast(n) => {
+                            self.player(q).poison >= u32::from(n)
+                        }
+                        crate::card::PlayerTest::LifeExactly(n) => {
+                            self.player(q).life == i32::from(n)
+                        }
+                        crate::card::PlayerTest::DidntDiscard(f) => {
+                            let filter = self.pool.filter(f);
+                            !self.this_way.as_ref().is_some_and(|l| {
+                                l.moved.iter().any(|m| {
+                                    m.owner == q
+                                        && m.from == Zone::Hand
+                                        && m.to == Zone::Graveyard
+                                        && self.characteristics_or_lki(m.new).is_some_and(|c| {
+                                            filter.matches(
+                                                m.new,
+                                                q,
+                                                &c,
+                                                source,
+                                                Some(ctx.controller),
+                                            )
+                                        })
+                                })
+                            })
+                        }
+                    };
+                    if pass {
+                        out.push(Target::Player(q));
+                    }
+                }
+            }
             Recipient::OpponentsWithout(f) => {
                 let filter = self.pool.filter(f);
                 let source = self.current_object(ctx.source);
@@ -21339,6 +21488,21 @@ impl GameState {
             Effect::LoyaltyAnyTime(f) => {
                 self.loyalty_any_time.push((ctx.controller, (**f).clone()));
             }
+            Effect::LoyaltyTwice(f) => {
+                self.loyalty_twice.push((ctx.controller, (**f).clone()));
+            }
+            // The Chain Veil (CR 606.3): each planeswalker the controller
+            // controls now.
+            Effect::LoyaltyAgain => {
+                let walkers: SmallVec<[ObjId; 4]> = self
+                    .permanents_of(ctx.controller)
+                    .filter(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| c.is_planeswalker())
+                    })
+                    .collect();
+                self.loyalty_again.extend(walkers);
+            }
             Effect::SwitchPt { to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -24454,6 +24618,12 @@ impl GameState {
                 // "If you would put one or more counters on a permanent or
                 // player, put twice that many ..." (Innkeeper's Talent).
                 let n = n.saturating_mul(self.player_counter_factor(ctx.controller));
+                // "Players can't get counters." (Solemnity).
+                let n = if self.players_cant_get_counters() {
+                    0
+                } else {
+                    n
+                };
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         self.player_mut(p).energy += n;
@@ -26041,7 +26211,7 @@ impl GameState {
                         if self.player(p).poison > 0 {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         }
-                        if self.player(p).energy > 0 {
+                        if self.player(p).energy > 0 && !self.players_cant_get_counters() {
                             let n = self.player_counter_factor(ctx.controller);
                             self.player_mut(p).energy += n;
                             self.bump();

@@ -2870,6 +2870,14 @@ pub struct GameState {
     /// matching the filter any time they could cast an instant, until end
     /// of turn (`Effect::LoyaltyAnyTime`).
     pub loyalty_any_time: Vec<(PlayerId, crate::card::ObjFilter)>,
+    /// Players who may activate the loyalty abilities of their
+    /// planeswalkers matching the filter twice this turn rather than only
+    /// once (`Effect::LoyaltyTwice`, CR 606.3).
+    pub loyalty_twice: Vec<(PlayerId, crate::card::ObjFilter)>,
+    /// Planeswalkers that may activate one more loyalty ability this turn
+    /// "as though none of its loyalty abilities have been activated this
+    /// turn" (`Effect::LoyaltyAgain`, The Chain Veil), once per entry.
+    pub loyalty_again: Vec<ObjId>,
     /// Battlefield objects whose definition has a replacement or
     /// prevention ability, so that events on plain boards cost nothing.
     pub replacement_sources: u32,
@@ -4084,7 +4092,7 @@ impl GameState {
 
     /// Whether a player-level "can't" for `players` (relative to its
     /// source `src`, controlled by `who`) applies to `p`.
-    fn rule_players_include(
+    pub(crate) fn rule_players_include(
         &self,
         players: crate::card::RulePlayers,
         who: PlayerId,
@@ -5099,7 +5107,7 @@ impl GameState {
                 crate::card::PlayerStaticKind::Silence {
                     players, during, ..
                 } => {
-                    self.silence_now(during, who, p)
+                    self.silence_now(during, who, p, src)
                         && self.rule_players_include(players, who, src, p)
                 }
                 _ => false,
@@ -5108,8 +5116,15 @@ impl GameState {
 
     /// Whether a `Silence` static of a source `who` controls applies now
     /// ("During combat", "During your turn").
-    fn silence_now(&self, during: crate::card::SilenceWhen, who: PlayerId, p: PlayerId) -> bool {
+    fn silence_now(
+        &self,
+        during: crate::card::SilenceWhen,
+        who: PlayerId,
+        p: PlayerId,
+        src: ObjId,
+    ) -> bool {
         match during {
+            crate::card::SilenceWhen::Attacking => self.defending_player_of(src, who) == Some(p),
             crate::card::SilenceWhen::YourTurn => self.active_player == who,
             crate::card::SilenceWhen::NotOwnTurn => self.active_player != p,
             // CR 307.1: a main phase of their own turn, the stack empty.
@@ -5134,14 +5149,30 @@ impl GameState {
         }
     }
 
+    /// `activation_silenced` for a mana ability.
+    pub fn mana_silenced(&self, p: PlayerId, source: ObjId) -> bool {
+        self.activation_silenced(p, source, true, false)
+    }
+
     /// Whether `p` can't activate an activated ability (`mana`: a mana
-    /// ability) of `source` now: "During combat, players can't ... activate
-    /// abilities that aren't mana abilities.", "During your turn, your
-    /// opponents can't ... activate abilities of artifacts, creatures, or
-    /// enchantments." (CR 101.2).
-    pub fn activation_silenced(&self, p: PlayerId, source: ObjId, mana: bool) -> bool {
+    /// ability; `loyalty`: a loyalty ability) of `source` now: "During
+    /// combat, players can't ... activate abilities that aren't mana
+    /// abilities.", "During your turn, your opponents can't ... activate
+    /// abilities of artifacts, creatures, or enchantments." (CR 101.2),
+    /// "Enchanted player can't activate abilities that aren't mana
+    /// abilities or loyalty abilities."
+    pub fn activation_silenced(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        mana: bool,
+        loyalty: bool,
+    ) -> bool {
         self.player_static_sources > 0
             && self.player_statics_of().any(|(who, kind, src)| match kind {
+                crate::card::PlayerStaticKind::OnlyManaLoyalty(players) => {
+                    !mana && !loyalty && self.rule_players_include(players, who, src, p)
+                }
                 crate::card::PlayerStaticKind::Silence {
                     players,
                     during,
@@ -5160,7 +5191,7 @@ impl GameState {
                                         || c.types.contains(CardType::Enchantment)
                                 })
                         }
-                    }) && self.silence_now(during, who, p)
+                    }) && self.silence_now(during, who, p, src)
                         && self.rule_players_include(players, who, src, p)
                 }
                 _ => false,
