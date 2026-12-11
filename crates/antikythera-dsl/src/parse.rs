@@ -4923,8 +4923,13 @@ impl P {
                 if self.counter_kind()? != CounterKind::PlusOnePlusOne {
                     return self.fail("escapes with +1/+1 counters only");
                 }
+                let instead = self.eat_word("instead");
                 self.end_stmt()?;
-                Ok(Ability::Mechanic(Mechanic::EscapesWith(n)))
+                Ok(Ability::Mechanic(if instead {
+                    Mechanic::EscapesWithInstead(n)
+                } else {
+                    Mechanic::EscapesWith(n)
+                }))
             }
             "kicked" if self.word_at(1).as_deref() == Some("with") => {
                 self.pos += 2;
@@ -6594,7 +6599,11 @@ impl P {
                     } else if self.eat_words(&["by", "creature", "with", "lesser", "power"]) {
                         BlockRule::NotByLesserPower
                     } else if self.eat_words(&["by", "creature", "with", "greater", "power"]) {
-                        BlockRule::NotByGreaterPower
+                        if self.eat_word("worded") {
+                            BlockRule::NotByGreaterPowerWorded
+                        } else {
+                            BlockRule::NotByGreaterPower
+                        }
                     } else if self.eat_words(&["except", "by"]) {
                         // "except by three or more creatures".
                         if matches!(self.peek(), Some(Tok::Num(_)))
@@ -7321,6 +7330,8 @@ impl P {
         }
         let (head, n) = if w(1, "one") && w(2, "or") && w(3, "more") {
             (ModeHead::OneOrMore, 4)
+        } else if w(1, "any") && w(2, "number") {
+            (ModeHead::AnyNumber, 3)
         } else if w(1, "one") && w(2, "or") && w(3, "both") {
             (ModeHead::OneOrBoth, 4)
         } else if w(1, "up") && w(2, "to") {
@@ -11104,7 +11115,11 @@ impl P {
     }
 
     fn at_subject_verb(&self) -> bool {
-        if self.revealed && (self.at_word("puts") || self.at_words(&["shuffles", "the", "rest"])) {
+        if self.revealed
+            && (self.at_word("puts")
+                || self.at_words(&["shuffles", "the", "rest"])
+                || self.at_words(&["shuffles", "all", "other", "revealed"]))
+        {
             return true;
         }
         // "That creature can't be blocked this turn and has base power
@@ -12935,15 +12950,22 @@ impl P {
         }
         // "Any player may pay 5 life", "any opponent may sacrifice a
         // creature of their choice".
-        if self.at_words(&["any", "player", "may"]) || self.at_words(&["any", "opponent", "may"]) {
+        // `any opponent worded they may ...`: a following `if you do`
+        // prints "If they do" (Reservoir Kraken).
+        let they = self.at_words(&["any", "opponent", "worded", "they", "may"]);
+        if they
+            || self.at_words(&["any", "player", "may"])
+            || self.at_words(&["any", "opponent", "may"])
+        {
             let opponents = self.word_at(1).as_deref() == Some("opponent");
-            self.pos += 3;
+            self.pos += if they { 5 } else { 3 };
             let saved = self.subject.take();
             let s = self.sentence()?;
             self.subject = saved;
             return Ok(Effect::AnyPlayerMay {
                 opponents,
                 inner: vec![s],
+                they,
             });
         }
         // "if a player does, ..." / "if no one does, ..." after it.
@@ -14604,6 +14626,18 @@ impl P {
                     None
                 };
                 let bare = !of_choice && and.is_none() && self.eat_word("bare");
+                // "Target opponent sacrifices a creature or planeswalker
+                // they control with the greatest mana value ..." (Riveteers
+                // Charm): "they" is the sacrificing player, whose
+                // permanents a sacrifice takes anyway; wording only (not
+                // "an opponent" of the ability's controller).
+                if filter.they_control
+                    && filter.who == Some(Who::Opponents)
+                    && filter.status.greatest.is_some()
+                    && subject != Recipient::You
+                {
+                    filter.who = None;
+                }
                 Ok(Effect::SacrificeChosen {
                     who: subject,
                     count,
@@ -14639,6 +14673,17 @@ impl P {
                     rest: true,
                 })
             }
+            // "..., then shuffles all other cards revealed this way into
+            // their library." (Polymorph).
+            "shuffles" if self.revealed && self.at_words(&["all", "other", "revealed"]) => {
+                self.pos += 3;
+                Ok(Effect::Shuffle {
+                    who: subject,
+                    library: true,
+                    have: false,
+                    rest: true,
+                })
+            }
             // "Then that player shuffles" (CR 701.24).
             "shuffle" | "shuffles" if !matches!(self.peek(), Some(Tok::Word(_))) => {
                 Ok(Effect::Shuffle {
@@ -14668,10 +14713,12 @@ impl P {
                 let filter = self.filter()?;
                 self.expect_word("card")?;
                 let passive = self.eat_words(&["is", "revealed"]);
+                let the_player = !passive && self.eat_words(&["worded", "the", "player"]);
                 Ok(Effect::RevealUntil {
                     who: Some(subject),
                     filter,
                     passive,
+                    the_player,
                 })
             }
             "put" | "puts" if self.revealed && self.at_card_words() => self.put_card(Some(subject)),
@@ -15195,6 +15242,7 @@ impl P {
             "incubate" if subject == Recipient::You => Ok(Effect::Incubate {
                 count: self.num()?,
                 you: true,
+                times: Num::N(1),
             }),
             // "... and you surveil 1": an explicit "you".
             "surveil" if subject == Recipient::You => Ok(Effect::SurveilYou(self.num()?)),
@@ -16056,10 +16104,15 @@ impl P {
                         SkipWhat::CombatPhase
                     }
                 };
+                // `that player skips next controlled creature untap worded
+                // the player`: "creatures that player controls don't untap
+                // during the player's next untap step" (Pollen Lullaby).
+                let bare = what == SkipWhat::ControlledCreatureUntap
+                    && self.eat_words(&["worded", "the", "player"]);
                 Ok(Effect::SkipNext {
                     who: subject,
                     what,
-                    bare: false,
+                    bare,
                 })
             }
             // CR 500.7.
@@ -19138,6 +19191,17 @@ impl P {
                     bare: true,
                 })
             }
+            // `skip untap step of that turn`: "Skip the untap step of that
+            // turn." (Savor the Moment), after `you take extra turn`: your
+            // next untap step, which is that turn's.
+            "skip" if self.at_words(&["untap", "step", "of", "that", "turn"]) => {
+                self.pos += 5;
+                Ok(Effect::SkipNext {
+                    who: Recipient::You,
+                    what: antikythera_core::card::SkipWhat::UntapStep,
+                    bare: true,
+                })
+            }
             "remove" => {
                 if self.eat_words(&["all", "counters", "from"]) {
                     let to = self.recipient()?;
@@ -19850,10 +19914,22 @@ impl P {
                 },
             }),
             "end" if self.eat_words(&["the", "turn"]) => Ok(Effect::EndTurn),
-            "incubate" => Ok(Effect::Incubate {
-                count: self.num()?,
-                you: false,
-            }),
+            "incubate" => {
+                let count = self.num()?;
+                // `incubate 3 x times` (Progenitor Exarch).
+                let times = if self.word_at(1).as_deref() == Some("times") {
+                    let n = self.num()?;
+                    self.expect_word("times")?;
+                    n
+                } else {
+                    Num::N(1)
+                };
+                Ok(Effect::Incubate {
+                    count,
+                    you: false,
+                    times,
+                })
+            }
             // CR 701.41a: "up to N other target creatures" on a permanent
             // (its triggered ability), "up to N target creatures" on a
             // spell.
@@ -20285,6 +20361,7 @@ impl P {
                     who: None,
                     filter,
                     passive: false,
+                    the_player: false,
                 })
             }
             // `may look face-down this turn` (Lumbering Laundry).
@@ -25572,7 +25649,15 @@ impl P {
             return Ok(Some(Box::new(t)));
         }
         // "that targets only a single creature you control".
-        if self.eat_words(&["only", "a", "single"]) {
+        // "that targets only this creature" (Reflective Golem): `only
+        // this`, the same single target.
+        if self.eat_words(&["only", "a", "single"]) || {
+            let only_this = self.at_words(&["only", "this"]);
+            if only_this {
+                self.pos += 1;
+            }
+            only_this
+        } {
             t.single = true;
             t.filter = Some(self.filter()?);
             return Ok(Some(Box::new(t)));
@@ -27224,6 +27309,9 @@ impl P {
                     // `with greatest power of all`: "no other creature has
                     // greater power" (every controller's).
                     f.status.greatest_all = self.eat_words(&["of", "all"]);
+                    // `of all on battlefield` (Primal Empathy): wording.
+                    f.greatest_on_battlefield =
+                        f.status.greatest_all && self.eat_words(&["on", "battlefield"]);
                 }
                 // "creature and/or Vehicle cards with different powers".
                 "with" if self.at_words(&["with", "different", "powers"]) => {
@@ -28635,9 +28723,22 @@ impl P {
         }
         // "Whenever you or a permanent you control becomes the target of a
         // spell or ability an opponent controls".
-        for (words, and_or) in [
-            (&["you", "or", "permanent", "you", "control"][..], false),
-            (&["you", "andor", "permanent", "you", "control"][..], true),
+        for (words, and_or, another) in [
+            (
+                &["you", "or", "permanent", "you", "control"][..],
+                false,
+                false,
+            ),
+            (
+                &["you", "andor", "permanent", "you", "control"][..],
+                true,
+                false,
+            ),
+            (
+                &["you", "or", "another", "permanent", "you", "control"][..],
+                false,
+                true,
+            ),
         ] {
             if self.eat_words(words) {
                 self.expect_words(&["becomes", "targeted", "by"])?;
@@ -28646,7 +28747,11 @@ impl P {
                 } else {
                     Who::Any
                 };
-                return Ok(Trigger::YouOrYoursTargeted { whose, and_or });
+                return Ok(Trigger::YouOrYoursTargeted {
+                    whose,
+                    and_or,
+                    another,
+                });
             }
         }
         // "Whenever you become the target of a spell [or ability an

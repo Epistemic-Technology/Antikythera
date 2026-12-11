@@ -2599,13 +2599,17 @@ impl GameState {
                 (*player == w.controller && whose_ok(*whose, by_ctl))
                     .then_some((Some(*by), Some(by_ctl)))
             }
-            (TriggerSpec::YouOrYoursTargeted { whose, .. }, Event::Targeted { target, by }) => {
+            (
+                TriggerSpec::YouOrYoursTargeted { whose, another, .. },
+                Event::Targeted { target, by },
+            ) => {
                 let b = self.objects.get(*by)?;
                 let by_ctl = b.controller;
                 let mine = |id: ObjId| {
                     self.objects
                         .get(id)
                         .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == w.controller)
+                        && !(*another && id == w.source)
                 };
                 if !whose_ok(*whose, by_ctl) || !mine(*target) {
                     return None;

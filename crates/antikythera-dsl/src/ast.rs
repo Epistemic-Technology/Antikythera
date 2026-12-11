@@ -2165,6 +2165,10 @@ pub struct Filter {
     /// creatures that player controls" rather than "they control" (each
     /// opponent's own, Crackling Doom). Wording only.
     pub greatest_per_player: bool,
+    /// `with greatest power of all on battlefield`: `status.greatest_all`
+    /// printed "a creature with the greatest power among creatures on the
+    /// battlefield" in `you control` (Primal Empathy). Wording only.
+    pub greatest_on_battlefield: bool,
 
     /// `that doesn't have same name as token you control`: "that doesn't
     /// have the same name as a token you control" (`ObjFilter::name_unlike`).
@@ -3933,6 +3937,11 @@ pub enum Mechanic {
     Escape(ManaCost, u32),
     /// `escapes with 2 +1/+1 counters`.
     EscapesWith(u32),
+    /// `escapes with 12 +1/+1 counters instead`: "It escapes with twelve
+    /// +1/+1 counters on it instead." (Polukranos, Unchained), after the
+    /// card's `enters with N +1/+1 counters`, which then applies only if
+    /// it didn't escape.
+    EscapesWithInstead(u32),
     /// `enters with choice flying counter or first strike counter`: "This
     /// creature enters with your choice of a flying counter or a first
     /// strike counter on it." (CR 614.1c); `true`: "escapes with ...".
@@ -4255,6 +4264,10 @@ pub enum BlockRule {
     /// `can't be blocked by creature with greater power`: "This creature
     /// can't be blocked by creatures with greater power."
     NotByGreaterPower,
+    /// `can't be blocked by creature with greater power worded`:
+    /// "Creatures with power greater than this creature's power can't
+    /// block it." (Silumgar Assassin): `NotByGreaterPower`, wording only.
+    NotByGreaterPowerWorded,
     /// `can't be blocked except by 3 or more creatures`.
     MinBlockers(u8),
     /// `can block shadow as though had shadow` ("can block creatures with
@@ -5561,6 +5574,9 @@ pub enum ModeHead {
     /// `choose one or more`: "Choose one or more —", any nonempty set of
     /// the modes.
     OneOrMore,
+    /// `choose any number`: "choose any number —" (Rankle, Master of
+    /// Pranks), any set of the modes, none included (CR 700.2).
+    AnyNumber,
     /// `choose up to 2`: "Choose up to two —", no mode or up to that many
     /// different modes.
     UpTo(u8),
@@ -6867,9 +6883,12 @@ pub enum Trigger {
     /// `whenever you or permanent you control becomes targeted by
     /// opponent`, `whenever you andor permanent you control ...`
     /// (`TriggerSpec::YouOrYoursTargeted`).
+    /// `whenever you or another permanent you control ...`: not the
+    /// source itself (`another`).
     YouOrYoursTargeted {
         whose: Who,
         and_or: bool,
+        another: bool,
     },
     /// `whenever permanent you control transforms into non-Human
     /// creature`, `when equipped creature transforms`
@@ -9085,6 +9104,9 @@ pub enum Effect {
     AnyPlayerMay {
         opponents: bool,
         inner: Vec<Sentence>,
+        /// `any opponent worded they may ...`: the following `if you do`
+        /// prints "If they do" (Reservoir Kraken); wording only.
+        they: bool,
     },
     /// `<clause> unless any player may this deals 4 damage to you`: "...
     /// unless a player has this creature deal 4 damage to them" (the
@@ -9698,9 +9720,12 @@ pub enum Effect {
     EndTurn,
     /// `incubate 2` (CR 701.53): the token is "Incubator". `you incubate
     /// 2` (`you`): "you incubate 2" (Assimilate Essence; wording only).
+    /// `incubate 3 x times`: "incubate 3 X times" (Progenitor Exarch),
+    /// that many separate incubates (`times`, `Num::N(1)` otherwise).
     Incubate {
         count: Num,
         you: bool,
+        times: Num,
     },
     /// `discover 4` (CR 701.57).
     Discover(Num),
@@ -10111,6 +10136,10 @@ pub enum Effect {
         /// card is revealed. The player puts ..." (Blessed Reincarnation;
         /// wording only).
         passive: bool,
+        /// `<who> reveals until creature card worded the player`: the
+        /// active wording, the next "puts" naming "The player" (Polymorph;
+        /// wording only).
+        the_player: bool,
     },
     /// `put its counters on <what>` ("put its counters on target creature
     /// you control": the source's, as it last existed), `move all counters
@@ -10136,7 +10165,9 @@ pub enum Effect {
         have: bool,
         /// `<who> shuffles the rest` after a reveal-until: "then shuffles
         /// the rest into their library" (Transmogrify; the revealed cards
-        /// never left the library, wording only).
+        /// never left the library, wording only). With `library`: `<who>
+        /// shuffles all other revealed`, "then shuffles all other cards
+        /// revealed this way into their library" (Polymorph), the same.
         rest: bool,
     },
     /// `if it is land card, <sentence>` ("If it's a land card, ..."), `if
