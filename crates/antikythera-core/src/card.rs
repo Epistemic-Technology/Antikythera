@@ -17698,6 +17698,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::BeginningOfStep {
                     step: crate::turn::Step::Upkeep,
                     whose: Who::You,
