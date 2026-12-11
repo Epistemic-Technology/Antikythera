@@ -620,6 +620,7 @@ impl Decompiler<'_> {
                     opponent: t.opponent,
                     single: t.single,
                     one_or_more: false,
+                    if_has: false,
                 })
             }),
         }
@@ -2151,6 +2152,21 @@ impl Decompiler<'_> {
                 dest: *dest,
             },
             CoreEffect::ChangeTarget { what } => Effect::ChangeTarget { what: r(*what) },
+            CoreEffect::TypeChange {
+                to,
+                add,
+                types,
+                supertype,
+            } => Effect::TypeChange {
+                to: r(*to),
+                add: *add,
+                types: types.iter().collect(),
+                supertype: *supertype,
+            },
+            CoreEffect::ChangeTargetTo { what, to } => Effect::ChangeTargetTo {
+                what: r(*what),
+                to: r(*to),
+            },
             CoreEffect::ChangeTargetToThis { what, a } => Effect::ChangeTargetToThis {
                 what: r(*what),
                 a: *a,
@@ -2716,10 +2732,15 @@ impl Decompiler<'_> {
                 in_addition: *in_addition,
             },
             CoreEffect::YouMay(inner) => Effect::YouMay(self.sentences(inner)),
-            CoreEffect::AnyPlayerMay { opponents, effects } => Effect::AnyPlayerMay {
+            CoreEffect::AnyPlayerMay {
+                opponents,
+                effects,
+                have_you,
+            } => Effect::AnyPlayerMay {
                 opponents: *opponents,
                 inner: self.sentences(effects),
                 they: false,
+                have_you: *have_you,
             },
             CoreEffect::PlayerMay {
                 who,
@@ -3973,6 +3994,7 @@ impl Decompiler<'_> {
             TriggerSpec::GainsLife { whose } => Trigger::GainsLife { whose: *whose },
             TriggerSpec::LosesLife { whose } => Trigger::LosesLife { whose: *whose },
             TriggerSpec::LosesLifeFirst { whose } => Trigger::LosesLifeFirst { whose: *whose },
+            TriggerSpec::SurveilsFirst { whose } => Trigger::SurveilsFirst { whose: *whose },
             TriggerSpec::GainsLifeFirst { whose } => Trigger::GainsLifeFirst { whose: *whose },
             TriggerSpec::RollsDice { whose } => Trigger::RollsDice { whose: *whose },
             TriggerSpec::RollsNatural { result, .. } => Trigger::RollsNatural { result: *result },
@@ -4598,6 +4620,8 @@ impl Decompiler<'_> {
             Modification::RemoveTypes(t) => Mod::RemoveTypes(types(*t)),
             // Only `Effect::LoseSubtype` makes it, never a static ability.
             Modification::RemoveSubtype(_) => Mod::NoCreatureTypes,
+            // Only `Effect::TypeChange` makes it, never a static ability.
+            Modification::RemoveSupertype(s) => Mod::AddSupertype(*s),
             Modification::SetPt { power, toughness } => Mod::SetPt {
                 power: *power,
                 toughness: *toughness,

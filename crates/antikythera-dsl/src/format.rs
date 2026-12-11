@@ -4074,6 +4074,10 @@ impl Fmt {
                 },
                 if *free { " free" } else { "" }
             ),
+            Effect::CopyForEachTarget {
+                among: Recipient::Source,
+                ..
+            } => "copy that spell targets this".to_string(),
             Effect::CopyForEachTarget { among, the, one } => {
                 let Recipient::Group(i) = among else {
                     unreachable!("a group")
@@ -4187,6 +4191,28 @@ impl Fmt {
             Effect::ChangeTarget { what } => {
                 format!("change target of {}", self.recipient(*what, t))
             }
+            Effect::TypeChange {
+                to,
+                add,
+                types,
+                supertype,
+            } => {
+                let what = match (supertype, types.first()) {
+                    (Some(_), _) => "snow".to_string(),
+                    (None, Some(t)) => format!("{t:?}").to_lowercase(),
+                    (None, None) => String::new(),
+                };
+                format!(
+                    "{} {} {what} until end of turn",
+                    self.recipient(*to, t),
+                    if *add { "becomes" } else { "isnt" }
+                )
+            }
+            Effect::ChangeTargetTo { what, to } => format!(
+                "change target of {} to {}",
+                self.recipient(*what, t),
+                self.recipient(*to, t)
+            ),
             Effect::ChangeTargetToThis { what, a } => format!(
                 "change {}target of {} to this",
                 if *a { "a " } else { "" },
@@ -4699,8 +4725,15 @@ impl Fmt {
                 "{} can't be targeted by {} this turn",
                 self.recipient(*what, t),
                 match ban {
-                    antikythera_core::card::TargetBan::Opponents => "opponents",
-                    antikythera_core::card::TargetBan::Spells => "spells",
+                    antikythera_core::card::TargetBan::Opponents => "opponents".to_string(),
+                    antikythera_core::card::TargetBan::Spells => "spells".to_string(),
+                    antikythera_core::card::TargetBan::OpponentSpellsColored(c) => format!(
+                        "{} spells your opponents control",
+                        c.iter()
+                            .map(|x| format!("{x:?}").to_lowercase())
+                            .collect::<Vec<_>>()
+                            .join(" or ")
+                    ),
                 }
             ),
             Effect::PickTarget {
@@ -5926,10 +5959,12 @@ impl Fmt {
                 opponents,
                 inner,
                 they,
+                have_you,
             } => format!(
-                "any {}{} may {}",
+                "any {}{} may {}{}",
                 if *opponents { "opponent" } else { "player" },
                 if *they { " worded they" } else { "" },
+                if *have_you { "have you " } else { "" },
                 self.line(inner, t)
             ),
             Effect::IfKicked(inner) => format!("if kicked, {}", self.line(inner, t)),
@@ -9585,6 +9620,9 @@ pub fn spell_controller(f: &mut Filter) -> &'static str {
 /// " that targets only a single creature you control" (with a leading
 /// space; DSL text and Oracle text alike).
 pub fn targeting_suffix(t: &crate::ast::Targeting, phrase: impl Fn(&Filter) -> String) -> String {
+    if t.if_has {
+        return " if it has a single target".to_string();
+    }
     if t.single && !t.you && !t.player && !t.opponent && t.filter.is_none() {
         return " with a single target".to_string();
     }
@@ -10705,6 +10743,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         },
         Trigger::GainsLifeFirst { .. } => "whenever you gain life first time each turn".to_string(),
         Trigger::LosesLifeFirst { .. } => "whenever you lose life first time each turn".to_string(),
+        Trigger::SurveilsFirst { .. } => "whenever you surveil first time each turn".to_string(),
         Trigger::CastsSpell {
             whose,
             noncreature,
@@ -15400,6 +15439,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::EnchantedUntargetable(antikythera_core::card::TargetBan::Spells) => {
                     "enchanted can't be targeted by spells".to_string()
                 }
+                K::EnchantedUntargetable(
+                    antikythera_core::card::TargetBan::OpponentSpellsColored(_),
+                ) => unreachable!("only `Effect::CantBeTargeted` bans by color"),
                 K::Flagbearer => "flagbearer rule".to_string(),
                 K::ActivateAsHaste => "activate as though haste".to_string(),
                 K::FirstEquipFree { your_turns: false } => "first equip free".to_string(),

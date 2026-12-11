@@ -1952,6 +1952,10 @@ pub struct ThisWayLog {
     /// The resolution searched its controller's library ("If you search
     /// your library this way", CR 701.19).
     pub searched: bool,
+    /// The card the resolution's search exiled face up ("Search your
+    /// library for a card, exile it, ... Any opponent may have you put
+    /// that card into your hand.", Distant Memories).
+    pub searched_exile: Option<ObjId>,
     /// The permanents dealt excess damage (CR 120.4a), for "When excess
     /// damage is dealt to the creature an opponent controls this way".
     pub excess_to: Vec<ObjId>,
@@ -4643,6 +4647,13 @@ impl GameState {
         let banned = |who: PlayerId, ban: TargetBan| match ban {
             TargetBan::Opponents => who != caster,
             TargetBan::Spells => spell(),
+            TargetBan::OpponentSpellsColored(colors) => {
+                who != caster
+                    && spell()
+                    && source
+                        .and_then(|s| self.characteristics(s))
+                        .is_some_and(|c| c.colors.iter().any(|x| colors.contains(x)))
+            }
         };
         if self
             .untargetable

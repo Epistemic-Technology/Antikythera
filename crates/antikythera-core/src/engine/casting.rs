@@ -19540,6 +19540,9 @@ impl GameState {
                 // mana cost." (Bring to Light): "that card" after it.
                 SearchTo::Exile => {
                     let new = self.move_object(id, Zone::Exile, true);
+                    if let Some(log) = self.this_way.as_mut() {
+                        log.searched_exile = Some(new);
+                    }
                     ctx.created = Some(new);
                 }
                 SearchTo::ExileFaceDown => {
@@ -20372,6 +20375,16 @@ impl GameState {
                             || (o.zone == Zone::Exile
                                 && *what == crate::card::Recipient::CreatedObject
                                 && self.linked_exiles.iter().any(|l| l.card == id && l.source == ctx.source))
+                            // "Search your library for a card, exile it ...
+                            // Any opponent may have you put that card into
+                            // your hand." (Distant Memories): the card this
+                            // resolution's search exiled.
+                            || (o.zone == Zone::Exile
+                                && *what == crate::card::Recipient::CreatedObject
+                                && self
+                                    .this_way
+                                    .as_ref()
+                                    .is_some_and(|l| l.searched_exile == Some(id)))
                             || (o.zone == Zone::Stack
                                 && (id == ctx.source
                                     || matches!(what, crate::card::Recipient::Target(_)))
@@ -20800,6 +20813,19 @@ impl GameState {
                 for t in self.recipients(ctx, *what) {
                     if let Target::Object(id) = t {
                         self.change_target_to(id, ctx.controller, Target::Object(ctx.source));
+                    }
+                }
+            }
+            Effect::ChangeTargetTo { what, to } => {
+                let new = self
+                    .recipients(ctx, *to)
+                    .into_iter()
+                    .find_map(|t| on_battlefield(self, t));
+                if let Some(new) = new {
+                    for t in self.recipients(ctx, *what) {
+                        if let Target::Object(id) = t {
+                            self.change_target_to(id, ctx.controller, Target::Object(new));
+                        }
                     }
                 }
             }
@@ -24071,6 +24097,33 @@ impl GameState {
                     }
                 }
             }
+            Effect::TypeChange {
+                to,
+                add,
+                types,
+                supertype,
+            } => {
+                let mut parts: SmallVec<[Modification; 2]> = SmallVec::new();
+                if let Some(st) = supertype {
+                    parts.push(if *add {
+                        Modification::AddSupertype(*st)
+                    } else {
+                        Modification::RemoveSupertype(*st)
+                    });
+                }
+                if !types.is_empty() {
+                    parts.push(if *add {
+                        Modification::AddTypes(*types)
+                    } else {
+                        Modification::RemoveTypes(*types)
+                    });
+                }
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_on(ctx, id, parts.clone(), Duration::UntilEndOfTurn);
+                    }
+                }
+            }
             Effect::BecomeLandType {
                 to,
                 land,
@@ -24994,7 +25047,11 @@ impl GameState {
             }
             // "Any player may pay 5 life. If a player does, ...": from the
             // active player in turn order (CR 101.4), until one does.
-            Effect::AnyPlayerMay { opponents, effects } => {
+            Effect::AnyPlayerMay {
+                opponents,
+                effects,
+                have_you,
+            } => {
                 let def = self.source_def(ctx);
                 let you = ctx.controller;
                 let mut p = self.active_player;
@@ -25007,12 +25064,15 @@ impl GameState {
                 }
                 let mut any = false;
                 for p in players {
-                    ctx.controller = p;
+                    // "may have you ...": the effect's controller acts.
+                    let actor = if *have_you { you } else { p };
+                    ctx.controller = actor;
                     let possible = effects.iter().all(|e| match e {
                         Effect::Pay { mana, life, .. } => {
                             (*life == 0
-                                || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
-                                && self.can_pay(p, &mana.requirements(0))
+                                || self.payable_life(actor)
+                                    >= i32::try_from(*life).unwrap_or(i32::MAX))
+                                && self.can_pay(actor, &mana.requirements(0))
                         }
                         e => self.can_do(ctx, e),
                     });

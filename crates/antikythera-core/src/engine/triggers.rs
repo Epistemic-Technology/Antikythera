@@ -3468,6 +3468,18 @@ impl GameState {
                 && *player == w.controller
                 && (!*your_turn || self.active_player == w.controller))
                 .then_some((None, Some(*player))),
+            // "for the first time each turn": the surveil just logged is
+            // the turn's first (CR 701.25c).
+            (
+                TriggerSpec::SurveilsFirst { whose },
+                Event::Scried {
+                    player,
+                    surveil: true,
+                    ..
+                },
+            ) => (whose_ok(*whose, *player)
+                && self.tallied(crate::card::TurnEvent::Surveilled, *player) == 1)
+                .then_some((None, Some(*player))),
             // CR 701.25c: surveil 0 is no surveil (and emits no event).
             // CR 309.7: "Whenever you complete a dungeon".
             (
