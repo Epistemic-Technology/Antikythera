@@ -19085,7 +19085,14 @@ impl P {
                 // `among any number of tapped creature your opponents
                 // control`: untargeted, chosen as it resolves.
                 if self.at_words(&["any", "number", "of"])
-                    && !(3..8).any(|k| self.word_at(k).as_deref() == Some("target"))
+                    // `... Vehicle target player controls` (Invoke
+                    // Justice): the player is the target, not the
+                    // permanents.
+                    && !(3..8).any(|k| {
+                        self.word_at(k).as_deref() == Some("target")
+                            && !(matches!(self.word_at(k + 1).as_deref(), Some("player" | "opponent"))
+                                && self.word_at(k + 2).as_deref() == Some("controls"))
+                    })
                 {
                     self.pos += 3;
                     if !matches!(count, Num::N(_) | Num::Count(_)) {
@@ -21776,6 +21783,14 @@ impl P {
                     // you cast your next instant or sorcery spell this
                     // turn" (Twinferno; `it` marks the wording).
                     let your_next = self.at_words(&["when", "you", "cast", "your", "next"]);
+                    // `when first you cast with chosen name spell this
+                    // turn`: "When you cast a spell with the chosen name
+                    // for the first time this turn" (Medomai's Prophecy).
+                    let first_time = self.at_words(&["when", "first", "you", "cast"]);
+                    if first_time {
+                        self.toks[self.pos + 1].tok = Tok::Word("next".to_string());
+                        dies_word = crate::ast::DiesWord::FirstTime;
+                    }
                     if your_next {
                         let p = self.pos;
                         for (k, w) in ["when", "next", "you", "cast"].iter().enumerate() {
@@ -21796,6 +21811,9 @@ impl P {
                             return self.fail("`when you cast your next` takes a spell");
                         }
                         it = true;
+                    }
+                    if first_time && !matches!(t, Trigger::Next(_)) {
+                        return self.fail("`when first you cast` takes a spell");
                     }
                     if it && crate::format::about_that_creature(&t) {
                         return self

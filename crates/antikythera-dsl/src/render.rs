@@ -23853,6 +23853,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = body.trim_end_matches('.').to_string();
             let t = if let Some(named) = named {
                 named
+            } else if *dies_word == crate::ast::DiesWord::FirstTime {
+                // "When you cast a spell with the chosen name for the first
+                // time this turn" (Medomai's Prophecy).
+                let t = trigger_text(trigger, ctx, true).replacen(
+                    "when you next cast ",
+                    "when you cast ",
+                    1,
+                );
+                if *this_turn {
+                    format!("{t} for the first time this turn")
+                } else {
+                    t
+                }
             } else if *it && matches!(trigger, Trigger::Next(_)) {
                 // "When you cast your next instant or sorcery spell this
                 // turn" (Twinferno).

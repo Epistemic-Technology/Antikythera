@@ -5589,6 +5589,19 @@ impl Compiler<'_> {
                 filter,
             } => {
                 let filter = self.filter(filter);
+                // "among any number of creatures and/or Vehicles target
+                // player controls" (Invoke Justice): that player's.
+                // (`andor creature or Vehicle target player controls`: on
+                // the last alternative.)
+                let that = filter
+                    .that_player
+                    .or_else(|| filter.or.as_ref().and_then(|o| o.that_player));
+                let who = match that {
+                    Some(antikythera_core::card::ThatPlayer::Target(n)) => {
+                        Some(CoreRecipient::Target(usize::from(n)))
+                    }
+                    _ => None,
+                };
                 let (times, repeat) = match count {
                     Num::N(n) => (*n, None),
                     // A count: a counter at a time, that many times
@@ -5601,7 +5614,7 @@ impl Compiler<'_> {
                     // filter names a controller).
                     out.push(CoreEffect::ChooseFor(Box::new(
                         antikythera_core::card::ChooseFor {
-                            who: None,
+                            who,
                             by_you: true,
                             slots: vec![antikythera_core::card::ChooseSlot {
                                 filter: filter.clone(),

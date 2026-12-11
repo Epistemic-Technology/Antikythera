@@ -1,6 +1,65 @@
 # Wave 28, feature 14b: the chosen creature's static ability, untargeted
 # damage and distributions chosen on resolution, "either of them".
 
+# "II — Choose a card name. III — When you cast a spell with the chosen
+# name for the first time this turn, draw two cards." (CR 603.7c: once.)
+scenario "Medomai's Prophecy: the named spell draws two, once" {
+  battlefield A: "Medomai's Prophecy" with 1 lore, 2 "Mountain"
+  hand A: "Shock", "Shock"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: choose "Shock"
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert hand A count 3
+}
+
+scenario "Medomai's Prophecy: another spell draws nothing" {
+  battlefield A: "Medomai's Prophecy" with 1 lore, 2 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: choose "Shock"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert hand A count 2
+}
+
+# "Return target permanent card from your graveyard to the battlefield,
+# then distribute four +1/+1 counters among any number of creatures and/or
+# Vehicles target player controls."
+scenario "Invoke Justice: the card returned, four counters among that player's creatures" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Hill Giant"
+  graveyard A: "Serra Angel"
+  battlefield B: "Elvish Mystic"
+  hand A: "Invoke Justice"
+  turn 1 A: cast "Invoke Justice" targeting "Serra Angel", player A
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Elvish Mystic" +1/+1 0
+}
+
+scenario "Invoke Justice: another player's creatures take them" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  graveyard A: "Serra Angel"
+  battlefield B: "Elvish Mystic"
+  hand A: "Invoke Justice"
+  turn 1 A: cast "Invoke Justice" targeting "Serra Angel", player B
+  run_to turn 1 postcombat_main
+  assert counters "Elvish Mystic" +1/+1 4
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
 # "As this creature enters, choose another creature you control. The
 # chosen creature gets +3/+3 and has flying. When this creature leaves the
 # battlefield, sacrifice the chosen creature."

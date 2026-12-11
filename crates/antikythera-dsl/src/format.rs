@@ -6214,7 +6214,18 @@ impl Fmt {
             } => {
                 let about = self.recipient(*about, t);
                 let body = self.line(effects, t);
-                let trig = if *dies_word == crate::ast::DiesWord::DamagedThisWay {
+                let trig = if *dies_word == crate::ast::DiesWord::FirstTime {
+                    let t = trigger_text(trigger, true).replacen(
+                        "when next you cast ",
+                        "when first you cast ",
+                        1,
+                    );
+                    if *this_turn {
+                        format!("{t} this turn")
+                    } else {
+                        t
+                    }
+                } else if *dies_word == crate::ast::DiesWord::DamagedThisWay {
                     "when creature dealt damage this way dies this turn".to_string()
                 } else if *dies_word == crate::ast::DiesWord::The {
                     "when the permanent dies this turn".to_string()

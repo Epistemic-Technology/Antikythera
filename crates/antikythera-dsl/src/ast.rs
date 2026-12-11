@@ -7539,6 +7539,10 @@ pub enum DiesWord {
     /// control dies this turn" (Devouring Tendrils), the target by its
     /// noun and controller.
     The,
+    /// `when first you cast <spell> this turn`: "When you cast a spell
+    /// with the chosen name for the first time this turn" (Medomai's
+    /// Prophecy): `when next you cast` in other words (CR 603.7c).
+    FirstTime,
 }
 
 /// How "can't be regenerated" names what was destroyed.
