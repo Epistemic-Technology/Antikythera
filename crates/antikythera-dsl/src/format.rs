@@ -1497,6 +1497,7 @@ impl Fmt {
             Effect::MoveSourceCounters { .. }
             | Effect::CumulativeUpkeep(_)
             | Effect::CumulativeUpkeepCost(_)
+            | Effect::CumulativeUpkeepDo(_)
             | Effect::Soulbond { .. } => {
                 unreachable!("only in expansions")
             }
@@ -6132,10 +6133,17 @@ impl Fmt {
                 life,
                 waterbend,
                 energy,
+                x,
                 effect,
                 ..
             } => {
                 let inner = self.effect(effect, t);
+                // `{X} count each other creature you control`.
+                let count = if *x == Num::X {
+                    String::new()
+                } else {
+                    format!(" {}", num(*x))
+                };
                 let who = if *payer == Recipient::You {
                     "you pay".to_string()
                 } else if *payer == Recipient::EachPlayer {
@@ -6152,7 +6160,7 @@ impl Fmt {
                 } else {
                     pay_amount(mana, *life)
                 };
-                format!("{inner} unless {who} {amount}")
+                format!("{inner} unless {who} {amount}{count}")
             }
             Effect::SetBasePtVar { to, n } => format!(
                 "{} has base power and toughness {}",
@@ -8619,6 +8627,10 @@ fn spell_target(f: &Filter) -> String {
     } else {
         format!("target {base} spell")
     };
+    // `target creature spell or planeswalker spell`.
+    if g.spell_each {
+        s = s.replacen(" or ", " spell or ", 1);
+    }
     s.push_str(who);
     if let Some(t) = t {
         s.push_str(&targeting_suffix(&t, filter));
@@ -12117,6 +12129,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let (targets, effects) = crate::ast::exert_parts(effects);
             body(out, indent, "exert", effects, targets, groups);
         }
+        Ability::CumulativeUpkeepDo(effects) => {
+            body(out, indent, "cumulative upkeep", effects, &[], groups);
+        }
         Ability::EquipOr {
             mana,
             other,
@@ -13118,6 +13133,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("cumulative upkeep {}", cost_text(c))
                 }
                 crate::ast::Mechanic::BuybackCost(c) => format!("buyback {}", cost_text(c)),
+                crate::ast::Mechanic::KeywordCost(k, c) => {
+                    format!("{} {}", k.word(), cost_text(c))
+                }
                 crate::ast::Mechanic::Echo(c) => format!("echo {c}"),
                 crate::ast::Mechanic::Unearth(c) => format!("unearth {c}"),
                 crate::ast::Mechanic::Buyback(c) => format!("buyback {c}"),

@@ -463,6 +463,7 @@ impl Decompiler<'_> {
             per_player: false,
             defending: false,
             any_types: types(f.any_types),
+            spell_each: false,
             power: f.power,
             toughness: f.toughness,
             mana_value: f.mana_value,
@@ -2640,12 +2641,23 @@ impl Decompiler<'_> {
                 discard_random: *discard_random,
                 both: *both,
                 energy: 0,
+                x: antikythera_core::card::Num::X,
                 effect: Box::new(
                     effects
                         .first()
                         .map_or(Effect::ExileAllGraveyards, |e| self.effect(e)),
                 ),
             },
+            // "unless you pay {1} for each other creature you control".
+            CoreEffect::WithX { n, then } => {
+                let mut e = then
+                    .first()
+                    .map_or(Effect::ExileAllGraveyards, |e| self.effect(e));
+                if let Effect::UnlessPays { x, .. } = &mut e {
+                    *x = *n;
+                }
+                e
+            }
             CoreEffect::SetBasePtVar { to, n } => Effect::SetBasePtVar { to: r(*to), n: *n },
             CoreEffect::SetBasePower { to, n } => Effect::SetBasePower {
                 to: r(*to),
@@ -2935,6 +2947,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::CumulativeUpkeep(c) => Effect::CumulativeUpkeep(c.clone()),
             CoreEffect::CumulativeUpkeepCost(c) => Effect::CumulativeUpkeepCost(Box::new(self.cost(c))),
+            CoreEffect::CumulativeUpkeepDo(es) => Effect::CumulativeUpkeepDo(self.sentences(es)),
             CoreEffect::BecomePrepared { what, on } => Effect::BecomePrepared {
                 what: r(*what),
                 on: *on,

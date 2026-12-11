@@ -2585,6 +2585,10 @@ impl<'a> Ctx<'a> {
             }
         }
         let mut out = format!("target {}", spell_noun(&base));
+        // "target creature spell or planeswalker spell" (Subtlety).
+        if spell.spell_each {
+            out = out.replacen(" or ", " spell or ", 1);
+        }
         out.push_str(who);
         out.push_str(&tail);
         if let Some(what) = targeting {
@@ -8115,6 +8119,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         Effect::CopySpells { times, .. } | Effect::CastCopy { times, .. } => vec![*times],
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
+        Effect::UnlessPays { x, .. } if *x != Num::X => vec![*x],
         Effect::Scry(n)
         | Effect::Surveil(n)
         | Effect::SurveilYou(n)
@@ -10574,7 +10579,12 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "unless its controller pays {2} for each Wizard on the
             // battlefield", "{2} plus an additional {1} for each Faerie you
             // control".
-            CountStyle::Each if matches!(e, Effect::CounterUnlessPays { .. }) => {
+            CountStyle::Each
+                if matches!(
+                    e,
+                    Effect::CounterUnlessPays { .. } | Effect::UnlessPays { .. }
+                ) =>
+            {
                 let (pays, inner) = match &count.expr {
                     crate::ast::CountExpr::Times(n, inner) => (format!("{{{n}}}"), &**inner),
                     // "{2} plus an additional {2} for each card named Rune
@@ -10587,7 +10597,12 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     },
                     other => ("{1}".to_string(), other),
                 };
-                c.text = c.text.replacen("{X}", &pays, 1);
+                // "unless you pay {X}" may be in the tail (`UnlessPays`).
+                if c.text.contains("{X}") {
+                    c.text = c.text.replacen("{X}", &pays, 1);
+                } else {
+                    c.tail = c.tail.replacen("{X}", &pays, 1);
+                }
                 let _ = write!(c.tail, " {}", count_phrase(inner, ctx.card, true));
             }
             // "For each land you control, create a Treasure token."
@@ -11855,6 +11870,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj(*to);
             Clause::imperative(format!("put its +1/+1 counters on {o}"))
         }
+        Effect::CumulativeUpkeepDo(_) => Clause::imperative(
+            "put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it"
+                .to_string(),
+        ),
         Effect::CumulativeUpkeepCost(c) => {
             let what = cost_text(c, ctx);
             Clause::imperative(format!(
@@ -34798,6 +34817,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::Exert(effects) if effects.is_empty() => {
             format!("You may exert {} as it attacks.", this_ref(card))
         }
+        // "Cumulative upkeep—An opponent gains 1 life." (CR 702.24a).
+        Ability::CumulativeUpkeepDo(effects) => {
+            let mut ctx = Ctx::new(card, lookup, &[]);
+            ctx.current = Some(a);
+            format!("Cumulative upkeep\u{2014}{}", sentences(effects, &mut ctx))
+        }
         Ability::Exert(effects) => {
             let (targets, effects) = crate::ast::exert_parts(effects);
             let mut ctx = Ctx::new(card, lookup, targets);
@@ -36960,6 +36985,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::BuybackCost(c) => {
                 format!(
                     "Buyback\u{2014}{}.",
+                    cost_text(c, &mut Ctx::new(card, lookup, &[]))
+                )
+            }
+            crate::ast::Mechanic::KeywordCost(k, c) => {
+                format!(
+                    "{}\u{2014}{}.",
+                    k.oracle(),
                     cost_text(c, &mut Ctx::new(card, lookup, &[]))
                 )
             }

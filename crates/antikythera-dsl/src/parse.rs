@@ -4949,6 +4949,19 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Vanishing(n)))
             }
+            // "Cumulative upkeep—An opponent gains 1 life." (Wall of
+            // Shards): effects as the cost.
+            "cumulative"
+                if self.word_at(1).as_deref() == Some("upkeep")
+                    && self.peek_at(2) == Some(&Tok::Colon) =>
+            {
+                self.pos += 2;
+                let effects = self.effects_body()?;
+                if !self.targets.is_empty() {
+                    return self.fail("cumulative upkeep's effects take no targets");
+                }
+                Ok(Ability::CumulativeUpkeepDo(effects))
+            }
             "cumulative"
                 if self.word_at(1).as_deref() == Some("upkeep")
                     && !matches!(self.peek_at(2), Some(Tok::Sym(_))) =>
@@ -5307,6 +5320,22 @@ impl P {
                         return Ok(Ability::Mechanic(Mechanic::WardCost(c)));
                     }
                 }
+                // `eternalize {2}{W}{W}, discard 1 card`: "Eternalize—
+                // {2}{W}{W}, Discard a card."
+                if w == "eternalize" {
+                    let mut i = 0;
+                    while matches!(self.peek_at(i), Some(Tok::Sym(_))) {
+                        i += 1;
+                    }
+                    if self.peek_at(i) == Some(&Tok::Comma) {
+                        let c = self.cost()?;
+                        self.end_stmt()?;
+                        return Ok(Ability::Mechanic(Mechanic::KeywordCost(
+                            crate::ast::CostKeyword::Eternalize,
+                            c,
+                        )));
+                    }
+                }
                 let c = self.mana_cost()?;
                 // `warp {B}, pay 2 life`: "Warp—{B}, Pay 2 life."
                 if w == "warp"
@@ -5369,6 +5398,20 @@ impl P {
                     "reconfigure" => Mechanic::Reconfigure(c),
                     _ => Mechanic::Outlast(c),
                 }))
+            }
+            // "Evoke—Exile a white card from your hand.", "Entwine—
+            // Sacrifice three lands.", "Escalate—Discard a card.",
+            // "Freerunning—Return a blue creature you control to its
+            // owner's hand.": a keyword cost that isn't mana alone.
+            "evoke" | "entwine" | "escalate" | "freerunning" | "replicate"
+                if matches!(self.peek_at(1), Some(Tok::Word(_)))
+                    && self.word_at(1).as_deref() != Some("paid") =>
+            {
+                let k = crate::ast::CostKeyword::from_word(&w).expect("listed");
+                self.pos += 1;
+                let c = self.cost()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::KeywordCost(k, c)))
             }
             // "Ward—Pay 3 life.", "Morph—Discard a card.", "Buyback—
             // Sacrifice a land.": a keyword whose cost isn't mana.
@@ -10834,6 +10877,7 @@ impl P {
                 discard_random,
                 both: false,
                 energy: 0,
+                x: Num::X,
                 effect: Box::new(e),
             });
         }
@@ -10866,6 +10910,7 @@ impl P {
                 discard_random: false,
                 both: false,
                 energy,
+                x: Num::X,
                 effect: Box::new(e),
             });
         }
@@ -10877,6 +10922,12 @@ impl P {
             life = self.number()?;
             self.expect_word("life")?;
         }
+        // `{X} count each other creature you control`: X as it resolves.
+        let x = if mana.has_x() && self.at_word("count") {
+            self.num()?
+        } else {
+            Num::X
+        };
         Ok(Effect::UnlessPays {
             payer,
             mana,
@@ -10886,6 +10937,7 @@ impl P {
             discard_random: false,
             both: false,
             energy: 0,
+            x,
             effect: Box::new(e),
         })
     }
@@ -11041,6 +11093,9 @@ impl P {
         }
         self.at_words(&["an", "opponent", "gains", "control"])
             || self.at_words(&["an", "opponent", "draws"])
+            || (self.at_words(&["an", "opponent", "gains"])
+                && matches!(self.peek_at(3), Some(Tok::Num(_)))
+                && self.word_at(4).as_deref() == Some("life"))
             || self.at_words(&["another", "player", "gains", "control"])
             || RECIPIENTS.iter().any(|(ws, _)| self.at_words(ws))
     }
@@ -25277,8 +25332,12 @@ impl P {
         // "An opponent gains control of this artifact."
         // "If the {1}{B} cost was paid, an opponent draws a card."
         // (Baleful Mastery).
+        // "Cumulative upkeep—An opponent gains 1 life." (Wall of Shards).
         if self.at_words(&["an", "opponent", "gains", "control"])
             || self.at_words(&["an", "opponent", "draws"])
+            || (self.at_words(&["an", "opponent", "gains"])
+                && matches!(self.peek_at(3), Some(Tok::Num(_)))
+                && self.word_at(4).as_deref() == Some("life"))
         {
             self.pos += 2;
             return Ok(Recipient::AnOpponent);
@@ -25804,6 +25863,21 @@ impl P {
             self.pos = at;
         }
         if self.eat_word("spell") || self.eat_word("spells") {
+            // `target creature spell or planeswalker spell` (Subtlety):
+            // either type, each printed with "spell".
+            if f.types.len() == 1
+                && f.any_types.is_empty()
+                && f.or.is_none()
+                && f.who.is_none()
+                && self.word_at(0).as_deref() == Some("or")
+                && self.word_at(2).as_deref() == Some("spell")
+                && let Some(t) = self.word_at(1).as_deref().and_then(card_type)
+            {
+                self.pos += 3;
+                f.any_types = vec![f.types[0], t];
+                f.types.clear();
+                f.spell_each = true;
+            }
             // "target instant or sorcery spell you control"; "target
             // spell you don't control" (Counterflux), "target spell an
             // opponent controls" (Hope-Ender Coatl).

@@ -7307,6 +7307,13 @@ impl GameState {
         {
             return k;
         }
+        // "Entwine—Sacrifice three lands.", "Escalate—Discard a card.":
+        // likewise, with the mode that asks for it (CR 702.42a, 702.120a).
+        if def.mode_cost.is_some()
+            && let Some(c) = self.mode_cost_for(spell, o.cast.mode())
+        {
+            return c;
+        }
         match &def.additional_or {
             Some(c) if o.cast.other_cost() => c,
             _ => &def.additional,
@@ -7376,6 +7383,50 @@ impl GameState {
         } else {
             None
         }
+    }
+
+    /// The entwine or escalate cost that isn't mana alone
+    /// (`CardDef::mode_cost`) the spell `spell` pays with its mode `mode`:
+    /// entwine's with the set of every mode, escalate's once for each mode
+    /// beyond the first (the mode is the set's bits less 1).
+    pub(super) fn mode_cost_for(&self, spell: ObjId, mode: u8) -> Option<&Cost> {
+        let mc = self
+            .pool
+            .get(self.objects[spell].def)
+            .mode_cost
+            .as_deref()?;
+        if mc.entwine {
+            return self
+                .modes_of(spell)
+                .and_then(|m| m.get(usize::from(mode)))
+                .is_some_and(|m| m.split.is_some())
+                .then(|| mc.costs.first())
+                .flatten();
+        }
+        let extra = (u32::from(mode) + 1).count_ones().checked_sub(1)?;
+        mc.costs.get(usize::try_from(extra).ok()?.checked_sub(1)?)
+    }
+
+    /// Whether `spell`'s caster could pay `c`, a mode's cost
+    /// (`mode_cost_for`): enough permanents and cards, life, and energy.
+    fn mode_cost_payable(&self, spell: ObjId, c: &Cost) -> bool {
+        let p = self.objects[spell].controller;
+        if let Some(SacCost::Filter(f)) = &c.sacrifice
+            && self.sacrifice_candidates(p, f, spell).len() < c.chosen_count()
+        {
+            return false;
+        }
+        if c.discard > 0
+            && self
+                .discard_candidates(p, c.discard_filter.as_ref(), spell)
+                .len()
+                < c.discard as usize
+        {
+            return false;
+        }
+        i64::from(c.life) <= i64::from(self.player(p).life)
+            && c.energy <= self.player(p).energy
+            && self.other_costs_payable(p, c, spell)
     }
 
     pub(super) fn kicker_payable(&self, spell: ObjId) -> bool {
@@ -7725,7 +7776,12 @@ impl GameState {
         let one = c.requirements(0);
         let mut req = self.spell_requirements(spell, 0);
         let mut n = 0;
-        while n < 15 {
+        // "Replicate—Pay {E}{E}{E}.": no more times than the energy pays.
+        let cap = match def.replicate_energy {
+            0 => 15,
+            e => (self.player(o.controller).energy / u32::from(e)).min(15),
+        };
+        while n < cap {
             req.add(&one);
             if !self.kicked_payable(o.controller, spell, &req) {
                 break;
@@ -10711,6 +10767,15 @@ impl GameState {
             .filter(|(i, m)| {
                 // Entwined or escalated, the spell costs more (CR 702.42a,
                 // 702.120a).
+                // "Entwine—Sacrifice three lands." (CR 702.42a): what
+                // pays it must be there.
+                if def.mode_cost.is_some()
+                    && o.kind == ObjKind::Card
+                    && let Some(c) = self.mode_cost_for(spell, u8::try_from(*i).unwrap_or(0))
+                    && !self.mode_cost_payable(spell, c)
+                {
+                    return false;
+                }
                 if m.split.is_none() || o.kind == ObjKind::Ability {
                     return true;
                 }
@@ -13539,6 +13604,30 @@ impl GameState {
             };
             let card = if k.discard > 0 { discard.take() } else { None };
             self.pay_other_costs(caster, k, spell, pick, card);
+        }
+        // CR 702.42a, 702.120a: an entwine or escalate cost that isn't
+        // mana, its permanent or card chosen after targets
+        // (`additional_of`); creatures to tap were tapped above.
+        if def.mode_cost.is_some()
+            && let Some(c) = self
+                .mode_cost_for(spell, self.objects[spell].cast.mode())
+                .filter(|c| !c.taps_chosen())
+                .cloned()
+        {
+            let pick = if c.sacrifice.is_some() {
+                sacrifice.take()
+            } else {
+                None
+            };
+            let card = if c.discard > 0 { discard.take() } else { None };
+            self.pay_other_costs(caster, &c, spell, pick, card);
+        }
+        // "Replicate—Pay {E}{E}{E}." (CR 702.56a, 107.14): the energy, once
+        // for each time it was paid.
+        if def.replicate_energy > 0 {
+            let n = self.objects[spell].cast.replicated() * u32::from(def.replicate_energy);
+            let e = &mut self.player_mut(caster).energy;
+            *e = e.saturating_sub(n);
         }
         // CR 702.47a: splice costs other than mana ("Sacrifice two
         // Mountains", "Return a blue creature you control to its owner's
@@ -21751,6 +21840,14 @@ impl GameState {
                     ctx.trigger_amount = outer;
                 }
             }
+            Effect::WithX { n, then } => {
+                let outer = ctx.x;
+                ctx.x = self.eval_num(*n, ctx);
+                for e in then {
+                    self.apply_effect(ctx, e);
+                }
+                ctx.x = outer;
+            }
             Effect::FixAmount { n, then } => {
                 let outer = ctx.trigger_amount;
                 ctx.trigger_amount = self.eval_num(*n, ctx);
@@ -24269,6 +24366,35 @@ impl GameState {
                     poison: 0,
                 }];
                 if !self.pay_unless_cost(ctx, ctx.controller, &alts) {
+                    self.sacrifice(id);
+                }
+            }
+            // CR 702.24a: "Cumulative upkeep—An opponent gains 1 life.":
+            // the effects once for each age counter, if its controller
+            // pays; else it is sacrificed.
+            Effect::CumulativeUpkeepDo(effects) => {
+                let Some(id) = self
+                    .current_object(ctx.source)
+                    .filter(|s| self.objects[*s].zone == Zone::Battlefield)
+                else {
+                    return;
+                };
+                self.add_counters(id, CounterKind::Age, 1);
+                let n = self.objects[id].counters(CounterKind::Age);
+                let paid = self.choose_mid(
+                    ctx.controller,
+                    DecisionKind::YouMay {
+                        def: self.objects[id].def,
+                    },
+                    vec![Choice::Accept, Choice::Decline],
+                ) == 0;
+                if paid {
+                    for _ in 0..n {
+                        for e in effects {
+                            self.apply_effect(ctx, e);
+                        }
+                    }
+                } else {
                     self.sacrifice(id);
                 }
             }

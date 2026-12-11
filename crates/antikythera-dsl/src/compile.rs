@@ -842,7 +842,15 @@ impl Compiler<'_> {
         let evoke = card
             .abilities
             .iter()
-            .any(|a| matches!(a, Ability::Mechanic(Mechanic::Evoke(_))))
+            .any(|a| {
+                matches!(
+                    a,
+                    Ability::Mechanic(
+                        Mechanic::Evoke(_)
+                            | Mechanic::KeywordCost(crate::ast::CostKeyword::Evoke, _)
+                    )
+                )
+            })
             .then_some(antikythera_core::card::Keyword::Evoke);
         let hexproof_from = card
             .abilities
@@ -1024,6 +1032,86 @@ impl Compiler<'_> {
                     }
                     let f = self.filter(f);
                     b = b.buyback_sacrifice(f);
+                }
+                Ability::Mechanic(Mechanic::KeywordCost(k, cost)) => {
+                    use crate::ast::CostKeyword as K;
+                    match k {
+                        // CR 702.74a, 702.173a: the card's alternative
+                        // cost (evoked: its "sacrifice it" trigger).
+                        K::Evoke | K::Freerunning => {
+                            if card.alt_cost.is_some()
+                                || card.abilities.iter().any(|a| {
+                                    matches!(
+                                        a,
+                                        Ability::Mechanic(
+                                            Mechanic::Surge(_)
+                                                | Mechanic::Spectacle(_)
+                                                | Mechanic::Freerunning(_)
+                                        )
+                                    )
+                                })
+                            {
+                                return self.err("two alternative costs of the card's own");
+                            }
+                            let condition = (*k == K::Freerunning).then(|| {
+                                self.pool.note_freerunning();
+                                self.pool.intern_condition(StaticCondition::happened(
+                                    TurnEvent::AssassinDamage,
+                                    TurnWho::You,
+                                ))
+                            });
+                            b = b.alt_cost(antikythera_core::card::AltCost {
+                                cost: self.cost(cost),
+                                count: u32::try_from(cost.count.max(1)).unwrap_or(1),
+                                condition,
+                                others_gain: 0,
+                                evoke: *k == K::Evoke,
+                            });
+                        }
+                        // An activated ability (`ability`).
+                        K::Eternalize => {}
+                        // CR 702.56a: "Replicate—Pay {E}{E}{E}."
+                        K::Replicate => {
+                            let energy_only = crate::ast::Cost {
+                                energy: cost.energy,
+                                order: cost.order.clone(),
+                                ..crate::ast::Cost::default()
+                            };
+                            if *cost != energy_only || cost.energy == 0 {
+                                return self.err("a replicate cost other than mana pays energy");
+                            }
+                            b = b.replicate_energy(u8::try_from(cost.energy).unwrap_or(u8::MAX));
+                        }
+                        // CR 702.42a, 702.120a: an additional cost with the
+                        // modes.
+                        K::Entwine | K::Escalate => {
+                            if !cost.mana.is_empty() || cost.tap || cost.discard_x {
+                                return self.err(
+                                    "an entwine or escalate cost of mana and more: write the mana as the keyword's",
+                                );
+                            }
+                            let modes = card.abilities.iter().find_map(|a| match a {
+                                Ability::Modal(m) if *k == K::Entwine => Some(m.len()),
+                                Ability::ModalOf(crate::ast::ModeHead::OneOrMore, m)
+                                    if *k == K::Escalate =>
+                                {
+                                    Some(m.len())
+                                }
+                                _ => None,
+                            });
+                            let Some(modes) = modes else {
+                                return self.err(
+                                    "entwine on a `choose one` spell, escalate on a `choose one or more` spell",
+                                );
+                            };
+                            let c = self.cost(cost);
+                            b = b.mode_cost(antikythera_core::card::ModeCost::new(
+                                &c,
+                                *k == K::Entwine,
+                                modes,
+                            ));
+                        }
+                    }
                 }
                 Ability::Mechanic(Mechanic::MorphCost(cost)) => {
                     // "Morph—Return two Islands you control to their
@@ -1419,6 +1507,7 @@ impl Compiler<'_> {
                         count: 1,
                         condition,
                         others_gain: 0,
+                        evoke: false,
                     });
                 }
                 Ability::Mechanic(Mechanic::Extort) => {
@@ -1539,6 +1628,7 @@ impl Compiler<'_> {
                 count: a.count,
                 condition,
                 others_gain: a.others_gain,
+                evoke: false,
             });
         }
         // "... as though it had flash if you pay {2} more to cast it": the
@@ -2166,6 +2256,14 @@ impl Compiler<'_> {
                     | Ability::Mechanic(
                         Mechanic::Buyback(_)
                             | Mechanic::BuybackCost(_)
+                            | Mechanic::KeywordCost(
+                                crate::ast::CostKeyword::Evoke
+                                    | crate::ast::CostKeyword::Entwine
+                                    | crate::ast::CostKeyword::Escalate
+                                    | crate::ast::CostKeyword::Freerunning
+                                    | crate::ast::CostKeyword::Replicate,
+                                _,
+                            )
                             | Mechanic::MorphCost(_)
                             | Mechanic::Evoke(_)
                             | Mechanic::Madness(_)
@@ -7757,12 +7855,13 @@ impl Compiler<'_> {
                 waterbend,
                 discard_random,
                 both,
+                x,
                 effect,
                 ..
             } => {
                 let mut effects = Vec::new();
                 self.effect(effect, &mut effects)?;
-                out.push(CoreEffect::UnlessPays {
+                let e = CoreEffect::UnlessPays {
                     payer: r(*payer),
                     mana: mana.clone(),
                     life: *life,
@@ -7771,7 +7870,17 @@ impl Compiler<'_> {
                     discard_random: *discard_random,
                     both: *both,
                     effects,
-                });
+                };
+                // "unless you pay {1} for each other creature you
+                // control": X fixed as it resolves.
+                if *x == Num::X {
+                    out.push(e);
+                } else {
+                    out.push(CoreEffect::WithX {
+                        n: *x,
+                        then: vec![e],
+                    });
+                }
             }
             Effect::SetBasePtVar { to, n } => {
                 out.push(CoreEffect::SetBasePtVar { to: r(*to), n: *n });
@@ -8277,6 +8386,10 @@ impl Compiler<'_> {
             Effect::CumulativeUpkeepCost(c) => {
                 let c = self.cost(c);
                 out.push(CoreEffect::CumulativeUpkeepCost(Box::new(c)));
+            }
+            Effect::CumulativeUpkeepDo(s) => {
+                let inner = self.sentences(s)?;
+                out.push(CoreEffect::CumulativeUpkeepDo(inner));
             }
             Effect::Connive { what } => out.push(CoreEffect::Connive { what: r(*what) }),
             Effect::ConniveN { what, n } => out.push(CoreEffect::ConniveN {
@@ -10313,7 +10426,15 @@ impl Compiler<'_> {
                     self.card
                         .abilities
                         .iter()
-                        .any(|a| matches!(a, Ability::Mechanic(Mechanic::Entwine(_)))),
+                        .any(|a| {
+                            matches!(
+                                a,
+                                Ability::Mechanic(
+                                    Mechanic::Entwine(_)
+                                        | Mechanic::KeywordCost(crate::ast::CostKeyword::Entwine, _)
+                                )
+                            )
+                        }),
                     false,
                 )?,
             ),
@@ -10325,7 +10446,15 @@ impl Compiler<'_> {
                     .card
                     .abilities
                     .iter()
-                    .any(|a| matches!(a, Ability::Mechanic(Mechanic::Entwine(_)))) =>
+                    .any(|a| {
+                            matches!(
+                                a,
+                                Ability::Mechanic(
+                                    Mechanic::Entwine(_)
+                                        | Mechanic::KeywordCost(crate::ast::CostKeyword::Entwine, _)
+                                )
+                            )
+                        }) =>
             {
                 return self.err("`choose two` with entwine: the entwined set of every mode isn't supported");
             }
@@ -10685,6 +10814,24 @@ impl Compiler<'_> {
             Ability::Replacement(r) => AbilityDef::Replacement(self.replacement(r)?),
             // CR 701.43: modeled as an attack trigger: exerting is "it
             // doesn't untap during your next untap step".
+            // CR 702.24a: "At the beginning of your upkeep, put an age
+            // counter on this permanent, then sacrifice it unless you pay
+            // its upkeep cost for each age counter on it."
+            Ability::CumulativeUpkeepDo(effects) => {
+                return self.ability(&Ability::Triggered {
+                    limit: antikythera_core::card::TurnLimit::None,
+                    from_graveyard: false,
+                    trigger: Trigger::BeginningOfStep {
+                        step: antikythera_core::turn::Step::Upkeep,
+                        whose: Who::You,
+                    },
+                    condition: None,
+                    targets: Vec::new(),
+                    effects: vec![Sentence::new(vec![
+                        crate::ast::Effect::CumulativeUpkeepDo(effects.clone()),
+                    ])],
+                });
+            }
             Ability::Exert(effects) => {
                 let exert = Sentence::new(vec![crate::ast::Effect::SkipNextUntap {
                     to: Recipient::Source,
@@ -11386,6 +11533,14 @@ impl Compiler<'_> {
                 }
                 Mechanic::Buyback(_)
                 | Mechanic::BuybackCost(_)
+                | Mechanic::KeywordCost(
+                    crate::ast::CostKeyword::Evoke
+                    | crate::ast::CostKeyword::Entwine
+                    | crate::ast::CostKeyword::Escalate
+                    | crate::ast::CostKeyword::Freerunning
+                    | crate::ast::CostKeyword::Replicate,
+                    _,
+                )
                 | Mechanic::MorphCost(_)
                 | Mechanic::Evoke(_)
                 | Mechanic::Madness(_)
@@ -11778,17 +11933,33 @@ impl Compiler<'_> {
                 // CR 702.128a, 702.129a: "[Cost], Exile this card from your
                 // graveyard: Create a token that's a copy of it, except
                 // ... Activate only as a sorcery."
-                Mechanic::Embalm(cost) | Mechanic::Eternalize(cost) => {
+                Mechanic::Embalm(_)
+                | Mechanic::Eternalize(_)
+                | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _) => {
                     let Some(token) = self.token else {
                         return self.err("the token is missing");
                     };
-                    self.keyword_ability(
-                        a,
-                        CoreCost {
-                            mana: cost.clone(),
+                    let cost = match m {
+                        Mechanic::Embalm(c) | Mechanic::Eternalize(c) => CoreCost {
+                            mana: c.clone(),
                             exile_self: true,
                             ..CoreCost::default()
                         },
+                        // "Eternalize—{2}{W}{W}, Discard a card."
+                        Mechanic::KeywordCost(_, c) => {
+                            if c.tap || c.sacrifice.is_some() {
+                                return self.err("an eternalize cost of mana and a discard");
+                            }
+                            CoreCost {
+                                exile_self: true,
+                                ..self.cost(c)
+                            }
+                        }
+                        _ => unreachable!("matched"),
+                    };
+                    self.keyword_ability(
+                        a,
+                        cost,
                         Vec::new(),
                         vec![CoreEffect::CreateToken {
                             token,
@@ -13054,6 +13225,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 discard_random: cost.discard_random,
                 both: true,
                 energy: 0,
+                x: Num::X,
                 effect: Box::new(E::Counter {
                     to: Recipient::TriggeringObject,
                     dest: crate::ast::CounteredTo::Graveyard,
@@ -13130,6 +13302,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                             discard_random: cost.discard_random,
                             both: true,
                             energy: 0,
+                            x: Num::X,
                             effect: Box::new(E::Sacrifice {
                                 what: Recipient::Source,
                             }),
@@ -13306,6 +13479,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::KickedWith(..)
         | Mechanic::Buyback(_)
         | Mechanic::BuybackCost(_)
+        | Mechanic::KeywordCost(..)
         | Mechanic::MorphCost(_)
         | Mechanic::Morph(_)
         | Mechanic::Megamorph(_)
@@ -13562,7 +13736,9 @@ fn derived_token(card: &Card) -> Option<Card> {
     let (color, pt) = card.abilities.iter().find_map(|a| match a {
         Ability::Mechanic(Mechanic::Embalm(_)) => Some((Some(Color::White), None)),
         Ability::Mechanic(Mechanic::Encore(_)) => Some((None, None)),
-        Ability::Mechanic(Mechanic::Eternalize(_)) => Some((Some(Color::Black), Some((4, 4)))),
+        Ability::Mechanic(
+            Mechanic::Eternalize(_) | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _),
+        ) => Some((Some(Color::Black), Some((4, 4)))),
         Ability::Mechanic(Mechanic::Offspring(_)) => Some((None, Some((1, 1)))),
         _ => None,
     })?;
@@ -13590,6 +13766,7 @@ fn derived_token(card: &Card) -> Option<Card> {
             Ability::Mechanic(
                 Mechanic::Embalm(_)
                     | Mechanic::Eternalize(_)
+                    | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _)
                     | Mechanic::Offspring(_)
                     | Mechanic::Encore(_)
             )
