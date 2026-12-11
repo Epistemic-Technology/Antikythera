@@ -37426,7 +37426,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => {
             let ks: Vec<Keyword> = mods
                 .iter()
-                .flat_map(|m| match m {
+                .flat_map(|part| match part {
                     Mod::AddKeywords(ks) => ks.clone(),
                     _ => Vec::new(),
                 })
@@ -37442,7 +37442,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             };
             let names: Vec<String> = rest
                 .iter()
-                .map(|k| keyword_name(*k).to_lowercase())
+                .map(|kw| keyword_name(*kw).to_lowercase())
                 .collect();
             format!(
                 "{subject} has {first} as long as a card exiled with it has {first}. The same is true for {}.",

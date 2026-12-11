@@ -4175,9 +4175,11 @@ impl Compiler<'_> {
             StaticCond::OwnInExile(f) => StaticCondition::OwnInExile(self.filter(f)),
             StaticCond::ExiledWith(n) => StaticCondition::ExiledWith(*n),
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
-            StaticCond::ExiledWithShareType => StaticCondition::ExiledWithShareType,
-            // Compiled by the card loop (`Modification::ExiledKeywords`).
-            StaticCond::ExiledWithSameKeyword => StaticCondition::ExiledWithShareType,
+            // `ExiledWithSameKeyword` is compiled by the card loop
+            // (`Modification::ExiledKeywords`).
+            StaticCond::ExiledWithShareType | StaticCond::ExiledWithSameKeyword => {
+                StaticCondition::ExiledWithShareType
+            }
             StaticCond::Monarch => StaticCondition::Monarch,
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
             StaticCond::CityBlessing => StaticCondition::CityBlessing,
