@@ -624,6 +624,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: pool.counts_owner(a),
+                source_left: false,
             };
             for e in pool.ability(a).effects() {
                 self.apply_effect(&mut ctx, e);
@@ -863,6 +864,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            source_left: false,
         };
         let mut made = Made {
             out: SmallVec::new(),

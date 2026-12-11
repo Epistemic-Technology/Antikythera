@@ -26242,7 +26242,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .replace("your graveyard", "their graveyard")
                 // "That player adds {G}{G}{G}. Until end of turn, they
                 // don't lose this mana as steps and phases end." (Shizuko).
-                .replace(". Until end of turn, you don't lose this mana", ". Until end of turn, they don't lose this mana");
+                .replace(". Until end of turn, you don't lose this mana", ". Until end of turn, they don't lose this mana")
+                // "then puts all cards they exiled this way onto the
+                // battlefield" (Living End): each player's own exiled
+                // cards (`GameState::each_player_steps`), their own.
+                .replace(
+                    "put all cards exiled this way onto the battlefield under its owner's control",
+                    "put all cards they exiled this way onto the battlefield",
+                );
             let third = |v: &str| -> String {
                 match v {
                     "add" | "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"
@@ -31078,13 +31085,20 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter,
             from: antikythera_core::card::SpellFrom::FirstEachTurn,
         } => format!(
-            "whenever {} first {} spell each turn",
-            if *whose == Who::You {
-                "you cast your"
-            } else {
-                "an opponent casts their"
+            "whenever {} first {} each turn",
+            match whose {
+                Who::You => "you cast your",
+                Who::Opponents => "an opponent casts their",
+                // "Whenever a player casts their first multicolored
+                // spell each turn" (Zenith Chronicler).
+                Who::Any => "a player casts their",
             },
-            filter_phrase(filter, ctx.card, false)
+            // A color alone is no permanent: "multicolored spell".
+            if filter.types.is_empty() && filter.any_types.is_empty() {
+                bare_spell(filter, ctx.card)
+            } else {
+                format!("{} spell", filter_phrase(filter, ctx.card, false))
+            }
         ),
         // "Whenever the fourth spell of a turn is cast" (Erayo, Soratami
         // Ascendant), "the first noncreature spell of a turn" (Nullstone
@@ -39353,6 +39367,21 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                             ", if it{}",
                             rel.trim_start().strip_prefix("that").unwrap_or(&rel)
                         );
+                    }
+                    // "if that creature entered this turn" (Samut, Vizier
+                    // of Naktamun): `it's creature that entered this turn`.
+                    crate::ast::ItIs::Filter(f)
+                        if **f
+                            == (Filter {
+                                types: vec![antikythera_core::card::CardType::Creature],
+                                status: antikythera_core::card::StatusQuals {
+                                    entered_this_turn: true,
+                                    ..Default::default()
+                                },
+                                ..Filter::default()
+                            }) =>
+                    {
+                        out.push_str(", if that creature entered this turn");
                     }
                     crate::ast::ItIs::Filter(f) => {
                         let _ = write!(

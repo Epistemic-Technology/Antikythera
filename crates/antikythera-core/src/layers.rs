@@ -2703,7 +2703,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         Modification::SetColors(cs) | Modification::CdaColors(cs) => c.colors = *cs,
         Modification::AddKeywords(k) => c.keywords = c.keywords.union(*k),
         Modification::AddAbility(a) => {
-            if (granted_twice(state, *a) || !c.abilities.contains(a)) && c.abilities.len() < 8 {
+            if granted_twice(state, *a) || !c.abilities.contains(a) {
                 c.abilities.push(*a);
             }
             // A granted protection from a quality (CR 702.16): the keyword

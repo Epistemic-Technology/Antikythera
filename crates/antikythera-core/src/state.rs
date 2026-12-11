@@ -3253,6 +3253,11 @@ pub struct GameState {
     /// it became ("each creature that convoked it", CR 702.51c); kept
     /// until the turn ends.
     pub convoked: Vec<(ObjId, SmallVec<[ObjId; 4]>)>,
+    /// Activated abilities on the stack whose source their own costs
+    /// moved ("{T}, Sacrifice this: draw a card at the beginning of the
+    /// next upkeep"): `Recipient::Source` still follows it, as before
+    /// (`EffectCtx::source_left` is for a source gone in response).
+    pub cost_moved_source: Vec<ObjId>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
     /// Battlefield permanents with a condition on the mana spent to cast
@@ -5552,6 +5557,12 @@ impl GameState {
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
             || (self.pool.draw_effects && replacers >= 1)
+            // "flip two coins and ignore one" (Krark's Thumb) asks which
+            // as a coin is flipped, by whatever resolves.
+            || (self.pool.coin_ignorers
+                && self.replacement_sources >= 1
+                && !self.stack.is_empty()
+                && !self.stack_stays(action))
             // "If damage is prevented this way, you may have Channel Harm
             // deal that much damage to target creature.": a spell's
             // stored prevention asks as whatever damage it meets is dealt.
@@ -7800,9 +7811,15 @@ impl GameState {
                     self.characteristics_or_lki(t)
                         .is_some_and(|ch| f.matches(t, c, &ch, Some(source), Some(you)))
                 })
-                // "if it has one or more oil counters on it": its state,
-                // while it's there.
-                && (f.status.counter.is_none() || self.status_ok(f, t))
+                // "if it has one or more oil counters on it", "if that
+                // creature entered this turn" (Samut, Vizier of
+                // Naktamun): its state, while it's there. Gone, only a
+                // counter quality is judged (it has none).
+                && if self.objects.contains_key(t) {
+                    self.status_ok(f, t)
+                } else {
+                    f.status.counter.is_none() || self.status_ok(f, t)
+                }
             });
         }
         // "if an Aura you controlled was attached to it" (Dawn Evangel).
