@@ -3346,6 +3346,15 @@ pub enum CountExpr {
 /// it": every counter of the kind (a kind, not `CounterKind::Any`).
 pub const REMOVE_ALL: u32 = u32::MAX;
 
+/// `Effect::HandToLibrary::count`: every card in the hand ("put the cards
+/// in your hand on the bottom of your library in any order", Mindmoil).
+pub const HAND_ALL: u32 = u32::MAX;
+
+/// `Effect::Mill::count`: not a mill but "puts the bottom card of their
+/// library into their graveyard" (Cellar Door), that card the
+/// resolution's card.
+pub const MILL_BOTTOM: u32 = u32::MAX;
+
 /// What `CountExpr::Their` counts of a player.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum PlayerCount {
@@ -3795,6 +3804,10 @@ pub enum LibraryPlace {
     ChosenTopOrBottom,
     /// "shuffles it into their library" (CR 701.24).
     Shuffle,
+    /// "just beneath the top X cards of that library, where X is the
+    /// number of Plains you control" (Quarry Colossus): `FromTop` of the
+    /// count plus one, counted as the effect happens.
+    BeneathTop(Num),
 }
 
 /// A card's physical layout (CR 709 split, 712 double-faced, 715
@@ -4115,6 +4128,7 @@ pub enum SearchTo {
 
 /// The rarer parts of a search (`Effect::Search::more`).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent parts of a search
 pub struct SearchMore {
     /// "a black card, a green card, and a blue card", "a card named
     /// Magnifying Glass and/or a card named Thinking Cap": after the
@@ -4161,6 +4175,29 @@ pub struct SearchMore {
     /// owner's.
     #[serde(default)]
     pub library: Option<Recipient>,
+    /// "put it onto the battlefield attached to this creature", "attached
+    /// to target player" (CR 303.4f): a found Aura or Equipment put onto
+    /// the battlefield is attached to this object or player instead of
+    /// one its controller chooses. An Aura that can't legally be attached
+    /// to it stays where it is (CR 303.4g).
+    #[serde(default)]
+    pub attach: Option<Recipient>,
+    /// "Put that card into your hand if you control an Assassin.
+    /// Otherwise, put that card on top of your library." (Loyal
+    /// Inventor): while the pooled condition (`CardPool::condition`,
+    /// judged for the searcher as the cards are put) holds, the found
+    /// cards go to this destination instead of the search's `to`; with
+    /// `.2` the searcher may choose the search's `to` anyway ("You may
+    /// put that card onto the battlefield tapped if you control a land
+    /// named Wastes. Otherwise, ...", Ruin in Their Wake).
+    #[serde(default)]
+    pub split_cond: Option<(u16, SearchTo, bool)>,
+    /// `SearchTo::BattlefieldAndHand` of "up to three": "Put two of them
+    /// onto the battlefield tapped and the other into your hand"
+    /// (Viewpoint Synchronization): all but one of the most the search
+    /// may find go onto the battlefield, not one.
+    #[serde(default)]
+    pub field_all_but_one: bool,
 }
 
 /// `SearchMore::pick`: `by` (an opponent of the searcher's choice with
@@ -8596,6 +8633,10 @@ pub enum Effect {
         #[serde(default)]
         total_mv: Option<Num>,
         also: Option<ObjFilter>,
+        /// "an Angel card, a Demon card, and/or a Dragon card" (Kaalia,
+        /// Zenith Seeker): one card more matching this, after `also`.
+        #[serde(default)]
+        also2: Option<ObjFilter>,
         random: bool,
         top: bool,
         #[serde(default)]
@@ -8631,6 +8672,22 @@ pub enum Effect {
         exile_plot: bool,
         #[serde(default)]
         rest_hand: bool,
+        /// "You may put one of those cards back on top of your library.
+        /// Exile the rest." (Devourer of Destiny): the rest are exiled.
+        #[serde(default)]
+        rest_exile: bool,
+        /// "If that card has mana value 3 or less, it enters with three
+        /// additional +1/+1 counters on it." (Turntimber Symbiosis): a card
+        /// taken onto the battlefield with mana value at most `.0` enters
+        /// with `.1` +1/+1 counters (CR 122.6).
+        #[serde(default)]
+        onto_counters: Option<(u8, u32)>,
+        /// "You may put a land card from among them onto the battlefield
+        /// tapped. If you don't, put a card from among them into your
+        /// hand." (Planar Genesis): with nothing taken, one card of any
+        /// kind goes into the hand.
+        #[serde(default)]
+        else_hand: bool,
         /// "You may exile a creature card from among them." (Feral
         /// Encounter, The Key to the Vault): the cards taken are exiled,
         /// the last the resolution's card ("the exiled card").
@@ -8837,6 +8894,10 @@ pub enum Effect {
     RevealUntil {
         who: Recipient,
         filter: ObjFilter,
+        /// "until they reveal four land cards" (Mind Funeral): until this
+        /// many matching cards are revealed (one with `None`).
+        #[serde(default)]
+        count: Option<Num>,
     },
     /// Move counters from one permanent onto others (CR 122.5): "Move all
     /// counters from target creature onto another target creature", "Move

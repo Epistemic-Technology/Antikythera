@@ -2468,6 +2468,16 @@ pub struct SearchMore {
     /// card and put that card onto the battlefield under your control.
     /// Then that player shuffles." (Bribery): another player's library.
     pub library: Option<Recipient>,
+    /// `to battlefield attached to this`: "put it onto the battlefield
+    /// attached to this creature" (Boonweaver Giant, Bitterheart Witch).
+    pub attach: Option<Recipient>,
+    /// `to hand if you control Assassin else top`, `to hand if you
+    /// control land named "Wastes" may battlefield tapped`: the found
+    /// card goes to the first destination while the condition holds, the
+    /// search's own otherwise; `may` makes the first a choice ("You may
+    /// put that card onto the battlefield tapped if ...", Ruin in Their
+    /// Wake). The destination stored is the one for the condition.
+    pub split_cond: Option<(StaticCond, antikythera_core::card::SearchTo, bool)>,
 }
 
 /// How a search's "different names" prints.
@@ -2501,6 +2511,12 @@ pub enum SearchZones {
     /// `library and graveyard`: "your library and graveyard ..., then
     /// shuffle" (Verdant Crescendo): both searched, the library always.
     LibraryAnd,
+    /// `graveyard or library`: "your graveyard and/or library" (Arachnus
+    /// Spinner); as `library or graveyard`, worded graveyard first.
+    GraveyardLibrary,
+    /// `library, hand, or graveyard`: "your library, hand, and/or
+    /// graveyard" (Runed Crown); as `graveyard, hand, or library`.
+    LibraryHandOr,
 }
 
 /// How a search's destination prints (wording only).
@@ -9573,6 +9589,10 @@ pub enum Effect {
         both: bool,
         filter: Option<Filter>,
         cards: bool,
+        /// `shuffle this and graveyard into library`: "Shuffle this
+        /// artifact and your graveyard into their owner's library."
+        /// (Elixir of Immortality): the source goes in too.
+        this: bool,
     },
     Fight {
         a: Recipient,
@@ -10553,6 +10573,10 @@ pub enum Effect {
         /// `take creature card and land card`: "a creature card and/or a
         /// land card".
         also: Option<Filter>,
+        /// `take Angel card and Demon card and Dragon card`: "an Angel
+        /// card, a Demon card, and/or a Dragon card" (Kaalia, Zenith
+        /// Seeker): one card more after `also`.
+        also2: Option<Filter>,
         /// `rest bottom random`: "in a random order".
         random: bool,
         /// `dig 3 then take card rest graveyard`: "look at the top three
@@ -10615,6 +10639,15 @@ pub enum Effect {
         /// the rest into your hand." (`rest_hand`: the rest into the hand).
         exile_plot: bool,
         rest_hand: bool,
+        /// `rest exile`: "Exile the rest." (Devourer of Destiny).
+        rest_exile: bool,
+        /// `onto battlefield counters 3 if mana value 3 or less`: "If that
+        /// card has mana value 3 or less, it enters with three additional
+        /// +1/+1 counters on it." (Turntimber Symbiosis).
+        onto_counters: Option<(u8, u32)>,
+        /// `onto battlefield tapped else hand`: "If you don't, put a card
+        /// from among them into your hand." (Planar Genesis).
+        else_hand: bool,
         /// `take creature card may exile rest bottom random`: "You may
         /// exile a creature card from among them. Put the rest on the
         /// bottom of your library in a random order." (Feral Encounter):
@@ -10877,6 +10910,9 @@ pub enum Effect {
         /// active wording, the next "puts" naming "The player" (Polymorph;
         /// wording only).
         the_player: bool,
+        /// `<who> reveals until 4 land card`: "until they reveal four land
+        /// cards" (Mind Funeral): until that many match.
+        count: Option<Num>,
     },
     /// `put its counters on <what>` ("put its counters on target creature
     /// you control": the source's, as it last existed), `move all counters

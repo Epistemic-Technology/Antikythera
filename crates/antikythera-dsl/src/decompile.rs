@@ -2424,7 +2424,11 @@ impl Decompiler<'_> {
                         },
                         different_names: m.different_names,
                         split: m.split.as_ref().map(|(f, to)| (self.filter(f), *to)),
-                        wording: crate::ast::SearchWording::Plain,
+                        wording: if m.field_all_but_one {
+                            crate::ast::SearchWording::OfThem
+                        } else {
+                            crate::ast::SearchWording::Plain
+                        },
                         names: crate::ast::NamesWording::With,
                         exactly: false,
                         mana_value_last: false,
@@ -2432,6 +2436,10 @@ impl Decompiler<'_> {
                         counters: m.counters.map(|(k, n)| (k, n, false)),
                         and_or: false,
                         library: m.library.map(r),
+                        attach: m.attach.map(r),
+                        split_cond: m.split_cond.map(|(c, to, may)| {
+                            (self.static_cond(self.pool.condition(c)), to, may)
+                        }),
                     })
                 }),
             },
@@ -2463,6 +2471,7 @@ impl Decompiler<'_> {
                 hand: *hand,
                 filter: filter.as_ref().map(|f| self.filter(f)),
                 cards: *hand && filter.is_none(),
+                this: false,
             },
             CoreEffect::Fight { a, b } => Effect::Fight { a: r(*a), b: r(*b) },
             CoreEffect::DamageFrom { source, amount, to } => Effect::DealDamage {
@@ -3364,7 +3373,7 @@ impl Decompiler<'_> {
                 eot: false,
                 rider: ast_rider(*rider, *more_opponents),
             },
-            CoreEffect::RevealUntil { who, filter } => Effect::RevealUntil {
+            CoreEffect::RevealUntil { who, filter, count } => Effect::RevealUntil {
                 who: match r(*who) {
                     Recipient::You => None,
                     w => Some(w),
@@ -3372,6 +3381,7 @@ impl Decompiler<'_> {
                 filter: self.filter(filter),
                 passive: false,
                 the_player: false,
+                count: *count,
             },
             CoreEffect::IfCard {
                 filter,
@@ -3457,6 +3467,7 @@ impl Decompiler<'_> {
                 take_num,
                 total_mv,
                 also,
+                also2,
                 random,
                 top,
                 onto,
@@ -3468,6 +3479,9 @@ impl Decompiler<'_> {
                 second,
                 exile_plot,
                 rest_hand,
+                rest_exile,
+                onto_counters,
+                else_hand,
                 exile,
                 cast,
                 cloak,
@@ -3477,6 +3491,9 @@ impl Decompiler<'_> {
                 per: *per,
                 exile_plot: *exile_plot,
                 rest_hand: *rest_hand,
+                rest_exile: *rest_exile,
+                onto_counters: *onto_counters,
+                else_hand: *else_hand,
                 exile: *exile,
                 cast: *cast,
                 cloak: *cloak,
@@ -3509,6 +3526,7 @@ impl Decompiler<'_> {
                 revealing: (*optional && onto.is_none()) || field.is_some(),
                 take: *take,
                 also: also.as_ref().map(|f| self.filter(f)),
+                also2: also2.as_ref().map(|f| self.filter(f)),
                 random: *random,
                 then: false,
                 top: *top,

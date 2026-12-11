@@ -15600,6 +15600,13 @@ impl P {
             "reveal" | "reveals" if self.at_word("until") => {
                 self.pos += 1;
                 self.revealed = true;
+                // `reveals until 4 land card`: "until they reveal four land
+                // cards" (Mind Funeral).
+                let count = if matches!(self.peek(), Some(Tok::Num(_))) {
+                    Some(self.num()?)
+                } else {
+                    None
+                };
                 let filter = self.filter()?;
                 self.expect_word("card")?;
                 let passive = self.eat_words(&["is", "revealed"]);
@@ -15609,6 +15616,7 @@ impl P {
                     filter,
                     passive,
                     the_player,
+                    count,
                 })
             }
             "put" | "puts" if self.revealed && self.at_card_words() => self.put_card(Some(subject)),
@@ -16033,6 +16041,19 @@ impl P {
                 what: subject,
                 on: false,
             }),
+            // `target player puts bottom card into graveyard`: "Target
+            // player puts the bottom card of their library into their
+            // graveyard." (Cellar Door); `it` after is that card.
+            "put" | "puts" if self.at_words(&["bottom", "card", "into", "graveyard"]) => {
+                self.pos += 4;
+                self.revealed = true;
+                Ok(Effect::Mill {
+                    count: Num::N(antikythera_core::card::MILL_BOTTOM),
+                    who: Some(subject),
+                })
+            }
+            "put" | "puts" if self.at_words(&["hand", "on"]) => self
+                .whole_hand_to_library((explicit || subject != Recipient::You).then_some(subject)),
             "put" | "puts"
                 if matches!(self.peek(), Some(Tok::Num(_))) && self.hand_to_library_ahead() =>
             {
@@ -18672,6 +18693,10 @@ impl P {
         let w = |k: usize| self.word_at(k);
         let zone = |k: usize| matches!(w(k).as_deref(), Some("graveyard" | "hand"));
         (zone(0) && w(1).as_deref() == Some("into"))
+            || (w(0).as_deref() == Some("this")
+                && w(1).as_deref() == Some("and")
+                && w(2).as_deref() == Some("graveyard")
+                && w(3).as_deref() == Some("into"))
             || (w(0).as_deref() == Some("hand")
                 && w(1).as_deref() == Some("and")
                 && w(2).as_deref() == Some("graveyard")
@@ -18701,7 +18726,11 @@ impl P {
         }
         let mut filter = None;
         let mut cards = false;
-        if self.eat_words(&["all", "card", "from"]) {
+        // `this and graveyard into library` (Elixir of Immortality).
+        let this = self.eat_words(&["this", "and"]);
+        if this {
+            // Only the graveyard follows.
+        } else if self.eat_words(&["all", "card", "from"]) {
             filter = Some(Filter::default());
         } else if self.eat_word("all") {
             filter = Some(self.filter()?);
@@ -18731,11 +18760,29 @@ impl P {
             both,
             filter,
             cards,
+            this,
         })
     }
 
     /// `cards from hand on top of library` / `on bottom of library`
     /// after the count: whether it's the bottom.
+    /// `hand on bottom of library` (after `put`): every card in the hand,
+    /// one at a time in the order its owner chooses (CR 401.4).
+    fn whole_hand_to_library(&mut self, who: Option<Recipient>) -> R<Effect> {
+        self.expect_words(&["hand", "on"])?;
+        let bottom = self.eat_word("bottom");
+        if !bottom {
+            self.expect_word("top")?;
+        }
+        self.expect_words(&["of", "library"])?;
+        Ok(Effect::HandToLibrary {
+            count: Num::N(antikythera_core::card::HAND_ALL),
+            who,
+            bottom,
+            shuffle: false,
+        })
+    }
+
     fn hand_to_library_tail(&mut self) -> R<bool> {
         self.cards_word()?;
         self.expect_words(&["from", "hand", "on"])?;
@@ -19940,6 +19987,9 @@ impl P {
                 let to = self.recipient()?;
                 Ok(Effect::AddCounters { kind, count, to })
             }
+            // `put hand on bottom of library`: "put the cards in your hand
+            // on the bottom of your library in any order" (Mindmoil).
+            "put" if self.at_words(&["hand", "on"]) => self.whole_hand_to_library(None),
             "put" if matches!(self.peek(), Some(Tok::Num(_))) && self.hand_to_library_ahead() => {
                 let count = self.num()?;
                 let bottom = self.hand_to_library_tail()?;
@@ -21527,6 +21577,14 @@ impl P {
                 } else {
                     None
                 };
+                // `and Dragon card`: a third kind (Kaalia, Zenith Seeker).
+                let also2 = if also.is_some() && self.eat_word("and") {
+                    let f = self.filter()?;
+                    self.expect_word("card")?;
+                    Some(f)
+                } else {
+                    None
+                };
                 // `take creature card at random`: "a random creature card".
                 let at_random = self.eat_words(&["at", "random"]);
                 let optional = self.eat_word("may");
@@ -21587,6 +21645,21 @@ impl P {
                 // `into graveyard`: "Put all creature cards revealed this
                 // way into your graveyard" (Old Stickfingers).
                 let graveyard = onto.is_none() && self.eat_words(&["into", "graveyard"]);
+                // `counters 3 if mana value 3 or less`: "If that card has
+                // mana value 3 or less, it enters with three additional
+                // +1/+1 counters on it." (Turntimber Symbiosis).
+                // `else hand`: "If you don't, put a card from among them into
+                // your hand." (Planar Genesis).
+                let else_hand = onto.is_some() && self.eat_words(&["else", "hand"]);
+                let onto_counters = if onto.is_some() && self.eat_word("counters") {
+                    let n = self.number()?;
+                    self.expect_words(&["if", "mana", "value"])?;
+                    let m = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                    self.expect_words(&["or", "less"])?;
+                    Some((m, n))
+                } else {
+                    None
+                };
                 // `then any land card onto battlefield tapped`: a second
                 // take onto the battlefield (Choco, Seeker of Paradise).
                 let second = if self.eat_words(&["then", "any"]) {
@@ -21611,12 +21684,19 @@ impl P {
                 self.expect_word("rest")?;
                 let shuffle = self.eat_word("shuffle");
                 let mut rest_hand = false;
+                let mut rest_exile = false;
                 let rest_graveyard = if shuffle {
                     false
                 } else if self.eat_word("graveyard") {
                     true
-                } else if exile_plot && self.eat_word("hand") {
+                } else if self.eat_word("hand") {
+                    // `rest hand`: "and the rest into your hand" (Make Your
+                    // Own Luck, Nissa, Nature's Artisan).
                     rest_hand = true;
+                    false
+                } else if self.eat_word("exile") {
+                    // `rest exile`: "Exile the rest." (Devourer of Destiny).
+                    rest_exile = true;
                     false
                 } else {
                     self.expect_word("bottom")?;
@@ -21701,6 +21781,7 @@ impl P {
                     take_num,
                     total_mv,
                     also,
+                    also2,
                     random,
                     top,
                     onto,
@@ -21719,6 +21800,9 @@ impl P {
                     second,
                     exile_plot,
                     rest_hand,
+                    rest_exile,
+                    onto_counters,
+                    else_hand,
                     exile,
                     cast,
                     cloak,
@@ -21772,6 +21856,7 @@ impl P {
                     filter,
                     passive: false,
                     the_player: false,
+                    count: None,
                 })
             }
             // `may look face-down this turn` (Lumbering Laundry).
@@ -22533,6 +22618,23 @@ impl P {
                 if self.eat_words(&["library", "and", "graveyard"]) {
                     more.zones = crate::ast::SearchZones::LibraryAnd;
                 }
+                // `search graveyard or library ...`: "your graveyard and/or
+                // library" (Arachnus Spinner).
+                if self.eat_words(&["graveyard", "or", "library"]) {
+                    more.zones = crate::ast::SearchZones::GraveyardLibrary;
+                }
+                // `search library, hand, or graveyard ...`: "your library,
+                // hand, and/or graveyard" (Runed Crown).
+                if self.at_word("library")
+                    && self.peek_at(1) == Some(&Tok::Comma)
+                    && self.word_at(2).as_deref() == Some("hand")
+                    && self.peek_at(3) == Some(&Tok::Comma)
+                    && self.word_at(4).as_deref() == Some("or")
+                    && self.word_at(5).as_deref() == Some("graveyard")
+                {
+                    self.pos += 6;
+                    more.zones = crate::ast::SearchZones::LibraryHandOr;
+                }
                 let graveyard = !matches!(
                     more.zones,
                     crate::ast::SearchZones::Library | crate::ast::SearchZones::HandLibrary
@@ -22759,6 +22861,13 @@ impl P {
                     let kind = self.counter_kind()?;
                     more.counters = Some((kind, n, additional));
                 }
+                // `to battlefield attached to this`, `attached to target
+                // player` (CR 303.4f).
+                if matches!(to, antikythera_core::card::SearchTo::Battlefield { .. })
+                    && self.eat_words(&["attached", "to"])
+                {
+                    more.attach = Some(self.recipient()?);
+                }
                 // `to hand except 2 chosen by target opponent to
                 // graveyard`: another player chooses some of the cards.
                 if self.eat_word("except") {
@@ -22773,10 +22882,20 @@ impl P {
                     let chosen = self.search_to()?;
                     more.pick = Some((n, by, chosen));
                 }
-                // `to battlefield tapped if land else hand`: "Put it onto
-                // the battlefield tapped if it's a land card. Otherwise, put
-                // it into your hand."
-                if self.eat_word("if") {
+                // `to hand if you control Assassin else top`: "Put that
+                // card into your hand if you control an Assassin. Otherwise,
+                // put that card on top of your library." (Loyal Inventor);
+                // `may` before `else`: "You may put that card onto the
+                // battlefield tapped if ..." (Ruin in Their Wake).
+                if self.at_words(&["if", "you"]) {
+                    self.pos += 1;
+                    let cond = self.static_cond()?;
+                    let may = self.eat_word("may");
+                    self.expect_word("else")?;
+                    let other = self.search_to()?;
+                    more.split_cond = Some((cond, to, may));
+                    to = other;
+                } else if self.eat_word("if") {
                     let f = self.filter()?;
                     self.expect_word("else")?;
                     let other = self.search_to()?;
@@ -23818,6 +23937,11 @@ impl P {
         if shuffle {
             self.expect_words(&["into", "library"])?;
             return Ok(LibraryPlace::Shuffle);
+        }
+        // `into library beneath top count where Plains you control`: "just
+        // beneath the top X cards of that library" (Quarry Colossus).
+        if self.eat_words(&["into", "library", "beneath", "top"]) {
+            return Ok(LibraryPlace::BeneathTop(self.num()?));
         }
         if self.eat_words(&["into", "library"]) {
             let n = self.number()?;

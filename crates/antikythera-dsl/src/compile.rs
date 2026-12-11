@@ -7564,7 +7564,9 @@ impl Compiler<'_> {
                             .collect(),
                         hand: !matches!(
                             m.zones,
-                            crate::ast::SearchZones::Library | crate::ast::SearchZones::LibraryAnd
+                            crate::ast::SearchZones::Library
+                                | crate::ast::SearchZones::LibraryAnd
+                                | crate::ast::SearchZones::GraveyardLibrary
                         ),
                         all: matches!(
                             m.zones,
@@ -7581,6 +7583,16 @@ impl Compiler<'_> {
                             }),
                         counters: m.counters.map(|(k, n, _)| (k, n)),
                         library: m.library.map(r),
+                        attach: m.attach.map(r),
+                        split_cond: m.split_cond.as_ref().map(|(c, to, may)| {
+                            let c = self.static_cond(c);
+                            (self.pool.intern_condition(c), *to, *may)
+                        }),
+                        // "Put two of them onto the battlefield tapped and
+                        // the other into your hand" (`of them`, up to 3).
+                        field_all_but_one: m.wording == crate::ast::SearchWording::OfThem
+                            && *to == antikythera_core::card::SearchTo::BattlefieldAndHand
+                            && matches!(count, Num::N(n) if *n > 2),
                     })
                 });
                 out.push(CoreEffect::Search {
@@ -7693,9 +7705,19 @@ impl Compiler<'_> {
                 hand,
                 both,
                 filter,
+                this,
                 ..
             } => {
                 let filter = filter.as_ref().map(|f| self.filter(f));
+                // "Shuffle this artifact and your graveyard into their
+                // owner's library" (CR 701.24): the source goes into its
+                // owner's library first, then the one shuffle.
+                if *this {
+                    out.push(CoreEffect::PutInLibrary {
+                        what: CoreRecipient::Source,
+                        place: antikythera_core::card::LibraryPlace::Top,
+                    });
+                }
                 out.push(CoreEffect::ShuffleIntoLibrary {
                     who: who.or(*of).map_or(CoreRecipient::You, r),
                     hand: *hand,
@@ -9359,7 +9381,9 @@ impl Compiler<'_> {
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
                 spells: None,
             }),
-            Effect::RevealUntil { who, filter, .. } => {
+            Effect::RevealUntil {
+                who, filter, count, ..
+            } => {
                 self.reveal_who = *who;
                 self.reveal_creature = *filter
                     == Filter {
@@ -9369,6 +9393,7 @@ impl Compiler<'_> {
                 out.push(CoreEffect::RevealUntil {
                     who: r(who.unwrap_or(Recipient::You)),
                     filter: self.filter(filter),
+                    count: *count,
                 });
             }
             Effect::IfCard {
@@ -9608,6 +9633,7 @@ impl Compiler<'_> {
                 take_num,
                 total_mv,
                 also,
+                also2,
                 random,
                 top,
                 onto,
@@ -9620,6 +9646,9 @@ impl Compiler<'_> {
                 second,
                 exile_plot,
                 rest_hand,
+                rest_exile,
+                onto_counters,
+                else_hand,
                 exile,
                 cast,
                 cloak,
@@ -9640,6 +9669,9 @@ impl Compiler<'_> {
                     per: *per,
                     exile_plot: *exile_plot,
                     rest_hand: *rest_hand,
+                    rest_exile: *rest_exile,
+                    onto_counters: *onto_counters,
+                    else_hand: *else_hand,
                     exile: *exile,
                     cast: *cast,
                     cloak: *cloak,
@@ -9655,6 +9687,7 @@ impl Compiler<'_> {
                     take_num: *take_num,
                     total_mv: *total_mv,
                     also: also.as_ref().map(|f| self.filter(f)),
+                    also2: also2.as_ref().map(|f| self.filter(f)),
                     random: *random,
                     top: *top,
                     onto: *onto,

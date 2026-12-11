@@ -18974,24 +18974,43 @@ impl GameState {
         // Cultivate: the searcher chooses the one that goes onto the
         // battlefield tapped; the other goes to the hand (one found
         // goes where they choose).
-        let mut to_field = None;
+        // "up to three basic land cards ... Put two of them onto the
+        // battlefield tapped and the other into your hand" (Viewpoint
+        // Synchronization): all but one of the most the search finds go
+        // onto the battlefield, chosen one at a time; with no more found
+        // than that, the searcher may stop.
+        let mut to_fields: SmallVec<[ObjId; 2]> = SmallVec::new();
         if matches!(
             to,
             SearchTo::BattlefieldAndHand | SearchTo::HandAndGraveyard
         ) && !found.is_empty()
         {
-            let mut options: Vec<Choice> = found
-                .iter()
-                .map(|id| Choice::Target(Target::Object(*id)))
-                .collect();
-            if found.len() == 1 {
-                options.push(Choice::Decline);
-            }
-            let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
-            if let Choice::Target(Target::Object(id)) = options[k] {
-                to_field = Some(id);
+            let most = match count {
+                crate::card::Num::N(n)
+                    if *to == SearchTo::BattlefieldAndHand && more.field_all_but_one && n > 2 =>
+                {
+                    n as usize - 1
+                }
+                _ => 1,
+            };
+            for _ in 0..most.min(found.len()) {
+                let mut options: Vec<Choice> = found
+                    .iter()
+                    .filter(|id| !to_fields.contains(id))
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                if found.len() <= most {
+                    options.push(Choice::Decline);
+                }
+                let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+                if let Choice::Target(Target::Object(id)) = options[k] {
+                    to_fields.push(id);
+                } else {
+                    break;
+                }
             }
         }
+        let to_field = to_fields.first().copied();
         // Gifts Ungiven: "Target opponent chooses two of those cards. Put
         // the chosen cards into your graveyard and the rest into your
         // hand." The found cards are revealed, so the chooser knows them.
@@ -19034,13 +19053,18 @@ impl GameState {
         if *to == SearchTo::Graveyard && more.slots.is_empty() {
             ctx.did = !found.is_empty();
         }
+        // `SearchMore::split_cond`: judged once, as the cards are put.
+        let cond_holds = more.split_cond.is_some_and(|(c, _, _)| {
+            let c = self.pool.condition(c).clone();
+            self.condition_for(&c, p, ctx.source, ctx.trigger_obj)
+        });
         for id in found {
             let to = match more.pick.as_ref() {
                 Some(pick) if picked.contains(&id) => &pick.chosen,
                 _ => to,
             };
             let to = match to {
-                SearchTo::BattlefieldAndHand if to_field == Some(id) => {
+                SearchTo::BattlefieldAndHand if to_fields.contains(&id) => {
                     &SearchTo::Battlefield { tapped: true }
                 }
                 SearchTo::BattlefieldAndHand => &SearchTo::Hand,
@@ -19068,6 +19092,27 @@ impl GameState {
                     _ => other,
                 },
             };
+            // "Put that card into your hand if you control an Assassin.
+            // Otherwise, put that card on top of your library." (Loyal
+            // Inventor); "You may put that card onto the battlefield tapped
+            // if you control a land named Wastes." (Ruin in Their Wake).
+            let to = match &more.split_cond {
+                Some((_, alt, may)) if cond_holds => {
+                    let def = self.objects[id].def;
+                    if !*may
+                        || self.choose_mid(
+                            p,
+                            DecisionKind::YouMay { def },
+                            vec![Choice::Accept, Choice::Decline],
+                        ) == 0
+                    {
+                        alt
+                    } else {
+                        to
+                    }
+                }
+                _ => to,
+            };
             match to {
                 SearchTo::Hand | SearchTo::BattlefieldAndHand | SearchTo::HandAndGraveyard => {
                     let new = self.move_object(id, Zone::Hand, true);
@@ -19080,8 +19125,47 @@ impl GameState {
                     // put it onto the battlefield": an Aura is attached to
                     // what you choose (CR 303.4f), or stays in the library
                     // with nothing to enchant (CR 303.4g).
-                    let Ok(host) = self.aura_host_for(id, p) else {
-                        continue;
+                    // "put it onto the battlefield attached to this
+                    // creature" / "to target player" (CR 303.4f): that host,
+                    // if the card can be attached to it; an Aura that can't
+                    // stays where it is (CR 303.4g).
+                    let mut host_player = None;
+                    let host = if let Some(r) = more.attach {
+                        let spec = self.pool.get(self.objects[id].def).enchant();
+                        let mut obj = None;
+                        for t in self.recipients(ctx, r) {
+                            match t {
+                                Target::Player(q) if self.player(q).lost.is_none() => {
+                                    host_player = Some(q);
+                                }
+                                Target::Object(h) => {
+                                    // CR 400.7: the same object, still there.
+                                    obj = self
+                                        .objects
+                                        .get(h)
+                                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                                        .then_some(h);
+                                }
+                                Target::Player(_) => {}
+                            }
+                        }
+                        let legal = match (spec, obj, host_player) {
+                            (Some(TargetSpec::Player), _, Some(_)) | (None, _, _) => true,
+                            (Some(s), Some(h), _) => self.is_legal_attachment(s, h),
+                            (Some(_), _, _) => false,
+                        };
+                        if !legal {
+                            continue;
+                        }
+                        if spec != Some(TargetSpec::Player) {
+                            host_player = None;
+                        }
+                        obj
+                    } else {
+                        let Ok(host) = self.aura_host_for(id, p) else {
+                            continue;
+                        };
+                        host
                     };
                     let new = self.put_onto_battlefield_with(
                         id,
@@ -19101,6 +19185,17 @@ impl GameState {
                         && self.objects.contains_key(h)
                     {
                         self.objects[new].attached_to = Some(h);
+                        self.cbump();
+                    }
+                    // An Aura with "Enchant player" (a Curse): its player.
+                    if let Some(q) = host_player
+                        && self
+                            .objects
+                            .get(new)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        self.objects[new].targets.clear();
+                        self.objects[new].targets.push(Target::Player(q));
                         self.cbump();
                     }
                     ctx.created = Some(new);
@@ -20227,6 +20322,29 @@ impl GameState {
                     }
                 }
                 self.end_together(together);
+            }
+            // "Target player puts the bottom card of their library into
+            // their graveyard. If it's a creature card, ..." (Cellar Door):
+            // not a mill (CR 701.17a names the top); "it" after is the card.
+            Effect::Mill {
+                count: crate::card::Num::N(crate::card::MILL_BOTTOM),
+                who,
+            } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        ctx.created = None;
+                        if let Some(&bottom) = self.player(p).library.first() {
+                            let new = self.move_object(bottom, Zone::Graveyard, false);
+                            if self
+                                .objects
+                                .get(new)
+                                .is_some_and(|o| o.zone == Zone::Graveyard)
+                            {
+                                ctx.created = Some(new);
+                            }
+                        }
+                    }
+                }
             }
             Effect::Mill { count, who } => {
                 for t in self.recipients(ctx, *who) {
@@ -22167,6 +22285,11 @@ impl GameState {
                         } else {
                             crate::card::LibraryPlace::Bottom
                         }
+                    } else if let crate::card::LibraryPlace::BeneathTop(n) = place {
+                        // "just beneath the top X cards" (Quarry Colossus):
+                        // X + 1st from the top (CR 401.7).
+                        let x = self.eval_num(*n, ctx).saturating_add(1);
+                        crate::card::LibraryPlace::FromTop(u8::try_from(x).unwrap_or(u8::MAX))
                     } else {
                         *place
                     };
@@ -26267,13 +26390,20 @@ impl GameState {
                     });
                 }
             }
-            Effect::RevealUntil { who, filter } => {
+            Effect::RevealUntil { who, filter, count } => {
+                // "until they reveal four land cards": the `want`th match
+                // ends it.
+                let want = count.map_or(1, |n| self.eval_num(n, ctx));
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
                         continue;
                     };
                     ctx.created = None;
                     ctx.revealed.clear();
+                    let mut found = 0;
+                    if want == 0 {
+                        continue;
+                    }
                     // CR 701.20: from the top down; the cards stay in the
                     // library until an instruction moves them.
                     let lib = self.player(p).library.clone();
@@ -26291,7 +26421,10 @@ impl GameState {
                         ) && self.status_ok(filter, *id)
                         {
                             ctx.created = Some(*id);
-                            break;
+                            found += 1;
+                            if found >= want {
+                                break;
+                            }
                         }
                     }
                 }
@@ -27832,6 +27965,7 @@ impl GameState {
                 take_num,
                 total_mv,
                 also,
+                also2,
                 random,
                 top: back_on_top,
                 onto,
@@ -27843,6 +27977,9 @@ impl GameState {
                 second,
                 exile_plot,
                 rest_hand,
+                rest_exile,
+                onto_counters,
+                else_hand,
                 exile,
                 cast,
                 cloak,
@@ -27956,6 +28093,7 @@ impl GameState {
                         std::iter::repeat_n(filter.as_ref(), take.min(top.len()))
                             .map(|f| (f, *optional || any))
                             .chain(also.as_ref().map(|f| (Some(f), true)))
+                            .chain(also2.as_ref().map(|f| (Some(f), true)))
                             .collect();
                     // "with total mana value 6 or less": only a card that
                     // keeps the total within the bound.
@@ -28042,16 +28180,38 @@ impl GameState {
                 } else if let Some(tapped) = *onto {
                     // CR 110.2a: under the controller's control.
                     for id in &taken {
+                        // "If that card has mana value 3 or less, it enters
+                        // with three additional +1/+1 counters on it."
+                        // (CR 122.6).
+                        let counters = onto_counters
+                            .filter(|(m, _)| self.mana_value(&self.objects[*id]) <= u32::from(*m))
+                            .map(|(_, n)| (CounterKind::PlusOnePlusOne, n));
                         let new = self.put_onto_battlefield_with(
                             *id,
                             p,
                             super::replace::Enter {
                                 tapped,
-                                counters: None,
+                                counters,
                                 ..super::replace::Enter::default()
                             },
                         );
                         ctx.created = Some(new);
+                    }
+                    // "If you don't, put a card from among them into your
+                    // hand." (Planar Genesis): one card of any kind.
+                    if *else_hand && taken.is_empty() {
+                        let options: Vec<Choice> = top
+                            .iter()
+                            .map(|id| Choice::Target(Target::Object(*id)))
+                            .collect();
+                        if !options.is_empty() {
+                            let k =
+                                self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+                            if let Choice::Target(Target::Object(id)) = options[k] {
+                                taken.push(id);
+                                self.move_object(id, Zone::Hand, false);
+                            }
+                        }
                     }
                 } else if *cast {
                     // CR 608.2g: cast from the library as the effect
@@ -28204,6 +28364,8 @@ impl GameState {
                         self.move_object(id, Zone::Graveyard, false);
                     } else if *rest_hand {
                         self.move_object(id, Zone::Hand, false);
+                    } else if *rest_exile {
+                        self.move_object(id, Zone::Exile, false);
                     } else {
                         self.move_object(id, Zone::Library, false);
                     }
