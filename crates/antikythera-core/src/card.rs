@@ -3201,6 +3201,10 @@ pub enum CountExpr {
     /// The mana value of each affected object ("Equipped creature gets
     /// +X/+X, where X is its mana value", Hedron Matrix), as `ItsColors`.
     ItsManaValue,
+    /// Counters of a kind on each affected object ("Creatures you don't
+    /// control get -1/-1 for each slime counter on them", Toxrill, the
+    /// Corrosive), as `ItsColors`.
+    ItsCounters(CounterKind),
     /// The mana symbols of these colors in each affected object's mana
     /// cost ("Each creature you control gets +1/+1 for each white mana
     /// symbol in its mana cost", Light from Within; CR 107.4, a hybrid
@@ -3454,6 +3458,7 @@ impl CountExpr {
             | CountExpr::OpponentsPoison
             | CountExpr::ItsColors
             | CountExpr::ItsManaValue
+            | CountExpr::ItsCounters(_)
             | CountExpr::ItsSymbols(_)
             | CountExpr::SharesTypeWithIt(_)
             | CountExpr::OpponentMostCards

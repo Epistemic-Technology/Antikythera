@@ -3876,6 +3876,7 @@ impl GameState {
             Some(sa.source),
             sa.trigger_player,
             sa.trigger_obj,
+            sa.trigger_amount,
         );
         // An activated ability's X (CR 107.3): "target artifact with mana
         // value X" is judged with it.

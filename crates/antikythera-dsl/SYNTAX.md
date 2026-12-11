@@ -3734,7 +3734,11 @@ graveyards` ("card types among cards in all graveyards"), `+1/+1 counters
 on this` ("the number of +1/+1 counters on this creature", "for each
 scream counter on this Aura"; once the source has left the battlefield,
 the counters it had there, CR 608.2h) and `age counters on it` ("... on
-it"), `attached controller graveyard [<filter>]` ("the number of creature
+it"), `slime counters on them` ("for each slime counter on them": in a
+static ability over a group, each affected object's own; Toxrill, the
+Corrosive), `permanents anyone sacrificed this turn` ("for each
+permanent sacrificed this turn", by any player; `permanents sacrificed
+this turn` is yours), `attached controller graveyard [<filter>]` ("the number of creature
 cards in its controller's graveyard": the controller of what the source
 is attached to), `creature target player controls` ("for each creature
 target player controls": declares the target there; `target opponent

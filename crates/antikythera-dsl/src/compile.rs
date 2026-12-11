@@ -4348,6 +4348,7 @@ impl Compiler<'_> {
             A::OpponentsPoison => C::OpponentsPoison,
             A::ItsColors => C::ItsColors,
             A::ItsManaValue => C::ItsManaValue,
+            A::ItsCounters(k) => C::ItsCounters(*k),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
             // CR 119.3: damage to a player is life loss too.
@@ -4444,6 +4445,9 @@ impl Compiler<'_> {
             A::SourceAllCounters { .. } => C::SourceAllCounters,
             A::SacrificedThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::Sacrificed, TurnWho::You))
+            }
+            A::SacrificedThisTurnAnyone => {
+                C::Happened(TurnCount::of(TurnEvent::Sacrificed, TurnWho::Anyone))
             }
             A::DifferentManaValues { filter, graveyard } => C::DifferentManaValues {
                 filter: filter.as_ref().map(|f| self.filter(f)),

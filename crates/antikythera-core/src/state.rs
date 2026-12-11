@@ -8644,8 +8644,26 @@ impl GameState {
                     | CountExpr::ThatSpellSymbols(_)
                     | CountExpr::ThatSpellColors
                     | CountExpr::TriggerCounters(_)
+                    | CountExpr::TriggerAmount
             )
         )
+    }
+
+    /// Whether count `n` of `source`'s card is its triggering event's
+    /// amount (`CountExpr::TriggerAmount`).
+    pub(crate) fn count_reads_amount(&self, n: crate::card::Num, source: ObjId) -> bool {
+        let crate::card::Num::Count(i) = n else {
+            return false;
+        };
+        self.objects
+            .get(source)
+            .or_else(|| self.lki.get(&source).map(|l| &l.object))
+            .is_some_and(|o| {
+                matches!(
+                    self.pool.get(o.def).counts.get(usize::from(i)),
+                    Some(crate::card::CountExpr::TriggerAmount)
+                )
+            })
     }
 
     /// A characteristic compared with a count (`StatusQuals::bound`),
@@ -8809,6 +8827,7 @@ impl GameState {
         t: Target,
         trigger_obj: Option<ObjId>,
         source: Option<ObjId>,
+        trigger_amount: u32,
     ) -> bool {
         use crate::card::TargetSpec;
         let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) =
@@ -8819,17 +8838,26 @@ impl GameState {
         // "with mana value less than or equal to that spell's mana value"
         // (Hammerhead Tyrant): a bound read from the triggering object,
         // left out of `source_filter`.
+        // "with mana value X or less, where X is the amount of damage
+        // this creature dealt to that player" (Venerable Warsinger): the
+        // triggering event's amount, with or without a triggering object.
         if let Some(b) = self.pool.filter(f).status.bound
-            && let (Some(trig), Some(s), Target::Object(id)) = (trigger_obj, source, t)
+            && let (Some(s), Target::Object(id)) = (source, t)
             && self.count_reads_trigger(b.n, s)
+            && (trigger_obj.is_some() || self.count_reads_amount(b.n, s))
             && let Some(controller) = self
                 .objects
                 .get(s)
                 .map(|o| o.controller)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
-            let v = i64::from(self.eval_num_triggered(b.n, s, controller, Some(trig)))
-                - i64::from(b.strict);
+            let v = i64::from(self.eval_num_trigger_amount(
+                b.n,
+                s,
+                controller,
+                trigger_obj,
+                trigger_amount,
+            )) - i64::from(b.strict);
             let have = match b.stat {
                 crate::card::Stat::ManaValue => {
                     self.objects.get(id).map(|o| i64::from(self.mana_value(o)))

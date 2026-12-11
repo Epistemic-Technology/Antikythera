@@ -911,6 +911,9 @@ pub enum CountExpr {
     /// `its mana value`: "where X is its mana value" (each affected
     /// creature's own, as `ItsColors`).
     ItsManaValue,
+    /// `slime counters on them`: "for each slime counter on them" (each
+    /// affected creature's own, as `ItsColors`; Toxrill, the Corrosive).
+    ItsCounters(antikythera_core::card::CounterKind),
     /// `its white mana symbols`: "for each white mana symbol in its mana
     /// cost" (as `ItsColors`).
     ItsSymbols(antikythera_core::mana::Color),
@@ -1092,6 +1095,9 @@ pub enum CountExpr {
     /// `permanents sacrificed this turn`: "the number of permanents
     /// you've sacrificed this turn".
     SacrificedThisTurn,
+    /// `permanents anyone sacrificed this turn`: "for each permanent
+    /// sacrificed this turn" (by any player; The Balrog, Durin's Bane).
+    SacrificedThisTurnAnyone,
     /// `two to x`: "2ˣ".
     TwoToX,
     /// `creature attacked this turn`: "for each creature that attacked this

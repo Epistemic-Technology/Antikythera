@@ -16271,8 +16271,10 @@ impl P {
                     who: subject,
                 })
             }
+            // `you get X energy`: "You get X {E}" (Wrath of the Skies).
             "get" | "gets"
-                if matches!(self.peek(), Some(Tok::Num(_)))
+                if (matches!(self.peek(), Some(Tok::Num(_)))
+                    || matches!(self.word_at(0).as_deref(), Some("X" | "x")))
                     && matches!(self.word_at(1).as_deref(), Some("energy")) =>
             {
                 let count = self.num()?;
@@ -23421,6 +23423,9 @@ impl P {
         if self.eat_words(&["permanents", "sacrificed", "this", "turn"]) {
             return Ok(CountExpr::SacrificedThisTurn);
         }
+        if self.eat_words(&["permanents", "anyone", "sacrificed", "this", "turn"]) {
+            return Ok(CountExpr::SacrificedThisTurnAnyone);
+        }
         if self.eat_words(&["two", "to", "x"]) {
             return Ok(CountExpr::TwoToX);
         }
@@ -23625,6 +23630,11 @@ impl P {
         {
             if self.eat_word("this") {
                 return Ok(CountExpr::SourceCounters { kind, it: false });
+            }
+            // `slime counters on them`: each affected creature's own
+            // (Toxrill, the Corrosive).
+            if self.eat_word("them") {
+                return Ok(CountExpr::ItsCounters(kind));
             }
             if self.eat_word("it") {
                 // In a triggered ability `it` is the triggering object

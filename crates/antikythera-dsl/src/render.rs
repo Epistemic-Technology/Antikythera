@@ -6230,6 +6230,11 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     {
         mv = format!(" with {}", bound_phrase(b, card));
     }
+    // "all nonland cards with mana value equal to the chosen number"
+    // (Void): the noun before the number.
+    if g.or.is_none() && mv.is_empty() && g.status.equal_chosen.is_some() {
+        mv = equal_chosen_phrase(g.status.equal_chosen.take()).to_string();
+    }
     // "a land card with a basic land type".
     if g.or.is_none() && mv.is_empty() && g.basic_land_type {
         g.basic_land_type = false;
@@ -7841,10 +7846,17 @@ fn token_description_plain(
     // colorless artifact token named Munitions with ..." (Weapons
     // Manufacturing).
     let unnamed_type = token.subtypes.is_empty() && !token.types.contains(&CardType::Creature);
-    let mut named =
-        ((token.types.contains(&CardType::Creature) || equipment || unnamed_type || land_only)
-            && shown != token.subtypes.join(" "))
-        .then(|| format!(" named {shown}"));
+    // A legendary token is named first ("Create Tamiyo's Notebook, a
+    // legendary colorless Book artifact token with ...", see
+    // `token_description`).
+    let legendary = token.supertypes.contains(&Supertype::Legendary);
+    let mut named = ((token.types.contains(&CardType::Creature)
+        || equipment
+        || unnamed_type
+        || land_only
+        || legendary)
+        && shown != token.subtypes.join(" "))
+    .then(|| format!(" named {shown}"));
     let mut equip_last: Vec<String> = Vec::new();
     // Keywords and keyword abilities print bare ("with flying", "with
     // toxic 1"); restrictions and other abilities print quoted ("with
@@ -9004,6 +9016,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         ),
         CountExpr::ItsColors => ("of its colors".to_string(), "its colors".to_string()),
         CountExpr::ItsManaValue => return "its mana value".to_string(),
+        CountExpr::ItsCounters(kind) => (
+            format!("{} counter on them", counter_name(*kind)),
+            format!("{} counters on them", counter_name(*kind)),
+        ),
         CountExpr::ItsSymbols(c) => (
             format!("{} mana symbol in its mana cost", color_name(*c)),
             format!("{} mana symbols in its mana cost", color_name(*c)),
@@ -9040,6 +9056,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "creature you attacked with this turn".to_string(),
             "creatures you attacked with this turn".to_string(),
         ),
+        // "with mana value less than or equal to the amount of {E} paid
+        // this way" (Wrath of the Skies).
+        CountExpr::EnergyPaid if !each => return "the amount of {E} paid this way".to_string(),
         // "for each {E} paid this way".
         CountExpr::EnergyPaid => (
             "{E} paid this way".to_string(),
@@ -9546,6 +9565,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             };
             (format!("counter on {on}"), format!("counters on {on}"))
         }
+        CountExpr::SacrificedThisTurnAnyone => (
+            "permanent sacrificed this turn".to_string(),
+            "permanents sacrificed this turn".to_string(),
+        ),
         CountExpr::SacrificedThisTurn => (
             "permanent you've sacrificed this turn".to_string(),
             "permanents you've sacrificed this turn".to_string(),
@@ -9710,8 +9733,18 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the amount of damage dealt to it this turn".to_string();
         }
         CountExpr::TriggerAmount => return "the amount of damage dealt".to_string(),
+        // "where X is the amount of damage this creature dealt to that
+        // player" (Venerable Warsinger) but "it dealt" after a name
+        // (Desmond Miles).
         CountExpr::TriggerAmountTo { those } => {
-            let who = if *those { "those creatures" } else { "it" };
+            let me = this_ref(card);
+            let who = if *those {
+                "those creatures"
+            } else if me == "this creature" {
+                "this creature"
+            } else {
+                "it"
+            };
             return format!("the amount of damage {who} dealt to that player");
         }
         CountExpr::TargetColors(_) => {
@@ -11051,7 +11084,23 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let one = with_article(&filter_phrase(filter, ctx.card, false));
                     c.text = c.text.replacen(&many, &one, 1);
                 }
+                // "create a 1/1 colorless Eldrazi Scion creature token for
+                // each nontoken creature that died under your control this
+                // turn. Those tokens have \"...\"" (Vile Redeemer): with
+                // `it has`, the count comes before the tokens' abilities.
+                let those_have = if matches!(e, Effect::CreateToken { it_has: true, .. })
+                    && c.tail.is_empty()
+                    && let Some(i) = c.text.find(". They have ")
+                {
+                    let rest = c.text.split_off(i);
+                    Some(rest.replacen(". They have ", ". Those tokens have ", 1))
+                } else {
+                    None
+                };
                 let _ = write!(c.tail, " {}", count_phrase_in(&count.expr, ctx, true));
+                if let Some(rest) = those_have {
+                    c.tail.push_str(&rest);
+                }
                 // `count eachfirst`: "gets +1/+0 for each card in your hand
                 // until end of turn" (Ral's Staticaster).
                 if count.style == CountStyle::EachFirst
@@ -11383,7 +11432,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 // "X target attacking creatures become blocked. Choking
                 // Vines deals 1 damage to each of those creatures."
-                format!("each of those {}", pluralize(&ctx.target_noun[*a]))
+                // "... to each of those permanents and/or players"
+                // (Sundering Stroke): any targets.
+                let noun = &ctx.target_noun[*a];
+                if noun == "permanent or player" {
+                    "each of those permanents and/or players".to_string()
+                } else {
+                    format!("each of those {}", pluralize(noun))
+                }
             } else {
                 // "deals 1 damage to each of up to two target creatures":
                 // the same amount to each of several targets of one phrase;
@@ -12085,10 +12141,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .to_string(),
         ),
         // "You control target opponent during their next turn." (CR 723).
+        // "You control target player during that player's next turn."
+        // (Mindslaver, Worst Fears): a target player, not an opponent.
         Effect::ControlPlayer { who, combat_only } => {
             let o = ctx.obj(*who);
+            let whose = if o == "target player" && !*combat_only {
+                "that player's"
+            } else {
+                "their"
+            };
             Clause::imperative(format!(
-                "you control {o} during their next {}",
+                "you control {o} during {whose} next {}",
                 if *combat_only { "combat phase" } else { "turn" }
             ))
         }
@@ -14133,6 +14196,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .replace("a nonland", "a")
                     .replace("an nonland", "a");
                 let may = if *optional { "You may cast" } else { "Cast" };
+                // "You may cast an instant or sorcery spell with mana value
+                // less than or equal to Velomachus Lorehold's power from
+                // among them ..." (Velomachus Lorehold): a typed spell's
+                // bound before "from among them".
+                if kind != "a" && !quality.is_empty() {
+                    return Clause::imperative(format!(
+                        "{head}. {may} {kind} spell{quality} from among them without paying its mana cost. Put {}",
+                        rest("the rest")
+                    ));
+                }
                 return Clause::imperative(format!(
                     "{head}. {may} {kind} spell from among them{quality} without paying its mana cost. Put {}",
                     rest("the rest")
@@ -23344,6 +23417,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (TargetTense::Is, _) if let Some((cmp, n)) = power_only => {
                     format!("its power is {n}{}", cmp_words(cmp))
                 }
+                // `if target 1 is thatare with toughness 2 or less`: "Gain
+                // control of target creature if its toughness is 2 or
+                // less." (Welcome to the Fold).
+                (TargetTense::Is, _) if let Some((cmp, n)) = toughness_only => {
+                    format!("its toughness is {n}{}", cmp_words(cmp))
+                }
                 // `if that target 1 is thatare with power 4 or greater`:
                 // "if that creature has power 4 or greater" (Strider,
                 // Ranger of the North).
@@ -23871,7 +23950,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .map(|c| count_phrase(&c.expr, ctx.card, true)),
                 _ => None,
             }
-            .unwrap_or_else(|| format!("{} times", count_words(*times, "one")));
+            .unwrap_or_default();
+            // "Repeat the following process X times. Each opponent loses
+            // 3 life unless ..." (Torment of Hailfire).
+            if each.is_empty() {
+                return Clause::imperative(format!(
+                    "repeat the following process {} times. {}",
+                    count_words(*times, "one"),
+                    body.trim_end_matches('.')
+                ));
+            }
             Clause::imperative(format!(
                 "{each}, {}",
                 lowercase_first(body.trim_end_matches('.'))
@@ -24627,6 +24715,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // creature you control become equal to ..." (Sita Varma).
                 if text.starts_with("the base power and toughness of ") {
                     return Clause::imperative(format!("you may have {text}"));
+                }
+                // "you may have the base power and toughness of other
+                // creatures you control become equal to ..." (Tanazir
+                // Quandrix): a group's.
+                if let Some((who, rest)) = text
+                    .split_once("'s base power and toughness become ")
+                    .or_else(|| text.split_once("'s base power and toughness becomes "))
+                    && who.starts_with("other ")
+                {
+                    return Clause::imperative(format!(
+                        "you may have the base power and toughness of {who} become {rest}"
+                    ));
                 }
                 if let Some((who, rest)) = text.split_once(" has base power and toughness ") {
                     return Clause::imperative(format!(
@@ -25724,11 +25824,17 @@ fn target_predicate(f: &Filter, card: &Card) -> String {
 /// other costs. If you cast a spell this way, that artifact enters with a
 /// finality counter on it", "play cards from your graveyard".
 fn grave_rider_text(f: &Filter, r: &antikythera_core::card::GraveRider, card: &Card) -> String {
-    let mut s = if r.lands {
+    let cards = lowercase_first(&cards_phrase(f, card, true));
+    let mut s = if r.lands && cards != "cards" {
+        // "You may play lands and cast permanent spells from your
+        // graveyard." (Wrenn and Realmbreaker's emblem): a kind of card
+        // is played as lands and cast as spells of that kind.
         format!(
-            "play {} from your graveyard",
-            lowercase_first(&cards_phrase(f, card, true))
+            "play lands and cast {} from your graveyard",
+            plural_spells(f, card, "and")
         )
+    } else if r.lands {
+        format!("play {cards} from your graveyard")
     } else {
         format!("cast {} from your graveyard", plural_spells(f, card, "and"))
     };
@@ -26812,6 +26918,90 @@ fn lasting_text(l: antikythera_core::card::Lasting, ctx: &Ctx) -> String {
     }
 }
 
+/// Wordings of a whole ability's sentences for single cards of the
+/// w28 wording wave (`sentences` applies them).
+fn w28_sentence_wordings(out: &str, ctx: &Ctx) -> Option<String> {
+    const MAY_REVEAL: &str =
+        "You may reveal the top card of your library. If a creature card is revealed this way, ";
+    // "Flip two coins. If both coins come up heads, this creature gains
+    // double strike until end of turn. If both coins come up tails, ..."
+    // (Two-Headed Giant): two heads or no heads of two coins.
+    if out.starts_with("Flip two coins. ") {
+        const HEADS: &str = "If the number of coins that came up heads is ";
+        let me = this_ref(ctx.card);
+        let both = |o: &str, n: &str, side: &str| {
+            o.replace(
+                &format!("{HEADS}{n}, it "),
+                &format!("If both coins come up {side}, {me} "),
+            )
+        };
+        let t = both(
+            &both(out, "two or greater", "heads"),
+            "less than one",
+            "tails",
+        );
+        if t != out {
+            return Some(t);
+        }
+    }
+    // "You may reveal the top card of your library. If you reveal a
+    // creature card this way, ..." (Vesuvan Drifter): the player's own
+    // optional reveal.
+    if let Some(rest) = out.strip_prefix(MAY_REVEAL) {
+        return Some(format!(
+            "You may reveal the top card of your library. If you reveal a creature card this way, {rest}"
+        ));
+    }
+    // "Amass Zombies 2, then the Army you amassed deals damage equal to
+    // its power to each non-Army creature." (Widespread Brutality): with
+    // a group after it, the Army is named.
+    if out.starts_with("Amass ")
+        && out.contains(", then it deals damage equal to its power to each ")
+    {
+        return Some(out.replacen(
+            ", then it deals damage equal to its power to each ",
+            ", then the Army you amassed deals damage equal to its power to each ",
+            1,
+        ));
+    }
+    // "Choose a number. Destroy all artifacts and creatures with mana
+    // value equal to that number. Then target player reveals their hand
+    // and discards all nonland cards with mana value equal to the
+    // number." (Void).
+    if out.starts_with("Choose a number. Destroy all ")
+        && out.matches("equal to the chosen number").count() == 2
+    {
+        return Some(
+            out.replacen("equal to the chosen number", "equal to that number", 1)
+                .replacen("equal to the chosen number", "equal to the number", 1),
+        );
+    }
+    // "Then draw a card if it has seven or more phyresis counters on it.
+    // If it doesn't, scry 1." (Weatherlight Compleated): the other outcome
+    // of a trailing counter condition.
+    if let Some(i) = out.find(" counters on it. Otherwise, ") {
+        let (head, tail) = out.split_at(i);
+        return Some(format!(
+            "{head} counters on it. If it doesn't, {}",
+            &tail[" counters on it. Otherwise, ".len()..]
+        ));
+    }
+    // "Shuffle your library, then exile the top card." (Urza, Lord High
+    // Artificer), "..., then reveal the top card." (Unexpected Results).
+    // `you shuffles library then reveal top card` (the subject carried to
+    // the reveal, as the formatter writes it) prints the same.
+    for verb in ["exile", "reveal", "you reveal"] {
+        let long = format!("Shuffle your library, then {verb} the top card of your library.");
+        if let Some(tail) = out.strip_prefix(long.as_str()) {
+            let verb = verb.trim_start_matches("you ");
+            return Some(format!(
+                "Shuffle your library, then {verb} the top card.{tail}"
+            ));
+        }
+    }
+    None
+}
+
 /// Sentences as text: each capitalized and terminated, paragraphs on new
 /// lines.
 fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
@@ -26902,6 +27092,9 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
         && !n.contains(' ')
     {
         return format!("{SHUFFLE_EXILE}{n} cards.{tail}");
+    }
+    if let Some(t) = w28_sentence_wordings(&out, ctx) {
+        return t;
     }
     if out.contains(SADDLED_OR_CREWED) {
         return out.replacen(
@@ -32793,7 +32986,12 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 && parts[i].starts_with("has \"")
                 && i >= 2
                 && parts[i - 2].starts_with("has "));
-        if (parts[i].starts_with("has \"") || keyword_grant) && after_has {
+        // "has base power 0 and has \"At the beginning ...\"" (Withercrown):
+        // a quoted ability after a new base power alone keeps its "has".
+        let after_base_power = parts[i].starts_with("has \"")
+            && parts[i - 1].starts_with("has base power ")
+            && !parts[i - 1].starts_with("has base power and ");
+        if (parts[i].starts_with("has \"") || keyword_grant) && after_has && !after_base_power {
             // A bare keyword joins the "has" before it as one part ("gets
             // +4/+4 and has trample and ward {1}"), marked to merge below.
             let mark = if keyword_grant || !base_pt {
@@ -35489,6 +35687,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "you own a card in exile that has an Adventure".to_string()
         }
         StaticCond::OwnInExile(f) => format!("you own {} in exile", card_filter_a(f, card)),
+        // "If a card is exiled with this land, ..." (Ugin's Labyrinth).
+        StaticCond::ExiledWith(1) => format!("a card is exiled with {}", this_ref(card)),
         StaticCond::ExiledWith(n) => format!(
             "there are {} cards exiled with {}",
             or_more(*n),
@@ -39088,10 +39288,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let all = spells.as_ref().is_some_and(|f| *f == Filter::default());
             let whose = if *owned { "cards you own" } else { "cards" };
             let with = this_ref(card);
-            let lead = if *your_turn {
-                "During your turn, you"
-            } else {
-                "You"
+            // "During your turn, if an opponent lost life this turn, you
+            // may play lands and cast spells from among cards exiled with
+            // this enchantment." (Theater of Horrors).
+            let cond_lead;
+            let lead = match &more.condition {
+                Some(when) if *your_turn && !more.the_card => {
+                    cond_lead =
+                        format!("During your turn, if {}, you", static_cond_text(when, card));
+                    cond_lead.as_str()
+                }
+                _ if *your_turn => "During your turn, you",
+                _ => "You",
             };
             // "During your turn, you may play cards you don't own with
             // stash counters on them from exile, and mana of any type can
@@ -39190,7 +39398,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 return s;
             }
             let what = match (*lands, spells) {
-                (true, Some(_)) if all && *your_turn => {
+                (true, Some(_)) if all && *your_turn && more.condition.is_none() => {
                     format!("play {whose} exiled with {with}")
                 }
                 (true, None) => format!("play lands from among {whose} exiled with {with}"),
