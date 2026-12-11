@@ -5637,6 +5637,9 @@ pub enum StaticCond {
     /// more", where an earlier sentence said "where X is the number of
     /// ..." (The Destruction of Praxis): the count again, as it resolves.
     XWhereAtLeast(Box<CountExpr>, u32),
+    /// `x where devotion blue at least library`: "X is greater than or
+    /// equal to the number of cards in your library" (Thassa's Oracle).
+    XWhereAtLeastLibrary(Box<CountExpr>),
     /// `that creature entered from graveyard or you cast it from
     /// graveyard` (0), `they entered or were cast from graveyard` (1),
     /// `one or more of them entered from exile or was cast from exile`

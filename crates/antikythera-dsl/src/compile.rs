@@ -3381,6 +3381,9 @@ impl Compiler<'_> {
             )),
             // `x where <count> 6 or more`: the earlier sentence's X,
             // counted again.
+            StaticCond::XWhereAtLeastLibrary(c) => {
+                StaticCondition::CountAtLeastLibrary(Box::new(self.count_expr(c)))
+            }
             StaticCond::CountAtLeast(c, n) | StaticCond::XWhereAtLeast(c, n) => {
                 StaticCondition::CountAtLeast(Box::new(self.count_expr(c)), *n)
             }

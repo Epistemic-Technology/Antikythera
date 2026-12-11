@@ -862,6 +862,9 @@ impl Decompiler<'_> {
             StaticCondition::CountAtLeast(c, n) => {
                 StaticCond::CountAtLeast(Box::new(self.cda_count(c)), *n)
             }
+            StaticCondition::CountAtLeastLibrary(c) => {
+                StaticCond::XWhereAtLeastLibrary(Box::new(self.cda_count(c)))
+            }
             StaticCondition::CardTypesInGraveyard(n) => StaticCond::CardTypesInGraveyard(*n),
             StaticCondition::YouControl { filter, at_least } => StaticCond::YouControl {
                 filter: unowned(filter),

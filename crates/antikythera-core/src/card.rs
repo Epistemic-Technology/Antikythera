@@ -5030,6 +5030,10 @@ pub enum StaticCondition {
     /// of Cave cards in your graveyard is three or greater". Only counts a
     /// static ability can read (`CountExpr::in_static`).
     CountAtLeast(Box<CountExpr>, u32),
+    /// "If X is greater than or equal to the number of cards in your
+    /// library" (Thassa's Oracle): the count against the controller's
+    /// library size, as it is judged.
+    CountAtLeastLibrary(Box<CountExpr>),
 }
 
 impl StaticCondition {

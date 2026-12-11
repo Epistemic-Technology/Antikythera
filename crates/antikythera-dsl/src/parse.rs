@@ -8306,6 +8306,9 @@ impl P {
         {
             self.pos += 2;
             let c = self.count_expr()?;
+            if self.eat_words(&["at", "least", "library"]) {
+                return Ok(StaticCond::XWhereAtLeastLibrary(Box::new(c)));
+            }
             let n = self.number()?;
             self.expect_words(&["or", "more"])?;
             return Ok(StaticCond::XWhereAtLeast(Box::new(c), n));

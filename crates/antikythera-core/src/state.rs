@@ -8132,6 +8132,9 @@ impl GameState {
                 .is_some_and(|o| o.cast.cast_from() == Some(*zone)),
             C::Happened { count, cmp, n } => self.turn_count_holds(count, *cmp, *n, you, source),
             C::CountAtLeast(c, n) => self.eval_count_of(c, source, you) >= *n,
+            C::CountAtLeastLibrary(c) => {
+                self.eval_count_of(c, source, you) as usize >= self.player(you).library.len()
+            }
             // "the top card of your library is a Goblin card": by its
             // printed characteristics.
             C::UnspentMana(n) => self.unspent_mana(you) >= *n,

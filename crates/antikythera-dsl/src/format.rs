@@ -11717,6 +11717,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::XWhereAtLeast(c, n) => {
             format!("x where {} {n} or more", count_expr_text(c))
         }
+        StaticCond::XWhereAtLeastLibrary(c) => {
+            format!("x where {} at least library", count_expr_text(c))
+        }
         StaticCond::NoneCastWithMana => "none of them cast with mana".to_string(),
         StaticCond::CameFrom { zone, wording } => {
             let z = if *zone == antikythera_core::state::Zone::Exile {

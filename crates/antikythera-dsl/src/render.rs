@@ -33813,6 +33813,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             filter_phrase(f, card, true)
         ),
         StaticCond::XWhereAtLeast(_, n) => format!("X is {n} or more"),
+        StaticCond::XWhereAtLeastLibrary(_) => {
+            "X is greater than or equal to the number of cards in your library".to_string()
+        }
         // "if that creature entered from a graveyard or you cast it from a
         // graveyard" (Breathless Knight).
         StaticCond::NoneCastWithMana => {
