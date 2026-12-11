@@ -3942,6 +3942,10 @@ impl Compiler<'_> {
             },
             StaticCond::PlayerMoreHand(w) => StaticCondition::PlayerMoreHand(*w),
             StaticCond::ThatFewerLands => StaticCondition::ThatFewerLands,
+            StaticCond::EachGreatestPowerYours => StaticCondition::EachGreatestPowerYours,
+            StaticCond::TargetControllerNoOtherCreatures => {
+                StaticCondition::TargetControllerNoOtherCreatures
+            }
             StaticCond::ThatOpponentHand(n) => StaticCondition::And(
                 Box::new(StaticCondition::ThatIsOpponent),
                 Box::new(StaticCondition::PlayerHand {
@@ -4629,6 +4633,10 @@ impl Compiler<'_> {
             }
 
             A::OpponentsMoreCards | A::OpponentsMoreCardsTheir => C::OpponentsMoreCards,
+            A::FewerThanTheirHand(n) => C::Minus(
+                Box::new(C::Const(*n)),
+                Box::new(C::Their(antikythera_core::card::PlayerCount::Hand)),
+            ),
             A::OpponentsHandAtMost(n) => C::OpponentsHandAtMost(*n),
             A::Total(stat, f) => C::Total(*stat, self.filter(f)),
             A::TargetLibrary(n) => C::TargetLibrary(target_index(self.tmap, *n)),
@@ -6788,6 +6796,12 @@ impl Compiler<'_> {
                     }
                 },
             }),
+            Effect::CopyForEachTarget { among, one, .. } => {
+                out.push(CoreEffect::CopyForEachTarget {
+                    among: r(*among),
+                    one: *one,
+                });
+            }
             Effect::CopySpells {
                 what,
                 times,

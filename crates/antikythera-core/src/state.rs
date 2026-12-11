@@ -7958,6 +7958,7 @@ impl GameState {
             | C::ThatCompared { .. }
             | C::ThatFewerLands
             | C::ThatIsOpponent
+            | C::TargetControllerNoOtherCreatures
             | C::ThatLostLife
             | C::WonClash
             | C::YouControlGreaterMv { .. }
@@ -8231,6 +8232,18 @@ impl GameState {
                 };
                 let mine = n(you);
                 self.players_in_game().any(|p| p != you && n(p) > mine)
+            }
+            C::EachGreatestPowerYours => {
+                let creatures: SmallVec<[(PlayerId, i32); 8]> = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let c = self.characteristics(*id)?;
+                        c.is_creature().then(|| (self.objects[*id].controller, c.power()))
+                    })
+                    .collect();
+                let most = creatures.iter().map(|(_, p)| *p).max();
+                most.is_none_or(|m| creatures.iter().all(|(c, p)| *p != m || *c == you))
             }
             C::OpponentMoreLands => {
                 let lands = |p: PlayerId| {

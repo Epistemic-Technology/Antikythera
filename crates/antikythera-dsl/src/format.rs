@@ -3912,6 +3912,17 @@ impl Fmt {
                 },
                 if *free { " free" } else { "" }
             ),
+            Effect::CopyForEachTarget { among, the, one } => {
+                let Recipient::Group(i) = among else {
+                    unreachable!("a group")
+                };
+                format!(
+                    "copy that spell for {} other {} {} spell could target",
+                    if *one { "one" } else { "each" },
+                    self.groups.get(usize::from(*i)).map_or_else(String::new, filter),
+                    if *the { "the" } else { "that" }
+                )
+            }
             Effect::CopySpells {
                 what,
                 times,
@@ -7647,6 +7658,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
 
         CountExpr::OpponentsMoreCards => "opponents more cards in hand".to_string(),
         CountExpr::OpponentsMoreCardsTheir => "opponents more cards in their hand".to_string(),
+        CountExpr::FewerThanTheirHand(n) => format!("card fewer than {n} in their hand"),
         CountExpr::OpponentsHandAtMost(n) => format!("opponents hand {n} or less"),
         CountExpr::ChosenHand { their: false } => "hand of chosen player".to_string(),
         CountExpr::ChosenHand { their: true } => "their hand of chosen player".to_string(),
@@ -9195,7 +9207,7 @@ pub fn targeting_suffix(t: &crate::ast::Targeting, phrase: impl Fn(&Filter) -> S
     {
         let p = phrase(f);
         // "that targets only this creature" (Reflective Golem).
-        if p == "this" || p.starts_with("this ") {
+        if p == "this" || p.starts_with("this ") || f.relation == Relation::This {
             return format!(" that targets only {p}");
         }
         return format!(" that targets only a single {p}");
@@ -12130,6 +12142,12 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::ThatCompared { what, you_more } => that_compared(*what, *you_more),
         StaticCond::ThatFewerLands => "they control fewer lands than you".to_string(),
+        StaticCond::EachGreatestPowerYours => {
+            "you control each creature on the battlefield with the greatest power".to_string()
+        }
+        StaticCond::TargetControllerNoOtherCreatures => {
+            "that opponent controls no other creatures".to_string()
+        }
         StaticCond::ThatOpponentHand(n) => {
             format!("the player is your opponent and has {n} or more cards in hand")
         }

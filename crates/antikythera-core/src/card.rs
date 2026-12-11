@@ -5033,6 +5033,15 @@ pub enum StaticCondition {
     /// "If the player is your opponent" (Fevered Visions, in an "each
     /// player's end step" trigger): "that player" isn't the controller.
     ThatIsOpponent,
+    /// "if you control each creature on the battlefield with the greatest
+    /// power" (Might Makes Right): every creature whose power is the
+    /// greatest is the controller's (a tie with another player's creature
+    /// fails).
+    EachGreatestPowerYours,
+    /// "if that opponent controls no other creatures" (Skulking Killer):
+    /// the controller of the resolving ability's first object target
+    /// controls no creature but it.
+    TargetControllerNoOtherCreatures,
     /// "if that player has two or fewer cards in hand" (Lavaborn Muse, at
     /// the beginning of each opponent's upkeep), "if defending player has
     /// two or fewer cards in hand" (Reaper of Night): another player's
@@ -8282,6 +8291,22 @@ pub enum Effect {
         new_targets: bool,
         except: bool,
     },
+    /// "copy that spell for each other creature you control that the
+    /// spell could target. Each copy targets a different one of those
+    /// creatures." (Zada, Hedron Grinder; Mirrorwing Dragon and Precursor
+    /// Golem inside `PlayerDoes`, CR 707.10): for each object of `among`
+    /// that the triggering spell's single target could be changed to
+    /// (legal for the copy's controller, not its present target), a copy
+    /// of the spell controlled by the ability's controller with that
+    /// object as its target. With `one`, the controller chooses one of
+    /// those objects and makes one copy targeting it ("choose one of those
+    /// creatures. Copy that spell. The copy targets the chosen creature.",
+    /// Beamsplitter Mage).
+    CopyForEachTarget {
+        among: Recipient,
+        #[serde(default)]
+        one: bool,
+    },
     /// Goad (CR 701.15): until the controller's next turn, each recipient
     /// creature attacks each combat if able and attacks a player other
     /// than the controller if able.
@@ -9757,6 +9782,7 @@ impl Effect {
                 }
                 | Effect::CopySpell
                 | Effect::CopySpells { .. }
+                | Effect::CopyForEachTarget { .. }
                 | Effect::ChangeTarget { .. }
                 | Effect::NewTargets { .. }
                 | Effect::Discard { .. }

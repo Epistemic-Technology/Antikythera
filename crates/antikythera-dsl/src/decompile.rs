@@ -1079,6 +1079,10 @@ impl Decompiler<'_> {
             },
             StaticCondition::PlayerMoreHand(w) => StaticCond::PlayerMoreHand(*w),
             StaticCondition::ThatFewerLands => StaticCond::ThatFewerLands,
+            StaticCondition::EachGreatestPowerYours => StaticCond::EachGreatestPowerYours,
+            StaticCondition::TargetControllerNoOtherCreatures => {
+                StaticCond::TargetControllerNoOtherCreatures
+            }
             StaticCondition::ThatIsOpponent => {
                 unreachable!("only with a hand size (`StaticCond::ThatOpponentHand`)")
             }
@@ -2032,6 +2036,11 @@ impl Decompiler<'_> {
                     antikythera_core::card::CopyAmong::UpTo(n) => crate::ast::CopyMany::UpTo(*n),
                     antikythera_core::card::CopyAmong::TotalMv(n) => crate::ast::CopyMany::TotalMv(*n),
                 },
+            },
+            CoreEffect::CopyForEachTarget { among, one } => Effect::CopyForEachTarget {
+                among: r(*among),
+                the: !*one,
+                one: *one,
             },
             CoreEffect::CopySpells {
                 what,

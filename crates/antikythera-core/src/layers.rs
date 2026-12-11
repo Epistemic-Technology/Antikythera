@@ -1192,6 +1192,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::ThatCompared { .. }
         | StaticCondition::ThatFewerLands
         | StaticCondition::ThatIsOpponent
+        | StaticCondition::TargetControllerNoOtherCreatures
         | StaticCondition::Attacking { .. }
         | StaticCondition::TriggerIs(_) => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),

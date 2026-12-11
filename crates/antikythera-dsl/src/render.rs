@@ -9886,6 +9886,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "opponent who has more cards in hand than you".to_string(),
             "opponents who have more cards in hand than you".to_string(),
         ),
+        CountExpr::FewerThanTheirHand(n) => (
+            format!("card fewer than {} in their hand", number_word(*n)),
+            format!("cards fewer than {} in their hand", number_word(*n)),
+        ),
         CountExpr::OpponentsMoreCardsTheir => (
             "opponent who has more cards in their hand than you".to_string(),
             "opponents who have more cards in their hand than you".to_string(),
@@ -18831,6 +18835,39 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("copy {o}{join} may cast {which}{free}"))
         }
+        // "copy that spell for each other creature you control that the
+        // spell could target. Each copy targets a different one of those
+        // creatures." (Zada, Hedron Grinder).
+        // "if you control one or more other creatures that spell could
+        // target, choose one of those creatures. Copy that spell. The copy
+        // targets the chosen creature." (Beamsplitter Mage).
+        Effect::CopyForEachTarget { among, the, one } => {
+            let each = ctx.obj(*among).replacen("each ", "each other ", 1);
+            let noun = match among {
+                Recipient::Group(i) => ctx.card.groups.get(usize::from(*i)).map_or_else(
+                    || "permanent".to_string(),
+                    |f| match f.subtypes.first() {
+                        Some(s) => s.clone(),
+                        None if f.types.contains(&antikythera_core::card::CardType::Creature) => {
+                            "creature".to_string()
+                        }
+                        None => "permanent".to_string(),
+                    },
+                ),
+                _ => "permanent".to_string(),
+            };
+            let one_noun = noun.clone();
+            let noun = pluralize(&noun);
+            if *one {
+                return Clause::imperative(format!(
+                    "if you control one or more other {noun} that spell could target, choose one of those {noun}. Copy that spell. The copy targets the chosen {one_noun}"
+                ));
+            }
+            Clause::imperative(format!(
+                "copy that spell for {each} {} spell could target. Each copy targets a different one of those {noun}",
+                if *the { "that the" } else { "that" }
+            ))
+        }
         Effect::CopySpells {
             what,
             times,
@@ -25282,6 +25319,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 conj(body.trim_end_matches('.'))
             };
+            // "that player copies that spell for each other creature they
+            // control that the spell could target" (Mirrorwing Dragon).
+            if text.starts_with("copies that spell for each ") {
+                text = text.replacen(" you control ", " they control ", 1);
+            }
             // "that player untaps a land they control" (Hokori, Dust
             // Drinker): the doing player's land.
             if let Some(rest) = text.strip_prefix("untaps ")
@@ -35693,6 +35735,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             crate::format::that_compared(*what, *you_more)
         }
         StaticCond::ThatFewerLands => "they control fewer lands than you".to_string(),
+        StaticCond::EachGreatestPowerYours => {
+            "you control each creature on the battlefield with the greatest power".to_string()
+        }
+        StaticCond::TargetControllerNoOtherCreatures => {
+            "that opponent controls no other creatures".to_string()
+        }
         StaticCond::ThatOpponentHand(n) => format!(
             "the player is your opponent and has {} or more cards in hand",
             number_word(*n)

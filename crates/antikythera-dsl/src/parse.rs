@@ -6647,6 +6647,9 @@ impl P {
                         && let Some(c) = self.its_stat()?
                     {
                         Some(c)
+                    } else if self.at_words(&["you", "control", "each", "creature", "on", "the"]) {
+                        // Might Makes Right: before `you control <filter>`.
+                        Some(crate::ast::TrigCond::Static(self.static_cond()?))
                     } else if let Ok(c) = self.condition() {
                         Some(crate::ast::TrigCond::Core(c))
                     } else {
@@ -8208,6 +8211,21 @@ impl P {
     /// A condition, or two joined by `and` (both must hold): "if there is
     /// an Elf card in your graveyard and this creature has a -1/-1
     /// counter on it". The `and` binds only when a condition follows it.
+    /// A filter as a group recipient (`each <filter>` without the word).
+    fn filter_as_group(&mut self) -> R<Recipient> {
+        let f = self.filter()?;
+        let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+            i
+        } else {
+            self.groups.push(f);
+            self.groups.len() - 1
+        };
+        Ok(Recipient::Group(u16::try_from(i).map_err(|_| ParseError {
+            line: self.line(),
+            message: "too many groups".to_string(),
+        })?))
+    }
+
     fn static_cond(&mut self) -> R<StaticCond> {
         let first = self.static_cond_one()?;
         if self.at_word("and") {
@@ -8235,6 +8253,24 @@ impl P {
             let n = self.number()?;
             self.expect_words(&["or", "more", "cards", "in", "hand"])?;
             return Ok(StaticCond::ThatOpponentHand(n));
+        }
+        if self.eat_words(&[
+            "you",
+            "control",
+            "each",
+            "creature",
+            "on",
+            "the",
+            "battlefield",
+            "with",
+            "the",
+            "greatest",
+            "power",
+        ]) {
+            return Ok(StaticCond::EachGreatestPowerYours);
+        }
+        if self.eat_words(&["that", "opponent", "controls", "no", "other", "creatures"]) {
+            return Ok(StaticCond::TargetControllerNoOtherCreatures);
         }
         if self.eat_words(&["they", "control", "fewer", "lands", "than", "you"]) {
             return Ok(StaticCond::ThatFewerLands);
@@ -22731,6 +22767,25 @@ impl P {
                 } else {
                     self.recipient()?
                 };
+                // `copy that spell for each other creature you control the
+                // spell could target` (Zada, Hedron Grinder).
+                // "other" is other than the spell's present target (the
+                // copies' targets are always others), not the source:
+                // Precursor Golem's copies may target it.
+                let one = what == Recipient::TriggeringObject
+                    && self.at_words(&["for", "one", "other"]);
+                if what == Recipient::TriggeringObject
+                    && (one || self.at_words(&["for", "each", "other"]))
+                {
+                    self.pos += 3;
+                    let among = self.filter_as_group()?;
+                    let the = self.eat_word("the");
+                    if !the {
+                        self.expect_word("that")?;
+                    }
+                    self.expect_words(&["spell", "could", "target"])?;
+                    return Ok(Effect::CopyForEachTarget { among, the, one });
+                }
                 // `copy ... times N`: copies of a card (CR 707.12) or
                 // of a spell (CR 707.10).
                 let times = if self.eat_word("times") {
@@ -24419,6 +24474,11 @@ impl P {
             return Ok(CountExpr::Tally(t));
         }
 
+        if self.eat_words(&["card", "fewer", "than"]) {
+            let n = self.number()?;
+            self.expect_words(&["in", "their", "hand"])?;
+            return Ok(CountExpr::FewerThanTheirHand(n));
+        }
         if self.eat_words(&["opponents", "more", "cards", "in", "their", "hand"]) {
             return Ok(CountExpr::OpponentsMoreCardsTheir);
         }

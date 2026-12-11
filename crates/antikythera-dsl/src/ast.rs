@@ -1145,6 +1145,10 @@ pub enum CountExpr {
     /// `opponents more cards in their hand`: "for each opponent who has
     /// more cards in their hand than you" (Consuming Tide). Wording only.
     OpponentsMoreCardsTheir,
+    /// `card fewer than 3 in their hand`: "for each card fewer than three
+    /// in their hand" (Stabwhisker the Odious): N minus the cards in that
+    /// player's hand, at least 0.
+    FewerThanTheirHand(u32),
     /// `opponents hand 1 or less`: opponents who have one or fewer cards
     /// in hand.
     OpponentsHandAtMost(u32),
@@ -5821,6 +5825,12 @@ pub enum StaticCond {
     /// same words (Fevered Visions): "that player" isn't you and has that
     /// many cards in hand.
     ThatOpponentHand(u32),
+    /// `you control each creature on the battlefield with the greatest
+    /// power`: the same words (Might Makes Right).
+    EachGreatestPowerYours,
+    /// `that opponent controls no other creatures`: the same words
+    /// (Skulking Killer), about the target's controller.
+    TargetControllerNoOtherCreatures,
     /// `library empty`: "your library has no cards in it".
     LibraryEmpty,
     /// `no cards in library`: the same, printed "there are no cards in
@@ -9782,6 +9792,20 @@ pub enum Effect {
     /// `otherwise, ...`: only if the conditional sentence just before (`if
     /// <condition>, ...`, `if you win, ...`) didn't happen (CR 608.2c).
     Otherwise(Vec<Sentence>),
+    /// `copy that spell for each other creature you control the spell
+    /// could target`: "copy that spell for each other creature you control
+    /// that the spell could target. Each copy targets a different one of
+    /// those creatures." (Zada, Hedron Grinder); `... that spell could
+    /// target` prints "that spell" (Precursor Golem). `among` is a group.
+    /// `copy that spell for one other creature you control that spell
+    /// could target` (`one`): "if you control one or more other creatures
+    /// that spell could target, choose one of those creatures. Copy that
+    /// spell. The copy targets the chosen creature." (Beamsplitter Mage).
+    CopyForEachTarget {
+        among: Recipient,
+        the: bool,
+        one: bool,
+    },
     /// `when you do, <sentence>`: a reflexive triggered ability (CR
     /// 603.12) with targets of its own, chosen as it triggers.
     WhenYouDo {
