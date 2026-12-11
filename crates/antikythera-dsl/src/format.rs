@@ -2019,6 +2019,7 @@ impl Fmt {
                 filter: f,
                 passive,
                 the_player,
+                count,
             } => match who {
                 None => format!("reveal until {} card", filter(f)),
                 Some(w) => {
@@ -2034,8 +2035,9 @@ impl Fmt {
                     } else {
                         ""
                     };
+                    let n = count.map_or(String::new(), |n| format!("{} ", num(n)));
                     format!(
-                        "{} {v} until {} card{tail}",
+                        "{} {v} until {n}{} card{tail}",
                         self.recipient(*w, t),
                         filter(f)
                     )
@@ -2410,6 +2412,8 @@ impl Fmt {
                 second,
                 exile_plot,
                 rest_hand,
+                rest_exile,
+                onto_counters,
                 exile,
                 cast,
                 cloak,
@@ -2509,6 +2513,9 @@ impl Fmt {
                     if *transform {
                         s.push_str(" transform");
                     }
+                    if let Some((m, n)) = onto_counters {
+                        let _ = write!(s, " counters {n} if mana value {m} or less");
+                    }
                 }
                 if let Some(sec) = second {
                     let _ = write!(s, " then any {} card onto battlefield", filter(&sec.0));
@@ -2525,6 +2532,8 @@ impl Fmt {
                     " rest graveyard"
                 } else if *rest_hand {
                     " rest hand"
+                } else if *rest_exile {
+                    " rest exile"
                 } else {
                     " rest bottom"
                 });
@@ -4826,6 +4835,10 @@ impl Fmt {
                     .as_ref()
                     .and_then(|m| m.library)
                     .map(|r| self.recipient(r, t));
+                let attach = more
+                    .as_ref()
+                    .and_then(|m| m.attach)
+                    .map(|r| self.recipient(r, t));
                 let picker = more
                     .as_ref()
                     .and_then(|m| m.pick)
@@ -4856,6 +4869,12 @@ impl Fmt {
                     crate::ast::SearchZones::HandAnd => t.push_str("graveyard, hand, and library "),
                     crate::ast::SearchZones::HandLibrary => t.push_str("hand or library "),
                     crate::ast::SearchZones::LibraryAnd => t.push_str("library and graveyard "),
+                    crate::ast::SearchZones::GraveyardLibrary => {
+                        t.push_str("graveyard or library ");
+                    }
+                    crate::ast::SearchZones::LibraryHandOr => {
+                        t.push_str("library, hand, or graveyard ");
+                    }
                     crate::ast::SearchZones::Library if *graveyard => {
                         t.push_str("library or graveyard ");
                     }
@@ -4987,9 +5006,25 @@ impl Fmt {
                             search_to(*to)
                         );
                     }
-                    None => {
-                        let _ = write!(t, " to {}", search_to(*to));
-                    }
+                    None => match more.as_ref().and_then(|m| m.split_cond.as_ref()) {
+                        // `to hand if you control Assassin else top`.
+                        Some((c, alt, may)) => {
+                            let _ = write!(
+                                t,
+                                " to {} if {}{} else {}",
+                                search_to(*alt),
+                                static_cond(c),
+                                if *may { " may" } else { "" },
+                                search_to(*to)
+                            );
+                        }
+                        None => {
+                            let _ = write!(t, " to {}", search_to(*to));
+                        }
+                    },
+                }
+                if let Some(a) = &attach {
+                    let _ = write!(t, " attached to {a}");
                 }
                 if let Some((k, n, additional)) = more.as_ref().and_then(|m| m.counters) {
                     let _ = write!(
@@ -5169,8 +5204,10 @@ impl Fmt {
                 both,
                 filter: fl,
                 cards,
+                this,
             } => {
                 let mut s = match who {
+                    None if *this => "shuffle this and".to_string(),
                     None => "shuffle".to_string(),
                     Some(w) => {
                         let v = if *w == Recipient::You {
@@ -5208,12 +5245,16 @@ impl Fmt {
             Effect::HandToLibrary {
                 count, who, bottom, ..
             } => {
-                let rest = format!(
-                    "{} {} from hand on {} of library",
-                    num(*count),
-                    cards(*count),
-                    if *bottom { "bottom" } else { "top" }
-                );
+                let place = if *bottom { "bottom" } else { "top" };
+                let rest = if *count == Num::N(antikythera_core::card::HAND_ALL) {
+                    format!("hand on {place} of library")
+                } else {
+                    format!(
+                        "{} {} from hand on {place} of library",
+                        num(*count),
+                        cards(*count)
+                    )
+                };
                 match who {
                     None => format!("put {rest}"),
                     Some(w) => {
