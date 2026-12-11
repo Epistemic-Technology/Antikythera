@@ -14864,6 +14864,26 @@ impl P {
                 let to = self.recipients()?;
                 Ok(Effect::Untap { to, you: true })
             }
+            // `each single creature deals 1 damage to its controller`
+            // (Rakdos Charm), `... deals 2 damage to its attached` (Aura
+            // Barbs): each object of the group to its own.
+            "deal" | "deals"
+                if matches!(subject, Recipient::Group(_))
+                    && matches!(self.peek(), Some(Tok::Num(_)))
+                    && (self.word_at(1).as_deref() == Some("damage"))
+                    && (self.word_at(2).as_deref() == Some("to"))
+                    && self.word_at(3).as_deref() == Some("its")
+                    && matches!(self.word_at(4).as_deref(), Some("controller" | "attached")) =>
+            {
+                let amount = self.num()?;
+                self.expect_words(&["damage", "to", "its"])?;
+                let attached = self.word()? == "attached";
+                Ok(Effect::GroupDamagesOwn {
+                    by: subject,
+                    amount,
+                    attached,
+                })
+            }
             // `this creature deals 3 damage to that player`, `it deals 2
             // damage to target creature`: the source named as written.
             "deal" | "deals"

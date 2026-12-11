@@ -8389,3 +8389,10 @@ player) pairs.
 | `escape {3}{R} exile 4 worded` | "You may cast this card from your graveyard by paying {3}{R} and exiling four other cards from your graveyard rather than paying its mana cost." (Squee, Dubious Monarch): escape's rule (CR 702.138a) printed without the keyword. |
 | `until your next turn, up to 1 target noncreature artifact becomes artifact creature base count equal mana value of target 1` | "... becomes an artifact creature with power and toughness each equal to its mana value" (Karn, the Great Creator): the base power and toughness (CR 613.4b) set to the target's own mana value. |
 | `if it is red card, ...` | "If it's red, ..." (Chandra, Dressed to Kill): a card check by color alone. |
+
+### Subjects, target filters and choices added in the twenty-eighth wave (rules-17)
+
+| DSL | Meaning |
+|---|---|
+| `you and target opponent each create 1 tapped "Powerstone"` | "You and target opponent each create a tapped Powerstone token." (Thran Spider, Oath of the Grey Host): as `you and target opponent each draw`, one token for you, then one for the target, each under its creator's control. A plain token only (no `attacking`, `attached`, `sized`, `blocking`). |
+| `each single creature deals 1 damage to its controller`, `each single Aura attached to creature deals 2 damage to its attached` | "Each creature deals 1 damage to its controller" (Rakdos Charm), "each Aura attached to a creature deals 2 damage to the creature it's attached to" (Aura Barbs): each object of the group is the source of its own damage (CR 120.3: its lifelink, deathtouch, infect apply) to its own controller, or to the permanent it is attached to (`DamageFromEachToOwn`). |

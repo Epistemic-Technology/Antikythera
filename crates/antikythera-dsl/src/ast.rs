@@ -8087,6 +8087,17 @@ pub enum Effect {
     /// `that player loses half life`: "that player loses half their life,
     /// rounded up" (`you lose half life`: "you lose half your life,
     /// rounded up").
+    /// `each single creature deals 1 damage to its controller`: "Each
+    /// creature deals 1 damage to its controller" (Rakdos Charm); `each
+    /// single Aura attached to creature deals 2 damage to attached
+    /// creature`: "each Aura attached to a creature deals 2 damage to the
+    /// creature it's attached to" (Aura Barbs). Each object of the group
+    /// is the source of its own damage.
+    GroupDamagesOwn {
+        by: Recipient,
+        amount: Num,
+        attached: bool,
+    },
     LoseHalfLife {
         who: Recipient,
     },

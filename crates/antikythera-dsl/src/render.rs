@@ -16106,6 +16106,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("{} the game", ctx.verb(*who, "loses", "lose")),
             )
         }
+        // "Each creature deals 1 damage to its controller" (Rakdos Charm),
+        // "each Aura attached to a creature deals 2 damage to the creature
+        // it's attached to" (Aura Barbs).
+        Effect::GroupDamagesOwn {
+            by,
+            amount,
+            attached,
+        } => {
+            let s = ctx.subj(*by);
+            Clause::with_subject(
+                *by,
+                s,
+                format!(
+                    "deals {} damage to {}",
+                    digits(*amount),
+                    if *attached {
+                        "the creature it's attached to"
+                    } else {
+                        "its controller"
+                    }
+                ),
+            )
+        }
         // CR 107.1a: "loses half their life, rounded up".
         Effect::LoseHalfLife { who } => {
             let s = ctx.subj(*who);
@@ -18397,7 +18420,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 None => Clause::imperative(format!("create {what}")),
                 Some(w) => {
                     let s = ctx.subj(*w);
-                    let v = ctx.verb(*w, "creates", "create");
+                    // "You and target opponent each create a Food token."
+                    let v = if matches!(w, Recipient::YouAndTarget(_)) {
+                        "each create"
+                    } else {
+                        ctx.verb(*w, "creates", "create")
+                    };
                     Clause::with_subject(*w, s, format!("{v} {what}"))
                 }
             }

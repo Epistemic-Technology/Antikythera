@@ -5809,7 +5809,7 @@ impl Compiler<'_> {
         let result = self.effect_match(e, out, &r);
         if pair.get() {
             return self.err(
-                "`you and target ...` and `this and target ...` as a subject only of `draw` and `gets`",
+                "`you and target ...` and `this and target ...` as a subject only of `draw`, `gets` and `create`",
             );
         }
         result
@@ -5959,6 +5959,15 @@ impl Compiler<'_> {
                 });
             }
             Effect::LoseHalfLife { who } => out.push(CoreEffect::LoseHalfLife { who: r(*who) }),
+            Effect::GroupDamagesOwn {
+                by,
+                amount,
+                attached,
+            } => out.push(CoreEffect::DamageFromEachToOwn {
+                source: r(*by),
+                amount: *amount,
+                attached: *attached,
+            }),
             Effect::LoseGame { who } => out.push(CoreEffect::LoseGame { who: r(*who) }),
             // "You and target opponent each draw a card": you, then the
             // target.
@@ -6719,6 +6728,23 @@ impl Compiler<'_> {
                 }
                 if attached.is_some() && self.pool.get(token_ref).enchant().is_none() {
                     return self.err(format!("token \"{token}\" created attached is not an Aura"));
+                }
+                // "You and target opponent each create a Food token" (Oath
+                // of the Grey Host): you, then the target, each their own.
+                if let Some(Recipient::YouAndTarget(a)) = who {
+                    if *attacking || attached.is_some() || blocking.is_some() || sized.is_some() {
+                        return self.err("`you and target ... each create` takes a plain token");
+                    }
+                    for who in [CoreRecipient::You, r(Recipient::Target(*a))] {
+                        out.push(CoreEffect::CreateToken {
+                            token: token_ref,
+                            count: *count,
+                            who,
+                            tapped: *tapped,
+                            attached: None,
+                        });
+                    }
+                    return Ok(());
                 }
                 out.push(CoreEffect::CreateToken {
                     token: token_ref,

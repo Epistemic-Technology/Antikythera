@@ -2983,6 +2983,20 @@ impl Fmt {
                 };
                 format!("{} {v} game", self.recipient(*who, t))
             }
+            Effect::GroupDamagesOwn {
+                by,
+                amount,
+                attached,
+            } => format!(
+                "{} deals {} damage to {}",
+                self.recipient(*by, t),
+                num(*amount),
+                if *attached {
+                    "its attached"
+                } else {
+                    "its controller"
+                }
+            ),
             Effect::LoseHalfLife { who } => {
                 let v = if *who == Recipient::You {
                     "lose"
@@ -3811,6 +3825,9 @@ impl Fmt {
                 let mut s = match who {
                     None => String::from("create"),
                     Some(Recipient::You) => String::from("you create"),
+                    Some(w @ Recipient::YouAndTarget(_)) => {
+                        format!("{} each create", self.recipient(*w, t))
+                    }
                     Some(w) => format!("{} creates", self.recipient(*w, t)),
                 };
                 // A token name holding quotes ("... with \"{1}, Sacrifice

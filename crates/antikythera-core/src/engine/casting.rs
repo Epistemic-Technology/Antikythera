@@ -20975,6 +20975,37 @@ impl GameState {
                     }
                 }
             }
+            // "Each creature deals 1 damage to its controller" (Rakdos
+            // Charm), "each Aura attached to a creature deals 2 damage to
+            // the creature it's attached to" (Aura Barbs): every object its
+            // own source (CR 120.3), the recipient fixed before any damage.
+            Effect::DamageFromEachToOwn {
+                source,
+                amount,
+                attached,
+            } => {
+                let n = self.eval_num(*amount, ctx);
+                let pairs: Vec<(ObjId, Target)> = self
+                    .recipients(ctx, *source)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .filter_map(|x| {
+                        let o = self.objects.get(x)?;
+                        if *attached {
+                            let to = o.attached_to?;
+                            self.objects
+                                .get(to)
+                                .is_some_and(|t| t.zone == Zone::Battlefield)
+                                .then_some((x, Target::Object(to)))
+                        } else {
+                            Some((x, Target::Player(o.controller)))
+                        }
+                    })
+                    .collect();
+                for (x, y) in pairs {
+                    self.deal_damage(x, y, n, false);
+                }
+            }
             Effect::ExileGraveyard { who, filter, hand } => {
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {

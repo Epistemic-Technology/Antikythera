@@ -7365,6 +7365,17 @@ pub enum Effect {
         amount: Num,
         to: Recipient,
     },
+    /// Each object of `source` deals `amount` damage to its own
+    /// controller ("Each creature deals 1 damage to its controller",
+    /// Rakdos Charm) or, with `attached`, to the permanent it is attached
+    /// to ("each Aura attached to a creature deals 2 damage to the
+    /// creature it's attached to", Aura Barbs). Each object is the source
+    /// of its own damage (CR 120.3).
+    DamageFromEachToOwn {
+        source: Recipient,
+        amount: Num,
+        attached: bool,
+    },
     /// Exile every card in every graveyard.
     ExileAllGraveyards,
     /// "exile the spell you cast with four time counters on it. If it

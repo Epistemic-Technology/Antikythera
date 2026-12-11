@@ -1683,6 +1683,15 @@ impl Decompiler<'_> {
                 who: r(*who),
             },
             CoreEffect::LoseHalfLife { who } => Effect::LoseHalfLife { who: r(*who) },
+            CoreEffect::DamageFromEachToOwn {
+                source,
+                amount,
+                attached,
+            } => Effect::GroupDamagesOwn {
+                by: r(*source),
+                amount: *amount,
+                attached: *attached,
+            },
             CoreEffect::LoseGame { who } => Effect::LoseGame { who: r(*who) },
             CoreEffect::DrawCards { count, who } => Effect::DrawCards {
                 count: *count,
