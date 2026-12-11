@@ -1489,6 +1489,11 @@ pub struct ContinuousEffect {
 /// the battlefield each time.
 #[derive(Clone, Debug)]
 pub struct ReplacementEffect {
+    /// "The next time one or more ... enter this turn" (CR 614.1c): used
+    /// up by the first event it applies to (`remaining` 0 once it has),
+    /// applying to the rest of that event's objects; removed before the
+    /// next time a player would receive priority.
+    pub next_batch: bool,
     pub source: Option<ObjId>,
     /// The card the effect came from, for naming it.
     pub def: CardRef,

@@ -26924,6 +26924,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::imperative(format!("{} {t}{tail}", lowercase_first(&body)))
             }
         }
+        // "The next time one or more enchantment creatures you control
+        // enter this turn, each enters with two additional +1/+1 counters
+        // on it." (Storyweave).
+        Effect::CreateReplacementNext(r) => {
+            let text = if r.outcome == Outcome::EnterAsCopyOfChosen {
+                String::new()
+            } else {
+                replacement_text(r, ctx, true)
+            };
+            let text = text.strip_suffix('.').unwrap_or(&text);
+            match &r.event {
+                Replaces::OthersEnter { what, .. }
+                    if r.outcome == Outcome::EnterAsCopyOfChosen =>
+                {
+                    Clause::imperative(format!(
+                        "the next time one or more {} enter this turn, they enter as copies of the chosen creature",
+                        filter_phrase(what, ctx.card, true)
+                    ))
+                }
+                Replaces::OthersEnter { what, .. } => {
+                    let rest = text
+                        .split_once(" enters with ")
+                        .map_or(text, |(_, rest)| rest);
+                    Clause::imperative(format!(
+                        "the next time one or more {} enter this turn, each enters with {rest}",
+                        filter_phrase(what, ctx.card, true)
+                    ))
+                }
+                _ => Clause::imperative(format!(
+                    "the next time: {} (unsupported)",
+                    lowercase_first(text)
+                )),
+            }
+        }
         Effect::CreateReplacement(r) => {
             // "Until your next turn, if a source would deal damage ...":
             // the sentence's duration, not "this turn".

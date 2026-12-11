@@ -15142,9 +15142,13 @@ impl P {
                 self.pos += 1;
             }
             self.expect_word("replace")?;
+            let next = self.eat_words(&["next", "time"]);
             let mut r = self.replacement_inline()?;
             r.wording = self.then_wording_after(r.wording);
             r.then = self.created_then()?;
+            if next {
+                return Ok(Effect::CreateReplacementNext(r));
+            }
             return Ok(Effect::CreateReplacement(r));
         }
         // "That player sacrifices one of them of their choice.": one of
@@ -36127,6 +36131,9 @@ impl P {
             // `replace creature you control enter: copy of this` (Essence of
             // the Wild), `copy of attached` (Infinite Reflection).
             "copy" if self.eat_words(&["of", "this"]) => Outcome::EnterAsCopy { attached: false },
+            // `copy of target`: "they enter as copies of the chosen
+            // creature" (Mystic Reflection, after `choose target ...`).
+            "copy" if self.eat_words(&["of", "target"]) => Outcome::EnterAsCopyOfChosen,
             // `this turn, replace creature your opponents control enter:
             // under your control` (Gather Specimens).
             "under" if self.eat_words(&["your", "control"]) => Outcome::EnterUnderYou,

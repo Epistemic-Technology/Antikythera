@@ -10415,6 +10415,12 @@ pub enum Effect {
     },
     /// A replacement or prevention effect that lasts until end of turn.
     CreateReplacement(Replacement),
+    /// `this turn, replace next time each enchantment creature you
+    /// control enters: with 2 +1/+1 counter`: "The next time one or more
+    /// enchantment creatures you control enter this turn, each enters
+    /// with two additional +1/+1 counters on it." (Storyweave): used up by
+    /// the first event it applies to.
+    CreateReplacementNext(Replacement),
     Rule(RuleKind),
     /// `target player can't play lands this turn`, `... can't cast
     /// creature spells this turn`.

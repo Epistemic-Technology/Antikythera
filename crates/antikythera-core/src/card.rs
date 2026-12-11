@@ -7677,6 +7677,13 @@ pub enum Effect {
     /// dealt this turn", "Prevent the next 4 damage that would be dealt to
     /// any target this turn" (a shield, CR 615.7).
     CreateReplacement(ReplacementAbility),
+    /// "The next time one or more enchantment creatures you control enter
+    /// this turn, each enters with two additional +1/+1 counters on it."
+    /// (Storyweave; CR 614.1c, 614.3): `CreateReplacement`, used up by
+    /// the first event it applies to, together with the others of that
+    /// event (gone before the next time a player would receive priority:
+    /// `ReplacementEffect::next_batch`).
+    CreateReplacementNext(ReplacementAbility),
     /// A "can't" effect that lasts until end of turn (CR 614.17).
     Rule(RuleKind),
     /// "Each player puts a creature card from their graveyard onto the
@@ -12351,6 +12358,13 @@ pub enum Replacement {
     /// permanent it is attached to ("... enter as a copy of enchanted
     /// creature", Infinite Reflection); nothing if that is gone.
     EnterAsCopy { attached: bool },
+    /// "The next time one or more creatures or planeswalkers enter this
+    /// turn, they enter as copies of the chosen creature." (Mystic
+    /// Reflection; CR 614.1c, 707.2): in an effect a spell creates, the
+    /// entering permanent enters as a copy of the spell's first target,
+    /// locked in as the effect is created (`ReplacementEffect::redirect`);
+    /// nothing if that permanent is gone.
+    EnterAsCopyOfChosen,
     /// "If a creature would enter the battlefield under an opponent's
     /// control this turn, it enters under your control instead." (Gather
     /// Specimens; CR 614.1c): the replacement's controller controls it.

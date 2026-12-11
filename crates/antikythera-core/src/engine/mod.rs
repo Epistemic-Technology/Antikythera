@@ -1046,6 +1046,17 @@ impl GameState {
                     if self.sba_loop() {
                         continue; // game-over check first, then re-enter
                     }
+                    // "The next time one or more ... enter this turn": used
+                    // up by the event it applied to.
+                    if !self.replacements.is_empty()
+                        && self
+                            .replacements
+                            .iter()
+                            .any(|e| e.next_batch && e.remaining == 0)
+                    {
+                        self.replacements
+                            .retain(|e| !(e.next_batch && e.remaining == 0));
+                    }
                     // CR 603.8: state triggers check as a player would
                     // receive priority.
                     if self.state_trigger_sources > 0 {

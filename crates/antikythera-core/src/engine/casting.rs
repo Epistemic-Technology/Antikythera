@@ -21830,6 +21830,27 @@ impl GameState {
                 }
             }
             Effect::CreateReplacement(r) => self.create_replacement(ctx, r),
+            Effect::CreateReplacementNext(r) => {
+                let before = self.replacements.len();
+                self.create_replacement(ctx, r);
+                // "Choose target nonlegendary creature. ... they enter as
+                // copies of the chosen creature.": the target, as it is now.
+                let chosen = (r.replacement == crate::card::Replacement::EnterAsCopyOfChosen)
+                    .then(|| {
+                        ctx.targets
+                            .first()
+                            .copied()
+                            .filter(|_| ctx.legal.first().copied().unwrap_or(false))
+                    })
+                    .flatten();
+                if let Some(e) = self.replacements.get_mut(before) {
+                    e.next_batch = true;
+                    e.remaining = 1;
+                    if chosen.is_some() {
+                        e.redirect = chosen;
+                    }
+                }
+            }
             Effect::EachPutsFromGraveyard { who, filter, count } => {
                 let mut chosen: SmallVec<[(ObjId, PlayerId); 2]> = SmallVec::new();
                 for t in self.recipients(ctx, *who) {
@@ -31002,6 +31023,7 @@ impl GameState {
             .expect("a resolving spell or its last known information exists");
         let timestamp = self.tick();
         self.replacements.push(ReplacementEffect {
+            next_batch: false,
             source: Some(ctx.source),
             def,
             controller: ctx.controller,
@@ -31214,6 +31236,7 @@ impl GameState {
             Vec::new()
         };
         self.replacements.push(ReplacementEffect {
+            next_batch: false,
             source: Some(ctx.source),
             def,
             controller: ctx.controller,

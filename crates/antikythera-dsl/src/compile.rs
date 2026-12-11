@@ -9207,6 +9207,13 @@ impl Compiler<'_> {
                 let compiled = self.replacement(rep)?;
                 out.push(CoreEffect::CreateReplacement(compiled));
             }
+            Effect::CreateReplacementNext(rep) => {
+                if rep.cond.is_some() || !rep.then.is_empty() {
+                    return self.err("`replace next time` takes no `while` and no `{ ... }`");
+                }
+                let compiled = self.replacement(rep)?;
+                out.push(CoreEffect::CreateReplacementNext(compiled));
+            }
             Effect::Rule(k) => out.push(CoreEffect::Rule(*k)),
             Effect::DamageUnpreventable => out.push(CoreEffect::DamageUnpreventable),
             // "Excess damage is dealt to that creature's controller

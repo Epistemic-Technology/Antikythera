@@ -7035,6 +7035,9 @@ impl Fmt {
                     format!("delayed {about}: {body} {trig}")
                 }
             }
+            Effect::CreateReplacementNext(rep) => self
+                .effect(&Effect::CreateReplacement(rep.clone()), t)
+                .replacen("replace ", "replace next time ", 1),
             Effect::CreateReplacement(rep) if !rep.then.is_empty() => {
                 let bare = crate::ast::Replacement {
                     then: Vec::new(),
@@ -8353,6 +8356,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::EnterTappedAttacking => "tapped and attacking".to_string(),
         Outcome::EnterAsCopy { attached: false } => "copy of this".to_string(),
         Outcome::EnterAsCopy { attached: true } => "copy of attached".to_string(),
+        Outcome::EnterAsCopyOfChosen => "copy of target".to_string(),
         Outcome::EnterUnderYou => "under your control".to_string(),
         Outcome::EnterPrepared => "prepared".to_string(),
         Outcome::EnterTappedUnlessPay(n) => format!("tapped unless pay {n} life"),

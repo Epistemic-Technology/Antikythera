@@ -3036,6 +3036,9 @@ impl Decompiler<'_> {
                 }
             }
             CoreEffect::CreateReplacement(rep) => Effect::CreateReplacement(self.replacement(rep)),
+            CoreEffect::CreateReplacementNext(rep) => {
+                Effect::CreateReplacementNext(self.replacement(rep))
+            }
             CoreEffect::Rule(k) => Effect::Rule(*k),
             CoreEffect::DamageUnpreventable => Effect::DamageUnpreventable,
             CoreEffect::ExcessToController => Effect::ExcessToController,
