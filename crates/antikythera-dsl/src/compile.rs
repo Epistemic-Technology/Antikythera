@@ -8194,7 +8194,15 @@ impl Compiler<'_> {
                     });
                     return Ok(());
                 }
+                let trigger_ast = trigger;
                 let trigger = self.trigger(trigger);
+                // "at the beginning of your next main phase this turn"
+                // (Conduit of Storms): once, and only this turn (CR 603.7c).
+                let trigger = if *this_turn && matches!(trigger_ast, Trigger::NextMainPhase) {
+                    TriggerSpec::Next(Box::new(trigger))
+                } else {
+                    trigger
+                };
                 // A delayed ability doesn't carry the granter.
                 if format!("{effects:?}").contains("Granter") {
                     return self.err("`granter` isn't supported in a delayed ability");
@@ -8463,7 +8471,7 @@ impl Compiler<'_> {
             Effect::Populate => out.push(CoreEffect::Populate),
             Effect::Repeat(_) => unreachable!("a repeat, by `effect`"),
             // Wrapped with what comes before by `sentences`.
-            Effect::RepeatProcess { once } => {
+            Effect::RepeatProcess { once, .. } => {
                 out.push(CoreEffect::RepeatProcessAgain { once: *once });
             }
             Effect::Harness => out.push(CoreEffect::Harness),
@@ -9612,6 +9620,10 @@ impl Compiler<'_> {
             Trigger::ThisToGraveyard => TriggerSpec::ThisToGraveyard,
             Trigger::OpponentCreaturesAttack(min) => TriggerSpec::PlayerAttacksWith {
                 whose: Who::Opponents,
+                min: *min,
+            },
+            Trigger::CreaturesAttack(min) => TriggerSpec::PlayerAttacksWith {
+                whose: Who::Any,
                 min: *min,
             },
             Trigger::PlayerAttacksWith { whose, min } => TriggerSpec::PlayerAttacksWith {

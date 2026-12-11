@@ -1471,9 +1471,11 @@ impl Fmt {
             Effect::Support(to) => format!("support {}", to.len()),
             Effect::Populate => "populate".to_string(),
             Effect::Repeat(n) => format!("repeat {} more times", num(*n)),
-            Effect::RepeatProcess { once } => {
+            Effect::RepeatProcess { once, any_number } => {
                 if *once {
                     "repeat this process once".to_string()
+                } else if *any_number {
+                    "repeat this process any number of times".to_string()
                 } else {
                     "repeat this process".to_string()
                 }
@@ -2157,6 +2159,10 @@ impl Fmt {
                     }
                     CardWords::RestOfExiled => {
                         return "put rest of exiled cards into hand".to_string();
+                    }
+                    CardWords::NotCastThisWay if *that_player => {
+                        return "put exiled cards not cast this way on bottom of that library random"
+                            .to_string();
                     }
                     CardWords::NotCastThisWay => {
                         return "put exiled cards not cast this way on bottom of library random"
@@ -6345,7 +6351,7 @@ impl Fmt {
                 };
                 let head = self.effect(&Effect::CreateReplacement(bare), t);
                 let how = match rep.wording {
-                    crate::ast::ThenWording::Sentence => "",
+                    crate::ast::ThenWording::Sentence | crate::ast::ThenWording::CondFirst => "",
                     crate::ast::ThenWording::Joined => " and",
                     crate::ast::ThenWording::JoinedCard => " that card and",
                     crate::ast::ThenWording::Card => " that card",
@@ -9768,6 +9774,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::OpponentCreaturesAttack(n) => {
             format!("whenever {n} or more creatures your opponents control attack")
         }
+        Trigger::CreaturesAttack(n) => format!("whenever {n} or more creatures attack"),
         Trigger::ThisToGraveyard => "when this is put into a graveyard from anywhere".to_string(),
         Trigger::PlayerAttacksWith { whose, min } => format!(
             "whenever {} attacks with {min} or more creatures",
@@ -12780,7 +12787,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     let cond = rep
                         .cond
                         .as_ref()
-                        .map(|c| format!(" while {}", static_cond(c)))
+                        .map(|c| {
+                            if rep.wording == crate::ast::ThenWording::CondFirst {
+                                format!(" aslongas {}", static_cond(c))
+                            } else {
+                                format!(" while {}", static_cond(c))
+                            }
+                        })
                         .unwrap_or_default();
                     let named = match (event, o) {
                         (Replaces::PlusCounters { named: true, .. }, Outcome::Double) => " on it",
@@ -12800,7 +12813,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 let _ = writeln!(out, "{indent}{head}");
             } else {
                 let head = match rep.wording {
-                    crate::ast::ThenWording::Sentence => head,
+                    crate::ast::ThenWording::Sentence | crate::ast::ThenWording::CondFirst => head,
                     crate::ast::ThenWording::Joined => format!("{head} and"),
                     crate::ast::ThenWording::JoinedCard => format!("{head} that card and"),
                     crate::ast::ThenWording::Card => format!("{head} that card"),

@@ -408,9 +408,17 @@ impl GameState {
                     }),
                     // "At the beginning of the next combat phase this turn"
                     // (Feral Encounter): once, and gone with the turn.
-                    TriggerSpec::Next(inner) => {
-                        matches!(**inner, TriggerSpec::BeginningOfStep { step: s, .. } if s == step)
-                    }
+                    TriggerSpec::Next(inner) => match &**inner {
+                        TriggerSpec::BeginningOfStep { step: s, .. } => *s == step,
+                        // "At the beginning of your next main phase this
+                        // turn" (Conduit of Storms): once, gone with the
+                        // turn.
+                        TriggerSpec::Either(pair) => [&pair.0, &pair.1].into_iter().any(|t| {
+                            matches!(t, TriggerSpec::BeginningOfStep { step: s, whose: Who::You }
+                                if *s == step && active == dt.controller)
+                        }),
+                        _ => false,
+                    },
                     _ => false,
                 },
                 _ => false,
@@ -479,6 +487,7 @@ impl GameState {
                     | TriggerSpec::DiesUnderYourControl
                     | TriggerSpec::Leaves(TriggerObj::This)
                     | TriggerSpec::DiesOrExiled(TriggerObj::This)
+                    | TriggerSpec::Either(_)
             ) {
                 continue;
             }

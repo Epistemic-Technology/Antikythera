@@ -2162,7 +2162,10 @@ impl ObjFilter {
             // "spell with the chosen name".
             crate::state::Chosen::Card(_) => f.named = chosen.card_ref().map(|d| (d, true)),
             // "with mana value of the chosen quality" (odd or even).
+            // "without mana value of the chosen quality" (Ashling's
+            // Prerogative): the other parity (zero is even).
             crate::state::Chosen::Parity(odd) => {
+                let odd = odd != f.status.not_chosen;
                 f.mana_value = Some((if odd { Cmp::Odd } else { Cmp::Even }, 0));
             }
             // "with mana value equal to the chosen number"; "with mana

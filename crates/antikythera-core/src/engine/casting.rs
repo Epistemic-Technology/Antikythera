@@ -1307,7 +1307,36 @@ impl GameState {
                     Some(crate::card::CombatWith::Crewed | crate::card::CombatWith::Saddled)
                 ) =>
             {
-                self.crewed.iter().filter(|(v, _)| *v == ctx.source).count()
+                // "if an Assassin crewed it this turn" (Adrestia): the
+                // filter's other qualities judge each crew member, as it
+                // is or last existed.
+                let mut g = crate::card::ObjFilter::clone(f);
+                g.combat_with = None;
+                let any = g == crate::card::ObjFilter::default();
+                self.crewed
+                    .iter()
+                    .filter(|(v, c)| {
+                        *v == ctx.source
+                            && (any || {
+                                let controller = self
+                                    .objects
+                                    .get(*c)
+                                    .map(|o| o.controller)
+                                    .or_else(|| self.lki.get(c).map(|l| l.object.controller));
+                                controller.is_some_and(|p| {
+                                    self.characteristics_or_lki(*c).is_some_and(|ch| {
+                                        g.matches(
+                                            *c,
+                                            p,
+                                            &ch,
+                                            Some(ctx.source),
+                                            Some(ctx.controller),
+                                        )
+                                    })
+                                })
+                            })
+                    })
+                    .count()
             }
             CountExpr::Permanents(f) => {
                 let f = &*self.chosen_filter(f, ctx);
