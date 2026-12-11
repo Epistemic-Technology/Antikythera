@@ -5528,6 +5528,9 @@ pub enum StaticCond {
     /// `cast from hand` ("you cast it from your hand"), `cast from
     /// graveyard` ("this spell was cast from a graveyard").
     CastFrom(antikythera_core::state::Zone),
+    /// `cast another spell named this this game`: "you've cast another
+    /// spell named Approach of the Second Sun this game".
+    CastSelfNamedThisGame,
     /// `gained life this turn`, `gained or lost life this turn`.
     GainedLifeThisTurn {
         or_lost: bool,
@@ -8503,6 +8506,9 @@ pub enum Effect {
     /// may cast spells from your hand without paying their mana costs."
     /// (Chandra, Flame's Catalyst).
     SpellsFreeThisTurn,
+    /// `may play outside this turn`: "You may play a card you own from
+    /// outside the game this turn." (Wish).
+    OutsidePlayThisTurn,
     /// `next sorcery spell flash`: "The next sorcery spell you cast this
     /// turn can be cast as though it had flash." (Quicken); with `play`
     /// (`next creature card flash play`): "The next creature card you play

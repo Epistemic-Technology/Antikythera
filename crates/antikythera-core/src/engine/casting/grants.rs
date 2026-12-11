@@ -585,7 +585,7 @@ impl GameState {
     /// `PlayerState::outside`): "you may play a permanent card you own
     /// from outside the game" (The Holodeck), a land with a land play, a
     /// spell for its costs, each with its usual timing (CR 305.1, 601.3).
-    fn outside_options(
+    pub(in crate::engine) fn outside_options(
         &self,
         p: PlayerId,
         sorcery_timing: bool,
@@ -595,15 +595,20 @@ impl GameState {
     ) {
         for id in &self.player(p).outside {
             let id = *id;
-            if self.outside_permission(p, id).is_none() {
+            if self.outside_permission(p, id).is_none() && !self.outside_plays.contains(&p) {
                 continue;
             }
             let def = self.pool.get(self.objects[id].def);
             if def.is_land() {
-                if sorcery_timing && self.may_play_another_land(p) {
+                if sorcery_timing
+                    && self.may_play_another_land(p)
+                    && !options.contains(&Choice::PlayLand(id))
+                {
                     options.push(Choice::PlayLand(id));
                 }
-            } else if self.castable(p, def, id, sorcery_timing, sources, changers) {
+            } else if !options.contains(&Choice::Cast(id))
+                && self.castable(p, def, id, sorcery_timing, sources, changers)
+            {
                 options.push(Choice::Cast(id));
             }
         }
@@ -642,8 +647,11 @@ impl GameState {
         let Some(i) = self.player(p).outside.iter().position(|c| *c == card) else {
             return;
         };
+        // A permanent's permission first; else a "this turn" one (Wish).
         if let Some(key) = self.outside_permission(p, card) {
             self.activated_once.push(key);
+        } else if let Some(w) = self.outside_plays.iter().position(|x| *x == p) {
+            self.outside_plays.remove(w);
         }
         let ps = self.player_mut(p);
         ps.outside.remove(i);

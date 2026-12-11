@@ -2730,6 +2730,10 @@ pub struct GameState {
     /// spells from your hand without paying their mana costs.") rather than
     /// being used up; empty in most games.
     pub next_spell_free: Vec<(PlayerId, crate::card::ObjFilter, bool)>,
+    /// "You may play a card you own from outside the game this turn."
+    /// (Wish; `Effect::OutsidePlayThisTurn`): one entry for each such
+    /// permission, used up by the card played and ending with the turn.
+    pub outside_plays: Vec<PlayerId>,
     /// Players (by index bit) whose next spell this turn can't be
     /// countered (`Effect::NextSpellUncounterable`); zero in most games.
     pub next_uncounterable: u8,
@@ -2806,6 +2810,11 @@ pub struct GameState {
     /// spell this turn"); inline, so copying the state rarely allocates.
     /// Read through `casts_this_turn`, which adds `cast_as`.
     pub cast_this_turn: SmallVec<[CastRecord; 4]>,
+    /// The spells cast this game, by caster and card, kept only with a
+    /// card in the pool that reads it (`CardPool::HISTORY_CAST_NAMES`;
+    /// "you've cast another spell named Approach of the Second Sun this
+    /// game").
+    pub cast_this_game: Vec<(PlayerId, crate::card::CardRef)>,
     /// The spells of `cast_this_turn` (by position) whose characteristics
     /// or mana value on the stack differed from their card's printed ones
     /// (CR 601.2i, 608.2h: a creature spell Leyline of Transformation gave
@@ -8390,6 +8399,24 @@ impl GameState {
                 .as_ref()
                 .and_then(|c| c.attacker(source))
                 .is_some_and(|a| !a.blockers.is_empty()),
+            // "you've cast another spell named Approach of the Second Sun
+            // this game": the source itself among them, cast by `you`.
+            C::CastSelfNamedThisGame => {
+                let Some(def) = self
+                    .objects
+                    .get(source)
+                    .or_else(|| self.lki.get(&source).map(|l| &l.object))
+                    .map(|o| o.def)
+                else {
+                    return false;
+                };
+                let name = &self.pool.get(def).name;
+                self.cast_this_game
+                    .iter()
+                    .filter(|(p, d)| *p == you && self.pool.get(*d).name == *name)
+                    .count()
+                    >= 2
+            }
             C::CastFrom(zone) => self
                 .objects
                 .get(source)

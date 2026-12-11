@@ -4042,6 +4042,11 @@ impl Compiler<'_> {
                 other,
             } => cast_this_turn(self.filter(filter), *at_least, *other),
             StaticCond::CastFrom(z) => StaticCondition::CastFrom(*z),
+            StaticCond::CastSelfNamedThisGame => {
+                self.pool
+                    .note_history(antikythera_core::card::CardPool::HISTORY_CAST_NAMES);
+                StaticCondition::CastSelfNamedThisGame
+            }
             StaticCond::LostLifeThisTurn { gained } => {
                 let lost = StaticCondition::happened(TurnEvent::LifeLost, TurnWho::You);
                 if *gained {
@@ -6480,6 +6485,11 @@ impl Compiler<'_> {
             }
             Effect::SpellsFreeThisTurn => {
                 out.push(CoreEffect::SpellsFreeThisTurn(ObjFilter::default()));
+            }
+            Effect::OutsidePlayThisTurn => {
+                // The sideboard's cards become objects as the game begins.
+                self.pool.outside_play = true;
+                out.push(CoreEffect::OutsidePlayThisTurn);
             }
             Effect::NextSpellHas { filter, keyword } => {
                 let spells = self.filter(filter);

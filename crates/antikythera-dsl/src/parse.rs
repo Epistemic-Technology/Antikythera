@@ -9185,6 +9185,9 @@ impl P {
                 };
                 return Ok(StaticCond::CastFrom(zone));
             }
+            if self.eat_words(&["another", "spell", "named", "this", "this", "game"]) {
+                return Ok(StaticCond::CastSelfNamedThisGame);
+            }
             let at_least = if matches!(self.peek(), Some(Tok::Num(_))) {
                 self.number()?
             } else {
@@ -13464,6 +13467,11 @@ impl P {
             "may", "cast", "spells", "from", "hand", "free", "this", "turn",
         ]) {
             return Ok(Effect::SpellsFreeThisTurn);
+        }
+        // `may play outside this turn`: "You may play a card you own from
+        // outside the game this turn." (Wish).
+        if self.eat_words(&["may", "play", "outside", "this", "turn"]) {
+            return Ok(Effect::OutsidePlayThisTurn);
         }
         // `may cast cards exiled this way this turn free`, `may cast those
         // cards this turn free` (CR 601.3).

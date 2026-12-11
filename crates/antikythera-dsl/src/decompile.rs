@@ -1223,6 +1223,7 @@ impl Decompiler<'_> {
             StaticCondition::SourceBeingBlocked => StaticCond::BeingBlocked,
             StaticCondition::AttachedIs(f) => StaticCond::AttachedIs(unowned(f)),
             StaticCondition::CastFrom(z) => StaticCond::CastFrom(*z),
+            StaticCondition::CastSelfNamedThisGame => StaticCond::CastSelfNamedThisGame,
             StaticCondition::Night => StaticCond::Night,
             StaticCondition::YourMainPhase => StaticCond::YourMainPhase,
             StaticCondition::YourCombatPhase => StaticCond::YourCombatPhase,
@@ -1874,6 +1875,7 @@ impl Decompiler<'_> {
             CoreEffect::NextSpellLess(n) => Effect::NextSpellLess(*n),
             CoreEffect::NextSpellFree(f) => Effect::NextSpellFree(self.filter(f)),
             CoreEffect::SpellsFreeThisTurn(_) => Effect::SpellsFreeThisTurn,
+            CoreEffect::OutsidePlayThisTurn => Effect::OutsidePlayThisTurn,
             CoreEffect::NextSpellUncounterable => Effect::NextSpellUncounterable,
             CoreEffect::SpellGains { what, keywords: k } => Effect::SpellGains {
                 what: r(*what),

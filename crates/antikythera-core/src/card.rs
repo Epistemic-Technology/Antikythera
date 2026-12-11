@@ -4922,6 +4922,11 @@ pub enum StaticCondition {
     /// graveyard" (CR 601.2a): where the source was cast from; a
     /// permanent remembers it from its spell.
     CastFrom(crate::state::Zone),
+    /// "you've cast another spell named <this card> this game" (Approach
+    /// of the Second Sun): the source's controller cast two or more
+    /// spells with the source's name this game, the source among them
+    /// (`GameState::cast_this_game`).
+    CastSelfNamedThisGame,
     /// "it's night" (CR 731).
     Night,
     /// "you have more cards in hand than each opponent".
@@ -7506,6 +7511,12 @@ pub enum Effect {
     /// paying their mana costs." (Chandra, Flame's Catalyst; CR 118.9): as
     /// `NextSpellFree`, but not used up until the turn ends.
     SpellsFreeThisTurn(ObjFilter),
+    /// "You may play a card you own from outside the game this turn."
+    /// (Wish; CR 400.11a): the controller may play one of their sideboard
+    /// cards this turn, with its usual timing and costs (a land with a
+    /// land play). A card in the pool with it makes the sideboard objects
+    /// (`CardPool::outside_play`).
+    OutsidePlayThisTurn,
     /// "The next spell you cast this turn can't be countered" (CR 101.2):
     /// the controller's next spell this turn is uncounterable.
     NextSpellUncounterable,
@@ -19262,6 +19273,8 @@ impl CardPool {
     /// Excess damage dealt to each player's creatures and planeswalkers
     /// this turn (`TurnEvent::ExcessDamaged`).
     pub const HISTORY_EXCESS: u8 = 4;
+    /// The spells each player cast this game (`GameState::cast_this_game`).
+    pub const HISTORY_CAST_NAMES: u8 = 8;
 
     /// A card in the pool reads a per-object history: the game keeps it.
     pub fn note_history(&mut self, h: u8) {

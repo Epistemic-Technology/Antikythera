@@ -644,6 +644,7 @@ impl GameState {
             resolutions_this_turn: 0,
             next_spell_less: [0; 4],
             next_spell_free: Vec::new(),
+            outside_plays: Vec::new(),
             next_uncounterable: 0,
             spell_gains: Vec::new(),
             spell_counters: Vec::new(),
@@ -665,6 +666,7 @@ impl GameState {
             granted_harmonize: Vec::new(),
             granted_embalm: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
+            cast_this_game: Vec::new(),
             cast_as: Vec::new(),
             turn_log: crate::state::TurnLog::default(),
             desig: crate::state::Designations::default(),
@@ -4878,6 +4880,7 @@ impl GameState {
             self.sacrificed_this_turn.clear();
             self.mayhem_discarded.clear();
             self.cast_this_turn.clear();
+            self.outside_plays.clear();
             self.cast_as.clear();
             self.turn_log = crate::state::TurnLog::default();
             if let Some(e) = &mut self.exile_casts {

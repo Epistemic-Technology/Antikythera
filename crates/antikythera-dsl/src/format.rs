@@ -3617,6 +3617,7 @@ impl Fmt {
             Effect::NextSpellLess(n) => format!("next spell costs {{{n}}} less"),
             Effect::NextSpellFree(f) => format!("next {} spell free", filter(f)),
             Effect::SpellsFreeThisTurn => "may cast spells from hand free this turn".to_string(),
+            Effect::OutsidePlayThisTurn => "may play outside this turn".to_string(),
             Effect::NextSpellFlash { filter: f, play } => {
                 if *play {
                     format!("next {} card flash play", filter(f))
@@ -12507,6 +12508,7 @@ fn static_cond(c: &StaticCond) -> String {
             s.push_str("this turn");
             s
         }
+        StaticCond::CastSelfNamedThisGame => "cast another spell named this this game".to_string(),
         StaticCond::CastFrom(z) => match z {
             antikythera_core::state::Zone::Hand => "cast from hand",
             antikythera_core::state::Zone::Graveyard => "cast from graveyard",

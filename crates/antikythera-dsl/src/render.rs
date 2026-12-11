@@ -17654,6 +17654,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .trim_start_matches("a ")
                 .trim_start_matches("an ")
         )),
+        Effect::OutsidePlayThisTurn => Clause::imperative(
+            "you may play a card you own from outside the game this turn".to_string(),
+        ),
         Effect::SpellsFreeThisTurn => Clause::imperative(
             "until end of turn, you may cast spells from your hand without paying their mana costs"
                 .to_string(),
@@ -36821,6 +36824,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     if *other { "other " } else { "" }
                 )
             }
+        }
+        StaticCond::CastSelfNamedThisGame => {
+            format!("you've cast another spell named {} this game", card.name)
         }
         StaticCond::CastFrom(z) => match z {
             // "If this spell was cast from your hand, add ten mana of any

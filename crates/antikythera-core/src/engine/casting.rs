@@ -721,6 +721,14 @@ impl GameState {
         if self.card_grants_live() {
             self.card_grant_options(p, sorcery_timing, &sources, &changers, &mut options);
         }
+        // "You may play a card you own from outside the game this turn."
+        // (Wish; CR 400.11a).
+        if !self.outside_plays.is_empty()
+            && self.outside_plays.contains(&p)
+            && !ps.outside.is_empty()
+        {
+            self.outside_options(p, sorcery_timing, &sources, &changers, &mut options);
+        }
         // CR 702.34a: instants and sorceries with flashback may be cast
         // from the graveyard for their flashback cost.
         if ps.flashback_in_graveyard > 0 {
@@ -14709,6 +14717,9 @@ impl GameState {
             def: def_ref,
             spell,
         });
+        if self.pool.history(crate::card::CardPool::HISTORY_CAST_NAMES) {
+            self.cast_this_game.push((caster, def_ref));
+        }
         // "If this spell is the first spell you've cast this game" (First
         // Contact).
         if self.player(caster).first_spell.is_none() {
@@ -21356,6 +21367,7 @@ impl GameState {
             Effect::SpellsFreeThisTurn(f) => {
                 self.next_spell_free.push((ctx.controller, f.clone(), true));
             }
+            Effect::OutsidePlayThisTurn => self.outside_plays.push(ctx.controller),
             Effect::NextSpellLess(n) => {
                 let i = ctx.controller.index().min(3);
                 self.next_spell_less[i] =
