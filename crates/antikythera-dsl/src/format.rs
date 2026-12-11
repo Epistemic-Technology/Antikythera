@@ -1471,9 +1471,11 @@ impl Fmt {
             Effect::Support(to) => format!("support {}", to.len()),
             Effect::Populate => "populate".to_string(),
             Effect::Repeat(n) => format!("repeat {} more times", num(*n)),
-            Effect::RepeatProcess { once } => {
+            Effect::RepeatProcess { once, any_number } => {
                 if *once {
                     "repeat this process once".to_string()
+                } else if *any_number {
+                    "repeat this process any number of times".to_string()
                 } else {
                     "repeat this process".to_string()
                 }
@@ -1503,8 +1505,19 @@ impl Fmt {
                 "cloak disguised".to_string()
             }
             Effect::Recruit { you: true } => "you recruit".to_string(),
-            Effect::Incubate { count, you: false } => format!("incubate {}", num(*count)),
-            Effect::Incubate { count, you: true } => format!("you incubate {}", num(*count)),
+            Effect::Incubate {
+                count,
+                you: false,
+                times: Num::N(1),
+            } => format!("incubate {}", num(*count)),
+            Effect::Incubate {
+                count,
+                you: false,
+                times,
+            } => format!("incubate {} {} times", num(*count), num(*times)),
+            Effect::Incubate {
+                count, you: true, ..
+            } => format!("you incubate {}", num(*count)),
             Effect::Discover(n) => format!("discover {}", num(*n)),
             Effect::DiscoverAgain => "discover again".to_string(),
             Effect::MoveSourceCounters { .. }
@@ -1691,6 +1704,12 @@ impl Fmt {
                 who, have: true, ..
             } => format!("have {} shuffle", self.recipient(*who, t)),
             Effect::Shuffle {
+                who,
+                rest: true,
+                library: true,
+                ..
+            } => format!("{} shuffles all other revealed", self.recipient(*who, t)),
+            Effect::Shuffle {
                 who, rest: true, ..
             } => format!("{} shuffles the rest", self.recipient(*who, t)),
             // `shuffle then scry 1` (Peregrination).
@@ -1770,6 +1789,7 @@ impl Fmt {
                 the_exiled,
                 lesser,
                 among,
+                them,
                 free,
                 play,
                 until,
@@ -1787,7 +1807,9 @@ impl Fmt {
                     ""
                 },
                 if *play { "play" } else { "cast" },
-                if *those && *among {
+                if *them {
+                    "them"
+                } else if *those && *among {
                     "spells from among those cards"
                 } else if *those {
                     "those cards"
@@ -1979,6 +2001,7 @@ impl Fmt {
                 who,
                 filter: f,
                 passive,
+                the_player,
             } => match who {
                 None => format!("reveal until {} card", filter(f)),
                 Some(w) => {
@@ -1987,7 +2010,13 @@ impl Fmt {
                     } else {
                         "reveals"
                     };
-                    let tail = if *passive { " is revealed" } else { "" };
+                    let tail = if *passive {
+                        " is revealed"
+                    } else if *the_player {
+                        " worded the player"
+                    } else {
+                        ""
+                    };
                     format!(
                         "{} {v} until {} card{tail}",
                         self.recipient(*w, t),
@@ -2143,6 +2172,7 @@ impl Fmt {
                     CardWords::NoncreatureRevealed => "all noncreature revealed",
                     CardWords::TheNonland => "the nonland card",
                     CardWords::TheCreature => "the creature card",
+                    CardWords::TheRevealedCard => "the revealed card",
                     CardWords::ExiledUnlessCast => {
                         return "put exiled card into hand unless cast".to_string();
                     }
@@ -2158,6 +2188,10 @@ impl Fmt {
                     CardWords::RestOfExiled => {
                         return "put rest of exiled cards into hand".to_string();
                     }
+                    CardWords::NotCastThisWay if *that_player => {
+                        return "put exiled cards not cast this way on bottom of that library random"
+                            .to_string();
+                    }
                     CardWords::NotCastThisWay => {
                         return "put exiled cards not cast this way on bottom of library random"
                             .to_string();
@@ -2165,11 +2199,15 @@ impl Fmt {
                 };
                 let d = match to {
                     CardDest::Hand => "into hand",
+                    CardDest::Graveyard if *that_player && *their => "into graveyard of owners",
                     CardDest::Graveyard if *that_player => "into graveyard of that player",
                     CardDest::Graveyard if *their => "into graveyard of their",
                     CardDest::Graveyard => "into graveyard",
                     CardDest::Battlefield { tapped: false } => "onto battlefield",
                     CardDest::Battlefield { tapped: true } => "onto battlefield tapped",
+                    CardDest::LibraryBottom if *that_player => {
+                        "on bottom of library of that player"
+                    }
                     CardDest::LibraryBottom => "on bottom of library",
                 };
                 let dest = |to: &CardDest| match to {
@@ -2214,6 +2252,7 @@ impl Fmt {
                 face_down,
                 look_first,
                 look_those,
+                look_then,
                 cond,
                 rider,
                 alt,
@@ -2269,7 +2308,13 @@ impl Fmt {
                     s.push_str(" this way");
                 }
                 if *look_first && *face_down {
-                    s.push_str(if *look_those { " look those" } else { " look" });
+                    s.push_str(if *look_those {
+                        " look those"
+                    } else if *look_then {
+                        " look then"
+                    } else {
+                        " look"
+                    });
                 }
                 if *face_down {
                     s.push_str(" face down");
@@ -2694,6 +2739,19 @@ impl Fmt {
                 what: antikythera_core::card::SkipWhat::Turns(Num::N(1)),
                 ..
             } => "skip next turn".to_string(),
+            Effect::SkipNext {
+                bare: true,
+                what: antikythera_core::card::SkipWhat::UntapStep,
+                ..
+            } => "skip untap step of that turn".to_string(),
+            Effect::SkipNext {
+                who,
+                what: antikythera_core::card::SkipWhat::ControlledCreatureUntap,
+                bare: true,
+            } => format!(
+                "{} skips next controlled creature untap worded the player",
+                self.recipient(*who, t)
+            ),
             Effect::SkipNext { who, what, .. } => {
                 let v = if *who == Recipient::You {
                     "skip"
@@ -3049,9 +3107,10 @@ impl Fmt {
                     self.recipient(*to, t)
                 )
             }
-            Effect::AddCounterChosen { to } => {
+            Effect::AddCounterChosen { to, additional } => {
                 format!(
-                    "put another counter of chosen kind on {}",
+                    "put {} counter of chosen kind on {}",
+                    if *additional { "additional" } else { "another" },
                     self.recipient(*to, t)
                 )
             }
@@ -4358,6 +4417,7 @@ impl Fmt {
                 graveyard,
                 face,
                 all,
+                all_cards,
                 filter: f,
             } => {
                 let face = match face {
@@ -4366,7 +4426,9 @@ impl Fmt {
                     antikythera_core::card::ExileFace::Look => " face down look",
                 };
                 let zone = if *graveyard { "graveyard" } else { "hand" };
-                let what = if *all {
+                let what = if *all_cards {
+                    "all cards from hand".to_string()
+                } else if *all {
                     zone.to_string()
                 } else if let Some(f) = f {
                     format!(
@@ -5388,9 +5450,14 @@ impl Fmt {
                 };
                 format!("{e} unless {} may {act}", self.recipient(*who, t))
             }
-            Effect::AnyPlayerMay { opponents, inner } => format!(
-                "any {} may {}",
+            Effect::AnyPlayerMay {
+                opponents,
+                inner,
+                they,
+            } => format!(
+                "any {}{} may {}",
                 if *opponents { "opponent" } else { "player" },
+                if *they { " worded they" } else { "" },
                 self.line(inner, t)
             ),
             Effect::IfKicked(inner) => format!("if kicked, {}", self.line(inner, t)),
@@ -5462,7 +5529,11 @@ impl Fmt {
                     (false, false) => "is",
                     (false, true) => "isnt",
                 };
-                let spell = if check.spell { " spell" } else { "" };
+                let spell = match (check.spell, check.card) {
+                    (true, _) => " spell",
+                    (false, true) => " card",
+                    (false, false) => "",
+                };
                 if check.after {
                     format!(
                         "{} if {subject} {verb} {}{spell}",
@@ -5632,6 +5703,7 @@ impl Fmt {
             }
             Effect::EntersTappedAttacking => "it enters tapped and attacking".to_string(),
             Effect::PutDiscardedIt => "put it from graveyard onto battlefield tapped".to_string(),
+            Effect::ExileDiscardedIt => "exile it from graveyard".to_string(),
             Effect::PutMilledThatCardToHand => "put that card from graveyard into hand".to_string(),
             // `either if A, if B, <sentence>`: written nested, A's sentence
             // being B.
@@ -5897,6 +5969,8 @@ impl Fmt {
                     ChooseAct::DiscardedToBattlefield => format!(
                         "put {n} {f} {cs} discarded this way onto battlefield tapped chosen"
                     ),
+                    // `Effect::ExileDiscardedIt`'s own wording.
+                    ChooseAct::DiscardedToExile => "exile it from graveyard".to_string(),
                     ChooseAct::AnyGraveyardToBattlefield => format!(
                         "put {n} {f} {cs} from a graveyard onto battlefield under your control chosen"
                     ),
@@ -6345,7 +6419,9 @@ impl Fmt {
                 };
                 let head = self.effect(&Effect::CreateReplacement(bare), t);
                 let how = match rep.wording {
-                    crate::ast::ThenWording::Sentence => "",
+                    crate::ast::ThenWording::Sentence
+                    | crate::ast::ThenWording::CondFirst
+                    | crate::ast::ThenWording::AdditionalToken => "",
                     crate::ast::ThenWording::Joined => " and",
                     crate::ast::ThenWording::JoinedCard => " that card and",
                     crate::ast::ThenWording::Card => " that card",
@@ -6852,6 +6928,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
         ThisWayWording::ItIs => format!("it {verb} is {what}"),
         ThisWayWording::ThatIs(noun) => format!("that {noun} is {verb} this way"),
+        ThisWayWording::YouNow if c.verb == antikythera_core::card::ThisWay::Exiled => {
+            format!("you exile {what} this way")
+        }
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => format!(
@@ -7116,6 +7195,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             "{}spells cast this turn by anyone",
             if *other { "other " } else { "" }
         ),
+        CountExpr::InstantSorceryCastThisTurn => {
+            "instant and sorcery spells cast this turn".to_string()
+        }
         CountExpr::OtherInstantSorceryCast { before: false } => {
             "other instant and sorcery spells cast this turn".to_string()
         }
@@ -7212,6 +7294,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::OpponentsPoison => "poison counters opponents have".to_string(),
         CountExpr::ItsColors => "its colors".to_string(),
         CountExpr::ItsManaValue => "its mana value".to_string(),
+        CountExpr::ItsCounters(kind) => format!("{} counters on them", kind.name()),
         CountExpr::ItsSymbols(c) => {
             format!("its {} mana symbols", crate::render::color_name(*c))
         }
@@ -7226,6 +7309,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::LifeLostBy { all: false } => "total life opponents lost this turn".to_string(),
         CountExpr::LifeLostBy { all: true } => "life all players lost this turn".to_string(),
         CountExpr::DamageToOpponentsThisTurn => "damage to opponents this turn".to_string(),
+        CountExpr::NoncombatDamageToOpponentsThisTurn => {
+            "noncombat damage to opponents this turn".to_string()
+        }
         CountExpr::DamageToTarget { declared: true, .. } => {
             "damage to target opponent this turn".to_string()
         }
@@ -7322,6 +7408,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             format!("counters on {}", if *it { "it" } else { "this" })
         }
         CountExpr::SacrificedThisTurn => "permanents sacrificed this turn".to_string(),
+        CountExpr::SacrificedThisTurnAnyone => "permanents anyone sacrificed this turn".to_string(),
         CountExpr::TwoToX => "two to x".to_string(),
         CountExpr::AttackedThisTurn => "creature attacked this turn".to_string(),
         CountExpr::OpponentsLostLife => "opponents lost life this turn".to_string(),
@@ -7763,6 +7850,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 "target player's graveyard"
             }
         }
+        _ if f.their => "their graveyard",
         _ if f.that_player.is_some() => "that player's graveyard",
         Who::You => "your graveyard",
         Who::Opponents if f.defending => "defending player's graveyard",
@@ -7796,6 +7884,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         _ if shares => "",
         Some(crate::ast::SameRef::ManaValueAtMostPower) => " with mana value at most this power",
         Some(crate::ast::SameRef::LesserManaValue) => " with lesser mana value",
+        Some(crate::ast::SameRef::LesserManaValueThanDied) => " with lesser mana value than died",
         Some(crate::ast::SameRef::NotNamedThis) => " not named this",
         Some(_) => " named this",
         None => "",
@@ -8285,6 +8374,9 @@ fn filter_one(f: &Filter) -> String {
         if f.status.greatest_all {
             words.push("of all".to_string());
         }
+        if f.greatest_on_battlefield {
+            words.push("on battlefield".to_string());
+        }
     }
     if let Some(s) = &f.attached_sub {
         words.push(format!("with attached {s}"));
@@ -8561,6 +8653,15 @@ fn filter_one(f: &Filter) -> String {
     if f.status.attacked_this_turn {
         words.push("that attacked this turn".to_string());
     }
+    if f.status.attacked_or_blocked_this_turn {
+        words.push("that attacked or blocked this turn".to_string());
+    }
+    if let Some(n) = f.status.nth_cast_this_turn {
+        words.push(format!(
+            "that's the {} spell cast this turn",
+            crate::parse::spell_nth_name(n)
+        ));
+    }
     if f.status.unchosen {
         match f.unchosen_wording {
             crate::ast::UnchosenWording::Other | crate::ast::UnchosenWording::AndChosen => {}
@@ -8695,6 +8796,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::GreaterPower => "with greater power".to_string(),
         SameRef::ItsColors => "its colors".to_string(),
         SameRef::LesserManaValue => "with lesser mana value".to_string(),
+        SameRef::LesserManaValueThanDied => "with lesser mana value than died".to_string(),
         SameRef::NotTriggering => "other than that creature".to_string(),
         SameRef::ManaValueAtMostPower => "with mana value at most this power".to_string(),
         SameRef::ExiledName(a) => format!("with same name as {}", exiled_card(a)),
@@ -8732,6 +8834,21 @@ fn of_chosen(c: crate::ast::OfChosen) -> &'static str {
 
 /// `target instant spell that targets a creature`.
 fn spell_target(f: &Filter) -> String {
+    // `target spell that's the second spell cast this turn` (Second
+    // Guess): after the noun.
+    if let Some(n) = f.status.nth_cast_this_turn {
+        let mut g = f.clone();
+        g.status.nth_cast_this_turn = None;
+        return format!(
+            "{} that's the {} spell cast this turn",
+            if g == Filter::default() {
+                "target spell".to_string()
+            } else {
+                spell_target(&g)
+            },
+            crate::parse::spell_nth_name(n)
+        );
+    }
     let mut g = f.clone();
     let t = g.targeting.take();
     // "target instant or sorcery spell you control".
@@ -8816,7 +8933,12 @@ pub fn targeting_suffix(t: &crate::ast::Targeting, phrase: impl Fn(&Filter) -> S
     if t.single
         && let Some(f) = &t.filter
     {
-        return format!(" that targets only a single {}", phrase(f));
+        let p = phrase(f);
+        // "that targets only this creature" (Reflective Golem).
+        if p == "this" || p.starts_with("this ") {
+            return format!(" that targets only {p}");
+        }
+        return format!(" that targets only a single {p}");
     }
     if t.one_or_more
         && let Some(f) = &t.filter
@@ -9224,6 +9346,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::ChosenStep(_)
             | Trigger::State(_)
             | Trigger::EveryStep(_)
+            | Trigger::EachOfYourPostcombatMain
             | Trigger::EachPlayersEndStep
             | Trigger::EachPlayersCombat
             | Trigger::Cycles { this: true, .. }
@@ -9706,6 +9829,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 if *from_bf { " from battlefield" } else { "" }
             )
         }
+        Trigger::EachOfYourPostcombatMain => {
+            "at beginning of each of your postcombat main".to_string()
+        }
         Trigger::EveryStep(step) => {
             let w = match step {
                 Step::Untap => "untap",
@@ -9787,6 +9913,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::OpponentCreaturesAttack(n) => {
             format!("whenever {n} or more creatures your opponents control attack")
         }
+        Trigger::CreaturesAttack(n) => format!("whenever {n} or more creatures attack"),
         Trigger::ThisToGraveyard => "when this is put into a graveyard from anywhere".to_string(),
         Trigger::PlayerAttacksWith { whose, min } => format!(
             "whenever {} attacks with {min} or more creatures",
@@ -9946,7 +10073,13 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             spell
                 .as_ref()
                 .map_or_else(String::new, |f| format!("{} ", filter(f))),
-            if *spells { "spell" } else { "" }
+            if *spells {
+                "spell"
+            } else if *whose == Who::Any && spell.is_none() {
+                "any"
+            } else {
+                ""
+            }
         )
         .trim_end()
         .to_string(),
@@ -10103,6 +10236,39 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "an opponent casts their"
             },
             filter(f)
+        ),
+        // `whenever the fourth spell of a turn is cast`.
+        Trigger::CastsFiltered {
+            filter: f,
+            from: antikythera_core::card::SpellFrom::NthOfTurn(n),
+            ..
+        } => format!(
+            "whenever the {} {}spell of a turn is cast",
+            crate::parse::spell_nth_name(*n),
+            if *f == Filter::default() {
+                String::new()
+            } else {
+                format!("{} ", filter(f))
+            }
+        ),
+        // `whenever you cast a spell if second creature spell this turn`.
+        Trigger::CastsFiltered {
+            whose,
+            filter: f,
+            from: antikythera_core::card::SpellFrom::NthThisTurnIf(n),
+        } => format!(
+            "whenever {} a spell if {} {}spell this turn",
+            if *whose == Who::You {
+                "you cast"
+            } else {
+                "an opponent casts"
+            },
+            crate::parse::spell_nth_name(*n),
+            if *f == Filter::default() {
+                String::new()
+            } else {
+                format!("{} ", filter(f))
+            }
         ),
         Trigger::CastsFiltered {
             whose,
@@ -10280,9 +10446,13 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => searches_words(*whose).to_string(),
         Trigger::PlaysLand {
+            play_card: true, ..
+        } => "whenever you play a card".to_string(),
+        Trigger::PlaysLand {
             whose,
             from,
             or_cast,
+            ..
         } => plays_land_words(*whose, *from, *or_cast),
         Trigger::PlayerDealtDamage { passive: true, .. } => {
             "whenever combat damage is dealt to you".to_string()
@@ -10326,6 +10496,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more opponents are dealt noncombat damage".to_string()
             }
         },
+        Trigger::OpponentDealtDamage => "whenever an opponent is dealt damage".to_string(),
         Trigger::CommitsCrime { your_turn } => format!(
             "whenever you commit a crime{}",
             if *your_turn { " during your turn" } else { "" }
@@ -10418,9 +10589,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             },
             if *spells { " spell" } else { "" }
         ),
-        Trigger::YouOrYoursTargeted { whose, and_or } => format!(
-            "whenever you {} permanent you control becomes targeted by{}",
+        Trigger::YouOrYoursTargeted {
+            whose,
+            and_or,
+            another,
+        } => format!(
+            "whenever you {}{} permanent you control becomes targeted by{}",
             if *and_or { "andor" } else { "or" },
+            if *another { " another" } else { "" },
             if *whose == Who::Opponents {
                 " opponent"
             } else {
@@ -11327,6 +11503,7 @@ fn static_cond(c: &StaticCond) -> String {
             )
         }
         StaticCond::CastDuringMain => "cast during main phase".to_string(),
+        StaticCond::CastAsNth(n) => format!("cast as spell number {n}"),
         StaticCond::ControlledAsCast(f) => format!("controlled {} as cast", filter(f)),
         StaticCond::Attacking => "attacking".to_string(),
         StaticCond::Enchanted => "enchanted".to_string(),
@@ -11902,11 +12079,17 @@ fn static_cond(c: &StaticCond) -> String {
             if *other {
                 s.push_str("another ");
             }
-            if *fl != Filter::default() {
-                s.push_str(&filter(fl));
+            let mut fl = fl.clone();
+            let named = fl.named_card.take();
+            if fl != Filter::default() {
+                s.push_str(&filter(&fl));
                 s.push(' ');
             }
-            s.push_str("spell this turn");
+            s.push_str("spell ");
+            if let Some(n) = named {
+                let _ = write!(s, "named \"{n}\" ");
+            }
+            s.push_str("this turn");
             s
         }
         StaticCond::CastFrom(z) => match z {
@@ -11955,6 +12138,7 @@ fn static_cond(c: &StaticCond) -> String {
             "opponent dealt noncombat damage last turn".to_string()
         }
         StaticCond::LostLifeLastTurn { opponent: false } => "lost life last turn".to_string(),
+        StaticCond::CreatureEnteredLastTurn => "had another creature enter last turn".to_string(),
         StaticCond::LostLifeLastTurn { opponent: true } => {
             "opponent lost life last turn".to_string()
         }
@@ -12785,8 +12969,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("enters {}{cond}", outcome(o))
                 }
                 (event, Outcome::PlusToken { that_many, .. }) => format!(
-                    "replace {}: plus {}\"{}\"",
+                    "replace {}: plus {}{}\"{}\"",
                     fmt.replaces(event, &[]),
+                    if rep.wording == crate::ast::ThenWording::AdditionalToken {
+                        "additional "
+                    } else {
+                        ""
+                    },
                     if *that_many { "that many " } else { "" },
                     rep.token.as_deref().unwrap_or_default()
                 ),
@@ -12799,7 +12988,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     let cond = rep
                         .cond
                         .as_ref()
-                        .map(|c| format!(" while {}", static_cond(c)))
+                        .map(|c| {
+                            if rep.wording == crate::ast::ThenWording::CondFirst {
+                                format!(" aslongas {}", static_cond(c))
+                            } else {
+                                format!(" while {}", static_cond(c))
+                            }
+                        })
                         .unwrap_or_default();
                     let named = match (event, o) {
                         (Replaces::PlusCounters { named: true, .. }, Outcome::Double) => " on it",
@@ -12819,7 +13014,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 let _ = writeln!(out, "{indent}{head}");
             } else {
                 let head = match rep.wording {
-                    crate::ast::ThenWording::Sentence => head,
+                    crate::ast::ThenWording::Sentence
+                    | crate::ast::ThenWording::CondFirst
+                    | crate::ast::ThenWording::AdditionalToken => head,
                     crate::ast::ThenWording::Joined => format!("{head} and"),
                     crate::ast::ThenWording::JoinedCard => format!("{head} that card and"),
                     crate::ast::ThenWording::Card => format!("{head} that card"),
@@ -12970,6 +13167,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 crate::ast::BlockRule::NotByGreaterPower => {
                     "can't be blocked by creature with greater power".to_string()
+                }
+                crate::ast::BlockRule::NotByGreaterPowerWorded => {
+                    "can't be blocked by creature with greater power worded".to_string()
                 }
                 crate::ast::BlockRule::BlocksOnly(f) => format!("can block only {}", filter(f)),
                 crate::ast::BlockRule::CantBlock(f) => format!("can't block {}", filter(f)),
@@ -13392,6 +13592,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Escape(c, n) => format!("escape {c} exile {n}"),
                 crate::ast::Mechanic::EscapesWith(n) => {
                     format!("escapes with {n} +1/+1 counters")
+                }
+                crate::ast::Mechanic::EscapesWithInstead(n) => {
+                    format!("escapes with {n} +1/+1 counters instead")
                 }
                 crate::ast::Mechanic::CounterChoice([a, b], escapes) => format!(
                     "{} with choice {} or {}",
@@ -14637,6 +14840,7 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Mechanic(crate::ast::Mechanic::Annihilator(n)) => Some(format!("annihilator {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Provoke) => Some("provoke".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Mentor) => Some("mentor".to_string()),
+        Ability::Mechanic(crate::ast::Mechanic::Afterlife(n)) => Some(format!("afterlife {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Outlast(c)) => Some(format!("outlast {c}")),
         Ability::Protection(f) if *f == Filter::default() => {
             Some("protection from everything".to_string())
@@ -14733,6 +14937,7 @@ pub(crate) fn those_word(t: crate::ast::Those) -> &'static str {
 fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
     match head {
         crate::ast::ModeHead::OneOrMore => "choose one or more".to_string(),
+        crate::ast::ModeHead::AnyNumber => "choose any number".to_string(),
         crate::ast::ModeHead::OneOrBoth => "choose one or both".to_string(),
         crate::ast::ModeHead::UpTo(n) => format!("choose up to {n}"),
         crate::ast::ModeHead::Unchosen {
@@ -14789,7 +14994,10 @@ fn search_to(to: antikythera_core::card::SearchTo) -> &'static str {
 fn spell_from(from: antikythera_core::card::SpellFrom) -> &'static str {
     use antikythera_core::card::SpellFrom;
     match from {
-        SpellFrom::Anywhere | SpellFrom::FirstEachTurn => "",
+        SpellFrom::Anywhere
+        | SpellFrom::FirstEachTurn
+        | SpellFrom::NthOfTurn(_)
+        | SpellFrom::NthThisTurnIf(_) => "",
         SpellFrom::Hand => " from hand",
         SpellFrom::Graveyard => " from graveyard",
         SpellFrom::Exile => " from exile",

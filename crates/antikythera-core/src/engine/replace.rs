@@ -1036,6 +1036,14 @@ impl GameState {
                                 && one
                                     .mana_value
                                     .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                                // "Each creature you control that has an
+                                // Adventure" (Mysterious Pathlighter, CR
+                                // 715.2a): the card's own qualifiers.
+                                && (!one.status.adventure
+                                    || crate::state::GameState::card_quals_ok(
+                                        &one.status,
+                                        self.pool.get(o.def),
+                                    ))
                             {
                                 return true;
                             }

@@ -2576,6 +2576,17 @@ impl GameState {
                 {
                     return;
                 }
+                // "if a creature or planeswalker an opponent controlled was
+                // dealt excess damage this turn" (Rith, Liberated
+                // Primeval; CR 120.4a), its controller's, kept only with
+                // such a card in the pool.
+                if self.pool.history(crate::card::CardPool::HISTORY_EXCESS)
+                    && (c.is_creature() || c.is_planeswalker())
+                    && amount > self.lethal_left(id, &c, deathtouch)
+                {
+                    let ctl = o.controller;
+                    self.log_event(TurnEvent::ExcessDamaged, ctl, 1);
+                }
                 // CR 120.4a: damage beyond lethal damage (beyond its
                 // loyalty for a planeswalker) is excess, for "the excess
                 // damage dealt this way".
@@ -2774,6 +2785,11 @@ impl GameState {
         if kind == CounterKind::PlusOnePlusOne {
             self.log_event(TurnEvent::PlusCountersOn, on, 1);
             self.log_event(TurnEvent::PlusCountersBy, by, 1);
+            // "each +1/+1 counter you've put on creatures under your
+            // control this turn": judged before the counters change it.
+            if by == on && self.characteristics(id).is_some_and(|c| c.is_creature()) {
+                self.log_event(TurnEvent::PlusCountersOnOwnCreatures, by, n);
+            }
         }
         // "you've put one or more +1/+1 counters on this creature this
         // turn": who put which kind on what (the bump below refreshes the

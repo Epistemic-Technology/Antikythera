@@ -82,6 +82,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         chose_card: None,
         returned_controller: false,
         revealed: false,
+        revealed_random: false,
         put_one_chosen: false,
         exiled_chosen: false,
         card_filter: false,
@@ -715,6 +716,19 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         TargetSpec::OpponentOrPlaneswalker,
     ),
     (&["opponent"], TargetSpec::Opponent),
+    // "target player who lost life this turn" (Rix Maadi Guildmage),
+    // "target player dealt damage by this creature this turn" (Wicked
+    // Akuba).
+    (
+        &["player", "who", "lost", "life", "this", "turn"],
+        TargetSpec::PlayerLostLife,
+    ),
+    (
+        &[
+            "player", "dealt", "damage", "by", "this", "creature", "this", "turn",
+        ],
+        TargetSpec::PlayerDamagedBySource,
+    ),
     (
         &["player", "or", "planeswalker"],
         TargetSpec::PlayerOrPlaneswalker,
@@ -902,6 +916,30 @@ fn basic_land_type(w: &str) -> Option<Color> {
     })
 }
 
+/// The ordinal words of a spell's place this turn ("the fourth spell of a
+/// turn", "the second creature spell you cast this turn").
+fn spell_nth_word(w: &str) -> Option<u8> {
+    match w {
+        "first" => Some(1),
+        "second" => Some(2),
+        "third" => Some(3),
+        "fourth" => Some(4),
+        "fifth" => Some(5),
+        _ => None,
+    }
+}
+
+/// `spell_nth_word`'s word for `n`.
+pub(crate) fn spell_nth_name(n: u8) -> &'static str {
+    match n {
+        1 => "first",
+        2 => "second",
+        3 => "third",
+        4 => "fourth",
+        _ => "fifth",
+    }
+}
+
 fn step_by_name(w: &str) -> Option<Step> {
     Some(match w {
         "untap" => Step::Untap,
@@ -1065,6 +1103,11 @@ struct P {
     /// card`, `reveal until`): `it` / `that card` is that card in `if it
     /// is`, `put it ...`.
     revealed: bool,
+    /// The card revealed earlier was revealed at random from a hand
+    /// (`reveals 1 card at random from hand`): `mana value of the revealed
+    /// card` after it is that card's ("equal to the revealed card's mana
+    /// value", Friendly Fire), not a cost's.
+    revealed_random: bool,
     /// One card put onto the battlefield from a hand (or graveyard) earlier
     /// in the ability (`put 1 creature card ... onto battlefield chosen`):
     /// in a trigger on this object's own event, `that creature` is that
@@ -4948,8 +4991,13 @@ impl P {
                 if self.counter_kind()? != CounterKind::PlusOnePlusOne {
                     return self.fail("escapes with +1/+1 counters only");
                 }
+                let instead = self.eat_word("instead");
                 self.end_stmt()?;
-                Ok(Ability::Mechanic(Mechanic::EscapesWith(n)))
+                Ok(Ability::Mechanic(if instead {
+                    Mechanic::EscapesWithInstead(n)
+                } else {
+                    Mechanic::EscapesWith(n)
+                }))
             }
             "kicked" if self.word_at(1).as_deref() == Some("with") => {
                 self.pos += 2;
@@ -6691,7 +6739,11 @@ impl P {
                     } else if self.eat_words(&["by", "creature", "with", "lesser", "power"]) {
                         BlockRule::NotByLesserPower
                     } else if self.eat_words(&["by", "creature", "with", "greater", "power"]) {
-                        BlockRule::NotByGreaterPower
+                        if self.eat_word("worded") {
+                            BlockRule::NotByGreaterPowerWorded
+                        } else {
+                            BlockRule::NotByGreaterPower
+                        }
                     } else if self.eat_words(&["except", "by"]) {
                         // "except by three or more creatures".
                         if matches!(self.peek(), Some(Tok::Num(_)))
@@ -7268,7 +7320,7 @@ impl P {
         if let Some(w) = self.word_at(0)
             && matches!(
                 w.as_str(),
-                "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator"
+                "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator" | "afterlife"
             )
             && matches!(self.peek_at(1), Some(Tok::Num(_)))
         {
@@ -7281,6 +7333,9 @@ impl P {
                 // (Dagger of the Worthy).
                 "afflict" => Mechanic::Afflict(n),
                 "annihilator" => Mechanic::Annihilator(n),
+                // "Enchanted creature gets +1/+1 and has afterlife 1."
+                // (Indebted Spirit).
+                "afterlife" => Mechanic::Afterlife(n),
                 _ => Mechanic::Absorb(n),
             })));
         }
@@ -7386,7 +7441,7 @@ impl P {
             || (self.word_at(0).is_some_and(|w| {
                 matches!(
                     w.as_str(),
-                    "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator"
+                    "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator" | "afterlife"
                 )
             }) && matches!(self.peek_at(1), Some(Tok::Num(_))))
             || self.at_word("provoke")
@@ -7431,6 +7486,8 @@ impl P {
         }
         let (head, n) = if w(1, "one") && w(2, "or") && w(3, "more") {
             (ModeHead::OneOrMore, 4)
+        } else if w(1, "any") && w(2, "number") {
+            (ModeHead::AnyNumber, 3)
         } else if w(1, "one") && w(2, "or") && w(3, "both") {
             (ModeHead::OneOrBoth, 4)
         } else if w(1, "up") && w(2, "to") {
@@ -8097,6 +8154,9 @@ impl P {
         if self.eat_words(&["lost", "life", "last", "turn"]) {
             return Ok(StaticCond::LostLifeLastTurn { opponent: false });
         }
+        if self.eat_words(&["had", "another", "creature", "enter", "last", "turn"]) {
+            return Ok(StaticCond::CreatureEnteredLastTurn);
+        }
         if self.eat_words(&["opponent", "lost", "life", "last", "turn"]) {
             return Ok(StaticCond::LostLifeLastTurn { opponent: true });
         }
@@ -8574,6 +8634,9 @@ impl P {
         if self.eat_words(&["cast", "during", "main", "phase"]) {
             return Ok(StaticCond::CastDuringMain);
         }
+        if self.eat_words(&["cast", "as", "spell", "number"]) {
+            return Ok(StaticCond::CastAsNth(self.number()?));
+        }
         if self.eat_word("controlled") {
             let f = self.filter()?;
             self.expect_words(&["as", "cast"])?;
@@ -8703,12 +8766,21 @@ impl P {
                 1
             };
             let other = self.eat_word("another");
-            let filter = if self.at_word("spell") {
+            let mut filter = if self.at_word("spell") {
                 Filter::default()
             } else {
                 self.filter()?
             };
             self.eat_word("spell");
+            // `cast spell named "Peer Through Depths" this turn` (Sift
+            // Through Sands).
+            if filter.named_card.is_none()
+                && self.at_word("named")
+                && matches!(self.peek_at(1), Some(Tok::Str(_)))
+            {
+                self.pos += 1;
+                filter.named_card = Some(self.string()?);
+            }
             self.expect_words(&["this", "turn"])?;
             return Ok(StaticCond::CastThisTurn {
                 filter,
@@ -10021,7 +10093,7 @@ impl P {
             && self.eat_word("replace")
         {
             let mut r = self.replacement_inline()?;
-            r.wording = self.then_wording();
+            r.wording = self.then_wording_after(r.wording);
             r.then = self.created_then()?;
             Effect::CreateReplacement(r)
         } else {
@@ -11218,6 +11290,7 @@ impl P {
             || (self.at_words(&["an", "opponent", "gains"])
                 && matches!(self.peek_at(3), Some(Tok::Num(_)))
                 && self.word_at(4).as_deref() == Some("life"))
+            || self.at_words(&["an", "opponent", "does"])
             || self.at_words(&["another", "player", "gains", "control"])
             || RECIPIENTS.iter().any(|(ws, _)| self.at_words(ws))
     }
@@ -11235,7 +11308,11 @@ impl P {
     }
 
     fn at_subject_verb(&self) -> bool {
-        if self.revealed && (self.at_word("puts") || self.at_words(&["shuffles", "the", "rest"])) {
+        if self.revealed
+            && (self.at_word("puts")
+                || self.at_words(&["shuffles", "the", "rest"])
+                || self.at_words(&["shuffles", "all", "other", "revealed"]))
+        {
             return true;
         }
         // "That creature can't be blocked this turn and has base power
@@ -11323,6 +11400,8 @@ impl P {
             CardWords::TheNonland
         } else if self.eat_words(&["the", "creature", "card"]) {
             CardWords::TheCreature
+        } else if self.eat_words(&["the", "revealed", "card"]) {
+            CardWords::TheRevealedCard
         } else {
             self.expect_words(&["the", "revealed"])?;
             CardWords::TheRevealed
@@ -11333,8 +11412,16 @@ impl P {
         let to = if self.eat_words(&["into", "hand"]) {
             CardDest::Hand
         } else if self.eat_words(&["into", "graveyard"]) {
-            that_player = self.eat_words(&["of", "that", "player"]);
-            their = !that_player && self.eat_words(&["of", "their"]);
+            // `into graveyard of owners`: "into their owners' graveyards"
+            // (Dakra Mystic: each player's revealed card; a card always
+            // goes to its owner's graveyard, CR 400.3), both flags set.
+            if self.eat_words(&["of", "owners"]) {
+                that_player = true;
+                their = true;
+            } else {
+                that_player = self.eat_words(&["of", "that", "player"]);
+                their = !that_player && self.eat_words(&["of", "their"]);
+            }
             CardDest::Graveyard
         } else if self.eat_words(&["onto", "battlefield"]) {
             let tapped = self.eat_word("tapped");
@@ -11344,6 +11431,10 @@ impl P {
             CardDest::Battlefield { tapped }
         } else {
             self.expect_words(&["on", "bottom", "of", "library"])?;
+            // `on bottom of library of that player`: "on the bottom of that
+            // player's library" (Jace, the Mind Sculptor; wording only, a
+            // card goes to its owner's library).
+            that_player = self.eat_words(&["of", "that", "player"]);
             CardDest::LibraryBottom
         };
         let random = to == CardDest::LibraryBottom && self.eat_word("random");
@@ -11927,6 +12018,9 @@ impl P {
         }
         // `if it is Saga spell` (wording only).
         let spell = self.eat_word("spell");
+        // `if it is Samurai card`: "if it's a Samurai card" (Oathkeeper,
+        // Takeno's Daisho; wording only).
+        let card = !spell && self.eat_word("card");
         let tense = match (was || had, noun.is_some()) {
             _ if had => crate::ast::TargetTense::ThatHad,
             (false, false) => crate::ast::TargetTense::Is,
@@ -11942,6 +12036,7 @@ impl P {
                 noun,
                 the: had,
                 spell,
+                card,
                 ..crate::ast::TargetCheck::default()
             },
         ))
@@ -12311,6 +12406,19 @@ impl P {
             self.expect_words(&["this", "way"])?;
             return Ok(Some(ThisWayCond {
                 verb: antikythera_core::card::ThisWay::Discarded,
+                filter,
+                card,
+                negated: false,
+                wording: ThisWayWording::YouNow,
+            }));
+        }
+        // `you exile nonland card this way`: "When you exile a nonland
+        // card this way" (Hidetsugu, Devouring Chaos).
+        if self.eat_words(&["you", "exile"]) {
+            let (filter, card) = self.this_way_what()?;
+            self.expect_words(&["this", "way"])?;
+            return Ok(Some(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::Exiled,
                 filter,
                 card,
                 negated: false,
@@ -12714,7 +12822,19 @@ impl P {
         // control` (Dathon, His Heart Open).
         if self.eat_words(&["put", "another", "counter", "of", "chosen", "kind", "on"]) {
             let to = self.recipient()?;
-            return Ok(Effect::AddCounterChosen { to });
+            return Ok(Effect::AddCounterChosen {
+                to,
+                additional: false,
+            });
+        }
+        // `put additional counter of chosen kind on target permanent`
+        // (Ichormoon Gauntlet).
+        if self.eat_words(&["put", "additional", "counter", "of", "chosen", "kind", "on"]) {
+            let to = self.recipient()?;
+            return Ok(Effect::AddCounterChosen {
+                to,
+                additional: true,
+            });
         }
         // `random counter kind on this from flying, first strike, +1/+1`
         // (Crystalline Giant).
@@ -12826,6 +12946,11 @@ impl P {
         ]) {
             return Ok(Effect::PutDiscardedIt);
         }
+        // `exile it from graveyard` (not `... with stash counter`).
+        if self.at_words(&["exile", "it", "from", "graveyard"]) && self.word_at(4).is_none() {
+            self.pos += 4;
+            return Ok(Effect::ExileDiscardedIt);
+        }
         if self.eat_words(&["put", "that", "card", "from", "graveyard", "into", "hand"]) {
             return Ok(Effect::PutMilledThatCardToHand);
         }
@@ -12891,6 +13016,7 @@ impl P {
             || self.at_words(&["may", "play", "cards", "exiled", "this", "way"])
             || self.at_words(&["may", "cast", "those", "cards"])
             || self.at_words(&["may", "play", "those", "cards"])
+            || self.at_words(&["may", "play", "them", "this", "turn"])
             || self.at_words(&["may", "cast", "exiled", "cards"])
             || self.at_words(&["may", "play", "own", "and", "lesser", "cards", "exiled"])
             || self.at_words(&["may", "cast", "spells", "from", "among", "them"])
@@ -13007,13 +13133,18 @@ impl P {
         }
         if self.eat_words(&[
             "put", "exiled", "cards", "not", "cast", "this", "way", "on", "bottom", "of",
-            "library", "random",
         ]) {
+            // `... of that library random`: "Put the exiled cards that
+            // weren't cast this way on the bottom of that library in a
+            // random order." (Chaos Wand, another player's exiled cards;
+            // each card goes to its owner's library either way).
+            let that_library = self.eat_word("that");
+            self.expect_words(&["library", "random"])?;
             return Ok(Effect::PutCard {
                 what: crate::ast::CardWords::NotCastThisWay,
                 to: antikythera_core::card::CardDest::LibraryBottom,
                 who: None,
-                that_player: false,
+                that_player: that_library,
                 their: false,
                 random: true,
                 rest: None,
@@ -13077,15 +13208,22 @@ impl P {
         }
         // "Any player may pay 5 life", "any opponent may sacrifice a
         // creature of their choice".
-        if self.at_words(&["any", "player", "may"]) || self.at_words(&["any", "opponent", "may"]) {
+        // `any opponent worded they may ...`: a following `if you do`
+        // prints "If they do" (Reservoir Kraken).
+        let they = self.at_words(&["any", "opponent", "worded", "they", "may"]);
+        if they
+            || self.at_words(&["any", "player", "may"])
+            || self.at_words(&["any", "opponent", "may"])
+        {
             let opponents = self.word_at(1).as_deref() == Some("opponent");
-            self.pos += 3;
+            self.pos += if they { 5 } else { 3 };
             let saved = self.subject.take();
             let s = self.sentence()?;
             self.subject = saved;
             return Ok(Effect::AnyPlayerMay {
                 opponents,
                 inner: vec![s],
+                they,
             });
         }
         // "if a player does, ..." / "if no one does, ..." after it.
@@ -13287,6 +13425,7 @@ impl P {
             || (self.at_words(&["when", "excess", "damage", "dealt", "to"])
                 && self.this_way_ahead())
             || (self.at_words(&["when", "you", "put"]) && self.this_way_ahead())
+            || (self.at_words(&["when", "you", "exile"]) && self.this_way_ahead())
             // "When a creature card is exiled this way, ..." (Agatha's Soul
             // Cauldron).
             || (self.at_word("when")
@@ -13839,7 +13978,8 @@ impl P {
             // `repeat this process [once]`.
             if self.eat_words(&["this", "process"]) {
                 let once = self.eat_word("once");
-                return Ok(Effect::RepeatProcess { once });
+                let any_number = !once && self.eat_words(&["any", "number", "of", "times"]);
+                return Ok(Effect::RepeatProcess { once, any_number });
             }
             let times = self.num()?;
             // `repeat x more times`: "Repeat this process X more times."
@@ -13932,7 +14072,7 @@ impl P {
             }
             self.expect_word("replace")?;
             let mut r = self.replacement_inline()?;
-            r.wording = self.then_wording();
+            r.wording = self.then_wording_after(r.wording);
             r.then = self.created_then()?;
             return Ok(Effect::CreateReplacement(r));
         }
@@ -14025,7 +14165,9 @@ impl P {
         // `you and all permanent you control gain hexproof`: "You and
         // permanents you control gain hexproof until end of turn."
         // (Dawn's Truce).
-        if self.at_words(&["you", "and", "all"]) {
+        // `you and each permanent you control gain ...`: "you and each
+        // permanent you control gain protection ..." (Faith's Shield).
+        if self.at_words(&["you", "and", "all"]) || self.at_words(&["you", "and", "each"]) {
             self.pos += 2;
             let Recipient::Group(g) = self.recipient()? else {
                 return self.fail("`you and all ...`: a group");
@@ -14807,6 +14949,18 @@ impl P {
                     None
                 };
                 let bare = !of_choice && and.is_none() && self.eat_word("bare");
+                // "Target opponent sacrifices a creature or planeswalker
+                // they control with the greatest mana value ..." (Riveteers
+                // Charm): "they" is the sacrificing player, whose
+                // permanents a sacrifice takes anyway; wording only (not
+                // "an opponent" of the ability's controller).
+                if filter.they_control
+                    && filter.who == Some(Who::Opponents)
+                    && filter.status.greatest.is_some()
+                    && subject != Recipient::You
+                {
+                    filter.who = None;
+                }
                 Ok(Effect::SacrificeChosen {
                     who: subject,
                     count,
@@ -14842,6 +14996,17 @@ impl P {
                     rest: true,
                 })
             }
+            // "..., then shuffles all other cards revealed this way into
+            // their library." (Polymorph).
+            "shuffles" if self.revealed && self.at_words(&["all", "other", "revealed"]) => {
+                self.pos += 3;
+                Ok(Effect::Shuffle {
+                    who: subject,
+                    library: true,
+                    have: false,
+                    rest: true,
+                })
+            }
             // "Then that player shuffles" (CR 701.24).
             "shuffle" | "shuffles" if !matches!(self.peek(), Some(Tok::Word(_))) => {
                 Ok(Effect::Shuffle {
@@ -14871,10 +15036,12 @@ impl P {
                 let filter = self.filter()?;
                 self.expect_word("card")?;
                 let passive = self.eat_words(&["is", "revealed"]);
+                let the_player = !passive && self.eat_words(&["worded", "the", "player"]);
                 Ok(Effect::RevealUntil {
                     who: Some(subject),
                     filter,
                     passive,
+                    the_player,
                 })
             }
             "put" | "puts" if self.revealed && self.at_card_words() => self.put_card(Some(subject)),
@@ -14888,6 +15055,7 @@ impl P {
                 // `if that card is with chosen name card, ...` after it
                 // (Magus of the Scroll): the card revealed.
                 self.revealed = true;
+                self.revealed_random = true;
                 Ok(Effect::RevealRandom { who: subject })
             }
             // "Target player reveals three cards from their hand and you
@@ -15411,6 +15579,7 @@ impl P {
             "incubate" if subject == Recipient::You => Ok(Effect::Incubate {
                 count: self.num()?,
                 you: true,
+                times: Num::N(1),
             }),
             // "... and you surveil 1": an explicit "you".
             "surveil" if subject == Recipient::You => Ok(Effect::SurveilYou(self.num()?)),
@@ -15662,6 +15831,14 @@ impl P {
                 let count = self.num()?;
                 self.cards_word()?;
                 let face = self.exile_face();
+                // "Target opponent exiles the top card of their library. If
+                // it's a land card, ..." (Dimensional Infiltrator): one
+                // player's one card, as `exile top 1 card of target 1`.
+                if count == antikythera_core::card::Num::N(1)
+                    && matches!(subject, Recipient::Target(_))
+                {
+                    self.revealed = true;
+                }
                 Ok(Effect::ExileTop {
                     count,
                     who: Some(subject),
@@ -15697,6 +15874,7 @@ impl P {
                     graveyard,
                     face,
                     all: true,
+                    all_cards: false,
                     filter: None,
                 })
             }
@@ -15721,6 +15899,7 @@ impl P {
                         graveyard,
                         face,
                         all: false,
+                        all_cards: false,
                         filter: None,
                     });
                 }
@@ -15743,6 +15922,7 @@ impl P {
                         graveyard,
                         face,
                         all: false,
+                        all_cards: false,
                         filter: Some(filter),
                     });
                 }
@@ -16176,8 +16356,10 @@ impl P {
                     who: subject,
                 })
             }
+            // `you get X energy`: "You get X {E}" (Wrath of the Skies).
             "get" | "gets"
-                if matches!(self.peek(), Some(Tok::Num(_)))
+                if (matches!(self.peek(), Some(Tok::Num(_)))
+                    || matches!(self.word_at(0).as_deref(), Some("X" | "x")))
                     && matches!(self.word_at(1).as_deref(), Some("energy")) =>
             {
                 let count = self.num()?;
@@ -16278,10 +16460,15 @@ impl P {
                         SkipWhat::CombatPhase
                     }
                 };
+                // `that player skips next controlled creature untap worded
+                // the player`: "creatures that player controls don't untap
+                // during the player's next untap step" (Pollen Lullaby).
+                let bare = what == SkipWhat::ControlledCreatureUntap
+                    && self.eat_words(&["worded", "the", "player"]);
                 Ok(Effect::SkipNext {
                     who: subject,
                     what,
-                    bare: false,
+                    bare,
                 })
             }
             // CR 500.7.
@@ -18154,6 +18341,7 @@ impl P {
         // free` (CR 601.3).
         if self.at_words(&["cards", "exiled", "this", "way"])
             || self.at_words(&["those", "cards"])
+            || self.at_words(&["them", "this", "turn"])
             || self.at_words(&["exiled", "cards"])
             || self.at_words(&["own", "and", "lesser", "cards", "exiled", "this", "way"])
             || self.at_words(&["spells", "from", "among", "them"])
@@ -18162,9 +18350,12 @@ impl P {
             // `spells from among those cards`: "You may cast spells from
             // among those cards ..." (Shadow of the Enemy), as `those
             // cards`.
+            // `them this turn`: "You may play them this turn ..." (Golos,
+            // Tireless Pilgrim), as `those cards`.
+            let them = self.eat_word("them");
             let among_those = self.eat_words(&["spells", "from", "among", "those", "cards"]);
             let among = among_those || self.eat_words(&["spells", "from", "among", "them"]);
-            let those = among_those || (!among && self.eat_words(&["those", "cards"]));
+            let those = them || among_those || (!among && self.eat_words(&["those", "cards"]));
             // `exiled cards`: "the exiled cards" (Sanar, Innovative
             // First-Year).
             let the_exiled = !those && !among && self.eat_words(&["exiled", "cards"]);
@@ -18190,6 +18381,7 @@ impl P {
                 the_exiled,
                 lesser,
                 among,
+                them,
                 free,
                 play: !cast,
                 until,
@@ -19409,6 +19601,17 @@ impl P {
                     bare: true,
                 })
             }
+            // `skip untap step of that turn`: "Skip the untap step of that
+            // turn." (Savor the Moment), after `you take extra turn`: your
+            // next untap step, which is that turn's.
+            "skip" if self.at_words(&["untap", "step", "of", "that", "turn"]) => {
+                self.pos += 5;
+                Ok(Effect::SkipNext {
+                    who: Recipient::You,
+                    what: antikythera_core::card::SkipWhat::UntapStep,
+                    bare: true,
+                })
+            }
             "remove" => {
                 if self.eat_words(&["all", "counters", "from"]) {
                     let to = self.recipient()?;
@@ -19776,6 +19979,19 @@ impl P {
                         of_each: true,
                     });
                 }
+                // `exile library of target player`: "Exile all cards from
+                // target player's library" (Jace, the Mind Sculptor).
+                if self.at_words(&["library", "of"]) {
+                    self.pos += 2;
+                    let who = self.recipient()?;
+                    let face = self.exile_face();
+                    return Ok(Effect::ExileLibrary {
+                        who: Some(who),
+                        keep: 0,
+                        face,
+                        of_each: true,
+                    });
+                }
                 if self.at_word("library") && self.word_at(1).as_deref() != Some("from") {
                     self.pos += 1;
                     let face = self.exile_face();
@@ -19784,6 +20000,20 @@ impl P {
                         keep: 0,
                         face,
                         of_each: false,
+                    });
+                }
+                // `exile all cards from hand`: "exile all cards from your
+                // hand" (Invasion of Kaldheim), `exile hand`'s wording.
+                if self.at_words(&["all", "cards", "from", "hand"]) {
+                    self.pos += 4;
+                    return Ok(Effect::ExileFromHand {
+                        count: Num::N(1),
+                        who: Recipient::You,
+                        graveyard: false,
+                        face: antikythera_core::card::ExileFace::Up,
+                        all: true,
+                        all_cards: true,
+                        filter: None,
                     });
                 }
                 // `exile hand`: "Exile all the cards from your hand" (Hex
@@ -19800,6 +20030,7 @@ impl P {
                         graveyard: false,
                         face,
                         all: true,
+                        all_cards: false,
                         filter: None,
                     });
                 }
@@ -19818,6 +20049,7 @@ impl P {
                         graveyard: false,
                         face,
                         all: false,
+                        all_cards: false,
                         filter: None,
                     });
                 }
@@ -20138,10 +20370,22 @@ impl P {
                 },
             }),
             "end" if self.eat_words(&["the", "turn"]) => Ok(Effect::EndTurn),
-            "incubate" => Ok(Effect::Incubate {
-                count: self.num()?,
-                you: false,
-            }),
+            "incubate" => {
+                let count = self.num()?;
+                // `incubate 3 x times` (Progenitor Exarch).
+                let times = if self.word_at(1).as_deref() == Some("times") {
+                    let n = self.num()?;
+                    self.expect_word("times")?;
+                    n
+                } else {
+                    Num::N(1)
+                };
+                Ok(Effect::Incubate {
+                    count,
+                    you: false,
+                    times,
+                })
+            }
             // CR 701.41a: "up to N other target creatures" on a permanent
             // (its triggered ability), "up to N target creatures" on a
             // spell.
@@ -20192,9 +20436,11 @@ impl P {
                 let choose_then = choose && !choose_one && self.eat_word("then");
                 let this_way = self.eat_words(&["this", "way"]);
                 let look_those = self.at_words(&["look", "those", "face", "down"]);
-                let look_first = look_those || self.at_words(&["look", "face", "down"]);
+                let look_then = self.at_words(&["look", "then", "face", "down"]);
+                let look_first =
+                    look_those || look_then || self.at_words(&["look", "face", "down"]);
                 if look_first {
-                    self.pos += if look_those { 2 } else { 1 };
+                    self.pos += if look_those || look_then { 2 } else { 1 };
                 }
                 let face_down = self.eat_words(&["face", "down"]);
                 let possessive = self.at_word("from");
@@ -20241,6 +20487,7 @@ impl P {
                     face_down,
                     look_first,
                     look_those,
+                    look_then,
                     cond,
                     rider,
                     by,
@@ -20573,6 +20820,7 @@ impl P {
                     who: None,
                     filter,
                     passive: false,
+                    the_player: false,
                 })
             }
             // `may look face-down this turn` (Lumbering Laundry).
@@ -22154,7 +22402,9 @@ impl P {
                     // `copy that spell new targets when next you cast spell
                     // this turn`: "copy the next spell you cast this turn
                     // when you cast it" (Flamehold Grappler).
-                    if matches!(t, Trigger::Next(_)) {
+                    // "add {R} at the beginning of your next main phase
+                    // this turn" (Conduit of Storms): not a later turn's.
+                    if matches!(t, Trigger::Next(_) | Trigger::NextMainPhase) {
                         turn_long = self.eat_words(&["this", "turn"]);
                     }
                     (t, e, false)
@@ -23020,7 +23270,7 @@ impl P {
             // effect revealed.
             effect: self.revealed
                 && verb == antikythera_core::card::ThisWay::Revealed
-                && stat != Stat::ManaValue,
+                && (stat != Stat::ManaValue || self.revealed_random),
             verb,
             stat,
             noun,
@@ -23258,6 +23508,9 @@ impl P {
         if self.eat_words(&["permanents", "sacrificed", "this", "turn"]) {
             return Ok(CountExpr::SacrificedThisTurn);
         }
+        if self.eat_words(&["permanents", "anyone", "sacrificed", "this", "turn"]) {
+            return Ok(CountExpr::SacrificedThisTurnAnyone);
+        }
         if self.eat_words(&["two", "to", "x"]) {
             return Ok(CountExpr::TwoToX);
         }
@@ -23462,6 +23715,11 @@ impl P {
         {
             if self.eat_word("this") {
                 return Ok(CountExpr::SourceCounters { kind, it: false });
+            }
+            // `slime counters on them`: each affected creature's own
+            // (Toxrill, the Corrosive).
+            if self.eat_word("them") {
+                return Ok(CountExpr::ItsCounters(kind));
             }
             if self.eat_word("it") {
                 // In a triggered ability `it` is the triggering object
@@ -23941,6 +24199,11 @@ impl P {
         if self.eat_words(&["other", "spells", "cast", "this", "turn"]) {
             return Ok(CountExpr::SpellsCastThisTurn { other: true });
         }
+        if self.eat_words(&[
+            "instant", "and", "sorcery", "spells", "cast", "this", "turn",
+        ]) {
+            return Ok(CountExpr::InstantSorceryCastThisTurn);
+        }
         if self.eat_words(&["other", "instant", "and", "sorcery", "spells", "cast"]) {
             let before = self.eat_words(&["before", "it"]);
             self.expect_words(&["this", "turn"])?;
@@ -23985,6 +24248,9 @@ impl P {
         }
         if self.eat_words(&["damage", "to", "opponents", "this", "turn"]) {
             return Ok(CountExpr::DamageToOpponentsThisTurn);
+        }
+        if self.eat_words(&["noncombat", "damage", "to", "opponents", "this", "turn"]) {
+            return Ok(CountExpr::NoncombatDamageToOpponentsThisTurn);
         }
         // `damage to target opponent this turn`: declares the target.
         if self.eat_words(&["damage", "to", "target", "opponent", "this", "turn"]) {
@@ -24103,7 +24369,13 @@ impl P {
             } else if self.eat_word("card")
                 || self.at_stmt_end()
                 || !self.word_at(0).is_some_and(|w| {
-                    card_type(&w).is_some() || w.starts_with("non") || color(&w).is_some()
+                    // `exiled with this andlist instant or sorcery card`:
+                    // "each instant and sorcery card exiled with it"
+                    // (Murktide Regent).
+                    card_type(&w).is_some()
+                        || w.starts_with("non")
+                        || color(&w).is_some()
+                        || w == "andlist"
                 })
             {
                 None
@@ -24405,6 +24677,7 @@ impl P {
             chose_card: self.chose_card,
             returned_controller: self.returned_controller,
             revealed: self.revealed,
+            revealed_random: self.revealed_random,
             exiled_chosen: self.exiled_chosen,
             card_filter: self.card_filter,
             kicked_targets: None,
@@ -25678,12 +25951,16 @@ impl P {
         // "An opponent gains control of this artifact."
         // "If the {1}{B} cost was paid, an opponent draws a card."
         // (Baleful Mastery).
+        // "If the {2}{R}{R} cost was paid, an opponent discards any number
+        // of cards, then draws that many cards." (Fervent Mastery: `an
+        // opponent does discard ...`).
         // "Cumulative upkeep—An opponent gains 1 life." (Wall of Shards).
         if self.at_words(&["an", "opponent", "gains", "control"])
             || self.at_words(&["an", "opponent", "draws"])
             || (self.at_words(&["an", "opponent", "gains"])
                 && matches!(self.peek_at(3), Some(Tok::Num(_)))
                 && self.word_at(4).as_deref() == Some("life"))
+            || self.at_words(&["an", "opponent", "does"])
         {
             self.pos += 2;
             return Ok(Recipient::AnOpponent);
@@ -25953,7 +26230,15 @@ impl P {
             return Ok(Some(Box::new(t)));
         }
         // "that targets only a single creature you control".
-        if self.eat_words(&["only", "a", "single"]) {
+        // "that targets only this creature" (Reflective Golem): `only
+        // this`, the same single target.
+        if self.eat_words(&["only", "a", "single"]) || {
+            let only_this = self.at_words(&["only", "this"]);
+            if only_this {
+                self.pos += 1;
+            }
+            only_this
+        } {
             t.single = true;
             t.filter = Some(self.filter()?);
             return Ok(Some(Box::new(t)));
@@ -26061,6 +26346,7 @@ impl P {
                         chose_card: None,
                         returned_controller: false,
                         revealed: false,
+                        revealed_random: false,
                         exiled_chosen: false,
                         card_filter: false,
                         kicked_targets: None,
@@ -26158,6 +26444,19 @@ impl P {
                         targeting: self.spell_targeting()?,
                         ..Default::default()
                     }));
+                }
+                // "target spell that's the second spell cast this turn"
+                // (Second Guess).
+                if matches!(spec, TargetSpec::Spell)
+                    && self.at_words(&["that's", "the"])
+                    && self.word_at(3).as_deref() == Some("spell")
+                    && let Some(n) = self.word_at(2).as_deref().and_then(spell_nth_word)
+                {
+                    self.pos += 4;
+                    self.expect_words(&["cast", "this", "turn"])?;
+                    let mut f = Filter::default();
+                    f.status.nth_cast_this_turn = Some(n);
+                    return Ok(Target::Spell(f));
                 }
                 return Ok(Target::Spec(*spec));
             }
@@ -26414,18 +26713,26 @@ impl P {
             } else if self.at_word("their") {
                 // "target player shuffles up to three target cards from
                 // their graveyard": the last player target's.
-                let Some(i) = self.targets.iter().rposition(|t| {
+                let i = self.targets.iter().rposition(|t| {
                     matches!(
                         t.base(),
                         Target::Spec(TargetSpec::Player | TargetSpec::Opponent)
                     )
-                }) else {
-                    return self.fail("`their graveyard` needs a player target before it");
-                };
+                });
+                f.that_player = Some(match i {
+                    Some(i) => antikythera_core::card::ThatPlayer::Target(
+                        u8::try_from(i).unwrap_or(u8::MAX),
+                    ),
+                    // "Whenever this creature deals combat damage to a
+                    // player, exile up to that many target cards from
+                    // their graveyard." (Froghemoth): the triggering
+                    // player's.
+                    None if self.in_trigger => antikythera_core::card::ThatPlayer::Triggering,
+                    None => {
+                        return self.fail("`their graveyard` needs a player target before it");
+                    }
+                });
                 self.pos += 1;
-                f.that_player = Some(antikythera_core::card::ThatPlayer::Target(
-                    u8::try_from(i).unwrap_or(u8::MAX),
-                ));
                 f.their = true;
                 Who::Any
             } else if self.eat_words(&["target", "player's"]) {
@@ -27479,6 +27786,29 @@ impl P {
                     f.status.attacked_this_turn = true;
                     self.pos += 4;
                 }
+                // "a creature that attacked or blocked this turn" (Gideon's
+                // Triumph).
+                "that" if self.at_words(&["that", "attacked", "or", "blocked", "this", "turn"]) => {
+                    f.status.attacked_or_blocked_this_turn = true;
+                    self.pos += 6;
+                }
+                // "target spell that's the second spell cast this turn"
+                // (Second Guess).
+                "that's"
+                    if self
+                        .word_at(2)
+                        .as_deref()
+                        .and_then(spell_nth_word)
+                        .is_some()
+                        && self.word_at(1).as_deref() == Some("the")
+                        && self.word_at(3).as_deref() == Some("spell")
+                        && self.word_at(4).as_deref() == Some("cast") =>
+                {
+                    f.status.nth_cast_this_turn =
+                        self.word_at(2).as_deref().and_then(spell_nth_word);
+                    self.pos += 5;
+                    self.expect_words(&["this", "turn"])?;
+                }
                 // After a choice: "all other creatures" (`unchosen`), "not
                 // chosen this way", "except creatures chosen this way".
                 "unchosen" => {
@@ -27651,6 +27981,9 @@ impl P {
                     // `with greatest power of all`: "no other creature has
                     // greater power" (every controller's).
                     f.status.greatest_all = self.eat_words(&["of", "all"]);
+                    // `of all on battlefield` (Primal Empathy): wording.
+                    f.greatest_on_battlefield =
+                        f.status.greatest_all && self.eat_words(&["on", "battlefield"]);
                 }
                 // "creature and/or Vehicle cards with different powers".
                 "with" if self.at_words(&["with", "different", "powers"]) => {
@@ -28109,7 +28442,11 @@ impl P {
                     if self.at_words(&["with", "lesser", "mana", "value"]) && f.same.is_none() =>
                 {
                     self.pos += 4;
-                    f.same = Some(SameRef::LesserManaValue);
+                    f.same = Some(if self.eat_words(&["than", "died"]) {
+                        SameRef::LesserManaValueThanDied
+                    } else {
+                        SameRef::LesserManaValue
+                    });
                 }
 
                 // "a creature with greater power also attacks" (Okk).
@@ -28461,7 +28798,9 @@ impl P {
             || (self
                 .word_at(at + 2)
                 .is_some_and(|w| w.eq_ignore_ascii_case("x"))
-                && self.word_at(at).as_deref() == Some("at"));
+                // `with power equal to X`: "with power X" (Ent-Draught
+                // Basin).
+                && matches!(self.word_at(at).as_deref(), Some("at" | "equal")));
         (cmp_ok && n_ok).then_some((stat, len))
     }
 
@@ -28882,6 +29221,9 @@ impl P {
             self.eat_word("the");
             self.expect_word("beginning")?;
             self.expect_word("of")?;
+            if self.eat_words(&["each", "of", "your", "postcombat", "main"]) {
+                return Ok(Trigger::EachOfYourPostcombatMain);
+            }
             if self.eat_word("every") {
                 let w = self.word()?;
                 let Some(step) = step_by_name(&w) else {
@@ -29097,9 +29439,22 @@ impl P {
         }
         // "Whenever you or a permanent you control becomes the target of a
         // spell or ability an opponent controls".
-        for (words, and_or) in [
-            (&["you", "or", "permanent", "you", "control"][..], false),
-            (&["you", "andor", "permanent", "you", "control"][..], true),
+        for (words, and_or, another) in [
+            (
+                &["you", "or", "permanent", "you", "control"][..],
+                false,
+                false,
+            ),
+            (
+                &["you", "andor", "permanent", "you", "control"][..],
+                true,
+                false,
+            ),
+            (
+                &["you", "or", "another", "permanent", "you", "control"][..],
+                false,
+                true,
+            ),
         ] {
             if self.eat_words(words) {
                 self.expect_words(&["becomes", "targeted", "by"])?;
@@ -29108,7 +29463,11 @@ impl P {
                 } else {
                     Who::Any
                 };
-                return Ok(Trigger::YouOrYoursTargeted { whose, and_or });
+                return Ok(Trigger::YouOrYoursTargeted {
+                    whose,
+                    and_or,
+                    another,
+                });
             }
         }
         // "Whenever you become the target of a spell [or ability an
@@ -29638,6 +29997,16 @@ impl P {
         if self.eat_words(&["you", "face", "a", "dilemma"]) {
             return Ok(Trigger::FacesDilemma);
         }
+        // "Whenever you play a card" (Null Profusion): a land played or a
+        // spell cast (CR 305.1, 601.2).
+        if self.eat_words(&["you", "play", "a", "card"]) {
+            return Ok(Trigger::PlaysLand {
+                whose: Who::You,
+                from: antikythera_core::card::SpellFrom::Anywhere,
+                or_cast: true,
+                play_card: true,
+            });
+        }
         // CR 305.1: "you play a land [from exile] [or cast a spell [from
         // exile]]".
         for (words, whose) in [
@@ -29668,6 +30037,7 @@ impl P {
                     whose,
                     from,
                     or_cast,
+                    play_card: false,
                 });
             }
         }
@@ -29868,6 +30238,10 @@ impl P {
                 batch: false,
             });
         }
+        // "Whenever an opponent is dealt damage" (War Elemental).
+        if self.eat_words(&["an", "opponent", "is", "dealt", "damage"]) {
+            return Ok(Trigger::OpponentDealtDamage);
+        }
         if self.eat_words(&[
             "one",
             "or",
@@ -30024,6 +30398,10 @@ impl P {
                     u8::try_from(n).unwrap_or(u8::MAX),
                 ));
             }
+            // "Whenever two or more creatures attack" (Argent Dais).
+            if n > 1 && self.eat_words(&["or", "more", "creatures", "attack"]) {
+                return Ok(Trigger::CreaturesAttack(u8::try_from(n).unwrap_or(u8::MAX)));
+            }
             // "Whenever two or more creatures you control attack a
             // player" (Horn of the Mark).
             if n > 1
@@ -30088,6 +30466,13 @@ impl P {
             }
             let obj = if self.eat_word("this") {
                 TriggerObj::This
+            } else if self.eat_word("plural") {
+                // `put on plural planeswalker you control`: "are put on
+                // planeswalkers you control" (Bioessence Hydra), each
+                // planeswalker its own event. Wording only.
+                let mut f = self.filter()?;
+                f.plural = true;
+                TriggerObj::Filter(f)
             } else {
                 TriggerObj::Filter(self.filter()?)
             };
@@ -30100,8 +30485,9 @@ impl P {
                 Filter::default(),
             ))));
         }
-        // "a creature card leaves your graveyard": once for each such card.
-        if self.at_word("a") && self.word_at(1).as_deref() != Some("card") {
+        // "a creature card leaves your graveyard": once for each such card;
+        // "an instant or sorcery card ..." (Murktide Regent).
+        if (self.at_word("a") || self.at_word("an")) && self.word_at(1).as_deref() != Some("card") {
             let before = self.pos;
             self.pos += 1;
             if let Ok(f) = self.filter()
@@ -30247,6 +30633,39 @@ impl P {
                 or_discard,
             });
         }
+        // `the fourth spell of a turn is cast` (Erayo, Soratami
+        // Ascendant), `the first noncreature spell of a turn is cast`
+        // (Nullstone Gargoyle): among every player's spells this turn.
+        if self.at_word("the")
+            && self
+                .word_at(1)
+                .as_deref()
+                .and_then(spell_nth_word)
+                .is_some()
+            && (2..8).any(|i| {
+                self.word_at(i).as_deref() == Some("spell")
+                    && self.word_at(i + 1).as_deref() == Some("of")
+                    && self.word_at(i + 2).as_deref() == Some("a")
+                    && self.word_at(i + 3).as_deref() == Some("turn")
+            })
+        {
+            let at = self.pos;
+            self.pos += 1;
+            let n = spell_nth_word(&self.word()?).unwrap_or(1);
+            let filter = if self.at_word("spell") {
+                Filter::default()
+            } else {
+                self.filter()?
+            };
+            if self.eat_words(&["spell", "of", "a", "turn", "is", "cast"]) {
+                return Ok(Trigger::CastsFiltered {
+                    whose: Who::Any,
+                    filter,
+                    from: antikythera_core::card::SpellFrom::NthOfTurn(n),
+                });
+            }
+            self.pos = at;
+        }
         if self.at_words(&["you", "cast"])
             || self.at_words(&["an", "opponent", "casts"])
             || self.at_words(&["a", "player", "casts"])
@@ -30284,6 +30703,30 @@ impl P {
             }
             if let Some(nth) = self.spell_ordinal()? {
                 return Ok(Trigger::CastsNth { whose, nth });
+            }
+            // `you cast a spell if second creature spell this turn`
+            // (Vengevine): "Whenever you cast a spell, if it's the second
+            // creature spell you cast this turn".
+            if self.at_words(&["a", "spell", "if"])
+                && self
+                    .word_at(3)
+                    .as_deref()
+                    .and_then(spell_nth_word)
+                    .is_some()
+            {
+                self.pos += 3;
+                let n = spell_nth_word(&self.word()?).unwrap_or(1);
+                let filter = if self.at_word("spell") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                self.expect_words(&["spell", "this", "turn"])?;
+                return Ok(Trigger::CastsFiltered {
+                    whose,
+                    filter,
+                    from: antikythera_core::card::SpellFrom::NthThisTurnIf(n),
+                });
             }
             self.eat_word("a");
             self.eat_word("an");
@@ -31224,9 +31667,17 @@ impl P {
                     } else {
                         Who::Any
                     };
-                    let spell = spell_kind(self).map(Box::new);
-                    let spells = self.eat_word("spell");
-                    if spells || whose == Who::You {
+                    // `becomes targeted by any`: "... becomes the target of
+                    // a spell or ability", the spell or ability's
+                    // controller the triggering player (Fractured Loyalty).
+                    let any = whose == Who::Any && self.eat_word("any");
+                    let spell = if any {
+                        None
+                    } else {
+                        spell_kind(self).map(Box::new)
+                    };
+                    let spells = !any && self.eat_word("spell");
+                    if spells || whose == Who::You || any {
                         return Ok(Trigger::TargetedBy {
                             obj,
                             spells,
@@ -32316,6 +32767,15 @@ impl P {
 
     /// `and` or `for each` before a prevention's `{ ... }`: how its
     /// effects are printed (`ThenWording`).
+    /// The wording after a replacement, keeping `plus additional`'s
+    /// (`ThenWording::AdditionalToken`) when nothing follows.
+    fn then_wording_after(&mut self, prev: crate::ast::ThenWording) -> crate::ast::ThenWording {
+        match self.then_wording() {
+            crate::ast::ThenWording::Sentence => prev,
+            w => w,
+        }
+    }
+
     fn then_wording(&mut self) -> crate::ast::ThenWording {
         if self.at_word("and") && self.peek_at(1) == Some(&Tok::LBrace) {
             self.pos += 1;
@@ -32344,7 +32804,7 @@ impl P {
 
     fn replacement(&mut self) -> R<Replacement> {
         let mut r = self.replacement_inline()?;
-        r.wording = self.then_wording();
+        r.wording = self.then_wording_after(r.wording);
         if self.peek() == Some(&Tok::LBrace) {
             let before = self.targets.len();
             r.then = self.effects_body()?;
@@ -32370,7 +32830,10 @@ impl P {
     fn replacement_inline(&mut self) -> R<Replacement> {
         let mut event = self.replaces()?;
         // `while this has 1 or more +1/+1 counters` (Ugin's Conjurant).
-        let cond = if self.eat_word("while") {
+        // `aslongas hand 0 or less`: the same, printed first (Anthem of
+        // Rakdos).
+        let cond_first = self.at_word("aslongas");
+        let cond = if self.eat_word("while") || self.eat_word("aslongas") {
             Some(Box::new(self.static_cond()?))
         } else {
             None
@@ -32379,11 +32842,19 @@ impl P {
         // `plus "1/1 green Frog creature"`, `plus that many "..."`: tokens
         // created as well (Quina, Chatterfang).
         let mut token = None;
+        let mut wording = crate::ast::ThenWording::Sentence;
         let outcome = if self.at_word("plus")
             && (matches!(self.peek_at(1), Some(Tok::Str(_)))
-                || self.at_words(&["plus", "that", "many"]))
+                || self.at_words(&["plus", "that", "many"])
+                || (self.at_words(&["plus", "additional"])
+                    && matches!(self.peek_at(2), Some(Tok::Str(_)))))
         {
             self.pos += 1;
+            // `plus additional "Food"`: "plus an additional Food token"
+            // (Peregrin Took; wording only).
+            if self.eat_word("additional") {
+                wording = crate::ast::ThenWording::AdditionalToken;
+            }
             let that_many = self.eat_words(&["that", "many"]);
             token = Some(self.string()?);
             self.eat_word("instead");
@@ -32418,7 +32889,11 @@ impl P {
             outcome,
             then: Vec::new(),
             token,
-            wording: crate::ast::ThenWording::Sentence,
+            wording: if cond_first {
+                crate::ast::ThenWording::CondFirst
+            } else {
+                wording
+            },
             cond,
         })
     }
@@ -33592,6 +34067,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         }
         Trigger::State(_)
         | Trigger::EveryStep(_)
+        | Trigger::EachOfYourPostcombatMain
         | Trigger::EachPlayersEndStep
         | Trigger::EachPlayersCombat
         | Trigger::BeginningOfStep { .. }
@@ -33599,6 +34075,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::NextMainPhase
         | Trigger::CreaturesYouControlAttack
         | Trigger::OpponentCreaturesAttack(_)
+        | Trigger::CreaturesAttack(_)
         | Trigger::ThisToGraveyard
         | Trigger::OneOrMoreAttack(..)
         | Trigger::GainsLife { .. }

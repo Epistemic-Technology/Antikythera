@@ -257,6 +257,9 @@ pub enum CardWords {
     /// `the creature card`: "the creature card" (Telemin Performance), as
     /// `that card`.
     TheCreature,
+    /// `the revealed card`: "the revealed card" (Lost in the Woods), the
+    /// one card revealed; as `that card`.
+    TheRevealedCard,
     /// `put exiled card into hand unless cast`: "Put the exiled card into
     /// your hand if it wasn't cast this way."
     ExiledUnlessCast,
@@ -790,6 +793,9 @@ pub enum CountExpr {
     OtherInstantSorceryCast {
         before: bool,
     },
+    /// `instant and sorcery spells cast this turn`: "instant and sorcery
+    /// spell you've cast this turn" (Demilich).
+    InstantSorceryCastThisTurn,
     /// `toughness`: the source's, "its toughness".
     SourceToughness,
     /// `mana value of target 1` ("its mana value"), `mana value of that
@@ -905,6 +911,9 @@ pub enum CountExpr {
     /// `its mana value`: "where X is its mana value" (each affected
     /// creature's own, as `ItsColors`).
     ItsManaValue,
+    /// `slime counters on them`: "for each slime counter on them" (each
+    /// affected creature's own, as `ItsColors`; Toxrill, the Corrosive).
+    ItsCounters(antikythera_core::card::CounterKind),
     /// `its white mana symbols`: "for each white mana symbol in its mana
     /// cost" (as `ItsColors`).
     ItsSymbols(antikythera_core::mana::Color),
@@ -927,6 +936,10 @@ pub enum CountExpr {
     /// `damage to opponents this turn`: "the damage dealt to your
     /// opponents this turn".
     DamageToOpponentsThisTurn,
+    /// `noncombat damage to opponents this turn`: "the total amount of
+    /// noncombat damage dealt to your opponents this turn" (Chandra's
+    /// Incinerator; CR 120.2: all damage less combat damage).
+    NoncombatDamageToOpponentsThisTurn,
     /// `damage to target opponent this turn` (declares the target): "the
     /// damage dealt to target opponent this turn"; `damage to target 1
     /// this turn`: "the damage already dealt to that player this turn".
@@ -1086,6 +1099,9 @@ pub enum CountExpr {
     /// `permanents sacrificed this turn`: "the number of permanents
     /// you've sacrificed this turn".
     SacrificedThisTurn,
+    /// `permanents anyone sacrificed this turn`: "for each permanent
+    /// sacrificed this turn" (by any player; The Balrog, Durin's Bane).
+    SacrificedThisTurnAnyone,
     /// `two to x`: "2ˣ".
     TwoToX,
     /// `creature attacked this turn`: "for each creature that attacked this
@@ -2186,6 +2202,10 @@ pub struct Filter {
     /// creatures that player controls" rather than "they control" (each
     /// opponent's own, Crackling Doom). Wording only.
     pub greatest_per_player: bool,
+    /// `with greatest power of all on battlefield`: `status.greatest_all`
+    /// printed "a creature with the greatest power among creatures on the
+    /// battlefield" in `you control` (Primal Empathy). Wording only.
+    pub greatest_on_battlefield: bool,
 
     /// `that doesn't have same name as token you control`: "that doesn't
     /// have the same name as a token you control" (`ObjFilter::name_unlike`).
@@ -2580,6 +2600,9 @@ pub enum SameRef {
     /// `with lesser mana value`: "with lesser mana value" (than the object
     /// that triggered the ability, as it is or last existed).
     LesserManaValue,
+    /// `with lesser mana value than died`: the same, printed "with lesser
+    /// mana value than the creature that died" (Death's Oasis).
+    LesserManaValueThanDied,
     /// `other than that creature`: "other than that creature" (the object
     /// that triggered the ability).
     NotTriggering,
@@ -4044,6 +4067,11 @@ pub enum Mechanic {
     Escape(ManaCost, u32),
     /// `escapes with 2 +1/+1 counters`.
     EscapesWith(u32),
+    /// `escapes with 12 +1/+1 counters instead`: "It escapes with twelve
+    /// +1/+1 counters on it instead." (Polukranos, Unchained), after the
+    /// card's `enters with N +1/+1 counters`, which then applies only if
+    /// it didn't escape.
+    EscapesWithInstead(u32),
     /// `enters with choice flying counter or first strike counter`: "This
     /// creature enters with your choice of a flying counter or a first
     /// strike counter on it." (CR 614.1c); `true`: "escapes with ...".
@@ -4366,6 +4394,10 @@ pub enum BlockRule {
     /// `can't be blocked by creature with greater power`: "This creature
     /// can't be blocked by creatures with greater power."
     NotByGreaterPower,
+    /// `can't be blocked by creature with greater power worded`:
+    /// "Creatures with power greater than this creature's power can't
+    /// block it." (Silumgar Assassin): `NotByGreaterPower`, wording only.
+    NotByGreaterPowerWorded,
     /// `can't be blocked except by 3 or more creatures`.
     MinBlockers(u8),
     /// `can block shadow as though had shadow` ("can block creatures with
@@ -4499,10 +4531,18 @@ pub enum Tally {
     /// "an opponent cast two or more spells this turn" (any one
     /// opponent's; a condition).
     OpponentCast,
+    /// "+1/+1 counters you've put on creatures under your control this
+    /// turn" (in counters; Iridescent Hornbeetle).
+    PlusCountersOnCreatures,
+    /// "a creature or planeswalker an opponent controlled was dealt
+    /// excess damage this turn" (Rith, Liberated Primeval; a condition).
+    OpponentExcessDamaged,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 20] = [
+    pub const ALL: [Tally; 22] = [
+        Tally::PlusCountersOnCreatures,
+        Tally::OpponentExcessDamaged,
         Tally::OpponentsLifeLost,
         Tally::OpponentsDrew,
         Tally::OpponentDrew,
@@ -4577,6 +4617,27 @@ impl Tally {
             Tally::OpponentsDrew => &["cards", "opponents", "drew", "this", "turn"],
             Tally::OpponentDrew => &["cards", "opponent", "drew", "this", "turn"],
             Tally::OpponentCast => &["spells", "opponent", "cast", "this", "turn"],
+            Tally::PlusCountersOnCreatures => &[
+                "plus",
+                "counters",
+                "put",
+                "on",
+                "your",
+                "creatures",
+                "this",
+                "turn",
+            ],
+            Tally::OpponentExcessDamaged => &[
+                "opponent",
+                "creatures",
+                "or",
+                "planeswalkers",
+                "dealt",
+                "excess",
+                "damage",
+                "this",
+                "turn",
+            ],
             Tally::RedNoncombatDamage => &[
                 "noncombat",
                 "damage",
@@ -4626,6 +4687,8 @@ impl Tally {
             Tally::OpponentsDrew => TurnCount::of(E::Drew, W::Opponents),
             Tally::OpponentDrew => TurnCount::of(E::Drew, W::Opponent),
             Tally::OpponentCast => TurnCount::of(E::Cast, W::Opponent),
+            Tally::PlusCountersOnCreatures => TurnCount::of(E::PlusCountersOnOwnCreatures, W::You),
+            Tally::OpponentExcessDamaged => TurnCount::of(E::ExcessDamaged, W::Opponent),
         }
     }
 
@@ -4732,6 +4795,10 @@ pub enum StaticCond {
     /// `controlled Mount as cast`: "you controlled a Mount as you cast this
     /// spell".
     ControlledAsCast(Filter),
+    /// `cast as spell number 2`: "it was the second spell you cast this
+    /// turn" (Codespell Cleric): judged as the source was cast (its
+    /// caster had cast exactly N - 1 spells this turn before it).
+    CastAsNth(u32),
     /// Written `static during your turn, <filter>: ...`.
     DuringYourTurn,
     /// `attacking`, `enchanted`, `equipped`: "it's attacking" (the source).
@@ -5320,6 +5387,10 @@ pub enum StaticCond {
     LostLifeLastTurn {
         opponent: bool,
     },
+    /// `had another creature enter last turn`: "you had another creature
+    /// enter the battlefield under your control last turn" (Ephara, God
+    /// of the Polis).
+    CreatureEnteredLastTurn,
     /// `lost 2 life this turn` ("you lost 2 or more life this turn"),
     /// `opponent lost 2 life this turn` ("an opponent lost ..."), `player
     /// lost 4 life this turn` ("a player lost ...": any one player's own
@@ -5672,6 +5743,9 @@ pub enum ModeHead {
     /// `choose one or more`: "Choose one or more —", any nonempty set of
     /// the modes.
     OneOrMore,
+    /// `choose any number`: "choose any number —" (Rankle, Master of
+    /// Pranks), any set of the modes, none included (CR 700.2).
+    AnyNumber,
     /// `choose up to 2`: "Choose up to two —", no mode or up to that many
     /// different modes.
     UpTo(u8),
@@ -6050,6 +6124,16 @@ pub enum ThenWording {
     /// Deflecting Palm deals that much damage to that source's
     /// controller." (CR 615.5: part of the prevention effect).
     IfPrevented,
+    /// `replace damage ... aslongas <condition>: double`: the condition
+    /// printed first, "As long as you have no cards in hand, if a source
+    /// you control would deal damage to a permanent or player, it deals
+    /// double that damage to that permanent or player instead." (Anthem of
+    /// Rakdos), not "... while ...". Wording only.
+    CondFirst,
+    /// `plus additional "Food"` on a token replacement: "those tokens plus
+    /// an additional Food token are created instead" (Peregrin Took;
+    /// wording only, not a prevention).
+    AdditionalToken,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -6283,6 +6367,10 @@ pub enum Trigger {
     /// `at beginning of every upkeep`: "At the beginning of each upkeep"
     /// (each player's, worded without "player's", as werewolves are).
     EveryStep(Step),
+    /// `at beginning of each of your postcombat main`: "At the beginning
+    /// of each of your postcombat main phases" (Neheb, the Eternal; CR
+    /// 505.1a): your postcombat main phases, an additional one too.
+    EachOfYourPostcombatMain,
     /// `at beginning of each player's end step`: "At the beginning of each
     /// player's end step" (`each end step` prints "the end step"); the
     /// same trigger.
@@ -6353,6 +6441,11 @@ pub enum Trigger {
     /// older wording of `whenever an opponent attacks with 2 or more
     /// creatures` (one opponent), the same trigger.
     OpponentCreaturesAttack(u8),
+    /// `whenever 2 or more creatures attack`: "Whenever two or more
+    /// creatures attack" (Argent Dais), the wording of `whenever a player
+    /// attacks with 2 or more creatures` (only the active player attacks,
+    /// CR 508.1), the same trigger.
+    CreaturesAttack(u8),
     /// `whenever one or more suspected creature you control attack`: the
     /// older wording of `whenever you attack with one or more ...`;
     /// `... attack a player` (`true`: "Whenever one or more Merfolk you
@@ -6772,6 +6865,9 @@ pub enum Trigger {
         whose: Who,
         from: antikythera_core::card::SpellFrom,
         or_cast: bool,
+        /// `whenever you play a card`: the older wording of "play a land
+        /// or cast a spell" (Null Profusion; `or_cast` set, wording only).
+        play_card: bool,
     },
     /// `whenever you untap one or more permanents during your untap
     /// step` (CR 502.3): once for the permanents untapped together, their
@@ -6822,6 +6918,8 @@ pub enum Trigger {
         yours: bool,
         batch: bool,
     },
+    /// `whenever an opponent is dealt damage` (War Elemental): any damage.
+    OpponentDealtDamage,
     /// `whenever you commit a crime` (CR 700.13), `... during your turn`.
     CommitsCrime {
         your_turn: bool,
@@ -6978,9 +7076,12 @@ pub enum Trigger {
     /// `whenever you or permanent you control becomes targeted by
     /// opponent`, `whenever you andor permanent you control ...`
     /// (`TriggerSpec::YouOrYoursTargeted`).
+    /// `whenever you or another permanent you control ...`: not the
+    /// source itself (`another`).
     YouOrYoursTargeted {
         whose: Who,
         and_or: bool,
+        another: bool,
     },
     /// `whenever permanent you control transforms into non-Human
     /// creature`, `when equipped creature transforms`
@@ -7945,6 +8046,11 @@ pub enum Effect {
     },
     AddCounterChosen {
         to: Recipient,
+        /// `put additional counter of chosen kind on target permanent`:
+        /// "Choose a counter on target permanent. Put an additional
+        /// counter of that kind on that permanent." (Ichormoon Gauntlet;
+        /// wording only).
+        additional: bool,
     },
     /// `trigger again while tapped another target creature you control`:
     /// "Choose another target creature you control. For as long as
@@ -8734,6 +8840,10 @@ pub enum Effect {
         /// `exile hand face down`: "Exile all cards from your hand face
         /// down."; `target player exiles hand face down`.
         all: bool,
+        /// `exile all cards from hand`: "exile all cards from your hand"
+        /// where `exile hand` prints "all the cards" (Invasion of
+        /// Kaldheim); wording only.
+        all_cards: bool,
         /// `that player exiles 1 nonland card from graveyard`: "they exile
         /// a nonland card from their graveyard".
         filter: Option<Filter>,
@@ -9200,6 +9310,11 @@ pub enum Effect {
     /// (`Effect::RepeatProcessWhile`).
     RepeatProcess {
         once: bool,
+        /// `repeat this process any number of times` (after `you may`):
+        /// "You may repeat this process any number of times." (Ad
+        /// Nauseam). Wording only: a `you may` repeat already asks again
+        /// each time it is reached.
+        any_number: bool,
     },
     /// `that player may pay {4}`: "that player may pay {4}" (the player
     /// decides and acts); a following `if they do` prints "If the player
@@ -9231,6 +9346,9 @@ pub enum Effect {
     AnyPlayerMay {
         opponents: bool,
         inner: Vec<Sentence>,
+        /// `any opponent worded they may ...`: the following `if you do`
+        /// prints "If they do" (Reservoir Kraken); wording only.
+        they: bool,
     },
     /// `<clause> unless any player may this deals 4 damage to you`: "...
     /// unless a player has this creature deal 4 damage to them" (the
@@ -9850,9 +9968,12 @@ pub enum Effect {
     EndTurn,
     /// `incubate 2` (CR 701.53): the token is "Incubator". `you incubate
     /// 2` (`you`): "you incubate 2" (Assimilate Essence; wording only).
+    /// `incubate 3 x times`: "incubate 3 X times" (Progenitor Exarch),
+    /// that many separate incubates (`times`, `Num::N(1)` otherwise).
     Incubate {
         count: Num,
         you: bool,
+        times: Num,
     },
     /// `discover 4` (CR 701.57).
     Discover(Num),
@@ -10162,6 +10283,10 @@ pub enum Effect {
         /// turn, you may cast spells from among them." (Apex of Power;
         /// the cards exiled this way, wording only).
         among: bool,
+        /// `may play them this turn free`: "You may play them this turn
+        /// without paying their mana costs." (Golos, Tireless Pilgrim; the
+        /// cards exiled this way, wording only).
+        them: bool,
         free: bool,
         play: bool,
         until: antikythera_core::card::PlayUntil,
@@ -10265,6 +10390,10 @@ pub enum Effect {
         /// card is revealed. The player puts ..." (Blessed Reincarnation;
         /// wording only).
         passive: bool,
+        /// `<who> reveals until creature card worded the player`: the
+        /// active wording, the next "puts" naming "The player" (Polymorph;
+        /// wording only).
+        the_player: bool,
     },
     /// `put its counters on <what>` ("put its counters on target creature
     /// you control": the source's, as it last existed), `move all counters
@@ -10290,7 +10419,9 @@ pub enum Effect {
         have: bool,
         /// `<who> shuffles the rest` after a reveal-until: "then shuffles
         /// the rest into their library" (Transmogrify; the revealed cards
-        /// never left the library, wording only).
+        /// never left the library, wording only). With `library`: `<who>
+        /// shuffles all other revealed`, "then shuffles all other cards
+        /// revealed this way into their library" (Polymorph), the same.
         rest: bool,
     },
     /// `if it is land card, <sentence>` ("If it's a land card, ..."), `if
@@ -10430,6 +10561,10 @@ pub enum Effect {
         /// `look those face down`: "... and exile those cards face down"
         /// rather than "them"; wording only.
         look_those: bool,
+        /// `look then face down`: "look at the top card of that player's
+        /// library, then exile it face down" (Edward Kenway) rather than
+        /// "and exile it"; wording only.
+        look_then: bool,
         /// `if you control Kavu` at the end: "you may play it if you
         /// control a Kavu", judged whenever the card could be played.
         cond: Option<StaticCond>,
@@ -10730,6 +10865,12 @@ pub enum Effect {
     /// battlefield tapped" (Silvan Reveler): the card discarded this way,
     /// still in the graveyard (`ChooseAct::DiscardedToBattlefield`).
     PutDiscardedIt,
+    /// `exile it from graveyard`, after `if the discarded card was ...`:
+    /// "exile it from your graveyard" (Leonardo da Vinci): the card
+    /// discarded this way, still in the graveyard
+    /// (`ChooseAct::DiscardedToExile`); "that created card" is then the
+    /// exiled card.
+    ExileDiscardedIt,
     /// `put that card from graveyard into hand`, after `if you graveyarded
     /// ... card this way`: "put that card into your hand" (Enlightened
     /// Confidant): the card this resolution put into the graveyard from

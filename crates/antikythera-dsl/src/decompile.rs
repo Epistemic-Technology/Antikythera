@@ -167,6 +167,8 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
             | TurnEvent::LegendaryCombatDamaged
             | TurnEvent::LibraryToGraveyard
             | TurnEvent::ArtifactToGraveyard
+            | TurnEvent::PlusCountersOnOwnCreatures
+            | TurnEvent::ExcessDamaged
             | TurnEvent::ReturnedToHand,
             ..,
         ) => unreachable!("worded as a tally"),
@@ -573,6 +575,7 @@ impl Decompiler<'_> {
 
             basic_land_type: false,
             greatest_per_player: false,
+            greatest_on_battlefield: false,
             unchosen_wording: crate::ast::UnchosenWording::Other,
             and_you: false,
             and_this: false,
@@ -895,6 +898,7 @@ impl Decompiler<'_> {
                 StaticCondition::YouControl { filter, .. } => {
                     StaticCond::ControlledAsCast(self.filter(filter))
                 }
+                StaticCondition::Happened { n, .. } => StaticCond::CastAsNth(n + 1),
                 _ => StaticCond::CastDuringMain,
             },
             StaticCondition::SourceAttacking => StaticCond::Attacking,
@@ -1248,6 +1252,7 @@ impl Decompiler<'_> {
             StaticCondition::LostLifeLastTurn(who) => StaticCond::LostLifeLastTurn {
                 opponent: *who != TurnWho::You,
             },
+            StaticCondition::CreatureEnteredLastTurn => StaticCond::CreatureEnteredLastTurn,
             StaticCondition::MoreCardsInHand => StaticCond::MoreCardsInHand,
             StaticCondition::OpponentPoison(n) => StaticCond::OpponentPoison(*n),
             StaticCondition::OwnCardInExile => StaticCond::OwnCardInExile,
@@ -1706,7 +1711,10 @@ impl Decompiler<'_> {
                 from: r(*from),
                 kinds: kinds.clone(),
             },
-            CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen { to: r(*to) },
+            CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen {
+                to: r(*to),
+                additional: false,
+            },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
             CoreEffect::ChosenCounterKind { kinds, to } => Effect::ChosenCounterKind {
                 kinds: kinds.clone(),
@@ -2196,6 +2204,7 @@ impl Decompiler<'_> {
                 graveyard: *graveyard,
                 face: *face,
                 all: *all,
+                all_cards: false,
                 filter: filter.as_ref().map(|f| self.filter(f)),
             },
             CoreEffect::ExileLibrary { who, keep, face } => Effect::ExileLibrary {
@@ -2478,6 +2487,7 @@ impl Decompiler<'_> {
             CoreEffect::AnyPlayerMay { opponents, effects } => Effect::AnyPlayerMay {
                 opponents: *opponents,
                 inner: self.sentences(effects),
+                they: false,
             },
             CoreEffect::PlayerMay {
                 who,
@@ -2768,7 +2778,10 @@ impl Decompiler<'_> {
             CoreEffect::Champion(_) => unreachable!("champion is decompiled as a keyword line"),
             CoreEffect::Lasting { .. } => unreachable!("a sentence's duration, by `sentences`"),
             CoreEffect::Repeat { .. } => unreachable!("a repeat's sentences, by `sentences`"),
-            CoreEffect::RepeatProcessAgain { once } => Effect::RepeatProcess { once: *once },
+            CoreEffect::RepeatProcessAgain { once } => Effect::RepeatProcess {
+                once: *once,
+                any_number: false,
+            },
             CoreEffect::RepeatProcessWhile(_) => unreachable!("a process's sentences, by `sentences`"),
             CoreEffect::Explore { what, times } => Effect::Explore {
                 what: Self::recipient(*what),
@@ -2940,9 +2953,10 @@ impl Decompiler<'_> {
             CoreEffect::Airbend { what } => Effect::Airbend {
                 what: vec![r(*what)],
             },
-            CoreEffect::Incubate { count, .. } => Effect::Incubate {
+            CoreEffect::Incubate { count, times, .. } => Effect::Incubate {
                 count: *count,
                 you: false,
+                times: *times,
             },
             CoreEffect::Hideaway { count } => Effect::DigFaceDown {
                 count: *count,
@@ -3128,6 +3142,7 @@ impl Decompiler<'_> {
                 the_exiled: false,
                 lesser: false,
                 among: false,
+                them: false,
                 free: *free,
                 play: false,
                 until: antikythera_core::card::PlayUntil::ThisTurn,
@@ -3183,6 +3198,7 @@ impl Decompiler<'_> {
                 },
                 filter: self.filter(filter),
                 passive: false,
+                the_player: false,
             },
             CoreEffect::IfCard {
                 filter,
@@ -3248,6 +3264,7 @@ impl Decompiler<'_> {
                 face_down: *face_down,
                 look_first: false,
                 look_those: false,
+                look_then: false,
                 cond: cond.map(|c| self.static_cond(self.pool.condition(c))),
                 rider: ast_rider(*rider, false),
                 alt: None,
@@ -3484,6 +3501,10 @@ impl Decompiler<'_> {
                 then: self.sentences(then),
                 same: false,
             },
+            CoreEffect::ChooseAct {
+                act: antikythera_core::card::ChooseAct::DiscardedToExile,
+                ..
+            } => Effect::ExileDiscardedIt,
             CoreEffect::ChooseAct {
                 act,
                 filter,
@@ -3811,6 +3832,7 @@ impl Decompiler<'_> {
                 whose: *whose,
                 from: *from,
                 or_cast: false,
+                play_card: false,
             },
             TriggerSpec::CastsNotOwned { whose } => Trigger::CastsNotOwned { whose: *whose },
             TriggerSpec::UntapsDuringUntapStep => Trigger::UntapsDuringUntapStep,
@@ -3839,12 +3861,18 @@ impl Decompiler<'_> {
                     batch: *batch,
                 }
             }
+            TriggerSpec::OpponentDealtDamage => Trigger::OpponentDealtDamage,
             TriggerSpec::OpponentGainsControl => Trigger::OpponentGainsControl,
             TriggerSpec::YouLoseControl(o) => Trigger::LosesControl(self.trigger_obj(o)),
             TriggerSpec::CommitsCrime { your_turn } => Trigger::CommitsCrime {
                 your_turn: *your_turn,
             },
             TriggerSpec::CastThis => Trigger::CastThis { or_cycle: false },
+            // "at the beginning of your next main phase this turn" (Conduit
+            // of Storms): the delayed trigger's `this_turn` says the rest.
+            TriggerSpec::Next(inner) if matches!(**inner, TriggerSpec::Either(_)) => {
+                self.trigger(inner)
+            }
             TriggerSpec::Next(inner) => Trigger::Next(Box::new(self.trigger(inner))),
             TriggerSpec::Batch(inner)
                 if let TriggerSpec::YouPutCounters { what, kind } = &**inner =>
@@ -3905,9 +3933,14 @@ impl Decompiler<'_> {
                     one_of: false,
                 }
             }
-            TriggerSpec::YouOrYoursTargeted { whose, and_or } => Trigger::YouOrYoursTargeted {
+            TriggerSpec::YouOrYoursTargeted {
+                whose,
+                and_or,
+                another,
+            } => Trigger::YouOrYoursTargeted {
                 whose: *whose,
                 and_or: *and_or,
+                another: *another,
             },
             TriggerSpec::PermanentTransforms { what, into } => Trigger::PermanentTransforms {
                 what: self.trigger_obj(what),

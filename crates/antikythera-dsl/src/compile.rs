@@ -790,6 +790,8 @@ impl Compiler<'_> {
             // all charge counters from this artifact. Add one mana of any
             // color for each charge counter removed this way.").
             && !format!("{:?}", card.abilities).contains("count: N(4294967295)")
+            // ... worded "remove all of them" (Sarulf, Realm Eater).
+            && !format!("{:?}", card.abilities).contains("RemoveAllWorded")
             // Or a chosen removal (`ChooseAct::RemoveCounter`), whose
             // counters removed are the resolution's X (Garnet, Princess of
             // Alexandria).
@@ -2799,7 +2801,7 @@ impl Compiler<'_> {
                         of: SameOf::Source,
                         what: SameWhat::ManaValueAtMostPower,
                     },
-                    SameRef::LesserManaValue => Same {
+                    SameRef::LesserManaValue | SameRef::LesserManaValueThanDied => Same {
                         of: SameOf::Triggering,
                         what: SameWhat::LesserManaValue,
                     },
@@ -3168,7 +3170,7 @@ impl Compiler<'_> {
                 }
                 return Ok(singles);
             }
-            ModeHead::OneOrMore | ModeHead::UpToNum(_) => n,
+            ModeHead::OneOrMore | ModeHead::AnyNumber | ModeHead::UpToNum(_) => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
             ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
@@ -3195,7 +3197,10 @@ impl Compiler<'_> {
         }
         if matches!(
             head,
-            ModeHead::UpTo(_) | ModeHead::UpToNum(_) | ModeHead::ReturnTargets(_)
+            ModeHead::UpTo(_)
+                | ModeHead::AnyNumber
+                | ModeHead::UpToNum(_)
+                | ModeHead::ReturnTargets(_)
         ) {
             out.push(combined_mode(&[]));
         }
@@ -3429,11 +3434,21 @@ impl Compiler<'_> {
                 filter: self.filter(filter),
                 you: *you,
             },
-            StaticCond::CastDuringMain | StaticCond::ControlledAsCast(_) => {
+            StaticCond::CastDuringMain
+            | StaticCond::ControlledAsCast(_)
+            | StaticCond::CastAsNth(_) => {
                 let inner = match c {
                     StaticCond::ControlledAsCast(f) => StaticCondition::YouControl {
                         filter: self.filter(f).who(Who::You),
                         at_least: 1,
+                    },
+                    // The Nth: exactly N - 1 cast before it, judged as the
+                    // cast begins (CR 601.2a; the spell is counted as cast
+                    // only once it becomes cast, CR 601.2i).
+                    StaticCond::CastAsNth(n) => StaticCondition::Happened {
+                        count: TurnCount::of(TurnEvent::Cast, TurnWho::You),
+                        cmp: antikythera_core::card::Cmp::Exactly,
+                        n: n.saturating_sub(1),
                     },
                     _ => StaticCondition::During(antikythera_core::card::TurnTime::YourMain),
                 };
@@ -3990,6 +4005,7 @@ impl Compiler<'_> {
             StaticCond::EarlyTurn => StaticCondition::EarlyTurn(3),
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
+            StaticCond::CreatureEnteredLastTurn => StaticCondition::CreatureEnteredLastTurn,
             StaticCond::LostLifeLastTurn { opponent } => {
                 StaticCondition::LostLifeLastTurn(if *opponent {
                     TurnWho::Opponent
@@ -4013,11 +4029,17 @@ impl Compiler<'_> {
                 cmp: antikythera_core::card::Cmp::AtLeast,
                 n: 1,
             },
-            StaticCond::Tally { what, n } => StaticCondition::Happened {
-                count: what.count(),
-                cmp: antikythera_core::card::Cmp::AtLeast,
-                n: *n,
-            },
+            StaticCond::Tally { what, n } => {
+                if *what == crate::ast::Tally::OpponentExcessDamaged {
+                    self.pool
+                        .note_history(antikythera_core::card::CardPool::HISTORY_EXCESS);
+                }
+                StaticCondition::Happened {
+                    count: what.count(),
+                    cmp: antikythera_core::card::Cmp::AtLeast,
+                    n: *n,
+                }
+            }
             StaticCond::DescendedThisTurn => {
                 StaticCondition::happened(TurnEvent::Descended, TurnWho::You)
             }
@@ -4293,6 +4315,7 @@ impl Compiler<'_> {
                 ..TurnCount::of(TurnEvent::Cast, TurnWho::Anyone)
             }),
             A::OtherInstantSorceryCast { before } => C::OtherInstantSorceryCast { before: *before },
+            A::InstantSorceryCastThisTurn => C::InstantSorceryCastThisTurn,
             A::SourceToughness => C::SourceToughness,
             A::TargetManaValue { n, .. } if self.tmap.delayed_about == Some(*n) => {
                 C::TriggerStat(antikythera_core::card::Stat::ManaValue)
@@ -4346,6 +4369,7 @@ impl Compiler<'_> {
             A::OpponentsPoison => C::OpponentsPoison,
             A::ItsColors => C::ItsColors,
             A::ItsManaValue => C::ItsManaValue,
+            A::ItsCounters(k) => C::ItsCounters(*k),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
             // CR 119.3: damage to a player is life loss too.
@@ -4364,6 +4388,17 @@ impl Compiler<'_> {
             A::DamageToOpponentsThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::DamageTaken, TurnWho::Opponents))
             }
+            // CR 120.2: damage is combat damage or noncombat damage.
+            A::NoncombatDamageToOpponentsThisTurn => C::Minus(
+                Box::new(C::Happened(TurnCount::of(
+                    TurnEvent::DamageTaken,
+                    TurnWho::Opponents,
+                ))),
+                Box::new(C::Happened(TurnCount::of(
+                    TurnEvent::CombatDamageTaken,
+                    TurnWho::Opponents,
+                ))),
+            ),
             // Only the active player declares attackers (CR 508.1).
             A::AttackedWithThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::Attacked, TurnWho::You))
@@ -4443,6 +4478,9 @@ impl Compiler<'_> {
             A::SacrificedThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::Sacrificed, TurnWho::You))
             }
+            A::SacrificedThisTurnAnyone => {
+                C::Happened(TurnCount::of(TurnEvent::Sacrificed, TurnWho::Anyone))
+            }
             A::DifferentManaValues { filter, graveyard } => C::DifferentManaValues {
                 filter: filter.as_ref().map(|f| self.filter(f)),
                 graveyard: *graveyard,
@@ -4482,7 +4520,13 @@ impl Compiler<'_> {
                 C::Happened(TurnCount::of(TurnEvent::CreatureEntered, TurnWho::You))
             }
             A::DiscardedThisTurn => C::Happened(TurnCount::of(TurnEvent::Discarded, TurnWho::You)),
-            A::Tally(t) => C::Happened(t.count()),
+            A::Tally(t) => {
+                if *t == crate::ast::Tally::OpponentExcessDamaged {
+                    self.pool
+                        .note_history(antikythera_core::card::CardPool::HISTORY_EXCESS);
+                }
+                C::Happened(t.count())
+            }
 
             A::OpponentsMoreCards | A::OpponentsMoreCardsTheir => C::OpponentsMoreCards,
             A::OpponentsHandAtMost(n) => C::OpponentsHandAtMost(*n),
@@ -5925,7 +5969,7 @@ impl Compiler<'_> {
             Effect::AddOrRemoveEachKind { to } => {
                 out.push(CoreEffect::AddOrRemoveEachKind { to: r(*to) });
             }
-            Effect::AddCounterChosen { to } => {
+            Effect::AddCounterChosen { to, .. } => {
                 out.push(CoreEffect::AddCounterChosen { to: r(*to) });
             }
             Effect::TriggerAgainWhileTapped { to } => {
@@ -7032,6 +7076,7 @@ impl Compiler<'_> {
                 face,
                 all,
                 filter,
+                ..
             } => out.push(CoreEffect::ExileFromHand {
                 count: *count,
                 who: r(*who),
@@ -7623,7 +7668,9 @@ impl Compiler<'_> {
                 });
                 out.push(CoreEffect::Otherwise(effects));
             }
-            Effect::AnyPlayerMay { opponents, inner } => {
+            Effect::AnyPlayerMay {
+                opponents, inner, ..
+            } => {
                 let effects = self.sentences(inner)?;
                 out.push(CoreEffect::AnyPlayerMay {
                     opponents: *opponents,
@@ -8276,7 +8323,15 @@ impl Compiler<'_> {
                     });
                     return Ok(());
                 }
+                let trigger_ast = trigger;
                 let trigger = self.trigger(trigger);
+                // "at the beginning of your next main phase this turn"
+                // (Conduit of Storms): once, and only this turn (CR 603.7c).
+                let trigger = if *this_turn && matches!(trigger_ast, Trigger::NextMainPhase) {
+                    TriggerSpec::Next(Box::new(trigger))
+                } else {
+                    trigger
+                };
                 // A delayed ability doesn't carry the granter.
                 if format!("{effects:?}").contains("Granter") {
                     return self.err("`granter` isn't supported in a delayed ability");
@@ -8545,7 +8600,7 @@ impl Compiler<'_> {
             Effect::Populate => out.push(CoreEffect::Populate),
             Effect::Repeat(_) => unreachable!("a repeat, by `effect`"),
             // Wrapped with what comes before by `sentences`.
-            Effect::RepeatProcess { once } => {
+            Effect::RepeatProcess { once, .. } => {
                 out.push(CoreEffect::RepeatProcessAgain { once: *once });
             }
             Effect::Harness => out.push(CoreEffect::Harness),
@@ -8589,13 +8644,14 @@ impl Compiler<'_> {
                 };
                 out.push(CoreEffect::Recruit { token });
             }
-            Effect::Incubate { count, .. } => {
+            Effect::Incubate { count, times, .. } => {
                 let Some(token) = self.pool.lookup(INCUBATOR) else {
                     return self.err(format!("unknown token \"{INCUBATOR}\""));
                 };
                 out.push(CoreEffect::Incubate {
                     count: *count,
                     token,
+                    times: *times,
                 });
             }
             Effect::Discover(n) => out.push(CoreEffect::Discover(*n)),
@@ -8953,7 +9009,8 @@ impl Compiler<'_> {
                         CardWords::It
                         | CardWords::ThatCard
                         | CardWords::TheNonland
-                        | CardWords::TheCreature => CardSet::It,
+                        | CardWords::TheCreature
+                        | CardWords::TheRevealedCard => CardSet::It,
                         CardWords::AllRevealed
                         | CardWords::Those
                         | CardWords::TheRevealed
@@ -9515,6 +9572,12 @@ impl Compiler<'_> {
                 count: antikythera_core::card::Num::N(1),
                 up_to: false,
             }),
+            Effect::ExileDiscardedIt => out.push(CoreEffect::ChooseAct {
+                act: antikythera_core::card::ChooseAct::DiscardedToExile,
+                filter: antikythera_core::card::ObjFilter::default(),
+                count: antikythera_core::card::Num::N(1),
+                up_to: false,
+            }),
             Effect::PutDiscardedIt => out.push(CoreEffect::ChooseAct {
                 act: antikythera_core::card::ChooseAct::DiscardedToBattlefield,
                 filter: antikythera_core::card::ObjFilter::default(),
@@ -9678,6 +9741,12 @@ impl Compiler<'_> {
                 step: *step,
                 whose: Who::Any,
             },
+            // CR 505.1a: each main phase after a combat is a postcombat
+            // main phase; the step event begins each.
+            Trigger::EachOfYourPostcombatMain => TriggerSpec::BeginningOfStep {
+                step: antikythera_core::turn::Step::PostcombatMain,
+                whose: Who::You,
+            },
             Trigger::EachPlayersEndStep => TriggerSpec::BeginningOfStep {
                 step: antikythera_core::turn::Step::End,
                 whose: Who::Any,
@@ -9733,6 +9802,10 @@ impl Compiler<'_> {
             Trigger::ThisToGraveyard => TriggerSpec::ThisToGraveyard,
             Trigger::OpponentCreaturesAttack(min) => TriggerSpec::PlayerAttacksWith {
                 whose: Who::Opponents,
+                min: *min,
+            },
+            Trigger::CreaturesAttack(min) => TriggerSpec::PlayerAttacksWith {
+                whose: Who::Any,
                 min: *min,
             },
             Trigger::PlayerAttacksWith { whose, min } => TriggerSpec::PlayerAttacksWith {
@@ -9972,6 +10045,7 @@ impl Compiler<'_> {
                 whose,
                 from,
                 or_cast,
+                ..
             } => {
                 let land = TriggerSpec::PlaysLand {
                     whose: *whose,
@@ -10014,6 +10088,7 @@ impl Compiler<'_> {
                     your_turn: *your_turn,
                 }
             }
+            Trigger::OpponentDealtDamage => TriggerSpec::OpponentDealtDamage,
             Trigger::NoncombatDamageToOpponent { yours, batch } => {
                 TriggerSpec::NoncombatDamageToOpponent {
                     yours: *yours,
@@ -10047,7 +10122,15 @@ impl Compiler<'_> {
                 player,
                 min,
             } => TriggerSpec::AttacksWithFilter {
-                filter: self.filter(filter),
+                // "you attack with one or more Faeries": your Faeries (the
+                // engine reads whose from the filter).
+                filter: {
+                    let mut f = self.filter(filter);
+                    if f.who.is_none() {
+                        f.who = Some(Who::You);
+                    }
+                    f
+                },
                 player: *player,
                 min: *min,
             },
@@ -10067,9 +10150,14 @@ impl Compiler<'_> {
                 to: *to,
                 combat: *combat,
             },
-            Trigger::YouOrYoursTargeted { whose, and_or } => TriggerSpec::YouOrYoursTargeted {
+            Trigger::YouOrYoursTargeted {
+                whose,
+                and_or,
+                another,
+            } => TriggerSpec::YouOrYoursTargeted {
                 whose: *whose,
                 and_or: *and_or,
+                another: *another,
             },
             Trigger::PermanentTransforms { what, into } => TriggerSpec::PermanentTransforms {
                 what: self.trigger_obj(what),
@@ -11122,6 +11210,36 @@ impl Compiler<'_> {
                 let c = self.static_cond(r.cond.as_ref().expect("checked"));
                 return self.while_holds(a, c, "a replacement's \"while\"");
             }
+            // "Polukranos enters with six +1/+1 counters on it. It escapes
+            // with twelve +1/+1 counters on it instead.": the enters-with
+            // counters only if it didn't escape.
+            Ability::Replacement(Replacement {
+                event: Replaces::Enters,
+                outcome:
+                    antikythera_core::card::Replacement::EnterWithCounters {
+                        kind,
+                        n: Num::N(n),
+                    },
+                ..
+            }) if self.card.abilities.iter().any(|a| {
+                matches!(a, Ability::Mechanic(Mechanic::EscapesWithInstead(_)))
+            }) =>
+            {
+                let cond = self.pool.intern_condition(StaticCondition::Not(Box::new(
+                    StaticCondition::Escaped,
+                )));
+                AbilityDef::Replacement(ReplacementAbility {
+                    replaces: antikythera_core::card::Replaces::Enters,
+                    replacement: antikythera_core::card::Replacement::EnterWithCountersIf {
+                        cond,
+                        kind: *kind,
+                        n: *n,
+                    },
+                    then: Vec::new(),
+                    condition: None,
+                    joined: false,
+                })
+            }
             Ability::Replacement(r) => AbilityDef::Replacement(self.replacement(r)?),
             // CR 701.43: modeled as an attack trigger: exerting is "it
             // doesn't untap during your next untap step".
@@ -11181,6 +11299,15 @@ impl Compiler<'_> {
                 condition,
                 ..
             } => {
+                // "Each creature with the greatest mana value has ..."
+                // (Favor of the Mighty): the layers would judge the
+                // comparison by the characteristics they are computing
+                // (unbounded recursion), so the form is refused.
+                if filter.status.greatest.is_some() {
+                    return self.err(
+                        "a static ability's subject can't compare with `with greatest`".to_string(),
+                    );
+                }
                 // "As long as equipped creature is attacking, it has first
                 // strike ..." (The Masamune): the attacking equipped
                 // creature is what's affected, which the layers judge.
@@ -11401,7 +11528,8 @@ impl Compiler<'_> {
                     antikythera_core::card::BlockRule::OnlyBy(self.filter(f))
                 }
                 crate::ast::BlockRule::AtMostOne => antikythera_core::card::BlockRule::AtMostOne,
-                crate::ast::BlockRule::NotByGreaterPower => {
+                crate::ast::BlockRule::NotByGreaterPower
+                | crate::ast::BlockRule::NotByGreaterPowerWorded => {
                     antikythera_core::card::BlockRule::NotByGreaterPower
                 }
                 crate::ast::BlockRule::NotByLesserPower => {
@@ -11826,9 +11954,12 @@ impl Compiler<'_> {
                 }
                 Mechanic::Bloodthirst(n)
                 | Mechanic::EscapesWith(n)
+                | Mechanic::EscapesWithInstead(n)
                 | Mechanic::KickedWith(n, ..) => {
                     let cond = self.pool.intern_condition(match m {
-                        Mechanic::EscapesWith(_) => StaticCondition::Escaped,
+                        Mechanic::EscapesWith(_) | Mechanic::EscapesWithInstead(_) => {
+                            StaticCondition::Escaped
+                        }
                         Mechanic::KickedWith(..) => StaticCondition::Kicked,
                         _ => StaticCondition::happened(TurnEvent::Damaged, TurnWho::Opponent),
                     });
@@ -13788,6 +13919,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Entwine(_)
         | Mechanic::Escape(..)
         | Mechanic::EscapesWith(_)
+        | Mechanic::EscapesWithInstead(_)
         | Mechanic::CounterChoice(..)
         | Mechanic::KickedWith(..)
         | Mechanic::Buyback(_)
@@ -13975,6 +14107,21 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     // blue Illusion creature token, where X is the mana value of the
     // exiled card" (Skyclave Apparition): what its abilities exile.
     if def.oracle_text.contains("the exiled card's owner") {
+        def.links_exile = true;
+    }
+    // "You may copy the exiled card." (Isochron Scepter): what its
+    // imprint ability exiles.
+    if def.abilities.iter().any(|a| {
+        a.all_effects().iter().any(|e| {
+            matches!(
+                e,
+                CoreEffect::CastCopy {
+                    what: CoreRecipient::ExiledCard,
+                    ..
+                }
+            )
+        })
+    }) {
         def.links_exile = true;
     }
     // "return the exiled cards to their owner's graveyard" (Gravegouger).

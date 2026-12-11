@@ -408,9 +408,17 @@ impl GameState {
                     }),
                     // "At the beginning of the next combat phase this turn"
                     // (Feral Encounter): once, and gone with the turn.
-                    TriggerSpec::Next(inner) => {
-                        matches!(**inner, TriggerSpec::BeginningOfStep { step: s, .. } if s == step)
-                    }
+                    TriggerSpec::Next(inner) => match &**inner {
+                        TriggerSpec::BeginningOfStep { step: s, .. } => *s == step,
+                        // "At the beginning of your next main phase this
+                        // turn" (Conduit of Storms): once, gone with the
+                        // turn.
+                        TriggerSpec::Either(pair) => [&pair.0, &pair.1].into_iter().any(|t| {
+                            matches!(t, TriggerSpec::BeginningOfStep { step: s, whose: Who::You }
+                                if *s == step && active == dt.controller)
+                        }),
+                        _ => false,
+                    },
                     _ => false,
                 },
                 _ => false,
@@ -458,12 +466,15 @@ impl GameState {
         while i < self.delayed_triggers.len() {
             let dt = self.delayed_triggers[i];
             i += 1;
-            if !dt.this_turn {
-                continue;
-            }
             let AbilityDef::Triggered(t) = self.pool.ability(dt.ability.ability) else {
                 continue;
             };
+            // "When you lose control of that Equipment, unattach it." (Ogre
+            // Geargrabber): with no duration it waits until it triggers,
+            // once (CR 603.7c).
+            if !dt.this_turn && !matches!(t.trigger, TriggerSpec::YouLoseControl(_)) {
+                continue;
+            }
             let (spec, once) = match &t.trigger {
                 TriggerSpec::Next(inner) => (&**inner, true),
                 // CR 603.7c: "When you lose control of that Equipment this
@@ -479,6 +490,7 @@ impl GameState {
                     | TriggerSpec::DiesUnderYourControl
                     | TriggerSpec::Leaves(TriggerObj::This)
                     | TriggerSpec::DiesOrExiled(TriggerObj::This)
+                    | TriggerSpec::Either(_)
             ) {
                 continue;
             }
@@ -925,16 +937,15 @@ impl GameState {
             .filter(|a| {
                 (!*per_player || player.is_some_and(|p| a.attacking == Target::Player(p)))
                     && self.objects.get(a.id).is_some_and(|o| {
-                        o.controller == w.controller
-                            && self.characteristics(a.id).is_some_and(|ch| {
-                                filter.matches(
-                                    a.id,
-                                    o.controller,
-                                    &ch,
-                                    Some(w.source),
-                                    Some(w.controller),
-                                ) && self.status_ok(filter, a.id)
-                            })
+                        self.characteristics(a.id).is_some_and(|ch| {
+                            filter.matches(
+                                a.id,
+                                o.controller,
+                                &ch,
+                                Some(w.source),
+                                Some(w.controller),
+                            ) && self.status_ok(filter, a.id)
+                        })
                     })
             })
             .count();
@@ -1948,6 +1959,13 @@ impl GameState {
                     .or_else(|| self.lki.get(source).map(|l| l.object.controller));
                 (!*yours || controller == Some(w.controller)).then_some((None, Some(*p)))
             }
+            (
+                TriggerSpec::OpponentDealtDamage,
+                Event::Damage {
+                    target: Target::Player(p),
+                    ..
+                },
+            ) => (*p != w.controller).then_some((None, Some(*p))),
             // CR 709.5h: this door, as it enters or later.
             (TriggerSpec::UnlocksDoor { door }, Event::Unlocked { obj, door: d, .. }) => {
                 (*obj == w.source && d == door).then_some((Some(*obj), Some(w.controller)))
@@ -2497,13 +2515,22 @@ impl GameState {
                 }
                 // "your first Human creature spell each turn": the spells
                 // cast this turn include this one.
-                if *from == crate::card::SpellFrom::FirstEachTurn {
+                if let crate::card::SpellFrom::FirstEachTurn
+                | crate::card::SpellFrom::NthOfTurn(_)
+                | crate::card::SpellFrom::NthThisTurnIf(_) = *from
+                {
                     // Each as it was cast (Leyline of Transformation: the
-                    // type it had then, `casts_this_turn`).
+                    // type it had then, `casts_this_turn`); "of a turn"
+                    // counts every player's spells.
+                    let (all, k) = match *from {
+                        crate::card::SpellFrom::NthOfTurn(k) => (true, usize::from(k)),
+                        crate::card::SpellFrom::NthThisTurnIf(k) => (false, usize::from(k)),
+                        _ => (false, 1),
+                    };
                     let n = self
                         .casts_this_turn()
                         .filter(|s| {
-                            s.caster == *player
+                            (all || s.caster == *player)
                                 && filter.matches(
                                     *spell,
                                     s.caster,
@@ -2513,7 +2540,7 @@ impl GameState {
                                 )
                         })
                         .count();
-                    if n != 1 {
+                    if n != k {
                         return None;
                     }
                 }
@@ -2611,13 +2638,17 @@ impl GameState {
                 (*player == w.controller && whose_ok(*whose, by_ctl))
                     .then_some((Some(*by), Some(by_ctl)))
             }
-            (TriggerSpec::YouOrYoursTargeted { whose, .. }, Event::Targeted { target, by }) => {
+            (
+                TriggerSpec::YouOrYoursTargeted { whose, another, .. },
+                Event::Targeted { target, by },
+            ) => {
                 let b = self.objects.get(*by)?;
                 let by_ctl = b.controller;
                 let mine = |id: ObjId| {
                     self.objects
                         .get(id)
                         .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == w.controller)
+                        && !(*another && id == w.source)
                 };
                 if !whose_ok(*whose, by_ctl) || !mine(*target) {
                     return None;
@@ -3178,9 +3209,10 @@ impl GameState {
                 },
                 Event::Attack { attacker, target },
             ) => {
-                if self.objects.get(*attacker)?.controller != w.controller {
-                    return None;
-                }
+                // Whose attackers count is the filter's: "you attack with
+                // one or more Faeries" compiles to Faeries you control;
+                // "Whenever one or more creatures attack" (Lightmine
+                // Field) is any player's (CR 508.1m).
                 let c = self.combat.as_ref()?;
                 let qualifies = |a: &&crate::state::Attacker| {
                     (!*player || a.attacking == *target) && matches_now(filter, a.id).is_some()
@@ -3860,6 +3892,7 @@ impl GameState {
             Some(sa.source),
             sa.trigger_player,
             sa.trigger_obj,
+            sa.trigger_amount,
         );
         // An activated ability's X (CR 107.3): "target artifact with mana
         // value X" is judged with it.
@@ -4056,18 +4089,18 @@ impl GameState {
                 let Some(o) = self.objects.get(a.id) else {
                     return false;
                 };
-                o.controller == controller
-                    && match trigger {
-                        TriggerSpec::AttacksWithFilter { filter, player, .. } => {
-                            (!*player
-                                || matches!(a.attacking, Target::Player(q) if Some(q) == attacked))
-                                && self.characteristics(a.id).is_some_and(|ch| {
-                                    filter.matches(a.id, o.controller, &ch, None, Some(controller))
-                                })
-                                && self.status_ok(filter, a.id)
-                        }
-                        _ => true,
+                match trigger {
+                    // The filter says whose (see `trigger_matches`).
+                    TriggerSpec::AttacksWithFilter { filter, player, .. } => {
+                        (!*player
+                            || matches!(a.attacking, Target::Player(q) if Some(q) == attacked))
+                            && self.characteristics(a.id).is_some_and(|ch| {
+                                filter.matches(a.id, o.controller, &ch, None, Some(controller))
+                            })
+                            && self.status_ok(filter, a.id)
                     }
+                    _ => o.controller == controller,
+                }
             })
             .map(|a| a.id)
             .collect()

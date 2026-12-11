@@ -1091,6 +1091,20 @@ impl GameState {
         controller: PlayerId,
         trigger_obj: Option<ObjId>,
     ) -> u32 {
+        self.eval_num_trigger_amount(n, source, controller, trigger_obj, 0)
+    }
+
+    /// `eval_num_triggered` with the triggering event's amount ("target
+    /// creature card with mana value X or less, where X is the amount of
+    /// damage this creature dealt to that player", Venerable Warsinger).
+    pub(crate) fn eval_num_trigger_amount(
+        &self,
+        n: crate::card::Num,
+        source: ObjId,
+        controller: PlayerId,
+        trigger_obj: Option<ObjId>,
+        trigger_amount: u32,
+    ) -> u32 {
         let ctx = EffectCtx {
             source,
             controller,
@@ -1100,7 +1114,7 @@ impl GameState {
             trigger_obj,
             trigger_player: None,
             trigger_other: None,
-            trigger_amount: 0,
+            trigger_amount,
             created: None,
             revealed: Vec::new(),
             x: 0,
@@ -1307,7 +1321,36 @@ impl GameState {
                     Some(crate::card::CombatWith::Crewed | crate::card::CombatWith::Saddled)
                 ) =>
             {
-                self.crewed.iter().filter(|(v, _)| *v == ctx.source).count()
+                // "if an Assassin crewed it this turn" (Adrestia): the
+                // filter's other qualities judge each crew member, as it
+                // is or last existed.
+                let mut g = crate::card::ObjFilter::clone(f);
+                g.combat_with = None;
+                let any = g == crate::card::ObjFilter::default();
+                self.crewed
+                    .iter()
+                    .filter(|(v, c)| {
+                        *v == ctx.source
+                            && (any || {
+                                let controller = self
+                                    .objects
+                                    .get(*c)
+                                    .map(|o| o.controller)
+                                    .or_else(|| self.lki.get(c).map(|l| l.object.controller));
+                                controller.is_some_and(|p| {
+                                    self.characteristics_or_lki(*c).is_some_and(|ch| {
+                                        g.matches(
+                                            *c,
+                                            p,
+                                            &ch,
+                                            Some(ctx.source),
+                                            Some(ctx.controller),
+                                        )
+                                    })
+                                })
+                            })
+                    })
+                    .count()
             }
             CountExpr::Permanents(f) => {
                 let f = &*self.chosen_filter(f, ctx);
@@ -1533,6 +1576,12 @@ impl GameState {
                     .objects
                     .get(ctx.source)
                     .map_or(0, |o| self.mana_value(o));
+            }
+            CountExpr::ItsCounters(kind) => {
+                return self
+                    .objects
+                    .get(ctx.source)
+                    .map_or(0, |o| o.counters(*kind));
             }
             CountExpr::ItsSymbols(colors) => self
                 .objects
@@ -2052,6 +2101,17 @@ impl GameState {
                     .map(|id| self.mana_value(&self.objects[id]))
                     .max()
                     .unwrap_or(0);
+            }
+            CountExpr::InstantSorceryCastThisTurn => {
+                let n = self
+                    .casts_this_turn()
+                    .filter(|s| {
+                        s.caster == you
+                            && (s.chars.types.contains(crate::card::CardType::Instant)
+                                || s.chars.types.contains(crate::card::CardType::Sorcery))
+                    })
+                    .count();
+                return u32::try_from(n).unwrap_or(u32::MAX);
             }
             CountExpr::OtherInstantSorceryCast { before } => {
                 // The spell itself: the triggering spell, or the source.
@@ -2579,6 +2639,25 @@ impl GameState {
     ) -> Vec<ObjId> {
         use crate::card::ChooseAct;
         let p = ctx.controller;
+        // "Then return a creature card with lesser mana value than the
+        // creature that died from your graveyard to your hand." (Death's
+        // Oasis): compared with the triggering object as it last existed
+        // (read before `with_same_of` fills the filter in).
+        let lesser_mv = matches!(
+            filter.same,
+            Some(crate::card::Same {
+                of: crate::card::SameOf::Triggering,
+                what: crate::card::SameWhat::LesserManaValue,
+            })
+        )
+        .then(|| {
+            ctx.trigger_obj.and_then(|t| {
+                self.objects
+                    .get(t)
+                    .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                    .map(|o| self.mana_value(o))
+            })
+        });
         // "Choose a creature type. Return up to two creature cards of that
         // type from your graveyard to the battlefield." (Haunting Voyage):
         // the type the resolution chose.
@@ -2645,6 +2724,7 @@ impl GameState {
             filter.matches(id, p, &c, Some(ctx.source), Some(p))
                 && self.status_ok(filter, id)
                 && !moved_here(id)
+                && lesser_mv.is_none_or(|mv| mv.is_some_and(|mv| self.mana_value(o) < mv))
         };
         // "return an enchantment to its owner's hand": with no controller
         // named, any permanent (Drake Familiar); a sacrifice or tap is of
@@ -2959,8 +3039,12 @@ impl GameState {
             ChooseAct::MilledToHand
             | ChooseAct::MilledToBattlefield
             | ChooseAct::MilledToTop
-            | ChooseAct::DiscardedToBattlefield => {
-                let kind = if act == ChooseAct::DiscardedToBattlefield {
+            | ChooseAct::DiscardedToBattlefield
+            | ChooseAct::DiscardedToExile => {
+                let kind = if matches!(
+                    act,
+                    ChooseAct::DiscardedToBattlefield | ChooseAct::DiscardedToExile
+                ) {
                     crate::card::ThisWay::Discarded
                 } else {
                     crate::card::ThisWay::Milled
@@ -3433,7 +3517,8 @@ impl GameState {
                 | ChooseAct::ExileFromAnyGraveyard
                 | ChooseAct::ExileFromHand
                 | ChooseAct::ExileTopOfGraveyard
-                | ChooseAct::ExileWithThisSpell => {
+                | ChooseAct::ExileWithThisSpell
+                | ChooseAct::DiscardedToExile => {
                     ctx.created = Some(self.move_object(id, Zone::Exile, false));
                 }
                 ChooseAct::Exile => {
@@ -10489,10 +10574,12 @@ impl GameState {
         }
         // "with lesser mana value", "other than that creature": against
         // the triggering object.
-        if let Some(trigger_obj) = o.ability.and_then(|a| a.trigger_obj) {
+        // A bound read from the triggering event's amount is judged
+        // here too (`count_reads_trigger`).
+        if let Some(a) = o.ability {
             options.retain(|c| match c {
                 Choice::Target(t) => {
-                    self.trigger_rel_ok(spec, *t, Some(trigger_obj), o.ability.map(|a| a.source))
+                    self.trigger_rel_ok(spec, *t, a.trigger_obj, Some(a.source), a.trigger_amount)
                 }
                 _ => true,
             });
@@ -13132,6 +13219,29 @@ impl GameState {
         }
     }
 
+    /// CR 607.2a: the cards delve exiled for `spell` are exiled with it
+    /// (and with the permanent it becomes, `move_object`).
+    #[cold]
+    #[inline(never)]
+    fn link_delved(&mut self, spell: ObjId) {
+        for card in std::mem::take(&mut self.delve_exiled) {
+            if self
+                .objects
+                .get(card)
+                .is_some_and(|o| o.zone == Zone::Exile)
+            {
+                self.linked_exiles.push(crate::state::LinkedExile {
+                    source: spell,
+                    card,
+                    until: false,
+                    to_hand: false,
+                    chosen: false,
+                    turn: self.turn_number,
+                });
+            }
+        }
+    }
+
     /// Tap (or, for delve, exile) the sources of a plan, adding their mana.
     #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
     #[inline(always)]
@@ -13158,7 +13268,8 @@ impl GameState {
                 .get(id)
                 .is_some_and(|o| o.zone == Zone::Graveyard)
             {
-                self.move_object(id, Zone::Exile, true);
+                let new = self.move_object(id, Zone::Exile, true);
+                self.delve_exiled.push(new);
                 self.player_mut(p).mana_pool.add(mana);
                 continue;
             }
@@ -13649,6 +13760,9 @@ impl GameState {
             self.pay_recorded(spell, caster, &req, &sources, def.spent);
         } else {
             self.pay_from(caster, &req, &sources, None);
+        }
+        if !self.delve_exiled.is_empty() {
+            self.link_delved(spell);
         }
         if !self.spent_riders.is_empty() {
             self.fire_mana_riders(spell);
@@ -14401,8 +14515,15 @@ impl GameState {
             let specs = spliced.as_ref().map_or(specs, |s| s.targets.as_slice());
             // CR 608.2b: targets that are no longer legal are ignored; if all
             // are illegal the spell does not resolve.
-            let legal =
-                self.targets_legal(obj.controller, specs, &obj.targets, Some(spell), None, None);
+            let legal = self.targets_legal(
+                obj.controller,
+                specs,
+                &obj.targets,
+                Some(spell),
+                None,
+                None,
+                0,
+            );
             // A spell whose optional targets were all declined has none.
             if all_illegal(&legal, &obj.targets) {
                 self.emit(Event::Fizzle {
@@ -14456,6 +14577,25 @@ impl GameState {
                 && let Some(log) = &mut self.this_way
             {
                 log.excess_to_controller = true;
+            }
+            // "If the creature you control has trample, excess damage is
+            // dealt to that creature's controller instead." (Ram Through):
+            // a sentence after the damage that modifies it (CR 608.2c),
+            // judged before the damage is dealt.
+            for e in effects {
+                if let Effect::IfTarget {
+                    n,
+                    filter,
+                    then,
+                    negated,
+                    last_known,
+                } = e
+                    && then.as_slice() == [Effect::ExcessToController]
+                    && self.nth_target_matches(&ctx, *n, filter, *last_known) != *negated
+                    && let Some(log) = &mut self.this_way
+                {
+                    log.excess_to_controller = true;
+                }
             }
             // CR 702.131a: ascend on an instant or sorcery, first.
             if def.marks.has(crate::card::Marks::ASCEND) {
@@ -15629,9 +15769,19 @@ impl GameState {
             .get(id)
             .is_some_and(|o| {
                 matches!(o.zone, Zone::Graveyard | Zone::Exile) && !o.exiled_face_down()
+                    // "you may reveal the top card of your library. If you
+                    // reveal a creature card this way, this creature becomes
+                    // a copy of that card" (Vesuvan Drifter): a revealed
+                    // library card (CR 707.2).
+                    || (o.zone == Zone::Library && o.kind == ObjKind::Card)
                     // "becomes a copy of that spell" (The Myriad Pools): a
                     // spell's copiable values are its card's (CR 707.2).
                     || (o.zone == Zone::Stack && o.kind == ObjKind::Card)
+                    // "If a creature card is revealed this way, you may
+                    // have creatures you control ... become copies of that
+                    // card" (Deceiver of Form): the revealed top card of a
+                    // library, the only library card an effect names.
+                    || o.zone == Zone::Library
             })
             .then_some(id)
     }
@@ -15769,6 +15919,7 @@ impl GameState {
 
     /// Per chosen target, whether it is still legal for its spec (CR
     /// 608.2b); a variable group's spec covers the rest of the list.
+    #[allow(clippy::too_many_arguments)] // the triggering event's parts
     pub(super) fn targets_legal(
         &self,
         controller: PlayerId,
@@ -15777,6 +15928,7 @@ impl GameState {
         source: Option<ObjId>,
         trigger_player: Option<PlayerId>,
         trigger_obj: Option<ObjId>,
+        trigger_amount: u32,
     ) -> Vec<bool> {
         targets
             .iter()
@@ -15786,7 +15938,7 @@ impl GameState {
                     !t.is_none()
                         && self.is_legal_target_for(controller, spec, *t, source)
                         && self.that_player_ok(spec, *t, trigger_player, targets)
-                        && self.trigger_rel_ok(spec, *t, trigger_obj, source)
+                        && self.trigger_rel_ok(spec, *t, trigger_obj, source, trigger_amount)
                 })
             })
             .collect()
@@ -19865,12 +20017,39 @@ impl GameState {
                                 .is_none_or(|x| x.zone != Zone::Battlefield)
                     }));
                 }
+                // "If the creature you control has trample, excess damage is
+                // dealt to that creature's controller instead." (Ram
+                // Through, CR 120.4a).
+                let excess_away = self
+                    .this_way
+                    .as_ref()
+                    .is_some_and(|l| l.excess_to_controller);
                 for x in sources {
                     let p = self.characteristics_or_lki(x).map_or(0, |c| c.power.max(0));
                     let p = u32::try_from(p).unwrap_or(0);
                     let p = if *twice { p.saturating_mul(2) } else { p };
                     for &y in &to_all {
                         if other && y == Target::Object(x) {
+                            continue;
+                        }
+                        if excess_away
+                            && let Target::Object(id) = y
+                            && let Some(c) = self.characteristics(id)
+                            && c.is_creature()
+                            && self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                        {
+                            let deathtouch = self
+                                .characteristics_or_lki(x)
+                                .is_some_and(|s| s.has(crate::card::Keyword::Deathtouch));
+                            let lethal = self.lethal_left(id, &c, deathtouch);
+                            let ctl = self.objects[id].controller;
+                            self.deal_damage(x, y, p.min(lethal), false);
+                            if p > lethal {
+                                self.deal_damage(x, Target::Player(ctl), p - lethal, false);
+                            }
                             continue;
                         }
                         self.deal_damage(x, y, p, false);
@@ -22040,10 +22219,13 @@ impl GameState {
                     return;
                 }
                 // CR 608.2b: with no legal recipient left, nothing to choose.
-                if !recipients
-                    .iter()
-                    .any(|t| on_battlefield(self, *t).is_some())
-                {
+                // "you and each permanent you control gain protection from
+                // the color of your choice" (Faith's Shield): a player
+                // among the recipients counts too.
+                if !recipients.iter().any(|t| {
+                    on_battlefield(self, *t).is_some()
+                        || (*protection && matches!(t, Target::Player(_)))
+                }) {
                     return;
                 }
                 // "the color or colors of your choice": a color at a time,
@@ -22126,6 +22308,11 @@ impl GameState {
                 for t in recipients {
                     if let Some(id) = on_battlefield(self, t) {
                         self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
+                    } else if let (Target::Player(p), Modification::AddKeywords(ks)) = (t, &part) {
+                        // The player of "you and each permanent you
+                        // control" (Faith's Shield), until end of turn.
+                        let ks = *ks;
+                        self.grant_player(ctx, p, ks, None);
                     }
                 }
             }
@@ -22533,6 +22720,13 @@ impl GameState {
                 let no_counter = inner.iter().any(|e| {
                     let (to, kind, n) = match e {
                         Effect::RemoveCounterChosen { to, kind, .. } => (*to, *kind, 1),
+                        // "you may remove all of them" (Sarulf, Realm
+                        // Eater): one counter is enough.
+                        Effect::RemoveCounters {
+                            kind,
+                            count: crate::card::Num::N(crate::card::REMOVE_ALL),
+                            to,
+                        } => (*to, Some(*kind), 1),
                         Effect::RemoveCounters { kind, count, to } => {
                             (*to, Some(*kind), self.eval_num(*count, ctx).max(1))
                         }
@@ -25132,26 +25326,33 @@ impl GameState {
                 }
                 self.end_turn = true;
             }
-            Effect::Incubate { count, token } => {
+            Effect::Incubate {
+                count,
+                token,
+                times,
+            } => {
                 // CR 701.53a: it enters with the counters (CR 122.6).
                 let n = self.eval_num(*count, ctx);
+                let times = self.eval_num(*times, ctx);
                 // CR 614.1a: token-creation replacement effects apply; each
                 // Incubator enters with the counters.
-                for (d, k) in self.tokens_to_create(ctx.controller, *token, 1) {
-                    for _ in 0..k {
-                        let counters =
-                            (d == *token && n > 0).then_some((CounterKind::PlusOnePlusOne, n));
-                        let new = self.create_token_entering(
-                            d,
-                            ctx.controller,
-                            super::replace::Enter {
-                                tapped: false,
-                                counters,
-                                ..super::replace::Enter::default()
-                            },
-                        );
-                        if self.objects.contains_key(new) {
-                            ctx.created = Some(new);
+                for _ in 0..times {
+                    for (d, k) in self.tokens_to_create(ctx.controller, *token, 1) {
+                        for _ in 0..k {
+                            let counters =
+                                (d == *token && n > 0).then_some((CounterKind::PlusOnePlusOne, n));
+                            let new = self.create_token_entering(
+                                d,
+                                ctx.controller,
+                                super::replace::Enter {
+                                    tapped: false,
+                                    counters,
+                                    ..super::replace::Enter::default()
+                                },
+                            );
+                            if self.objects.contains_key(new) {
+                                ctx.created = Some(new);
+                            }
                         }
                     }
                 }

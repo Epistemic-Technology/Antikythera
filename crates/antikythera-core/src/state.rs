@@ -2531,6 +2531,11 @@ pub struct GameState {
     /// Players who lost life during the previous turn, one bit each ("if
     /// you lost life last turn").
     pub lost_life_last_turn: u8,
+    /// Players who had a creature enter the battlefield under their
+    /// control during the previous turn (`TurnEvent::CreatureEntered`),
+    /// one bit each ("if you had another creature enter the battlefield
+    /// under your control last turn", Ephara, God of the Polis).
+    pub creature_entered_last_turn: u8,
     /// Permanents that entered the battlefield this turn, with the player
     /// they entered under the control of ("another Knight entered the
     /// battlefield under your control this turn").
@@ -3077,6 +3082,11 @@ pub struct GameState {
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
     /// changes check it only when it isn't.
     pub linked_exiles: Vec<LinkedExile>,
+    /// The cards delve exiled while paying for the spell being cast (CR
+    /// 702.66a), linked to it once the payment is done ("each instant and
+    /// sorcery card exiled with it", Murktide Regent, CR 607.2a). Empty
+    /// except during a delve payment.
+    pub delve_exiled: Vec<ObjId>,
     /// Melded permanents (CR 712.4a) and the other card that represents
     /// each, kept in exile while melded; it goes where the permanent goes
     /// as it leaves the battlefield (CR 712.21). Empty on most boards:
@@ -4899,10 +4909,13 @@ impl GameState {
     /// spell cast this turn, `casts_this_turn`).
     fn chars_match(&self, spells: u16, c: &Characteristics, mv: u32, src: ObjId) -> bool {
         let f = self.with_source_chosen_filter(self.pool.filter(spells), src);
+        // "Noncreature spells with {X} in their mana costs can't be cast."
+        // (Gaddock Teeg): the card's own qualities too.
         let side = |g: &crate::card::ObjFilter| {
             g.matches_characteristics(c)
                 && g.mana_value
                     .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                && Self::card_quals_ok(&g.status, self.pool.get(c.def))
         };
         let mut alt = Some(&*f);
         while let Some(g) = alt {
@@ -6447,6 +6460,24 @@ impl GameState {
         if q.attacked_this_turn && !self.attackers_this_turn.contains(&id) {
             return false;
         }
+        if q.attacked_or_blocked_this_turn
+            && !self.attackers_this_turn.contains(&id)
+            && !self.blockers_this_turn.contains(&id)
+        {
+            return false;
+        }
+        // "the second spell cast this turn": its place among every
+        // player's spells cast this turn (CR 601.2i).
+        if let Some(n) = q.nth_cast_this_turn
+            && !(o.zone == Zone::Stack
+                && self
+                    .cast_this_turn
+                    .get(usize::from(n).wrapping_sub(1))
+                    .map(|r| r.spell)
+                    == Some(id))
+        {
+            return false;
+        }
         // CR 722.3c: the copy cast from a prepared permanent remembers it
         // in `attached_to` (unused on the stack otherwise).
         if q.prepared_spell && !(o.zone == Zone::Stack && o.cast.copy() && o.attached_to.is_some())
@@ -6649,6 +6680,8 @@ impl GameState {
                     .matches(target, obj.controller, &c, None, None)
             }
             TargetSpec::Player
+            | TargetSpec::PlayerLostLife
+            | TargetSpec::PlayerDamagedBySource
             | TargetSpec::Opponent
             | TargetSpec::Spell
             | TargetSpec::CreatureSpell
@@ -8034,6 +8067,9 @@ impl GameState {
                     p != you
                 }) && self.lost_life_last_turn & (1 << p.index().min(7)) != 0
             }),
+            C::CreatureEnteredLastTurn => {
+                self.creature_entered_last_turn & (1 << you.index().min(7)) != 0
+            }
             C::GraveyardCards { filter, at_least } => {
                 let n = self
                     .player(you)
@@ -8641,8 +8677,26 @@ impl GameState {
                     | CountExpr::ThatSpellSymbols(_)
                     | CountExpr::ThatSpellColors
                     | CountExpr::TriggerCounters(_)
+                    | CountExpr::TriggerAmount
             )
         )
+    }
+
+    /// Whether count `n` of `source`'s card is its triggering event's
+    /// amount (`CountExpr::TriggerAmount`).
+    pub(crate) fn count_reads_amount(&self, n: crate::card::Num, source: ObjId) -> bool {
+        let crate::card::Num::Count(i) = n else {
+            return false;
+        };
+        self.objects
+            .get(source)
+            .or_else(|| self.lki.get(&source).map(|l| &l.object))
+            .is_some_and(|o| {
+                matches!(
+                    self.pool.get(o.def).counts.get(usize::from(i)),
+                    Some(crate::card::CountExpr::TriggerAmount)
+                )
+            })
     }
 
     /// A characteristic compared with a count (`StatusQuals::bound`),
@@ -8806,6 +8860,7 @@ impl GameState {
         t: Target,
         trigger_obj: Option<ObjId>,
         source: Option<ObjId>,
+        trigger_amount: u32,
     ) -> bool {
         use crate::card::TargetSpec;
         let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) =
@@ -8816,17 +8871,26 @@ impl GameState {
         // "with mana value less than or equal to that spell's mana value"
         // (Hammerhead Tyrant): a bound read from the triggering object,
         // left out of `source_filter`.
+        // "with mana value X or less, where X is the amount of damage
+        // this creature dealt to that player" (Venerable Warsinger): the
+        // triggering event's amount, with or without a triggering object.
         if let Some(b) = self.pool.filter(f).status.bound
-            && let (Some(trig), Some(s), Target::Object(id)) = (trigger_obj, source, t)
+            && let (Some(s), Target::Object(id)) = (source, t)
             && self.count_reads_trigger(b.n, s)
+            && (trigger_obj.is_some() || self.count_reads_amount(b.n, s))
             && let Some(controller) = self
                 .objects
                 .get(s)
                 .map(|o| o.controller)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
-            let v = i64::from(self.eval_num_triggered(b.n, s, controller, Some(trig)))
-                - i64::from(b.strict);
+            let v = i64::from(self.eval_num_trigger_amount(
+                b.n,
+                s,
+                controller,
+                trigger_obj,
+                trigger_amount,
+            )) - i64::from(b.strict);
             let have = match b.stat {
                 crate::card::Stat::ManaValue => {
                     self.objects.get(id).map(|o| i64::from(self.mana_value(o)))
@@ -9086,6 +9150,12 @@ impl GameState {
                         | TargetSpec::PermanentOrPlayer => true,
                         TargetSpec::AnyDamaged => {
                             self.tallied(crate::card::TurnEvent::Damaged, p) > 0
+                        }
+                        TargetSpec::PlayerLostLife => {
+                            self.tallied(crate::card::TurnEvent::LifeLost, p) > 0
+                        }
+                        TargetSpec::PlayerDamagedBySource => {
+                            source.is_some_and(|s| self.damaged_players_this_turn.contains(&(s, p)))
                         }
                         TargetSpec::Opponent | TargetSpec::OpponentOrPlaneswalker => p != caster,
                         _ => false,
@@ -9436,6 +9506,8 @@ impl GameState {
                     | TargetSpec::PermanentOrGraveyard(_)
                     | TargetSpec::GraveyardOrExile { .. }
                     | TargetSpec::Player
+                    | TargetSpec::PlayerLostLife
+                    | TargetSpec::PlayerDamagedBySource
                     | TargetSpec::Opponent
                     | TargetSpec::Spell
                     | TargetSpec::CreatureSpell

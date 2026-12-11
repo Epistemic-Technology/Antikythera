@@ -734,6 +734,7 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                         count @ (crate::card::CountExpr::ItsCreatureTypes(_)
                         | crate::card::CountExpr::ItsColors
                         | crate::card::CountExpr::ItsManaValue
+                        | crate::card::CountExpr::ItsCounters(_)
                         | crate::card::CountExpr::ItsSymbols(_)
                         | crate::card::CountExpr::SharesTypeWithIt(_)),
                 } = part
@@ -2240,6 +2241,9 @@ fn per_count(
         CountExpr::ItsManaValue => source
             .and_then(|s| state.objects.get(s))
             .map_or(0, |o| state.mana_value(o) as usize),
+        CountExpr::ItsCounters(kind) => source
+            .and_then(|s| state.objects.get(s))
+            .map_or(0, |o| o.counters(*kind) as usize),
         CountExpr::ItsSymbols(colors) => source
             .and_then(|s| state.objects.get(s))
             .map_or(0, |o| state.mana_cost_of(o).devotion(*colors) as usize),
@@ -2286,6 +2290,7 @@ fn per_count(
         | CountExpr::Party(_)
         | CountExpr::SourceToughness
         | CountExpr::OtherInstantSorceryCast { .. }
+        | CountExpr::InstantSorceryCastThisTurn
         | CountExpr::OpponentsAttacked
         | CountExpr::SpentColors
         | CountExpr::TimesKicked
