@@ -2579,6 +2579,24 @@ pub enum SameRef {
     /// `other than that creature`: "other than that creature" (the object
     /// that triggered the ability).
     NotTriggering,
+    /// `with same name as exiled card`: "with the same name as the exiled
+    /// card"; with `true`, `with same name as card exiled with this`:
+    /// "... as a card exiled with this creature" (CR 607.2a: any card
+    /// exiled with the source).
+    ExiledName(bool),
+    /// `that shares card type with exiled card`: "that shares a card type
+    /// with the exiled card" (`card exiled with this`: "with a card exiled
+    /// with this creature").
+    ExiledType(bool),
+    /// `that shares color with exiled card`: "that shares a color with the
+    /// exiled card".
+    ExiledColor(bool),
+    /// `with same name as that spell`: "with the same name as that spell"
+    /// (the object that triggered the ability, as it is or last existed).
+    TriggeringName,
+    /// `with same total power and toughness`: "with the same total power
+    /// and toughness" (as the triggering object; Wild Pair).
+    TriggeringTotalPt,
 }
 
 /// How a filter refers to a chosen color or type, as printed after the
@@ -7529,6 +7547,11 @@ pub enum Recipient {
     /// to one other target creature each get +3/+3 until end of turn."
     /// (Razorgrass Invoker).
     SourceAndTarget(usize),
+    /// `this and each other creature named this`: the source and the
+    /// `g`th group as one subject, "This creature and each other creature
+    /// with the same name as it get +3/+3 until end of turn." (Cylian
+    /// Sunsinger); only for `gets`.
+    SourceAnd(u16),
     /// `exiled card`: "the exiled card", what this permanent's linked
     /// ability exiled (CR 607.2a).
     ExiledCard,

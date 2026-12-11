@@ -914,6 +914,10 @@ fn step_by_name(w: &str) -> Option<Step> {
 }
 
 #[allow(clippy::struct_excessive_bools)] // independent context flags
+/// Makes a relation to the cards exiled with the source (`SameRef::ExiledName`
+/// and its kin) from whether it is worded "a card exiled with this".
+type ExiledRel = fn(bool) -> SameRef;
+
 struct P {
     toks: Vec<Spanned>,
     pos: usize,
@@ -6185,6 +6189,35 @@ impl P {
                     } else if self.eat_word("it's") {
                         Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
                             Box::new(self.filter()?),
+                        )))
+                    } else if self.at_words(&["it", "shares"]) {
+                        // `if it shares card type with exiled card`: "if it
+                        // shares a card type with the exiled card"
+                        // (Cemetery Protector), a filter on the triggering
+                        // object (`that shares ...`).
+                        self.pos += 1;
+                        let mk: ExiledRel = if self.eat_words(&["shares", "card", "type", "with"]) {
+                            SameRef::ExiledType
+                        } else if self.eat_words(&["shares", "color", "with"]) {
+                            SameRef::ExiledColor
+                        } else {
+                            return self.fail(
+                                    "expected `if it shares card type with exiled card` or `... color with ...`",
+                                );
+                        };
+                        let a = if self.eat_words(&["card", "exiled", "with", "this"]) {
+                            true
+                        } else if self.eat_words(&["exiled", "card"]) {
+                            false
+                        } else {
+                            return self.fail("expected `exiled card` or `card exiled with this`");
+                        };
+                        let f = crate::ast::Filter {
+                            same: Some(mk(a)),
+                            ..crate::ast::Filter::default()
+                        };
+                        Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
+                            Box::new(f),
                         )))
                     } else if self.at_words(&["that", "creature", "is"])
                         && let Some(Tok::Pt {
@@ -13082,6 +13115,20 @@ impl P {
                     each_player: true,
                 });
             }
+            // `each player returns all with same name as that spell card
+            // from their graveyard to battlefield` (Bloodbond March):
+            // every player's, none excluded (`each`).
+            if self.eat_words(&["card", "from", "their", "graveyard", "to", "battlefield"]) {
+                let tapped = self.eat_word("tapped");
+                self.group_named = true;
+                return Ok(Effect::GraveyardToBattlefield {
+                    filter,
+                    tapped,
+                    all_graveyards: false,
+                    each: true,
+                    each_player: true,
+                });
+            }
             // `each player returns all creature card from their graveyard
             // to hand` (Empty the Catacombs).
             if self.eat_words(&["card", "from", "their", "graveyard", "to", "hand"]) {
@@ -13918,6 +13965,24 @@ impl P {
             self.subject = Some(subject);
             return self.subject_verb(subject, true);
         }
+        // `this and each other creature named this get +3/+3`: "This
+        // creature and each other creature with the same name as it get
+        // +3/+3 until end of turn." (Cylian Sunsinger).
+        if self.at_words(&["this", "and", "each", "other"]) {
+            let save = (self.pos, self.groups.len());
+            self.pos += 2;
+            if let Ok(Recipient::Group(g)) = self.recipient()
+                && self.groups.get(usize::from(g)).is_some_and(|f| {
+                    f.same == Some(SameRef::NamedThis) && f.relation == Relation::Other
+                })
+            {
+                let subject = Recipient::SourceAnd(g);
+                self.subject = Some(subject);
+                return self.subject_verb(subject, true);
+            }
+            self.pos = save.0;
+            self.groups.truncate(save.1);
+        }
         if self.at_recipient() {
             let subjects = self.recipients()?;
             // "up to two target creatures each get": consecutive targets
@@ -13940,6 +14005,15 @@ impl P {
                 [Recipient::You, Recipient::Target(a)] => Some(Recipient::YouAndTarget(*a)),
                 [Recipient::You, Recipient::Group(g)] => Some(Recipient::YouAnd(*g)),
                 [Recipient::Source, Recipient::Target(a)] => Some(Recipient::SourceAndTarget(*a)),
+                // "This creature and each other creature with the same
+                // name as it" (Cylian Sunsinger).
+                [Recipient::Source, Recipient::Group(g)]
+                    if self.groups.get(usize::from(*g)).is_some_and(|f| {
+                        f.same == Some(SameRef::NamedThis) && f.relation == Relation::Other
+                    }) =>
+                {
+                    Some(Recipient::SourceAnd(*g))
+                }
                 _ => None,
             };
             if pair.is_some() {
@@ -21154,6 +21228,17 @@ impl P {
                     filter.same = Some(SameRef::LesserManaValue);
                 } else if filter.same.is_none() && self.eat_words(&["not", "named", "this"]) {
                     filter.same = Some(SameRef::NotNamedThis);
+                // "a card with the same name as that spell" (Mishra,
+                // Artificer Prodigy), "a creature card with the same total
+                // power and toughness" (Wild Pair): the triggering object.
+                } else if filter.same.is_none()
+                    && self.eat_words(&["with", "same", "name", "as", "that", "spell"])
+                {
+                    filter.same = Some(SameRef::TriggeringName);
+                } else if filter.same.is_none()
+                    && self.eat_words(&["with", "same", "total", "power", "and", "toughness"])
+                {
+                    filter.same = Some(SameRef::TriggeringTotalPt);
                 }
                 // "a card named Ajani, Valiant Protector".
                 let mut name = None;
@@ -25697,6 +25782,28 @@ impl P {
         self.unexpected("a recipient (you, target ..., this, each creature, ...)")
     }
 
+    /// At a relation to the cards exiled with the source: `with same name
+    /// as`, `that shares card type with`, `that shares color with`, then
+    /// `exiled card` or `card exiled with this`; the relation's words and
+    /// its kind.
+    fn at_exiled_relation(&self) -> Option<(usize, ExiledRel)> {
+        let (n, mk): (usize, ExiledRel) = if self.at_words(&["with", "same", "name", "as"]) {
+            (4, SameRef::ExiledName)
+        } else if self.at_words(&["that", "shares", "card", "type", "with"]) {
+            (5, SameRef::ExiledType)
+        } else if self.at_words(&["that", "shares", "color", "with"]) {
+            (4, SameRef::ExiledColor)
+        } else {
+            return None;
+        };
+        let at = |ws: &[&str]| {
+            ws.iter()
+                .enumerate()
+                .all(|(i, w)| matches!(self.peek_at(n + i), Some(Tok::Word(x)) if x.eq_ignore_ascii_case(w)))
+        };
+        (at(&["exiled", "card"]) || at(&["card", "exiled", "with", "this"])).then_some((n, mk))
+    }
+
     /// Like `at_words`, also accepting the plural of each word ("two
     /// target lands").
     fn at_words_plural(&self, ws: &[&str]) -> bool {
@@ -27312,7 +27419,8 @@ impl P {
                         && !matches!(
                             self.word_at(4).as_deref(),
                             Some("target" | "that" | "it" | "this" | "triggering")
-                        ) =>
+                        )
+                        && self.at_exiled_relation().is_none() =>
                 {
                     self.pos += 4;
                     let g = self.name_like_filter()?;
@@ -27753,6 +27861,41 @@ impl P {
                     f.same = Some(SameRef::NotNamedThis);
                     named_before_who = f.who.is_none();
                     self.pos += 3;
+                }
+                // "with the same name as the exiled card", "... as a card
+                // exiled with this enchantment", "that shares a card type
+                // (a color) with the exiled card" (CR 607.2a).
+                "with" | "that" if f.same.is_none() && self.at_exiled_relation().is_some() => {
+                    let Some((n, mk)) = self.at_exiled_relation() else {
+                        return self.fail("expected a relation to the exiled card");
+                    };
+                    self.pos += n;
+                    let a = if self.at_words(&["card", "exiled", "with", "this"]) {
+                        self.pos += 4;
+                        true
+                    } else {
+                        self.pos += 2;
+                        false
+                    };
+                    f.same = Some(mk(a));
+                }
+                // "with the same name as that spell" (the triggering
+                // object).
+                "with"
+                    if self.at_words(&["with", "same", "name", "as", "that", "spell"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 6;
+                    f.same = Some(SameRef::TriggeringName);
+                }
+                // "with the same total power and toughness" (as the
+                // triggering creature).
+                "with"
+                    if self.at_words(&["with", "same", "total", "power", "and", "toughness"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 6;
+                    f.same = Some(SameRef::TriggeringTotalPt);
                 }
                 // "with the same name as that creature", "that shares a
                 // color with it".

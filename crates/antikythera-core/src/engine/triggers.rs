@@ -1367,6 +1367,18 @@ impl GameState {
             } else {
                 f
             };
+            // "Whenever a land an opponent controls with the same name as
+            // the exiled card enters" (CR 607.2a).
+            let exiled;
+            let f = if f
+                .same
+                .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
+            {
+                exiled = self.with_same_of(f, Some(w.source));
+                &exiled
+            } else {
+                f
+            };
             (f.matches(obj, o.controller, &c, Some(w.source), Some(w.controller))
                 && self.status_ok(f, obj)
                 // "Whenever a Vehicle crewed by this creature this turn

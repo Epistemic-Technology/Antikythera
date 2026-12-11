@@ -494,7 +494,14 @@ impl Decompiler<'_> {
                     (SameOf::Source, SameWhat::LesserPower) => SameRef::LesserPower,
                     (SameOf::Source, SameWhat::GreaterPower) => SameRef::GreaterPower,
                     (SameOf::Source, SameWhat::Color) => SameRef::ItsColors,
+                    (SameOf::Exiled(a), SameWhat::Name) => SameRef::ExiledName(a),
+                    (SameOf::Exiled(a), SameWhat::Color) => SameRef::ExiledColor(a),
+                    (SameOf::Exiled(a), _) => SameRef::ExiledType(a),
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
+                    (SameOf::Triggering, SameWhat::Name) => SameRef::TriggeringName,
+                    (SameOf::Triggering, SameWhat::TotalPowerToughness) => {
+                        SameRef::TriggeringTotalPt
+                    }
                     (SameOf::Triggering, _) => SameRef::NotTriggering,
                     (SameOf::Source, SameWhat::ManaValueAtMostPower) => {
                         SameRef::ManaValueAtMostPower
@@ -2868,12 +2875,13 @@ impl Decompiler<'_> {
                 tapped,
                 all_graveyards,
                 each_player_not_this_way,
+                each_player,
             } => Effect::GraveyardToBattlefield {
                 filter: self.filter(filter),
                 tapped: *tapped,
                 all_graveyards: *all_graveyards,
-                each: false,
-                each_player: *each_player_not_this_way,
+                each: *each_player,
+                each_player: *each_player_not_this_way || *each_player,
             },
             CoreEffect::GraveyardToHand {
                 filter,

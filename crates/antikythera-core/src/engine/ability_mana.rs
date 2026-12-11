@@ -352,6 +352,19 @@ impl GameState {
             for a in &c.abilities {
                 match self.pool.ability(*a) {
                     AbilityDef::ManaTrigger { what, form, .. } => {
+                        // "Whenever a land with the same name as the
+                        // exiled card is tapped for mana" (Extraplanar
+                        // Lens, CR 607.2a).
+                        let filled;
+                        let what = if what
+                            .same
+                            .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
+                        {
+                            filled = self.with_same_of(what, Some(*src));
+                            &filled
+                        } else {
+                            what
+                        };
                         if (!what.enchanted || o.attached_to == Some(tapped))
                             && what.matches(
                                 tapped,

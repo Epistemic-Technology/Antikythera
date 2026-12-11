@@ -568,6 +568,9 @@ impl Fmt {
             Recipient::SourceAndTarget(a) => {
                 format!("this and {}", self.recipient(Recipient::Target(a), targets))
             }
+            Recipient::SourceAnd(g) => {
+                format!("this and {}", self.recipient(Recipient::Group(g), targets))
+            }
             Recipient::EachOpponent => "each opponent".to_string(),
             Recipient::EachOtherPlayer => "each other player".to_string(),
             Recipient::EachOfYourOpponents => "each of your opponents".to_string(),
@@ -3266,6 +3269,17 @@ impl Fmt {
                 self.recipient(*of, t),
                 if *they_own { " they own" } else { "" },
                 if *untap { " and untaps it" } else { "" }
+            ),
+            Effect::GraveyardToBattlefield {
+                filter: f,
+                tapped,
+                each_player: true,
+                each: true,
+                ..
+            } => format!(
+                "each player returns all {} card from their graveyard to battlefield{}",
+                filter(f),
+                if *tapped { " tapped" } else { "" }
             ),
             Effect::GraveyardToBattlefield {
                 filter: f,
@@ -6984,6 +6998,22 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                 Some(f) => format!("{place} {}", card_filter(f)),
             }
         }
+        // `count each land with same name as exiled card`: "for each land
+        // on the battlefield with the same name as the exiled card"
+        // (Strata Scythe), no place written.
+        CountExpr::Permanents(f)
+            if f.who.is_none()
+                && matches!(
+                    f.same,
+                    Some(
+                        crate::ast::SameRef::ExiledName(_)
+                            | crate::ast::SameRef::ExiledType(_)
+                            | crate::ast::SameRef::ExiledColor(_)
+                    )
+                ) =>
+        {
+            filter(f)
+        }
         // "creatures on the battlefield named ~": the name after the place.
         CountExpr::Permanents(f) if f.who.is_none() && f.same.is_some() && !f.named_first => {
             let mut g = f.clone();
@@ -7746,6 +7776,11 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::SameController
                 | crate::ast::SameRef::SameOpponent
                 | crate::ast::SameRef::WithSameController
+                | crate::ast::SameRef::ExiledName(_)
+                | crate::ast::SameRef::ExiledType(_)
+                | crate::ast::SameRef::ExiledColor(_)
+                | crate::ast::SameRef::TriggeringName
+                | crate::ast::SameRef::TriggeringTotalPt
         )
     );
     let named = match f.same {
@@ -8648,6 +8683,20 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::LesserManaValue => "with lesser mana value".to_string(),
         SameRef::NotTriggering => "other than that creature".to_string(),
         SameRef::ManaValueAtMostPower => "with mana value at most this power".to_string(),
+        SameRef::ExiledName(a) => format!("with same name as {}", exiled_card(a)),
+        SameRef::ExiledType(a) => format!("that shares card type with {}", exiled_card(a)),
+        SameRef::ExiledColor(a) => format!("that shares color with {}", exiled_card(a)),
+        SameRef::TriggeringName => "with same name as that spell".to_string(),
+        SameRef::TriggeringTotalPt => "with same total power and toughness".to_string(),
+    }
+}
+
+/// `exiled card`, `card exiled with this` (a relation's object).
+fn exiled_card(a: bool) -> &'static str {
+    if a {
+        "card exiled with this"
+    } else {
+        "exiled card"
     }
 }
 
@@ -12513,6 +12562,26 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(crate::ast::TrigCond::ItIs(i)) => {
                     match i {
+                        crate::ast::ItIs::Filter(f)
+                            if matches!(
+                                f.same,
+                                Some(
+                                    crate::ast::SameRef::ExiledType(_)
+                                        | crate::ast::SameRef::ExiledColor(_)
+                                )
+                            ) && **f
+                                == (crate::ast::Filter {
+                                    same: f.same,
+                                    ..crate::ast::Filter::default()
+                                }) =>
+                        {
+                            let rel = same_ref(f.same.expect("matched"));
+                            let _ = write!(
+                                head,
+                                " if it {}",
+                                rel.strip_prefix("that ").unwrap_or(&rel)
+                            );
+                        }
                         crate::ast::ItIs::Filter(f) => {
                             let _ = write!(head, " if it's {}", filter(f));
                         }
