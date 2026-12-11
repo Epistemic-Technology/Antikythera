@@ -1387,7 +1387,7 @@ that stops being a creature loses its creature types, CR 205.1a; with
 `pronoun they`, "return them to the battlefield. They're an artifact.");
 in a `when this dies` trigger, `if this is non-Demon` prints "if it wasn't a Demon" (Infernal Vessel) and `if this is creature` prints "if it was a
 creature" (as it last existed); a trigger condition `if this is enchantment` prints "if this permanent is
-an enchantment" and the source is "it" after it, `target creature becomes blue`, `this becomes colorless`, `that creature becomes green indefinitely` (no duration: "That creature becomes green."),
+an enchantment" and the source is "it" after it, `target creature becomes blue`, `this becomes colorless`, `that creature becomes green indefinitely` (no duration: "That creature becomes green."), `target permanent becomes blue in addition` ("Target permanent becomes blue in addition to its other colors until end of turn.", Indigo Faerie: the colors added, CR 105.3),
 `target land becomes Island` (all until end of turn), `this becomes all
 colors` (CR 105.2). Colors before a creature type make an animation:
 `until end of turn, target creature becomes blue Serpent base 5/5` ("...
@@ -3955,7 +3955,7 @@ spell's mana value is 4 or less" (hideaway's `cast free exiled card` with
 a cap; `search card to exile face down` links its card to the spell, CR
 607.2a, so it is "the exiled card"), and `put exiled card into hand unless
 cast` "Put the exiled card into your hand if it wasn't cast this way."
-(unless its controller chose to cast it; Beseech the Mirror). `cast free
+(unless its controller chose to cast it; Beseech the Mirror). `put exiled card into your hand` prints "put the exiled card into your hand" (Ugin, the Ineffable: a card from its controller's library; it goes to its owner's hand). `cast free
 exiled card that is instant spell with mana value up to 2` is "you may
 cast the exiled card without paying its mana cost if it's an instant
 spell with mana value 2 or less" (judged on the spell it would be, even
@@ -5110,7 +5110,7 @@ the usual timing permissions and a land only with a land play left, CR
 305.2, 601.3; `impulse 1 this turn` is "You may play that card this
 turn.", `first` puts the duration first ("Until end of turn, you may
 play that card."), `it` prints "it" for "that card", and `next end step`
-is "until your next end step", which ends as that step begins; `lore turns first` is "During any turn you put a lore counter on this Saga, you may play that card." (Summon: Brynhildr's `impulse 1 lore turns first`: only during a turn its controller put a lore counter on the Saga, as it entered, as their first main phase began, or by an effect; the permission ends once the Saga has left the battlefield); `while you control this` is "You may play that card for as long as you control Lightning" (the source on the battlefield under its controller's control, the same object; `while you control this creature` prints "this creature", Gwen Stacy; `may cast exiled card while you control this first during your turn waterbend` is "For as long as you control Hama, you may cast the exiled card during your turn by waterbending {X} rather than paying its mana cost, where X is its mana value." (Hama, the Bloodbender, after `exile up to 1 noncreature, nonland card from that player's graveyard chosen`, "Exile up to one noncreature, nonland card from that player's graveyard.", the graveyard of the last player target, chosen as it resolves: `choose "Shock"` in scenarios): the rider `during your turn` offers the card only while its holder is the active player, and `waterbend` casts it only for that much generic mana, X 0, which each of the caster's untapped artifacts and creatures may pay {1} of, CR 118.9, 701.67a); `may play that card until another exiled` (after `you may exile top 1 card; if you do,`) is "you may play that card until you exile another card with this creature" (Superior Foes of Spider-Man, CR 607.2a: the card is exiled with the source, and the permission ends as the source's abilities exile another card; it outlasts the source); `spells` after the duration is "you may cast spells from among those cards" (spells only, no land; `impulse count where outlaw you control this turn spells first from target opponent any type those spells`: "exile the top X cards of target opponent's library, where X is the number of outlaws you control. Until end of turn, you may cast spells from among those cards, and mana of any type can be spent to cast those spells.", Laughing Jasper Flint); `equal` before the count prints "exile cards equal to its mana value from the top of target player's library" (`impulse equal count equal mana value of it next end step first from target player any type those spells`, Rakdos, the Muscle); `dig 9` after the duration is "look at the top nine cards of target opponent's library, exile two of them face down, then put the rest on the bottom of their library in a random order. You may play the exiled cards for as long as they remain exiled." (`impulse 2 remains dig 9 from target opponent any type spells this way`, Black Cat, Cunning Thief: the player chooses the cards, scenarios `choose "Shock"` for each, and knows them, CR 406.3); `by <who>` after `of`/`from` gives the exile and the permission to that player: `impulse 1 remains look face down from that player by its controller any type a spell this way` is "its controller looks at the top card of that opponent's library and exiles it face down. They may play that card for as long as it remains exiled. Mana of any type can be spent to cast a spell this way." (Gonti, Night Minister: after a trigger on damage to an opponent, that player is "that opponent"); another player's "may" (`its controller may impulse that much next turn`: "its controller may exile that many cards from the top of their library. They may play those cards until the end of their next turn.", Expedited Inheritance) is that player's exile and permission, "their next turn" theirs; `choose`
+is "until your next end step", which ends as that step begins; `lore turns first` is "During any turn you put a lore counter on this Saga, you may play that card." (Summon: Brynhildr's `impulse 1 lore turns first`: only during a turn its controller put a lore counter on the Saga, as it entered, as their first main phase began, or by an effect; the permission ends once the Saga has left the battlefield); `if card is instant or sorcery` after the riders is "you may cast it if it's an instant or sorcery spell" (`impulse 1 before next turn first it spells if card is instant or sorcery`, Nivix, Aerie of the Firemind: the exiled card must match, judged whenever it could be cast); `during next turn first` is "During your next turn, you may play that card." (Galvanic Relay: only during its controller's next turn, not the rest of this one, CR 611.2b); `while you control this` is "You may play that card for as long as you control Lightning" (the source on the battlefield under its controller's control, the same object; `while you control this creature` prints "this creature", Gwen Stacy; `may cast exiled card while you control this first during your turn waterbend` is "For as long as you control Hama, you may cast the exiled card during your turn by waterbending {X} rather than paying its mana cost, where X is its mana value." (Hama, the Bloodbender, after `exile up to 1 noncreature, nonland card from that player's graveyard chosen`, "Exile up to one noncreature, nonland card from that player's graveyard.", the graveyard of the last player target, chosen as it resolves: `choose "Shock"` in scenarios): the rider `during your turn` offers the card only while its holder is the active player, and `waterbend` casts it only for that much generic mana, X 0, which each of the caster's untapped artifacts and creatures may pay {1} of, CR 118.9, 701.67a); `may play that card until another exiled` (after `you may exile top 1 card; if you do,`) is "you may play that card until you exile another card with this creature" (Superior Foes of Spider-Man, CR 607.2a: the card is exiled with the source, and the permission ends as the source's abilities exile another card; it outlasts the source); `spells` after the duration is "you may cast spells from among those cards" (spells only, no land; `impulse count where outlaw you control this turn spells first from target opponent any type those spells`: "exile the top X cards of target opponent's library, where X is the number of outlaws you control. Until end of turn, you may cast spells from among those cards, and mana of any type can be spent to cast those spells.", Laughing Jasper Flint); `equal` before the count prints "exile cards equal to its mana value from the top of target player's library" (`impulse equal count equal mana value of it next end step first from target player any type those spells`, Rakdos, the Muscle); `dig 9` after the duration is "look at the top nine cards of target opponent's library, exile two of them face down, then put the rest on the bottom of their library in a random order. You may play the exiled cards for as long as they remain exiled." (`impulse 2 remains dig 9 from target opponent any type spells this way`, Black Cat, Cunning Thief: the player chooses the cards, scenarios `choose "Shock"` for each, and knows them, CR 406.3); `by <who>` after `of`/`from` gives the exile and the permission to that player: `impulse 1 remains look face down from that player by its controller any type a spell this way` is "its controller looks at the top card of that opponent's library and exiles it face down. They may play that card for as long as it remains exiled. Mana of any type can be spent to cast a spell this way." (Gonti, Night Minister: after a trigger on damage to an opponent, that player is "that opponent"); another player's "may" (`its controller may impulse that much next turn`: "its controller may exile that many cards from the top of their library. They may play those cards until the end of their next turn.", Expedited Inheritance) is that player's exile and permission, "their next turn" theirs; `choose`
 adds "Choose one of them." and only that card may be played (`choose
 one`: "Choose one.", wording only), `this way`
 prints "cards exiled this way", `of target opponent` takes the cards from
@@ -5832,6 +5832,67 @@ spell this turn` is `when next you cast` printed "When you cast a spell
 ... for the first time this turn" (`delayed this: when first you cast
 with chosen name spell this turn, draw 2 cards`, Medomai's Prophecy, the
 name chosen by an earlier chapter's `choose card name for this`).
+
+More delayed-trigger forms (CR 603.7):
+
+- `delayed target 1: when this leaves the battlefield this turn, destroy
+  that creature without regeneration this way` ("When this artifact
+  leaves the battlefield this turn, destroy that creature. A creature
+  destroyed this way can't be regenerated.", War Barge): about the target,
+  triggered once by the source leaving the battlefield this turn
+  (`Effect::Delayed::watch_source`); the target leaving first ends it.
+  `this way` after a destroy in a delayed trigger about one object prints
+  "A creature destroyed this way can't be regenerated."
+- `delayed target 1: when this leaves the battlefield or becomes
+  untapped, destroy that creature without regeneration` ("When Merieke Ri
+  Berit leaves the battlefield or becomes untapped, destroy that creature.
+  It can't be regenerated."): with no duration, once, the first time the
+  source leaves the battlefield or untaps; the target leaving first ends
+  it.
+- `delayed target 1: at beginning of the next end step, return that card
+  to battlefield; if it entered under your control, put 1 +1/+1 counter
+  on this` ("... If it entered under your control, put a +1/+1 counter on
+  Phelia.", Phelia, Exuberant Shepherd): `it entered under your control`,
+  a condition only in a delayed trigger, holds when what the object it is
+  about became (CR 400.7) is on the battlefield under its controller's
+  control.
+- `delayed that token: when that token leaves the battlefield, <effects>`
+  ("When that token leaves the battlefield, put the exiled card into your
+  hand.", Ugin, the Ineffable) and `delayed that token: <effects> when
+  that token dies` ("Return Tatsumasa to the battlefield under its owner's
+  control when that token dies.", `return this equipment to battlefield
+  under its owner's control`: the exiled source card) have no duration:
+  they watch the object they are about (`that creature` for a target),
+  trigger once, and end when it leaves the battlefield another way.
+- `delayed this: return it to battlefield tapped at beginning of their
+  next upkeep` ("... at the beginning of their next upkeep", Phytotitan):
+  the next such step of the owner of the object it is about (of the
+  player it is about); any step name works.
+- `you take extra turn; delayed this: at beginning of that turn's end
+  step, you lose game` ("Take an extra turn after this one. At the
+  beginning of that turn's end step, you lose the game.", Chance for
+  Glory): the end step of the extra turn the same resolution created last,
+  whatever extra turns are taken before it (CR 500.7); never if that turn
+  is skipped.
+- `delayed triggering card: <effects> at beginning of the next end step
+  if this still on battlefield` ("... if Shirei is still on the
+  battlefield", Shirei, Shizo's Caretaker): the condition is judged as the
+  delayed trigger resolves, on the source as the same object (CR 400.7,
+  no last known information). `this still on battlefield` is a condition
+  anywhere (`StaticCondition::SourceOnBattlefield`).
+- `delayed target creature: when that creature is put into your graveyard
+  this turn, <effects>` ("When target creature is put into your graveyard
+  this turn, ...", Saffi Eriksdotter): it dies and its owner is the
+  delayed trigger's controller.
+- In a delayed trigger about a target, `it deals ...` makes the object it
+  is about the source of the damage: `choose target creature; delayed
+  target 1: whenever that creature is dealt damage this turn, it deals
+  that much damage to each other creature and each player` (Arcbond).
+- In a recurring delayed trigger with no target (`until end of turn,
+  delayed this: whenever creature dies, ...`), `controller of that
+  creature` prints "that creature's controller" and `toughness of it`
+  "its toughness", both the triggering object's as it last existed
+  (Shriveling Rot).
 
 Who and what (`<who>`, `<what>`): `you`, `each opponent` (`each of your
 opponents` is the same players, printed "Each of your opponents"), `each player`,

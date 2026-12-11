@@ -8764,6 +8764,12 @@ impl P {
         if self.eat_words(&["this", "named", "is"]) {
             return Ok(StaticCond::IsNamed(self.filter()?));
         }
+        if self.eat_words(&["this", "still", "on", "battlefield"]) {
+            return Ok(StaticCond::StillOnBattlefield);
+        }
+        if self.in_delayed && self.eat_words(&["it", "entered", "under", "your", "control"]) {
+            return Ok(StaticCond::EnteredUnderYourControl);
+        }
         if self.eat_words(&["this", "was"]) {
             return Ok(StaticCond::Was(self.filter()?));
         }
@@ -13139,6 +13145,7 @@ impl P {
         // "Put all cards exiled with this creature into their owners'
         // hands." (`put all card exiled with this into hand`).
         if self.at_words(&["put", "exiled", "card", "into", "hand"])
+            || self.at_words(&["put", "exiled", "card", "into", "your", "hand"])
             || self.at_words(&["put", "all", "card", "exiled", "with"])
             // `put all exiled this way into hand` (Worlds Within Worlds).
             || self.at_words(&["put", "all", "exiled", "this", "way", "into", "hand"])
@@ -13167,7 +13174,13 @@ impl P {
             // `put all card exiled with this into owner's hand`: "put the
             // cards exiled with it into their owner's hand" (Toluz).
             let owner_hand = self.eat_words(&["into", "owner's", "hand"]);
-            if !owner_hand {
+            // `put exiled card into your hand`: "put the exiled card into
+            // your hand" (Ugin, the Ineffable: a card from its
+            // controller's library; it goes to its owner's hand).
+            let your_hand = !owner_hand
+                && what == [Recipient::ExiledCard]
+                && self.eat_words(&["into", "your", "hand"]);
+            if !owner_hand && !your_hand {
                 self.expect_words(&["into", "hand"])?;
             }
             // "Put the exiled card into your hand if it wasn't cast this
@@ -13201,7 +13214,7 @@ impl P {
             return Ok(Effect::ReturnToHand {
                 what,
                 owner_hand,
-                your_hand: false,
+                your_hand,
                 put: true,
             });
         }
@@ -14462,6 +14475,10 @@ impl P {
                         // that creature" (Case of the Gateway Express):
                         // each one a source (CR 120.3).
                         | Recipient::EachCreatureYouControl
+                        // "Whenever that creature is dealt damage this
+                        // turn, it deals that much damage to ..." (Arcbond):
+                        // the object a delayed trigger is about.
+                        | Recipient::SameObject
                 ) =>
             {
                 self.pos -= 1;
@@ -16721,6 +16738,7 @@ impl P {
                         to: subject,
                         colors: Color::ALL.to_vec(),
                         indefinite: self.eat_word("indefinitely"),
+                        in_addition: false,
                     });
                 }
                 // "becomes blue", "becomes colorless"; not "becomes a blue
@@ -16746,11 +16764,15 @@ impl P {
                             self.eat_and_before_color();
                         }
                     }
+                    // "becomes blue in addition to its other colors"
+                    // (Indigo Faerie).
+                    let in_addition = !colors.is_empty() && self.eat_words(&["in", "addition"]);
                     self.until_end_of_turn();
                     return Ok(Effect::BecomeColor {
                         to: subject,
                         colors,
                         indefinite: self.eat_word("indefinitely"),
+                        in_addition,
                     });
                 }
                 // "becomes an Island". "becomes an Island in addition to its
@@ -17917,6 +17939,9 @@ impl P {
             antikythera_core::card::PlayUntil::UntilYourNextTurn
         } else if self.eat_words(&["until", "another", "exiled"]) {
             antikythera_core::card::PlayUntil::UntilAnotherExiled
+        } else if self.eat_words(&["during", "next", "turn"]) {
+            // "During your next turn, you may play that card."
+            antikythera_core::card::PlayUntil::DuringYourNextTurn
         } else if self.eat_words(&["lore", "turns"]) {
             // "During any turn you put a lore counter on this Saga".
             antikythera_core::card::PlayUntil::LoreCounterTurns
@@ -20558,7 +20583,11 @@ impl P {
                 };
                 // "you may play it if you control a Kavu": the permission's
                 // own condition, not the effect's.
-                let cond = if self.eat_word("if") {
+                // `if card is instant or sorcery`: "you may cast it if
+                // it's an instant or sorcery spell" (the exiled card).
+                let cond = if self.eat_words(&["if", "card", "is"]) {
+                    Some(StaticCond::CardIs(self.filter()?))
+                } else if self.eat_word("if") {
                     Some(self.static_cond()?)
                 } else {
                     None
@@ -22425,6 +22454,22 @@ impl P {
                     self.pos += 9;
                     Some(Trigger::DiesUnderYourControl)
                 } else if self.at_words(&[
+                    "when",
+                    "that",
+                    "creature",
+                    "is",
+                    "put",
+                    "into",
+                    "your",
+                    "graveyard",
+                    "this",
+                    "turn",
+                ]) {
+                    // "When target creature is put into your graveyard this
+                    // turn" (Saffi Eriksdotter).
+                    self.pos += 10;
+                    Some(Trigger::DiesToYourGraveyard)
+                } else if self.at_words(&[
                     "when", "it", "dies", "under", "your", "control", "this", "turn",
                 ]) {
                     // "When it dies under your control this turn, ..."
@@ -22443,6 +22488,27 @@ impl P {
                 ]) {
                     self.pos += 8;
                     Some(Trigger::Leaves(TriggerObj::This))
+                } else if !matches!(about, Recipient::Source)
+                    && (self.at_words(&["when", "that", "token"])
+                        || self.at_words(&["when", "that", "creature"]))
+                    && (self.word_at(3).as_deref() == Some("dies")
+                        || self.word_at(3).as_deref() == Some("leaves"))
+                    && !(self.word_at(4).as_deref() == Some("this")
+                        || self.word_at(4).as_deref() == Some("under")
+                        || self.word_at(6).as_deref() == Some("this"))
+                {
+                    // "When that token leaves the battlefield, ..." (Ugin,
+                    // the Ineffable), "... when that token dies" (Tatsumasa,
+                    // the Dragon's Fang): with no duration, about the
+                    // object, once (CR 603.7c).
+                    dies_word = crate::ast::DiesWord::About;
+                    let dies = self.word_at(3).as_deref() == Some("dies");
+                    self.pos += if dies { 4 } else { 6 };
+                    Some(if dies {
+                        Trigger::Dies(TriggerObj::This)
+                    } else {
+                        Trigger::Leaves(TriggerObj::This)
+                    })
                 } else {
                     None
                 };
@@ -22483,8 +22549,28 @@ impl P {
                     // turn, ..." (Fire Giant's Fury): "it" is the object
                     // the trigger is about.
                     it = self.word_at(1).as_deref() == Some("it");
+                    // "Until end of turn, whenever a creature dies, that
+                    // creature's controller ...": a recurring delayed
+                    // trigger (its duration led), about its own object.
+                    let whenever = self.at_word("whenever");
+                    let this_leaves = !matches!(about, Recipient::Source)
+                        && self.at_words(&["when", "this", "leaves", "the", "battlefield"]);
+                    // "When Merieke Ri Berit leaves the battlefield or
+                    // becomes untapped, destroy that creature."
+                    let or_untapped = this_leaves
+                        && self.word_at(5).as_deref() == Some("or")
+                        && self.word_at(6).as_deref() == Some("becomes")
+                        && self.word_at(7).as_deref() == Some("untapped");
+                    if or_untapped {
+                        self.pos += 8;
+                        dies_word = crate::ast::DiesWord::SourceOrUntapped;
+                    }
                     self.delayed_it = it;
-                    let t = self.trigger();
+                    let t = if or_untapped {
+                        Ok(Trigger::Leaves(TriggerObj::This))
+                    } else {
+                        self.trigger()
+                    };
                     self.delayed_it = false;
                     let t = t?;
                     if your_next {
@@ -22501,12 +22587,17 @@ impl P {
                             .fail("write `when it dies this turn` for a dies trigger about it");
                     }
                     turn_long = self.eat_words(&["this", "turn"]);
+                    // "When this artifact leaves the battlefield this turn,
+                    // destroy that creature." (War Barge).
+                    if this_leaves && turn_long && t == Trigger::Leaves(TriggerObj::This) {
+                        dies_word = crate::ast::DiesWord::Source;
+                    }
                     if self.peek() == Some(&Tok::Comma) {
                         self.pos += 1;
                     }
                     // "its controller": the triggering object's.
                     let was_dies = self.delayed_dies;
-                    self.delayed_dies |= turn_long;
+                    self.delayed_dies |= turn_long || whenever;
                     // "... whenever one or more creatures attack one of
                     // your opponents, those creatures get +2/+2": the
                     // attackers are the delayed ability's group.
@@ -22525,7 +22616,30 @@ impl P {
                     return self.fail("`delayed ...: {` takes a trigger first");
                 } else {
                     let e = self.delayed_effects()?;
-                    let t = self.trigger()?;
+                    // "Return Tatsumasa to the battlefield under its
+                    // owner's control when that token dies.": the object
+                    // it is about, with no duration, once (CR 603.7c).
+                    let about_word = !matches!(about, Recipient::Source)
+                        && (self.at_words(&["when", "that", "token"])
+                            || self.at_words(&["when", "that", "creature"]))
+                        && (self.word_at(3).as_deref() == Some("dies")
+                            || self.at_words(&["when", "that", "token", "leaves"])
+                            || self.at_words(&["when", "that", "creature", "leaves"]))
+                        && self.word_at(4).as_deref() != Some("this")
+                        && self.word_at(4).as_deref() != Some("under")
+                        && self.word_at(6).as_deref() != Some("this");
+                    let t = if about_word {
+                        dies_word = crate::ast::DiesWord::About;
+                        let dies = self.word_at(3).as_deref() == Some("dies");
+                        self.pos += if dies { 4 } else { 6 };
+                        if dies {
+                            Trigger::Dies(TriggerObj::This)
+                        } else {
+                            Trigger::Leaves(TriggerObj::This)
+                        }
+                    } else {
+                        self.trigger()?
+                    };
                     // `copy that spell new targets when next you cast spell
                     // this turn`: "copy the next spell you cast this turn
                     // when you cast it" (Flamehold Grappler).
@@ -22556,7 +22670,8 @@ impl P {
                     trigger,
                     effects,
                     trigger_first,
-                    this_turn: this_turn.is_some() || turn_long,
+                    this_turn: this_turn.is_some() && dies_word != crate::ast::DiesWord::About
+                        || turn_long,
                     it,
                     dies_word,
                     closed,
@@ -23286,6 +23401,24 @@ impl P {
                     toughness: stat == Stat::Toughness,
                     that: false,
                 },
+            });
+        }
+        // In a spell's recurring delayed trigger with no target, "its
+        // toughness" is the triggering object's ("Until end of turn,
+        // whenever a creature dies, that creature's controller loses life
+        // equal to its toughness.", Shriveling Rot; as it last existed).
+        if !self.in_trigger
+            && self.in_delayed
+            && self.delayed_dies
+            && self.targets.is_empty()
+            && stat != Stat::ManaValue
+            && at(0).as_deref() == Some("it")
+        {
+            self.pos += len + 1;
+            return Some(CountExpr::TriggerStat {
+                stat,
+                that: false,
+                spell: false,
             });
         }
         // In a spell, after one card exiled by the resolution: "Search
@@ -25626,7 +25759,7 @@ impl P {
         {
             return Ok(Recipient::TriggeringController { that: true });
         }
-        if self.in_trigger
+        if (self.in_trigger || self.delayed_dies)
             && (self.eat_words(&["controller", "of", "that", "creature"])
                 || self.eat_words(&["controller", "of", "that", "artifact"])
                 || self.eat_words(&["controller", "of", "that", "source"]))
@@ -29422,6 +29555,25 @@ impl P {
             if self.at_words(&["each", "player's", "combat"]) {
                 self.pos += 3;
                 return Ok(Trigger::EachPlayersCombat);
+            }
+            // `their next upkeep`: "at the beginning of their next
+            // upkeep" (a delayed trigger about an object: its owner's).
+            // `that turn's end step`: the extra turn the ability created.
+            if self.eat_words(&["that", "turn's"]) {
+                let w = self.word()?;
+                let Some(step) = step_by_name(&w) else {
+                    return self.fail(format!("unknown step `{w}`"));
+                };
+                self.eat_word("step");
+                return Ok(Trigger::ThatTurnsStep(step));
+            }
+            if self.eat_words(&["their", "next"]) {
+                let w = self.word()?;
+                let Some(step) = step_by_name(&w) else {
+                    return self.fail(format!("unknown step `{w}`"));
+                };
+                self.eat_word("step");
+                return Ok(Trigger::TheirNextStep(step));
             }
             // `next upkeep`: "at the beginning of the next upkeep".
             if self.eat_words(&["next", "upkeep"]) {
@@ -34251,6 +34403,8 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::EachPlayersCombat
         | Trigger::BeginningOfStep { .. }
         | Trigger::NextUpkeep
+        | Trigger::TheirNextStep(_)
+        | Trigger::ThatTurnsStep(_)
         | Trigger::NextMainPhase
         | Trigger::CreaturesYouControlAttack
         | Trigger::OpponentCreaturesAttack(_)

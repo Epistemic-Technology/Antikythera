@@ -3946,6 +3946,11 @@ impl Compiler<'_> {
             StaticCond::Is(filter)
             | StaticCond::IsNoun(_, filter)
             | StaticCond::IsNamed(filter) => StaticCondition::SourceIs(self.filter(filter)),
+            // Any permanent: the source on the battlefield, the same
+            // object.
+            StaticCond::StillOnBattlefield => StaticCondition::SourceOnBattlefield,
+            StaticCond::EnteredUnderYourControl => StaticCondition::ItEnteredUnderYourControl,
+            StaticCond::CardIs(f) => StaticCondition::TriggerIs(self.filter(f)),
             StaticCond::Isnt(f) => StaticCondition::SourceIs(self.filter(&Filter {
                 not_types: f.types.clone(),
                 ..Filter::default()
@@ -5740,7 +5745,8 @@ impl Compiler<'_> {
                     | Recipient::GranterIt
                     | Recipient::Target(_)
                     | Recipient::ThatTarget(_)
-                    | Recipient::EachCreatureYouControl),
+                    | Recipient::EachCreatureYouControl
+                    | Recipient::SameObject),
                 ..
             } => {
                 for t in to {
@@ -7574,10 +7580,12 @@ impl Compiler<'_> {
                 to,
                 colors,
                 indefinite,
+                in_addition,
             } => out.push(CoreEffect::BecomeColor {
                 to: r(*to),
                 colors: ColorSet::of(colors.iter().copied()),
                 indefinite: *indefinite,
+                in_addition: *in_addition,
             }),
             Effect::BecomeLandType {
                 to,
@@ -7880,6 +7888,33 @@ impl Compiler<'_> {
             Effect::ForEachCouldnt { inner, .. } | Effect::IfTheyCant(inner, _) => {
                 let effects = self.sentences(inner)?;
                 out.push(CoreEffect::ForEachCouldnt(effects));
+            }
+            // "you may return that card to the battlefield at the
+            // beginning of the next end step if Shirei is still on the
+            // battlefield": judged as the delayed trigger resolves, so the
+            // condition goes inside it.
+            Effect::IfCondition(cond @ crate::ast::StaticCond::StillOnBattlefield, inner, w)
+                if matches!(
+                    inner.as_slice(),
+                    [s] if matches!(
+                        s.effects.as_slice(),
+                        [Effect::Delayed {
+                            trigger_first: false,
+                            ..
+                        }]
+                    )
+                ) =>
+            {
+                let mut d = inner[0].effects[0].clone();
+                if let Effect::Delayed { effects, .. } = &mut d {
+                    let body = std::mem::take(effects);
+                    *effects = vec![crate::ast::Sentence::new(vec![Effect::IfCondition(
+                        cond.clone(),
+                        body,
+                        *w,
+                    )])];
+                }
+                self.effect(&d, out)?;
             }
             Effect::IfCondition(cond, inner, _) => {
                 let effects = self.sentences(inner)?;
@@ -8280,6 +8315,7 @@ impl Compiler<'_> {
                 effects,
                 this_turn,
                 own_targets,
+                dies_word,
                 ..
             } => {
                 // CR 603.7c: a delayed trigger triggers only once unless it
@@ -8301,6 +8337,7 @@ impl Compiler<'_> {
                 // creature dies this turn").
                 let this_obj = |t: &Trigger| matches!(t, Trigger::Dies(TriggerObj::This));
                 if !*this_turn
+                    && *dies_word != crate::ast::DiesWord::About
                     && !matches!(about, Recipient::Source)
                     && (this_obj(trigger) || matches!(trigger, Trigger::When(t) if this_obj(t)))
                 {
@@ -8396,11 +8433,22 @@ impl Compiler<'_> {
                         ability: id,
                         about: r(*about),
                         this_turn: true,
+                        watch_source: false,
                     });
                     return Ok(());
                 }
                 let trigger_ast = trigger;
                 let trigger = self.trigger(trigger);
+                // "When Merieke Ri Berit leaves the battlefield or becomes
+                // untapped": either event of the source.
+                let trigger = if *dies_word == crate::ast::DiesWord::SourceOrUntapped {
+                    TriggerSpec::Either(Box::new((
+                        trigger,
+                        TriggerSpec::BecomesUntapped(CoreTriggerObj::This),
+                    )))
+                } else {
+                    trigger
+                };
                 // "at the beginning of your next main phase this turn"
                 // (Conduit of Storms): once, and only this turn (CR 603.7c).
                 let trigger = if *this_turn && matches!(trigger_ast, Trigger::NextMainPhase) {
@@ -8471,10 +8519,24 @@ impl Compiler<'_> {
                         targets: own_targets,
                         effects,
                     }));
+                // "Exile those tokens when Mysterio leaves the battlefield"
+                // (no duration), "When this artifact leaves the battlefield
+                // this turn, destroy that creature" (War Barge): about
+                // another object, its event is the source leaving.
+                let watch_source = !matches!(about, Recipient::Source)
+                    && matches!(trigger_ast, Trigger::Leaves(crate::ast::TriggerObj::This))
+                    && match dies_word {
+                        crate::ast::DiesWord::Source | crate::ast::DiesWord::SourceOrUntapped => {
+                            true
+                        }
+                        crate::ast::DiesWord::About => false,
+                        _ => !*this_turn,
+                    };
                 let delayed = CoreEffect::Delayed {
                     ability: id,
                     about: r(*about),
                     this_turn: *this_turn,
+                    watch_source,
                 };
                 out.push(match fixed {
                     Some(n) => CoreEffect::FixAmount {
@@ -9860,6 +9922,8 @@ impl Compiler<'_> {
             },
             Trigger::AttachedStep(step) => TriggerSpec::AttachedControllersStep(*step),
             Trigger::ChosenStep(step) => TriggerSpec::ChosenPlayersStep(*step),
+            Trigger::TheirNextStep(step) => TriggerSpec::TheirNextStep(*step),
+            Trigger::ThatTurnsStep(step) => TriggerSpec::ThatExtraTurnStep(*step),
             Trigger::Attacks(o) => TriggerSpec::Attacks(self.trigger_obj(o)),
             Trigger::AttacksFirstTime(o) => TriggerSpec::AttacksFirstTime(self.trigger_obj(o)),
             Trigger::AttacksBattle(o) => TriggerSpec::AttacksBattle(self.trigger_obj(o)),
@@ -10043,6 +10107,7 @@ impl Compiler<'_> {
                 TriggerSpec::DealsDamageAtLeast(self.trigger_obj(o), *n)
             }
             Trigger::DiesUnderYourControl => TriggerSpec::DiesUnderYourControl,
+            Trigger::DiesToYourGraveyard => TriggerSpec::DiesToYourGraveyard,
             Trigger::DealtCombatDamage(o) => TriggerSpec::DealtCombatDamage(self.trigger_obj(o)),
             Trigger::DealsDamage { obj, to, combat } => TriggerSpec::DealsDamage {
                 what: self.trigger_obj(obj),
@@ -12557,6 +12622,7 @@ impl Compiler<'_> {
                                 ability: sacrifice,
                                 about: CoreRecipient::CreatedTokens,
                                 this_turn: false,
+                                watch_source: false,
                             },
                         ],
                         None,
@@ -14214,6 +14280,20 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
             )
         })
     }) {
+        def.links_exile = true;
+    }
+    // "When that token leaves the battlefield, put the exiled card into
+    // your hand." (Ugin, the Ineffable): in a delayed ability, what its
+    // ability exiled.
+    if def
+        .oracle_text
+        .contains("put the exiled card into your hand")
+        && def.abilities.iter().any(|a| {
+            a.all_effects()
+                .iter()
+                .any(|e| matches!(e, CoreEffect::ExileTop { .. }))
+        })
+    {
         def.links_exile = true;
     }
     // "return the exiled cards to their owner's graveyard" (Gravegouger).

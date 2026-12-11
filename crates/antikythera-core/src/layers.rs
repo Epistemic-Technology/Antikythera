@@ -1324,6 +1324,8 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             matches!(state.pool.ability(*a), AbilityDef::Toxic(_))
                         }))
             }),
+        StaticCondition::SourceOnBattlefield => work.index.get(&source).is_some(),
+        StaticCondition::ItEnteredUnderYourControl => false,
         StaticCondition::SourceModified => {
             let has = |id: ObjId, sub: crate::card::Subtype| {
                 work.index

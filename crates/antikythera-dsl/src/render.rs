@@ -11847,6 +11847,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ". {} destroyed this way can't be regenerated",
                     capitalize(&with_article(&noun))
                 );
+            } else if to.len() == 1 && *this_way && ctx.in_delayed {
+                // "When this artifact leaves the battlefield this turn,
+                // destroy that creature. A creature destroyed this way
+                // can't be regenerated." (War Barge): in a delayed trigger
+                // about a creature.
+                text.push_str(". A creature destroyed this way can't be regenerated");
             } else if *no_regen {
                 let pronoun = if to.len() > 1 || to.iter().any(|r| Ctx::is_plural(*r)) {
                     "They".to_string()
@@ -12768,6 +12774,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 _ if gonti => "that card",
                 _ if siphon => "the exiled card",
                 _ if *dig > 0 => "the exiled cards",
+                // "you may cast it if it's an instant or sorcery spell"
+                // (Nivix, Aerie of the Firemind): one card.
+                (true, true) if *spells && matches!(cond, Some(StaticCond::CardIs(_))) => "it",
                 // "you may cast spells from among those cards".
                 _ if *spells => "spells from among those cards",
                 (true, true) => "it",
@@ -12818,6 +12827,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::EndOfYourNextTurn => "Until the end of your next turn",
                     PlayUntil::UntilYourNextTurn => "Until your next turn",
                     PlayUntil::LoreCounterTurns => "During any turn you put a lore counter on this Saga",
+                    PlayUntil::DuringYourNextTurn => "During your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
@@ -12838,6 +12848,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::EndOfYourNextTurn => "until the end of your next turn",
                     PlayUntil::UntilYourNextTurn => "until your next turn",
                     PlayUntil::LoreCounterTurns => "during any turn you put a lore counter on this Saga",
+                    PlayUntil::DuringYourNextTurn => "during your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
@@ -13111,7 +13122,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::UntilYourNextTurn => " until your next turn",
                 PlayUntil::YourNextEndStep
                 | PlayUntil::WhileYouControlSource
-                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => {
+                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => {
                     " until their next end step"
                 }
             };
@@ -13172,7 +13183,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::EndOfYourNextTurn => {
                     format!("until the end of your next turn, you may {verb} {what}{free}{tail}")
                 }
-                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => {
+                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => {
                     format!("until your next end step, you may {verb} {what}{free}{tail}")
                 }
                 PlayUntil::UntilYourNextTurn => {
@@ -13433,7 +13444,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
-                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "Until your next end step",
+                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "Until your next end step",
                 };
                 Clause::imperative(format!("{when}, {you} may {verb} {what}{free}{tail}"))
             } else {
@@ -13443,7 +13454,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                     PlayUntil::YourNextEndStep => " until your next end step",
-                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
+                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
                     PlayUntil::WhileYouControlSource => {
                         return Clause::imperative(format!(
                             "{you} may {verb} {what}{free} for as long as you control {}{tail}",
@@ -13483,7 +13494,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep => " until their next end step",
                     PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
-                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
+                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
                 };
                 return Clause::imperative(format!(
                     "for each of those cards, its owner may {verb} it{when}{tail}"
@@ -13511,7 +13522,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::Forever if *remains => " for as long as it remains exiled",
                 PlayUntil::Forever
                 | PlayUntil::WhileYouControlSource
-                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
+                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
             };
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }
@@ -16192,6 +16203,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             what,
             put: true,
             owner_hand,
+            your_hand,
             ..
         } => {
             // "put the exiled card into its owner's hand"; "Put all cards
@@ -16205,7 +16217,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // hand" (Endless Horizons).
             let own = matches!(what.as_slice(), [Recipient::OneExiledWith(i, _)]
                 if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.status.you_own));
-            let hand = if own {
+            let hand = if own || *your_hand {
                 "your hand"
             } else if all && *owner_hand {
                 "their owner's hand"
@@ -22332,6 +22344,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             to,
             colors,
             indefinite,
+            in_addition,
         } => {
             let s = ctx.subj(*to);
             let c: Vec<String> = colors
@@ -22346,10 +22359,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 list(&c)
             };
+            let extra = if *in_addition {
+                " in addition to its other colors"
+            } else {
+                ""
+            };
             let c = Clause::with_subject(
                 *to,
                 s,
-                format!("{} {what}", ctx.verb(*to, "becomes", "become")),
+                format!("{} {what}{extra}", ctx.verb(*to, "becomes", "become")),
             );
             if *indefinite { c } else { c.until_eot() }
         }
@@ -25048,7 +25066,44 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 _ => body,
             };
             let body = body.trim_end_matches('.').to_string();
-            let t = if let Some(named) = named {
+            // "When target creature is put into your graveyard this turn,
+            // return that card to the battlefield." (Saffi Eriksdotter):
+            // its owner is you.
+            let body = if matches!(trigger, Trigger::DiesToYourGraveyard) {
+                body.replace(" under its owner's control", "")
+            } else {
+                body
+            };
+            let t = if *dies_word == crate::ast::DiesWord::Source {
+                // "When this artifact leaves the battlefield this turn"
+                // (War Barge).
+                format!(
+                    "when {} leaves the battlefield{}",
+                    this_ref(ctx.card),
+                    if *this_turn { " this turn" } else { "" }
+                )
+            } else if *dies_word == crate::ast::DiesWord::SourceOrUntapped {
+                // "When Merieke Ri Berit leaves the battlefield or becomes
+                // untapped".
+                format!(
+                    "when {} leaves the battlefield or becomes untapped",
+                    this_ref(ctx.card)
+                )
+            } else if *dies_word == crate::ast::DiesWord::About {
+                // "When that token leaves the battlefield" (Ugin, the
+                // Ineffable), "when that token dies" (Tatsumasa).
+                let noun = if *about == Recipient::CreatedObject {
+                    "token"
+                } else {
+                    "creature"
+                };
+                let event = if matches!(trigger, Trigger::Dies(_)) {
+                    "dies"
+                } else {
+                    "leaves the battlefield"
+                };
+                format!("when that {noun} {event}")
+            } else if let Some(named) = named {
                 named
             } else if *dies_word == crate::ast::DiesWord::FirstTime {
                 // "When you cast a spell with the chosen name for the first
@@ -28793,6 +28848,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             step_name(*step, Who::You).trim_start_matches("your ")
         ),
         Trigger::NextUpkeep => "at the beginning of the next upkeep".to_string(),
+        // "At the beginning of that turn's end step" (Chance for Glory).
+        Trigger::ThatTurnsStep(step) => format!(
+            "at the beginning of that turn's {}",
+            step_name(*step, Who::You).trim_start_matches("your ")
+        ),
+        // "at the beginning of their next upkeep" (Phytotitan).
+        Trigger::TheirNextStep(step) => format!(
+            "at the beginning of their next {}",
+            step_name(*step, Who::You).trim_start_matches("your ")
+        ),
         Trigger::NextMainPhase => "at the beginning of your next main phase".to_string(),
         Trigger::BeginningOfStep { step, whose } => {
             if next && *step == Step::Upkeep && *whose == Who::Any {
@@ -29294,7 +29359,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::OpponentDealtAtLeast { this: false, n } => {
             format!("whenever an opponent is dealt {n} or more damage by a single source")
         }
-        Trigger::DiesUnderYourControl => crate::format::this_turn_trigger(t).to_string(),
+        Trigger::DiesUnderYourControl | Trigger::DiesToYourGraveyard => {
+            crate::format::this_turn_trigger(t).to_string()
+        }
         Trigger::DealtCombatDamage(o) => {
             format!(
                 "whenever {} is dealt combat damage",
@@ -35579,6 +35646,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             format!("{}'s power is {n}{}", this_ref(card), cmp_words(cmp))
         }
         StaticCond::IsNamed(f) => format!("{} is {}", this_ref(card), is_predicate(f, card)),
+        StaticCond::StillOnBattlefield => {
+            format!("{} is still on the battlefield", this_ref(card))
+        }
+        StaticCond::EnteredUnderYourControl => "it entered under your control".to_string(),
+        // "you may cast it if it's an instant or sorcery spell".
+        StaticCond::CardIs(f) => format!("it's {} spell", is_predicate(f, card)),
         StaticCond::IsNoun(n, f) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],
