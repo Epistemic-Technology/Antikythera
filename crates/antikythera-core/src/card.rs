@@ -6060,6 +6060,10 @@ pub enum PlayerTest {
     PoisonAtLeast(u8),
     /// "with exactly 13 life".
     LifeExactly(i16),
+    /// "who didn't discard a nonland card this way" (Kroxa, Titan of
+    /// Death's Hunger): no card matching the pool's `n`th interned filter
+    /// went from their hand to their graveyard in this resolution.
+    DidntDiscard(u16),
 }
 
 /// Who or what an effect acts on.
@@ -10398,6 +10402,19 @@ pub enum PlayerStaticKind {
         n: u8,
         filter: u16,
     },
+    /// "Planeswalkers' loyalty abilities you activate cost an additional
+    /// [+1] to activate." (Carth the Lion; CR 606.4, 118.8): `n` loyalty
+    /// counters are put on the planeswalker as part of the cost of each
+    /// loyalty ability its controller activates, before any are removed.
+    LoyaltyCostAdd { n: u8 },
+    /// "Enchanted player can't activate abilities that aren't mana
+    /// abilities or loyalty abilities." (Overwhelming Splendor; CR
+    /// 605.1a, 606.3): those `players` activate only mana and loyalty
+    /// abilities, of any source in any zone.
+    OnlyManaLoyalty(RulePlayers),
+    /// "Players can't get counters." (Solemnity; CR 122.1): no poison or
+    /// energy counters are given to any player.
+    PlayersCantGetCounters,
 }
 
 /// `PlayerStaticKind::ActivateRule` wording: "the loyalty abilities".
@@ -10445,6 +10462,10 @@ pub enum SilenceWhen {
     /// sorcery." (Teferi, Time Raveler; CR 307.1): whenever the player
     /// couldn't cast a sorcery (not their main phase with an empty stack).
     NotSorcery,
+    /// "As long as this creature is attacking, defending player can't
+    /// cast spells." (Wardscale Dragon; CR 506.2): while the source
+    /// attacks, for its defending player only.
+    Attacking,
 }
 
 /// Which activated abilities a `PlayerStaticKind::Silence` forbids.

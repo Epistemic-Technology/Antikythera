@@ -3548,7 +3548,8 @@ impl P {
                     && matches!(
                         self.word_at(2).as_deref(),
                         Some("of" | "you" | "your" | "cost")
-                    ) =>
+                    )
+                    && !self.at_words(&["loyalty", "abilities", "you", "activate", "cost", "additional"]) =>
             {
                 use antikythera_core::card::AbilityClass as C;
                 use antikythera_core::card::ActivatedKeyword as K;
@@ -4124,6 +4125,60 @@ impl P {
                     additional: true,
                 })
             }
+            // "Players can't get counters." (Solemnity).
+            "players" if self.at_words(&["players", "can't", "get", "counters"]) => {
+                self.pos += 4;
+                self.player_static(antikythera_core::card::PlayerStaticKind::PlayersCantGetCounters)
+            }
+            // "Enchanted player can't activate abilities that aren't mana
+            // abilities or loyalty abilities." (Overwhelming Splendor).
+            "enchanted"
+                if self.at_words(&[
+                    "enchanted",
+                    "player",
+                    "can't",
+                    "activate",
+                    "unless",
+                    "mana",
+                    "or",
+                    "loyalty",
+                ]) =>
+            {
+                self.pos += 8;
+                self.player_static(antikythera_core::card::PlayerStaticKind::OnlyManaLoyalty(
+                    antikythera_core::card::RulePlayers::Enchanted,
+                ))
+            }
+            // "Planeswalkers' loyalty abilities you activate cost an
+            // additional [+1] to activate." (Carth the Lion).
+            "loyalty" if self.at_words(&["loyalty", "abilities", "you", "activate", "cost", "additional"]) => {
+                self.pos += 6;
+                let n = match self.next() {
+                    Some(Tok::Signed(n)) if n > 0 => u8::try_from(n).unwrap_or(u8::MAX),
+                    _ => return self.fail("expected a loyalty cost such as +1"),
+                };
+                self.player_static(antikythera_core::card::PlayerStaticKind::LoyaltyCostAdd { n })
+            }
+            // "As long as this creature is attacking, defending player can't
+            // cast spells." (Wardscale Dragon).
+            "defending"
+                if self.at_words(&[
+                    "defending",
+                    "player",
+                    "can't",
+                    "cast",
+                    "spells",
+                    "while",
+                    "attacking",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(antikythera_core::card::PlayerStaticKind::Silence {
+                    players: antikythera_core::card::RulePlayers::Opponents,
+                    during: antikythera_core::card::SilenceWhen::Attacking,
+                    activate: antikythera_core::card::ActivateBan::None,
+                })
+            }
             // "You may activate the loyalty abilities of planeswalkers you
             // control twice each turn rather than only once.", "You may
             // activate equip abilities any time you could cast an
@@ -4144,6 +4199,8 @@ impl P {
                     AbilityClass::Loyalty
                 } else if self.eat_words(&["equip", "abilities"]) {
                     AbilityClass::Equip
+                } else if self.eat_words(&["boast", "abilities"]) {
+                    AbilityClass::Keyword(antikythera_core::card::ActivatedKeyword::Boast)
                 } else {
                     return self.fail("expected loyalty abilities or equip abilities");
                 };
@@ -14418,6 +14475,9 @@ impl P {
                         // that creature" (Case of the Gateway Express):
                         // each one a source (CR 120.3).
                         | Recipient::EachCreatureYouControl
+                        // "each Dragon you control deals 1 damage to that
+                        // creature" (Sarkhan the Masterless).
+                        | Recipient::Group(_)
                 ) =>
             {
                 self.pos -= 1;
@@ -25180,6 +25240,30 @@ impl P {
                 },
             )?));
         }
+        // "each opponent who didn't discard a nonland card this way"
+        // (Kroxa, Titan of Death's Hunger).
+        if self.at_word("each")
+            && matches!(self.word_at(1).as_deref(), Some("player" | "opponent"))
+            && self.word_at(2).as_deref() == Some("who")
+            && self.word_at(3).as_deref() == Some("didn't")
+            && self.word_at(4).as_deref() == Some("discard")
+            && !matches!(self.word_at(5).as_deref(), Some("this" | "or"))
+            && self.peek_at(5) != Some(&Tok::Comma)
+        {
+            let opponents = self.word_at(1).as_deref() == Some("opponent");
+            self.pos += 5;
+            let f = self.filter()?;
+            self.expect_words(&["card", "this", "way"])?;
+            self.groups.push(f);
+            let i = u16::try_from(self.groups.len() - 1).map_err(|_| ParseError {
+                line: self.line(),
+                message: "too many groups".to_string(),
+            })?;
+            return Ok(Recipient::PlayersWhere {
+                opponents,
+                test: antikythera_core::card::PlayerTest::DidntDiscard(i),
+            });
+        }
         if self.at_word("each")
             && matches!(self.word_at(1).as_deref(), Some("opponent" | "player"))
             && self.word_at(2).as_deref() == Some("who")
@@ -27988,6 +28072,16 @@ impl P {
                     let hi = one(self)?;
                     f.status.mana_value_range = Some((lo, hi));
                     f.status.mana_cost_generic = true;
+                }
+                // "with even mana values" (Void Winnower; CR 202.3, zero is
+                // even), "with odd mana values".
+                "with"
+                    if self.at_words(&["with", "even", "mana", "value"])
+                        || self.at_words(&["with", "odd", "mana", "value"]) =>
+                {
+                    let even = self.word_at(1).as_deref() == Some("even");
+                    self.pos += 4;
+                    f.mana_value = Some((if even { Cmp::Even } else { Cmp::Odd }, 0));
                 }
                 // "with power greater than its base power" (Kutzil,
                 // Malamet Exemplar).

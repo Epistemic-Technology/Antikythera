@@ -117,3 +117,39 @@ scenario "Telepathy: the opponent hand is known, yours is not" {
   assert known A "Hill Giant"
   assert unknown B "Grizzly Bears"
 }
+
+# "each opponent who didn't discard a nonland card this way" (Kroxa).
+scenario "Kroxa: an opponent who discards a land loses 3 life" {
+  battlefield A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Forest"
+  turn 1 A: attack "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert graveyard B contains "Forest"
+  assert life B 11
+}
+
+scenario "Kroxa: an opponent who discards a nonland card loses no life" {
+  battlefield A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Grizzly Bears"
+  turn 1 A: attack "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "Kroxa: an opponent with an empty hand loses 3 life" {
+  battlefield A: "Kroxa, Titan of Death's Hunger"
+  turn 1 A: attack "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "Kroxa: cast from hand, it is sacrificed after its trigger" {
+  battlefield A: "Badlands", "Badlands"
+  hand A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Forest"
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert graveyard A contains "Kroxa, Titan of Death's Hunger"
+  assert life B 17
+}

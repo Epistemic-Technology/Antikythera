@@ -735,6 +735,10 @@ impl Fmt {
                     antikythera_core::card::PlayerTest::LifeExactly(n) => {
                         format!("{who} with life exactly {n}")
                     }
+                    antikythera_core::card::PlayerTest::DidntDiscard(i) => {
+                        let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
+                        format!("{who} who didn't discard {} card this way", filter(&f))
+                    }
                 }
             }
             Recipient::OpponentsWithout(i) => match self.groups.get(usize::from(i)) {
@@ -8349,7 +8353,13 @@ fn filter_one(f: &Filter) -> String {
         }
     }
     if let Some((cmp, n)) = f.mana_value {
-        if f.status.spent_colors {
+        if matches!(
+            cmp,
+            antikythera_core::card::Cmp::Even | antikythera_core::card::Cmp::Odd
+        ) {
+            let even = cmp == antikythera_core::card::Cmp::Even;
+            words.push(format!("with {} mana value", if even { "even" } else { "odd" }));
+        } else if f.status.spent_colors {
             words.push("with mana value colors spent or less".to_string());
         } else if f.status.mana_value_x {
             words.push(format!("with mana value X{}{}", x_plus(n), cmp_suffix(cmp)));
@@ -14274,16 +14284,16 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             if wording & ACTIVATE_RULE_HER != 0 {
                 s.push_str("her ");
             }
-            s.push_str(if *class == AbilityClass::Equip {
-                "equip abilities"
-            } else {
-                "loyalty abilities"
+            s.push_str(match class {
+                AbilityClass::Equip => "equip abilities",
+                AbilityClass::Keyword(_) => "boast abilities",
+                _ => "loyalty abilities",
             });
             match of {
                 Some(f) => {
                     let _ = write!(s, " of {}", filter(f));
                 }
-                None if *class != AbilityClass::Equip && wording & ACTIVATE_RULE_HER == 0 => {
+                None if *class == AbilityClass::Loyalty && wording & ACTIVATE_RULE_HER == 0 => {
                     s.push_str(" of this");
                 }
                 None => {}
@@ -14536,7 +14546,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     during: antikythera_core::card::SilenceWhen::NotSorcery,
                     activate: antikythera_core::card::ActivateBan::None,
                 } => "opponents can cast spells only as sorcery".to_string(),
+                K::Silence {
+                    during: antikythera_core::card::SilenceWhen::Attacking,
+                    ..
+                } => "defending player can't cast spells while attacking".to_string(),
                 K::NoZeroLifeLoss => "you don't lose for zero life".to_string(),
+                K::PlayersCantGetCounters => "players can't get counters".to_string(),
+                K::OnlyManaLoyalty(_) => {
+                    "enchanted player can't activate unless mana or loyalty".to_string()
+                }
+                K::LoyaltyCostAdd { n } => {
+                    format!("loyalty abilities you activate cost additional +{n}")
+                }
                 K::KeepZeroLoyalty => "planeswalkers you control stay at zero loyalty".to_string(),
                 K::OneAttackerPerPlaneswalker => {
                     "planeswalkers you control one attacker each combat".to_string()
@@ -14634,7 +14655,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         // above; other combinations can't be written.
                         antikythera_core::card::SilenceWhen::YourTurn
                         | antikythera_core::card::SilenceWhen::NotOwnTurn
-                        | antikythera_core::card::SilenceWhen::NotSorcery => "your turn",
+                        | antikythera_core::card::SilenceWhen::NotSorcery
+                        | antikythera_core::card::SilenceWhen::Attacking => "your turn",
                     },
                     match players {
                         antikythera_core::card::RulePlayers::Opponents => "opponents",

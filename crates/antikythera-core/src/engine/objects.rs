@@ -2212,7 +2212,10 @@ impl GameState {
         if self.player_static_sources > 0
             && self
                 .player_statics()
-                .any(|(who, kind)| who == p && kind == crate::card::PlayerStaticKind::CantGetPoison)
+                .any(|(who, kind)| {
+                    (who == p && kind == crate::card::PlayerStaticKind::CantGetPoison)
+                        || kind == crate::card::PlayerStaticKind::PlayersCantGetCounters
+                })
         {
             return;
         }
@@ -2220,6 +2223,14 @@ impl GameState {
         self.player_mut(p).poison += n;
         self.cbump();
         self.sba_touch();
+    }
+
+    /// "Players can't get counters." (Solemnity, CR 122.1).
+    pub(super) fn players_cant_get_counters(&self) -> bool {
+        self.player_static_sources > 0
+            && self
+                .player_statics()
+                .any(|(_, kind)| kind == crate::card::PlayerStaticKind::PlayersCantGetCounters)
     }
 
     /// A record of the turn that static conditions read without a zone

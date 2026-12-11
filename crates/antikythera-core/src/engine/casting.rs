@@ -6598,6 +6598,19 @@ impl GameState {
         })
     }
 
+    /// The loyalty counters added to the cost of each loyalty ability `p`
+    /// activates ("cost an additional [+1]", Carth the Lion).
+    #[cold]
+    #[inline(never)]
+    fn loyalty_cost_add(&self, p: PlayerId) -> u8 {
+        self.player_statics_of()
+            .map(|(who, kind, _)| match kind {
+                crate::card::PlayerStaticKind::LoyaltyCostAdd { n } if who == p => n,
+                _ => 0,
+            })
+            .fold(0u8, u8::saturating_add)
+    }
+
     /// CR 606.3: whether `p`'s planeswalker `id` may activate another
     /// loyalty ability this turn: one each turn, two with "twice each
     /// turn" (`ActivateRule`, `Effect::LoyaltyTwice`), and one more for
@@ -8752,7 +8765,15 @@ impl GameState {
                     {
                         continue;
                     }
-                    let need = u32::try_from(-ab.cost.loyalty).unwrap_or(0);
+                    let need = u32::try_from(
+                        -ab.cost.loyalty
+                            - if self.player_static_sources > 0 {
+                                i32::from(self.loyalty_cost_add(p))
+                            } else {
+                                0
+                            },
+                    )
+                    .unwrap_or(0);
                     if o.counters(CounterKind::Loyalty) < need {
                         continue;
                     }
@@ -9022,7 +9043,7 @@ impl GameState {
             // 101.2).
             && !(self.player_static_sources > 0
                 && (self.name_cant_activate(source, ab.is_mana_ability())
-                    || self.activation_silenced(p, source, ab.is_mana_ability())))
+                    || self.activation_silenced(p, source, ab.is_mana_ability(), ab.is_loyalty())))
     }
 
     /// Whether an ability with this keyword may be activated now (CR
@@ -9058,6 +9079,15 @@ impl GameState {
         }
         if k.once_ever() {
             !self.activated_ever.contains(&(id, a)) || self.exhaust_again(k, id)
+        } else if self.player_static_sources > 0
+            && k == ActivatedKeyword::Boast
+            && let AbilityDef::Activated(ab) = self.pool.ability(a)
+            && self.activate_rule(self.objects[id].controller, id, ab, true)
+        {
+            // "Creatures you control can boast twice during each of your
+            // turns rather than once." (Birgi, God of Storytelling).
+            self.attackers_this_turn.contains(&id)
+                && self.activated_once.iter().filter(|e| **e == (id, a)).count() < 2
         } else {
             self.attackers_this_turn.contains(&id) && !self.activated_once.contains(&(id, a))
         }
@@ -11134,6 +11164,14 @@ impl GameState {
                 cycled = self.current_object(sa.source).map(|c| (c, card_def));
             }
         }
+        // Carth the Lion: "cost an additional [+1]" (CR 606.4): put on
+        // first, so a -N cost may use them.
+        if ab.is_loyalty() && self.player_static_sources > 0 {
+            let add = self.loyalty_cost_add(controller);
+            if add > 0 {
+                self.add_counters(sa.source, CounterKind::Loyalty, u32::from(add));
+            }
+        }
         self.pay_costs_recorded(obj, |s| {
             // "the tapped creature's power" (station, CR 702.184a).
             for c in tapped_paid {
@@ -11517,7 +11555,7 @@ impl GameState {
             // name).
             if c.has(Keyword::CantActivate)
                 || (self.player_static_sources > 0
-                    && (self.name_cant_activate(id, true) || self.activation_silenced(p, id, true)))
+                    && (self.name_cant_activate(id, true) || self.activation_silenced(p, id, true, false)))
             {
                 continue;
             }
@@ -11582,7 +11620,7 @@ impl GameState {
                     || c.has(Keyword::CantActivate)
                     || (self.player_static_sources > 0
                         && (self.name_cant_activate(id, true)
-                            || self.activation_silenced(p, id, true)))
+                            || self.activation_silenced(p, id, true, false)))
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
@@ -16668,6 +16706,19 @@ impl GameState {
                         }
                         crate::card::PlayerTest::LifeExactly(n) => {
                             self.player(q).life == i32::from(n)
+                        }
+                        crate::card::PlayerTest::DidntDiscard(f) => {
+                            let filter = self.pool.filter(f);
+                            !self.this_way.as_ref().is_some_and(|l| {
+                                l.moved.iter().any(|m| {
+                                    m.owner == q
+                                        && m.from == Zone::Hand
+                                        && m.to == Zone::Graveyard
+                                        && self.characteristics_or_lki(m.new).is_some_and(|c| {
+                                            filter.matches(m.new, q, &c, source, Some(ctx.controller))
+                                        })
+                                })
+                            })
                         }
                     };
                     if pass {
@@ -23866,6 +23917,8 @@ impl GameState {
                 // "If you would put one or more counters on a permanent or
                 // player, put twice that many ..." (Innkeeper's Talent).
                 let n = n.saturating_mul(self.player_counter_factor(ctx.controller));
+                // "Players can't get counters." (Solemnity).
+                let n = if self.players_cant_get_counters() { 0 } else { n };
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         self.player_mut(p).energy += n;
@@ -25375,7 +25428,7 @@ impl GameState {
                         if self.player(p).poison > 0 {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         }
-                        if self.player(p).energy > 0 {
+                        if self.player(p).energy > 0 && !self.players_cant_get_counters() {
                             let n = self.player_counter_factor(ctx.controller);
                             self.player_mut(p).energy += n;
                             self.bump();

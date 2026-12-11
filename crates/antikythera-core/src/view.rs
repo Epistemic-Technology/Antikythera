@@ -152,8 +152,8 @@ impl GameState {
                 && self.pool.get(o.def).ability_ids.iter().any(|a| {
                     matches!(
                         self.pool.ability(*a),
-                        crate::card::AbilityDef::TopRevealed { hands: true, opponents, .. }
-                            if !*opponents || o.controller != owner
+                        crate::card::AbilityDef::TopRevealed { hands: true, players, opponents }
+                            if *players || (o.controller != owner) == *opponents
                     )
                 })
         })

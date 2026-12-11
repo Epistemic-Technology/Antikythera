@@ -3296,6 +3296,19 @@ impl<'a> Ctx<'a> {
                     antikythera_core::card::PlayerTest::LifeExactly(n) => {
                         format!("{who} with exactly {n} life")
                     }
+                    antikythera_core::card::PlayerTest::DidntDiscard(i) => {
+                        let f = self
+                            .card
+                            .groups
+                            .get(usize::from(i))
+                            .cloned()
+                            .unwrap_or_default();
+                        let mut c = card_filter_phrase(&f, self.card);
+                        if !c.ends_with(" card") {
+                            c.push_str(" card");
+                        }
+                        format!("{who} who didn't discard {} this way", with_article(&c))
+                    }
                 }
             }
             Recipient::OpponentsWithout(i) => match self.card.groups.get(usize::from(i)) {
@@ -5383,7 +5396,18 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         }
     }
     if let Some((cmp, n)) = f.mana_value {
-        if f.status.spent_colors {
+        if matches!(
+            cmp,
+            antikythera_core::card::Cmp::Even | antikythera_core::card::Cmp::Odd
+        ) {
+            // "with even mana values" (Void Winnower).
+            let even = cmp == antikythera_core::card::Cmp::Even;
+            let _ = write!(
+                s,
+                " with {} mana values",
+                if even { "even" } else { "odd" }
+            );
+        } else if f.status.spent_colors {
             let _ = write!(s, " with mana value {}", spent_at_most(card));
         } else if f.status.mana_value_x {
             let _ = write!(s, " with mana value X{}{}", x_plus(n), cmp_words(cmp));
@@ -28492,9 +28516,13 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                             && mods.iter().any(|m| matches!(m,
                                 Mod::AddTypes(ts) if ts.contains(&CardType::Creature))))
                 });
+            // "Whenever ... a planeswalker you control dies" (Carth the
+            // Lion; CR 700.4).
+            let walker = f.types == [CardType::Planeswalker] && f.or.is_none();
             let dies = if ((!f.types.is_empty() && !f.types.contains(&CardType::Creature))
                 || noncreature_subtype)
                 && !animated
+                && !walker
             {
                 "is put into a graveyard from the battlefield"
             } else {
@@ -37580,6 +37608,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             ..
         } => {
             let mut body = static_text(filter, mods, card, lookup);
+            // "Your opponents can't block with creatures with even mana
+            // values." (Void Winnower): a mana value parity group of an
+            // opponent's creatures that can't block.
+            if condition.is_none()
+                && let Some(q) = body
+                    .strip_prefix("Creatures with ")
+                    .and_then(|r| r.strip_suffix(" your opponents control can't block."))
+                && (q == "even mana values" || q == "odd mana values")
+            {
+                body = format!("Your opponents can't block with creatures with {q}.");
+            }
+            // "Counters can't be put on artifacts, creatures, enchantments,
+            // or lands." (Solemnity): a group of several types.
+            if condition.is_none()
+                && let Some(q) = body
+                    .strip_prefix("All ")
+                    .and_then(|r| r.strip_suffix(" can't have counters put on it."))
+                && let Some((head, last)) = q.rsplit_once(", and ")
+            {
+                body = format!("Counters can't be put on {head}, or {last}.");
+            }
             // "As long as this creature is enchanted, it gets +2/+2, has
             // trample, and has \"{R}: ...\"" (Flaring Flame-Kin): with a
             // condition, a quoted ability after a keyword takes its own
@@ -39924,6 +39973,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             use antikythera_core::card::{
                 ACTIVATE_RULE_ANY_TURN, ACTIVATE_RULE_HER, ACTIVATE_RULE_THE, AbilityClass,
             };
+            // "Creatures you control can boast twice during each of your
+            // turns rather than once." (Birgi, God of Storytelling).
+            if let AbilityClass::Keyword(_) = class {
+                let who = of
+                    .as_ref()
+                    .map_or_else(|| this_ref(card), |f| filter_phrase(f, card, true));
+                return format!(
+                    "{} can boast twice during each of your turns rather than once.",
+                    capitalize(&who)
+                );
+            }
             let mut s = String::from("you may activate ");
             if wording & ACTIVATE_RULE_THE != 0 {
                 s.push_str("the ");
@@ -40379,9 +40439,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     activate: antikythera_core::card::ActivateBan::None,
                 } => "each opponent can cast spells only any time they could cast a sorcery"
                     .to_string(),
+                // "As long as this creature is attacking, defending player
+                // can't cast spells." (Wardscale Dragon).
+                K::Silence {
+                    during: antikythera_core::card::SilenceWhen::Attacking,
+                    ..
+                } => format!(
+                    "as long as {} is attacking, defending player can't cast spells",
+                    this_ref(card)
+                ),
                 K::NoZeroLifeLoss => {
                     "you don't lose the game for having 0 or less life".to_string()
                 }
+                K::PlayersCantGetCounters => "players can't get counters".to_string(),
+                K::OnlyManaLoyalty(ps) => format!(
+                    "{} can't activate abilities that aren't mana abilities or loyalty abilities",
+                    rule_players_text(*ps, true)
+                ),
+                K::LoyaltyCostAdd { n } => format!(
+                    "planeswalkers' loyalty abilities you activate cost an additional [+{n}] to activate"
+                ),
                 K::ExposeOpponentsCreatures => {
                     "creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger"
                         .to_string()
@@ -40491,7 +40568,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         antikythera_core::card::SilenceWhen::Combat => "combat",
                         antikythera_core::card::SilenceWhen::YourTurn => "your turn",
                         antikythera_core::card::SilenceWhen::NotOwnTurn => "other players' turns",
-                        antikythera_core::card::SilenceWhen::NotSorcery => {
+                        antikythera_core::card::SilenceWhen::Attacking
+                        | antikythera_core::card::SilenceWhen::NotSorcery => {
                             "any time they couldn't cast a sorcery"
                         }
                     },

@@ -4873,6 +4873,9 @@ impl Compiler<'_> {
                     antikythera_core::card::PlayerTest::Controls(i) => {
                         antikythera_core::card::PlayerTest::Controls(groups[usize::from(i)])
                     }
+                    antikythera_core::card::PlayerTest::DidntDiscard(i) => {
+                        antikythera_core::card::PlayerTest::DidntDiscard(groups[usize::from(i)])
+                    }
                     t => t,
                 },
             },
@@ -5590,7 +5593,8 @@ impl Compiler<'_> {
                     | Recipient::GranterIt
                     | Recipient::Target(_)
                     | Recipient::ThatTarget(_)
-                    | Recipient::EachCreatureYouControl),
+                    | Recipient::EachCreatureYouControl
+                    | Recipient::Group(_)),
                 ..
             } => {
                 for t in to {
