@@ -1,5 +1,5 @@
 scenario "anthem for wolves and token at end step" {
-  battlefield A: "Nightpack Ambusher", "Wolf", "Grizzly Bears"
+  battlefield A: "Nightpack Ambusher", "2/2 green Wolf creature", "Grizzly Bears"
   run_to turn 1 precombat_main
   assert power "Nightpack Ambusher" 4
   assert power "Grizzly Bears" 2

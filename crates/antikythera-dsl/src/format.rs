@@ -7766,6 +7766,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         _ if f.that_player.is_some() => "that player's graveyard",
         Who::You => "your graveyard",
         Who::Opponents if f.defending => "defending player's graveyard",
+        Who::Opponents if f.per_opponent => "that player's graveyard",
         Who::Opponents => "an opponent's graveyard",
         Who::Any if graveyards => "graveyards",
         Who::Any => "a graveyard",
@@ -7807,6 +7808,10 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
     }
     g.that_player = None;
     g.their = false;
+    // "defending player's graveyard", "that player's graveyard" (for each
+    // opponent): printed in `whose`.
+    g.defending = false;
+    g.per_opponent = false;
     // "creature card with mana value X or less": the mana value after the
     // noun.
     let mut mv = String::new();
@@ -8390,6 +8395,7 @@ fn filter_one(f: &Filter) -> String {
         words.push(same_ref(r));
     }
     match f.who {
+        Some(Who::You) if f.they_control => words.push("they control".to_string()),
         Some(Who::You) => words.push("you control".to_string()),
         Some(Who::Opponents) if f.dont_control => words.push("you don't control".to_string()),
         Some(Who::Opponents) if f.your_opponents && f.per_opponent => {
@@ -8750,6 +8756,19 @@ fn spell_target(f: &Filter) -> String {
             }
         }
         _ => filter(&g),
+    };
+    // `target with X cost spell` (Frontline Medic): no noun, any spell, not
+    // "permanent".
+    let base = match base.strip_prefix("permanent with ") {
+        Some(rest)
+            if g.types.is_empty()
+                && g.not_types.is_empty()
+                && g.subtypes.is_empty()
+                && g.any_types.is_empty() =>
+        {
+            format!("with {rest}")
+        }
+        _ => base,
     };
     let mut s = if base.is_empty() {
         "target spell".to_string()

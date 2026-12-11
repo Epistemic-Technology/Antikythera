@@ -2957,7 +2957,11 @@ impl Compiler<'_> {
         let mut out = Vec::new();
         for m in modes {
             out.push(CoreMode {
-                targets: self.targets(&m.targets, &m.effects),
+                targets: {
+                    let ts = self.targets(&m.targets, &m.effects);
+                    self.tmap.they_target = chooses_player_first(&m.targets, &m.effects);
+                    ts
+                },
                 effects: self.sentences(&m.effects)?,
                 text: render::mode_text(self.card, m, self.lookup)
                     .trim_end_matches('.')
@@ -4682,6 +4686,8 @@ impl Compiler<'_> {
                 .map(|m| (m, ts.len())),
             shift: 0,
             they_target: false,
+            per_opponent: false,
+            that_player: None,
             spell: false,
             put_creature: false,
             kicked: None,
@@ -4937,6 +4943,10 @@ impl Compiler<'_> {
             | Recipient::TriggeringOneOfThem
             | Recipient::TriggeringOneOfOthers => CoreRecipient::TriggeringObject,
             Recipient::TriggeringThey if tmap.they_target => CoreRecipient::ControllerOf(ti(0)),
+            Recipient::TriggeringPlayer if tmap.per_opponent => CoreRecipient::EachOpponent,
+            Recipient::TriggeringPlayer if tmap.that_player.is_some() => {
+                tmap.that_player.unwrap_or(CoreRecipient::TriggeringPlayer)
+            }
             Recipient::TriggeringPlayer | Recipient::TriggeringThey => {
                 CoreRecipient::TriggeringPlayer
             }
@@ -5082,7 +5092,15 @@ impl Compiler<'_> {
                 out.push(CoreEffect::Instead { cond, base, alt });
                 continue;
             }
-            if let [Effect::Instead { cond, effects, .. }] = s.effects.as_slice() {
+            if let [
+                Effect::Instead {
+                    cond,
+                    effects,
+                    label: instead_label,
+                    ..
+                },
+            ] = s.effects.as_slice()
+            {
                 // CR 608.2c: the sentence before happens unless the
                 // condition holds; these happen instead.
                 let Some((start, before)) = prev.take() else {
@@ -5104,6 +5122,23 @@ impl Compiler<'_> {
                         "an `instead` after a delayed trigger: put it inside the delayed trigger, before `when`",
                     );
                 }
+                // "Adamant — If at least three green mana was spent to cast
+                // this spell, instead return those cards to your hand and
+                // exile Once and Future.": an ability word's paragraph
+                // naming all the targets ("those cards") replaces the
+                // whole spell before it, not only its last sentence (CR
+                // 608.2c).
+                let start = if (instead_label.is_some() || s.label.is_some())
+                    && effects.iter().any(|s| {
+                        s.effects
+                            .iter()
+                            .map(|e| format!("{e:?}"))
+                            .any(|d| d.contains("ThoseCards(0, ") || d.contains("ThoseTargets(0, "))
+                    }) {
+                    0
+                } else {
+                    start
+                };
                 let base = out.split_off(start);
                 // A kicked spell's own targets replace the others (CR
                 // 601.2c): numbered from 0 among the kicked spell's.
@@ -5144,6 +5179,7 @@ impl Compiler<'_> {
                     }
                     alt = vec![modified];
                 }
+                instead_reads_base(&base, &mut alt);
                 let cond = self.instead_cond(cond);
                 out.push(CoreEffect::Instead { cond, base, alt });
                 continue;
@@ -5171,6 +5207,11 @@ impl Compiler<'_> {
                 );
             }
             let start = out.len();
+            // "For each opponent, exile up to one target creature that
+            // player controls and that player gains life equal to its
+            // power." (Luminate Primordial): "that player" is the opponent.
+            let outer_per_opponent =
+                std::mem::replace(&mut self.tmap.per_opponent, s.per_opponent && !s.per_player);
             for (i, e) in s.effects.iter().enumerate() {
                 // "exile it at end of combat, then return it to the
                 // battlefield transformed under your control" (Conqueror's
@@ -5203,6 +5244,47 @@ impl Compiler<'_> {
                     break;
                 }
                 self.effect(e, &mut out)?;
+                // "Enchanted permanent's controller sacrifices a nonland
+                // permanent of their choice, then that player loses 1
+                // life." (Strangling Grasp): the player who sacrificed.
+                if let Some(CoreEffect::SacrificeChosen { who, .. }) = out.last()
+                    && matches!(
+                        who,
+                        CoreRecipient::AttachedController | CoreRecipient::ControllerOf(_)
+                    )
+                {
+                    self.tmap.that_player = Some(*who);
+                }
+            }
+            self.tmap.that_player = None;
+            self.tmap.per_opponent = outer_per_opponent;
+            // "Each player reveals the top card of their library, loses
+            // life equal to that card's mana value, then puts it into
+            // their hand." (Duskmantle Seer): each player does the whole
+            // sentence in turn, "that card" their own.
+            if let [
+                CoreEffect::RevealTop {
+                    who: CoreRecipient::EachPlayer,
+                    look: false,
+                },
+                CoreEffect::LoseLife {
+                    who: CoreRecipient::EachPlayer,
+                    ..
+                },
+                CoreEffect::PutCard { .. },
+            ] = &out[start.min(out.len())..]
+            {
+                let mut each = out.split_off(start);
+                for e in &mut each {
+                    if let CoreEffect::RevealTop { who, .. } | CoreEffect::LoseLife { who, .. } = e
+                    {
+                        *who = CoreRecipient::You;
+                    }
+                }
+                out.push(CoreEffect::PlayerDoes {
+                    who: CoreRecipient::EachPlayer,
+                    effects: each,
+                });
             }
             // CR 611.2b: "... until your next turn", "... for as long as
             // this creature remains on the battlefield".
@@ -9062,6 +9144,18 @@ impl Compiler<'_> {
                         base: vec![base],
                         alt: vec![changed],
                     });
+                } else if matches!(count, antikythera_core::card::Num::Count(_))
+                    && matches!(&base, CoreEffect::Dig { filter: Some(f), .. }
+                        if f.status.bound.is_some_and(|b| b.n == antikythera_core::card::Num::X))
+                {
+                    // "look at the top X cards of your library, where X is
+                    // this creature's power. You may exile an instant or
+                    // sorcery card with mana value X or less from among
+                    // them." (Keldon Flamesage): the take's X is the count.
+                    out.push(CoreEffect::WithX {
+                        n: *count,
+                        then: vec![base],
+                    });
                 } else {
                     out.push(base);
                 }
@@ -9241,6 +9335,33 @@ impl Compiler<'_> {
                 who: r(*who),
                 what: *what,
             }),
+            // "When this creature enters, tap it and up to one target
+            // creature an opponent controls. They don't untap during their
+            // controllers' next untap steps." (Dragon Turtle): "they" is
+            // what the sentence before tapped.
+            Effect::SkipNextUntap {
+                to: Recipient::TriggeringThey,
+                ..
+            } if out
+                .iter()
+                .rev()
+                .take_while(|e| matches!(e, CoreEffect::Tap { .. }))
+                .count()
+                >= 2 =>
+            {
+                let tapped: Vec<_> = out
+                    .iter()
+                    .rev()
+                    .take_while(|e| matches!(e, CoreEffect::Tap { .. }))
+                    .filter_map(|e| match e {
+                        CoreEffect::Tap { to } => Some(*to),
+                        _ => None,
+                    })
+                    .collect();
+                for to in tapped.into_iter().rev() {
+                    out.push(CoreEffect::SkipNextUntap { to });
+                }
+            }
             Effect::SkipNextUntap { to, .. } => out.push(CoreEffect::SkipNextUntap { to: r(*to) }),
             Effect::ExtraTurns { who, n, no_powerup } => out.push(CoreEffect::ExtraTurns {
                 who: r(*who),
@@ -10588,6 +10709,7 @@ impl Compiler<'_> {
                     let ts = self.targets(targets, effects);
                     self.tmap.spell = true;
                     self.tmap.kicked = self.card.kicked_drops;
+                    self.tmap.they_target = chooses_player_first(targets, effects);
                     ts
                 },
                 effects: self.sentences(effects)?,
@@ -10713,7 +10835,23 @@ impl Compiler<'_> {
                     self.tmap.spell = true;
                     ts
                 },
-                effects: self.sentences(effects)?,
+                effects: {
+                    let es = self.sentences(effects)?;
+                    // "Remove any number of charge counters from this
+                    // artifact: It deals that much damage to any target."
+                    // (Geistflame Reservoir): "that much" is the number
+                    // removed, the cost's X.
+                    if (cost.remove_x || cost.remove_all)
+                        && format!("{es:?}").contains("ThatMuch")
+                    {
+                        vec![CoreEffect::FixAmount {
+                            n: antikythera_core::card::Num::X,
+                            then: es,
+                        }]
+                    } else {
+                        es
+                    }
+                },
                 sorcery_speed: cost.sorcery,
                 per_turn: cost.per_turn,
                 conditions: cost
@@ -14023,6 +14161,78 @@ fn same_damage_recipients(effects: &[Sentence], before: &Sentence) -> Vec<Senten
     out
 }
 
+/// A spell or mode that starts "Choose target player.": "They may discard
+/// up to X cards. Then they draw a card for each card discarded this way."
+/// (Mishra's Command): "they" is that player, the first target (CR
+/// 608.2c), as there is no triggering player.
+fn chooses_player_first(targets: &[Target], effects: &[Sentence]) -> bool {
+    matches!(
+        effects.first().and_then(|s| s.effects.first()),
+        Some(Effect::ChooseTarget(Recipient::Target(0)))
+    ) && matches!(
+        targets.first().map(Target::base),
+        Some(Target::Spec(TargetSpec::Player | TargetSpec::Opponent))
+    )
+}
+
+/// CR 608.2c: an "instead" sentence's back references read the earlier
+/// instruction it replaces, which doesn't happen. "Creatures target player
+/// controls get -1/-1 until end of turn. If this spell was kicked, those
+/// creatures get -2/-2 until end of turn instead." (Marsh Casualties):
+/// "those creatures" is the earlier group. "... deals damage equal to the
+/// sacrificed creature's power to any target. If the sacrificed creature
+/// was a Giant, this creature deals twice that much damage instead."
+/// (Surtland Flinger): "that much" is the earlier amount.
+fn instead_reads_base(base: &[CoreEffect], alt: &mut Vec<CoreEffect>) {
+    use antikythera_core::card::Recipient as R;
+    let group = match base {
+        [
+            CoreEffect::Pump { to, .. }
+            | CoreEffect::PumpVar { to, .. }
+            | CoreEffect::Destroy { to }
+            | CoreEffect::DealDamage { to, .. },
+        ] if matches!(
+            to,
+            R::Group(_) | R::EachCreature | R::EachCreatureYouControl | R::EachPermanentYouControl
+        ) =>
+        {
+            Some(*to)
+        }
+        _ => None,
+    };
+    if let Some(g) = group {
+        for e in alt.iter_mut() {
+            if let CoreEffect::Pump { to, .. }
+            | CoreEffect::PumpVar { to, .. }
+            | CoreEffect::Destroy { to }
+            | CoreEffect::DealDamage { to, .. } = e
+                && *to == R::ThoseObjects
+            {
+                *to = g;
+            }
+        }
+    }
+    if let [CoreEffect::DealDamage { amount, .. }] = base
+        && !matches!(
+            amount,
+            antikythera_core::card::Num::ThatMuch | antikythera_core::card::Num::ThatMuchTimes(_)
+        )
+        && alt.iter().any(|e| {
+            matches!(
+                e,
+                CoreEffect::DealDamage {
+                    amount: antikythera_core::card::Num::ThatMuch
+                        | antikythera_core::card::Num::ThatMuchTimes(_),
+                    ..
+                }
+            )
+        })
+    {
+        let then = std::mem::take(alt);
+        alt.push(CoreEffect::FixAmount { n: *amount, then });
+    }
+}
+
 /// "historic" (CR 700.6): an artifact, a legendary, or a Saga, one
 /// alternative each; `None` for a filter without the word.
 fn historic(f: &Filter) -> Option<Filter> {
@@ -14067,6 +14277,13 @@ struct TargetMap {
     /// triggering player is you, so "they" is the first target's
     /// controller (CR 608.2c).
     they_target: bool,
+    /// Compiling a `for each opponent, ...` sentence: "that player" is the
+    /// opponent (two players), not the triggering player.
+    per_opponent: bool,
+    /// "Enchanted permanent's controller sacrifices a nonland permanent of
+    /// their choice, then that player loses 1 life." (Strangling Grasp):
+    /// "that player" later in the sentence is the player who sacrificed.
+    that_player: Option<CoreRecipient>,
     /// Compiling a spell's effects: it has no triggering object.
     spell: bool,
     /// In a spell, after "you may put a creature card from your hand onto
@@ -14441,8 +14658,23 @@ fn delayed_return_rider(ss: &[Sentence]) -> Option<Vec<Sentence>> {
             _ => {}
         }
     }
+    // "Whenever a creature you don't control dies, return it to the
+    // battlefield under your control ... at the beginning of the next end
+    // step. That creature is a black Zombie in addition to its other
+    // colors and types." (Grave Betrayal): the returned creature is.
+    fn returns_trigger(e: &Effect) -> bool {
+        matches!(e, Effect::Delayed {
+            about: Recipient::TriggeringObject | Recipient::TriggeringIt,
+            trigger_first: false,
+            effects,
+            ..
+        } if effects.iter().any(|s| s.effects.iter().any(|e| matches!(
+            e,
+            Effect::ReturnToBattlefield { .. }
+        ))))
+    }
     let at = ss.windows(2).position(|w| {
-        matches!(w[0].effects.as_slice(), [e] if returns_source(e))
+        (matches!(w[0].effects.as_slice(), [e] if returns_source(e))
             && w[1].effects.iter().all(|e| {
                 matches!(
                     e,
@@ -14452,7 +14684,17 @@ fn delayed_return_rider(ss: &[Sentence]) -> Option<Vec<Sentence>> {
                     }
                 )
             })
-            && !w[1].effects.is_empty()
+            && !w[1].effects.is_empty())
+            || (matches!(w[0].effects.as_slice(), [e] if returns_trigger(e))
+                && matches!(
+                    w[1].effects.as_slice(),
+                    [Effect::Animate {
+                        to: Recipient::TriggeringObject
+                            | Recipient::TriggeringIt
+                            | Recipient::TheTriggeringObject,
+                        ..
+                    }]
+                ))
     })?;
     let mut v = ss.to_vec();
     let rider = v.remove(at + 1);

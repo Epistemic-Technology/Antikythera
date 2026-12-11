@@ -281,6 +281,27 @@ impl Work<'_> {
             g.status.toxic = false;
             return self.status_ok_working(&g, id, c);
         }
+        // "+1/+1 for each Aura you control that's attached to a creature"
+        // (Sage's Reverie, CR 303.4): the host's working characteristics,
+        // not the cache being built (which would recurse).
+        if let Some(on) = f.status.on {
+            let host = self
+                .state
+                .objects
+                .get(id)
+                .and_then(|o| o.attached_to)
+                .and_then(|h| self.index.get(&h).map(|wi| self.chars[*wi]));
+            let ok = host.is_some_and(|h| match on {
+                crate::card::OnHost::Creature => h.is_creature(),
+                crate::card::OnHost::Land => h.is_land(),
+            });
+            if !ok {
+                return false;
+            }
+            let mut g = f.clone();
+            g.status.on = None;
+            return self.status_ok_working(&g, id, c);
+        }
         let Some(alt) = &f.or else {
             return self.state.status_ok(f, id);
         };
