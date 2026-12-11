@@ -2463,14 +2463,12 @@ impl GameState {
                 };
                 let p = self.objects[host].controller;
                 let ids: Vec<ObjId> = self.permanents_of(p).filter(|id| *id != host).collect();
-                let n = ids
-                    .into_iter()
+                ids.into_iter()
                     .filter(|id| {
                         self.characteristics(*id)
                             .is_some_and(|c| f.matches(*id, p, &c, Some(ctx.source), Some(you)))
                     })
-                    .count();
-                n
+                    .count()
             }
             CountExpr::HostGraveyard(f) => {
                 let host = self

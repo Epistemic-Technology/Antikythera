@@ -30790,13 +30790,15 @@ impl P {
                         antikythera_core::card::OnHost::Creature
                     });
                     self.pos += 3;
-                    // "attached to a creature you control" (Groom's
-                    // Finery).
-                    if f.status.on == Some(antikythera_core::card::OnHost::Creature)
-                        && self.eat_words(&["you", "control"])
-                    {
-                        f.status.on = Some(antikythera_core::card::OnHost::CreatureYouControl);
-                    }
+                }
+                // `attached to your creature`: "attached to a creature you
+                // control" (Groom's Finery).
+                "attached"
+                    if self.at_words(&["attached", "to", "your", "creature"])
+                        && f.status.on.is_none() =>
+                {
+                    f.status.on = Some(antikythera_core::card::OnHost::CreatureYouControl);
+                    self.pos += 4;
                 }
                 "attached" if self.at_words(&["attached", "to"]) && f.attached_to.is_none() => {
                     self.pos += 2;

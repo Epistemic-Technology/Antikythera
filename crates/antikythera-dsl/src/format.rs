@@ -7271,6 +7271,8 @@ fn many_prefix(min: Num, max: Option<Num>) -> String {
         // `up to X target card`: "up to X target cards" (CR 601.2c).
         Some(Num::X) if min == Num::N(0) => "up to X".to_string(),
         Some(Num::ThatMuch) if min == Num::N(0) => "up to that much".to_string(),
+        // `up to count where times kicked target ...` (Marshal's Anthem).
+        Some(m @ Num::Count(_)) if min == Num::N(0) => format!("up to {}", num(m)),
         Some(m) => format!("{} to {}", num(min), num(m)),
     }
 }
@@ -9049,7 +9051,7 @@ fn filter_one(f: &Filter) -> String {
         }
         Some(antikythera_core::card::OnHost::Land) => words.push("attached to land".to_string()),
         Some(antikythera_core::card::OnHost::CreatureYouControl) => {
-            words.push("attached to creature you control".to_string());
+            words.push("attached to your creature".to_string());
         }
         None => {}
     }

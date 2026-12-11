@@ -3,6 +3,6 @@ card "Bride's Gown" {
   cost {1}{W}
   type Artifact — Equipment
   static equipped creature: +2/+0
-  static equipped creature: additional +0/+2, has first strike as long as on battlefield Equipment named "Groom's Finery" attached to creature you control
+  static equipped creature: additional +0/+2, has first strike as long as on battlefield Equipment named "Groom's Finery" attached to your creature
   equip {2}
 }
