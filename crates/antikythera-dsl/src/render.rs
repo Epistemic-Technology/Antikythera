@@ -276,6 +276,16 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "card an opponent has drawn this turn",
             "cards an opponent has drawn this turn",
         ),
+        // "for each +1/+1 counter you've put on creatures under your
+        // control this turn" (Iridescent Hornbeetle).
+        Tally::PlusCountersOnCreatures => (
+            "+1/+1 counter you've put on creatures under your control this turn",
+            "+1/+1 counters you've put on creatures under your control this turn",
+        ),
+        Tally::OpponentExcessDamaged => (
+            "creature or planeswalker an opponent controlled that was dealt excess damage this turn",
+            "creatures or planeswalkers opponents controlled that were dealt excess damage this turn",
+        ),
         Tally::OpponentCast => (
             "spell an opponent cast this turn",
             "spells an opponent cast this turn",
@@ -344,6 +354,18 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         // "if an opponent cast two or more spells this turn" (Ertai's
         // Scorn).
         Tally::OpponentCast => format!("an opponent cast {k} spells this turn"),
+        Tally::PlusCountersOnCreatures => {
+            format!("you've put {k} +1/+1 counters on creatures under your control this turn")
+        }
+        // "if a creature or planeswalker an opponent controlled was dealt
+        // excess damage this turn" (Rith, Liberated Primeval).
+        Tally::OpponentExcessDamaged if n == 1 => {
+            "a creature or planeswalker an opponent controlled was dealt excess damage this turn"
+                .to_string()
+        }
+        Tally::OpponentExcessDamaged => format!(
+            "creatures or planeswalkers an opponent controlled were dealt excess damage {k} times this turn"
+        ),
         // Damage in digits (CR 120): "dealt 4 or more noncombat damage".
         Tally::RedNoncombatDamage => {
             format!("red sources you controlled dealt {n} or more noncombat damage this turn")
@@ -821,6 +843,18 @@ fn lower_spell_subject(f: &Filter) -> bool {
         || f.subtypes
             .iter()
             .any(|s| s == crate::ast::HISTORIC || s == crate::ast::OUTLAW)
+}
+
+/// `a_spell` without its article: "noncreature spell", "spell".
+fn bare_spell(f: &Filter, card: &Card) -> String {
+    if *f == Filter::default() {
+        return "spell".to_string();
+    }
+    let s = a_spell(f, card);
+    s.strip_prefix("an ")
+        .or_else(|| s.strip_prefix("a "))
+        .unwrap_or(&s)
+        .to_string()
 }
 
 fn a_spell(f: &Filter, card: &Card) -> String {
@@ -2569,6 +2603,19 @@ impl<'a> Ctx<'a> {
     fn spell_target_phrase(&self, spell: &Filter) -> String {
         let mut base_filter = spell.clone();
         let targeting = base_filter.targeting.take();
+        // "target spell that's the second spell cast this turn" (Second
+        // Guess): after the noun.
+        if let Some(n) = spell.status.nth_cast_this_turn {
+            let mut g = spell.clone();
+            g.status.nth_cast_this_turn = None;
+            let mut out = self.spell_target_phrase(&g);
+            let _ = write!(
+                out,
+                " that's the {} spell cast this turn",
+                crate::parse::spell_nth_name(n)
+            );
+            return out;
+        }
         // "target instant or sorcery spell you control".
         // "target spell you don't control", "target spell an opponent
         // controls".
@@ -4204,6 +4251,8 @@ fn target_noun(t: &Target) -> String {
             TargetSpec::PlayerOrPlaneswalker
             | TargetSpec::PlayerOrBattle
             | TargetSpec::Player
+            | TargetSpec::PlayerLostLife
+            | TargetSpec::PlayerDamagedBySource
             | TargetSpec::Opponent
             | TargetSpec::OpponentOrPlaneswalker => "player".to_string(),
             TargetSpec::PermanentOrPlayer => "permanent or player".to_string(),
@@ -4348,6 +4397,10 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::CreatureSpell => "target creature spell",
         TargetSpec::NoncreatureSpell => "target noncreature spell",
         TargetSpec::Opponent => "target opponent",
+        TargetSpec::PlayerLostLife => "target player who lost life this turn",
+        TargetSpec::PlayerDamagedBySource => {
+            "target player dealt damage by this creature this turn"
+        }
         TargetSpec::OpponentOrPlaneswalker => "target opponent or planeswalker",
         TargetSpec::ArtifactOrCreature => "target artifact or creature",
         TargetSpec::AttackingOrBlockingCreature => "target attacking or blocking creature",
@@ -5760,6 +5813,16 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.attacked_this_turn {
         s.push_str(" that attacked this turn");
+    }
+    if f.status.attacked_or_blocked_this_turn {
+        s.push_str(" that attacked or blocked this turn");
+    }
+    if let Some(n) = f.status.nth_cast_this_turn {
+        let _ = write!(
+            s,
+            " that's the {} spell cast this turn",
+            crate::parse::spell_nth_name(n)
+        );
     }
     // "a creature dealt damage by this creature this turn".
     if f.status.damaged_by_source {
@@ -8971,6 +9034,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::DamageToOpponentsThisTurn => {
             return "the damage dealt to your opponents this turn".to_string();
+        }
+        CountExpr::NoncombatDamageToOpponentsThisTurn => {
+            return "the total amount of noncombat damage dealt to your opponents this turn"
+                .to_string();
         }
         CountExpr::DamageToTarget { declared: true, .. } => {
             return "the damage dealt to target opponent this turn".to_string();
@@ -27348,6 +27415,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 "whenever one or more opponents are dealt noncombat damage".to_string()
             }
         },
+        Trigger::OpponentDealtDamage => "whenever an opponent is dealt damage".to_string(),
         Trigger::CommitsCrime { your_turn } => format!(
             "whenever you commit a crime{}",
             if *your_turn { " during your turn" } else { "" }
@@ -27787,6 +27855,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                     ""
                 }
             )
+        }
+        Trigger::EachOfYourPostcombatMain => {
+            "at the beginning of each of your postcombat main phases".to_string()
         }
         Trigger::EveryStep(step) => {
             let name = step_name(*step, Who::You);
@@ -28366,6 +28437,35 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 "an opponent casts their"
             },
             filter_phrase(filter, ctx.card, false)
+        ),
+        // "Whenever the fourth spell of a turn is cast" (Erayo, Soratami
+        // Ascendant), "the first noncreature spell of a turn" (Nullstone
+        // Gargoyle).
+        Trigger::CastsFiltered {
+            filter,
+            from: antikythera_core::card::SpellFrom::NthOfTurn(n),
+            ..
+        } => format!(
+            "whenever the {} {} of a turn is cast",
+            crate::parse::spell_nth_name(*n),
+            bare_spell(filter, ctx.card)
+        ),
+        // "Whenever you cast a spell, if it's the second creature spell
+        // you cast this turn" (Vengevine).
+        Trigger::CastsFiltered {
+            whose,
+            filter,
+            from: antikythera_core::card::SpellFrom::NthThisTurnIf(n),
+        } => format!(
+            "whenever {} a spell, if it's the {} {} {} cast this turn",
+            if *whose == Who::You {
+                "you cast"
+            } else {
+                "an opponent casts"
+            },
+            crate::parse::spell_nth_name(*n),
+            bare_spell(filter, ctx.card),
+            if *whose == Who::You { "you" } else { "they" }
         ),
         Trigger::CastsFiltered {
             whose,
@@ -33090,6 +33190,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "you cast it during your main phase".to_string()
         }
         StaticCond::CastDuringMain => "you cast this spell during your main phase".to_string(),
+        // "When this creature enters, if it was the second spell you cast
+        // this turn" (Codespell Cleric).
+        StaticCond::CastAsNth(n) => {
+            format!("it was the {} spell you cast this turn", ordinal_word(*n))
+        }
         StaticCond::ControlledAsCast(f) => format!(
             "you controlled {} as you cast this spell",
             filter_a(f, card)
@@ -33629,6 +33734,16 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 b.strip_prefix("there is ").and_then(|y| y.strip_suffix(gy)),
             ) {
                 format!("there is {x} and {y}{gy}")
+            } else if let (Some(x), Some(y)) = (
+                a.strip_prefix("you've cast ")
+                    .and_then(|x| x.strip_suffix(" this turn")),
+                b.strip_prefix("you've cast ")
+                    .and_then(|y| y.strip_suffix(" this turn")),
+            ) {
+                // "If you've cast a spell named Peer Through Depths and a
+                // spell named Reach Through Mists this turn" (Sift Through
+                // Sands).
+                format!("you've cast {x} and {y} this turn")
             } else if a.starts_with("you control ")
                 && let Some(y) = b.strip_prefix("you have no ")
             {
@@ -34449,8 +34564,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             at_least,
             other,
         } => {
-            // "a spell with mana value 4 or greater".
-            let noun = spell_noun(&card_filter_phrase(f, card));
+            // "a spell with mana value 4 or greater"; "a spell named Peer
+            // Through Depths" (Sift Through Sands).
+            let mut f = f.clone();
+            let named = f.named_card.take();
+            let f = &f;
+            let mut noun = spell_noun(&card_filter_phrase(f, card));
+            if let Some(n) = named {
+                let _ = write!(noun, " named {n}");
+            }
             if *at_least <= 1 {
                 let what = if *other {
                     format!("another {noun}")
@@ -34568,6 +34690,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "an opponent was dealt noncombat damage last turn".to_string()
         }
         StaticCond::LostLifeLastTurn { opponent: false } => "you lost life last turn".to_string(),
+        StaticCond::CreatureEnteredLastTurn => {
+            "you had another creature enter the battlefield under your control last turn"
+                .to_string()
+        }
         StaticCond::LostLifeLastTurn { opponent: true } => {
             "an opponent lost life last turn".to_string()
         }
@@ -41448,7 +41574,10 @@ fn hand_player_text(w: antikythera_core::card::HandPlayer) -> &'static str {
 fn spell_from_text(from: antikythera_core::card::SpellFrom) -> &'static str {
     use antikythera_core::card::SpellFrom;
     match from {
-        SpellFrom::Anywhere | SpellFrom::FirstEachTurn => "",
+        SpellFrom::Anywhere
+        | SpellFrom::FirstEachTurn
+        | SpellFrom::NthOfTurn(_)
+        | SpellFrom::NthThisTurnIf(_) => "",
         SpellFrom::Hand => " from your hand",
         SpellFrom::Graveyard => " from your graveyard",
         SpellFrom::Exile => " from exile",

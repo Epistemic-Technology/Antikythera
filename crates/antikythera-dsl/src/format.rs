@@ -7232,6 +7232,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::LifeLostBy { all: false } => "total life opponents lost this turn".to_string(),
         CountExpr::LifeLostBy { all: true } => "life all players lost this turn".to_string(),
         CountExpr::DamageToOpponentsThisTurn => "damage to opponents this turn".to_string(),
+        CountExpr::NoncombatDamageToOpponentsThisTurn => {
+            "noncombat damage to opponents this turn".to_string()
+        }
         CountExpr::DamageToTarget { declared: true, .. } => {
             "damage to target opponent this turn".to_string()
         }
@@ -8561,6 +8564,15 @@ fn filter_one(f: &Filter) -> String {
     if f.status.attacked_this_turn {
         words.push("that attacked this turn".to_string());
     }
+    if f.status.attacked_or_blocked_this_turn {
+        words.push("that attacked or blocked this turn".to_string());
+    }
+    if let Some(n) = f.status.nth_cast_this_turn {
+        words.push(format!(
+            "that's the {} spell cast this turn",
+            crate::parse::spell_nth_name(n)
+        ));
+    }
     if f.status.unchosen {
         match f.unchosen_wording {
             crate::ast::UnchosenWording::Other | crate::ast::UnchosenWording::AndChosen => {}
@@ -9211,6 +9223,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::ChosenStep(_)
             | Trigger::State(_)
             | Trigger::EveryStep(_)
+            | Trigger::EachOfYourPostcombatMain
             | Trigger::EachPlayersEndStep
             | Trigger::EachPlayersCombat
             | Trigger::Cycles { this: true, .. }
@@ -9693,6 +9706,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 if *from_bf { " from battlefield" } else { "" }
             )
         }
+        Trigger::EachOfYourPostcombatMain => {
+            "at beginning of each of your postcombat main".to_string()
+        }
         Trigger::EveryStep(step) => {
             let w = match step {
                 Step::Untap => "untap",
@@ -10092,6 +10108,39 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             },
             filter(f)
         ),
+        // `whenever the fourth spell of a turn is cast`.
+        Trigger::CastsFiltered {
+            filter: f,
+            from: antikythera_core::card::SpellFrom::NthOfTurn(n),
+            ..
+        } => format!(
+            "whenever the {} {}spell of a turn is cast",
+            crate::parse::spell_nth_name(*n),
+            if *f == Filter::default() {
+                String::new()
+            } else {
+                format!("{} ", filter(f))
+            }
+        ),
+        // `whenever you cast a spell if second creature spell this turn`.
+        Trigger::CastsFiltered {
+            whose,
+            filter: f,
+            from: antikythera_core::card::SpellFrom::NthThisTurnIf(n),
+        } => format!(
+            "whenever {} a spell if {} {}spell this turn",
+            if *whose == Who::You {
+                "you cast"
+            } else {
+                "an opponent casts"
+            },
+            crate::parse::spell_nth_name(*n),
+            if *f == Filter::default() {
+                String::new()
+            } else {
+                format!("{} ", filter(f))
+            }
+        ),
         Trigger::CastsFiltered {
             whose,
             filter: f,
@@ -10314,6 +10363,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more opponents are dealt noncombat damage".to_string()
             }
         },
+        Trigger::OpponentDealtDamage => "whenever an opponent is dealt damage".to_string(),
         Trigger::CommitsCrime { your_turn } => format!(
             "whenever you commit a crime{}",
             if *your_turn { " during your turn" } else { "" }
@@ -11315,6 +11365,7 @@ fn static_cond(c: &StaticCond) -> String {
             )
         }
         StaticCond::CastDuringMain => "cast during main phase".to_string(),
+        StaticCond::CastAsNth(n) => format!("cast as spell number {n}"),
         StaticCond::ControlledAsCast(f) => format!("controlled {} as cast", filter(f)),
         StaticCond::Attacking => "attacking".to_string(),
         StaticCond::Enchanted => "enchanted".to_string(),
@@ -11890,11 +11941,17 @@ fn static_cond(c: &StaticCond) -> String {
             if *other {
                 s.push_str("another ");
             }
-            if *fl != Filter::default() {
-                s.push_str(&filter(fl));
+            let mut fl = fl.clone();
+            let named = fl.named_card.take();
+            if fl != Filter::default() {
+                s.push_str(&filter(&fl));
                 s.push(' ');
             }
-            s.push_str("spell this turn");
+            s.push_str("spell ");
+            if let Some(n) = named {
+                let _ = write!(s, "named \"{n}\" ");
+            }
+            s.push_str("this turn");
             s
         }
         StaticCond::CastFrom(z) => match z {
@@ -11943,6 +12000,7 @@ fn static_cond(c: &StaticCond) -> String {
             "opponent dealt noncombat damage last turn".to_string()
         }
         StaticCond::LostLifeLastTurn { opponent: false } => "lost life last turn".to_string(),
+        StaticCond::CreatureEnteredLastTurn => "had another creature enter last turn".to_string(),
         StaticCond::LostLifeLastTurn { opponent: true } => {
             "opponent lost life last turn".to_string()
         }
@@ -14783,7 +14841,10 @@ fn search_to(to: antikythera_core::card::SearchTo) -> &'static str {
 fn spell_from(from: antikythera_core::card::SpellFrom) -> &'static str {
     use antikythera_core::card::SpellFrom;
     match from {
-        SpellFrom::Anywhere | SpellFrom::FirstEachTurn => "",
+        SpellFrom::Anywhere
+        | SpellFrom::FirstEachTurn
+        | SpellFrom::NthOfTurn(_)
+        | SpellFrom::NthThisTurnIf(_) => "",
         SpellFrom::Hand => " from hand",
         SpellFrom::Graveyard => " from graveyard",
         SpellFrom::Exile => " from exile",

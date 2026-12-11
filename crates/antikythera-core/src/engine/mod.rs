@@ -613,6 +613,7 @@ impl GameState {
             dealt_damage_ever: Vec::new(),
             noncombat_last_turn: 0,
             lost_life_last_turn: 0,
+            creature_entered_last_turn: 0,
             entered_this_turn: Vec::new(),
             damaged_by_this_turn: Vec::new(),
             saddled: Vec::new(),
@@ -4564,6 +4565,12 @@ impl GameState {
                 .fold(0, |a, (i, _)| a | (1 << i));
             self.lost_life_last_turn = self.turn_log.tally
                 [crate::card::TurnEvent::LifeLost as usize]
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| **n > 0)
+                .fold(0, |a, (i, _)| a | (1 << i));
+            self.creature_entered_last_turn = self.turn_log.tally
+                [crate::card::TurnEvent::CreatureEntered as usize]
                 .iter()
                 .enumerate()
                 .filter(|(_, n)| **n > 0)

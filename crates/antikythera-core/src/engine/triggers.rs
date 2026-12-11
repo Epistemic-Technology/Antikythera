@@ -1957,6 +1957,13 @@ impl GameState {
                     .or_else(|| self.lki.get(source).map(|l| l.object.controller));
                 (!*yours || controller == Some(w.controller)).then_some((None, Some(*p)))
             }
+            (
+                TriggerSpec::OpponentDealtDamage,
+                Event::Damage {
+                    target: Target::Player(p),
+                    ..
+                },
+            ) => (*p != w.controller).then_some((None, Some(*p))),
             // CR 709.5h: this door, as it enters or later.
             (TriggerSpec::UnlocksDoor { door }, Event::Unlocked { obj, door: d, .. }) => {
                 (*obj == w.source && d == door).then_some((Some(*obj), Some(w.controller)))
@@ -2506,13 +2513,22 @@ impl GameState {
                 }
                 // "your first Human creature spell each turn": the spells
                 // cast this turn include this one.
-                if *from == crate::card::SpellFrom::FirstEachTurn {
+                if let crate::card::SpellFrom::FirstEachTurn
+                | crate::card::SpellFrom::NthOfTurn(_)
+                | crate::card::SpellFrom::NthThisTurnIf(_) = *from
+                {
                     // Each as it was cast (Leyline of Transformation: the
-                    // type it had then, `casts_this_turn`).
+                    // type it had then, `casts_this_turn`); "of a turn"
+                    // counts every player's spells.
+                    let (all, k) = match *from {
+                        crate::card::SpellFrom::NthOfTurn(k) => (true, usize::from(k)),
+                        crate::card::SpellFrom::NthThisTurnIf(k) => (false, usize::from(k)),
+                        _ => (false, 1),
+                    };
                     let n = self
                         .casts_this_turn()
                         .filter(|s| {
-                            s.caster == *player
+                            (all || s.caster == *player)
                                 && filter.matches(
                                     *spell,
                                     s.caster,
@@ -2522,7 +2538,7 @@ impl GameState {
                                 )
                         })
                         .count();
-                    if n != 1 {
+                    if n != k {
                         return None;
                     }
                 }

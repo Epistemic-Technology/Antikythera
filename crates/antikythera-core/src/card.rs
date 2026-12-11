@@ -1638,6 +1638,16 @@ pub struct StatusQuals {
     /// cast, spree's too).
     #[serde(default)]
     pub modal: bool,
+    /// "target spell that's the second spell cast this turn" (Second
+    /// Guess): a spell on the stack that is the `n`th spell any player
+    /// cast this turn (`GameState::cast_this_turn`, CR 601.2i).
+    #[serde(default)]
+    pub nth_cast_this_turn: Option<u8>,
+    /// "a creature that attacked or blocked this turn" (Gideon's
+    /// Triumph): it was declared as an attacker or as a blocker this turn
+    /// (CR 508.1, 509.1).
+    #[serde(default)]
+    pub attacked_or_blocked_this_turn: bool,
     /// "Noncreature spells with mana value equal to the chosen number",
     /// "a spell with mana value, power, or toughness equal to the chosen
     /// number" (Sanctum Prelate, Talion): the number the source chose as
@@ -1895,6 +1905,8 @@ impl StatusQuals {
             || self.controller_combat_damaged
             || self.prepared_spell
             || self.modal
+            || self.nth_cast_this_turn.is_some()
+            || self.attacked_or_blocked_this_turn
             || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
@@ -4232,11 +4244,19 @@ pub enum TurnEvent {
     /// Times the player searched their library (CR 701.23; "if an
     /// opponent searched their library this turn", Archive Trap).
     Searched,
+    /// +1/+1 counters the player put on creatures they control, in
+    /// counters ("for each +1/+1 counter you've put on creatures under
+    /// your control this turn", Iridescent Hornbeetle; CR 122.6).
+    PlusCountersOnOwnCreatures,
+    /// Creatures and planeswalkers the player controlled that were dealt
+    /// excess damage (CR 120.4a), once per damage event; counted only
+    /// with such a card in the pool (`CardPool::HISTORY_EXCESS`).
+    ExcessDamaged,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 57;
+    pub const COUNT: usize = 59;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -4261,6 +4281,8 @@ impl TurnEvent {
             | TurnEvent::Surveilled
             | TurnEvent::Crime
             | TurnEvent::PlusCountersBy
+            | TurnEvent::PlusCountersOnOwnCreatures
+            | TurnEvent::ExcessDamaged
             | TurnEvent::CountersOnCreatureBy
             | TurnEvent::Attacked
             | TurnEvent::CombatAttacked
@@ -5003,6 +5025,11 @@ pub enum StaticCondition {
     /// life last turn" (`TurnWho::Opponent`): during the previous turn
     /// (`GameState::lost_life_last_turn`).
     LostLifeLastTurn(TurnWho),
+    /// "if you had another creature enter the battlefield under your
+    /// control last turn" (Ephara, God of the Polis): one did during the
+    /// previous turn (`GameState::creature_entered_last_turn`). The source
+    /// itself entering as a creature counts too.
+    CreatureEnteredLastTurn,
     /// A count is at least `n`: "there are five colors among permanents
     /// you control", "four or more permanent types among cards in your
     /// graveyard", "the number of other Caves you control plus the number
@@ -5924,6 +5951,13 @@ pub enum TargetSpec {
     /// "any target that was dealt damage this turn" (Needle Drop): as
     /// `Any`, but only a player or permanent dealt damage this turn.
     AnyDamaged,
+    /// "target player who lost life this turn" (Rix Maadi Guildmage; CR
+    /// 119.3: `TurnEvent::LifeLost`).
+    PlayerLostLife,
+    /// "target player dealt damage by this creature this turn" (Wicked
+    /// Akuba): the ability's source dealt damage to that player this turn
+    /// (`GameState::damaged_players_this_turn`).
+    PlayerDamagedBySource,
     /// "target permanent or suspended card", "target nonland permanent or
     /// suspended card" (CR 702.62b): a permanent matching the pool's
     /// filter, or a card in exile that has suspend and a time counter on
@@ -11542,6 +11576,11 @@ pub enum TriggerSpec {
     /// opponent is the triggering player and the damage the trigger's
     /// amount ("that many").
     NoncombatDamageToOpponent { yours: bool, batch: bool },
+    /// "Whenever an opponent is dealt damage" (War Elemental): combat or
+    /// noncombat damage (CR 120.2) to an opponent, each event; the
+    /// opponent is the triggering player and the damage the trigger's
+    /// amount ("that many").
+    OpponentDealtDamage,
     /// "Whenever ~ deals combat damage to a player or battle" (CR 310.6):
     /// the player dealt damage is the triggering player.
     DealsCombatDamageToPlayerOrBattle(TriggerObj),
@@ -12615,6 +12654,7 @@ impl TriggerSpec {
             | TriggerSpec::CreaturesDealCombatDamage(_)
             | TriggerSpec::CreaturesDealDamage(_)
             | TriggerSpec::NoncombatDamageToOpponent { .. }
+            | TriggerSpec::OpponentDealtDamage
             | TriggerSpec::NoncombatDamageEqualToughness
             | TriggerSpec::OpponentsDealtCombatDamage { .. }
             | TriggerSpec::OpponentsCreaturesExcessNoncombat
@@ -14023,6 +14063,16 @@ pub enum SpellFrom {
     /// cast this turn (judged by the trigger from the spells cast this
     /// turn, by their printed characteristics).
     FirstEachTurn,
+    /// "Whenever the fourth spell of a turn is cast" (Erayo, Soratami
+    /// Ascendant), "the first noncreature spell of a turn" (Nullstone
+    /// Gargoyle): the `n`th spell matching the trigger's filter among the
+    /// spells every player cast this turn (judged by the trigger from the
+    /// spells cast this turn, each as it was cast).
+    NthOfTurn(u8),
+    /// "Whenever you cast a spell, if it's the second creature spell you
+    /// cast this turn" (Vengevine): the `n`th spell matching the trigger's
+    /// filter its caster cast this turn (judged like `FirstEachTurn`).
+    NthThisTurnIf(u8),
 }
 
 impl SpellFrom {
@@ -14032,7 +14082,11 @@ impl SpellFrom {
         match self {
             // `ManaFromThis` is judged by the trigger from the payment's
             // sources.
-            SpellFrom::Anywhere | SpellFrom::ManaFromThis | SpellFrom::FirstEachTurn => true,
+            SpellFrom::Anywhere
+            | SpellFrom::ManaFromThis
+            | SpellFrom::FirstEachTurn
+            | SpellFrom::NthOfTurn(_)
+            | SpellFrom::NthThisTurnIf(_) => true,
             SpellFrom::Hand => zone == Some(Zone::Hand),
             SpellFrom::Graveyard => zone == Some(Zone::Graveyard),
             SpellFrom::Exile => zone == Some(Zone::Exile),
@@ -18276,6 +18330,9 @@ impl CardPool {
     pub const HISTORY_COUNTERS: u8 = 1;
     /// Damage each source has dealt (`GameState::dealt_damage_ever`).
     pub const HISTORY_DAMAGE: u8 = 2;
+    /// Excess damage dealt to each player's creatures and planeswalkers
+    /// this turn (`TurnEvent::ExcessDamaged`).
+    pub const HISTORY_EXCESS: u8 = 4;
 
     /// A card in the pool reads a per-object history: the game keeps it.
     pub fn note_history(&mut self, h: u8) {
