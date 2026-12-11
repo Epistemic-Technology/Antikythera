@@ -5919,6 +5919,12 @@ pub enum ThenWording {
     /// Deflecting Palm deals that much damage to that source's
     /// controller." (CR 615.5: part of the prevention effect).
     IfPrevented,
+    /// `replace damage ... aslongas <condition>: double`: the condition
+    /// printed first, "As long as you have no cards in hand, if a source
+    /// you control would deal damage to a permanent or player, it deals
+    /// double that damage to that permanent or player instead." (Anthem of
+    /// Rakdos), not "... while ...". Wording only.
+    CondFirst,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -6222,6 +6228,11 @@ pub enum Trigger {
     /// older wording of `whenever an opponent attacks with 2 or more
     /// creatures` (one opponent), the same trigger.
     OpponentCreaturesAttack(u8),
+    /// `whenever 2 or more creatures attack`: "Whenever two or more
+    /// creatures attack" (Argent Dais), the wording of `whenever a player
+    /// attacks with 2 or more creatures` (only the active player attacks,
+    /// CR 508.1), the same trigger.
+    CreaturesAttack(u8),
     /// `whenever one or more suspected creature you control attack`: the
     /// older wording of `whenever you attack with one or more ...`;
     /// `... attack a player` (`true`: "Whenever one or more Merfolk you
@@ -9001,6 +9012,11 @@ pub enum Effect {
     /// (`Effect::RepeatProcessWhile`).
     RepeatProcess {
         once: bool,
+        /// `repeat this process any number of times` (after `you may`):
+        /// "You may repeat this process any number of times." (Ad
+        /// Nauseam). Wording only: a `you may` repeat already asks again
+        /// each time it is reached.
+        any_number: bool,
     },
     /// `that player may pay {4}`: "that player may pay {4}" (the player
     /// decides and acts); a following `if they do` prints "If the player

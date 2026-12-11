@@ -2731,7 +2731,10 @@ impl Decompiler<'_> {
             CoreEffect::Champion(_) => unreachable!("champion is decompiled as a keyword line"),
             CoreEffect::Lasting { .. } => unreachable!("a sentence's duration, by `sentences`"),
             CoreEffect::Repeat { .. } => unreachable!("a repeat's sentences, by `sentences`"),
-            CoreEffect::RepeatProcessAgain { once } => Effect::RepeatProcess { once: *once },
+            CoreEffect::RepeatProcessAgain { once } => Effect::RepeatProcess {
+                once: *once,
+                any_number: false,
+            },
             CoreEffect::RepeatProcessWhile(_) => unreachable!("a process's sentences, by `sentences`"),
             CoreEffect::Explore { what, times } => Effect::Explore {
                 what: Self::recipient(*what),
@@ -3804,6 +3807,11 @@ impl Decompiler<'_> {
                 your_turn: *your_turn,
             },
             TriggerSpec::CastThis => Trigger::CastThis { or_cycle: false },
+            // "at the beginning of your next main phase this turn" (Conduit
+            // of Storms): the delayed trigger's `this_turn` says the rest.
+            TriggerSpec::Next(inner) if matches!(**inner, TriggerSpec::Either(_)) => {
+                self.trigger(inner)
+            }
             TriggerSpec::Next(inner) => Trigger::Next(Box::new(self.trigger(inner))),
             TriggerSpec::Batch(inner)
                 if let TriggerSpec::YouPutCounters { what, kind } = &**inner =>

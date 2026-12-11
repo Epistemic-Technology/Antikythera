@@ -9861,7 +9861,11 @@ impl P {
             && self.eat_word("replace")
         {
             let mut r = self.replacement_inline()?;
-            r.wording = self.then_wording();
+            // `aslongas` (`ThenWording::CondFirst`) stays unless effects follow.
+            let w = self.then_wording();
+            if w != crate::ast::ThenWording::Sentence {
+                r.wording = w;
+            }
             r.then = self.created_then()?;
             Effect::CreateReplacement(r)
         } else {
@@ -12819,13 +12823,18 @@ impl P {
         }
         if self.eat_words(&[
             "put", "exiled", "cards", "not", "cast", "this", "way", "on", "bottom", "of",
-            "library", "random",
         ]) {
+            // `... of that library random`: "Put the exiled cards that
+            // weren't cast this way on the bottom of that library in a
+            // random order." (Chaos Wand, another player's exiled cards;
+            // each card goes to its owner's library either way).
+            let that_library = self.eat_word("that");
+            self.expect_words(&["library", "random"])?;
             return Ok(Effect::PutCard {
                 what: crate::ast::CardWords::NotCastThisWay,
                 to: antikythera_core::card::CardDest::LibraryBottom,
                 who: None,
-                that_player: false,
+                that_player: that_library,
                 their: false,
                 random: true,
                 rest: None,
@@ -13634,7 +13643,8 @@ impl P {
             // `repeat this process [once]`.
             if self.eat_words(&["this", "process"]) {
                 let once = self.eat_word("once");
-                return Ok(Effect::RepeatProcess { once });
+                let any_number = !once && self.eat_words(&["any", "number", "of", "times"]);
+                return Ok(Effect::RepeatProcess { once, any_number });
             }
             let times = self.num()?;
             // `repeat x more times`: "Repeat this process X more times."
@@ -13727,7 +13737,11 @@ impl P {
             }
             self.expect_word("replace")?;
             let mut r = self.replacement_inline()?;
-            r.wording = self.then_wording();
+            // `aslongas` (`ThenWording::CondFirst`) stays unless effects follow.
+            let w = self.then_wording();
+            if w != crate::ast::ThenWording::Sentence {
+                r.wording = w;
+            }
             r.then = self.created_then()?;
             return Ok(Effect::CreateReplacement(r));
         }
@@ -21775,7 +21789,9 @@ impl P {
                     // `copy that spell new targets when next you cast spell
                     // this turn`: "copy the next spell you cast this turn
                     // when you cast it" (Flamehold Grappler).
-                    if matches!(t, Trigger::Next(_)) {
+                    // "add {R} at the beginning of your next main phase
+                    // this turn" (Conduit of Storms): not a later turn's.
+                    if matches!(t, Trigger::Next(_) | Trigger::NextMainPhase) {
                         turn_long = self.eat_words(&["this", "turn"]);
                     }
                     (t, e, false)
@@ -29459,6 +29475,10 @@ impl P {
                     u8::try_from(n).unwrap_or(u8::MAX),
                 ));
             }
+            // "Whenever two or more creatures attack" (Argent Dais).
+            if n > 1 && self.eat_words(&["or", "more", "creatures", "attack"]) {
+                return Ok(Trigger::CreaturesAttack(u8::try_from(n).unwrap_or(u8::MAX)));
+            }
             // "Whenever two or more creatures you control attack a
             // player" (Horn of the Mark).
             if n > 1
@@ -29523,6 +29543,13 @@ impl P {
             }
             let obj = if self.eat_word("this") {
                 TriggerObj::This
+            } else if self.eat_word("plural") {
+                // `put on plural planeswalker you control`: "are put on
+                // planeswalkers you control" (Bioessence Hydra), each
+                // planeswalker its own event. Wording only.
+                let mut f = self.filter()?;
+                f.plural = true;
+                TriggerObj::Filter(f)
             } else {
                 TriggerObj::Filter(self.filter()?)
             };
@@ -31705,7 +31732,11 @@ impl P {
 
     fn replacement(&mut self) -> R<Replacement> {
         let mut r = self.replacement_inline()?;
-        r.wording = self.then_wording();
+        // `aslongas` (`ThenWording::CondFirst`) stays unless effects follow.
+        let w = self.then_wording();
+        if w != crate::ast::ThenWording::Sentence {
+            r.wording = w;
+        }
         if self.peek() == Some(&Tok::LBrace) {
             let before = self.targets.len();
             r.then = self.effects_body()?;
@@ -31731,7 +31762,10 @@ impl P {
     fn replacement_inline(&mut self) -> R<Replacement> {
         let mut event = self.replaces()?;
         // `while this has 1 or more +1/+1 counters` (Ugin's Conjurant).
-        let cond = if self.eat_word("while") {
+        // `aslongas hand 0 or less`: the same, printed first (Anthem of
+        // Rakdos).
+        let cond_first = self.at_word("aslongas");
+        let cond = if self.eat_word("while") || self.eat_word("aslongas") {
             Some(Box::new(self.static_cond()?))
         } else {
             None
@@ -31779,7 +31813,11 @@ impl P {
             outcome,
             then: Vec::new(),
             token,
-            wording: crate::ast::ThenWording::Sentence,
+            wording: if cond_first {
+                crate::ast::ThenWording::CondFirst
+            } else {
+                crate::ast::ThenWording::Sentence
+            },
             cond,
         })
     }
@@ -32960,6 +32998,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::NextMainPhase
         | Trigger::CreaturesYouControlAttack
         | Trigger::OpponentCreaturesAttack(_)
+        | Trigger::CreaturesAttack(_)
         | Trigger::ThisToGraveyard
         | Trigger::OneOrMoreAttack(..)
         | Trigger::GainsLife { .. }
