@@ -495,6 +495,9 @@ impl Decompiler<'_> {
                     (SameOf::Exiled(a), _) => SameRef::ExiledType(a),
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
                     (SameOf::Triggering, SameWhat::Name) => SameRef::TriggeringName,
+                    (SameOf::Triggering, SameWhat::TotalPowerToughness) => {
+                        SameRef::TriggeringTotalPt
+                    }
                     (SameOf::Triggering, _) => SameRef::NotTriggering,
                     (SameOf::Source, SameWhat::ManaValueAtMostPower) => {
                         SameRef::ManaValueAtMostPower

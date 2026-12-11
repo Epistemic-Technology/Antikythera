@@ -568,6 +568,9 @@ impl Fmt {
             Recipient::SourceAndTarget(a) => {
                 format!("this and {}", self.recipient(Recipient::Target(a), targets))
             }
+            Recipient::SourceAnd(g) => {
+                format!("this and {}", self.recipient(Recipient::Group(g), targets))
+            }
             Recipient::EachOpponent => "each opponent".to_string(),
             Recipient::EachOtherPlayer => "each other player".to_string(),
             Recipient::EachOfYourOpponents => "each of your opponents".to_string(),
@@ -7688,6 +7691,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::ExiledType(_)
                 | crate::ast::SameRef::ExiledColor(_)
                 | crate::ast::SameRef::TriggeringName
+                | crate::ast::SameRef::TriggeringTotalPt
         )
     );
     let named = match f.same {
@@ -8587,6 +8591,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::ExiledType(a) => format!("that shares card type with {}", exiled_card(a)),
         SameRef::ExiledColor(a) => format!("that shares color with {}", exiled_card(a)),
         SameRef::TriggeringName => "with same name as that spell".to_string(),
+        SameRef::TriggeringTotalPt => "with same total power and toughness".to_string(),
     }
 }
 

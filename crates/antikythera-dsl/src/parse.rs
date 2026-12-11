@@ -13874,6 +13874,24 @@ impl P {
             self.subject = Some(subject);
             return self.subject_verb(subject, true);
         }
+        // `this and each other creature named this get +3/+3`: "This
+        // creature and each other creature with the same name as it get
+        // +3/+3 until end of turn." (Cylian Sunsinger).
+        if self.at_words(&["this", "and", "each", "other"]) {
+            let save = (self.pos, self.groups.len());
+            self.pos += 2;
+            if let Ok(Recipient::Group(g)) = self.recipient()
+                && self.groups.get(usize::from(g)).is_some_and(|f| {
+                    f.same == Some(SameRef::NamedThis) && f.relation == Relation::Other
+                })
+            {
+                let subject = Recipient::SourceAnd(g);
+                self.subject = Some(subject);
+                return self.subject_verb(subject, true);
+            }
+            self.pos = save.0;
+            self.groups.truncate(save.1);
+        }
         if self.at_recipient() {
             let subjects = self.recipients()?;
             // "up to two target creatures each get": consecutive targets
@@ -13896,6 +13914,15 @@ impl P {
                 [Recipient::You, Recipient::Target(a)] => Some(Recipient::YouAndTarget(*a)),
                 [Recipient::You, Recipient::Group(g)] => Some(Recipient::YouAnd(*g)),
                 [Recipient::Source, Recipient::Target(a)] => Some(Recipient::SourceAndTarget(*a)),
+                // "This creature and each other creature with the same
+                // name as it" (Cylian Sunsinger).
+                [Recipient::Source, Recipient::Group(g)]
+                    if self.groups.get(usize::from(*g)).is_some_and(|f| {
+                        f.same == Some(SameRef::NamedThis) && f.relation == Relation::Other
+                    }) =>
+                {
+                    Some(Recipient::SourceAnd(*g))
+                }
                 _ => None,
             };
             if pair.is_some() {
@@ -27614,6 +27641,15 @@ impl P {
                 {
                     self.pos += 6;
                     f.same = Some(SameRef::TriggeringName);
+                }
+                // "with the same total power and toughness" (as the
+                // triggering creature).
+                "with"
+                    if self.at_words(&["with", "same", "total", "power", "and", "toughness"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 6;
+                    f.same = Some(SameRef::TriggeringTotalPt);
                 }
                 // "with the same name as that creature", "that shares a
                 // color with it".

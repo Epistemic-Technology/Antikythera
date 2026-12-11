@@ -1994,6 +1994,11 @@ pub enum SameWhat {
     /// Isn't that object ("other than that creature", Pawpatch Recruit):
     /// neither it nor the card it became.
     NotIt,
+    /// Has the same total power and toughness (Wild Pair: "a creature card
+    /// with the same total power and toughness" as the triggering
+    /// creature, as it is or last existed). Filled in by
+    /// `GameState::with_same_of`.
+    TotalPowerToughness,
 }
 
 /// What a spell must target ("that targets a creature", "that targets you
@@ -2219,7 +2224,8 @@ impl ObjFilter {
             | SameWhat::DifferentController
             | SameWhat::SameController
             | SameWhat::LesserManaValue
-            | SameWhat::NotIt => {}
+            | SameWhat::NotIt
+            | SameWhat::TotalPowerToughness => {}
         }
         f
     }

@@ -7319,7 +7319,20 @@ impl GameState {
                     | crate::card::StaticCondition::NoManaSpent
             )
         {
-            return self.condition_now(cond, you, t);
+            // "Whenever a creature enters, if you cast it from your hand"
+            // (Wild Pair): cast by this player, who controls it as it
+            // enters (CR 608.3a).
+            let yours = !matches!(
+                cond,
+                crate::card::StaticCondition::WasCast | crate::card::StaticCondition::CastFrom(_)
+            ) || t == source
+                || self
+                    .objects
+                    .get(t)
+                    .map(|o| o.controller)
+                    .or_else(|| self.lki.get(&t).map(|l| l.object.controller))
+                    == Some(you);
+            return yours && self.condition_now(cond, you, t);
         }
         // "if you cast them and there are three or more Dragon and/or
         // Lesson cards in your graveyard": each part its own way.
@@ -8441,6 +8454,24 @@ impl GameState {
             return self.with_same_exiled(f, same.what, of);
         }
         let c = of.and_then(|id| self.characteristics_or_lki(id));
+        // "with the same total power and toughness": the sum, exactly; no
+        // object, nothing matches.
+        if f.same
+            .is_some_and(|s| s.what == crate::card::SameWhat::TotalPowerToughness)
+        {
+            let mut g = f.clone();
+            g.same = None;
+            match c {
+                Some(c) => {
+                    g.status.pt_total = Some((
+                        crate::card::Cmp::Exactly,
+                        c.power.saturating_add(c.toughness),
+                    ));
+                }
+                None => g.named = Some((crate::card::CardRef(u32::MAX), true)),
+            }
+            return g;
+        }
         let def = c
             .as_ref()
             .map(|c| c.def)

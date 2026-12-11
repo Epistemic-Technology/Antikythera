@@ -625,14 +625,23 @@ mana passive: add produced`, Extraplanar Lens). `with same name as that
 spell` ("with the same name as that spell"): the triggering object as it
 is or last existed, in an effect's group, a search (`you may search
 graveyard, hand, or library with same name as that spell card to
-battlefield`, Mishra, Artificer Prodigy) or a target; `each player
+battlefield`, Mishra, Artificer Prodigy) or a target; `with same total power and toughness` ("with the same
+total power and toughness", Wild Pair's `triggered whenever creature
+enters if cast from hand: you may search creature with same total power
+and toughness card to battlefield`) likewise compares the sum of the
+triggering creature's power and toughness (an intervening `if cast from
+hand` about a triggering object another player controls is false: "if
+you cast it"); `each player
 returns all with same name as that spell card from their graveyard to
 battlefield` ("each player returns all cards with the same name as that
 spell from their graveyard to the battlefield", Bloodbond March: every
 player's graveyard, under the cards' owners' control). After a reveal,
 `if it is with same name as card in your graveyard card, ...` prints "If
 it has the same name as a card in your graveyard, ..." (Candles of
-Leng). `additional cost blight X` prints "As an additional cost to
+Leng). As a subject, `this and each other creature named this gets
++3/+3` prints "This creature and each other creature with the same name
+as it get +3/+3 until end of turn." (Cylian Sunsinger: the source, then
+the others, any controller's); only with `gets`. `additional cost blight X` prints "As an additional cost to
 cast this spell, blight X. X can't be greater than the greatest toughness
 among creatures you control." (Soul Immolation): X is announced as the
 spell is cast, at most that toughness, and X -1/-1 counters go on a

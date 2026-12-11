@@ -2570,6 +2570,9 @@ pub enum SameRef {
     /// `with same name as that spell`: "with the same name as that spell"
     /// (the object that triggered the ability, as it is or last existed).
     TriggeringName,
+    /// `with same total power and toughness`: "with the same total power
+    /// and toughness" (as the triggering object; Wild Pair).
+    TriggeringTotalPt,
 }
 
 /// How a filter refers to a chosen color or type, as printed after the
@@ -7461,6 +7464,11 @@ pub enum Recipient {
     /// to one other target creature each get +3/+3 until end of turn."
     /// (Razorgrass Invoker).
     SourceAndTarget(usize),
+    /// `this and each other creature named this`: the source and the
+    /// `g`th group as one subject, "This creature and each other creature
+    /// with the same name as it get +3/+3 until end of turn." (Cylian
+    /// Sunsinger); only for `gets`.
+    SourceAnd(u16),
     /// `exiled card`: "the exiled card", what this permanent's linked
     /// ability exiled (CR 607.2a).
     ExiledCard,

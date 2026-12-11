@@ -2618,6 +2618,7 @@ impl Compiler<'_> {
                     | SameRef::SharesColorWith(_)
                     | SameRef::ExiledName(_)
                     | SameRef::TriggeringName
+                    | SameRef::TriggeringTotalPt
                     | SameRef::ExiledType(_)
                     | SameRef::ExiledColor(_)
                     | SameRef::ShareCardType
@@ -2695,6 +2696,10 @@ impl Compiler<'_> {
                     SameRef::TriggeringName => Same {
                         of: SameOf::Triggering,
                         what: SameWhat::Name,
+                    },
+                    SameRef::TriggeringTotalPt => Same {
+                        of: SameOf::Triggering,
+                        what: SameWhat::TotalPowerToughness,
                     },
                     SameRef::ExiledName(a) => Same {
                         of: SameOf::Exiled(a),
@@ -4734,6 +4739,9 @@ impl Compiler<'_> {
                 CoreRecipient::TargetAndGroup(ti(t), groups[usize::from(i)])
             }
             Recipient::AttachedAnd(i) => CoreRecipient::AttachedAndSharing(groups[usize::from(i)]),
+            // Split by the effects that take it (`Effect::Pump`); refused
+            // elsewhere (`effect_inner`).
+            Recipient::SourceAnd(_) => CoreRecipient::Source,
             Recipient::YouAnd(i) => CoreRecipient::YouAndGroup(groups[usize::from(i)]),
             // A variable group: its targets to the end of the list.
             // `that target 1` after "one or two target creatures": all of
@@ -5384,7 +5392,9 @@ impl Compiler<'_> {
             }
             if matches!(
                 x,
-                Recipient::YouAndTarget(_) | Recipient::SourceAndTarget(_)
+                Recipient::YouAndTarget(_)
+                    | Recipient::SourceAndTarget(_)
+                    | Recipient::SourceAnd(_)
             ) {
                 pair.set(true);
             }
@@ -5445,6 +5455,22 @@ impl Compiler<'_> {
             // "This creature and up to one other target creature each get
             // +3/+3 until end of turn": the source, then the target (if
             // one was chosen).
+            // "This creature and each other creature with the same name
+            // as it get +3/+3 until end of turn" (Cylian Sunsinger): the
+            // source, then the others.
+            Effect::Pump {
+                power,
+                toughness,
+                to: Recipient::SourceAnd(g),
+            } => {
+                for to in [CoreRecipient::Source, r(Recipient::Group(*g))] {
+                    out.push(CoreEffect::Pump {
+                        power: *power,
+                        toughness: *toughness,
+                        to,
+                    });
+                }
+            }
             Effect::Pump {
                 power,
                 toughness,

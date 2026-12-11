@@ -199,6 +199,44 @@ scenario "Candles of Leng: a revealed card named like one in the graveyard goes 
   assert hand A count 0
 }
 
+scenario "Wild Pair: a creature cast from your hand finds one with the same total power and toughness" {
+  battlefield A: "Wild Pair", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Hill Giant", "Runeclaw Bear", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Runeclaw Bear"
+  assert battlefield A lacks "Hill Giant"
+  assert library A contains "Hill Giant"
+}
+
+scenario "Wild Pair: a creature an opponent casts doesn't trigger it" {
+  battlefield A: "Wild Pair"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  library A: "Runeclaw Bear", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Runeclaw Bear"
+}
+
+scenario "Cylian Sunsinger: it and every other creature of its name get +3/+3" {
+  battlefield A: "Cylian Sunsinger", "Grizzly Bears", "Mountain", "Forest", "Plains"
+  battlefield B: "Cylian Sunsinger"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cylian Sunsinger"
+  run_to turn 1 declare_attackers
+  assert power A "Cylian Sunsinger" 5
+  assert toughness A "Cylian Sunsinger" 5
+  assert power B "Cylian Sunsinger" 5
+  assert power "Grizzly Bears" 2
+  run_to turn 2 upkeep
+  assert power B "Cylian Sunsinger" 2
+}
+
 scenario "Candles of Leng: otherwise its controller draws a card" {
   battlefield A: "Candles of Leng", 5 "Swamp"
   graveyard A: "Grizzly Bears"

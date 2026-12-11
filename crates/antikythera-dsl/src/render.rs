@@ -3280,6 +3280,10 @@ impl<'a> Ctx<'a> {
                 let first = self.obj(Recipient::Source);
                 format!("{first} and {}", self.obj(Recipient::Target(a)))
             }
+            Recipient::SourceAnd(g) => {
+                let first = self.obj(Recipient::Source);
+                format!("{first} and {}", self.source_and_rest(g))
+            }
             Recipient::ExiledCard | Recipient::CreatedExiledCard | Recipient::SameExiledCard => {
                 "the exiled card".to_string()
             }
@@ -3425,6 +3429,23 @@ impl<'a> Ctx<'a> {
         };
         let det = if plural_form { "all" } else { "each" };
         format!("{first} and {det} {phrase}{rel}")
+    }
+
+    /// "each other creature with the same name as it": the group of a
+    /// `Recipient::SourceAnd`.
+    fn source_and_rest(&self, g: u16) -> String {
+        let mut f = self
+            .card
+            .groups
+            .get(usize::from(g))
+            .cloned()
+            .unwrap_or_default();
+        f.same = None;
+        f.relation = Relation::Any;
+        format!(
+            "each other {} with the same name as it",
+            filter_phrase(&f, self.card, false)
+        )
     }
 
     /// The filter of the card's `i`th group, as a noun phrase.
@@ -3669,6 +3690,12 @@ impl<'a> Ctx<'a> {
             Recipient::SourceAndTarget(a) => {
                 let first = self.source_subj();
                 format!("{first} and {}", self.subj(Recipient::Target(a)))
+            }
+            // "This creature and each other creature with the same name as
+            // it" (Cylian Sunsinger).
+            Recipient::SourceAnd(g) => {
+                let first = self.source_subj();
+                format!("{first} and {}", self.source_and_rest(g))
             }
             // "Put a +1/+1 counter on Metalhead. He gains menace and haste
             // until end of turn."
@@ -4070,6 +4097,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::YouAnd(_)
                 | Recipient::YouAndTarget(_)
                 | Recipient::SourceAndTarget(_)
+                | Recipient::SourceAnd(_)
                 | Recipient::CreatedTokens
                 | Recipient::CreatedThem
                 | Recipient::CreatedThose
@@ -5942,6 +5970,7 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(SameRef::LesserManaValue) => " with lesser mana value".to_string(),
         Some(SameRef::NotTriggering) => " other than that creature".to_string(),
         Some(SameRef::TriggeringName) => " with the same name as that spell".to_string(),
+        Some(SameRef::TriggeringTotalPt) => " with the same total power and toughness".to_string(),
         Some(SameRef::ManaValueAtMostPower) => format!(
             " with mana value less than or equal to {}'s power",
             this_ref(card)

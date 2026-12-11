@@ -16704,7 +16704,12 @@ impl GameState {
                 // "all cards with the same name as that spell" (Bloodbond
                 // March): the triggering object as it is or last existed
                 // (CR 608.2h).
-                crate::card::SameOf::Triggering if same.what == crate::card::SameWhat::Name => {
+                crate::card::SameOf::Triggering
+                    if matches!(
+                        same.what,
+                        crate::card::SameWhat::Name | crate::card::SameWhat::TotalPowerToughness
+                    ) =>
+                {
                     ctx.trigger_obj
                 }
                 // Judged for targets only (`trigger_rel_ok`).
