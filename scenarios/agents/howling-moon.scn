@@ -1,5 +1,5 @@
 scenario "Howling Moon pumps a Wolf at beginning of combat" {
-  battlefield A: "Howling Moon", "Wolf", "Grizzly Bears"
+  battlefield A: "Howling Moon", "2/2 green Wolf creature", "Grizzly Bears"
   start turn 1 A precombat_main
   run_to turn 1 declare_attackers
   assert power "Wolf" 4
