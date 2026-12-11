@@ -4249,6 +4249,10 @@ pub enum Lasting {
     /// Beguiler): after an `TriggerSpec::AuraAttachedTo` trigger, while the
     /// Aura stays attached to the triggering permanent.
     WhileAttached,
+    /// "for as long as that creature is enchanted" (Rootwater Matriarch):
+    /// each affected permanent, while an Aura is attached to it (CR
+    /// 303.4).
+    WhileEnchanted,
 }
 
 /// How long cards exiled by an impulse effect stay playable.
@@ -8047,6 +8051,13 @@ pub enum Effect {
     /// dealt this turn", "Prevent the next 4 damage that would be dealt to
     /// any target this turn" (a shield, CR 615.7).
     CreateReplacement(ReplacementAbility),
+    /// "The next time one or more enchantment creatures you control enter
+    /// this turn, each enters with two additional +1/+1 counters on it."
+    /// (Storyweave; CR 614.1c, 614.3): `CreateReplacement`, used up by
+    /// the first event it applies to, together with the others of that
+    /// event (gone before the next time a player would receive priority:
+    /// `ReplacementEffect::next_batch`).
+    CreateReplacementNext(ReplacementAbility),
     /// A "can't" effect that lasts until end of turn (CR 614.17).
     Rule(RuleKind),
     /// "Each player puts a creature card from their graveyard onto the
@@ -8136,9 +8147,16 @@ pub enum Effect {
     /// "spells they cast this turn cost {2} more to cast" (Academy
     /// Loremaster; CR 601.2f): each recipient player's spells this turn
     /// cost that much more generic mana (`state::TurnSpellChange::more`).
+    /// "Until your next turn, spells your opponents cast cost {1} more to
+    /// cast." (Tax Collector): inside an `Effect::Lasting` of
+    /// `Lasting::YourNextTurn`, until the controller's next turn begins
+    /// instead; `spells` limits it ("Noncreature spells your opponents
+    /// cast ...", Elspeth Conquers Death).
     SpellsMoreThisTurn {
         who: Recipient,
         more: u32,
+        #[serde(default)]
+        spells: ObjFilter,
     },
     /// "The next spell you cast this turn can't be countered" (CR 101.2):
     /// the controller's next spell this turn is uncounterable.
@@ -9221,6 +9239,22 @@ pub enum Effect {
     PhaseOut {
         what: Recipient,
     },
+    /// "Until the end of your next turn, they can't phase in." (Teferi,
+    /// Timeless Voyager), "It can't phase in for as long as you control
+    /// this Saga." (The Phasing of Zhalfir): inside an `Effect::Lasting`
+    /// (`EndOfYourNextTurn` or `YouControlSource`), the permanents the
+    /// last `PhaseOut` phased out stay phased out for that long (CR
+    /// 702.26a, 611.2b).
+    NoPhaseIn,
+    /// "Put a +1/+1 counter or a loyalty counter on it." (Elspeth
+    /// Conquers Death, after returning a creature or planeswalker card;
+    /// CR 122.1): each recipient permanent gets one `creature` counter if
+    /// it's a creature, else one `other` counter if it's a planeswalker.
+    AddCounterByType {
+        to: Recipient,
+        creature: CounterKind,
+        other: CounterKind,
+    },
     /// Amass N (CR 701.47): put N +1/+1 counters on an Army the
     /// controller controls, creating `token` (a 0/0 Army) first if they
     /// control none.
@@ -9545,6 +9579,11 @@ pub enum Effect {
         /// permission.
         #[serde(default)]
         spells: Option<Box<ObjFilter>>,
+        /// "Until the end of your next turn, you may play one of those
+        /// cards." (Flameskull): playing one of them ends the permission
+        /// for the others (`PlayableExile::one_of`).
+        #[serde(default)]
+        one: bool,
     },
     /// "Reveal cards from the top of your library until you reveal a land
     /// card" (CR 701.20): the recipient player reveals from the top until a
@@ -12794,6 +12833,13 @@ pub enum Replacement {
     /// permanent it is attached to ("... enter as a copy of enchanted
     /// creature", Infinite Reflection); nothing if that is gone.
     EnterAsCopy { attached: bool },
+    /// "The next time one or more creatures or planeswalkers enter this
+    /// turn, they enter as copies of the chosen creature." (Mystic
+    /// Reflection; CR 614.1c, 707.2): in an effect a spell creates, the
+    /// entering permanent enters as a copy of the spell's first target,
+    /// locked in as the effect is created (`ReplacementEffect::redirect`);
+    /// nothing if that permanent is gone.
+    EnterAsCopyOfChosen,
     /// "If a creature would enter the battlefield under an opponent's
     /// control this turn, it enters under your control instead." (Gather
     /// Specimens; CR 614.1c): the replacement's controller controls it.
@@ -15918,6 +15964,17 @@ pub struct EntersCopy {
     /// choice is offered only while it holds.
     #[serde(default)]
     pub cond: Option<u16>,
+    /// "As this artifact enters, you may have it become a copy of any
+    /// creature on the battlefield until end of turn, except it has
+    /// haste." (Cursed Mirror; CR 707.2, 611.2b): the copy effect ends
+    /// with the turn (`TempCopy`), and it is its own card again.
+    #[serde(default)]
+    pub until_eot: bool,
+    /// "except it enters with a shield counter on it if you control that
+    /// creature" (Undercover Operative; CR 614.1c): one counter of this
+    /// kind if the copied permanent's controller is the entering one's.
+    #[serde(default)]
+    pub counter_if_yours: Option<CounterKind>,
 }
 
 /// What else a triggered mana ability (`AbilityDef::ManaTrigger`) says

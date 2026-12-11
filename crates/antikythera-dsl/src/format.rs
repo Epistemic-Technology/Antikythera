@@ -1378,6 +1378,9 @@ impl Fmt {
                 }
                 antikythera_core::card::Lasting::WhileCounter(_) => unreachable!("printed above"),
                 antikythera_core::card::Lasting::WhileAttached => " for as long as aura attached",
+                antikythera_core::card::Lasting::WhileEnchanted => {
+                    " for as long as it is enchanted"
+                }
             });
         }
         out
@@ -1522,6 +1525,17 @@ impl Fmt {
                 times.map_or(String::new(), |n| format!(" {} times", num(n)))
             ),
             Effect::PhaseOut { what } => format!("{} phases out", self.recipient(*what, t)),
+            Effect::AddCounterByType {
+                creature,
+                other,
+                to,
+            } => format!(
+                "put 1 {} counter or {} counter on {}",
+                creature.name(),
+                other.name(),
+                self.recipient(*to, t)
+            ),
+            Effect::NoPhaseIn { what } => format!("{} can't phase in", self.recipient(*what, t)),
             Effect::Endure { what, count } => {
                 format!("{} endures {}", self.recipient(*what, t), num(*count))
             }
@@ -1939,6 +1953,21 @@ impl Fmt {
                 ),
             },
             Effect::MayCastExiled {
+                play,
+                until,
+                spells,
+                one: true,
+                ..
+            } => format!(
+                "may {} one {} {}",
+                if *play { "play" } else { "cast" },
+                spells.as_ref().map_or_else(
+                    || "of those cards".to_string(),
+                    |f| format!("{} spell from among those exiled cards", filter(f))
+                ),
+                play_until_text(*until),
+            ),
+            Effect::MayCastExiled {
                 those,
                 the_exiled,
                 lesser,
@@ -1952,6 +1981,7 @@ impl Fmt {
                 players,
                 rider,
                 spells,
+                one: false,
             } => format!(
                 "{}may {} {}{}{} {}{}{}",
                 if *players {
@@ -3871,6 +3901,22 @@ impl Fmt {
             Effect::OutsidePlayThisTurn => "may play outside this turn".to_string(),
             Effect::SpellsMoreThisTurn(n) => {
                 format!("spells they cast cost {{{n}}} more this turn")
+            }
+            Effect::SpellsCost {
+                filter: f,
+                opponents,
+                n,
+            } => {
+                let subject = if *f == Filter::default() {
+                    String::new()
+                } else {
+                    format!(" {}", filter(f))
+                };
+                if *opponents {
+                    format!("spells{subject} your opponents cast cost {{{n}}} more")
+                } else {
+                    format!("spells{subject} you cast cost {{{n}}} less")
+                }
             }
             Effect::NextSpellFlash { filter: f, play } => {
                 if *play {
@@ -7030,7 +7076,16 @@ impl Fmt {
                 if *xx {
                     format!("{} size {}", self.effect(animate, t), num(*n))
                 } else {
-                    format!("{} base {}", self.effect(animate, t), num(*n))
+                    // `... base count ... and gains indestructible`
+                    // (Gideon, Champion of Justice): the size before the
+                    // keywords. (Formatting declares targets: once only.)
+                    let a = self.effect(animate, t);
+                    match a.split_once(" and gains ") {
+                        Some((head, gains)) => {
+                            format!("{head} base {} and gains {gains}", num(*n))
+                        }
+                        None => format!("{a} base {}", num(*n)),
+                    }
                 }
             }
             Effect::BasePtBecome {
@@ -7150,6 +7205,9 @@ impl Fmt {
                     format!("delayed {about}: {body} {trig}")
                 }
             }
+            Effect::CreateReplacementNext(rep) => self
+                .effect(&Effect::CreateReplacement(rep.clone()), t)
+                .replacen("replace ", "replace next time ", 1),
             Effect::CreateReplacement(rep) if !rep.then.is_empty() => {
                 let bare = crate::ast::Replacement {
                     then: Vec::new(),
@@ -7683,6 +7741,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
         ThisWayWording::ItIs => format!("it {verb} is {what}"),
         ThisWayWording::ThatIs(noun) => format!("that {noun} is {verb} this way"),
+        ThisWayWording::ThatDies(noun) => format!("that {noun} dies this way"),
         ThisWayWording::YouNow if c.verb == antikythera_core::card::ThisWay::Exiled => {
             format!("you exile {what} this way")
         }
@@ -8498,6 +8557,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::EnterTappedAttacking => "tapped and attacking".to_string(),
         Outcome::EnterAsCopy { attached: false } => "copy of this".to_string(),
         Outcome::EnterAsCopy { attached: true } => "copy of attached".to_string(),
+        Outcome::EnterAsCopyOfChosen => "copy of target".to_string(),
         Outcome::EnterUnderYou => "under your control".to_string(),
         Outcome::EnterPrepared => "prepared".to_string(),
         Outcome::EnterTappedUnlessPay(n) => format!("tapped unless pay {n} life"),
@@ -14374,6 +14434,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 },
                 if way.counters { ", with counters" } else { "" }
             );
+            if let Some(k) = way.counter_if_yours {
+                out.pop();
+                let _ = writeln!(out, ", with {} counter if yours", k.name());
+            }
+            if way.until_eot {
+                // `, until end of turn` (Cursed Mirror) closes the line.
+                out.pop();
+                out.push_str(", until end of turn\n");
+            }
         }
         Ability::BecomesChoice {
             forms,

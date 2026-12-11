@@ -703,6 +703,25 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // A copy "until end of turn" as it enters (Cursed Mirror).
+        if !self.copy_eot_pending.is_empty()
+            && let Some(i) = self.copy_eot_pending.iter().position(|p| p.0 == id)
+        {
+            let (_, back, except, sized) = self.copy_eot_pending.swap_remove(i);
+            if to == Zone::Battlefield {
+                let copied = self.objects[new].def;
+                self.temp_copies.push(crate::state::TempCopy {
+                    obj: new,
+                    def: back,
+                    except,
+                    sized,
+                    copied,
+                    next_turn_of: None,
+                    linked: None,
+                    end_step: false,
+                });
+            }
+        }
         // A copy of a merged permanent entering keeps its merged abilities
         // (CR 730.2a), before the board counts take it in.
         if to == Zone::Battlefield && old.zone != Zone::Battlefield && !self.merged.is_empty() {
@@ -3354,11 +3373,27 @@ impl GameState {
             id,
             controller,
             indirect,
+            lock: crate::state::PhaseLock::None,
         });
         for a in attached {
             self.phase_out(a, true);
         }
         self.cbump();
+    }
+
+    /// Whether a "can't phase in" lock still holds (`PhasedOut::lock`).
+    fn phase_locked(&self, lock: crate::state::PhaseLock) -> bool {
+        match lock {
+            crate::state::PhaseLock::None => false,
+            crate::state::PhaseLock::UntilTurnEnds(p, n) => {
+                let begun = self.player(p).turns_begun;
+                begun < n || (begun == n && self.active_player == p)
+            }
+            crate::state::PhaseLock::WhileControlled(id, p) => self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p),
+        }
     }
 
     /// CR 702.26a: the permanents that phased out under `p`'s control
@@ -3368,7 +3403,7 @@ impl GameState {
         let mut back: SmallVec<[ObjId; 2]> = self
             .phased_out
             .iter()
-            .filter(|x| x.controller == p && !x.indirect)
+            .filter(|x| x.controller == p && !x.indirect && !self.phase_locked(x.lock))
             .map(|x| x.id)
             .collect();
         let mut i = 0;

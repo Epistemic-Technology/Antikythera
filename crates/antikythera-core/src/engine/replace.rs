@@ -335,6 +335,14 @@ impl GameState {
             {
                 continue;
             }
+            // "The next time ... enter this turn": used by this event (and
+            // the others before priority, `ReplacementEffect::next_batch`).
+            if let Key::Stored(k) = chosen.key
+                && let Some(e) = self.replacements.get_mut(k)
+                && e.next_batch
+            {
+                e.remaining = 0;
+            }
             if chosen.ability.replacement == Replacement::Instead(Zone::Exile)
                 && matches!(chosen.key, Key::Ability { .. })
                 && self
@@ -3085,11 +3093,20 @@ impl GameState {
             // "Creatures you control enter as a copy of this creature."
             // (Essence of the Wild), "... of enchanted creature" (Infinite
             // Reflection): its copiable values, as a Clone's (CR 707.2).
-            (Replacement::EnterAsCopy { attached }, ev) => {
-                let of = if attached {
-                    self.objects.get(c.source).and_then(|o| o.attached_to)
-                } else {
-                    Some(c.source)
+            (Replacement::EnterAsCopy { .. } | Replacement::EnterAsCopyOfChosen, ev) => {
+                let of = match c.ability.replacement {
+                    Replacement::EnterAsCopy { attached: true } => {
+                        self.objects.get(c.source).and_then(|o| o.attached_to)
+                    }
+                    // The spell's chosen creature (Mystic Reflection).
+                    Replacement::EnterAsCopyOfChosen => match c.key {
+                        Key::Stored(k) => match self.replacements.get(k).and_then(|e| e.redirect) {
+                            Some(Target::Object(id)) => self.current_object(id),
+                            _ => None,
+                        },
+                        _ => None,
+                    },
+                    _ => Some(c.source),
                 };
                 if let Proposed::ZoneChange { obj, .. } = ev
                     && let Some(of) = of

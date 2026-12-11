@@ -623,6 +623,8 @@ impl GameState {
             saddled: Vec::new(),
             crewed: Vec::new(),
             phased_out: Vec::new(),
+            last_phased: Vec::new(),
+            copy_eot_pending: Vec::new(),
             encoded: Vec::new(),
             turn_started_at: 0,
             last_turn_ended_at: Vec::new(),
@@ -1053,6 +1055,17 @@ impl GameState {
                     }
                     if self.sba_loop() {
                         continue; // game-over check first, then re-enter
+                    }
+                    // "The next time one or more ... enter this turn": used
+                    // up by the event it applied to.
+                    if !self.replacements.is_empty()
+                        && self
+                            .replacements
+                            .iter()
+                            .any(|e| e.next_batch && e.remaining == 0)
+                    {
+                        self.replacements
+                            .retain(|e| !(e.next_batch && e.remaining == 0));
                     }
                     // CR 603.8: state triggers check as a player would
                     // receive priority.
@@ -4922,7 +4935,9 @@ impl GameState {
             self.spell_gains.clear();
             self.spell_counters.clear();
             self.spell_bloodthirst.clear();
-            self.turn_spell_changes.clear();
+            // "Until your next turn, ..." outlasts the turn (CR 611.2b).
+            self.turn_spell_changes
+                .retain(|tc| tc.until_turn_of.is_some());
             // "As long as you've drawn two or more cards this turn" and
             // the other this-turn statics start over (CR 611.3a).
             if self.turn_static_sources > 0 {
@@ -5050,6 +5065,11 @@ impl GameState {
             self.player_mut(self.active_player).turns_begun += 1;
             // CR 611.2b: "until your next turn" ends as that turn begins.
             let ends = Duration::UntilYourNextTurn(self.active_player);
+            if !self.turn_spell_changes.is_empty() {
+                let p = self.active_player;
+                self.turn_spell_changes
+                    .retain(|tc| tc.until_turn_of != Some(p));
+            }
             if let Some(e) = &mut self.exile_casts
                 && !e.playable.is_empty()
             {
