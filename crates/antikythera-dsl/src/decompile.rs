@@ -1922,6 +1922,10 @@ impl Decompiler<'_> {
                 }
             }
             CoreEffect::ExileLinked { what, until: true } => Effect::ExileUntil { what: r(*what) },
+            CoreEffect::ExileUntilHost { what, host } => Effect::ExileUntilHost {
+                what: r(*what),
+                host: r(*host),
+            },
             CoreEffect::ExileAllGraveyards => Effect::ExileAllGraveyards,
             CoreEffect::SuspendSpell(n) => Effect::SuspendSpell(*n),
             CoreEffect::SuspendSelf(n) => Effect::SuspendSelf(*n),
@@ -3112,6 +3116,7 @@ impl Decompiler<'_> {
                     unblockable: true,
                 }
             }
+            CoreEffect::ManifestOneOfTopTwo => Effect::ManifestOneOfTopTwo,
             CoreEffect::HexproofFromChosen { to, .. } => Effect::ColorOfChoiceHexproof { to: r(*to) },
             CoreEffect::ProtectionFromTypeOfChoice { to, .. } => Effect::OfChoice {
                 to: r(*to),
@@ -3243,6 +3248,25 @@ impl Decompiler<'_> {
             } => Effect::CloakTop,
             CoreEffect::CloakTop { of } => Effect::CloakTopOf(r(*of)),
             CoreEffect::Cloak { from } => Effect::Cloak(*from),
+            CoreEffect::ExilePile {
+                what,
+                graveyard_of,
+                filter,
+                top,
+                cloak,
+                tapped,
+            } => Effect::ExilePile {
+                what: what.map(r),
+                graveyard_of: graveyard_of.map(|w| {
+                    (
+                        r(w),
+                        filter.as_ref().map(|f| self.filter(f)).unwrap_or_default(),
+                    )
+                }),
+                top: *top,
+                cloak: *cloak,
+                tapped: *tapped,
+            },
             CoreEffect::ExchangeControl { a, b } => Effect::ExchangeControl {
                 what: std::iter::once(*a).chain(*b).map(r).collect(),
             },
@@ -3578,6 +3602,7 @@ impl Decompiler<'_> {
                 by,
                 cast_only,
                 dig,
+                dig_graveyard,
             } => Effect::ExilePlayable {
                 count: *count,
                 until: *until,
@@ -3602,6 +3627,7 @@ impl Decompiler<'_> {
                 this_creature: false,
                 equal: false,
                 dig: *dig,
+                dig_graveyard: *dig_graveyard,
             },
             CoreEffect::Dig {
                 count,
@@ -5000,7 +5026,8 @@ impl Decompiler<'_> {
                 owned: *owned,
                 look: *look,
                 more: crate::ast::PlayExiledMore {
-                    any_type: more.spend != antikythera_core::card::SpendAs::Normal,
+                    any_type: more.spend == antikythera_core::card::SpendAs::AnyType,
+                    any_color: more.spend == antikythera_core::card::SpendAs::AnyColor,
                     flash: more.flash,
                     finality: more.finality,
                     life: more.life,

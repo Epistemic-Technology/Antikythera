@@ -1785,6 +1785,7 @@ impl GameState {
         o.except = None;
         o.revealed = 0;
         self.face_down_count += 1;
+        self.turned_face_down.push(id);
         let flags = self.flags_of(&self.objects[id]);
         self.count_sources(flags, false, true);
         self.cbump();

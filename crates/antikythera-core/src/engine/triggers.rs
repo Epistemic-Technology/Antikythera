@@ -202,6 +202,19 @@ impl GameState {
                         | TriggerSpec::OpponentsDealtCombatDamage { .. }
                         | TriggerSpec::OpponentsCreaturesExcessNoncombat
                 );
+                // "Whenever you discard one or more cards, exile them from
+                // your graveyard." (Toluz, Clever Conductor; CR 603.2c):
+                // the discarded cards, kept as they are in the hand (the
+                // event comes before the move); `Recipient::BatchKept`
+                // finds each in the graveyard.
+                let trigger_obj = match (&t.trigger, event) {
+                    (TriggerSpec::DiscardsBatch { .. }, Event::Discard { card, .. })
+                        if trigger_obj.is_none() && self.pool.ability_keeps_batch(ability) =>
+                    {
+                        Some(*card)
+                    }
+                    _ => trigger_obj,
+                };
                 // "the total power of those creatures": each joins with its
                 // power as it last existed (CR 603.10a).
                 let unit = match (&t.trigger, event) {

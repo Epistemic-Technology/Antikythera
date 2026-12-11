@@ -787,6 +787,7 @@ impl GameState {
             undone_cast: None,
             exile_abilities: Vec::new(),
             face_down_count: 0,
+            turned_face_down: Vec::new(),
             room_count: 0,
             top_play_sources: 0,
             top_static_sources: 0,
@@ -2572,6 +2573,14 @@ impl GameState {
                 let from = self.objects[id].zone;
                 if from == Zone::Exile {
                     self.use_one_of(player, id);
+                    // "Once during each of your turns, you may play a land
+                    // or cast a spell from among the cards exiled with this
+                    // permanent" (Hauken's Insight): that permission is used.
+                    if !self.linked_exiles.is_empty()
+                        && let Some(used) = self.linked_land_once_use(player, id)
+                    {
+                        self.activated_once.push(used);
+                    }
                 }
                 // "you may play a land ... from your graveyard" (Muldrotha):
                 // its land is used, unless "You may play lands from your

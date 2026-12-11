@@ -227,6 +227,7 @@ pub fn add_dungeons(pool: &mut CardPool) {
                 by: None,
                 cast_only: false,
                 dig: 0,
+                dig_graveyard: false,
             }],
         ),
         room(

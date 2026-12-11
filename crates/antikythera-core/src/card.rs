@@ -1890,6 +1890,11 @@ pub struct StatusQuals {
     /// typecycling too): judged on the card.
     #[serde(default)]
     pub has_cycling: bool,
+    /// "creature you control with level up" (CR 702.87; Venerated
+    /// Teacher): it has a level up ability (a sorcery-speed activated
+    /// ability putting a level counter on itself), as printed.
+    #[serde(default)]
+    pub has_level_up: bool,
     /// "a card with awaken" (CR 702.113): judged on the card.
     #[serde(default)]
     pub has_awaken: bool,
@@ -2040,6 +2045,7 @@ impl StatusQuals {
             || self.has_modular
             || self.has_disturb
             || self.has_cycling
+            || self.has_level_up
             || self.has_awaken
             || self.attacking_alone
             || self.attacking_you
@@ -8605,6 +8611,15 @@ pub enum Effect {
         what: Recipient,
         until: bool,
     },
+    /// "Exile target creature or enchantment you don't control until
+    /// target enchantment you control leaves the battlefield." (Calix,
+    /// Destiny's Hand; CR 610.3): `what` is exiled linked to the `host`
+    /// permanent and returns as soon as it leaves; nothing is exiled if
+    /// the host isn't on the battlefield (610.3a).
+    ExileUntilHost {
+        what: Recipient,
+        host: Recipient,
+    },
     /// Return a card from exile or a graveyard to the battlefield under its
     /// owner's control (or, `under_you`, the ability's controller's:
     /// "return that card to the battlefield under your control"),
@@ -9184,6 +9199,10 @@ pub enum Effect {
         /// them, CR 406.3); the rest go to the bottom at random.
         #[serde(default)]
         dig: u8,
+        /// "..., then put the rest into their graveyard" (Thief of
+        /// Sanity): with `dig`, the rest go to their owner's graveyard.
+        #[serde(default)]
+        dig_graveyard: bool,
     },
     /// "Look at the top three cards of your library, then put them back in
     /// any order" (the engine keeps the order). `who` owns the library
@@ -9508,6 +9527,31 @@ pub enum Effect {
     /// control as a 2/2 creature with ward {2}.
     Cloak {
         from: CloakFrom,
+    },
+    /// "Exile all creature cards from target player's graveyard in a
+    /// face-down pile, shuffle that pile, then manifest those cards."
+    /// (Ghastly Conscription), "exile it and the top card of your library
+    /// in a face-down pile, ... then manifest those cards" (Jeskai
+    /// Infiltrator), "Exile target nontoken creature you own and the top
+    /// two cards of your library in a face-down pile, shuffle that pile,
+    /// then cloak those cards. They enter tapped." (Become Anonymous):
+    /// `what`'s permanents, the cards matching `filter` in the graveyards
+    /// of `graveyard_of`'s players, and the top `top` cards of the
+    /// controller's library are exiled; each card that reached exile is
+    /// manifested (CR 701.34a) or, with `cloak`, cloaked (CR 701.58a)
+    /// under the controller's control, `tapped` or not.
+    /// "Look at the top two cards of your library. Manifest one of those
+    /// cards, then put the other on the top or bottom of your library."
+    /// (Write into Being; CR 701.34a): the controller chooses which to
+    /// manifest, then whether the other goes on top or on the bottom.
+    ManifestOneOfTopTwo,
+    ExilePile {
+        what: Option<Recipient>,
+        graveyard_of: Option<Recipient>,
+        filter: Option<ObjFilter>,
+        top: u8,
+        cloak: bool,
+        tapped: bool,
     },
     /// Paradigm's delayed trigger (CR 702.192a): a copy of the paradigm
     /// card (`GameState::paradigms`, by the trigger's source) is made in
@@ -10231,7 +10275,11 @@ impl Effect {
     pub fn names_batch(&self) -> bool {
         let b = Recipient::BatchKept;
         match self {
-            Effect::ReturnToBattlefield { what, .. } => *what == b,
+            // "Whenever you discard one or more cards, exile them from your
+            // graveyard." (Toluz, Clever Conductor).
+            Effect::ReturnToBattlefield { what, .. }
+            | Effect::Exile { what }
+            | Effect::ExileLinked { what, .. } => *what == b,
             Effect::ChooseAct {
                 act: ChooseAct::FromBatch,
                 ..
@@ -10456,6 +10504,8 @@ impl Effect {
                 | Effect::GraveyardToBattlefield { .. }
                 | Effect::CloakTop { .. }
                 | Effect::Cloak { .. }
+                | Effect::ExilePile { .. }
+                | Effect::ManifestOneOfTopTwo
                 | Effect::ReturnFaceDownTurnUp { .. }
                 | Effect::ReturnFaceDown { .. }
                 | Effect::FlickerWith { .. }
