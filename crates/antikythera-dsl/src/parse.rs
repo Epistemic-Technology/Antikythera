@@ -914,6 +914,10 @@ fn step_by_name(w: &str) -> Option<Step> {
 }
 
 #[allow(clippy::struct_excessive_bools)] // independent context flags
+/// Makes a relation to the cards exiled with the source (`SameRef::ExiledName`
+/// and its kin) from whether it is worded "a card exiled with this".
+type ExiledRel = fn(bool) -> SameRef;
+
 struct P {
     toks: Vec<Spanned>,
     pos: usize,
@@ -6150,9 +6154,7 @@ impl P {
                         // (Cemetery Protector), a filter on the triggering
                         // object (`that shares ...`).
                         self.pos += 1;
-                        let mk: fn(bool) -> SameRef = if self
-                            .eat_words(&["shares", "card", "type", "with"])
-                        {
+                        let mk: ExiledRel = if self.eat_words(&["shares", "card", "type", "with"]) {
                             SameRef::ExiledType
                         } else if self.eat_words(&["shares", "color", "with"]) {
                             SameRef::ExiledColor
@@ -21033,6 +21035,17 @@ impl P {
                     filter.same = Some(SameRef::LesserManaValue);
                 } else if filter.same.is_none() && self.eat_words(&["not", "named", "this"]) {
                     filter.same = Some(SameRef::NotNamedThis);
+                // "a card with the same name as that spell" (Mishra,
+                // Artificer Prodigy), "a creature card with the same total
+                // power and toughness" (Wild Pair): the triggering object.
+                } else if filter.same.is_none()
+                    && self.eat_words(&["with", "same", "name", "as", "that", "spell"])
+                {
+                    filter.same = Some(SameRef::TriggeringName);
+                } else if filter.same.is_none()
+                    && self.eat_words(&["with", "same", "total", "power", "and", "toughness"])
+                {
+                    filter.same = Some(SameRef::TriggeringTotalPt);
                 }
                 // "a card named Ajani, Valiant Protector".
                 let mut name = None;
@@ -25549,17 +25562,16 @@ impl P {
     /// as`, `that shares card type with`, `that shares color with`, then
     /// `exiled card` or `card exiled with this`; the relation's words and
     /// its kind.
-    fn at_exiled_relation(&self) -> Option<(usize, fn(bool) -> SameRef)> {
-        let (n, mk): (usize, fn(bool) -> SameRef) =
-            if self.at_words(&["with", "same", "name", "as"]) {
-                (4, SameRef::ExiledName)
-            } else if self.at_words(&["that", "shares", "card", "type", "with"]) {
-                (5, SameRef::ExiledType)
-            } else if self.at_words(&["that", "shares", "color", "with"]) {
-                (4, SameRef::ExiledColor)
-            } else {
-                return None;
-            };
+    fn at_exiled_relation(&self) -> Option<(usize, ExiledRel)> {
+        let (n, mk): (usize, ExiledRel) = if self.at_words(&["with", "same", "name", "as"]) {
+            (4, SameRef::ExiledName)
+        } else if self.at_words(&["that", "shares", "card", "type", "with"]) {
+            (5, SameRef::ExiledType)
+        } else if self.at_words(&["that", "shares", "color", "with"]) {
+            (4, SameRef::ExiledColor)
+        } else {
+            return None;
+        };
         let at = |ws: &[&str]| {
             ws.iter()
                 .enumerate()

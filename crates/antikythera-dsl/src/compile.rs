@@ -4739,9 +4739,6 @@ impl Compiler<'_> {
                 CoreRecipient::TargetAndGroup(ti(t), groups[usize::from(i)])
             }
             Recipient::AttachedAnd(i) => CoreRecipient::AttachedAndSharing(groups[usize::from(i)]),
-            // Split by the effects that take it (`Effect::Pump`); refused
-            // elsewhere (`effect_inner`).
-            Recipient::SourceAnd(_) => CoreRecipient::Source,
             Recipient::YouAnd(i) => CoreRecipient::YouAndGroup(groups[usize::from(i)]),
             // A variable group: its targets to the end of the list.
             // `that target 1` after "one or two target creatures": all of
@@ -4794,10 +4791,13 @@ impl Compiler<'_> {
             | Recipient::EachOfYourOpponents
             | Recipient::AnOpponent
             | Recipient::AnotherPlayer => CoreRecipient::EachOpponent,
+            // `SourceAnd`: split by the effects that take it
+            // (`Effect::Pump`), refused elsewhere (`effect_inner`).
             Recipient::Source
             | Recipient::SourceNamed
             | Recipient::SourceCard
-            | Recipient::SourceIt => CoreRecipient::Source,
+            | Recipient::SourceIt
+            | Recipient::SourceAnd(_) => CoreRecipient::Source,
             Recipient::TriggeringCard => CoreRecipient::TriggeringCard,
             Recipient::TriggeringController { .. } | Recipient::TheTriggeringController => {
                 CoreRecipient::TriggeringController

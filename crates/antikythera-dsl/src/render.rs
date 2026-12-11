@@ -3593,6 +3593,7 @@ impl<'a> Ctx<'a> {
         self.trigger.is_some_and(enchanted)
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per recipient
     fn subj(&mut self, r: Recipient) -> String {
         self.they_target = None;
         match r {
@@ -36459,11 +36460,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 f.same,
                 Some(SameRef::ExiledName(_) | SameRef::ExiledType(_) | SameRef::ExiledColor(_))
             ) {
-                let g = Filter {
+                let related = Filter {
                     same: f.same.take(),
                     ..Filter::default()
                 };
-                mv.push_str(&same_phrase(&g, card, true));
+                mv.push_str(&same_phrase(&related, card, true));
             }
             let amount = if per_where {
                 "X".to_string()

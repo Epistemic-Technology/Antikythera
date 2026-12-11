@@ -6925,6 +6925,22 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                 Some(f) => format!("{place} {}", card_filter(f)),
             }
         }
+        // `count each land with same name as exiled card`: "for each land
+        // on the battlefield with the same name as the exiled card"
+        // (Strata Scythe), no place written.
+        CountExpr::Permanents(f)
+            if f.who.is_none()
+                && matches!(
+                    f.same,
+                    Some(
+                        crate::ast::SameRef::ExiledName(_)
+                            | crate::ast::SameRef::ExiledType(_)
+                            | crate::ast::SameRef::ExiledColor(_)
+                    )
+                ) =>
+        {
+            filter(f)
+        }
         // "creatures on the battlefield named ~": the name after the place.
         CountExpr::Permanents(f) if f.who.is_none() && f.same.is_some() && !f.named_first => {
             let mut g = f.clone();
