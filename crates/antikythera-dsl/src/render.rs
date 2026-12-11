@@ -5328,6 +5328,17 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         let its = if plural_form { "their" } else { "its" };
         let _ = write!(s, " with toughness greater than {its} power");
     }
+    // "a creature you control with power equal to its toughness" (Master
+    // Symmetrist), "target non-Elf creature whose power and toughness
+    // aren't equal" (Gilt-Leaf Winnower).
+    match f.status.pt_equal {
+        Some(true) => {
+            let its = if plural_form { "their" } else { "its" };
+            let _ = write!(s, " with power equal to {its} toughness");
+        }
+        Some(false) => s.push_str(" whose power and toughness aren't equal"),
+        None => {}
+    }
     // "creatures you control each with power greater than its base
     // power" (Kutzil, Malamet Exemplar).
     if f.status.power_over_base {
@@ -5894,10 +5905,13 @@ fn greatest_phrase(f: &Filter, stat: antikythera_core::card::Stat) -> String {
         antikythera_core::card::Stat::Toughness => "toughness",
         antikythera_core::card::Stat::ManaValue => "mana value",
     };
+    // "with the least power among creatures they control" (Witch-king,
+    // Bringer of Ruin).
+    let most = if f.status.least { "least" } else { "greatest" };
     // "target creature you control with the greatest power" (Triumph of
     // Gerrard): among the creatures you control, said once.
     if f.who == Some(Who::You) {
-        return format!("with the greatest {what}");
+        return format!("with the {most} {what}");
     }
     let types: Vec<String> = f
         .types
@@ -5915,7 +5929,7 @@ fn greatest_phrase(f: &Filter, stat: antikythera_core::card::Stat) -> String {
     } else {
         "they control"
     };
-    format!("with the greatest {what} among {group} {who}")
+    format!("with the {most} {what} among {group} {who}")
 }
 
 /// "power less than or equal to the number of creatures you control",
@@ -39144,10 +39158,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                                   they haven't been activated."
             .to_string(),
         Ability::HandSize { whose, delta, set } => {
-            let (subject, have) = if *whose == Who::Opponents {
-                ("Each opponent's", "Each opponent has")
-            } else {
-                ("Your", "You have")
+            let (subject, have) = match whose {
+                Who::Opponents => ("Each opponent's", "Each opponent has"),
+                Who::Any => ("Each player's", "Players have"),
+                Who::You => ("Your", "You have"),
             };
             match delta {
                 None => format!("{have} no maximum hand size."),

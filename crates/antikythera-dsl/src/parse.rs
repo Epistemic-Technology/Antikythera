@@ -1716,6 +1716,13 @@ impl P {
                         toughness,
                         signed: false,
                     }) => card.pt = Some((power, toughness)),
+                    // `pt -1/-1`: a printed negative power and toughness
+                    // (Spinal Parasite), lexed as a signed modifier.
+                    Some(Tok::Pt {
+                        power,
+                        toughness,
+                        signed: true,
+                    }) if power < 0 && toughness < 0 => card.pt = Some((power, toughness)),
                     _ => return self.fail("expected power/toughness such as 2/2"),
                 }
                 self.end_stmt()
@@ -4888,6 +4895,11 @@ impl P {
                 self.pos += 2;
                 let whose = if self.eat_word("opponents") {
                     Who::Opponents
+                } else if self.at_words(&["players", "none"]) {
+                    // `hand size players none`: "Players have no maximum
+                    // hand size." (Folio of Fancies; every player).
+                    self.pos += 1;
+                    Who::Any
                 } else {
                     Who::You
                 };
@@ -27738,13 +27750,15 @@ impl P {
                 }
                 // "with the greatest power among creatures they control".
                 "with"
-                    if self.at_words(&["with", "greatest"])
+                    if (self.at_words(&["with", "greatest"]) || self.at_words(&["with", "least"]))
                         && f.status.greatest.is_none()
                         && matches!(
                             self.word_at(2).as_deref(),
                             Some("power" | "toughness" | "mana")
                         ) =>
                 {
+                    // `with least power`: "with the least power among ...".
+                    f.status.least = self.word_at(1).as_deref() == Some("least");
                     self.pos += 2;
                     let w = self.word()?;
                     f.status.greatest = Some(match w.as_str() {
@@ -27797,6 +27811,16 @@ impl P {
                 "with" if self.at_words(&["with", "toughness", "greater", "than", "power"]) => {
                     f.status.toughness_over_power = true;
                     self.pos += 5;
+                }
+                // `with power equal toughness`: "with power equal to its
+                // toughness"; `with power unequal toughness`: "whose power
+                // and toughness aren't equal".
+                "with"
+                    if self.at_words(&["with", "power", "equal", "toughness"])
+                        || self.at_words(&["with", "power", "unequal", "toughness"]) =>
+                {
+                    f.status.pt_equal = Some(self.word_at(2).as_deref() == Some("equal"));
+                    self.pos += 4;
                 }
                 "with"
                     if matches!(self.word_at(1).as_deref(), Some("power" | "toughness"))

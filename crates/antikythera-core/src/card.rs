@@ -1571,6 +1571,12 @@ pub struct StatusQuals {
     /// `pt_either`.
     #[serde(default)]
     pub toughness_over_power: bool,
+    /// "with power equal to its toughness" (`Some(true)`, Master
+    /// Symmetrist), "whose power and toughness aren't equal"
+    /// (`Some(false)`, Gilt-Leaf Winnower): a characteristic, like
+    /// `toughness_over_power`.
+    #[serde(default)]
+    pub pt_equal: Option<bool>,
     /// "with power greater than its base power" (Kutzil, Malamet
     /// Exemplar): its power exceeds its power after layers 7a and 7b
     /// (`layers::base_power`).
@@ -1684,6 +1690,11 @@ pub struct StatusQuals {
     /// has greater power", Getaway Glamer).
     #[serde(default)]
     pub greatest_all: bool,
+    /// With `greatest`, the least instead: "a creature with the least
+    /// power among creatures they control" (Witch-king, Bringer of
+    /// Ruin): no other matching permanent has a lesser value.
+    #[serde(default)]
+    pub least: bool,
     /// "any number of creature and/or Vehicle cards with different powers
     /// from among them" (Rip, Spawn Hunter): no two cards taken by a dig
     /// share a power. A constraint on the set taken, judged by the dig's
@@ -2378,6 +2389,11 @@ impl ObjFilter {
             return false;
         }
         if self.status.toughness_over_power && c.toughness <= c.power {
+            return false;
+        }
+        if let Some(eq) = self.status.pt_equal
+            && (c.power == c.toughness) != eq
+        {
             return false;
         }
         // "with total power and toughness 5 or less" (Cut Down).

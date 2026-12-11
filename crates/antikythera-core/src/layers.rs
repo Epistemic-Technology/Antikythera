@@ -782,6 +782,7 @@ fn filter_reads_pt(f: &ObjFilter) -> bool {
     f.power.is_some()
         || f.toughness.is_some()
         || f.status.toughness_over_power
+        || f.status.pt_equal.is_some()
         || f.or.as_deref().is_some_and(filter_reads_pt)
 }
 

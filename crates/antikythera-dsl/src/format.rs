@@ -8297,6 +8297,16 @@ fn filter_one(f: &Filter) -> String {
     if f.status.toughness_over_power {
         words.push("with toughness greater than power".to_string());
     }
+    if let Some(eq) = f.status.pt_equal {
+        words.push(
+            if eq {
+                "with power equal toughness"
+            } else {
+                "with power unequal toughness"
+            }
+            .to_string(),
+        );
+    }
     if f.status.power_over_base {
         words.push("with power over base".to_string());
     }
@@ -8338,14 +8348,15 @@ fn filter_one(f: &Filter) -> String {
         });
     }
     if let Some(stat) = f.status.greatest {
-        words.push(
+        let most = if f.status.least { "least" } else { "greatest" };
+        words.push(format!(
+            "with {most} {}",
             match stat {
-                antikythera_core::card::Stat::Power => "with greatest power",
-                antikythera_core::card::Stat::Toughness => "with greatest toughness",
-                antikythera_core::card::Stat::ManaValue => "with greatest mana value",
+                antikythera_core::card::Stat::Power => "power",
+                antikythera_core::card::Stat::Toughness => "toughness",
+                antikythera_core::card::Stat::ManaValue => "mana value",
             }
-            .to_string(),
-        );
+        ));
         if f.greatest_per_player {
             words.push("per player".to_string());
         }
@@ -14066,10 +14077,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             );
         }
         Ability::HandSize { whose, delta, set } => {
-            let who = if *whose == Who::Opponents {
-                " opponents"
-            } else {
-                ""
+            let who = match whose {
+                Who::Opponents => " opponents",
+                Who::Any => " players",
+                Who::You => "",
             };
             let d = match delta {
                 None => "none".to_string(),
