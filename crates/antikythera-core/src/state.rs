@@ -7619,9 +7619,8 @@ impl GameState {
         {
             return trigger_obj.is_some_and(|t| {
                 let bits = self.spent_on(t).snow_colors;
-                self.characteristics_or_lki(t).is_some_and(|c| {
-                    c.colors.iter().any(|col| bits & (1 << (col as u8)) != 0)
-                })
+                self.characteristics_or_lki(t)
+                    .is_some_and(|c| c.colors.iter().any(|col| bits & (1 << (col as u8)) != 0))
             });
         }
         if let crate::card::StaticCondition::ManaSpent {

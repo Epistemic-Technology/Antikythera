@@ -4268,13 +4268,11 @@ impl Compiler<'_> {
                 at_least: *at_least,
                 that: *that,
             },
-            StaticCond::ActivationSpent { kind, n, exactly } => {
-                StaticCondition::ActivationSpent {
-                    kind: *kind,
-                    n: *n,
-                    exactly: *exactly,
-                }
-            }
+            StaticCond::ActivationSpent { kind, n, exactly } => StaticCondition::ActivationSpent {
+                kind: *kind,
+                n: *n,
+                exactly: *exactly,
+            },
         }
     }
 
@@ -11054,6 +11052,7 @@ impl Compiler<'_> {
         Ok(out)
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per modification
     fn modification(&mut self, m: &Mod) -> Modification {
         match m {
             Mod::AddAbility(_) => unreachable!("compiled by modification_or_grant"),

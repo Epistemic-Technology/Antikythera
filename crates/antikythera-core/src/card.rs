@@ -18183,7 +18183,6 @@ impl CardPool {
                     )
                 ),
                 Modification::AddActivatedOf(f) => matches!(**f, CountExpr::LastChosen),
-                Modification::AddNonmanaActivatedOf(_) => false,
                 Modification::AddKeywords(ks) => [
                     Keyword::Prowess,
                     Keyword::Exalted,

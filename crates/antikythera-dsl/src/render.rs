@@ -857,6 +857,7 @@ fn bare_spell(f: &Filter, card: &Card) -> String {
         .to_string()
 }
 
+#[allow(clippy::too_many_lines)] // one branch per wording
 fn a_spell(f: &Filter, card: &Card) -> String {
     // "a spell that's one or more colors without {X} in its mana cost"
     // (Titans' Nest).
@@ -38286,7 +38287,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::SpendOnlyFrom { from, this_way } => format!(
             "Spend only mana produced by {} to cast {}.",
             filter_phrase(from, card, true),
-            if *this_way { "it this way" } else { "this spell" }
+            if *this_way {
+                "it this way"
+            } else {
+                "this spell"
+            }
         ),
         // "As this creature enters, flip a coin. If the coin comes up
         // heads, this creature enters as a 5/2 creature with haste. If it

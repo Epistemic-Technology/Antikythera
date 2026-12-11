@@ -8171,6 +8171,7 @@ impl P {
     }
 
     /// After `spent`: `{B}`, `{R}{R}`, `3 red`, `4 mana`, `treasure`.
+    #[allow(clippy::too_many_lines)] // one branch per kind of mana
     fn spent_cond(&mut self) -> R<StaticCond> {
         use antikythera_core::card::SpentKind;
         if self.eat_word("treasure") {
@@ -29590,7 +29591,8 @@ impl P {
                 }
                 // "a spell with {H} in its mana cost" (Rage Extractor).
                 "with"
-                    if self.at_words(&["with", "phyrexian", "cost"]) && !f.status.phyrexian_cost =>
+                    if self.at_words(&["with", "phyrexian", "cost"])
+                        && !f.status.phyrexian_cost =>
                 {
                     f.status.phyrexian_cost = true;
                     self.pos += 3;

@@ -656,7 +656,9 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                 // "protection from each color among permanents you
                 // control": their colors as layer 5 left them.
                 if matches!(part, Modification::ProtectionFromColorsYouControl) {
-                    let you = l.controller.or_else(|| l.source.map(|s| work.controller_of(s)));
+                    let you = l
+                        .controller
+                        .or_else(|| l.source.map(|s| work.controller_of(s)));
                     let mut colors = crate::mana::ColorSet::default();
                     for id in &work.state.battlefield {
                         if Some(work.controller_of(*id)) == you
@@ -675,8 +677,8 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                     }
                     continue;
                 }
-                if let Modification::AddActivatedOf(from) | Modification::AddNonmanaActivatedOf(from) =
-                    part
+                if let Modification::AddActivatedOf(from)
+                | Modification::AddNonmanaActivatedOf(from) = part
                 {
                     let mut granted = activated_of(work, l.source, l.controller, from);
                     if matches!(part, Modification::AddNonmanaActivatedOf(_)) {

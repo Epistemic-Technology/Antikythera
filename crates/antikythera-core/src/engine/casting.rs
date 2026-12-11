@@ -1622,16 +1622,14 @@ impl GameState {
                 .map(|id| self.mana_cost_of(&self.objects[*id]).devotion(*colors) as usize)
                 .sum(),
             // CR 608.2h: the moved object as it last existed.
-            CountExpr::MovedSymbols { verb, colors } => {
-                self.this_way.as_ref().map_or(0, |log| {
-                    log.moved.iter().find(|m| m.is(*verb)).map_or(0, |m| {
-                        self.objects
-                            .get(m.old)
-                            .or_else(|| self.lki.get(&m.old).map(|l| &l.object))
-                            .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize)
-                    })
+            CountExpr::MovedSymbols { verb, colors } => self.this_way.as_ref().map_or(0, |log| {
+                log.moved.iter().find(|m| m.is(*verb)).map_or(0, |m| {
+                    self.objects
+                        .get(m.old)
+                        .or_else(|| self.lki.get(&m.old).map(|l| &l.object))
+                        .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize)
                 })
-            }
+            }),
             CountExpr::RevealedSymbols(colors) => ctx
                 .revealed
                 .iter()
@@ -12607,9 +12605,9 @@ impl GameState {
             .filter(|(id, _)| {
                 self.objects.get(*id).is_some_and(|o| {
                     o.zone == Zone::Battlefield
-                        && self.characteristics(*id).is_some_and(|c| {
-                            from.matches(*id, o.controller, &c, None, Some(p))
-                        })
+                        && self
+                            .characteristics(*id)
+                            .is_some_and(|c| from.matches(*id, o.controller, &c, None, Some(p)))
                         && self.status_ok(from, *id)
                 })
             })

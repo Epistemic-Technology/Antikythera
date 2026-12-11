@@ -13551,7 +13551,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     head.push_str(" if increments")
                 }
                 Some(antikythera_core::card::Condition::SpentOverPower) => {
-                    head.push_str(" if spent over power")
+                    head.push_str(" if spent over power");
                 }
                 Some(antikythera_core::card::Condition::Trains) => head.push_str(" if trains"),
                 Some(antikythera_core::card::Condition::Blitzed) => head.push_str(" if blitzed"),
