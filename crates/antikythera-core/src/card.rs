@@ -12261,6 +12261,10 @@ pub enum Replacement {
         kinds: [CounterKind; 2],
         cond: Option<u16>,
     },
+    /// "This creature enters with your choice of two different counters
+    /// on it from among menace, deathtouch, and lifelink." (Grimdancer,
+    /// CR 614.1c): its controller chooses two of `kinds` as it enters.
+    EnterWithTwoCountersOf { kinds: [CounterKind; 3] },
     /// Devour N (CR 702.82a): "As this object enters, you may sacrifice
     /// any number of [kind]s. This permanent enters with N times that many
     /// +1/+1 counters on it." (CR 702.82b: "devour artifact", "devour
@@ -15810,6 +15814,7 @@ impl AbilityDef {
             AbilityDef::Replacement(ReplacementAbility {
                 replacement: Replacement::EnterWithCountersMay { .. }
                     | Replacement::EnterWithCounterChoice { .. }
+                    | Replacement::EnterWithTwoCountersOf { .. }
                     | Replacement::EnterDevour { .. }
                     | Replacement::EnterAmplify(_)
                     | Replacement::EnterExileGraveyard { .. }

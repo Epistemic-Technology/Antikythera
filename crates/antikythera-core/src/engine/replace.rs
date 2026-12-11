@@ -2692,6 +2692,46 @@ impl GameState {
                     enter,
                 })
             }
+            // "your choice of two different counters on it from among
+            // menace, deathtouch, and lifelink" (Grimdancer).
+            (
+                Replacement::EnterWithTwoCountersOf { kinds },
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                },
+            ) => {
+                const PAIRS: [(usize, usize); 3] = [(0, 1), (0, 2), (1, 2)];
+                let def = self.objects[obj].def;
+                let labels = PAIRS
+                    .iter()
+                    .map(|(a, b)| {
+                        format!(
+                            "enter with a {} and a {}",
+                            crate::decision::counter_label(kinds[*a]),
+                            crate::decision::counter_label(kinds[*b])
+                        )
+                    })
+                    .collect();
+                let i = self.choose_mid_labeled(
+                    controller,
+                    DecisionKind::ChooseOption { def },
+                    vec![Choice::Mode(0), Choice::Mode(1), Choice::Mode(2)],
+                    labels,
+                );
+                let (a, b) = PAIRS[i.min(2)];
+                let enter = enter.add_counters(kinds[a], 1).add_counters(kinds[b], 1);
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                })
+            }
             // CR 702.82a: devour, "you may sacrifice any number of
             // creatures. This permanent enters with N times that many +1/+1
             // counters on it."

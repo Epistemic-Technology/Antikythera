@@ -5390,6 +5390,17 @@ impl P {
             {
                 let escapes = w.eq_ignore_ascii_case("escapes");
                 self.pos += 3;
+                // `enters with choice two of A counter or B counter or C
+                // counter` (Grimdancer).
+                if !escapes && self.eat_words(&["two", "of"]) {
+                    let a = self.counter_kind()?;
+                    self.expect_word("or")?;
+                    let b = self.counter_kind()?;
+                    self.expect_word("or")?;
+                    let c = self.counter_kind()?;
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::CounterChoiceTwo([a, b, c])));
+                }
                 let a = self.counter_kind()?;
                 self.expect_word("or")?;
                 let b = self.counter_kind()?;

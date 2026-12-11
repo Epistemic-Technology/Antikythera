@@ -12883,6 +12883,15 @@ impl Compiler<'_> {
             }
             Ability::Mechanic(m) => match m {
                 Mechanic::Toxic(n) => AbilityDef::Toxic(*n),
+                Mechanic::CounterChoiceTwo(kinds) => AbilityDef::Replacement(ReplacementAbility {
+                    replaces: antikythera_core::card::Replaces::Enters,
+                    replacement: antikythera_core::card::Replacement::EnterWithTwoCountersOf {
+                        kinds: *kinds,
+                    },
+                    then: Vec::new(),
+                    condition: None,
+                    joined: false,
+                }),
                 Mechanic::CounterChoice(kinds, escapes) => {
                     let cond =
                         escapes.then(|| self.pool.intern_condition(StaticCondition::Escaped));
@@ -14979,6 +14988,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::EscapesWith(_)
         | Mechanic::EscapesWithInstead(_)
         | Mechanic::CounterChoice(..)
+        | Mechanic::CounterChoiceTwo(..)
         | Mechanic::KickedWith(..)
         | Mechanic::Buyback(_)
         | Mechanic::BuybackCost(_)

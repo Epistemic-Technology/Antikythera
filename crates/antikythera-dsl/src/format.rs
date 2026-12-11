@@ -4210,7 +4210,12 @@ impl Fmt {
             }
             Effect::ChangeTargetTo { what, to } => format!(
                 "change target of {} to {}",
-                self.recipient(*what, t),
+                // A cast trigger's spell, as written (`that spell`).
+                if *what == Recipient::TriggeringObject {
+                    "that spell".to_string()
+                } else {
+                    self.recipient(*what, t)
+                },
                 self.recipient(*to, t)
             ),
             Effect::ChangeTargetToThis { what, a } => format!(
@@ -8294,6 +8299,7 @@ fn outcome(o: &Outcome) -> String {
         | Outcome::EnterWithCountersIf { .. }
         | Outcome::EnterWithCountersMay { .. }
         | Outcome::EnterWithCounterChoice { .. }
+        | Outcome::EnterWithTwoCountersOf { .. }
         | Outcome::EnterDevour { .. }
         | Outcome::EnterAmplify(_)
         | Outcome::EnterExileGraveyard { .. }
@@ -14478,6 +14484,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::EscapesWithInstead(n) => {
                     format!("escapes with {n} +1/+1 counters instead")
                 }
+                crate::ast::Mechanic::CounterChoiceTwo([a, b, c]) => format!(
+                    "enters with choice two of {} or {} or {}",
+                    counter(*a, Num::N(1)),
+                    counter(*b, Num::N(1)),
+                    counter(*c, Num::N(1))
+                ),
                 crate::ast::Mechanic::CounterChoice([a, b], escapes) => format!(
                     "{} with choice {} or {}",
                     if *escapes { "escapes" } else { "enters" },

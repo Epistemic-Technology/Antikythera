@@ -4594,7 +4594,11 @@ impl Decompiler<'_> {
             Modification::ChosenLandType => Mod::ChosenLandType,
             Modification::AddChosenType => Mod::AddChosenType { creature: false },
             Modification::AddSubtype(s) => Mod::AddSubtype(self.pool.subtype_name(*s).to_string()),
-            Modification::AddSupertype(s) => Mod::AddSupertype(*s),
+            // `RemoveSupertype`: only `Effect::TypeChange` makes it, never a
+            // static ability.
+            Modification::AddSupertype(s) | Modification::RemoveSupertype(s) => {
+                Mod::AddSupertype(*s)
+            }
             Modification::SetName(n) => Mod::SetName(self.pool.name_text(*n).to_string()),
             Modification::SetCreatureType(s) => {
                 Mod::SetSubtype(self.pool.subtype_name(*s).to_string())
@@ -4620,8 +4624,6 @@ impl Decompiler<'_> {
             Modification::RemoveTypes(t) => Mod::RemoveTypes(types(*t)),
             // Only `Effect::LoseSubtype` makes it, never a static ability.
             Modification::RemoveSubtype(_) => Mod::NoCreatureTypes,
-            // Only `Effect::TypeChange` makes it, never a static ability.
-            Modification::RemoveSupertype(s) => Mod::AddSupertype(*s),
             Modification::SetPt { power, toughness } => Mod::SetPt {
                 power: *power,
                 toughness: *toughness,
@@ -5316,6 +5318,10 @@ impl Decompiler<'_> {
                     antikythera_core::card::Replacement::EnterWithCounterChoice { kinds, cond },
                 ..
             }) => Ability::Mechanic(crate::ast::Mechanic::CounterChoice(*kinds, cond.is_some())),
+            AbilityDef::Replacement(ReplacementAbility {
+                replacement: antikythera_core::card::Replacement::EnterWithTwoCountersOf { kinds },
+                ..
+            }) => Ability::Mechanic(crate::ast::Mechanic::CounterChoiceTwo(*kinds)),
             AbilityDef::Replacement(ReplacementAbility {
                 replacement: antikythera_core::card::Replacement::EnterTappedUnless(i),
                 ..

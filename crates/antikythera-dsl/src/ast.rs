@@ -4316,6 +4316,11 @@ pub enum Mechanic {
     /// creature enters with your choice of a flying counter or a first
     /// strike counter on it." (CR 614.1c); `true`: "escapes with ...".
     CounterChoice([CounterKind; 2], bool),
+    /// `enters with choice two of menace counter or deathtouch counter or
+    /// lifelink counter`: "This creature enters with your choice of two
+    /// different counters on it from among menace, deathtouch, and
+    /// lifelink." (Grimdancer).
+    CounterChoiceTwo([CounterKind; 3]),
     /// `kicked with 2 +1/+1 counters [and first strike]`: "If this
     /// creature was kicked, it enters with two +1/+1 counters on it [and
     /// with first strike]." (CR 702.33c, 614.1c).

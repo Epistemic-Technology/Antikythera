@@ -41374,6 +41374,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 capitalize(&this_ref(card)),
                 counters(Num::N(*n), CounterKind::PlusOnePlusOne)
             ),
+            crate::ast::Mechanic::CounterChoiceTwo([a, b, c]) => format!(
+                "{} enters with your choice of two different counters on it from among {}, {}, and {}.",
+                capitalize(&this_ref(card)),
+                counter_name(*a),
+                counter_name(*b),
+                counter_name(*c)
+            ),
             crate::ast::Mechanic::CounterChoice([a, b], escapes) => format!(
                 "{} {} with your choice of {} or {} on it.",
                 capitalize(&this_ref(card)),
