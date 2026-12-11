@@ -1455,6 +1455,12 @@ impl Fmt {
             Effect::Forage => "forage".to_string(),
             Effect::Adapt(n) => format!("adapt {n}"),
             Effect::Bolster(n) => format!("bolster {}", num(*n)),
+            Effect::ReduceMaxHandSize(n) => {
+                format!("maximum hand size reduced by {n} for the rest of the game")
+            }
+            Effect::CreatedPt { power, toughness } => {
+                format!("created pt {} and {}", num(*power), num(*toughness))
+            }
             Effect::Monstrosity(n) => format!("monstrosity {}", num(*n)),
             Effect::Suspect { what, on: true } => format!("suspect {}", self.recipient(*what, t)),
             Effect::Suspect { what, on: false } => {
@@ -3978,6 +3984,12 @@ impl Fmt {
                 self.recipient(*to, t),
                 num(*times)
             ),
+            Effect::PumpXy { x, y, to } => format!(
+                "{} gets +1/+1 {} y {}",
+                self.recipient(*to, t),
+                num(*x),
+                num(*y)
+            ),
             Effect::PutInGraveyard(what, false) => {
                 format!("put {} into graveyard", self.recipient(*what, t))
             }
@@ -6318,6 +6330,14 @@ impl Fmt {
                 num(*power),
                 toughness.map_or_else(String::new, |n| format!(" and {}", num(n)))
             ),
+            Effect::AnimateNoLonger { animate, subtype } => {
+                format!("{} no longer {subtype}", self.effect(animate, t))
+            }
+            Effect::SetBaseToughness { to, n } => format!(
+                "{} has base toughness {}",
+                self.recipient(*to, t),
+                num(*n)
+            ),
             Effect::SetBasePower { to, n, becomes } => format!(
                 "{} {} {}",
                 self.recipient(*to, t),
@@ -7196,6 +7216,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ExiledCardManaValue => "mana value of exiled card".to_string(),
         CountExpr::CraftCardManaValue => "mana value of exiled card used to craft".to_string(),
         CountExpr::ExiledCardStat(s) => format!("{} of exiled card", stat_word(*s)),
+        CountExpr::ExiledCreatureCardStat(s) => {
+            format!("{} of exiled creature card", stat_word(*s))
+        }
         CountExpr::CardYouExiledStat(s) => format!("{} of the card you exiled", stat_word(*s)),
         CountExpr::CraftTotal(s) => format!(
             "total {} of exiled cards used to craft",
@@ -7236,6 +7259,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ManaSpent { that: true } => "mana spent that spell".to_string(),
         CountExpr::ThatSpellX => "x of that spell".to_string(),
         CountExpr::ModesChosen => "modes of that spell".to_string(),
+        CountExpr::TimesResolved => "times resolved this turn".to_string(),
         CountExpr::ThatSpellSymbols(c) => {
             format!("{} symbols of that spell", format!("{c:?}").to_lowercase())
         }

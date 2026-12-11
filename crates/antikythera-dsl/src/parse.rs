@@ -15912,6 +15912,12 @@ impl P {
                     becomes: true,
                 })
             }
+            "has" | "have" if self.at_words(&["base", "toughness"]) => {
+                self.pos += 2;
+                let n = self.num()?;
+                self.until_end_of_turn();
+                Ok(Effect::SetBaseToughness { to: subject, n })
+            }
             "has" | "have"
                 if self.at_words(&["base", "power"])
                     && !self.at_words(&["base", "power", "and"]) =>
@@ -16401,6 +16407,16 @@ impl P {
                     signed: true,
                 }) if self.at_word("count") || self.at_word("x") => {
                     let times = self.num()?;
+                    // `+1/+1 count where ... y count where ...`: "+X/+Y".
+                    if (power, toughness) == (1, 1) && self.eat_word("y") {
+                        let y = self.num()?;
+                        self.until_end_of_turn();
+                        return Ok(Effect::PumpXy {
+                            x: times,
+                            y,
+                            to: subject,
+                        });
+                    }
                     self.until_end_of_turn();
                     Ok(Effect::PumpVar {
                         power,
@@ -16717,6 +16733,12 @@ impl P {
                 if !indefinite {
                     self.until_end_of_turn();
                 }
+                // `no longer Equipment`: "that's no longer an Equipment".
+                let no_longer = if self.eat_words(&["no", "longer"]) {
+                    Some(self.word()?)
+                } else {
+                    None
+                };
                 // `size count where ...`: "becomes an X/X ..., where X is
                 // ..." (the effect's own size).
                 let size = if pt.is_none() && base_var.is_none() && self.eat_word("size") {
@@ -16742,6 +16764,15 @@ impl P {
                     gains,
                     bare: false,
                 };
+                if let Some(subtype) = no_longer {
+                    if size.is_some() || base_var.is_some() || indefinite {
+                        return self.fail("`no longer <subtype>` takes no `size`, `base` or `indefinitely`");
+                    }
+                    return Ok(Effect::AnimateNoLonger {
+                        animate: Box::new(animate),
+                        subtype,
+                    });
+                }
                 if let Some(n) = size {
                     if name.is_some() || ability.is_some() || gains {
                         return self.fail(
@@ -20135,6 +20166,21 @@ impl P {
             }
             "adapt" => Ok(Effect::Adapt(self.count()?)),
             "bolster" => Ok(Effect::Bolster(self.num()?)),
+            "maximum" if self.at_words(&["hand", "size", "reduced", "by"]) => {
+                self.pos += 4;
+                let n = self.number()?;
+                self.expect_words(&["for", "the", "rest", "of", "the", "game"])?;
+                Ok(Effect::ReduceMaxHandSize(u8::try_from(n).unwrap_or(u8::MAX)))
+            }
+            // `created pt <num> and <num>`: "Its power is equal to ... and
+            // its toughness is equal to ...", after a `create`.
+            "created" if self.at_word("pt") => {
+                self.pos += 1;
+                let power = self.num()?;
+                self.expect_word("and")?;
+                let toughness = self.num()?;
+                Ok(Effect::CreatedPt { power, toughness })
+            }
             "monstrosity" => Ok(Effect::Monstrosity(self.num()?)),
             // CR 701.60a.
             "suspect" => Ok(Effect::Suspect {
@@ -22991,6 +23037,14 @@ impl P {
         // of Binding); `power of the card you exiled`: this resolution's.
         if stat != Stat::ManaValue
             && at(0).as_deref() == Some("exiled")
+            && at(1).as_deref() == Some("creature")
+            && at(2).as_deref() == Some("card")
+        {
+            self.pos += len + 3;
+            return Some(CountExpr::ExiledCreatureCardStat(stat));
+        }
+        if stat != Stat::ManaValue
+            && at(0).as_deref() == Some("exiled")
             && at(1).as_deref() == Some("card")
             && at(2).as_deref() != Some("used")
         {
@@ -23129,7 +23183,14 @@ impl P {
             }
         })?;
         let noun = at(2).filter(|n| n.chars().all(|c| c.is_ascii_lowercase()))?;
-        self.pos += len + 3;
+        // `power of the exiled creature card`: "the exiled creature card's
+        // power" (Bioplasm), a two-word noun.
+        let (noun, extra) = if noun == "creature" && at(3).as_deref() == Some("card") {
+            ("creature card".to_string(), 1)
+        } else {
+            (noun, 0)
+        };
+        self.pos += len + 3 + extra;
         // `mana value of the sacrificed permanent long`: "the mana value of
         // the sacrificed permanent" (wording only).
         let long = !that && self.eat_word("long");
@@ -23323,6 +23384,9 @@ impl P {
         // Many Paths).
         if self.eat_words(&["modes", "of", "that", "spell"]) {
             return Ok(CountExpr::ModesChosen);
+        }
+        if self.eat_words(&["times", "resolved", "this", "turn"]) {
+            return Ok(CountExpr::TimesResolved);
         }
         // "that many" blue mana symbols of the triggering spell (Namor the
         // Sub-Mariner).
@@ -24224,6 +24288,12 @@ impl P {
             // named ~" (Slime Against Humanity).
             let f = if self.eat_word("thatare") {
                 Some(self.filter()?)
+            } else if in_exile && self.eat_words(&["card", "with", "flashback"]) {
+                // `exile card with flashback`: "the number of cards with
+                // flashback you own in exile" (Seize the Storm).
+                let mut f = Filter::default();
+                f.status.has_flashback = true;
+                Some(f)
             } else if self.eat_word("card")
                 || self.at_stmt_end()
                 || !self.word_at(0).is_some_and(|w| {

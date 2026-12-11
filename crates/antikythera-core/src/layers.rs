@@ -2237,6 +2237,42 @@ fn per_count(
                 .count()
         }
         CountExpr::Life => usize::try_from(state.player(you).life.max(0)).unwrap_or(0),
+        // CR 700.8: the largest set of creatures you control filling
+        // distinct roles, by the creature types layer 4 left them (as
+        // `GameState::count` does for a resolving effect).
+        CountExpr::Party(roles) => {
+            let mut masks: SmallVec<[(ObjId, u8); 8]> = SmallVec::new();
+            for (r, f) in roles.iter().enumerate() {
+                for id in work.matching(f, source, Some(you)) {
+                    if state.objects[id].controller != you {
+                        continue;
+                    }
+                    match masks.iter_mut().find(|(x, _)| *x == id) {
+                        Some((_, m)) => *m |= 1 << r,
+                        None => masks.push((id, 1 << r)),
+                    }
+                }
+            }
+            let mut reachable: u16 = 1;
+            for (_, mask) in masks {
+                let mut next = reachable;
+                for s in 0..16u16 {
+                    if reachable & (1 << s) != 0 {
+                        for r in 0..4u16 {
+                            if mask & (1 << r) != 0 && s & (1 << r) == 0 {
+                                next |= 1 << (s | (1 << r));
+                            }
+                        }
+                    }
+                }
+                reachable = next;
+            }
+            (0..16u16)
+                .filter(|s| reachable & (1 << s) != 0)
+                .map(|s| s.count_ones() as usize)
+                .max()
+                .unwrap_or(0)
+        }
         CountExpr::Speed => usize::from(state.desig.speed(you)),
         CountExpr::Times(k, inner) => {
             return i32::try_from(*k)
@@ -2263,7 +2299,6 @@ fn per_count(
         | CountExpr::ExiledCardManaValue
         | CountExpr::GreatestPower(_)
         | CountExpr::Devoured(_)
-        | CountExpr::Party(_)
         | CountExpr::SourceToughness
         | CountExpr::OtherInstantSorceryCast { .. }
         | CountExpr::InstantSorceryCastThisTurn
@@ -2280,6 +2315,7 @@ fn per_count(
         | CountExpr::ThatSpellSpentColors
         | CountExpr::ThatSpellX
         | CountExpr::ModesChosen
+        | CountExpr::TimesResolved
         | CountExpr::ThatSpellSymbols(_)
         | CountExpr::TriggerStat(_)
         | CountExpr::AttachedStat(_)
@@ -2476,6 +2512,7 @@ fn granted_twice(state: &GameState, a: crate::card::AbilityId) -> bool {
 fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id: ObjId) {
     match part {
         Modification::AddTypes(t) => c.types = c.types.union(*t),
+        Modification::RemoveSubtype(s) => c.subtypes.retain(|x| x != s),
         Modification::BecomeTypes(t) => {
             use crate::card::{CardType, TypeSet};
             let land = c.types.contains(CardType::Land);

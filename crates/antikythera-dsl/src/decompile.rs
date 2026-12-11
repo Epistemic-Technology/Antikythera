@@ -403,6 +403,7 @@ impl Decompiler<'_> {
                 A::CardsDrawnThisTurn
             }
             C::ModesChosen => A::ModesChosen,
+            C::TimesResolved => A::TimesResolved,
             C::ThatSpellSymbols(cs) if cs.iter().count() == 1 => {
                 A::ThatSpellSymbols(cs.iter().next().expect("one color"))
             }
@@ -1556,6 +1557,21 @@ impl Decompiler<'_> {
                 out.push(Sentence::new(vec![c]));
                 continue;
             }
+            // "becomes a 4/4 Spirit artifact creature that's no longer an
+            // Equipment": after its `Animate`.
+            if let CoreEffect::LoseSubtype { subtype, .. } = e
+                && let Some(last) = out
+                    .last_mut()
+                    .and_then(|s: &mut Sentence| s.effects.last_mut())
+                && matches!(last, Effect::Animate { .. })
+            {
+                let animate = std::mem::replace(last, Effect::Clash);
+                *last = Effect::AnimateNoLonger {
+                    animate: Box::new(animate),
+                    subtype: self.pool.subtype_name(*subtype).to_string(),
+                };
+                continue;
+            }
             // "create a ... token that's tapped and attacking".
             if matches!(e, CoreEffect::CreatedAttack)
                 && let Some(
@@ -2688,6 +2704,10 @@ impl Decompiler<'_> {
                 e
             }
             CoreEffect::SetBasePtVar { to, n } => Effect::SetBasePtVar { to: r(*to), n: *n },
+            CoreEffect::SetBaseToughness { to, n } => Effect::SetBaseToughness {
+                to: r(*to),
+                n: *n,
+            },
             CoreEffect::SetBasePower { to, n } => Effect::SetBasePower {
                 to: r(*to),
                 n: *n,
@@ -2825,6 +2845,7 @@ impl Decompiler<'_> {
             | CoreEffect::Exploit
             | CoreEffect::EnterAttacking
             | CoreEffect::CreatedAttack
+            | CoreEffect::LoseSubtype { .. }
             | CoreEffect::CreatedBlock { .. }
             | CoreEffect::CreatedAttackOpponent
             | CoreEffect::TokenPtX(_)
@@ -2837,6 +2858,11 @@ impl Decompiler<'_> {
             }
             CoreEffect::Adapt(n) => Effect::Adapt(*n),
             CoreEffect::Bolster(n) => Effect::Bolster(*n),
+            CoreEffect::ReduceMaxHandSize { by } => Effect::ReduceMaxHandSize(*by),
+            CoreEffect::CreatedPt { power, toughness } => Effect::CreatedPt {
+                power: *power,
+                toughness: *toughness,
+            },
             CoreEffect::Monstrosity(n) => Effect::Monstrosity(*n),
             CoreEffect::Suspect { what, on } => Effect::Suspect {
                 what: r(*what),
@@ -4236,6 +4262,8 @@ impl Decompiler<'_> {
             Modification::NoLandTypes => Mod::NoLandTypes,
             Modification::SetTypes(t) => Mod::SetTypes(types(*t)),
             Modification::RemoveTypes(t) => Mod::RemoveTypes(types(*t)),
+            // Only `Effect::LoseSubtype` makes it, never a static ability.
+            Modification::RemoveSubtype(_) => Mod::NoCreatureTypes,
             Modification::SetPt { power, toughness } => Mod::SetPt {
                 power: *power,
                 toughness: *toughness,

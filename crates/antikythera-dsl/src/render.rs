@@ -8861,6 +8861,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::SourceToughness => return "its toughness".to_string(),
         CountExpr::ExiledCardManaValue => return "the mana value of the exiled card".to_string(),
+        CountExpr::ExiledCreatureCardStat(stat) => {
+            return format!("the exiled creature card's {}", stat_word(*stat));
+        }
         CountExpr::ExiledCardStat(stat) => {
             return format!("the {} of the exiled card", stat_word(*stat));
         }
@@ -8916,6 +8919,26 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::CardsInExile {
             mana_value: true, ..
         } => return "the total mana value of cards you own in exile".to_string(),
+        // "the number of cards with flashback you own in exile" (Seize the
+        // Storm).
+        CountExpr::CardsInExile {
+            filter: Some(f),
+            graveyard: false,
+            ..
+        } if *f
+            == Filter {
+                status: antikythera_core::card::StatusQuals {
+                    has_flashback: true,
+                    ..Default::default()
+                },
+                ..Filter::default()
+            } =>
+        {
+            (
+                "card with flashback you own in exile".to_string(),
+                "cards with flashback you own in exile".to_string(),
+            )
+        }
         CountExpr::CardsInExile {
             filter, graveyard, ..
         } => {
@@ -9071,6 +9094,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ModesChosen => (
             "time you chose a mode for that spell".to_string(),
             "times you chose a mode for that spell".to_string(),
+        ),
+        CountExpr::TimesResolved => (
+            "time this ability has resolved this turn".to_string(),
+            "times this ability has resolved this turn".to_string(),
         ),
         // "where X is the amount of mana spent to cast this creature"
         // (Astelli Reclaimer).
@@ -11409,6 +11436,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 },
             )
         }
+        // "this creature gets +X/+Y until end of turn, where X is the
+        // exiled creature card's power and Y is its toughness" (Bioplasm):
+        // rendered as +X/+X, then Y.
+        Effect::PumpXy { x, y, to } => {
+            let mut c = clause(
+                &Effect::PumpVar {
+                    power: 1,
+                    toughness: 1,
+                    times: *x,
+                    to: *to,
+                },
+                ctx,
+            );
+            c.text = c.text.replacen("+X/+X", "+X/+Y", 1);
+            let px = match x {
+                Num::Count(i) => ctx.card.counts.get(usize::from(*i)).cloned(),
+                _ => None,
+            };
+            let py = match y {
+                Num::Count(i) => ctx.card.counts.get(usize::from(*i)).cloned(),
+                _ => None,
+            };
+            if let (Some(px), Some(py)) = (px, py) {
+                let a = count_phrase(&px.expr, ctx.card, false);
+                let b = count_phrase(&py.expr, ctx.card, false);
+                // "the exiled creature card's power and Y is its toughness".
+                let b = match (a.strip_suffix("'s power"), b.strip_suffix("'s toughness")) {
+                    (Some(p), Some(q)) if p == q => "its toughness".to_string(),
+                    _ => b,
+                };
+                let _ = write!(c.tail, " and Y is {b}");
+            }
+            c
+        }
         Effect::PumpVar {
             power,
             toughness,
@@ -11780,6 +11841,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Forage => Clause::imperative("forage".to_string()),
         Effect::Adapt(n) => Clause::imperative(format!("adapt {n}")),
         Effect::Bolster(n) => Clause::imperative(format!("bolster {}", digits(*n))),
+        Effect::ReduceMaxHandSize(n) => Clause::imperative(format!(
+            "your maximum hand size is reduced by {} for the rest of the game",
+            count_words(Num::N(u32::from(*n)), "one")
+        )),
+        // "Its power is equal to that card's power and its toughness is
+        // equal to that card's toughness." (Ritual of the Returned).
+        Effect::CreatedPt { power, toughness } => {
+            // "equal to this creature's power" (Gemini Engine): the
+            // source named, "its" being the token.
+            let mention = ctx.source_mentioned;
+            ctx.source_mentioned = false;
+            let phrase = |n: &Num| match n {
+                Num::Count(i) => match ctx.card.counts.get(usize::from(*i)).cloned() {
+                    Some(c) => format!("equal to {}", count_phrase_in(&c.expr, ctx, false)),
+                    None => digits(*n),
+                },
+                n => digits(*n),
+            };
+            let (p, t) = (phrase(power), phrase(toughness));
+            ctx.source_mentioned = mention;
+            Clause::imperative(format!("its power is {p} and its toughness is {t}"))
+        }
         Effect::Monstrosity(n) => Clause::imperative(format!("monstrosity {}", digits(*n))),
         Effect::Suspect { what, on: true } => {
             let o = ctx.obj(*what);
@@ -20251,6 +20334,43 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ..first
             }
         }
+        // "you may have this creature's base power and toughness become
+        // 4/1 or 1/4 until end of turn" (Master of Winds): one recipient,
+        // its base power and toughness chosen as it resolves.
+        Effect::OneOf(options)
+            if options.len() == 2
+                && matches!(
+                    (&options[0], &options[1]),
+                    (Effect::SetBasePt { to: a, .. }, Effect::SetBasePt { to: b, .. }) if a == b
+                ) =>
+        {
+            let mut first = clause(&options[0], ctx);
+            if let Effect::SetBasePt {
+                power, toughness, ..
+            } = &options[1]
+            {
+                let _ = write!(first.text, " or {power}/{toughness}");
+            }
+            first
+        }
+        // "Until end of turn, target creature has base power 1 or base
+        // toughness 1." (Vhati il-Dal).
+        Effect::OneOf(options)
+            if options.len() == 2
+                && matches!(
+                    (&options[0], &options[1]),
+                    (
+                        Effect::SetBasePower { to: a, becomes: false, .. },
+                        Effect::SetBaseToughness { to: b, .. }
+                    ) if a == b || matches!((a, b), (Recipient::Target(x), Recipient::ThatTarget(y)) if x == y)
+                ) =>
+        {
+            let mut first = clause(&options[0], ctx);
+            if let Effect::SetBaseToughness { n, .. } = &options[1] {
+                let _ = write!(first.text, " or base toughness {}", digits(*n));
+            }
+            first
+        }
         Effect::OneOf(options) => {
             // "sacrifice an artifact or discard a card"; "create a Food
             // token or a Treasure token" (the verb once).
@@ -23909,6 +24029,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             n,
             xx: true,
         } => {
+            // `size count equal ...` with `in addition`: "becomes a
+            // creature in addition to its other types and has base power
+            // and base toughness each equal to its mana value" (Zur,
+            // Eternal Schemer).
+            if let Num::Count(i) = n
+                && let Some(cnt) = ctx.card.counts.get(usize::from(*i)).cloned()
+                && cnt.style == crate::ast::CountStyle::Equal
+                && matches!(animate.as_ref(), Effect::Animate { in_addition: true, .. })
+            {
+                let mut c = clause(animate, ctx);
+                let _ = write!(
+                    c.text,
+                    " and has base power and base toughness each equal to {}",
+                    count_phrase_in(&cnt.expr, ctx, false)
+                );
+                return c;
+            }
             let mut a = animate.as_ref().clone();
             if let Effect::Animate { pt, .. } = &mut a {
                 *pt = Some((0, 0));
@@ -23989,6 +24126,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("{} base power and toughness", possessive(&s))
             };
             Clause::imperative(format!("{lead} become {v}")).until_eot()
+        }
+        // "Until end of turn, this permanent becomes a 4/4 Spirit artifact
+        // creature that's no longer an Equipment." (Haunted Plate Mail).
+        Effect::AnimateNoLonger { animate, subtype } => {
+            let mut c = clause(animate, ctx);
+            let _ = write!(c.text, " that's no longer {}", with_article(subtype));
+            c
+        }
+        Effect::SetBaseToughness { to, n } => {
+            let s = ctx.subj(*to);
+            Clause::with_subject(
+                *to,
+                s,
+                format!("{} base toughness {}", ctx.verb(*to, "has", "have"), digits(*n)),
+            )
+            .until_eot()
         }
         Effect::SetBasePower { to, n, becomes } => {
             let s = ctx.subj(*to);
@@ -32696,6 +32849,43 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             && parts[i].contains("+X/+0, where X")
         {
             parts[i] = parts[i].replacen("+X/+0, where X", &format!("+X/+{t}, where X"), 1);
+            parts[i + 1] = "\u{2}".to_string();
+        }
+    }
+    // "This creature gets +X/+Y, where X is the exiled creature card's
+    // power and Y is its toughness." (Phyrexian Ingester): a "where X"
+    // power bonus and a "where X" toughness one written together.
+    for i in 0..mods.len().saturating_sub(1) {
+        if let (
+            Mod::ModifyPtPer {
+                count: Num::Count(a),
+                power: 1,
+                toughness: 0,
+            },
+            Mod::ModifyPtPer {
+                count: Num::Count(b),
+                power: 0,
+                toughness: 1,
+            },
+        ) = (&mods[i], &mods[i + 1])
+            && let (Some(ca), Some(cb)) = (
+                card.counts.get(usize::from(*a)),
+                card.counts.get(usize::from(*b)),
+            )
+            && ca.style == crate::ast::CountStyle::Where
+            && cb.style == crate::ast::CountStyle::Where
+            && parts[i].contains("+X/+0, where X")
+        {
+            let pa = count_phrase(&ca.expr, card, false);
+            let pb = count_phrase(&cb.expr, card, false);
+            let pb = match (pa.strip_suffix("'s power"), pb.strip_suffix("'s toughness")) {
+                (Some(p), Some(q)) if p == q => "its toughness".to_string(),
+                _ => pb,
+            };
+            parts[i] = format!(
+                "{} and Y is {pb}",
+                parts[i].replacen("+X/+0, where X", "+X/+Y, where X", 1)
+            );
             parts[i + 1] = "\u{2}".to_string();
         }
     }

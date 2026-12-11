@@ -4308,12 +4308,15 @@ impl Compiler<'_> {
                 greatest: false,
                 total: false,
             },
-            A::CraftTotal(s) | A::ExiledCardStat(s) => C::ExiledStat(*s),
+            A::CraftTotal(s) | A::ExiledCardStat(s) | A::ExiledCreatureCardStat(s) => {
+                C::ExiledStat(*s)
+            }
             A::CraftColors => C::ExiledColors,
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
             A::ThatSpellX => C::ThatSpellX,
             A::ModesChosen => C::ModesChosen,
+            A::TimesResolved => C::TimesResolved,
             A::ThatSpellSymbols(c) => {
                 C::ThatSpellSymbols(antikythera_core::mana::ColorSet::of([*c]))
             }
@@ -6651,6 +6654,20 @@ impl Compiler<'_> {
                 times: *times,
                 to: r(*to),
             }),
+            Effect::PumpXy { x, y, to } => {
+                out.push(CoreEffect::PumpVar {
+                    power: 1,
+                    toughness: 0,
+                    times: *x,
+                    to: r(*to),
+                });
+                out.push(CoreEffect::PumpVar {
+                    power: 0,
+                    toughness: 1,
+                    times: *y,
+                    to: r(*to),
+                });
+            }
             // "Shuffle this creature and target creature ... into their
             // owners' libraries": each into its owner's library.
             Effect::PutInLibrary {
@@ -8082,6 +8099,17 @@ impl Compiler<'_> {
                     });
                 }
             }
+            Effect::AnimateNoLonger { animate, subtype } => {
+                self.effect(animate, out)?;
+                let Effect::Animate { to, .. } = animate.as_ref() else {
+                    return self.err("`no longer <subtype>` follows a `becomes`");
+                };
+                let subtype = self.pool.subtype(subtype);
+                out.push(CoreEffect::LoseSubtype { to: r(*to), subtype });
+            }
+            Effect::SetBaseToughness { to, n } => {
+                out.push(CoreEffect::SetBaseToughness { to: r(*to), n: *n });
+            }
             Effect::SetBasePower { to, n, .. } => {
                 out.push(CoreEffect::SetBasePower { to: r(*to), n: *n });
             }
@@ -8410,6 +8438,11 @@ impl Compiler<'_> {
                 });
             }
             Effect::CreatedAttack => out.push(CoreEffect::CreatedAttack),
+            Effect::ReduceMaxHandSize(n) => out.push(CoreEffect::ReduceMaxHandSize { by: *n }),
+            Effect::CreatedPt { power, toughness } => out.push(CoreEffect::CreatedPt {
+                power: *power,
+                toughness: *toughness,
+            }),
             Effect::EmpowerJace { count } => {
                 let Some(token) = self.pool.lookup(JACE_TOKEN) else {
                     return self.err(format!("unknown token \"{JACE_TOKEN}\""));
@@ -13877,6 +13910,11 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     // "the exiled cards used to craft it" (CR 702.167c): the materials
     // are linked to the permanent the craft ability returned.
     if def.oracle_text.contains("used to craft") {
+        def.links_exile = true;
+    }
+    // "This creature gets +X/+Y, where X is the exiled creature card's
+    // power ..." (Phyrexian Ingester, imprint): what its abilities exile.
+    if def.oracle_text.contains("the exiled creature card's") {
         def.links_exile = true;
     }
     // "with the same name as the exiled card", "that shares a card type

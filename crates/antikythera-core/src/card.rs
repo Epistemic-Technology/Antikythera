@@ -2495,6 +2495,9 @@ pub enum PtValue {
 /// One part of a continuous effect. Each part applies in exactly one layer.
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum Modification {
+    /// "that's no longer an Equipment" (Haunted Plate Mail): the subtype
+    /// removed (layer 4).
+    RemoveSubtype(Subtype),
     /// "is a creature in addition to its other types" (layer 4).
     AddTypes(TypeSet),
     /// "Enchanted land is snow." (layer 4, CR 205.4: a supertype added
@@ -2662,7 +2665,8 @@ impl Modification {
             | Modification::OffBattlefieldToo
             | Modification::NoCreatureTypes
             | Modification::NoLandTypes
-            | Modification::RemoveTypes(_) => Layer::L4Type,
+            | Modification::RemoveTypes(_)
+            | Modification::RemoveSubtype(_) => Layer::L4Type,
             Modification::AddColors(_)
             | Modification::SetColors(_)
             | Modification::CdaColors(_)
@@ -2849,6 +2853,9 @@ pub enum CountExpr {
     /// is made of, a mode chosen twice counted twice; 0 for a spell with
     /// no modes or no mode chosen.
     ModesChosen,
+    /// "the number of times this ability has resolved this turn" (Bronze
+    /// Cudgels): counting this time (`GameState::resolution_number`).
+    TimesResolved,
     /// "create that many ..." after "a spell with one or more blue mana
     /// symbols in its mana cost" (Namor the Sub-Mariner): the symbols of
     /// these colors in the triggering spell's mana cost (CR 107.4, a hybrid
@@ -3480,6 +3487,9 @@ impl CountExpr {
             | CountExpr::CardsInOpponentsHands
             | CountExpr::CardTypesInOpponentsGraveyards
             | CountExpr::ChosenHand { .. }
+            // "for each creature in your party" (Ravager's Mace): the
+            // creature types as layer 4 left them.
+            | CountExpr::Party(_)
             | CountExpr::Life => true,
 
             // Total power and toughness would read the characteristics
@@ -3502,7 +3512,6 @@ impl CountExpr {
             | CountExpr::ExiledCardManaValue
             | CountExpr::GreatestPower(_)
             | CountExpr::Devoured(_)
-            | CountExpr::Party(_)
             | CountExpr::SourceToughness
             | CountExpr::OtherInstantSorceryCast { .. }
             | CountExpr::InstantSorceryCastThisTurn
@@ -3519,6 +3528,7 @@ impl CountExpr {
             | CountExpr::ThatSpellSpentColors
             | CountExpr::ThatSpellX
             | CountExpr::ModesChosen
+            | CountExpr::TimesResolved
             | CountExpr::ThatSpellSymbols(_)
             | CountExpr::TriggerStat(_)
             | CountExpr::AttachedStat(_)
@@ -7722,6 +7732,19 @@ pub enum Effect {
         to: Recipient,
         n: Num,
     },
+    /// "has base toughness 1 until end of turn" (Vhati il-Dal; layer 7b):
+    /// the toughness only, `n` fixed as the effect resolves.
+    SetBaseToughness {
+        to: Recipient,
+        n: Num,
+    },
+    /// "becomes a 4/4 Spirit artifact creature that's no longer an
+    /// Equipment" (Haunted Plate Mail): after the `Animate`, the subtype
+    /// removed until end of turn (layer 4).
+    LoseSubtype {
+        to: Recipient,
+        subtype: Subtype,
+    },
     /// `n` fixed as the effect resolves and read as `Num::ThatMuch` by
     /// `then` ("add an amount of {C} equal to the amount of mana spent to
     /// cast that spell at the beginning of your next main phase", Mana
@@ -8513,6 +8536,12 @@ pub enum Effect {
         who: Recipient,
         until_next_turn: bool,
     },
+    /// "Your maximum hand size is reduced by three for the rest of the
+    /// game." (Inspired Idea, CR 402.2): the controller's maximum hand
+    /// size, lowered for good (none stays none).
+    ReduceMaxHandSize {
+        by: u8,
+    },
     /// "For each opponent, choose a land card that player owns exiled this
     /// way. You may play the chosen cards for as long as they remain
     /// exiled." (Ensign Pavel Chekov): of the cards this resolution
@@ -8634,6 +8663,16 @@ pub enum Effect {
     /// base power and toughness X/X (CR 111.3: the values the creating
     /// effect defines; a layer-7b effect from their creation on).
     TokenPtX(Num),
+    /// "Create a black Zombie creature token. Its power is equal to that
+    /// card's power and its toughness is equal to that card's toughness."
+    /// (Ritual of the Returned): the tokens the `CreateToken` before it
+    /// created get base power `power` and toughness `toughness`, fixed as
+    /// this resolves (CR 608.2h), a layer-7b effect lasting
+    /// indefinitely (not a copiable value: a copy of the token is 0/0).
+    CreatedPt {
+        power: Num,
+        toughness: Num,
+    },
     /// Exchange control of two permanents (CR 701.12a-b): `a` and `b`, or
     /// the two objects `a` names when `b` is `None` ("two target
     /// creatures"). Nothing happens unless both are still on the
