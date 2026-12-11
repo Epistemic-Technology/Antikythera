@@ -708,6 +708,7 @@ impl GameState {
         if !ab.is_mana_ability()
             || ab.from_hand
             || ab.from_graveyard
+            || ab.from_exile
             || ab.sorcery_speed
             || ab.keyword.is_some()
             || cost.discard_self

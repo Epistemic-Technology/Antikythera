@@ -2475,6 +2475,11 @@ impl<'a> Ctx<'a> {
     /// The source in full: a spell's name, "this creature", or a legendary
     /// permanent's name.
     fn source_name(&self) -> String {
+        // An ability that works from exile names its card "this card"
+        // (Nihilith: "remove a time counter from this card").
+        if works_from_exile(self.current) {
+            return "this card".to_string();
+        }
         if is_spell(self.card) {
             short_name(self.card).to_string()
         } else {
@@ -7281,7 +7286,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     parts.push(format!("Put {what} on {src}"));
                 }
             }
-            CostItem::FromGraveyard => {}
+            CostItem::FromGraveyard | CostItem::FromExile => {}
             CostItem::ExileCards => {
                 // "Exile any number of black cards from your graveyard
                 // with fifteen or more black mana symbols among their mana
@@ -9600,6 +9605,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::HighestOpponentLife => {
             return "the highest life total among your opponents".to_string();
         }
+        CountExpr::MostLifeOpponentLife => {
+            return "the life total of an opponent with the most life".to_string();
+        }
         CountExpr::AmassedPower => return "the amassed Army's power".to_string(),
         CountExpr::MostThisWay(verb) => {
             return format!(
@@ -11320,7 +11328,21 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
         };
         let _ = write!(c.tail, ". You may choose new targets for the {what}");
     }
-    if let Effect::Counter { dest, .. } | Effect::CounterUnlessPays { dest, .. } = e {
+    if let Effect::Counter {
+        dest: crate::ast::CounteredTo::Suspended(n),
+        ..
+    } = e
+    {
+        // Delay: "If the spell is countered this way, exile it with three
+        // time counters on it instead of putting it into its owner's
+        // graveyard. If it doesn't have suspend, it gains suspend."
+        let _ = write!(
+            c.tail,
+            ". If the spell is countered this way, exile it with {} time {} on it instead of putting it into its owner's graveyard. If it doesn't have suspend, it gains suspend",
+            count_words(Num::N(*n), "one"),
+            if *n == 1 { "counter" } else { "counters" }
+        );
+    } else if let Effect::Counter { dest, .. } | Effect::CounterUnlessPays { dest, .. } = e {
         c.tail.push_str(match dest {
             crate::ast::CounteredTo::Graveyard => "",
             crate::ast::CounteredTo::Exile => {
@@ -11332,6 +11354,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             crate::ast::CounteredTo::ExilePermanent => {
                 ". If a permanent spell is countered this way, exile it instead of putting it into its owner's graveyard"
             }
+            crate::ast::CounteredTo::Suspended(_) => "",
         });
     }
     c
@@ -16664,6 +16687,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "It enters tapped and attacking that player." follows.
                 (true, true, _) if *enters_attacking => "",
                 (true, true, _) => " tapped and attacking",
+                // "put it onto the battlefield attacking" (Senu, Keen-Eyed
+                // Protector): untapped.
+                (false, true, false) => " attacking",
                 // CR 712.14a: "return it to the battlefield tapped and
                 // transformed under its owner's control".
                 (true, false, true) => " tapped and transformed",
@@ -16687,6 +16713,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // graveyard onto the battlefield under your control tapped
                 // and attacking".
                 format!("put {o} onto the battlefield under your control{tapped}")
+            } else if *put && *what == Recipient::Source && works_from_exile(ctx.current) {
+                // "Put this card from exile onto the battlefield tapped."
+                // (Torrent Elemental); "if this card is exiled, put it onto
+                // the battlefield attacking" (Senu).
+                if matches!(
+                    ctx.current,
+                    Some(Ability::Triggered {
+                        condition: Some(crate::ast::TrigCond::ExileIf { it: true, .. }),
+                        ..
+                    })
+                ) {
+                    format!("put it onto the battlefield{tapped}")
+                } else {
+                    format!("put this card from exile onto the battlefield{tapped}")
+                }
             } else if from_graveyard && *put {
                 // "Put this card from your graveyard onto the battlefield
                 // transformed." (Startled Awake).
@@ -17015,6 +17056,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count_words(Num::N(*n), "one"),
             if *n == 1 { "counter" } else { "counters" }
         )),
+        Effect::SuspendCard { what, n } => {
+            let counters = format!(
+                "{} time {}",
+                count_words(Num::N(*n), "one"),
+                if *n == 1 { "counter" } else { "counters" }
+            );
+            if matches!(what, Recipient::Target(_)) {
+                let o = ctx.obj_all(*what);
+                Clause::imperative(format!(
+                    "exile {o} and put {counters} on it. If it doesn't have suspend, it gains suspend"
+                ))
+            } else {
+                let o = ctx.obj_all(*what);
+                Clause::imperative(format!(
+                    "exile {o} with {counters} on it and it gains suspend"
+                ))
+            }
+        }
         Effect::SuspendSelf(n) => Clause::imperative(format!(
             "exile {} with {} time {} on it",
             ctx.card.name,
@@ -20360,6 +20419,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("exile {what} other than {}", ctx.source_name())
                 }
                 ChooseAct::Exile => format!("exile {}", permanents()),
+                // CR 610.3: "exile any number of other nontoken creatures
+                // you control until it leaves the battlefield".
+                ChooseAct::ExileUntil { it } => format!(
+                    "exile {} until {} leaves the battlefield",
+                    permanents(),
+                    if *it {
+                        "it".to_string()
+                    } else {
+                        this_ref(ctx.card)
+                    }
+                ),
                 ChooseAct::ExileWithThisSpell => {
                     format!("exile this spell and {} from your graveyard", cards())
                 }
@@ -29447,6 +29517,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 )
             }
         }
+        Trigger::LastCounterRemoved { kind } => format!(
+            "when the last {} counter is removed from this card",
+            counter_name(*kind)
+        ),
         Trigger::NthCounterPut { kind, n } => format!(
             "whenever the {} {} counter is put on {}",
             nth_word(*n),
@@ -29859,6 +29933,9 @@ fn trigger_subject(o: &TriggerObj, ctx: &mut Ctx) -> String {
     match o {
         TriggerObj::This => {
             ctx.source_mentioned = true;
+            if works_from_exile(ctx.current) {
+                return "this card".to_string();
+            }
             this_ref(ctx.card)
         }
         TriggerObj::Filter(f) => trigger_filter_a(f, ctx.card),
@@ -34193,6 +34270,14 @@ fn quoted_with(
 #[allow(clippy::too_many_lines)] // one arm per condition
 /// An ability that works from its card's graveyard (activated there, or a
 /// graveyard trigger): its card is "this card from your graveyard".
+fn works_from_exile(a: Option<&Ability>) -> bool {
+    match a {
+        Some(Ability::Activated { cost, .. }) => cost.from_exile,
+        Some(Ability::Triggered { from_exile, .. }) => *from_exile,
+        _ => false,
+    }
+}
+
 fn works_from_graveyard(a: Option<&Ability>) -> bool {
     match a {
         Some(Ability::Activated { cost, .. }) => cost.from_graveyard,
@@ -36072,6 +36157,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::EarlyTurn => "it's your first, second, or third turn of the game".to_string(),
         StaticCond::SourceExiled => format!("{} is exiled", this_ref(card)),
+        StaticCond::SourceSuspended => "this card is suspended".to_string(),
         StaticCond::OpponentNoncombatLastTurn => {
             "an opponent was dealt noncombat damage last turn".to_string()
         }
@@ -36230,6 +36316,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             or_more(*n),
             this_ref(card)
         ),
+        StaticCond::ExiledWithSameKeyword => "a card exiled with it has the same".to_string(),
         StaticCond::ExiledWithShareType => {
             format!("all cards exiled with {} share a card type", this_ref(card))
         }
@@ -37402,6 +37489,22 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 Some(crate::ast::TrigCond::InGraveyardIf) => {
                     out.push_str(", if this card is in your graveyard");
                 }
+                // "Whenever a time counter is removed from this card while
+                // it's exiled" (Aeon Chronicler).
+                Some(crate::ast::TrigCond::InExile) => {
+                    out.push_str(" while it's exiled");
+                }
+                // "Whenever an opponent casts a spell, if this card is
+                // suspended, remove a time counter from it." (Deep-Sea
+                // Kraken).
+                Some(crate::ast::TrigCond::ExileIf { suspended, it }) => {
+                    out.push_str(if *suspended {
+                        ", if this card is suspended"
+                    } else {
+                        ", if this card is exiled"
+                    });
+                    ctx.source_mentioned = *it;
+                }
                 // "At the beginning of your upkeep, if this creature is in
                 // your graveyard, ..." (Genesis).
                 Some(crate::ast::TrigCond::InGraveyardIfCreature) => {
@@ -38043,6 +38146,40 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         }
         // "Otherwise, it gets -2/-2." (CR 611.3a): the same objects, the
         // subject named again as "it".
+        // "This creature has flying as long as a card exiled with it has
+        // flying. The same is true for first strike, ..." (Urborg
+        // Scavengers).
+        Ability::Static {
+            filter,
+            mods,
+            condition: Some(StaticCond::ExiledWithSameKeyword),
+            ..
+        } => {
+            let ks: Vec<Keyword> = mods
+                .iter()
+                .flat_map(|part| match part {
+                    Mod::AddKeywords(ks) => ks.clone(),
+                    _ => Vec::new(),
+                })
+                .collect();
+            let Some((first, rest)) = ks.split_first() else {
+                return String::new();
+            };
+            let first = keyword_name(*first).to_lowercase();
+            let subject = if filter.relation == Relation::This {
+                capitalize(&this_ref(card))
+            } else {
+                "Equipped creature".to_string()
+            };
+            let names: Vec<String> = rest
+                .iter()
+                .map(|kw| keyword_name(*kw).to_lowercase())
+                .collect();
+            format!(
+                "{subject} has {first} as long as a card exiled with it has {first}. The same is true for {}.",
+                list(&names)
+            )
+        }
         Ability::Static {
             filter, otherwise, ..
         } if !otherwise.is_empty() => {
@@ -38096,6 +38233,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "doesn't untap during its controller's untap step",
                     "doesn't untap during your untap step",
                 );
+                // "This creature gets +2/+2 for each card exiled with it."
+                // (Lumbering Battlement): named once already.
+                if condition.is_none() && body.starts_with(&capitalize(&this_ref(card))) {
+                    let this = format!(" for each card exiled with {}", this_ref(card));
+                    let trimmed = body.trim_end_matches('.');
+                    if let Some(head) = trimmed.strip_suffix(&this) {
+                        body = format!("{head} for each card exiled with it.");
+                    }
+                }
             }
             // "Threshold — Enchanted creature gets an additional +2/-2 as
             // long as ...": a conditional pump on what an earlier static
@@ -39256,6 +39402,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Harmonize(c) => format!("Harmonize {c}"),
             crate::ast::Mechanic::WebSlinging(c) => format!("Web-slinging {c}"),
             crate::ast::Mechanic::Impending(n, c) => format!("Impending {n}\u{2014}{c}"),
+            crate::ast::Mechanic::Suspend(0, c) => format!("Suspend X\u{2014}{c}. X can't be 0."),
             crate::ast::Mechanic::Suspend(n, c) => format!("Suspend {n}\u{2014}{c}"),
             crate::ast::Mechanic::Entwine(c) => format!("Entwine {c}"),
             crate::ast::Mechanic::Modular(n) => format!("Modular {n}"),
@@ -40682,6 +40829,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::Hexproof => "you have hexproof".to_string(),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::ForetellCheaperAnyTurn => "foretelling cards from your hand costs {1} less and can be done on any player's turn".to_string(),
                 K::ProtectionFromOpponents => {
                     "you have protection from each of your opponents".to_string()
                 }

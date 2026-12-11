@@ -206,7 +206,8 @@ pub enum Action {
     /// `unmorph "X" x 3` chooses 3 for the X in its cost.
     TurnFaceUp(String, Option<u32>),
     /// `suspend "X"`: suspend card X from the hand (a special action).
-    Suspend(String),
+    /// `suspend "X" x 3`: X for "Suspend X" (CR 702.62a; unscripted, 1).
+    Suspend(String, Option<u32>),
     /// `foretell "X"`: foretell card X from the hand (a special action).
     Foretell(String),
     /// `plot "X"`: plot card X from the hand (a special action).
@@ -316,7 +317,7 @@ impl Action {
             Action::Down { surveil: false, .. } => "scry",
             Action::Wait => "wait",
             Action::TurnFaceUp(..) => "unmorph",
-            Action::Suspend(_) => "suspend",
+            Action::Suspend(..) => "suspend",
             Action::Foretell(_) => "foretell",
             Action::Plot(_) => "plot",
             Action::Unlock(_) => "unlock",

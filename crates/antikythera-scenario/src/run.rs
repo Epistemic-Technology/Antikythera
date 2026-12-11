@@ -1309,7 +1309,7 @@ impl Runner {
             matches!(
                 a,
                 Action::TurnFaceUp(..)
-                    | Action::Suspend(_)
+                    | Action::Suspend(..)
                     | Action::Foretell(_)
                     | Action::Plot(_)
                     | Action::Unlock(_)
@@ -1317,7 +1317,7 @@ impl Runner {
         });
         for i in special {
             let (Action::TurnFaceUp(name, _)
-            | Action::Suspend(name)
+            | Action::Suspend(name, _)
             | Action::Foretell(name)
             | Action::Plot(name)
             | Action::Unlock(name)) = &self.actions[i].action
@@ -1327,7 +1327,7 @@ impl Runner {
             let action = &self.actions[i].action;
             let found = d.options.iter().position(|c| match (c, action) {
                 (Choice::TurnFaceUp(id), Action::TurnFaceUp(..))
-                | (Choice::Suspend(id), Action::Suspend(_))
+                | (Choice::Suspend(id), Action::Suspend(..))
                 | (Choice::Foretell(id), Action::Foretell(_))
                 | (Choice::Plot(id), Action::Plot(_)) => {
                     self.state().pool.get(self.state().objects[*id].card).name == *name
@@ -1360,7 +1360,7 @@ impl Runner {
             if let Some(k) = found {
                 self.fired[i] = true;
                 // `unmorph "X" x 3`: the X asked next (`choose_x`).
-                if let Action::TurnFaceUp(_, x) = &self.actions[i].action {
+                if let Action::TurnFaceUp(_, x) | Action::Suspend(_, x) = &self.actions[i].action {
                     self.pending_x = *x;
                 }
                 return Ok(idx_u32(k));

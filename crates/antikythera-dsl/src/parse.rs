@@ -3989,6 +3989,12 @@ impl P {
                 self.pos += 3;
                 self.player_static(antikythera_core::card::PlayerStaticKind::Shroud)
             }
+            // "Foretelling cards from your hand costs {1} less and can be
+            // done on any player's turn." (Cosmos Charger).
+            "foretelling" if self.at_words(&["foretelling", "cheaper", "any", "turn"]) => {
+                self.pos += 4;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ForetellCheaperAnyTurn)
+            }
             "you" if self.at_words(&["you", "can't", "get", "poison", "counters"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantGetPoison)
@@ -5728,6 +5734,17 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Suspend(n, c)))
             }
+            // "Suspend X—{X}{G}{G}. X can't be 0." (CR 702.62a): 0 stands
+            // for X.
+            "suspend" if self.word_at(1).as_deref() == Some("x") => {
+                self.pos += 2;
+                let c = self.mana_cost()?;
+                if !c.has_x() {
+                    return self.fail("`suspend X` needs {X} in its cost");
+                }
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::Suspend(0, c)))
+            }
             "affinity" => {
                 self.pos += 1;
                 self.expect_word("for")?;
@@ -6186,6 +6203,8 @@ impl P {
                 self.in_trigger = true;
                 // CR 113.6k: works only from the graveyard.
                 let from_graveyard = self.eat_words(&["from", "graveyard"]);
+                // Works only from exile (a suspended card's abilities).
+                let from_exile = !from_graveyard && self.eat_words(&["from", "exile"]);
                 // "This ability triggers only once each turn.", "Do this
                 // only once each turn."
                 let limit = if self.eat_words(&["once", "each", "turn"]) {
@@ -6297,6 +6316,15 @@ impl P {
                 };
                 let condition = if self.eat_words(&["while", "in", "graveyard"]) {
                     Some(crate::ast::TrigCond::InGraveyard)
+                } else if self.eat_words(&["while", "exiled"]) {
+                    Some(crate::ast::TrigCond::InExile)
+                } else if from_exile
+                    && (self.at_words(&["if", "suspended"]) || self.at_words(&["if", "exiled"]))
+                {
+                    let suspended = self.word_at(1).as_deref() == Some("suspended");
+                    self.pos += 2;
+                    let it = self.eat_word("it");
+                    Some(crate::ast::TrigCond::ExileIf { suspended, it })
                 } else if self.eat_words(&["if", "in", "graveyard"]) {
                     Some(crate::ast::TrigCond::InGraveyardIf)
                 } else if self.eat_words(&["if", "this", "creature", "in", "graveyard"]) {
@@ -6423,6 +6451,7 @@ impl P {
                     targets: std::mem::take(&mut self.targets),
                     effects,
                     from_graveyard,
+                    from_exile,
                 })
             }
             "replace" => {
@@ -8231,6 +8260,10 @@ impl P {
             self.pos += 1;
             return Ok(StaticCond::SourceExiled);
         }
+        if self.at_word("suspended") && !matches!(self.peek_at(1), Some(Tok::Word(_))) {
+            self.pos += 1;
+            return Ok(StaticCond::SourceSuspended);
+        }
         if self.eat_words(&["opponent", "dealt", "noncombat", "damage", "last", "turn"]) {
             return Ok(StaticCond::OpponentNoncombatLastTurn);
         }
@@ -9837,6 +9870,9 @@ impl P {
             "all", "cards", "exiled", "with", "this", "share", "a", "card", "type",
         ]) {
             return Ok(StaticCond::ExiledWithShareType);
+        }
+        if self.eat_words(&["exiled", "with", "this", "has", "same"]) {
+            return Ok(StaticCond::ExiledWithSameKeyword);
         }
         let n = self.number()?;
         if self.eat_words(&["cards", "in", "your", "graveyard"]) {
@@ -17521,7 +17557,17 @@ impl P {
                     }
                 } else {
                     // `exile 1 land you control chosen`.
-                    (ChooseAct::Exile, self.filter()?)
+                    let f = self.filter()?;
+                    // `exile any number other nontoken creature you control
+                    // until it leaves chosen` (Lumbering Battlement; `until
+                    // this leaves`: "until this creature leaves").
+                    if self.eat_words(&["until", "it", "leaves"]) {
+                        (ChooseAct::ExileUntil { it: true }, f)
+                    } else if self.eat_words(&["until", "this", "leaves"]) {
+                        (ChooseAct::ExileUntil { it: false }, f)
+                    } else {
+                        (ChooseAct::Exile, f)
+                    }
                 }
             }
             "return" => {
@@ -18227,6 +18273,11 @@ impl P {
         let first = !put && self.eat_word("first");
         let mut tapped = self.eat_word("tapped");
         let mut attacking = tapped && self.eat_words(&["and", "attacking"]);
+        // `put this onto battlefield attacking`: untapped (Senu).
+        if !tapped && put && self.at_word("attacking") && !self.at_words(&["attacking", "that"]) {
+            self.pos += 1;
+            attacking = true;
+        }
         // CR 712.14a: `transformed`, `tapped and transformed`.
         let transformed = if tapped && !attacking {
             self.eat_words(&["and", "transformed"])
@@ -20106,6 +20157,33 @@ impl P {
                 if self.in_trigger && self.eat_words(&["that", "spell", "suspended"]) {
                     let n = self.number()?;
                     return Ok(Effect::SuspendSpell(n));
+                }
+                // `exile target creature suspended 2` (Suspend), `exile it
+                // suspended 3` (Epochrasite): a card exiled suspended.
+                if !self.at_words(&["this", "suspended"])
+                    && !self.at_words(&["that", "spell", "suspended"])
+                {
+                    let mut k = self.pos;
+                    let mut found = false;
+                    while k < self.toks.len() && k < self.pos + 12 {
+                        match &self.toks[k].tok {
+                            Tok::Word(w) if w == "suspended" => {
+                                found = matches!(
+                                    self.toks.get(k + 1).map(|t| &t.tok),
+                                    Some(Tok::Num(_))
+                                );
+                                break;
+                            }
+                            Tok::Word(_) | Tok::Num(_) => k += 1,
+                            _ => break,
+                        }
+                    }
+                    if found {
+                        let what = self.recipient()?;
+                        self.expect_word("suspended")?;
+                        let n = self.number()?;
+                        return Ok(Effect::SuspendCard { what, n });
+                    }
                 }
                 // `exile this suspended 3` (Festering March): the
                 // resolving spell.
@@ -22843,6 +22921,14 @@ impl P {
     /// exile it instead ..."), `to library top`, or nothing.
     fn countered_to(&mut self) -> crate::ast::CounteredTo {
         use crate::ast::CounteredTo;
+        // `to exile suspended 3` (Delay).
+        if self.at_words(&["to", "exile", "suspended"])
+            && let Some(Tok::Num(n)) = self.peek_at(3)
+        {
+            let n = *n;
+            self.pos += 4;
+            return CounteredTo::Suspended(n);
+        }
         if self.eat_words(&["to", "exile", "if", "permanent"]) {
             return CounteredTo::ExilePermanent;
         }
@@ -24040,6 +24126,9 @@ impl P {
         }
         if self.eat_words(&["highest", "opponent", "life"]) {
             return Ok(CountExpr::HighestOpponentLife);
+        }
+        if self.eat_words(&["life", "of", "opponent", "with", "most", "life"]) {
+            return Ok(CountExpr::MostLifeOpponentLife);
         }
         // `most discarded this way`: "the greatest number of cards a
         // player discarded this way".
@@ -29613,6 +29702,20 @@ impl P {
         if !(self.eat_word("when") || self.eat_word("whenever")) {
             return self.unexpected("`when`, `whenever`, or `at`");
         }
+        // "the last time counter is removed from this card" (Riftmarked
+        // Knight).
+        if self.at_word("last") && self.word_at(2).as_deref() == Some("counter") {
+            let at = self.pos;
+            self.pos += 1;
+            // (`counter_kind` takes the word "counter" too.)
+            if let Ok(kind) = self.counter_kind()
+                && (self.eat_words(&["counter", "removed", "from", "this"])
+                    || self.eat_words(&["removed", "from", "this"]))
+            {
+                return Ok(Trigger::LastCounterRemoved { kind });
+            }
+            self.pos = at;
+        }
         // "Whenever an instant or sorcery spell you control that targets
         // only a single creature deals damage to that creature" (Imodane).
         if self.eat_words(&[
@@ -32509,6 +32612,11 @@ impl P {
                         cost.from_graveyard = true;
                         cost.order.push(CostItem::FromGraveyard);
                     }
+                    "from" if self.at_words(&["from", "exile"]) => {
+                        self.pos += 2;
+                        cost.from_exile = true;
+                        cost.order.push(CostItem::FromExile);
+                    }
                     "exile" if self.at_words(&["exile", "this", "from", "graveyard"]) => {
                         self.pos += 4;
                         cost.exile_self = true;
@@ -34267,7 +34375,9 @@ impl P {
                     }),
                     each: false,
                 }
-            } else if self.eat_words(&["your", "life"]) {
+            } else if !self.at_words(&["your", "life", "minus"])
+                && self.eat_words(&["your", "life"])
+            {
                 self.eat_word("total");
                 CountExpr::Life
             } else if self.eat_word("count") {

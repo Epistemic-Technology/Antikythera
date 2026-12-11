@@ -2565,6 +2565,11 @@ pub enum Modification {
     SetColors(ColorSet),
     /// "has flying" (layer 6).
     AddKeywords(KeywordSet),
+    /// "This creature has flying as long as a card exiled with it has
+    /// flying. The same is true for ..." (Urborg Scavengers; CR 607.2a):
+    /// each keyword of the set that a card the source exiled has (as
+    /// printed), while it stays exiled (layer 6).
+    ExiledKeywords(KeywordSet),
     /// "has '{T}: Add {G}.'": an ability granted (layer 6), registered in
     /// the pool.
     AddAbility(AbilityId),
@@ -2693,6 +2698,7 @@ impl Modification {
             | Modification::CdaColors(_)
             | Modification::ChosenColor => Layer::L5Color,
             Modification::AddKeywords(_)
+            | Modification::ExiledKeywords(_)
             | Modification::ProtectionFromChosen
             | Modification::AddAbility(_)
             | Modification::AddActivatedOf(_)
@@ -3641,6 +3647,10 @@ pub enum CounteredTo {
     /// "put it on top of its owner's library instead of into that
     /// player's graveyard".
     LibraryTop,
+    /// "If the spell is countered this way, exile it with three time
+    /// counters on it instead of putting it into its owner's graveyard. If
+    /// it doesn't have suspend, it gains suspend." (Delay, CR 702.62).
+    Suspended(u32),
     /// "If a permanent spell is countered this way, exile it instead of
     /// putting it into its owner's graveyard." (Thranduil's Decree): only
     /// a permanent spell; the exiled card is the resolution's card ("that
@@ -5081,6 +5091,10 @@ pub enum StaticCondition {
     /// "only if this card is exiled" (Q, Stacking the Deck's granted
     /// ability): the source is a card in exile.
     SourceExiled,
+    /// "if this card is suspended" (CR 702.62b; Greater Gargadon's
+    /// "Activate only if this card is suspended."): the source is a card in
+    /// exile with suspend (its own or gained) and a time counter on it.
+    SourceSuspended,
     /// "it's your first, second, or third turn of the game": it's your
     /// turn, and one of your first `n` (`PlayerState::turns_begun`).
     EarlyTurn(u32),
@@ -7179,6 +7193,16 @@ pub enum Effect {
     /// 702.62a): the resolving spell itself, a card with suspend, is
     /// exiled with that many time counters, and so is suspended.
     SuspendSelf(u32),
+    /// "Exile target creature and put two time counters on it. If it
+    /// doesn't have suspend, it gains suspend." (Suspend), "When this
+    /// creature dies, exile it with three time counters on it and it gains
+    /// suspend." (Epochrasite; CR 702.62): each card (a permanent, or a
+    /// card in a graveyard) is exiled with that many time counters and is
+    /// suspended. A token ceases to exist.
+    SuspendCard {
+        what: Recipient,
+        n: u32,
+    },
     /// Exile every card in the recipient players' graveyards ("Exile target
     /// player's graveyard", "Exile each opponent's graveyard"); with a
     /// filter, those matching it ("Exile all creature cards from target
@@ -9927,6 +9951,13 @@ pub enum ChooseAct {
     /// whose leaves-the-battlefield ability returns "the exiled card", what
     /// it exiles is linked to it (CR 607.2a; Wormfang Newt).
     Exile,
+    /// "exile any number of other nontoken creatures you control until it
+    /// leaves the battlefield" (Lumbering Battlement; CR 610.3): the chosen
+    /// permanents are exiled linked to the source, returning when it
+    /// leaves; with the source already gone, nothing is exiled (CR 610.3a).
+    /// `it`: the wording "until it leaves", else "until this creature
+    /// leaves".
+    ExileUntil { it: bool },
     /// "return a creature card from your graveyard to your hand".
     ReturnFromGraveyard,
     /// "return a Zombie card at random from your graveyard to your hand":
@@ -10262,6 +10293,11 @@ pub enum PlayerStaticKind {
     /// "You can't get poison counters." (Melira, Sylvok Outcast; CR
     /// 122.1f): poison counters given to the controller aren't.
     CantGetPoison,
+    /// "Foretelling cards from your hand costs {1} less and can be done on
+    /// any player's turn." (Cosmos Charger; CR 702.143a): each such static
+    /// takes {1} off the foretell action's {2}, which may then be taken
+    /// any time the player has priority.
+    ForetellCheaperAnyTurn,
     /// "You have protection from each of your opponents." (CR 702.16j,
     /// 702.16b-e): the controller can't be targeted, enchanted, or dealt
     /// damage by anything an opponent controls.
@@ -12125,6 +12161,10 @@ pub enum TriggerSpec {
     /// of that kind put on the source take their number from below `n` to
     /// `n` or more.
     NthCounterPut { kind: CounterKind, n: u32 },
+    /// "When the last time counter is removed from this card while it's
+    /// exiled" (Riftmarked Knight): counters of that kind removed from the
+    /// source leave none.
+    LastCounterRemoved { kind: CounterKind },
     /// "Whenever a +1/+1 counter is removed from this creature" (Protean
     /// Hydra): once for each counter of that kind removed from a matching
     /// permanent (`CounterKind::Any`: of any kind), however they go (an
@@ -12947,6 +12987,7 @@ impl TriggerSpec {
             TriggerSpec::CountersPut { .. }
             | TriggerSpec::NthCounterPut { .. }
             | TriggerSpec::CountersRemoved { .. }
+            | TriggerSpec::LastCounterRemoved { .. }
             | TriggerSpec::YouPutCounters { .. }
             | TriggerSpec::Chapter(_) => WATCH_COUNTERS,
             TriggerSpec::ScriesOrSurveils
@@ -13088,6 +13129,12 @@ pub struct TriggeredAbility {
     /// may return this card from your graveyard to your hand").
     #[serde(default)]
     pub from_graveyard: bool,
+    /// Works only while its card is in exile (CR 113.6; a suspended
+    /// card's "Whenever a time counter is removed from this card while
+    /// it's exiled", Senu's "if this card is exiled"), controlled by its
+    /// owner (`CardDef::exile_works`).
+    #[serde(default)]
+    pub from_exile: bool,
     /// "This ability triggers only once each turn." and kin: a count kept
     /// per object and ability, so a new object after a zone change starts
     /// fresh (CR 400.7).
@@ -13990,6 +14037,11 @@ pub struct ActivatedAbility {
     pub cycling: bool,
     /// Activated from the graveyard (unearth, CR 702.84).
     pub from_graveyard: bool,
+    /// Activated from exile by the card's owner ("{3}{B/G}{B/G}: Put this
+    /// card from exile onto the battlefield tapped.", Torrent Elemental;
+    /// Greater Gargadon's "Activate only if this card is suspended.").
+    #[serde(default)]
+    pub from_exile: bool,
     /// A keyword that adds rules to the ability ("Boast — {1}{W}: ...").
     pub keyword: Option<ActivatedKeyword>,
     /// The ability's text, for naming the choice.
@@ -14130,6 +14182,7 @@ impl ActivatedAbility {
             && !self.once_ever
             && !self.from_hand
             && !self.from_graveyard
+            && !self.from_exile
             && self.activators.is_none()
             && self.keyword.is_none()
             && self.reduction.is_none()
@@ -15616,6 +15669,13 @@ pub struct CardDef {
     /// and with its usual timing (`PlayerState::exile_cast_cards`).
     #[serde(default)]
     pub exile_cast: bool,
+    /// A triggered or activated ability that works while the card is in
+    /// exile (`TriggeredAbility::from_exile`, `ActivatedAbility::from_exile`;
+    /// CR 113.6, 702.62: a suspended card's "Whenever a time counter is
+    /// removed from this card while it's exiled"): such cards are counted
+    /// while there (`GameState::exile_works_cards`).
+    #[serde(default)]
+    pub exile_works: bool,
     /// "You may cast this card from your graveyard [as long as ...] [by
     /// paying {2}{W} rather than paying its mana cost | by discarding a
     /// card in addition to paying its other costs]" (CR 601.3): `flashback`
@@ -16146,9 +16206,9 @@ impl DefFlags {
         flags.set(
             DefFlags::TRIGGERS,
             keywords.intersects(KeywordSet::TRIGGERED)
-                || abilities
-                    .iter()
-                    .any(|a| matches!(a, AbilityDef::Triggered(t) if !t.from_graveyard)),
+                || abilities.iter().any(
+                    |a| matches!(a, AbilityDef::Triggered(t) if !t.from_graveyard && !t.from_exile),
+                ),
         );
         flags.set(
             DefFlags::GRAVEYARD_TRIGGER,
@@ -16331,7 +16391,8 @@ impl DefFlags {
                         || sa.parts.iter().any(|m| matches!(m,
                             Modification::CdaPt { count, .. }
                                 | Modification::ModifyPtPer { count, .. } if count.reads_exile())
-                            || matches!(m, Modification::AddActivatedOf(c) if c.reads_exile())))
+                            || matches!(m, Modification::AddActivatedOf(c) if c.reads_exile())
+                            || matches!(m, Modification::ExiledKeywords(_))))
             }),
         );
         flags.set(
@@ -16996,6 +17057,7 @@ impl CardPool {
         pool.prowess = pool.register(AbilityDef::Triggered(TriggeredAbility {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::CastsSpell {
                 whose: Who::You,
                 noncreature: true,
@@ -17013,6 +17075,7 @@ impl CardPool {
         pool.exalted = pool.register(AbilityDef::Triggered(TriggeredAbility {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::AttacksAlone(TriggerObj::Filter(
                 ObjFilter::creatures().who(Who::You),
             )),
@@ -17029,6 +17092,7 @@ impl CardPool {
         pool.flanking = pool.register(AbilityDef::Triggered(TriggeredAbility {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::BlockedBy(ObjFilter {
                 not_keywords: KeywordSet::NONE.with(Keyword::Flanking),
                 ..ObjFilter::creatures()
@@ -17046,6 +17110,7 @@ impl CardPool {
         pool.evoke = pool.register(AbilityDef::Triggered(TriggeredAbility {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::Enters(TriggerObj::This),
             condition: Some(Condition::Evoked),
             targets: Vec::new(),
@@ -17056,6 +17121,7 @@ impl CardPool {
         pool.exploit = pool.register(AbilityDef::Triggered(TriggeredAbility {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::Enters(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -17066,6 +17132,7 @@ impl CardPool {
         let sac = pool.register(AbilityDef::Triggered(TriggeredAbility {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::BeginningOfStep {
                 step: crate::turn::Step::EndOfCombat,
                 whose: Who::Any,
@@ -17079,6 +17146,7 @@ impl CardPool {
         pool.decayed = pool.register(AbilityDef::Triggered(TriggeredAbility {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::Attacks(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -17109,6 +17177,7 @@ impl CardPool {
             pool.builtins[i] = pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger,
                 condition: None,
                 targets: Vec::new(),
@@ -17119,6 +17188,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::BeginningOfStep {
                     step: crate::turn::Step::End,
                     whose: Who::Any,
@@ -17133,6 +17203,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::Enters(TriggerObj::This),
                 condition: None,
                 targets: Vec::new(),
@@ -17142,6 +17213,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::BeginningOfStep {
                     step: crate::turn::Step::End,
                     whose: Who::Any,
@@ -17154,6 +17226,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::Reflexive,
                 condition: None,
                 targets: Vec::new(),
@@ -17163,6 +17236,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::Enters(TriggerObj::This),
                 condition: None,
                 targets: Vec::new(),
@@ -17172,6 +17246,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::Reflexive,
                 condition: None,
                 targets: Vec::new(),
@@ -17186,6 +17261,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::BeginningOfStep {
                     step: crate::turn::Step::PrecombatMain,
                     whose: Who::You,
@@ -17198,6 +17274,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::DiesOrExiled(TriggerObj::This),
                 condition: None,
                 targets: Vec::new(),
@@ -17217,6 +17294,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::Reflexive,
                 condition: None,
                 targets: Vec::new(),
@@ -17226,6 +17304,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::Reflexive,
                 condition: None,
                 targets: Vec::new(),
@@ -17235,6 +17314,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::BeginningOfStep {
                     step: crate::turn::Step::End,
                     whose: Who::Any,
@@ -17249,6 +17329,7 @@ impl CardPool {
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::BeginningOfStep {
                     step: crate::turn::Step::Cleanup,
                     whose: Who::Any,
@@ -17270,6 +17351,7 @@ impl CardPool {
         let ward = AbilityDef::Triggered(TriggeredAbility {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::TargetedByOpponent,
             condition: None,
             targets: Vec::new(),
@@ -17296,6 +17378,7 @@ impl CardPool {
             let id = pool.register(AbilityDef::Triggered(TriggeredAbility {
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
+                from_exile: false,
                 trigger: TriggerSpec::Dies(TriggerObj::This),
                 condition: Some(Condition::HadNoCounters(kind)),
                 targets: Vec::new(),
@@ -17751,6 +17834,7 @@ impl CardPool {
             from_hand: false,
             cycling: false,
             from_graveyard: true,
+            from_exile: false,
             keyword: None,
             text: "Embalm".to_string(),
             reduction: None,
@@ -17792,6 +17876,7 @@ impl CardPool {
                 targets: Vec::new(),
                 effects,
                 from_graveyard: false,
+                from_exile: false,
             })
         };
         let one = Num::N(1);
@@ -17840,6 +17925,7 @@ impl CardPool {
                 what: Recipient::SameObject,
             }],
             from_graveyard: false,
+            from_exile: false,
         }));
         d.ring_block = self.register(trig(vec![Effect::Delayed {
             ability: sac,
@@ -18384,6 +18470,11 @@ impl CardPool {
             }),
         );
         def.flags = flags;
+        def.exile_works = def.abilities.iter().any(|a| match a {
+            AbilityDef::Triggered(t) => t.from_exile,
+            AbilityDef::Activated(ab) => ab.from_exile,
+            _ => false,
+        });
         def.other_casts = def.evoke.is_some()
             || def.alt_cost.is_some()
             || def.dash.is_some()
@@ -18893,6 +18984,7 @@ impl Builder {
             retrace: false,
             beam_me_up: false,
             exile_cast: false,
+            exile_works: false,
             graveyard_cast: None,
             graveyard_alias: None,
             watch_mask: 0,

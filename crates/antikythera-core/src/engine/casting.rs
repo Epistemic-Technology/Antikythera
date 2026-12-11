@@ -275,6 +275,33 @@ impl GameState {
                 }
             }
         }
+        // Abilities that work from exile, activated by the card's owner
+        // (Torrent Elemental, Greater Gargadon).
+        if self.exile_works_cards > 0 {
+            for id in &ps.exile {
+                let o = &self.objects[*id];
+                let def = self.pool.get(o.def);
+                if !def.exile_works || o.kind != crate::state::ObjKind::Card || o.exiled_face_down()
+                {
+                    continue;
+                }
+                for a in &def.ability_ids {
+                    if let AbilityDef::Activated(ab) = self.pool.ability(*a)
+                        && ab.from_exile
+                    {
+                        self.graveyard_ability_options(
+                            p,
+                            *id,
+                            *a,
+                            ab,
+                            sorcery_timing,
+                            &sources,
+                            &mut options,
+                        );
+                    }
+                }
+            }
+        }
         // Activated abilities granted to cards in exile (Q, Stacking the
         // Deck).
         if !self.exile_abilities.is_empty() {
@@ -2816,6 +2843,7 @@ impl GameState {
             | ChooseAct::PermanentToTop
             | ChooseAct::Transform
             | ChooseAct::Exile
+            | ChooseAct::ExileUntil { .. }
             | ChooseAct::Choose
             | ChooseAct::RemoveCounter(_)
             | ChooseAct::AttachToTarget(_)
@@ -3575,6 +3603,21 @@ impl GameState {
                 }
                 ChooseAct::Exile => {
                     ctx.created = Some(self.move_object(id, Zone::Exile, true));
+                }
+                ChooseAct::ExileUntil { .. } => {
+                    // CR 610.3a: the source has already left: nothing is
+                    // exiled.
+                    if self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        let new = self.move_object(id, Zone::Exile, true);
+                        ctx.created = Some(new);
+                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                            self.link_exile(ctx.source, new, true);
+                        }
+                    }
                 }
                 ChooseAct::Bounce
                 | ChooseAct::ReturnFromGraveyard
@@ -4976,13 +5019,14 @@ impl GameState {
     ) {
         let ps = self.player(p);
         let def = self.pool.get(self.objects[id].def);
-        if let Some((_, cost)) = def.suspend.as_deref()
+        if let Some((n, cost)) = def.suspend.as_deref()
             && (sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
             && self.payable(
                 p,
                 sources,
                 &ps.mana_pool,
-                &cost.requirements(0),
+                // "Suspend X—{X}{G}{G}. X can't be 0." (`n` 0): X of 1.
+                &cost.requirements(u32::from(*n == 0)),
                 ps.life,
                 None,
             )
@@ -4990,13 +5034,11 @@ impl GameState {
             options.push(Choice::Suspend(id));
         }
         if def.foretell.is_some()
-            && p == self.active_player
+            && (p == self.active_player || self.foretell_any_turn(p))
             && self.payable_for(
                 p,
                 sources,
-                &crate::mana::ManaCost::parse("{2}")
-                    .expect("a mana cost")
-                    .requirements(0),
+                &self.foretell_cost(p).requirements(0),
                 Spend::Foretell,
             )
         {
@@ -5015,6 +5057,46 @@ impl GameState {
             )
         {
             options.push(Choice::Plot(id));
+        }
+    }
+
+    /// "Suspend X—{X}{G}{G}. X can't be 0." (CR 702.62a): the values of X
+    /// `p` can pay for, from 1.
+    pub(super) fn suspend_x_options(
+        &self,
+        p: PlayerId,
+        cost: &crate::mana::ManaCost,
+    ) -> Vec<Choice> {
+        const MAX_X: u32 = 30;
+        let ps = self.player(p);
+        let sources = self.mana_sources(p);
+        (1..=MAX_X)
+            .take_while(|&x| {
+                self.payable(
+                    p,
+                    &sources,
+                    &ps.mana_pool,
+                    &cost.requirements(x),
+                    ps.life,
+                    None,
+                )
+            })
+            .map(Choice::X)
+            .collect()
+    }
+
+    /// Suspend `card` (CR 702.62a, a special action): pay its suspend cost
+    /// with `x` for {X} and exile it with that many time counters (`x` for
+    /// "Suspend X").
+    pub(super) fn suspend_card(&mut self, p: PlayerId, card: ObjId, x: u32) {
+        let def = self.pool.get(self.objects[card].def);
+        if let Some((n, cost)) = def.suspend.as_deref().cloned() {
+            self.pay(p, &cost.requirements(x));
+            let new = self.move_object(card, Zone::Exile, true);
+            let o = &mut self.objects[new];
+            o.alt = AltCast::Suspended;
+            o.add_counters(CounterKind::Time, if n == 0 { x } else { n });
+            self.suspended_count += 1;
         }
     }
 
@@ -8345,6 +8427,53 @@ impl GameState {
         }
     }
 
+    /// The card `card` in exile gets `n` time counters and is suspended,
+    /// with suspend or not ("If it doesn't have suspend, it gains suspend.",
+    /// CR 702.62). A token (which ceases to exist) is left alone.
+    pub(super) fn make_suspended(&mut self, card: ObjId, n: u32) {
+        let Some(o) = self.objects.get_mut(card) else {
+            return;
+        };
+        if o.zone != Zone::Exile || o.kind != ObjKind::Card {
+            return;
+        }
+        o.add_counters(CounterKind::Time, n);
+        if o.alt != AltCast::Suspended {
+            o.alt = AltCast::Suspended;
+            self.suspended_count += 1;
+        }
+    }
+
+    /// Remove `n` counters of `kind` from the card `card` in exile (a
+    /// suspended card): "Whenever a time counter is removed from this card
+    /// while it's exiled" sees each (CR 702.62a), and the last time counter
+    /// removed offers the suspend cast.
+    pub(super) fn remove_exiled_counters(&mut self, card: ObjId, kind: CounterKind, n: u32) {
+        let Some(o) = self.objects.get_mut(card) else {
+            return;
+        };
+        let k = if kind == CounterKind::Any {
+            CounterKind::Time
+        } else {
+            kind
+        };
+        let n = n.min(o.counters(k));
+        if n == 0 {
+            return;
+        }
+        o.remove_counters(k, n);
+        if self.exile_works_cards > 0 {
+            // "Whenever a time counter is removed" triggers once for each
+            // (`chapter_copies`).
+            self.emit(Event::CountersRemoved {
+                obj: card,
+                kind: k,
+                n,
+            });
+        }
+        self.suspend_last_removed(card);
+    }
+
     /// CR 702.62a: once the last time counter is removed from a card
     /// suspended with its suspend ability, it may be cast without paying
     /// its mana cost; either way it's no longer suspended. (The engine
@@ -8732,6 +8861,7 @@ impl GameState {
                 }
                 if ab.from_hand
                     || ab.from_graveyard
+                    || ab.from_exile
                     || (ab.per_turn > 0
                         && self
                             .activated_once
@@ -12478,6 +12608,32 @@ impl GameState {
 
     /// The sources `p` may tap to foretell a card (CR 702.143a): restricted
     /// mana that allows it first.
+    /// The foretell special action's cost for `p` (CR 702.143a): {2}, {1}
+    /// less for each "Foretelling cards from your hand costs {1} less"
+    /// (Cosmos Charger).
+    pub(super) fn foretell_cost(&self, p: PlayerId) -> crate::mana::ManaCost {
+        let less = if self.player_static_sources > 0 {
+            self.player_statics()
+                .filter(|(who, k)| {
+                    *who == p && *k == crate::card::PlayerStaticKind::ForetellCheaperAnyTurn
+                })
+                .count()
+        } else {
+            0
+        };
+        crate::mana::ManaCost::parse(match less {
+            0 => "{2}",
+            1 => "{1}",
+            _ => "{0}",
+        })
+        .expect("a mana cost")
+    }
+
+    /// Whether `p` may foretell on any player's turn (Cosmos Charger).
+    pub(super) fn foretell_any_turn(&self, p: PlayerId) -> bool {
+        self.has_player_static(p, crate::card::PlayerStaticKind::ForetellCheaperAnyTurn)
+    }
+
     pub(super) fn foretell_sources(&self, p: PlayerId) -> Sources {
         let sources = self.mana_sources(p);
         self.with_restricted(p, &sources, Spend::Foretell)
@@ -14427,6 +14583,10 @@ impl GameState {
             }
             CounteredTo::LibraryTop if !flashback => {
                 self.move_object(id, Zone::Library, true);
+            }
+            CounteredTo::Suspended(n) if !flashback => {
+                let new = self.move_object(id, Zone::Exile, true);
+                self.make_suspended(new, n);
             }
             _ => self.leave_stack(id),
         }
@@ -19240,9 +19400,11 @@ impl GameState {
                         // or suspended card."
                         let n = self.eval_num(*count, ctx);
                         let before = self.objects[id].counters(CounterKind::Any);
-                        self.objects[id].remove_counters(*kind, n);
-                        removed |= self.objects[id].counters(CounterKind::Any) < before;
-                        self.suspend_last_removed(id);
+                        self.remove_exiled_counters(id, *kind, n);
+                        removed |= self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.counters(CounterKind::Any) < before);
                     }
                 }
                 if all {
@@ -20273,6 +20435,30 @@ impl GameState {
                     o.alt = AltCast::Suspended;
                     o.add_counters(CounterKind::Time, *n);
                     self.suspended_count += 1;
+                }
+            }
+            Effect::SuspendCard { what, n } => {
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    // "When this creature dies, exile it ...": the card in
+                    // the graveyard, not one that has moved on (CR 400.7).
+                    let Some(id) = self.current_object_from_battlefield(id) else {
+                        continue;
+                    };
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    if matches!(o.zone, Zone::Stack | Zone::Library | Zone::Command) {
+                        continue;
+                    }
+                    let new = if o.zone == Zone::Exile {
+                        id
+                    } else {
+                        self.move_object(id, Zone::Exile, true)
+                    };
+                    self.make_suspended(new, *n);
                 }
             }
             Effect::SuspendSelf(n) => {
@@ -22939,12 +23125,16 @@ impl GameState {
                         _ => return false,
                     };
                     !self.recipients(ctx, to).into_iter().any(|t| {
-                        on_battlefield(self, t).is_some_and(|id| {
-                            self.objects[id]
-                                .counters
-                                .iter()
-                                .any(|(k, c)| kind.is_none_or(|w| w == *k) && *c >= n)
-                        })
+                        // "you may remove a time counter from this card"
+                        // (Nihilith): a suspended card too.
+                        on_battlefield(self, t)
+                            .or_else(|| self.suspended_target(t))
+                            .is_some_and(|id| {
+                                self.objects[id]
+                                    .counters
+                                    .iter()
+                                    .any(|(k, c)| kind.is_none_or(|w| w == *k) && *c >= n)
+                            })
                     })
                 });
                 if no_counter {
@@ -25123,12 +25313,10 @@ impl GameState {
                 else {
                     return;
                 };
-                let o = &mut self.objects[card];
-                if o.alt != AltCast::Suspended {
+                if self.objects[card].alt != AltCast::Suspended {
                     return;
                 }
-                o.remove_counters(CounterKind::Time, 1);
-                self.suspend_last_removed(card);
+                self.remove_exiled_counters(card, CounterKind::Time, 1);
             }
             Effect::Cascade => self.cascade(ctx, None),
             Effect::Ripple => self.ripple(ctx),

@@ -759,13 +759,13 @@ impl GameState {
             // {2} (mana restricted to foretelling may pay it).
             if def.foretell.is_none()
                 && !def.is_land()
-                && p == self.active_player
+                && (p == self.active_player || self.foretell_any_turn(p))
                 && self.granted_foretell(id)
                 && !options.contains(&Choice::Foretell(id))
                 && self.payable_for(
                     p,
                     sources,
-                    &ManaCost::parse("{2}").expect("a mana cost").requirements(0),
+                    &self.foretell_cost(p).requirements(0),
                     Spend::Foretell,
                 )
             {
@@ -897,7 +897,7 @@ impl GameState {
         sources: &Sources,
         options: &mut Vec<Choice>,
     ) {
-        if !(ab.from_graveyard
+        if !((ab.from_graveyard || ab.from_exile)
             && (!ab.sorcery_speed || sorcery_timing)
             && self.activation_allowed(ab, a, p, id)
             && self.payable_for(

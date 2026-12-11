@@ -793,6 +793,7 @@ impl Decompiler<'_> {
                 && c.sac_also.is_some(),
             sorcery: false,
             from_graveyard: false,
+            from_exile: false,
             exile_self: c.exile_self,
             bottom_self: c.bottom_self,
             exile_hand: c.exile_hand,
@@ -1252,6 +1253,7 @@ impl Decompiler<'_> {
 
             StaticCondition::EarlyTurn(_) => StaticCond::EarlyTurn,
             StaticCondition::SourceExiled => StaticCond::SourceExiled,
+            StaticCondition::SourceSuspended => StaticCond::SourceSuspended,
             StaticCondition::OpponentNoncombatLastTurn => StaticCond::OpponentNoncombatLastTurn,
             StaticCondition::LostLifeLastTurn(who) => StaticCond::LostLifeLastTurn {
                 opponent: *who != TurnWho::You,
@@ -1806,6 +1808,10 @@ impl Decompiler<'_> {
             CoreEffect::ExileAllGraveyards => Effect::ExileAllGraveyards,
             CoreEffect::SuspendSpell(n) => Effect::SuspendSpell(*n),
             CoreEffect::SuspendSelf(n) => Effect::SuspendSelf(*n),
+            CoreEffect::SuspendCard { what, n } => Effect::SuspendCard {
+                what: Self::recipient(*what),
+                n: *n,
+            },
             CoreEffect::ExileGraveyard { who, filter, hand } => Effect::ExileGraveyard {
                 who: r(*who),
                 filter: filter.as_ref().map(|f| self.filter(f)),
@@ -3789,6 +3795,7 @@ impl Decompiler<'_> {
                 kind: *kind,
             },
             TriggerSpec::NthCounterPut { kind, n } => Trigger::NthCounterPut { kind: *kind, n: *n },
+            TriggerSpec::LastCounterRemoved { kind } => Trigger::LastCounterRemoved { kind: *kind },
             TriggerSpec::CountersRemoved {
                 what,
                 kind,
@@ -4294,7 +4301,9 @@ impl Decompiler<'_> {
             Modification::SetColors(c) => Mod::SetColors(colors(*c)),
             Modification::ChosenColor => Mod::ChosenColor,
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
-            Modification::AddKeywords(k) => Mod::AddKeywords(keywords(*k)),
+            Modification::AddKeywords(k) | Modification::ExiledKeywords(k) => {
+                Mod::AddKeywords(keywords(*k))
+            }
             Modification::RemoveKeywords(k) => Mod::LosesKeywords(keywords(*k)),
             Modification::CantHaveKeywords(k) => Mod::CantHaveKeywords(keywords(*k)),
             Modification::RemoveAllAbilities => Mod::RemoveAllAbilities,
@@ -4368,6 +4377,7 @@ impl Decompiler<'_> {
                 targets: Vec::new(),
                 effects: self.sentences(effects),
                 from_graveyard: false,
+                from_exile: false,
             },
             AbilityDef::Protection(f) => Ability::Protection(self.filter(f)),
             AbilityDef::Landwalk(f) => Ability::Landwalk(self.filter(f)),
@@ -4949,6 +4959,7 @@ impl Decompiler<'_> {
                 targets: t.targets.iter().map(|x| self.target(*x)).collect(),
                 effects: self.sentences(&t.effects),
                 from_graveyard: t.from_graveyard,
+                from_exile: t.from_exile,
             },
             AbilityDef::Replacement(ReplacementAbility {
                 replacement:

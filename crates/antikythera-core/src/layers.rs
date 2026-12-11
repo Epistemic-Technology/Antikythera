@@ -1573,7 +1573,11 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                 }),
                 // "the chosen color" is the source's (CR 607.2a); with none
                 // chosen, that part does nothing.
-                parts: live_parts(obj.chosen, &sa.parts, granted_cda),
+                parts: exiled_keyword_parts(
+                    work,
+                    *id,
+                    live_parts(obj.chosen, &sa.parts, granted_cda),
+                ),
                 started: false,
                 dead: false,
             });
@@ -1604,6 +1608,23 @@ fn static_masks(work: &Work<'_>) -> Masks {
             })
         })
         .collect()
+}
+
+/// "as long as a card exiled with it has flying" (Urborg Scavengers; CR
+/// 607.2a): `Modification::ExiledKeywords` as the keywords of the cards the
+/// source exiled.
+fn exiled_keyword_parts(
+    work: &Work<'_>,
+    source: ObjId,
+    mut parts: SmallVec<[Modification; 2]>,
+) -> SmallVec<[Modification; 2]> {
+    for p in &mut parts {
+        if let Modification::ExiledKeywords(set) = p {
+            let had = work.state.exiled_with_keywords(source);
+            *p = Modification::AddKeywords(set.difference(set.difference(had)));
+        }
+    }
+    parts
 }
 
 /// A static ability's parts as they apply: "the chosen color" or type is
@@ -2451,7 +2472,7 @@ fn activated_of(
         }
         for a in c.abilities.iter().copied() {
             let activated = match state.pool.ability(a) {
-                AbilityDef::Activated(ab) => !ab.from_hand && !ab.from_graveyard,
+                AbilityDef::Activated(ab) => !ab.from_hand && !ab.from_graveyard && !ab.from_exile,
                 AbilityDef::TapForMana(_)
                 | AbilityDef::SacForMana(_)
                 | AbilityDef::RestrictedMana { .. } => true,
@@ -2640,6 +2661,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ModifyPtPer { .. }
         | Modification::AddActivatedOf(_)
         | Modification::ChosenColor
+        | Modification::ExiledKeywords(_)
         | Modification::ProtectionFromChosen
         | Modification::ChosenLandType
         | Modification::AddChosenType

@@ -670,6 +670,7 @@ impl GameState {
             exile_casts: None,
             suspended_count: 0,
             graveyard_trigger_cards: 0,
+            exile_works_cards: 0,
             dredge_cards: 0,
             pick_cost_cards: 0,
             enters_choice_cards: 0,
@@ -1081,6 +1082,23 @@ impl GameState {
                             });
                         }
                     }
+                }
+                Flow::Suspending { card } => {
+                    let player = self.objects[card].owner;
+                    let options = match self.pool.get(self.objects[card].def).suspend.as_deref() {
+                        Some((_, cost)) => self.suspend_x_options(player, cost),
+                        None => Vec::new(),
+                    };
+                    if options.is_empty() {
+                        self.flow = Flow::Priority;
+                        continue;
+                    }
+                    return StepResult::Decision(Decision {
+                        player,
+                        kind: DecisionKind::ChooseX { spell: card },
+                        options,
+                        labels: Vec::new(),
+                    });
                 }
                 Flow::TurningFaceUp { obj } => {
                     // The card discarded or permanent returned for a
@@ -2610,15 +2628,18 @@ impl GameState {
             (Flow::Priority, Choice::Suspend(id)) => {
                 // CR 702.62a, 116.2f: a special action; the player keeps
                 // priority.
-                let def = self.pool.get(self.objects[id].def);
-                if let Some((n, cost)) = def.suspend.as_deref().cloned() {
-                    self.pay(player, &cost.requirements(0));
-                    let new = self.move_object(id, Zone::Exile, true);
-                    let o = &mut self.objects[new];
-                    o.alt = crate::state::AltCast::Suspended;
-                    o.add_counters(crate::card::CounterKind::Time, n);
-                    self.suspended_count += 1;
+                // "Suspend X": the player chooses X first.
+                if self
+                    .pool
+                    .get(self.objects[id].def)
+                    .suspend
+                    .as_deref()
+                    .is_some_and(|s| s.0 == 0)
+                {
+                    self.flow = Flow::Suspending { card: id };
+                    return;
                 }
+                self.suspend_card(player, id, 0);
                 self.give_priority(player);
             }
             (Flow::Priority, Choice::Foretell(id)) => {
@@ -2627,9 +2648,7 @@ impl GameState {
                 let sources = self.foretell_sources(player);
                 self.pay_from(
                     player,
-                    &crate::mana::ManaCost::parse("{2}")
-                        .expect("a mana cost")
-                        .requirements(0),
+                    &self.foretell_cost(player).requirements(0),
                     &sources,
                     None,
                 );
@@ -3037,6 +3056,11 @@ impl GameState {
                 if let Some(cost) = self.face_up_cost(obj) {
                     self.pay_face_up(player, obj, &cost, Some(pick), 0);
                 }
+                self.give_priority(player);
+            }
+            (Flow::Suspending { card }, Choice::X(x)) => {
+                self.flow = Flow::Priority;
+                self.suspend_card(player, card, x);
                 self.give_priority(player);
             }
             (Flow::TurningFaceUp { obj }, Choice::X(x)) => {

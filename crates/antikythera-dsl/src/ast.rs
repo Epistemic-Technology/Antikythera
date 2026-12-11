@@ -1399,6 +1399,9 @@ pub enum CountExpr {
     /// `highest opponent life`: "the highest life total among your
     /// opponents".
     HighestOpponentLife,
+    /// `life of opponent with most life`: "the life total of an opponent
+    /// with the most life" (Roiling Horror), the same count.
+    MostLifeOpponentLife,
     /// `most controlled creature`: "the greatest number of creatures a
     /// player controls".
     MostControlled(Filter),
@@ -1655,6 +1658,9 @@ pub struct Cost {
     pub discard_self: bool,
     /// Activated from the graveyard (unearth's expansion).
     pub from_graveyard: bool,
+    /// `from exile`: activated from exile by the card's owner (printed
+    /// nowhere; the effect or restriction says "this card").
+    pub from_exile: bool,
     /// `exile this from graveyard`: "Exile this card from your graveyard"
     /// (activated from the graveyard).
     pub exile_self: bool,
@@ -1909,6 +1915,8 @@ pub enum CostItem {
     /// `from graveyard`: activated from the graveyard (printed nowhere;
     /// the effect says "this card from your graveyard").
     FromGraveyard,
+    /// `from exile`: activated from exile (printed nowhere).
+    FromExile,
     Energy,
     Exile,
     Mana,
@@ -3036,6 +3044,9 @@ pub enum Ability {
         /// `triggered from graveyard ...`: works only while the card is
         /// in its owner's graveyard (CR 113.6k).
         from_graveyard: bool,
+        /// `triggered from exile ...`: works only while the card is in
+        /// exile (CR 113.6; a suspended card's abilities).
+        from_exile: bool,
 
         /// `triggered once each turn ...` ("This ability triggers only
         /// once each turn."), `twice each turn`, `do once each turn` ("Do
@@ -3765,6 +3776,19 @@ pub enum TrigCond {
     /// `if this creature in graveyard`: the same, printed ", if this
     /// creature is in your graveyard" (Genesis's older wording).
     InGraveyardIfCreature,
+    /// `if suspended` / `if exiled` after a `triggered from exile` ability's
+    /// trigger: ", if this card is suspended" (`StaticCondition::
+    /// SourceSuspended`, CR 702.62b), ", if this card is exiled"
+    /// (`SourceExiled`). With `it` (`if suspended it`), the effects name the
+    /// card "it" ("remove a time counter from it", Deep-Sea Kraken).
+    ExileIf {
+        suspended: bool,
+        it: bool,
+    },
+    /// `while exiled` after a `triggered from exile` ability's trigger:
+    /// "while it's exiled" (Aeon Chronicler). Wording only: such an
+    /// ability works only from there.
+    InExile,
     /// `if it had counter`, `if it had one or more counters`: the core
     /// `TriggerHadCounters` ("if it had counters on it") printed "if it had
     /// a counter on it" (Leader's Talent) or "if it had one or more
@@ -5407,6 +5431,10 @@ pub enum StaticCond {
     /// ability: "Activate only during your turn and only if this card is
     /// exiled.").
     SourceExiled,
+    /// `suspended`: "this card is suspended" (CR 702.62b; Greater
+    /// Gargadon's "Activate only if this card is suspended.", Deep-Sea
+    /// Kraken's "if this card is suspended").
+    SourceSuspended,
     /// `opponent dealt noncombat damage last turn`: "an opponent was dealt
     /// noncombat damage last turn".
     OpponentNoncombatLastTurn,
@@ -5546,6 +5574,13 @@ pub enum StaticCond {
     /// `all cards exiled with this share a card type`: "all cards exiled
     /// with this Saga share a card type" (All Good Things...).
     ExiledWithShareType,
+    /// `exiled with this has same` after `has <keyword>, has <keyword>,
+    /// ...`: "This creature has flying as long as a card exiled with it has
+    /// flying. The same is true for first strike, ..." (Urborg
+    /// Scavengers): one static ability per keyword, each while a card
+    /// exiled with the source has that keyword
+    /// (`StaticCondition::ExiledWithKeyword`).
+    ExiledWithSameKeyword,
     /// `you are monarch`: "you're the monarch" (CR 725).
     Monarch,
     /// `completed dungeon`: "you've completed a dungeon" (CR 309.7).
@@ -6631,6 +6666,12 @@ pub enum Trigger {
     NthCounterPut {
         kind: CounterKind,
         n: u32,
+    },
+    /// `when last time counter removed from this while exiled`: "When the
+    /// last time counter is removed from this card while it's exiled"
+    /// (Riftmarked Knight; with `triggered from exile`).
+    LastCounterRemoved {
+        kind: CounterKind,
     },
     /// `whenever +1/+1 counter removed from this`: "Whenever a +1/+1
     /// counter is removed from this creature" (once per counter; `counter
@@ -8210,6 +8251,15 @@ pub enum Effect {
     /// `exile this suspended 3`: "Exile Festering March with three time
     /// counters on it." (CR 702.62a): the resolving spell, suspended.
     SuspendSelf(u32),
+    /// `exile target creature suspended 2`: "Exile target creature and put
+    /// two time counters on it. If it doesn't have suspend, it gains
+    /// suspend." (Suspend); `exile it suspended 3` after a dies trigger:
+    /// "exile it with three time counters on it and it gains suspend"
+    /// (Epochrasite). CR 702.62.
+    SuspendCard {
+        what: Recipient,
+        n: u32,
+    },
     /// `exile all cards from all graveyards`: "Exile all cards from all
     /// graveyards" (Lantern of the Lost): the same effect, worded so.
     ExileAllCardsFromAllGraveyards,
