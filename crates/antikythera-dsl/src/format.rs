@@ -4617,6 +4617,7 @@ impl Fmt {
                 filter(f)
             ),
             Effect::AddManaSourceColor => "add own color".to_string(),
+            Effect::DoublePool => "double unspent mana".to_string(),
             Effect::SpellGainsForever(ks) => format!(
                 "that spell gains {} indefinitely",
                 ks.iter()
@@ -11068,6 +11069,7 @@ fn modification(m: &Mod) -> String {
         Mod::LosesKeywords(ks) => format!("loses {}", keywords(ks)),
         Mod::CantHaveKeywords(ks) => format!("cant have {}", keywords(ks)),
         Mod::RemoveAllAbilities => "loses all abilities".to_string(),
+        Mod::RemoveAllButManaAbilities => "loses all abilities except mana abilities".to_string(),
         Mod::Goaded => "goaded".to_string(),
         Mod::OffBattlefieldToo => "same off battlefield".to_string(),
         Mod::AllCreatureTypes { every: true } => "add subtype every".to_string(),
@@ -13596,6 +13598,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if *first {
                 let _ = writeln!(out, "{indent}if {}, enters with {what}", static_cond(cond));
+            } else if let StaticCond::Not(inner) = cond {
+                let _ = writeln!(out, "{indent}enters with {what} unless {}", static_cond(inner));
             } else {
                 let _ = writeln!(out, "{indent}enters with {what} if {}", static_cond(cond));
             }
@@ -14641,6 +14645,7 @@ fn spent_cond(kind: antikythera_core::card::SpentKind, at_least: u8) -> String {
         SpentKind::Snow => format!("spent {}", "{S}".repeat(at_least as usize)),
         SpentKind::Colorless => format!("spent {}", "{C}".repeat(at_least as usize)),
         SpentKind::SameColor => format!("spent {at_least} same"),
+        SpentKind::Colors => format!("spent {at_least} colors"),
     }
 }
 

@@ -2550,6 +2550,9 @@ pub enum Modification {
     CantHaveKeywords(KeywordSet),
     /// "loses all abilities" (layer 6).
     RemoveAllAbilities,
+    /// "lose all abilities except mana abilities" (Blood Sun; layer 6,
+    /// CR 605.1): every ability but its mana abilities.
+    RemoveAllButManaAbilities,
     /// "is every creature type", "gains all creature types" (layer 4):
     /// its creature types become all of them (`Subtype::ALL_CREATURE_TYPES`).
     AllCreatureTypes,
@@ -2657,7 +2660,8 @@ impl Modification {
             | Modification::AddActivatedOf(_)
             | Modification::RemoveKeywords(_)
             | Modification::CantHaveKeywords(_)
-            | Modification::RemoveAllAbilities => Layer::L6Ability,
+            | Modification::RemoveAllAbilities
+            | Modification::RemoveAllButManaAbilities => Layer::L6Ability,
             Modification::CdaPt { granted: false, .. } => Layer::L7aCda,
             Modification::SetPt { .. } | Modification::CdaPt { granted: true, .. } => {
                 Layer::L7bSetPt
@@ -5150,6 +5154,9 @@ pub enum SpentKind {
     /// spell", CR 107.4h): its mana ability was activated while the spell
     /// was being paid for.
     Snow,
+    /// Colors of mana: "unless two or more colors of mana were spent to
+    /// cast it" (Steel Exemplar), the count of `SpentMana::colors`.
+    Colors,
     /// Colorless mana ("if {C} was spent to cast it", CR 106.1b).
     Colorless,
     /// Mana of any one color: the most of one color spent ("if at least
@@ -7001,6 +7008,11 @@ pub enum Effect {
     /// Dawnhart Prime's granted ability): one mana of a color of the
     /// source, its controller's choice; none for a colorless source.
     AddManaSourceColor,
+    /// "Double the amount of each type of unspent mana you have."
+    /// (Doubling Cube; CR 106.4): the controller's pool, restricted mana
+    /// included, each unit with its restriction. A mana ability (it adds
+    /// mana), though payment doesn't use it.
+    DoublePool,
     /// The recipient player discards N cards of their choice (CR 701.8).
     Discard {
         count: Num,
@@ -9264,6 +9276,7 @@ impl Effect {
             | Effect::AddManaColorsAmong(_)
             | Effect::AddManaColorAmong { .. }
             | Effect::AddManaSourceColor
+            | Effect::DoublePool
             | Effect::AddManaOneOfTimes { .. }
             | Effect::AddManaCommander { .. } => true,
             Effect::Instead { base, alt, .. } => base.iter().chain(alt).any(Effect::adds_mana),
@@ -17336,6 +17349,14 @@ impl CardPool {
                 want(out, a);
                 want(out, b);
             }
+            // "unless two or more colors of mana were spent" (Steel
+            // Exemplar): read, but not wanted (the player prefers the
+            // counters).
+            if let StaticCondition::Not(a) = c
+                && matches!(**a, StaticCondition::ManaSpent { that: false, .. })
+            {
+                out.record = true;
+            }
             if *c == StaticCondition::NoManaSpent {
                 out.record = true;
             }
@@ -17353,6 +17374,8 @@ impl CardPool {
                     }
                     SpentKind::Treasure => out.treasure = out.treasure.max(1),
                     SpentKind::Snow => out.snow = true,
+                    // As many colors as the payment can include.
+                    SpentKind::Colors => out.converge = true,
                     SpentKind::Total | SpentKind::Colorless | SpentKind::SameColor => {}
                 }
             }

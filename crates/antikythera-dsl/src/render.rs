@@ -16590,6 +16590,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .collect::<Vec<_>>()
             )
         )),
+        Effect::DoublePool => Clause::imperative(
+            "double the amount of each type of unspent mana you have".to_string(),
+        ),
         Effect::SpellUncounterable => {
             Clause::imperative("that spell can't be countered".to_string())
         }
@@ -20647,6 +20650,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "add that much {}",
             mana_symbols(&[*mana], "mana of any one color")
         )),
+        // "add twice that much {G}" (Fangorn, Tree Shepherd).
+        Effect::AddManaTimes {
+            mana: mana @ (Mana::Colored(_) | Mana::Colorless),
+            count: n @ Num::ThatMuchTimes(_),
+        } => Clause::imperative(format!("add {} {}", digits(*n), mana_symbols(&[*mana], ""))),
         Effect::AddManaTimes { mana, .. } => Clause::imperative(format!(
             "add {}",
             mana_symbols(&[*mana], "X mana of any one color")
@@ -31052,6 +31060,9 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             list(&parts)
         }
         Mod::RemoveAllAbilities => format!("{} all abilities", v("loses", "lose")),
+        Mod::RemoveAllButManaAbilities => {
+            format!("{} all abilities except mana abilities", v("loses", "lose"))
+        }
         Mod::Goaded => format!("{} goaded", v("is", "are")),
         Mod::AllCreatureTypes { every: true } => format!("{} every creature type", v("is", "are")),
         Mod::AllCreatureTypes { every: false } => format!("{} all creature types", v("is", "are")),
@@ -33996,6 +34007,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     "at least {} mana",
                     count_words(Num::N(u32::from(*at_least)), "one")
                 ),
+                // "two or more colors of mana were spent to cast it".
+                SpentKind::Colors => {
+                    return format!(
+                        "{} or more colors of mana were spent to cast {}",
+                        count_words(Num::N(u32::from(*at_least)), "one"),
+                        if *that { "that spell" } else { "it" }
+                    );
+                }
             };
             format!(
                 "{what} was spent to cast {}",
@@ -38033,6 +38052,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     what
                 };
                 return format!("If {this} was kicked, it enters with {what} on it.");
+            }
+            if !*first && let StaticCond::Not(inner) = cond {
+                return format!(
+                    "{} enters with {what} on it unless {}.",
+                    capitalize(&this),
+                    static_cond_text(inner, card)
+                );
             }
             let mut cond = static_cond_text(cond, card);
             if *first {

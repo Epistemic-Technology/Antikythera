@@ -7152,6 +7152,8 @@ pub enum Mod {
     /// and a player other than the source's controller if able.
     Goaded,
     RemoveAllAbilities,
+    /// `loses all abilities except mana abilities` (Blood Sun).
+    RemoveAllButManaAbilities,
     /// `add subtype every`: "is every creature type"; `add subtype all`:
     /// "is all creature types" (`every` false). Layer 4.
     AllCreatureTypes {
@@ -8978,6 +8980,9 @@ pub enum Effect {
     },
     /// `add own color`: "Add one mana of any of this creature's colors."
     AddManaSourceColor,
+    /// `double unspent mana`: "Double the amount of each type of unspent
+    /// mana you have." (Doubling Cube).
+    DoublePool,
     /// `that spell gains haste indefinitely` in a spent-on rider: "it
     /// gains haste" (Hall of the Bandit Lord), for good.
     SpellGainsForever(Vec<Keyword>),

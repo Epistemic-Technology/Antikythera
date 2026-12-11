@@ -636,6 +636,7 @@ impl SpentMana {
             SpentKind::Snow => u32::from(self.snow),
             SpentKind::Colorless => u32::from(self.colorless),
             SpentKind::SameColor => u32::from(self.colored.iter().copied().max().unwrap_or(0)),
+            SpentKind::Colors => self.colors(),
             SpentKind::Total => {
                 self.colored.iter().map(|n| u32::from(*n)).sum::<u32>() + u32::from(self.colorless)
             }

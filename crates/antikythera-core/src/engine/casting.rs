@@ -19841,6 +19841,25 @@ impl GameState {
                     self.suspended_count += 1;
                 }
             }
+            // "Double the amount of each type of unspent mana you have."
+            Effect::DoublePool => {
+                let p = ctx.controller;
+                let pool = &mut self.player_mut(p).mana_pool;
+                for n in &mut pool.colored {
+                    *n = n.saturating_mul(2);
+                }
+                pool.colorless = pool.colorless.saturating_mul(2);
+                if !self.restricted_pool.is_empty() {
+                    let more: Vec<_> = self
+                        .restricted_pool
+                        .iter()
+                        .filter(|u| u.player == p)
+                        .cloned()
+                        .collect();
+                    self.restricted_pool.extend(more);
+                }
+                self.bump();
+            }
             Effect::ExileAllGraveyards => {
                 let cards: Vec<ObjId> = self
                     .players

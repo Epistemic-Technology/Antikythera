@@ -6578,6 +6578,22 @@ impl P {
             "enters" => {
                 self.pos += 1;
                 let outcome = self.enters_outcome()?;
+                // `enters with 2 +1/+1 counters unless spent 2 colors`:
+                // "... unless two or more colors of mana were spent to cast
+                // it." (Steel Exemplar).
+                if let Outcome::EnterWithCounters { kind, n: Num::N(n) } = outcome
+                    && self.eat_word("unless")
+                {
+                    let cond = StaticCond::Not(Box::new(self.static_cond()?));
+                    self.end_stmt()?;
+                    return Ok(Ability::EntersWithIf {
+                        n,
+                        kind,
+                        cond,
+                        first: false,
+                        more: None,
+                    });
+                }
                 if let Outcome::EnterWithCounters { kind, n: Num::N(n) } = outcome
                     && self.eat_word("if")
                 {
@@ -7781,6 +7797,14 @@ impl P {
         if self.eat_word("mana") {
             return Ok(StaticCond::ManaSpent {
                 kind: SpentKind::Total,
+                at_least: n,
+                that: false,
+            });
+        }
+        // `spent 2 colors`: "two or more colors of mana were spent".
+        if self.eat_word("colors") {
+            return Ok(StaticCond::ManaSpent {
+                kind: SpentKind::Colors,
                 at_least: n,
                 that: false,
             });
@@ -21631,6 +21655,9 @@ impl P {
                 })
             }
             "double" => {
+                if self.eat_words(&["unspent", "mana"]) {
+                    return Ok(Effect::DoublePool);
+                }
                 if self.eat_words(&["the", "number", "of"]) {
                     let kind = if self.eat_words(&["each", "kind", "of", "counter"]) {
                         None
@@ -33353,6 +33380,9 @@ impl P {
             }
             "loses" | "lose" => {
                 self.expect_words(&["all", "abilities"])?;
+                if self.eat_words(&["except", "mana", "abilities"]) {
+                    return Ok(Mod::RemoveAllButManaAbilities);
+                }
                 Ok(Mod::RemoveAllAbilities)
             }
             "no" => {

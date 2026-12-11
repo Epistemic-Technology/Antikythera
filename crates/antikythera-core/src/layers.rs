@@ -1714,6 +1714,7 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
                 Modification::AddAbility(_)
                     | Modification::AddActivatedOf(_)
                     | Modification::RemoveAllAbilities
+                    | Modification::RemoveAllButManaAbilities
             )
         })
     {
@@ -1726,7 +1727,9 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
         let removes = b.parts.iter().any(|p| {
             matches!(
                 p,
-                Modification::RemoveAllAbilities | Modification::SetLandType(_)
+                Modification::RemoveAllAbilities
+                    | Modification::RemoveAllButManaAbilities
+                    | Modification::SetLandType(_)
             )
         });
         if removes && work.on_battlefield(source) {
@@ -1803,7 +1806,9 @@ fn apply(work: &mut Work<'_>, wi: usize, part: &Modification) {
     }
     if matches!(
         part,
-        Modification::AddAbility(_) | Modification::RemoveAllAbilities
+        Modification::AddAbility(_)
+            | Modification::RemoveAllAbilities
+            | Modification::RemoveAllButManaAbilities
     ) {
         work.abilities_changed = true;
     }
@@ -2605,6 +2610,20 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         Modification::RemoveAllAbilities => {
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.clear();
+        }
+        // CR 605.1a-b: activated abilities that add mana with no target
+        // (not loyalty abilities), and triggered mana abilities, stay.
+        Modification::RemoveAllButManaAbilities => {
+            use crate::card::AbilityDef as A;
+            c.keywords = crate::card::KeywordSet::NONE;
+            c.abilities.retain(|a| match state.pool.ability(*a) {
+                A::TapForMana(_)
+                | A::ManaTrigger { .. }
+                | A::SacForMana(_)
+                | A::RestrictedMana { .. } => true,
+                A::Activated(x) => x.is_mana_ability(),
+                _ => false,
+            });
         }
         Modification::SetPt { power, toughness } => {
             let mv = i32::try_from(state.mana_value(&state.objects[id])).unwrap_or(0);

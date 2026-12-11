@@ -6669,6 +6669,7 @@ impl Compiler<'_> {
                 });
             }
             Effect::AddManaSourceColor => out.push(CoreEffect::AddManaSourceColor),
+            Effect::DoublePool => out.push(CoreEffect::DoublePool),
             Effect::SpellGainsForever(keywords) => out.push(CoreEffect::SpellGainsForever(
                 KeywordSet::of(keywords.iter().copied()),
             )),
@@ -10384,6 +10385,7 @@ impl Compiler<'_> {
                 Modification::CantHaveKeywords(KeywordSet::of(k.iter().copied()))
             }
             Mod::RemoveAllAbilities => Modification::RemoveAllAbilities,
+            Mod::RemoveAllButManaAbilities => Modification::RemoveAllButManaAbilities,
             // The card is marked as goading too (`Builder::goads`).
             Mod::Goaded => Modification::AddKeywords(
                 KeywordSet::NONE.with(antikythera_core::card::Keyword::MustAttack),

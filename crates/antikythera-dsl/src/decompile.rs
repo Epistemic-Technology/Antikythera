@@ -2061,6 +2061,7 @@ impl Decompiler<'_> {
                 graveyard: *graveyard,
             },
             CoreEffect::AddManaSourceColor => Effect::AddManaSourceColor,
+            CoreEffect::DoublePool => Effect::DoublePool,
             CoreEffect::SpellGainsForever(k) => Effect::SpellGainsForever(keywords(*k)),
             CoreEffect::SpellUncounterable => Effect::SpellUncounterable,
             CoreEffect::PumpVar {
@@ -4226,6 +4227,7 @@ impl Decompiler<'_> {
             Modification::RemoveKeywords(k) => Mod::LosesKeywords(keywords(*k)),
             Modification::CantHaveKeywords(k) => Mod::CantHaveKeywords(keywords(*k)),
             Modification::RemoveAllAbilities => Mod::RemoveAllAbilities,
+            Modification::RemoveAllButManaAbilities => Mod::RemoveAllButManaAbilities,
             Modification::AllCreatureTypes => Mod::AllCreatureTypes { every: true },
             Modification::OffBattlefieldToo => Mod::OffBattlefieldToo,
             Modification::NoCreatureTypes => Mod::NoCreatureTypes,
