@@ -4054,6 +4054,10 @@ pub struct CastRider {
     /// the active player.
     #[serde(default)]
     pub your_turn: bool,
+    /// "You may cast Equipment spells this way without paying their mana
+    /// costs." (Nahiri, Forged in Fury): an Equipment card is cast free.
+    #[serde(default)]
+    pub free_equipment: bool,
 }
 
 impl CastRider {
@@ -6327,6 +6331,10 @@ pub enum Recipient {
     /// there ("Sacrifice those lands at the beginning of your next end
     /// step.", Will Riker, First in the Field; `ThisWay::PutOntoBattlefield`).
     PutOntoBattlefieldThisWay,
+    /// "the creature tapped to pay this spell's additional cost" (Swallow
+    /// Whole): the permanents the spell's costs tapped (`ThisWay::Tapped`),
+    /// still on the battlefield.
+    TappedThisWay,
     /// Every battlefield object matching the pool's `n`th interned filter
     /// ("all artifacts", "each creature with flying", "white creatures you
     /// control").
@@ -14679,6 +14687,11 @@ pub enum MorphKind {
 pub struct CostChange {
     /// What the spell must be, judged on its characteristics.
     pub spells: ObjFilter,
+    /// `per` counted for the spell's caster rather than the source's
+    /// controller ("for each artifact its controller controls", Hum of the
+    /// Radix).
+    #[serde(default)]
+    pub per_caster: bool,
     /// Whose spells, from the source's controller.
     pub whose: Who,
     pub generic: i32,
@@ -15685,6 +15698,12 @@ pub struct CardDef {
     pub kicker_targets: Option<u8>,
     /// What this spell's own text takes off its cost (affinity).
     pub self_cost: Option<SelfCost>,
+    /// "You may cast this creature from your graveyard if you pay {1} more
+    /// to cast it for each other creature card in your graveyard." (Risen
+    /// Executioner): generic mana `.0` times the count, added when cast
+    /// from the graveyard (CR 601.2f).
+    #[serde(default)]
+    pub grave_more: Option<(u32, Num)>,
     /// "Disguise {5}{R}. This cost is reduced by {1} for each instant and
     /// sorcery card in your graveyard." (Fugitive Codebreaker): what the
     /// card's text takes off its morph or disguise cost as it is turned
@@ -19516,6 +19535,7 @@ impl Builder {
             target_cost_colors: crate::mana::ColorSet::default(),
             uncounterable: false,
             cast_target_tapped: false,
+            grave_more: None,
             uncopyable: false,
             x_max_players: false,
             uncounterable_if: None,
@@ -20452,6 +20472,13 @@ impl Builder {
 
     /// "This spell costs {1} less to cast for each ..." (affinity).
     #[must_use]
+    /// "... if you pay {1} more to cast it for each other creature card in
+    /// your graveyard" (Risen Executioner).
+    pub fn grave_more(mut self, per: u32, times: Num) -> Self {
+        self.0.grave_more = Some((per, times));
+        self
+    }
+
     pub fn self_cost(mut self, c: SelfCost) -> Self {
         self.0.self_cost = Some(c);
         self

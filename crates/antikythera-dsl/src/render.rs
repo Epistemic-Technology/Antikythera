@@ -1883,6 +1883,11 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             ". If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost",
         );
     }
+    // "You may cast Equipment spells this way without paying their mana
+    // costs." (Nahiri, Forged in Fury).
+    if r.free_equipment {
+        s.push_str(". You may cast Equipment spells this way without paying their mana costs");
+    }
     s
 }
 
@@ -3309,6 +3314,9 @@ impl<'a> Ctx<'a> {
                 "those tokens".to_string()
             }
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
+            Recipient::TappedToPay => {
+                "the creature tapped to pay this spell's additional cost".to_string()
+            }
             Recipient::CreatedThem
             | Recipient::SameThem
             | Recipient::TriggeringThey
@@ -39353,8 +39361,42 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             off_turn,
             less_colors,
             colored_only,
+            per_caster,
             target,
         } => {
+            // "Each artifact spell costs {1} more to cast for each artifact
+            // its controller controls." (Hum of the Radix): the plain
+            // wording, made singular and the count the caster's.
+            if *per_caster {
+                let plain = ability_text_raw(
+                    card,
+                    &Ability::CostChange {
+                        filter: filter.clone(),
+                        whose: *whose,
+                        generic: *generic,
+                        cond: cond.clone(),
+                        per: *per,
+                        first: *first,
+                        flash: *flash,
+                        from: *from,
+                        floor: *floor,
+                        off_turn: *off_turn,
+                        less_colors: *less_colors,
+                        colored_only: *colored_only,
+                        per_caster: false,
+                        target: target.clone(),
+                    },
+                    lookup,
+                );
+                if let Some((subject, rest)) = plain.split_once(" spells cost ") {
+                    return format!(
+                        "Each {} spell costs {}",
+                        lowercase_first(subject),
+                        rest.replacen(" you control", " its controller controls", 1)
+                    );
+                }
+                return plain;
+            }
             // "Spells your opponents cast that target this creature cost {2}
             // more to cast.", "Spells you cast cost {1} less to cast for
             // each target.", "Each instant and sorcery spell you cast costs
@@ -42341,6 +42383,23 @@ fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
 }
 
 fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
+    // "You may cast this creature from your graveyard if you pay {1} more
+    // to cast it for each other creature card in your graveyard." (Risen
+    // Executioner).
+    if let Some((per, times)) = g.more {
+        let tail = match times {
+            Num::Count(i) => card
+                .counts
+                .get(usize::from(i))
+                .map(|c| format!(" {}", count_phrase(&c.expr, card, true)))
+                .unwrap_or_default(),
+            _ => String::new(),
+        };
+        return format!(
+            "You may cast {} from your graveyard if you pay {{{per}}} more to cast it{tail}.",
+            this_ref(card)
+        );
+    }
     let mut s = String::new();
     if g.max_speed {
         s.push_str("Max speed \u{2014} ");

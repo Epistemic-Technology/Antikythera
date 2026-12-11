@@ -57,6 +57,9 @@ pub struct Rider {
     pub waterbend: bool,
     /// `during your turn`: " during your turn" (`CastRider::your_turn`).
     pub your_turn: bool,
+    /// `free equipment`: ". You may cast Equipment spells this way without
+    /// paying their mana costs" (`CastRider::free_equipment`).
+    pub free_equipment: bool,
 }
 
 /// How a `Rider` words its spending.
@@ -1632,6 +1635,11 @@ pub struct GraveyardCast {
     /// `first` after `graveyard`: the condition leads ("As long as you
     /// control a Giant, you may cast this card ..."). Wording only.
     pub lead: bool,
+    /// `more {1} count each other creature card in your graveyard`: "...
+    /// if you pay {1} more to cast it for each other creature card in your
+    /// graveyard" (Risen Executioner): generic mana `.0` times the count,
+    /// added when cast from the graveyard.
+    pub more: Option<(u32, Num)>,
 }
 
 /// One alternative of a ward cost (`Mechanic::WardAlts`): a cost, or
@@ -3191,6 +3199,10 @@ pub enum Ability {
         /// `... cost {B}{R} less only colored`: "This effect reduces only the
         /// amount of colored mana you pay." (`CostChange::less_colored_only`).
         colored_only: bool,
+        /// `... count each artifact you control by caster`: "Each artifact
+        /// spell costs {1} more to cast for each artifact its controller
+        /// controls." (Hum of the Radix): the count is the caster's.
+        per_caster: bool,
         /// `spells your opponents cast that target this cost {2} more`,
         /// `spells you cast cost {1} less for each target`: by the spell's
         /// targets (`CostChange::target`).
@@ -7899,6 +7911,10 @@ pub enum Recipient {
     /// turn (`SameLands`, the core `SameObject`).
     PutLands,
     SameLands,
+    /// `the creature tapped to pay`: "the creature tapped to pay this
+    /// spell's additional cost" (Swallow Whole): what the spell's
+    /// additional cost tapped (the core `TappedThisWay`).
+    TappedToPay,
     /// `those cards` inside a delayed trigger about several targets: each
     /// in turn (the core `SameObject`), printed "those cards" ("Return
     /// those cards to the battlefield under their owner's control at the

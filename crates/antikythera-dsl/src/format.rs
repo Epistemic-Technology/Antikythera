@@ -249,6 +249,9 @@ fn format_inner(card: &Card) -> String {
                 static_cond(c)
             );
         }
+        if let Some((per, times)) = g.more {
+            let _ = write!(line, " more {{{per}}} {}", num(times));
+        }
         if let Some(m) = &g.mana {
             let _ = write!(line, " for {m}");
         } else if let Some(c) = &g.extra {
@@ -677,6 +680,7 @@ impl Fmt {
             Recipient::SameThem => "them".to_string(),
             Recipient::CreatedTokens | Recipient::SameTokens => "those tokens".to_string(),
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
+            Recipient::TappedToPay => "the creature tapped to pay".to_string(),
             Recipient::CreatedThem => "each of them".to_string(),
             Recipient::CreatedThose => "those copies".to_string(),
             Recipient::Manifested => "manifested creature".to_string(),
@@ -7013,6 +7017,9 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
     }
     if r.life {
         s.push_str(" pay life");
+    }
+    if r.free_equipment {
+        s.push_str(" free equipment");
     }
     s
 }
@@ -13746,6 +13753,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             off_turn,
             less_colors,
             colored_only,
+            per_caster,
             target,
         } => {
             let head = match cond {
@@ -13795,7 +13803,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let more = if *generic > 0 { "more" } else { "less" };
             let first = if *first { " first" } else { "" };
-            let per = per.map_or_else(String::new, |n| format!(" {}", num(n)));
+            let per = per.map_or_else(String::new, |n| {
+                format!(" {}{}", num(n), if *per_caster { " by caster" } else { "" })
+            });
             let flash = if *colored_only {
                 " only colored"
             } else if *flash {

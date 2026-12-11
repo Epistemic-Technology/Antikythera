@@ -1837,6 +1837,9 @@ impl Compiler<'_> {
                     None => None,
                 }
             };
+            if let Some((per, times)) = g.more {
+                b = b.grave_more(per, times);
+            }
             b = b.graveyard_cast(
                 cost,
                 antikythera_core::card::GraveyardCast {
@@ -5154,6 +5157,7 @@ impl Compiler<'_> {
             | Recipient::CreatedThose
             | Recipient::CreatedCreatures => CoreRecipient::CreatedTokens,
             Recipient::PutLands => CoreRecipient::PutOntoBattlefieldThisWay,
+            Recipient::TappedToPay => CoreRecipient::TappedThisWay,
             // `ChosenOf`: chosen by the `ChooseAct` compiled before the
             // effect.
             // Chosen first (`Compiler::effect`), then "it".
@@ -12156,6 +12160,7 @@ impl Compiler<'_> {
                 off_turn,
                 less_colors,
                 colored_only,
+                per_caster,
                 target,
             } => {
                 // "The first kicked spell you cast each turn costs {1}
@@ -12208,6 +12213,7 @@ impl Compiler<'_> {
                     }),
                     pay_life: ColorSet::default(),
                     pay_life_all: false,
+                    per_caster: *per_caster,
                 })
             }
             Ability::SpellsHave {
@@ -12251,6 +12257,7 @@ impl Compiler<'_> {
                 target: None,
                 pay_life: ColorSet::default(),
                 pay_life_all: false,
+                per_caster: false,
             }),
             Ability::PayLifeFor { filter, color, all } => {
                 AbilityDef::CostChange(antikythera_core::card::CostChange {
@@ -12269,6 +12276,7 @@ impl Compiler<'_> {
                     target: None,
                     pay_life: ColorSet::of([*color]),
                     pay_life_all: *all,
+                    per_caster: false,
                 })
             }
             Ability::SpellsAlt {
@@ -12296,6 +12304,7 @@ impl Compiler<'_> {
                 target: None,
                 pay_life: ColorSet::default(),
                 pay_life_all: false,
+                per_caster: false,
             }),
             Ability::Protection(f) => {
                 let f = self.filter(f);
@@ -15481,6 +15490,7 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> antikythera_core::card::Cast
             land_tapped: r.land_tapped,
             waterbend: r.waterbend,
             your_turn: r.your_turn,
+            free_equipment: r.free_equipment,
         }
     })
 }

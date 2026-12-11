@@ -2099,6 +2099,13 @@ impl P {
                 } else if self.eat_word("if") {
                     g.cond = Some(self.static_cond()?);
                 }
+                // `more {1} count each other creature card in your
+                // graveyard` (Risen Executioner).
+                if self.eat_word("more") {
+                    let m = self.mana_cost()?;
+                    let n = self.num()?;
+                    g.more = Some((m.mana_value(), n));
+                }
                 if self.eat_word("for") {
                     g.mana = Some(self.mana_cost()?);
                 } else if self.eat_word("with") {
@@ -7474,6 +7481,7 @@ impl P {
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
+                per_caster: false,
                 target: None,
             });
         }
@@ -7512,6 +7520,7 @@ impl P {
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
+                per_caster: false,
                 target: None,
             });
         }
@@ -7583,8 +7592,11 @@ impl P {
         let flash = first && self.eat_words(&["and", "flash"]);
         // `except controller turn` (Defense Grid).
         let off_turn = self.eat_words(&["except", "controller", "turn"]);
+        // `by caster` after the count (Hum of the Radix).
+        let per_caster = per.is_some() && self.eat_words(&["by", "caster"]);
         self.end_stmt()?;
         Ok(Ability::CostChange {
+            per_caster,
             filter,
             whose,
             generic,
@@ -19313,6 +19325,7 @@ impl P {
             }
         }
         rider.life = self.eat_words(&["pay", "life"]);
+        rider.free_equipment = self.eat_words(&["free", "equipment"]);
         Ok((rider != crate::ast::Rider::default()).then_some(rider))
     }
 
@@ -25775,6 +25788,8 @@ impl P {
                         || color(&w).is_some()
                         || w == "named"
                         || w == "permanent"
+                        // `graveyard other creature` (Risen Executioner).
+                        || (w == "other" && self.word_at(1).is_some_and(|v| card_type(&v).is_some()))
                         // `graveyard with cycling card` (Vile Manifestation).
                         || (w == "with"
                             && matches!(
@@ -26912,6 +26927,11 @@ impl P {
         // "Sacrifice those lands at the beginning of your next end step."
         // (Will Riker, First in the Field): the permanents put onto the
         // battlefield this way.
+        // "the creature tapped to pay this spell's additional cost"
+        // (Swallow Whole).
+        if self.eat_words(&["the", "creature", "tapped", "to", "pay"]) {
+            return Ok(Recipient::TappedToPay);
+        }
         if self.eat_words(&["those", "lands"]) {
             return Ok(if self.in_delayed {
                 Recipient::SameLands

@@ -295,6 +295,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
                 counter: g.counter,
                 exile: g.exile,
                 lead: false,
+                more: def.grave_more,
             }
         }),
         groups: pool.filters().iter().map(|f| d.filter(f)).collect(),
@@ -1365,6 +1366,7 @@ impl Decompiler<'_> {
             CoreRecipient::CreatedObject => Recipient::CreatedObject,
             CoreRecipient::CreatedTokens => Recipient::CreatedTokens,
             CoreRecipient::PutOntoBattlefieldThisWay => Recipient::PutLands,
+            CoreRecipient::TappedThisWay => Recipient::TappedToPay,
             CoreRecipient::Group(i) => Recipient::Group(i),
             CoreRecipient::TargetsWhere(a, i) => Recipient::ThoseTargetsWhere(usize::from(a), i),
             CoreRecipient::GroupExceptTarget(t, i) => {
@@ -4915,6 +4917,7 @@ impl Decompiler<'_> {
                 off_turn: c.off_turn,
                 less_colors: c.less_colors,
                 colored_only: c.less_colored_only,
+                per_caster: c.per_caster,
                 target: c.target.as_ref().map(|t| crate::ast::CostTarget {
                     this: t.this,
                     you: t.you,
@@ -5264,5 +5267,6 @@ fn ast_rider(
         land_tapped: r.land_tapped,
         waterbend: r.waterbend,
         your_turn: r.your_turn,
+        free_equipment: r.free_equipment,
     })
 }

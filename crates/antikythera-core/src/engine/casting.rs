@@ -455,8 +455,11 @@ impl GameState {
                 // pay its mana cost" (CR 119.4: with that much life).
                 // "... by waterbending {X} rather than paying its mana
                 // cost" (CR 118.9: only that way).
-                if pe.free || pe.rider.life || pe.rider.waterbend {
-                    let alt = if pe.free {
+                // "You may cast Equipment spells this way without paying
+                // their mana costs." (Nahiri, Forged in Fury).
+                let free = pe.free || (pe.rider.free_equipment && def.is_equipment());
+                if free || pe.rider.life || pe.rider.waterbend {
+                    let alt = if free {
                         AltCast::Free
                     } else if pe.rider.waterbend {
                         AltCast::Waterbend
@@ -1761,6 +1764,28 @@ impl GameState {
             }
             CountExpr::CardsInGraveyard(f) => {
                 let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
+                // "for each other creature card in your graveyard" (Risen
+                // Executioner): not the source itself.
+                let other = f
+                    .as_deref()
+                    .is_some_and(|f| f.relation == crate::card::Relation::Other);
+                if other {
+                    let f = f.as_deref().expect("other");
+                    return self.player(you)
+                        .graveyard
+                        .iter()
+                        .filter(|id| {
+                            **id != ctx.source && {
+                                let o = &self.objects[**id];
+                                let c = self.base_characteristics(o);
+                                f.matches(**id, o.owner, &c, None, Some(you))
+                                    && self.status_ok(f, **id)
+                            }
+                        })
+                        .count()
+                        .try_into()
+                        .unwrap_or(u32::MAX);
+                }
                 self.graveyard_count(std::slice::from_ref(&you), f.as_deref(), you)
             }
             CountExpr::CardsInAllGraveyards(f) => {
@@ -6180,6 +6205,17 @@ impl GameState {
                 d += delta;
             }
         }
+        // "if you pay {1} more to cast it for each other creature card in
+        // your graveyard" (Risen Executioner): cast from the graveyard.
+        if let Some((per, times)) = def.grave_more
+            && self.objects.get(id).is_some_and(|o| {
+                o.zone == Zone::Graveyard
+                    || (o.zone == Zone::Stack && o.cast.cast_from() == Some(Zone::Graveyard))
+            })
+        {
+            let n = per.saturating_mul(self.eval_num_x(times, id, p, chosen_x));
+            d += i32::try_from(n).unwrap_or(i32::MAX);
+        }
         if let Some(sc) = &def.self_cost {
             let mut n = sc
                 .per
@@ -6208,7 +6244,10 @@ impl GameState {
                     d += match cc.per {
                         None => cc.generic,
                         Some(per) => {
-                            let times = self.eval_num_of(per, *src, o.controller);
+                            // "for each artifact its controller controls":
+                            // the caster's count.
+                            let who = if cc.per_caster { p } else { o.controller };
+                            let times = self.eval_num_of(per, *src, who);
                             cc.generic
                                 .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX))
                         }
@@ -17184,6 +17223,21 @@ impl GameState {
                     // moved by the resolution yet, the card its cost
                     // exiled.
                     out.push(Target::Object(m.new));
+                }
+            }
+            Recipient::TappedThisWay => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.moved
+                            .iter()
+                            .filter(|m| m.is(crate::card::ThisWay::Tapped))
+                            .filter(|m| {
+                                self.objects
+                                    .get(m.new)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                            })
+                            .map(|m| Target::Object(m.new)),
+                    );
                 }
             }
             Recipient::PutOntoBattlefieldThisWay => {
