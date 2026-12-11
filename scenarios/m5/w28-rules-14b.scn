@@ -193,3 +193,117 @@ scenario "Shaile: only creatures that entered under your control this turn get a
   assert counters "Savannah Lions" +1/+1 1
   assert counters "Hill Giant" +1/+1 0
 }
+
+scenario "Gideon's Triumph: only a creature that attacked can be sacrificed" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "Gideon's Triumph"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers B: cast "Gideon's Triumph" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Gideon's Triumph: with a Gideon, two of those creatures" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Gideon, Ally of Zendikar", 2 "Plains"
+  hand B: "Gideon's Triumph"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Gideon's Triumph" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Savannah Lions"
+}
+
+scenario "Paradox Haze: one additional upkeep, not a loop" {
+  battlefield B: 3 "Island"
+  hand B: "Paradox Haze"
+  battlefield A: "Phyrexian Arena"
+  library A: "Forest", "Island", "Swamp", "Mountain", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Paradox Haze" targeting player A
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert hand A count 3
+}
+
+scenario "Thirsting Axe: no combat damage to a creature, the equipped creature is sacrificed" {
+  battlefield A: "Grizzly Bears", "Thirsting Axe" on "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "Thirsting Axe: combat damage to a blocker keeps it" {
+  battlefield A: "Grizzly Bears", "Thirsting Axe" on "Grizzly Bears"
+  battlefield B: "Wall of Wood"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Wood"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Wall of Wood"
+}
+
+scenario "Vessel of the All-Consuming: ten damage to a player this turn makes them lose" {
+  battlefield A: "Vessel of the All-Consuming" with 7 +1/+1
+  turn 1 A: attack "Vessel of the All-Consuming"
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+scenario "Vessel of the All-Consuming: eight damage, a counter, no loss" {
+  battlefield A: "Vessel of the All-Consuming" with 5 +1/+1
+  turn 1 A: attack "Vessel of the All-Consuming"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life B 12
+  assert counters "Vessel of the All-Consuming" +1/+1 6
+}
+
+scenario "Vessel of the All-Consuming: double strike damage adds up over the turn" {
+  battlefield A: "Vessel of the All-Consuming" with 2 +1/+1, "Fireshrieker" on "Vessel of the All-Consuming"
+  turn 1 A: attack "Vessel of the All-Consuming"
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+scenario "Sting: blocked by a Goblin, the equipped creature strikes first" {
+  battlefield A: "Grizzly Bears", "Sting, the Glinting Dagger" on "Grizzly Bears"
+  battlefield B: "Goblin Cavaliers"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Goblin Cavaliers"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Goblin Cavaliers"
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Sting: blocking an Orc, the equipped creature strikes first" {
+  battlefield A: "Alesha's Vanguard"
+  battlefield B: "Grizzly Bears", "Sting, the Glinting Dagger" on "Grizzly Bears"
+  turn 1 A: attack "Alesha's Vanguard"
+  turn 1 B: block "Alesha's Vanguard" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Alesha's Vanguard"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Sting: blocked by another creature, no first strike" {
+  battlefield A: "Grizzly Bears", "Sting, the Glinting Dagger" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Sting: the equipped creature untaps at the beginning of combat" {
+  battlefield A: "Grizzly Bears" tapped, "Sting, the Glinting Dagger" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert untapped "Grizzly Bears"
+}

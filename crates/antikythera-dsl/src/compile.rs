@@ -4036,6 +4036,9 @@ impl Compiler<'_> {
             StaticCond::Blocked => StaticCondition::SourceBlocked,
             StaticCond::BeingBlocked => StaticCondition::SourceBeingBlocked,
             StaticCond::AttachedIs(filter) => StaticCondition::AttachedIs(self.filter(filter)),
+            StaticCond::AttachedInCombatWith(filter) => {
+                StaticCondition::AttachedInCombatWith(self.filter(filter))
+            }
             StaticCond::CastThisTurn {
                 filter,
                 at_least,
@@ -4194,6 +4197,14 @@ impl Compiler<'_> {
             StaticCond::YourCombatPhase => StaticCondition::YourCombatPhase,
             StaticCond::FirstCombatPhase => StaticCondition::FirstCombatPhase,
             StaticCond::FirstEndStep => StaticCondition::FirstEndStep,
+            StaticCond::FirstUpkeep => StaticCondition::FirstUpkeep,
+            StaticCond::SourceDamagedThatPlayer(n) => StaticCondition::SourceDamagedThatPlayer(*n),
+            StaticCond::HostCombatDamagedCreature { not: false } => {
+                StaticCondition::HostCombatDamagedCreature
+            }
+            StaticCond::HostCombatDamagedCreature { not: true } => {
+                StaticCondition::Not(Box::new(StaticCondition::HostCombatDamagedCreature))
+            }
             StaticCond::PutCounterThisTurn => {
                 StaticCondition::happened(TurnEvent::PlusCountersBy, TurnWho::You)
             }
@@ -13630,6 +13641,12 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         ),
         StaticCondition::TriggerIs(_) | StaticCondition::TriggerAttachedTo(_) => {
             Some("a static ability has no triggering object")
+        }
+        StaticCondition::SourceDamagedThatPlayer(_) => {
+            Some("\"that player\" has no player in a static ability")
+        }
+        StaticCondition::HostCombatDamagedCreature => {
+            Some("this turn's combat damage is judged where it is read, not by a static ability")
         }
         StaticCondition::CardsInExile(_) => Some(
             "\"there are N cards in exile\" is judged where it is read, not by a static ability's layers",

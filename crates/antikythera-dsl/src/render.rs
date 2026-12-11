@@ -19628,6 +19628,33 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ),
                 );
             }
+            // "Target opponent sacrifices a creature of their choice that
+            // attacked or blocked this turn. If you control a Gideon
+            // planeswalker, that player sacrifices two of those creatures
+            // of their choice instead." (Gideon's Triumph): the history
+            // after the choice; several, after the first sentence named
+            // them, "of those creatures".
+            if *who != Recipient::You
+                && and.is_none()
+                && filter.status.attacked_or_blocked_this_turn
+            {
+                let mut g = filter.clone();
+                g.status.attacked_or_blocked_this_turn = false;
+                let verb = ctx.verb(*who, "sacrifices", "sacrifice");
+                let text = if *count == Num::N(1) {
+                    format!(
+                        "{verb} {} of their choice that attacked or blocked this turn",
+                        some(*count, &g)
+                    )
+                } else {
+                    format!(
+                        "{verb} {} of those {} of their choice",
+                        count_words(*count, "a"),
+                        filter_phrase(&g, ctx.card, true)
+                    )
+                };
+                return Clause::with_subject(*who, s, text);
+            }
             // "defending player sacrifices a creature of their choice that's
             // blocking it" (Labyrinth Raptor).
             if *who != Recipient::You
@@ -37156,6 +37183,19 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::YourCombatPhase => "it's your combat phase".to_string(),
         StaticCond::FirstCombatPhase => "it's the first combat phase of the turn".to_string(),
         StaticCond::FirstEndStep => "it's the first end step of the turn".to_string(),
+        StaticCond::FirstUpkeep => "it's the first upkeep of the turn".to_string(),
+        // Trailing the equipped creature's static ability: "it" is it.
+        StaticCond::AttachedInCombatWith(f) => format!(
+            "it's blocking or blocked by {}",
+            with_article(&filter_phrase(f, card, false))
+        ),
+        StaticCond::SourceDamagedThatPlayer(n) => {
+            format!("it has dealt {n} or more damage to that player this turn")
+        }
+        StaticCond::HostCombatDamagedCreature { not } => format!(
+            "equipped creature {} combat damage to a creature this turn",
+            if *not { "didn't deal" } else { "dealt" }
+        ),
         StaticCond::NthResolution { n, again: false } => format!(
             "this is the {} time this ability has resolved this turn",
             ordinal_word(u32::from(*n))
@@ -38658,6 +38698,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 {
                     out.push_str(" during an opponent's turn");
                 }
+                // "At the beginning of enchanted player's first upkeep each
+                // turn" (Paradox Haze): the condition in the event.
+                Some(crate::ast::TrigCond::Static(StaticCond::FirstUpkeep))
+                    if out.to_lowercase().ends_with("enchanted player's upkeep") =>
+                {
+                    let at = out.len() - "upkeep".len();
+                    out.truncate(at);
+                    out.push_str("first upkeep each turn");
+                }
                 // "At the end of the first combat phase on your turn"
                 // (Zariel's emblem): the condition in the event.
                 Some(crate::ast::TrigCond::Static(StaticCond::FirstCombatPhase))
@@ -38961,8 +39010,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                             StaticCond::SourceHistory { what, .. }
                                 if *what != antikythera_core::card::SourceHistory::AttackedThisTurn
                         );
-                    ctx.attached_mentioned = matches!(c, StaticCond::AttachedIs(_));
-                    ctx.attached_by_cond = ctx.attached_mentioned;
+                    // "if equipped creature didn't deal combat damage to a
+                    // creature this turn, sacrifice it" (Thirsting Axe).
+                    ctx.attached_mentioned = matches!(
+                        c,
+                        StaticCond::AttachedIs(_) | StaticCond::HostCombatDamagedCreature { .. }
+                    );
+                    ctx.attached_by_cond = matches!(c, StaticCond::AttachedIs(_));
                     ctx.attached_by_type =
                         matches!(c, StaticCond::AttachedIs(f) if !f.subtypes.is_empty());
                 }

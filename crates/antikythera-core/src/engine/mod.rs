@@ -617,6 +617,8 @@ impl GameState {
             creature_entered_last_turn: 0,
             entered_this_turn: Vec::new(),
             damaged_by_this_turn: Vec::new(),
+            combat_damaged_creature_this_turn: Vec::new(),
+            damage_to_players_this_turn: Vec::new(),
             saddled: Vec::new(),
             crewed: Vec::new(),
             phased_out: Vec::new(),
@@ -854,6 +856,7 @@ impl GameState {
             resume_step: None,
             combats_this_turn: 0,
             end_steps_this_turn: 0,
+            upkeeps_this_turn: 0,
             coins_heads: 0,
             extra_steps: Vec::new(),
             upkeep_phase: false,
@@ -3909,6 +3912,9 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one arm per step
     fn begin_step(&mut self) {
         let active = self.active_player;
+        if self.step == Step::Upkeep {
+            self.upkeeps_this_turn = self.upkeeps_this_turn.saturating_add(1);
+        }
         if self.step == Step::End {
             self.end_steps_this_turn = self.end_steps_this_turn.saturating_add(1);
             // "until the next end step" (Niko, Light of Hope).
@@ -4804,6 +4810,8 @@ impl GameState {
             self.object_events.clear();
             self.entered_this_turn.clear();
             self.damaged_by_this_turn.clear();
+            self.combat_damaged_creature_this_turn.clear();
+            self.damage_to_players_this_turn.clear();
             self.saddled.clear();
             self.crewed.clear();
             self.turn_started_at = self.next_timestamp;
@@ -4827,6 +4835,7 @@ impl GameState {
             self.resume_step = None;
             self.combats_this_turn = 0;
             self.end_steps_this_turn = 0;
+            self.upkeeps_this_turn = 0;
             for p in &mut self.players {
                 p.skip_combat_this_turn = 0;
                 p.keep_red_turn = false;

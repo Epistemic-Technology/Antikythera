@@ -5628,6 +5628,27 @@ pub enum StaticCond {
     FirstCombatPhase,
     /// `first end step`: "it's the first end step of the turn".
     FirstEndStep,
+    /// `attached blocking or blocked by Goblin or Orc`: "it's blocking or
+    /// blocked by a Goblin or Orc" (Sting, the Glinting Dagger, trailing
+    /// a static ability of the equipped creature; the core
+    /// `AttachedInCombatWith`).
+    AttachedInCombatWith(Filter),
+    /// `equipped not dealt combat damage to creature this turn`: "equipped
+    /// creature didn't deal combat damage to a creature this turn"
+    /// (Thirsting Axe; without `not`, "dealt"; the core
+    /// `HostCombatDamagedCreature`).
+    HostCombatDamagedCreature {
+        not: bool,
+    },
+    /// `this dealt 10 or more damage to that player this turn`: "it has
+    /// dealt 10 or more damage to that player this turn" (Vessel of the
+    /// All-Consuming).
+    SourceDamagedThatPlayer(u32),
+    /// `first upkeep`: "it's the first upkeep of the turn"; after `at
+    /// beginning of enchanted controller's upkeep` on a Curse, "At the
+    /// beginning of enchanted player's first upkeep each turn" (Paradox
+    /// Haze).
+    FirstUpkeep,
     /// `put counter this turn`: "you've put one or more +1/+1 counters on
     /// a creature this turn".
     PutCounterThisTurn,

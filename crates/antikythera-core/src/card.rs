@@ -4631,6 +4631,22 @@ pub enum StaticCondition {
     /// "it's the first end step of the turn" (CR 500.10: an additional
     /// end step is the second).
     FirstEndStep,
+    /// "if equipped creature didn't deal combat damage to a creature this
+    /// turn" (Thirsting Axe, with `Not`): the permanent the source is
+    /// attached to dealt combat damage to a creature this turn
+    /// (`GameState::combat_damaged_creature_this_turn`). Judged by
+    /// triggers and effects, not by a static ability.
+    HostCombatDamagedCreature,
+    /// "if it has dealt 10 or more damage to that player this turn"
+    /// (Vessel of the All-Consuming): the damage the source dealt to the
+    /// triggering player this turn, in all
+    /// (`GameState::damage_to_players_this_turn`), is at least this.
+    /// Judged by triggers, not by a static ability.
+    SourceDamagedThatPlayer(u32),
+    /// "At the beginning of enchanted player's first upkeep each turn"
+    /// (Paradox Haze): the current step is the turn's first upkeep step
+    /// (an additional one, CR 500.10, is the second).
+    FirstUpkeep,
     /// "this is the second time this ability has resolved this turn": the
     /// resolving ability's object has resolved it this many times this
     /// turn, counting this time.
@@ -4924,6 +4940,12 @@ pub enum StaticCondition {
     /// "equipped creature is legendary": the permanent the source is
     /// attached to matches.
     AttachedIs(ObjFilter),
+    /// "as long as it's blocking or blocked by a Goblin or Orc" (Sting,
+    /// the Glinting Dagger, of the equipped creature; CR 509.1g): the
+    /// permanent the source is attached to is blocking, or blocked by, a
+    /// creature matching the filter. Declaring blockers bumps the cache
+    /// (`combat_bump`, `CardDef::combat_static`).
+    AttachedInCombatWith(ObjFilter),
     /// "if you cast it from your hand", "if this spell was cast from a
     /// graveyard" (CR 601.2a): where the source was cast from; a
     /// permanent remembers it from its spell.
@@ -18811,6 +18833,7 @@ impl CardPool {
                     | StaticCondition::SourceBlocked
                     | StaticCondition::SourceBeingBlocked
                     | StaticCondition::DefenderControls { .. }
+                    | StaticCondition::AttachedInCombatWith(_)
             ))
             // "As long as enchanted creature is attacking alone" (Security
             // Bypass).

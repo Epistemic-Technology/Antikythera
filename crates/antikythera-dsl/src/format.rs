@@ -12633,6 +12633,17 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::YourCombatPhase => "your combat phase".to_string(),
         StaticCond::FirstCombatPhase => "first combat phase".to_string(),
         StaticCond::FirstEndStep => "first end step".to_string(),
+        StaticCond::FirstUpkeep => "first upkeep".to_string(),
+        StaticCond::AttachedInCombatWith(f) => {
+            format!("attached blocking or blocked by {}", filter(f))
+        }
+        StaticCond::SourceDamagedThatPlayer(n) => {
+            format!("this dealt {n} or more damage to that player this turn")
+        }
+        StaticCond::HostCombatDamagedCreature { not } => format!(
+            "equipped {}dealt combat damage to creature this turn",
+            if *not { "not " } else { "" }
+        ),
         StaticCond::PutCounterThisTurn => "put counter this turn".to_string(),
         StaticCond::NthResolution { n, again } => {
             format!("resolution {n}{}", if *again { " again" } else { "" })

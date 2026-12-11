@@ -1214,12 +1214,20 @@ impl Decompiler<'_> {
             StaticCondition::SourceBlocked => StaticCond::Blocked,
             StaticCondition::SourceBeingBlocked => StaticCond::BeingBlocked,
             StaticCondition::AttachedIs(f) => StaticCond::AttachedIs(unowned(f)),
+            StaticCondition::AttachedInCombatWith(f) => {
+                StaticCond::AttachedInCombatWith(unowned(f))
+            }
             StaticCondition::CastFrom(z) => StaticCond::CastFrom(*z),
             StaticCondition::Night => StaticCond::Night,
             StaticCondition::YourMainPhase => StaticCond::YourMainPhase,
             StaticCondition::YourCombatPhase => StaticCond::YourCombatPhase,
             StaticCondition::FirstCombatPhase => StaticCond::FirstCombatPhase,
             StaticCondition::FirstEndStep => StaticCond::FirstEndStep,
+            StaticCondition::FirstUpkeep => StaticCond::FirstUpkeep,
+            StaticCondition::HostCombatDamagedCreature => {
+                StaticCond::HostCombatDamagedCreature { not: false }
+            }
+            StaticCondition::SourceDamagedThatPlayer(n) => StaticCond::SourceDamagedThatPlayer(*n),
             StaticCondition::NthResolution(n) => StaticCond::NthResolution {
                 n: *n,
                 again: false,

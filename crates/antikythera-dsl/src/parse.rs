@@ -9032,6 +9032,39 @@ impl P {
         if self.eat_words(&["first", "combat", "phase"]) {
             return Ok(StaticCond::FirstCombatPhase);
         }
+        // "equipped creature didn't deal combat damage to a creature this
+        // turn" (Thirsting Axe).
+        if self.at_word("equipped")
+            && let Some(not) = [false, true].into_iter().find(|not| {
+                let k = usize::from(*not);
+                (!*not || self.word_at(1).as_deref() == Some("not"))
+                    && [
+                        "dealt", "combat", "damage", "to", "creature", "this", "turn",
+                    ]
+                    .iter()
+                    .enumerate()
+                    .all(|(i, w)| self.word_at(1 + k + i).as_deref() == Some(*w))
+            })
+        {
+            self.pos += 8 + usize::from(not);
+            return Ok(StaticCond::HostCombatDamagedCreature { not });
+        }
+        // "if it has dealt 10 or more damage to that player this turn"
+        // (Vessel of the All-Consuming).
+        if self.at_words(&["this", "dealt"])
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && self.word_at(3).as_deref() == Some("or")
+        {
+            self.pos += 2;
+            let n = self.number()?;
+            self.expect_words(&[
+                "or", "more", "damage", "to", "that", "player", "this", "turn",
+            ])?;
+            return Ok(StaticCond::SourceDamagedThatPlayer(n));
+        }
+        if self.eat_words(&["first", "upkeep"]) {
+            return Ok(StaticCond::FirstUpkeep);
+        }
         if self.eat_words(&["first", "end", "step"]) {
             return Ok(StaticCond::FirstEndStep);
         }
@@ -9134,6 +9167,11 @@ impl P {
                 u8::try_from(n).expect("ten nouns"),
                 self.filter()?,
             ));
+        }
+        // "as long as it's blocking or blocked by a Goblin or Orc" (Sting,
+        // the Glinting Dagger).
+        if self.eat_words(&["attached", "blocking", "or", "blocked", "by"]) {
+            return Ok(StaticCond::AttachedInCombatWith(self.filter()?));
         }
         if self.eat_words(&["attached", "is"]) {
             return Ok(StaticCond::AttachedIs(self.filter()?));
