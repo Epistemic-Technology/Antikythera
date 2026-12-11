@@ -17248,6 +17248,12 @@ pub struct CardDef {
     /// changes must refresh the characteristics cache.
     #[serde(skip)]
     pub combat_static: bool,
+    /// Filled in by `CardPool::add`: a static ability granting a
+    /// player-level one ("Equipped creature has \"You can't lose the
+    /// game ...\"", Cloudsteel Kirin), so `GameState::player_statics_of`
+    /// looks at granted abilities while it is on the battlefield.
+    #[serde(skip)]
+    pub grants_player_static: bool,
     /// Filled in by `CardPool::add`: a static that counts cards in hand
     /// (Empyrial Armor), so hand changes refresh the cache.
     #[serde(skip)]
@@ -20098,6 +20104,7 @@ impl CardPool {
             }))
         });
         self.static_player_grants |= grants_player_static;
+        def.grants_player_static = grants_player_static;
         flags.set(
             DefFlags::PLAYER_STATIC,
             grants_player_static
@@ -20495,6 +20502,7 @@ impl Builder {
             no_mana_cost: false,
             counts: Vec::new(),
             combat_static: false,
+            grants_player_static: false,
             layout: Layout::Normal,
             faces: Vec::new(),
             name: name.to_string(),

@@ -1918,6 +1918,9 @@ pub struct DerivedCache(
     /// Whether a cost changer in play grants flash (`flash_granted`), for
     /// `cversion` + 1 (0: not worked out).
     pub(crate) std::cell::Cell<(u64, bool)>,
+    /// The player-level static sources (`GameState::player_static_ids`),
+    /// for `cversion` + 1 (0: not worked out).
+    pub(crate) RefCell<(u64, SmallVec<[ObjId; 4]>)>,
 );
 
 /// A current borrow of the characteristics cache
@@ -4650,19 +4653,18 @@ impl GameState {
     pub(crate) fn player_statics_of(
         &self,
     ) -> impl Iterator<Item = (PlayerId, crate::card::PlayerStaticKind, ObjId)> + '_ {
-        // An emblem's too (CR 114.4: Gideon of the Trials' "You can't
-        // lose the game ..."); `create_emblem` counts it as a source.
-        self.battlefield
-            .iter()
-            .chain(self.emblems.iter())
-            .filter(|id| {
-                self.pool
-                    .get(self.objects[**id].def)
-                    .flags()
-                    .has_player_static()
-            })
+        let ids = self.player_static_ids();
+        // Only while an effect has granted one, or a permanent (or emblem)
+        // whose static grants one is here: the scan reads every
+        // permanent's characteristics.
+        let granted = self.granted_player_statics > 0
+            || (self.pool.static_player_grants
+                && ids
+                    .iter()
+                    .any(|id| self.pool.get(self.objects[*id].def).grants_player_static));
+        ids.into_iter()
             .flat_map(move |id| {
-                let o = &self.objects[*id];
+                let o = &self.objects[id];
                 self.pool
                     .get(o.def)
                     .ability_ids
@@ -4670,20 +4672,61 @@ impl GameState {
                     .filter_map(move |a| match self.pool.ability(*a) {
                         crate::card::AbilityDef::PlayerStatic { kind, condition }
                             if condition.is_none_or(|c| {
-                                self.condition_now(self.pool.condition(c), o.controller, *id)
+                                self.condition_now(self.pool.condition(c), o.controller, id)
                             }) =>
                         {
-                            Some((o.controller, *kind, *id))
+                            Some((o.controller, *kind, id))
                         }
                         _ => None,
                     })
             })
             .chain(
-                (self.granted_player_statics > 0 || self.pool.static_player_grants)
+                granted
                     .then(|| self.granted_player_statics_of())
                     .into_iter()
                     .flatten(),
             )
+    }
+
+    /// The battlefield permanents and emblems whose definitions have a
+    /// player-level static ability (or grant one), worked out once per
+    /// `cversion` (which every change to the battlefield, the emblems, or
+    /// a permanent's definition bumps): `player_statics_of` is asked once
+    /// per permanent in some loops ("activate as though it had haste",
+    /// "can't activate"), and a scan of a battlefield of a thousand tokens
+    /// each time made those loops quadratic.
+    fn player_static_ids(&self) -> SmallVec<[ObjId; 4]> {
+        let key = self.cversion + 1;
+        let fresh = || -> SmallVec<[ObjId; 4]> {
+            self.battlefield
+                .iter()
+                .chain(self.emblems.iter())
+                .filter(|id| {
+                    self.pool
+                        .get(self.objects[**id].def)
+                        .flags()
+                        .has_player_static()
+                })
+                .copied()
+                .collect()
+        };
+        {
+            let cached = self.cache.4.borrow();
+            if cached.0 == key {
+                #[cfg(debug_assertions)]
+                if self.debug_cache_sample() {
+                    assert_eq!(
+                        cached.1,
+                        fresh(),
+                        "stale player-static sources: a battlefield change did not cbump"
+                    );
+                }
+                return cached.1.clone();
+            }
+        }
+        let ids = fresh();
+        *self.cache.4.borrow_mut() = (key, ids.clone());
+        ids
     }
 
     /// The player-level static abilities effects granted to permanents
@@ -6037,12 +6080,7 @@ impl GameState {
     /// stale until the next bump, so sampling still catches it).
     #[cfg(debug_assertions)]
     fn check_cache_hit(&self, id: ObjId, obj: &GameObject, out: Option<Characteristics>) {
-        if self
-            .cache
-            .1
-            .replace(self.cache.1.get().wrapping_add(1))
-            .is_multiple_of(16)
-        {
+        if self.debug_cache_sample() {
             let fresh = match crate::layers::compute_battlefield(self) {
                 Derived::Printed => Some(self.base_characteristics(obj)),
                 Derived::Battlefield(map) => map.get(&id).copied(),
@@ -6054,6 +6092,25 @@ impl GameState {
                 self.pool.get(obj.def).name
             );
         }
+    }
+
+    /// Debug builds: whether this cache hit is one of the sample checked
+    /// against a fresh pass. One in 16, or one in N on a battlefield of N
+    /// over 256 permanents (a game of thousands of tokens): each check is
+    /// a whole layer pass, so a fixed rate made a loop over the
+    /// battlefield quadratic and such a game never ended.
+    #[cfg(debug_assertions)]
+    fn debug_cache_sample(&self) -> bool {
+        let n = self.battlefield.len();
+        let every = if n > 256 {
+            u32::try_from(n).unwrap_or(u32::MAX)
+        } else {
+            16
+        };
+        self.cache
+            .1
+            .replace(self.cache.1.get().wrapping_add(1))
+            .is_multiple_of(every)
     }
 
     /// The characteristics cache made current and borrowed, for a loop
