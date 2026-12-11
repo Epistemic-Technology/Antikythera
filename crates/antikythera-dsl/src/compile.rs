@@ -4681,8 +4681,6 @@ impl Compiler<'_> {
         let ti = |i: usize| target_index(tmap, i);
         match r {
             Recipient::Group(i) => CoreRecipient::Group(groups[usize::from(i)]),
-            // Chosen by an `Effect::PlayerChooses` just before.
-            Recipient::ChosenOne(_) => CoreRecipient::CreatedObject,
             Recipient::ThoseTargetsWhere(a, i) => CoreRecipient::TargetsWhere(
                 u8::try_from(ti(a)).unwrap_or(u8::MAX),
                 groups[usize::from(i)],
@@ -4828,9 +4826,11 @@ impl Compiler<'_> {
             // `ChosenOf`: chosen by the `ChooseAct` compiled before the
             // effect.
             // Chosen first (`Compiler::effect`), then "it".
+            // `ChosenOne`: by an `Effect::PlayerChooses` just before.
             Recipient::OneExiledWith(..)
             | Recipient::RandomExiledWith(_)
             | Recipient::ChosenOf(_)
+            | Recipient::ChosenOne(_)
             | Recipient::Manifested
             | Recipient::CreatedObject
             | Recipient::CreatedThat

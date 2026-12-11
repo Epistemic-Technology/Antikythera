@@ -38469,9 +38469,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     // (Alhammarret, High Arbiter): its reminder of the
                     // ban's duration.
                     antikythera_core::card::NameBan::CastOpponents
-                        if card.abilities.iter().any(|a| {
+                        if card.abilities.iter().any(|ab| {
                             matches!(
-                                a,
+                                ab,
                                 Ability::AsEntersChoose {
                                     kind: ChoiceKind::CardNameOf(
                                         antikythera_core::card::NameKind::OpponentsRevealedNonland
