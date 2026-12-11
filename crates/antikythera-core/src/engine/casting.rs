@@ -13055,6 +13055,29 @@ impl GameState {
         }
     }
 
+    /// CR 607.2a: the cards delve exiled for `spell` are exiled with it
+    /// (and with the permanent it becomes, `move_object`).
+    #[cold]
+    #[inline(never)]
+    fn link_delved(&mut self, spell: ObjId) {
+        for card in std::mem::take(&mut self.delve_exiled) {
+            if self
+                .objects
+                .get(card)
+                .is_some_and(|o| o.zone == Zone::Exile)
+            {
+                self.linked_exiles.push(crate::state::LinkedExile {
+                    source: spell,
+                    card,
+                    until: false,
+                    to_hand: false,
+                    chosen: false,
+                    turn: self.turn_number,
+                });
+            }
+        }
+    }
+
     /// Tap (or, for delve, exile) the sources of a plan, adding their mana.
     #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
     #[inline(always)]
@@ -13081,7 +13104,8 @@ impl GameState {
                 .get(id)
                 .is_some_and(|o| o.zone == Zone::Graveyard)
             {
-                self.move_object(id, Zone::Exile, true);
+                let new = self.move_object(id, Zone::Exile, true);
+                self.delve_exiled.push(new);
                 self.player_mut(p).mana_pool.add(mana);
                 continue;
             }
@@ -13572,6 +13596,9 @@ impl GameState {
             self.pay_recorded(spell, caster, &req, &sources, def.spent);
         } else {
             self.pay_from(caster, &req, &sources, None);
+        }
+        if !self.delve_exiled.is_empty() {
+            self.link_delved(spell);
         }
         if !self.spent_riders.is_empty() {
             self.fire_mana_riders(spell);

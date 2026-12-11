@@ -803,6 +803,7 @@ impl GameState {
             craft_exiled: Vec::new(),
             exile_cast_costs: Vec::new(),
             linked_exiles: Vec::new(),
+            delve_exiled: Vec::new(),
             melded: Vec::new(),
             temp_copies: Vec::new(),
             linking: None,

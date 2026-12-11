@@ -8887,7 +8887,8 @@ impl Compiler<'_> {
                         CardWords::It
                         | CardWords::ThatCard
                         | CardWords::TheNonland
-                        | CardWords::TheCreature => CardSet::It,
+                        | CardWords::TheCreature
+                        | CardWords::TheRevealedCard => CardSet::It,
                         CardWords::AllRevealed
                         | CardWords::Those
                         | CardWords::TheRevealed
@@ -9871,6 +9872,7 @@ impl Compiler<'_> {
                 whose,
                 from,
                 or_cast,
+                ..
             } => {
                 let land = TriggerSpec::PlaysLand {
                     whose: *whose,
@@ -9946,7 +9948,15 @@ impl Compiler<'_> {
                 player,
                 min,
             } => TriggerSpec::AttacksWithFilter {
-                filter: self.filter(filter),
+                // "you attack with one or more Faeries": your Faeries (the
+                // engine reads whose from the filter).
+                filter: {
+                    let mut f = self.filter(filter);
+                    if f.who.is_none() {
+                        f.who = Some(Who::You);
+                    }
+                    f
+                },
                 player: *player,
                 min: *min,
             },

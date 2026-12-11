@@ -3818,6 +3818,7 @@ impl Decompiler<'_> {
                 whose: *whose,
                 from: *from,
                 or_cast: false,
+                play_card: false,
             },
             TriggerSpec::CastsNotOwned { whose } => Trigger::CastsNotOwned { whose: *whose },
             TriggerSpec::UntapsDuringUntapStep => Trigger::UntapsDuringUntapStep,

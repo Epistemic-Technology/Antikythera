@@ -257,6 +257,9 @@ pub enum CardWords {
     /// `the creature card`: "the creature card" (Telemin Performance), as
     /// `that card`.
     TheCreature,
+    /// `the revealed card`: "the revealed card" (Lost in the Woods), the
+    /// one card revealed; as `that card`.
+    TheRevealedCard,
     /// `put exiled card into hand unless cast`: "Put the exiled card into
     /// your hand if it wasn't cast this way."
     ExiledUnlessCast,
@@ -6072,6 +6075,10 @@ pub enum ThenWording {
     /// double that damage to that permanent or player instead." (Anthem of
     /// Rakdos), not "... while ...". Wording only.
     CondFirst,
+    /// `plus additional "Food"` on a token replacement: "those tokens plus
+    /// an additional Food token are created instead" (Peregrin Took;
+    /// wording only, not a prevention).
+    AdditionalToken,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -6799,6 +6806,9 @@ pub enum Trigger {
         whose: Who,
         from: antikythera_core::card::SpellFrom,
         or_cast: bool,
+        /// `whenever you play a card`: the older wording of "play a land
+        /// or cast a spell" (Null Profusion; `or_cast` set, wording only).
+        play_card: bool,
     },
     /// `whenever you untap one or more permanents during your untap
     /// step` (CR 502.3): once for the permanents untapped together, their

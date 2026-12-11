@@ -840,7 +840,7 @@ is paid; with {Q} in the same cost the source isn't one of them.
 | `whenever you lose life first time each turn` | "Whenever you lose life for the first time each turn" (CR 119.3; Vengeful Warchief): the life-losing event, damage included, that starts the life you lost this turn; `that much` is the amount lost |
 | `whenever this or creature you control leaves the battlefield without dying`, `whenever one or more other creature you control leave the battlefield without dying` | to any zone but a graveyard (CR 700.4), judged as it last existed; the second batched (CR 603.2c) |
 | `whenever other nonland permanent you control is returned to hand` | "Whenever another nonland permanent you control is returned to its owner's hand": leaves the battlefield for a hand, judged as it last existed |
-| `whenever one or more suspected creature you control attack` | "Whenever one or more suspected creatures you control attack": the older wording of `whenever you attack with one or more ...` (the same trigger) |
+| `whenever one or more suspected creature you control attack` | "Whenever one or more suspected creatures you control attack": the older wording of `whenever you attack with one or more ...` (the same trigger); with no controller, `whenever one or more creatures attack` is any player's attack ("Whenever one or more creatures attack, this enchantment deals damage to each of those creatures equal to the number of attacking creatures.", Lightmine Field; `those creatures` are all of them) |
 | `when you discard this` | "When you discard this card" (CR 701.9): triggers from the card itself as it is discarded (by an effect or a cost, not cycling's own "when you cycle"), controlled by the discarding player |
 | `whenever you roll dice`, `whenever you win a coin flip` | "Whenever you roll one or more dice" (once per roll, CR 706), "Whenever you win a coin flip" (CR 705.2) |
 | `whenever creature you control attacks alone` | attacks alone (CR 506.5) |
@@ -937,7 +937,7 @@ is paid; with {Q} in the same cost the source isn't one of them.
 | `whenever a player draws their second card each turn` | any player's second card drawn in a turn (King T'Challa); the drawing player is `that player`. `you draw your second card each turn` and `an opponent draws their ...` are the controller's and the opponents' |
 | `whenever you draw your first or second card each turn` | "Whenever you draw your first or second card each turn" (Lady Octopus): the first card drawn in a turn and the second each trigger it, the third doesn't |
 | `whenever an opponent searches their library`, `whenever a player searches their library`, `whenever you search your library` | "Whenever an opponent searches their library" (CR 701.19): once per search of a player's own library, whatever it finds (a search the player chose not to make, "you may search", is none); that player is `that player` |
-| `whenever you play a land`, `whenever you play a land or cast a spell`, `whenever you play a land from exile or cast a spell from exile` | "Whenever you play a land" (CR 305.1: as a land play, from the hand or wherever a permission allows; a land put onto the battlefield otherwise isn't played), `from exile` only one played from exile; `or cast a spell` is one ability with both events ("Whenever you play a land or cast a spell, draw a card.", The Endstone; the spell's `from exile` too, Ghost-Spider). The land is the triggering object. `a player plays`, `an opponent plays` likewise |
+| `whenever you play a land`, `whenever you play a land or cast a spell`, `whenever you play a land from exile or cast a spell from exile`, `whenever you play a card` | `whenever you play a card` is the older wording of `whenever you play a land or cast a spell` ("Whenever you play a card, draw a card.", Null Profusion). "Whenever you play a land" (CR 305.1: as a land play, from the hand or wherever a permission allows; a land put onto the battlefield otherwise isn't played), `from exile` only one played from exile; `or cast a spell` is one ability with both events ("Whenever you play a land or cast a spell, draw a card.", The Endstone; the spell's `from exile` too, Ghost-Spider). The land is the triggering object. `a player plays`, `an opponent plays` likewise |
 | `whenever enchanted player is dealt damage`, `whenever you're dealt combat damage`, `whenever you're dealt damage` | "Whenever enchanted player is dealt damage, they lose half their life, rounded up." (a Curse, Grievous Wound: the player it enchants), "Whenever you're dealt combat damage" (the controller): once per damage event to that player, any source (`combat`: combat damage only); that player is `that player` ("they"), the damage `that much` |
 | `whenever you cast a spell you don't own`, `whenever a player casts a spell they don't own` | "Whenever you cast a spell you don't own" (CR 108.3: an opponent's card cast from exile or wherever a permission allows; Nita, Vaan); the spell is `that spell`; with `a player ... they`, any player's, the caster `that player` (Gonti, Night Minister) |
 | `whenever you untap one or more permanents during your untap step` | (CR 502.3) once for the permanents the controller untaps together in their own untap step, their number `that much` ("put that many time counters on The Millennium Calendar"); a permanent that stays tapped, or one untapped another way, doesn't count |
@@ -1704,6 +1704,9 @@ as it is or as it last existed (CR 608.2h): "If it's a Spider, put a
 (Koth, the Geomancer), "If that spell is a Lesson, ...". Written after the
 sentence, `draw 1 card if it was attacking` prints "draw a card if it was
 attacking"; `otherwise, ...` may follow either (Garna, Bloodfist of Keld).
+`card` after the filter prints "card": `return triggering card to
+battlefield under your control if it is Samurai card` ("... if it's a
+Samurai card", Oathkeeper, Takeno's Daisho; wording only).
 After a reveal or a look at the top card, `if it is ...` is about that
 card instead; so after `you reveals 1 card at random from hand` (printed
 "reveal a card at random from your hand"). `if that card is with chosen
@@ -2120,7 +2123,10 @@ artifact tokens would be created under your control, that many 5/5 red
 Dragon creature tokens with flying are created instead." (the covered
 tokens become as many of that token); `replace artifact tokens you create:
 plus "Map"` prints "If you would create one or more artifact tokens,
-instead create those tokens plus an additional Map token." `replace tokens
+instead create those tokens plus an additional Map token."; `replace
+tokens created under your control: plus additional "Food"` prints "...,
+those tokens plus an additional Food token are created instead." (Peregrin
+Took; wording only). `replace tokens
 you create: first each turn may copies of attached` prints "The first time
 you would create one or more tokens each turn, you may instead create that
 many tokens that are copies of enchanted permanent." (Moonlit Meditation;
@@ -3699,7 +3705,10 @@ spent to cast this spell"), `treasure spent` ("for each mana from a
 Treasure spent to cast it"), `cave spent` ("for each mana from a Cave
 spent to cast it", Bat Colony: Caves are tapped first), `opponents graveyards [<filter>]` ("creature cards in your
 opponents' graveyards"), `exiled with this [<filter> card]` ("cards
-exiled with this enchantment", CR 607.2a), `exile [<filter> card]`
+exiled with this enchantment", CR 607.2a; `exiled with this andlist
+instant or sorcery card` in `enters with` is "for each instant and
+sorcery card exiled with it", Murktide Regent: the cards delve exiled
+to cast it, CR 702.66a, are linked to it), `exile [<filter> card]`
 ("cards you own in exile"; `static this: cda pt exile +1` is Cosmogoyf),
 `exile and graveyard instant or sorcery card` ("instant and sorcery
 cards you own in exile and in your graveyard", "the total number of
@@ -6800,7 +6809,9 @@ until, Explosive Revelation), `put it on bottom of
 library`, and for every revealed card still in the library `put all
 revealed into hand` ("put all cards revealed this way into your hand"),
 `put all other revealed into graveyard` ("all other cards revealed this
-way"), `put the revealed on bottom of library` ("Put the revealed cards on
+way"), `put the revealed card on bottom of library` ("Put the revealed card
+on the bottom of your library", the one card revealed, as `it`; Lost in
+the Woods), `put the revealed on bottom of library` ("Put the revealed cards on
 the bottom of your library in any order": in the order revealed; `put the
 rest on bottom of library random`: "Put the rest on the bottom of your
 library in a random order.", the same cards), and with

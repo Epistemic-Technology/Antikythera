@@ -10018,11 +10018,7 @@ impl P {
             && self.eat_word("replace")
         {
             let mut r = self.replacement_inline()?;
-            // `aslongas` (`ThenWording::CondFirst`) stays unless effects follow.
-            let w = self.then_wording();
-            if w != crate::ast::ThenWording::Sentence {
-                r.wording = w;
-            }
+            r.wording = self.then_wording_after(r.wording);
             r.then = self.created_then()?;
             Effect::CreateReplacement(r)
         } else {
@@ -11328,6 +11324,8 @@ impl P {
             CardWords::TheNonland
         } else if self.eat_words(&["the", "creature", "card"]) {
             CardWords::TheCreature
+        } else if self.eat_words(&["the", "revealed", "card"]) {
+            CardWords::TheRevealedCard
         } else {
             self.expect_words(&["the", "revealed"])?;
             CardWords::TheRevealed
@@ -11932,6 +11930,9 @@ impl P {
         }
         // `if it is Saga spell` (wording only).
         let spell = self.eat_word("spell");
+        // `if it is Samurai card`: "if it's a Samurai card" (Oathkeeper,
+        // Takeno's Daisho; wording only).
+        let card = !spell && self.eat_word("card");
         let tense = match (was || had, noun.is_some()) {
             _ if had => crate::ast::TargetTense::ThatHad,
             (false, false) => crate::ast::TargetTense::Is,
@@ -11947,6 +11948,7 @@ impl P {
                 noun,
                 the: had,
                 spell,
+                card,
                 ..crate::ast::TargetCheck::default()
             },
         ))
@@ -13950,11 +13952,7 @@ impl P {
             }
             self.expect_word("replace")?;
             let mut r = self.replacement_inline()?;
-            // `aslongas` (`ThenWording::CondFirst`) stays unless effects follow.
-            let w = self.then_wording();
-            if w != crate::ast::ThenWording::Sentence {
-                r.wording = w;
-            }
+            r.wording = self.then_wording_after(r.wording);
             r.then = self.created_then()?;
             return Ok(Effect::CreateReplacement(r));
         }
@@ -24163,7 +24161,13 @@ impl P {
             } else if self.eat_word("card")
                 || self.at_stmt_end()
                 || !self.word_at(0).is_some_and(|w| {
-                    card_type(&w).is_some() || w.starts_with("non") || color(&w).is_some()
+                    // `exiled with this andlist instant or sorcery card`:
+                    // "each instant and sorcery card exiled with it"
+                    // (Murktide Regent).
+                    card_type(&w).is_some()
+                        || w.starts_with("non")
+                        || color(&w).is_some()
+                        || w == "andlist"
                 })
             {
                 None
@@ -29694,6 +29698,16 @@ impl P {
         if self.eat_words(&["you", "face", "a", "dilemma"]) {
             return Ok(Trigger::FacesDilemma);
         }
+        // "Whenever you play a card" (Null Profusion): a land played or a
+        // spell cast (CR 305.1, 601.2).
+        if self.eat_words(&["you", "play", "a", "card"]) {
+            return Ok(Trigger::PlaysLand {
+                whose: Who::You,
+                from: antikythera_core::card::SpellFrom::Anywhere,
+                or_cast: true,
+                play_card: true,
+            });
+        }
         // CR 305.1: "you play a land [from exile] [or cast a spell [from
         // exile]]".
         for (words, whose) in [
@@ -29724,6 +29738,7 @@ impl P {
                     whose,
                     from,
                     or_cast,
+                    play_card: false,
                 });
             }
         }
@@ -30167,8 +30182,9 @@ impl P {
                 Filter::default(),
             ))));
         }
-        // "a creature card leaves your graveyard": once for each such card.
-        if self.at_word("a") && self.word_at(1).as_deref() != Some("card") {
+        // "a creature card leaves your graveyard": once for each such card;
+        // "an instant or sorcery card ..." (Murktide Regent).
+        if (self.at_word("a") || self.at_word("an")) && self.word_at(1).as_deref() != Some("card") {
             let before = self.pos;
             self.pos += 1;
             if let Ok(f) = self.filter()
@@ -32383,6 +32399,15 @@ impl P {
 
     /// `and` or `for each` before a prevention's `{ ... }`: how its
     /// effects are printed (`ThenWording`).
+    /// The wording after a replacement, keeping `plus additional`'s
+    /// (`ThenWording::AdditionalToken`) when nothing follows.
+    fn then_wording_after(&mut self, prev: crate::ast::ThenWording) -> crate::ast::ThenWording {
+        match self.then_wording() {
+            crate::ast::ThenWording::Sentence => prev,
+            w => w,
+        }
+    }
+
     fn then_wording(&mut self) -> crate::ast::ThenWording {
         if self.at_word("and") && self.peek_at(1) == Some(&Tok::LBrace) {
             self.pos += 1;
@@ -32411,11 +32436,7 @@ impl P {
 
     fn replacement(&mut self) -> R<Replacement> {
         let mut r = self.replacement_inline()?;
-        // `aslongas` (`ThenWording::CondFirst`) stays unless effects follow.
-        let w = self.then_wording();
-        if w != crate::ast::ThenWording::Sentence {
-            r.wording = w;
-        }
+        r.wording = self.then_wording_after(r.wording);
         if self.peek() == Some(&Tok::LBrace) {
             let before = self.targets.len();
             r.then = self.effects_body()?;
@@ -32453,11 +32474,19 @@ impl P {
         // `plus "1/1 green Frog creature"`, `plus that many "..."`: tokens
         // created as well (Quina, Chatterfang).
         let mut token = None;
+        let mut wording = crate::ast::ThenWording::Sentence;
         let outcome = if self.at_word("plus")
             && (matches!(self.peek_at(1), Some(Tok::Str(_)))
-                || self.at_words(&["plus", "that", "many"]))
+                || self.at_words(&["plus", "that", "many"])
+                || (self.at_words(&["plus", "additional"])
+                    && matches!(self.peek_at(2), Some(Tok::Str(_)))))
         {
             self.pos += 1;
+            // `plus additional "Food"`: "plus an additional Food token"
+            // (Peregrin Took; wording only).
+            if self.eat_word("additional") {
+                wording = crate::ast::ThenWording::AdditionalToken;
+            }
             let that_many = self.eat_words(&["that", "many"]);
             token = Some(self.string()?);
             self.eat_word("instead");
@@ -32495,7 +32524,7 @@ impl P {
             wording: if cond_first {
                 crate::ast::ThenWording::CondFirst
             } else {
-                crate::ast::ThenWording::Sentence
+                wording
             },
             cond,
         })

@@ -3072,6 +3072,11 @@ pub struct GameState {
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
     /// changes check it only when it isn't.
     pub linked_exiles: Vec<LinkedExile>,
+    /// The cards delve exiled while paying for the spell being cast (CR
+    /// 702.66a), linked to it once the payment is done ("each instant and
+    /// sorcery card exiled with it", Murktide Regent, CR 607.2a). Empty
+    /// except during a delve payment.
+    pub delve_exiled: Vec<ObjId>,
     /// Melded permanents (CR 712.4a) and the other card that represents
     /// each, kept in exile while melded; it goes where the permanent goes
     /// as it leaves the battlefield (CR 712.21). Empty on most boards:
