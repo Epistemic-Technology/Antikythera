@@ -2518,6 +2518,11 @@ pub struct GameState {
     /// Planeswalkers whose loyalty ability was activated this turn (CR
     /// 606.3: one per planeswalker per turn).
     pub loyalty_activated: Vec<ObjId>,
+    /// Static draw replacements whose effects are happening now ("If you
+    /// would draw a card, reveal the top card ... Otherwise, draw a
+    /// card.", Enduring Renewal): the draw they make isn't replaced by
+    /// the same ability again (CR 614.5). Empty but while one applies.
+    pub replacing_draw: Vec<(ObjId, crate::card::AbilityId)>,
     /// "Activate only once each turn" abilities used this turn.
     pub activated_once: Vec<(ObjId, crate::card::AbilityId)>,
     /// "a land and ... a permanent spell of each permanent type from your
@@ -4549,7 +4554,7 @@ impl GameState {
                     })
             })
             .chain(
-                (self.granted_player_statics > 0)
+                (self.granted_player_statics > 0 || self.pool.static_player_grants)
                     .then(|| self.granted_player_statics_of())
                     .into_iter()
                     .flatten(),
@@ -5499,6 +5504,9 @@ impl GameState {
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
             || (self.pool.draw_effects && replacers >= 1)
+            // "you may prevent X of that damage" (Battletide Alchemist):
+            // an optional replacement asks as it would apply.
+            || (self.pool.may_replacements && replacers >= 1)
             // "If damage is prevented this way, you may have Channel Harm
             // deal that much damage to target creature.": a spell's
             // stored prevention asks as whatever damage it meets is dealt.
@@ -6746,6 +6754,9 @@ impl GameState {
         if q.blocked_this_turn && !self.blockers_this_turn.contains(&id) {
             return false;
         }
+        if q.activated_this_turn && !self.loyalty_activated.contains(&id) {
+            return false;
+        }
         // "target nonattacking creature".
         if q.nonattacking
             && self
@@ -6983,6 +6994,7 @@ impl GameState {
             TargetSpec::Player
             | TargetSpec::PlayerLostLife
             | TargetSpec::PlayerDamagedBySource
+            | TargetSpec::PlayerCombatDamagedBySource
             | TargetSpec::Opponent
             | TargetSpec::Spell
             | TargetSpec::CreatureSpell
@@ -9548,6 +9560,9 @@ impl GameState {
                         TargetSpec::PlayerDamagedBySource => {
                             source.is_some_and(|s| self.damaged_players_this_turn.contains(&(s, p)))
                         }
+                        TargetSpec::PlayerCombatDamagedBySource => source.is_some_and(|s| {
+                            self.combat_damaged_players_this_turn.contains(&(s, p))
+                        }),
                         TargetSpec::Opponent | TargetSpec::OpponentOrPlaneswalker => p != caster,
                         _ => false,
                     }
@@ -9746,6 +9761,12 @@ impl GameState {
                                 }));
                     };
                     let kind_ok = match self.pool.ability(sa.ability) {
+                        // "loyalty ability of a planeswalker".
+                        crate::card::AbilityDef::Activated(a)
+                            if quals & crate::card::STACK_LOYALTY != 0 =>
+                        {
+                            activated && a.is_loyalty()
+                        }
                         crate::card::AbilityDef::Activated(_) => activated,
                         crate::card::AbilityDef::Triggered(_) => triggered,
                         _ => false,
@@ -9899,6 +9920,7 @@ impl GameState {
                     | TargetSpec::Player
                     | TargetSpec::PlayerLostLife
                     | TargetSpec::PlayerDamagedBySource
+                    | TargetSpec::PlayerCombatDamagedBySource
                     | TargetSpec::Opponent
                     | TargetSpec::Spell
                     | TargetSpec::CreatureSpell

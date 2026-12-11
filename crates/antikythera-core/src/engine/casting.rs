@@ -26041,7 +26041,13 @@ impl GameState {
                 }
             }
             Effect::Proliferate { times } => {
-                for _ in 0..self.eval_num(*times, ctx) {
+                // "If you would proliferate, proliferate twice instead."
+                // (Tekuthal): each such ability doubles each proliferation
+                // (CR 614.5: each applies once to each of them).
+                let times = self
+                    .eval_num(*times, ctx)
+                    .saturating_mul(self.proliferate_factor(ctx.controller));
+                for _ in 0..times {
                     self.proliferate(ctx.controller);
                     // "Whenever you proliferate" (CR 701.27).
                     self.emit(Event::Acted {
@@ -30650,6 +30656,7 @@ impl GameState {
                 then: Vec::new(),
                 condition: None,
                 joined: false,
+                may: false,
             },
             target: Some(Target::Object(id)),
             remaining: 1,
@@ -30691,6 +30698,39 @@ impl GameState {
                     None
                 };
                 self.store_replacement(ctx, r, Some(ctx.targets[i]), share);
+            }
+            return;
+        }
+        // "Prevent the next 1 damage that would be dealt to each creature
+        // you control this turn." (Samite Censer-Bearer): a shield for each
+        // permanent the group holds as it resolves, locked to it (CR
+        // 615.7, 611.2c), not one shared by all of them. ("... to you
+        // and/or permanents you control", Divine Deflection, is one.)
+        if let Replaces::Damage {
+            from: None,
+            to: Affects::Objects(f),
+            combat,
+        } = &r.replaces
+            && matches!(r.replacement, Replacement::PreventNext(_))
+            && !f.enchanted
+            && r.then.is_empty()
+        {
+            let locked: Vec<ObjId> = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|id| self.filter_matches(f, *id, ctx.source, ctx.controller))
+                .collect();
+            let each = crate::card::ReplacementAbility {
+                replaces: Replaces::Damage {
+                    from: None,
+                    to: Affects::Target(0),
+                    combat: *combat,
+                },
+                ..r.clone()
+            };
+            for id in locked {
+                self.store_replacement(ctx, &each, Some(Target::Object(id)), None);
             }
             return;
         }

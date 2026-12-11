@@ -1144,6 +1144,9 @@ impl Fmt {
                 not_yours: true, ..
             } => "card you didnt control put into an opponent's graveyard".to_string(),
             Replaces::ToGraveyard {
+                enchanted: true, ..
+            } => "card put into enchanted player's graveyard".to_string(),
+            Replaces::ToGraveyard {
                 whose,
                 from_battlefield,
                 tokens,
@@ -1165,6 +1168,8 @@ impl Fmt {
             }
             Replaces::ThisToGraveyard => "this put into a graveyard".to_string(),
             Replaces::FlipCoins => "you flip coins".to_string(),
+            Replaces::Proliferate => "you proliferate".to_string(),
+            Replaces::BeginExtraTurn => "a player begins extra turn".to_string(),
             Replaces::TappedForMana { what } => format!("tapped for mana {}", filter(what)),
             Replaces::CreateTokens {
                 creature,
@@ -9235,6 +9240,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.attacked_this_turn {
         words.push("that attacked this turn".to_string());
     }
+    if f.status.activated_this_turn {
+        words.push("that was activated this turn".to_string());
+    }
     if f.status.attacked_or_blocked_this_turn {
         words.push("that attacked or blocked this turn".to_string());
     }
@@ -10985,16 +10993,22 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             )
         }
         Trigger::Draws {
+            enchanted: true, ..
+        } => "whenever enchanted opponent draws a card".to_string(),
+        Trigger::Draws {
             whose,
             except_first,
+            only_first,
+            ..
         } => format!(
-            "whenever {} a card{}",
+            "whenever {} a card{}{}",
             draws_words(*whose),
             if *except_first {
                 " except first in draw step"
             } else {
                 ""
-            }
+            },
+            if *only_first { " first in draw step" } else { "" }
         ),
         Trigger::DiscardsThis => "when you discard this".to_string(),
         Trigger::DiscardedByOpponent => {
@@ -13707,10 +13721,16 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         }
                         _ => "",
                     };
+                    let o = match (event, o) {
+                        (Replaces::Destroy { .. }, Outcome::DamageInstead) => {
+                            "instead of destroy".to_string()
+                        }
+                        _ => outcome(o),
+                    };
+                    let may = if rep.may { "may " } else { "" };
                     format!(
-                        "replace {}{cond}: {}{named}",
-                        fmt.replaces(event, &[]),
-                        outcome(o)
+                        "replace {}{cond}: {may}{o}{named}",
+                        fmt.replaces(event, &[])
                     )
                 }
             };
@@ -14874,6 +14894,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             ..
         } => {
             let _ = writeln!(out, "{indent}hands revealed opponents");
+        }
+        Ability::TopRevealed {
+            hands: true,
+            players: false,
+            ..
+        } => {
+            let _ = writeln!(out, "{indent}hand revealed");
         }
         Ability::TopRevealed { hands: true, .. } => {
             let _ = writeln!(out, "{indent}hands revealed players");

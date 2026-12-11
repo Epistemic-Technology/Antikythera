@@ -6363,6 +6363,10 @@ pub struct Replacement {
     /// +1/+1 counter on it, ..." (Ugin's Conjurant). The ability applies
     /// only while the condition holds (a static ability only).
     pub cond: Option<Box<StaticCond>>,
+    /// `replace ...: may <outcome>`: an optional replacement, "you may
+    /// prevent X of that damage" (Battletide Alchemist), "you may instead
+    /// search ..." (Archmage Ascension).
+    pub may: bool,
 }
 
 /// How a prevention's effects (`{ ... }`) are printed.
@@ -6476,6 +6480,9 @@ pub enum Replaces {
         /// card you didn't control would be put into an opponent's
         /// graveyard from anywhere" (Valgavoth, Terror Eater).
         not_yours: bool,
+        /// `card put into enchanted player's graveyard` (Wheel of Sun and
+        /// Moon).
+        enchanted: bool,
     },
     /// `instant or sorcery card put into a graveyard`: "If an instant or
     /// sorcery card would be put into a graveyard from anywhere".
@@ -6501,6 +6508,12 @@ pub enum Replaces {
     /// `you flip coins`: "the first time you flip one or more coins each
     /// turn" with `first each turn win` (Edgar, King of Figaro; CR 705).
     FlipCoins,
+    /// `you proliferate: double`: "If you would proliferate, proliferate
+    /// twice instead." (Tekuthal, Inquiry Dominus; CR 701.27).
+    Proliferate,
+    /// `a player begins extra turn: skip`: "If a player would begin an
+    /// extra turn, that player skips that turn instead." (Ugin's Nexus).
+    BeginExtraTurn,
     /// `tapped for mana permanent you control`: "If you tap a permanent for
     /// mana, it produces ... instead" (CR 106.12; `double`, `triple`).
     TappedForMana {
@@ -7112,9 +7125,15 @@ pub enum Trigger {
     /// `whenever an opponent draws a card` (once per card, CR 121.2).
     /// `... except first in draw step`: "except the first one they draw in
     /// each of their draw steps" (Orcish Bowmasters).
+    /// `whenever enchanted opponent draws a card` (Psychic Possession):
+    /// `enchanted`; `whenever you draw a card first in draw step` ("your
+    /// first card during each of your draw steps", Wiretapping):
+    /// `only_first`.
     Draws {
         whose: Who,
         except_first: bool,
+        enchanted: bool,
+        only_first: bool,
     },
     /// `whenever a player discards a card`, `whenever you discard creature
     /// card` (CR 701.9): the discarded card is the triggering object.

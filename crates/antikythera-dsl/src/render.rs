@@ -2731,6 +2731,12 @@ impl<'a> Ctx<'a> {
     fn target_phrase_of(&self, i: usize) -> String {
         match self.targets[i].base() {
             Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
+            // "target player who was dealt combat damage by Hope of
+            // Ghirapur this turn": the source by its name.
+            Target::Spec(TargetSpec::PlayerCombatDamagedBySource) => format!(
+                "target player who was dealt combat damage by {} this turn",
+                this_ref(self.card)
+            ),
             Target::Spec(s) => target_phrase(*s),
             Target::CreatureOfSubtype(sub) => format!("target {sub} creature"),
             Target::Filter(f) if f.relation == Relation::Other && !f.other_than_this => {
@@ -4373,6 +4379,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::Player
             | TargetSpec::PlayerLostLife
             | TargetSpec::PlayerDamagedBySource
+            | TargetSpec::PlayerCombatDamagedBySource
             | TargetSpec::Opponent
             | TargetSpec::OpponentOrPlaneswalker => "player".to_string(),
             TargetSpec::PermanentOrPlayer => "permanent or player".to_string(),
@@ -4454,6 +4461,9 @@ pub fn target_phrase(s: TargetSpec) -> String {
         quals,
     } = s
     {
+        if quals & antikythera_core::card::STACK_LOYALTY != 0 {
+            return "target loyalty ability of a planeswalker".to_string();
+        }
         let kinds = match (activated, triggered) {
             _ if instant_sorcery && !activated => {
                 "instant spell, sorcery spell, or triggered ability"
@@ -4521,6 +4531,9 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::PlayerLostLife => "target player who lost life this turn",
         TargetSpec::PlayerDamagedBySource => {
             "target player dealt damage by this creature this turn"
+        }
+        TargetSpec::PlayerCombatDamagedBySource => {
+            "target player who was dealt combat damage by this creature this turn"
         }
         TargetSpec::OpponentOrPlaneswalker => "target opponent or planeswalker",
         TargetSpec::ArtifactOrCreature => "target artifact or creature",
@@ -5539,7 +5552,8 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         ) {
             // "with even mana values" (Void Winnower).
             let even = cmp == antikythera_core::card::Cmp::Even;
-            let _ = write!(s, " with {} mana values", if even { "even" } else { "odd" });
+            let parity = if even { "even" } else { "odd" };
+            let _ = write!(s, " with {parity} mana values");
         } else if f.status.spent_colors {
             let _ = write!(s, " with mana value {}", spent_at_most(card));
         } else if f.status.mana_value_x {
@@ -5979,6 +5993,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         } else {
             let _ = write!(s, " that was put there{anywhere} this turn");
         }
+    }
+    if f.status.activated_this_turn {
+        s.push_str(if plural_form {
+            " that were activated this turn"
+        } else {
+            " that was activated this turn"
+        });
     }
     if f.status.blocked_this_turn {
         s.push_str(" that blocked this turn");
@@ -7369,10 +7390,17 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     } else {
                         counters(Num::N(n), k)
                     };
-                    parts.push(format!(
-                        "Remove {what} from among {}",
-                        filter_phrase(f, ctx.card, true)
-                    ));
+                    // "from among other artifacts, creatures, and
+                    // planeswalkers you control" (Tekuthal): a list of
+                    // card types joined with "and".
+                    let mut among = filter_phrase(f, ctx.card, true);
+                    if f.any_types.len() >= 2
+                        && !among.contains(" and/or ")
+                        && let Some(i) = among.rfind(" or ")
+                    {
+                        among.replace_range(i..i + 4, " and ");
+                    }
+                    parts.push(format!("Remove {what} from among {among}"));
                 }
             }
             CostItem::RemoveCounters if cost.remove_from_creature => {
@@ -10663,6 +10691,21 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
         && matches!(
             ctx.card.counts.get(usize::from(*i)).map(|c| &c.expr),
             Some(crate::ast::CountExpr::SourceCounters { kind: k, .. }) if k == kind
+        )
+    {
+        nums.clear();
+    }
+    // "For each five counters removed this way, take an extra turn after
+    // this one." (Sage of Hours): the count printed first, by its clause.
+    if let Effect::ExtraTurns {
+        who: Recipient::You,
+        n: Num::Count(i),
+        no_powerup: false,
+    } = e
+        && matches!(
+            ctx.card.counts.get(usize::from(*i)).map(|c| &c.expr),
+            Some(crate::ast::CountExpr::Divided { up: false, inner, .. })
+                if matches!(**inner, crate::ast::CountExpr::RemovedThisWay(_))
         )
     {
         nums.clear();
@@ -15749,6 +15792,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::AssignsNoCombatDamage { to } => {
             let s = ctx.subj(*to);
             Clause::with_subject(*to, s, "assigns no combat damage this turn".to_string())
+        }
+        // "For each five counters removed this way, take an extra turn
+        // after this one." (Sage of Hours): the count first.
+        Effect::ExtraTurns {
+            who: Recipient::You,
+            n: Num::Count(i),
+            no_powerup: false,
+        } if matches!(
+            ctx.card.counts.get(usize::from(*i)).map(|c| &c.expr),
+            Some(crate::ast::CountExpr::Divided { up: false, inner, .. })
+                if matches!(**inner, crate::ast::CountExpr::RemovedThisWay(_))
+        ) =>
+        {
+            let by = match ctx.card.counts.get(usize::from(*i)).map(|c| &c.expr) {
+                Some(crate::ast::CountExpr::Divided { by, .. }) => *by,
+                _ => 1,
+            };
+            Clause::imperative(format!(
+                "for each {} counters removed this way, take an extra turn after this one",
+                count_words(Num::N(by), "one")
+            ))
         }
         Effect::ExtraTurns { who, n, no_powerup } => {
             // "Take an extra turn after this one for each coin that comes
@@ -29605,8 +29669,17 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!("whenever {}", crate::format::spell_ordinal(*nth, *whose))
         }
         Trigger::Draws {
+            enchanted: true, ..
+        } => "whenever enchanted opponent draws a card".to_string(),
+        Trigger::Draws {
+            whose: Who::You,
+            only_first: true,
+            ..
+        } => "whenever you draw your first card during each of your draw steps".to_string(),
+        Trigger::Draws {
             whose,
             except_first,
+            ..
         } => format!(
             "whenever {} a card{}",
             crate::format::draws_words(*whose),
@@ -31732,7 +31805,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Affects::Objects(f) => filter_a(f, ctx.card),
                 other => affects_to(other, ctx),
             };
-            format!("If {by} would deal damage to {to}, prevent {n} of that damage{where_x}.")
+            // "you may prevent X of that damage" (Battletide Alchemist).
+            let may = if r.may { "you may " } else { "" };
+            format!("If {by} would deal damage to {to}, {may}prevent {n} of that damage{where_x}.")
         }
         (
             Replaces::Damage {
@@ -32089,7 +32164,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Some(Affects::Objects(f))
                     if f.types.is_empty() && f.any_types.is_empty() && !f.article =>
                 {
-                    let p = filter_a(f, ctx.card);
+                    // "If a source you control with an odd mana value"
+                    // (Obosh, the Preypiercer): one source.
+                    let p = filter_a(f, ctx.card)
+                        .replacen(" with odd mana values", " with an odd mana value", 1)
+                        .replacen(" with even mana values", " with an even mana value", 1);
                     let by = if p.contains("permanent") {
                         p.replacen("permanent", "source", 1)
                     } else if f.subtypes.len() > 1 || f.or.is_some() {
@@ -32557,6 +32636,27 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             } else {
                 ""
             };
+            // "As long as this enchantment has six or more quest counters
+            // on it, if you would draw a card, you may instead search ..."
+            // (Archmage Ascension): an optional replacement, its condition
+            // first.
+            if r.may
+                && let Outcome::DrawEffects { late: false } = outcome
+                && cond.is_empty()
+            {
+                let then = lowercase_first(&sentences(&r.then, ctx));
+                let head = match &r.cond {
+                    Some(c) if r.wording == crate::ast::ThenWording::CondFirst => format!(
+                        "As long as {}, if {subj} would draw a card",
+                        static_cond_text(c, ctx.card)
+                    ),
+                    _ => format!(
+                        "If {subj} would draw a card{}",
+                        replacement_while(r, ctx)
+                    ),
+                };
+                return format!("{head}, you may instead {then}");
+            }
             // "If you would draw a card while you have no cards in hand,
             // ..." (Phial of Galadriel).
             let cond = format!("{cond}{}", replacement_while(r, ctx));
@@ -32683,12 +32783,25 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 verb.1
             );
         }
+        // "If a card would be put into enchanted player's graveyard from
+        // anywhere, instead that card is revealed and put on the bottom of
+        // that player's library." (Wheel of Sun and Moon).
+        (
+            Replaces::ToGraveyard {
+                enchanted: true, ..
+            },
+            Outcome::IntoLibrary { top: false },
+        ) if !this_turn && r.then.is_empty() => "If a card would be put into enchanted player's \
+             graveyard from anywhere, instead that card is revealed and put on the bottom of \
+             that player's library."
+            .to_string(),
         (
             Replaces::ToGraveyard {
                 whose,
                 from_battlefield,
                 tokens,
                 not_yours,
+                ..
             },
             outcome,
         ) => {
@@ -33407,17 +33520,49 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 ctx.source_mentioned = false;
                 let then = sentences(&r.then, ctx);
                 let then = lowercase_first(then.trim_end_matches('.'));
-                return format!("If {who} would die{when}, instead {instead} and {then}.");
+                // "If Ugin's Nexus would be put into a graveyard from the
+                // battlefield, instead exile it and take an extra turn
+                // after this one.": a noncreature card's own.
+                let die = if matches!(to, Affects::This) && !ctx.card.types.contains(&CardType::Creature) {
+                    "be put into a graveyard from the battlefield"
+                } else {
+                    "die"
+                };
+                return format!("If {who} would {die}{when}, instead {instead} and {then}.");
             }
             format!("If {who} would die{when}, {instead} instead.")
         }
         // CR 705, 614.1a (Edgar, King of Figaro).
+        (Replaces::BeginExtraTurn, Outcome::SkipDraw) => {
+            "If a player would begin an extra turn, that player skips that turn instead."
+                .to_string()
+        }
+        (Replaces::Proliferate, Outcome::Double) => {
+            "If you would proliferate, proliferate twice instead.".to_string()
+        }
         (Replaces::FlipCoins, Outcome::FlipTwoIgnoreOne) => {
             "If you would flip a coin, instead flip two coins and ignore one.".to_string()
         }
         (Replaces::FlipCoins, Outcome::WinFirstFlips) => "The first time you flip one or more coins each turn, those coins come up heads and you win those flips.".to_string(),
         // CR 702.89a: an Aura's keyword ability.
         (Replaces::Destroy { .. }, Outcome::UmbraArmor) => "Umbra armor".to_string(),
+        // "If enchanted land would be destroyed, instead sacrifice this
+        // Aura and that land gains indestructible until end of turn."
+        // (Crackling Emergence): the destroyed permanent is "that land".
+        (Replaces::Destroy { to }, Outcome::DamageInstead) if !this_turn && !r.then.is_empty() => {
+            let to = affects_to(to, ctx);
+            let noun = if to.ends_with(" land") { "that land" } else { "that creature" };
+            let then: Vec<String> = r
+                .then
+                .iter()
+                .map(|s| {
+                    let one = sentences(std::slice::from_ref(s), ctx);
+                    lowercase_first(one.trim_end_matches('.')).replace("that creature", noun)
+                })
+                .collect();
+            let cond = replacement_while(r, ctx);
+            return format!("If {to} would be destroyed{cond}, instead {}.", then.join(" and "));
+        }
         // Dr. McCoy, Surly Surgeon.
         (Replaces::Destroy { to }, Outcome::ShedCountersHeal) => {
             // "another creature you control with a +1/+1 counter on it".
@@ -39367,6 +39512,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 Some(crate::ast::TrigCond::Static(StaticCond::LifeGainedThisTurn(n))) => {
                     let _ = write!(out, ", if you gained {n} or more life this turn");
                 }
+                // "At the beginning of each end step, if you drew two or
+                // more cards this turn" (Archmage Ascension).
+                Some(crate::ast::TrigCond::Static(StaticCond::DrawnThisTurn(n)))
+                    if matches!(trigger, Trigger::EveryStep(Step::End)) =>
+                {
+                    let _ = write!(
+                        out,
+                        ", if you drew {} or more cards this turn",
+                        count_words(Num::N(*n), "one")
+                    );
+                }
                 // "At the beginning of your end step, if you discarded a
                 // card this turn, transform this creature." (Ragged
                 // Recluse).
@@ -41738,6 +41894,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             opponents: true,
             ..
         } => "Your opponents play with their hands revealed.".to_string(),
+        Ability::TopRevealed {
+            hands: true,
+            players: false,
+            ..
+        } => "Play with your hand revealed.".to_string(),
         Ability::TopRevealed { hands: true, .. } => {
             "Players play with their hands revealed.".to_string()
         }

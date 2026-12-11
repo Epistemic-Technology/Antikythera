@@ -2561,6 +2561,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 }));
             }
             // "... and with first strike": abilities the permanent has as
@@ -2585,6 +2586,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 }));
             }
             // "... and a trample counter": a second replacement.
@@ -2600,6 +2602,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 }));
             }
             if let Ability::Mechanic(Mechanic::KickedWith(_, _, ks)) = a
@@ -10672,9 +10675,13 @@ impl Compiler<'_> {
             Trigger::Draws {
                 whose,
                 except_first,
+                enchanted,
+                only_first,
             } => TriggerSpec::Draws {
                 whose: *whose,
                 except_first: *except_first,
+                enchanted: *enchanted,
+                only_first: *only_first,
             },
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
             Trigger::DiscardedByOpponent => TriggerSpec::DiscardedByOpponent,
@@ -10972,14 +10979,18 @@ impl Compiler<'_> {
                 from_battlefield,
                 tokens,
                 not_yours,
+                enchanted,
             } => CoreReplaces::ToGraveyard {
                 whose: *whose,
                 from_battlefield: *from_battlefield,
                 tokens: *tokens && *whose != Who::Any,
                 not_yours: *not_yours,
+                enchanted: *enchanted,
             },
             Replaces::ThisToGraveyard => CoreReplaces::ThisToGraveyard,
             Replaces::FlipCoins => CoreReplaces::FlipCoins,
+            Replaces::Proliferate => CoreReplaces::Proliferate,
+            Replaces::BeginExtraTurn => CoreReplaces::BeginExtraTurn,
             Replaces::FilteredToGraveyard(f) => CoreReplaces::FilteredToGraveyard {
                 filter: self.filter(f),
             },
@@ -11040,7 +11051,10 @@ impl Compiler<'_> {
                         }
                 ),
                 O::DamageInstead => {
-                    matches!(replaces, CoreReplaces::Damage { .. }) && !r.then.is_empty()
+                    matches!(
+                        replaces,
+                        CoreReplaces::Damage { .. } | CoreReplaces::Destroy { .. }
+                    ) && !r.then.is_empty()
                 }
                 O::LoseInstead => matches!(
                     replaces,
@@ -11076,6 +11090,17 @@ impl Compiler<'_> {
             };
             *token = t;
         }
+        // `may` is printed by the prevention ("you may prevent X of that
+        // damage") and draw ("you may instead ...") forms only.
+        if r.may
+            && !matches!(
+                replacement,
+                antikythera_core::card::Replacement::PreventNext(_)
+                    | antikythera_core::card::Replacement::DrawEffects { late: false }
+            )
+        {
+            return self.err("`may` applies to `prevent next` and `effects` replacements only");
+        }
         Ok(ReplacementAbility {
             replaces,
             replacement,
@@ -11085,6 +11110,7 @@ impl Compiler<'_> {
                 r.wording,
                 crate::ast::ThenWording::Joined | crate::ast::ThenWording::JoinedCard
             ),
+            may: r.may,
         })
     }
 
@@ -11133,10 +11159,10 @@ impl Compiler<'_> {
             // Cloudsteel Kirin) is found on the permanents whose printed
             // card has one (`has_player_static`): granted, it would do
             // nothing.
-            if matches!(
-                def,
-                AbilityDef::PlayerStatic { .. } | AbilityDef::TriggerAgain { .. }
-            ) {
+            // A static ability's grant of one (Cloudsteel Kirin) is
+            // looked for (`CardPool::static_player_grants`); an effect's
+            // is counted as it resolves.
+            if matches!(def, AbilityDef::TriggerAgain { .. }) {
                 return self.err(
                     "a player-level static ability (`you can't lose the game`, `trigger never ...`) can't be granted",
                 );
@@ -11961,6 +11987,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 })
             }
             Ability::Replacement(r) => AbilityDef::Replacement(self.replacement(r)?),
@@ -12122,6 +12149,7 @@ impl Compiler<'_> {
                 then: Vec::new(),
                 condition: None,
                 joined: false,
+                may: false,
             }),
             // "As this creature enters, mill four cards." (CR 614.1c).
             Ability::AsEntersDo { cond, effects } => {
@@ -12136,6 +12164,7 @@ impl Compiler<'_> {
                     then,
                     condition,
                     joined: false,
+                    may: false,
                 })
             }
             Ability::EntersWithIf { n, kind, cond, .. } => {
@@ -12151,6 +12180,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 })
             }
             // "enters tapped if it's not your turn" is "unless it's your
@@ -12164,6 +12194,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 })
             }
             Ability::EntersTappedUnlessReveal { filter, or, behold } => {
@@ -12183,6 +12214,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 })
             }
             // "If X is 2 or less, it enters tapped": unless it isn't.
@@ -12195,6 +12227,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 })
             }
             Ability::EntersTappedUnless(c) => {
@@ -12206,6 +12239,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 })
             }
             Ability::AttackUnless {
@@ -12752,6 +12786,7 @@ impl Compiler<'_> {
                         then: Vec::new(),
                         condition: None,
                         joined: false,
+                        may: false,
                     })
                 }
                 Mechanic::Bloodthirst(n)
@@ -12775,6 +12810,7 @@ impl Compiler<'_> {
                         then: Vec::new(),
                         condition: None,
                         joined: false,
+                        may: false,
                     })
                 }
                 Mechanic::Buyback(_)
@@ -12982,6 +13018,7 @@ impl Compiler<'_> {
                         then: Vec::new(),
                         condition: None,
                         joined: false,
+                        may: false,
                     })
                 }
                 Mechanic::Unleash | Mechanic::Riot => AbilityDef::Replacement(ReplacementAbility {
@@ -12994,6 +13031,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 }),
                 // CR 702.184a: "Tap another untapped creature you control:
                 // Put a number of charge counters on this permanent equal
@@ -13063,6 +13101,7 @@ impl Compiler<'_> {
                         then: Vec::new(),
                         condition: None,
                         joined: false,
+                        may: false,
                     })
                 }
                 Mechanic::Sunburst | Mechanic::ModularSunburst => {
@@ -13087,6 +13126,7 @@ impl Compiler<'_> {
                         then: Vec::new(),
                         condition: None,
                         joined: false,
+                        may: false,
                     })
                 }
                 Mechanic::Station => {
@@ -14158,6 +14198,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             token: None,
             wording: crate::ast::ThenWording::Sentence,
             cond: None,
+            may: false,
         }),
         // CR 702.39a: "Whenever this creature attacks, you may have target
         // creature defending player controls untap and block this creature

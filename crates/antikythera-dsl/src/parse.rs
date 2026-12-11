@@ -692,6 +692,23 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             quals: 0,
         },
     ),
+    // "Counter target loyalty ability of a planeswalker." (Verdant
+    // Command; CR 606.3).
+    (
+        &["loyalty", "ability", "of", "a", "planeswalker"],
+        TargetSpec::OnStack {
+            spells: false,
+            activated: true,
+            triggered: false,
+            source: Some(CardType::Planeswalker),
+            yours: false,
+            single: false,
+            instant_sorcery: false,
+            noncreature: false,
+            listed: false,
+            quals: antikythera_core::card::STACK_LOYALTY,
+        },
+    ),
     (
         &["activated", "ability", "from", "an", "artifact", "source"],
         TargetSpec::OnStack {
@@ -757,6 +774,14 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             "player", "dealt", "damage", "by", "this", "creature", "this", "turn",
         ],
         TargetSpec::PlayerDamagedBySource,
+    ),
+    // "target player who was dealt combat damage by Hope of Ghirapur
+    // this turn".
+    (
+        &[
+            "player", "who", "was", "dealt", "combat", "damage", "by", "this", "this", "turn",
+        ],
+        TargetSpec::PlayerCombatDamagedBySource,
     ),
     (
         &["player", "or", "planeswalker"],
@@ -5036,6 +5061,16 @@ impl P {
                     opponents: false,
                 })
             }
+            // "Play with your hand revealed." (Enduring Renewal).
+            "hand" if self.at_words(&["hand", "revealed"]) => {
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::TopRevealed {
+                    players: false,
+                    hands: true,
+                    opponents: false,
+                })
+            }
             "hands" if self.at_words(&["hands", "revealed", "players"]) => {
                 self.pos += 3;
                 self.end_stmt()?;
@@ -6907,6 +6942,7 @@ impl P {
                     token: None,
                     wording: crate::ast::ThenWording::Sentence,
                     cond: None,
+                    may: false,
                 }))
             }
             // "As this land enters, you may reveal a Mountain or Forest
@@ -7090,6 +7126,7 @@ impl P {
                         crate::ast::ThenWording::Sentence
                     },
                     cond,
+                    may: false,
                 }))
             }
             "label" => {
@@ -17369,7 +17406,7 @@ impl P {
                     || self.word_at(1).as_deref() == Some("extra")
                     // `you take count each coin heads extra turns`.
                     || (self.at_word("count")
-                        && (1..8).any(|k| {
+                        && (1..12).any(|k| {
                             self.word_at(k).as_deref() == Some("extra")
                                 && matches!(self.word_at(k + 1).as_deref(), Some("turn" | "turns"))
                         })) =>
@@ -24174,6 +24211,7 @@ impl P {
                     token: None,
                     wording,
                     cond: None,
+                    may: false,
                 }))
             }
             // `players may play cards exiled this way before next turn`:
@@ -29659,6 +29697,10 @@ impl P {
                     f.status.from_battlefield = true;
                     self.pos += 6;
                 }
+                "that" if self.at_words(&["that", "was", "activated", "this", "turn"]) => {
+                    f.status.activated_this_turn = true;
+                    self.pos += 5;
+                }
                 "that" if self.at_words(&["that", "blocked", "this", "turn"]) => {
                     f.status.blocked_this_turn = true;
                     self.pos += 4;
@@ -31899,11 +31941,23 @@ impl P {
         ] {
             if self.eat_words(words) {
                 let except_first = self.eat_words(&["except", "first", "in", "draw", "step"]);
+                let only_first = self.eat_words(&["first", "in", "draw", "step"]);
                 return Ok(Trigger::Draws {
                     whose,
                     except_first,
+                    enchanted: false,
+                    only_first,
                 });
             }
+        }
+        // "Whenever enchanted opponent draws a card" (Psychic Possession).
+        if self.eat_words(&["enchanted", "opponent", "draws", "a", "card"]) {
+            return Ok(Trigger::Draws {
+                whose: Who::Opponents,
+                except_first: false,
+                enchanted: true,
+                only_first: false,
+            });
         }
         // "When a spell or ability an opponent controls causes you to
         // discard this card" (CR 701.9b).
@@ -34858,6 +34912,8 @@ impl P {
             None
         };
         self.expect(&Tok::Colon)?;
+        // `may prevent next ...`: an optional replacement.
+        let may = self.eat_word("may");
         // `plus "1/1 green Frog creature"`, `plus that many "..."`: tokens
         // created as well (Quina, Chatterfang).
         let mut token = None;
@@ -34914,6 +34970,7 @@ impl P {
                 wording
             },
             cond,
+            may,
         })
     }
 
@@ -34986,6 +35043,14 @@ impl P {
         // `you flip coins` (CR 705; Edgar, King of Figaro).
         if self.eat_words(&["you", "flip", "coins"]) {
             return Ok(Replaces::FlipCoins);
+        }
+        // `you proliferate` (CR 701.27; Tekuthal, Inquiry Dominus).
+        if self.eat_words(&["you", "proliferate"]) {
+            return Ok(Replaces::Proliferate);
+        }
+        // `a player begins extra turn` (CR 500.7; Ugin's Nexus).
+        if self.eat_words(&["a", "player", "begins", "extra", "turn"]) {
+            return Ok(Replaces::BeginExtraTurn);
         }
         // `this put into a graveyard` (CR 113.6b: from anywhere).
         if self.eat_words(&["this", "put", "into", "a", "graveyard"]) {
@@ -35183,6 +35248,19 @@ impl P {
                 from_battlefield: false,
                 tokens: false,
                 not_yours,
+                enchanted: false,
+            });
+        }
+        // `card put into enchanted player's graveyard` (Wheel of Sun and
+        // Moon): from anywhere.
+        if self.eat_words(&["card", "put", "into", "enchanted", "player's", "graveyard"]) {
+            self.eat_words(&["from", "anywhere"]);
+            return Ok(Replaces::ToGraveyard {
+                whose: Who::Any,
+                from_battlefield: false,
+                tokens: false,
+                not_yours: false,
+                enchanted: true,
             });
         }
         let tokens = self.eat_words(&["card", "or", "token", "put", "into"]);
@@ -35211,6 +35289,7 @@ impl P {
                 from_battlefield,
                 tokens,
                 not_yours: false,
+                enchanted: false,
             });
         }
         if matches!(
@@ -35586,6 +35665,11 @@ impl P {
             // creature }`: the damage isn't dealt; those effects happen
             // instead (Phytohydra, CR 614.1a).
             "instead" if self.eat_words(&["of", "damage"]) => Outcome::DamageInstead,
+            // `replace destroy enchanted: instead of destroy { sacrifice
+            // this; that creature gains indestructible until end of turn }`
+            // (Crackling Emergence): the permanent isn't destroyed; those
+            // effects happen instead, "that creature" the permanent.
+            "instead" if self.eat_words(&["of", "destroy"]) => Outcome::DamageInstead,
             "instead" => Outcome::First,
             "with" => {
                 let n = self.num()?;

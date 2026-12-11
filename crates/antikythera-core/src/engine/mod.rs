@@ -589,6 +589,7 @@ impl GameState {
             stray_tokens: Vec::new(),
             emblems: Vec::new(),
             loyalty_activated: Vec::new(),
+            replacing_draw: Vec::new(),
             activated_once: Vec::new(),
             grave_types_used: Vec::new(),
             top_counter_spells: Vec::new(),
@@ -4495,7 +4496,9 @@ impl GameState {
                     }
                 }
             }
-            if self.player(p).lost.is_none() {
+            // "If a player would begin an extra turn, that player skips
+            // that turn instead." (Ugin's Nexus, CR 614.10).
+            if self.player(p).lost.is_none() && !self.extra_turns_skipped() {
                 self.no_powerup_turn = banned.is_some();
                 self.player_mut(p).began_extra_turn = true;
                 self.extra_turn_now = true;
