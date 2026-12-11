@@ -9555,6 +9555,7 @@ impl Compiler<'_> {
             },
             Trigger::Draws { whose } => TriggerSpec::Draws { whose: *whose },
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
+            Trigger::DiscardedByOpponent => TriggerSpec::DiscardedByOpponent,
             Trigger::Discards { whose, filter } => TriggerSpec::Discards {
                 whose: *whose,
                 filter: self.filter(filter),
@@ -9672,6 +9673,15 @@ impl Compiler<'_> {
             Trigger::YouOrYoursTargeted { whose, and_or } => TriggerSpec::YouOrYoursTargeted {
                 whose: *whose,
                 and_or: *and_or,
+            },
+            Trigger::PermanentTransforms { what, into } => TriggerSpec::PermanentTransforms {
+                what: self.trigger_obj(what),
+                into: into.as_ref().map(|f| Box::new(self.filter(f))),
+            },
+            Trigger::CountersSpell { whose } => TriggerSpec::CountersSpell { whose: *whose },
+            Trigger::YouTargeted { whose, spells } => TriggerSpec::YouTargeted {
+                whose: *whose,
+                spells: *spells,
             },
             Trigger::ThisToGraveyardFrom { from, named } => TriggerSpec::ThisToGraveyardFrom {
                 from: *from,

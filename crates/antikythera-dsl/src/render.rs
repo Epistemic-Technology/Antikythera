@@ -2874,6 +2874,7 @@ impl<'a> Ctx<'a> {
                     Some(
                         Trigger::TargetedFirstTime
                             | Trigger::YouOrYoursTargeted { .. }
+                            | Trigger::YouTargeted { spells: false, .. }
                             | Trigger::TargetedByOpponent
                     )
                 ) =>
@@ -26652,6 +26653,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             };
             let ra = a.split_once(' ').map_or(a.as_str(), |(_, r)| r);
             let rb = b.split_once(' ').map_or(b.as_str(), |(_, r)| r);
+            // "Whenever you create or sacrifice a token" (Mirkwood Bats):
+            // the object of both events printed once.
+            if ra == "you create a token" && rb == "you sacrifice a token" {
+                return format!("{head} you create or sacrifice a token");
+            }
             let (wa, wb): (Vec<&str>, Vec<&str>) = (ra.split(' ').collect(), rb.split(' ').collect());
             let k = wa.iter().zip(&wb).take_while(|(x, y)| x == y).count();
             if k >= 2 && k < wb.len() {
@@ -26744,6 +26750,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ctx.source_mentioned = true;
             "when you discard this card".to_string()
         }
+        // CR 701.9b.
+        Trigger::DiscardedByOpponent => {
+            ctx.source_mentioned = true;
+            "when a spell or ability an opponent controls causes you to discard this card"
+                .to_string()
+        }
         Trigger::Discards { whose, filter: f } => format!(
             "whenever {} {}",
             crate::format::discards_words(*whose),
@@ -26799,6 +26811,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 TriggerObj::This => format!("when {} enters from {z}", this(ctx)),
                 o => format!("whenever {} enters from {z}", trigger_subject(o, ctx)),
             }
+        }
+        // Owned by another player (Magus of the Bridge).
+        Trigger::PutIntoGraveyardFromBattlefield(f) if f.status.not_own => {
+            let mut f = f.clone();
+            f.status.not_own = false;
+            format!(
+                "whenever {} is put into an opponent's graveyard from the battlefield",
+                filter_a(&f, ctx.card)
+            )
         }
         Trigger::PutIntoGraveyardFromBattlefield(f) => format!(
             "whenever {} is put into your graveyard from the battlefield",
@@ -26947,6 +26968,33 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 if to.is_empty() { "" } else { " to " }
             )
         }
+        // CR 701.27.
+        Trigger::PermanentTransforms { what, into } => format!(
+            "whenever {} transforms{}",
+            trigger_subject(what, ctx),
+            into.as_ref()
+                .map(|f| format!(" into {}", filter_a(f, ctx.card)))
+                .unwrap_or_default()
+        ),
+        // CR 701.5.
+        Trigger::CountersSpell { whose } => format!(
+            "whenever a spell or ability {}counters a spell",
+            match whose {
+                Who::You => "you control ",
+                Who::Opponents => "an opponent controls ",
+                Who::Any => "",
+            }
+        ),
+        // CR 115.10.
+        Trigger::YouTargeted { whose, spells } => format!(
+            "whenever you become the target of a spell{}{}",
+            if *spells { "" } else { " or ability" },
+            if *whose == Who::Opponents {
+                " an opponent controls"
+            } else {
+                ""
+            }
+        ),
         Trigger::YouOrYoursTargeted { whose, and_or } => format!(
             "whenever you {} becomes the target of a spell or ability{}",
             if *and_or {
@@ -27127,6 +27175,19 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!(
                 "whenever {} enters under an opponent's control",
                 trigger_filter_a(&g, ctx.card)
+            )
+        }
+        // "Whenever a permanent you control enters tapped" (Amulet of
+        // Vigor).
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_tapped => {
+            let g = Filter {
+                tapped: None,
+                enters_tapped: false,
+                ..f.clone()
+            };
+            format!(
+                "whenever {} enters tapped",
+                trigger_subject(&TriggerObj::Filter(g), ctx)
             )
         }
         Trigger::Enters(o @ (TriggerObj::Filter(_) | TriggerObj::ThisOr(_))) => {

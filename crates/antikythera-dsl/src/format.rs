@@ -9068,6 +9068,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::EachPlayersCombat
             | Trigger::Cycles { this: true, .. }
             | Trigger::DiscardsThis
+            | Trigger::DiscardedByOpponent
             | Trigger::CastThis { .. }
             | Trigger::ThisToGraveyard
             | Trigger::ThisToGraveyardFrom { .. }
@@ -9513,6 +9514,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 ..f.clone()
             };
             format!("whenever {} enters under opponent's control", filter(&g))
+        }
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_tapped => {
+            let g = Filter {
+                tapped: None,
+                enters_tapped: false,
+                ..f.clone()
+            };
+            format!("whenever {} enters tapped", filter(&g))
         }
         Trigger::Enters(o) => format!("whenever {} enters", trigger_obj(o)),
         Trigger::Dies(o) => format!("whenever {} dies", trigger_obj(o)),
@@ -10045,6 +10054,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         }
         Trigger::Draws { whose } => format!("whenever {} a card", draws_words(*whose)),
         Trigger::DiscardsThis => "when you discard this".to_string(),
+        Trigger::DiscardedByOpponent => {
+            "when a spell or ability an opponent controls causes you to discard this".to_string()
+        }
         Trigger::Discards { whose, filter: f } => format!(
             "whenever {} {}",
             discards_words(*whose),
@@ -10083,6 +10095,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 _ => "graveyard",
             }
         ),
+        Trigger::PutIntoGraveyardFromBattlefield(f) if f.status.not_own => {
+            let mut f = f.clone();
+            f.status.not_own = false;
+            format!(
+                "whenever {} is put into an opponent's graveyard from battlefield",
+                filter(&f)
+            )
+        }
         Trigger::PutIntoGraveyardFromBattlefield(f) => format!(
             "whenever {} is put into your graveyard from battlefield",
             filter(f)
@@ -10203,6 +10223,30 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 if to.is_empty() { "" } else { " to " }
             )
         }
+        Trigger::PermanentTransforms { what, into } => format!(
+            "whenever {} transforms{}",
+            trigger_obj(what),
+            into.as_ref()
+                .map(|f| format!(" into {}", filter(f)))
+                .unwrap_or_default()
+        ),
+        Trigger::CountersSpell { whose } => format!(
+            "whenever a spell or ability {}counters a spell",
+            match whose {
+                Who::You => "you control ",
+                Who::Opponents => "an opponent controls ",
+                Who::Any => "",
+            }
+        ),
+        Trigger::YouTargeted { whose, spells } => format!(
+            "whenever you become targeted by{}{}",
+            if *whose == Who::Opponents {
+                " opponent"
+            } else {
+                ""
+            },
+            if *spells { " spell" } else { "" }
+        ),
         Trigger::YouOrYoursTargeted { whose, and_or } => format!(
             "whenever you {} permanent you control becomes targeted by{}",
             if *and_or { "andor" } else { "or" },

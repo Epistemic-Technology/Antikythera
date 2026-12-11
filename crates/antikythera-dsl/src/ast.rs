@@ -2011,6 +2011,10 @@ pub struct Filter {
     /// enters under an opponent's control" (Tunnel Ignus), the filter's
     /// `who` printed after the verb. Wording only.
     pub enters_under: bool,
+    /// `whenever permanent you control enters tapped`: "Whenever a
+    /// permanent you control enters tapped" (Amulet of Vigor), the
+    /// filter's `tapped` printed after the verb. Wording only.
+    pub enters_tapped: bool,
     /// "artifact or enchantment": at least one of these types (written
     /// with `or`).
     pub any_types: Vec<CardType>,
@@ -6441,6 +6445,10 @@ pub enum Trigger {
     DealtDamage(TriggerObj),
     /// `when you discard this`: "When you discard this card".
     DiscardsThis,
+    /// `when a spell or ability an opponent controls causes you to discard
+    /// this`: "When a spell or ability an opponent controls causes you to
+    /// discard this card" (CR 701.9b).
+    DiscardedByOpponent,
     /// `whenever this is dealt 3 or more damage`.
     DealtDamageAtLeast(TriggerObj, u32),
     /// `whenever this deals 4 or more damage`: one damage event of at
@@ -6835,6 +6843,24 @@ pub enum Trigger {
     YouOrYoursTargeted {
         whose: Who,
         and_or: bool,
+    },
+    /// `whenever permanent you control transforms into non-Human
+    /// creature`, `when equipped creature transforms`
+    /// (`TriggerSpec::PermanentTransforms`).
+    PermanentTransforms {
+        what: TriggerObj,
+        into: Option<Box<Filter>>,
+    },
+    /// `whenever a spell or ability you control counters a spell`
+    /// (`TriggerSpec::CountersSpell`).
+    CountersSpell {
+        whose: Who,
+    },
+    /// `whenever you become targeted by spell`, `whenever you become
+    /// targeted by opponent` (`TriggerSpec::YouTargeted`).
+    YouTargeted {
+        whose: Who,
+        spells: bool,
     },
 }
 

@@ -2887,7 +2887,9 @@ impl GameState {
                     ..
                 },
             ) => {
-                if self.objects.get(*new)?.owner != w.controller {
+                // "into an opponent's graveyard" (`not_own`, Magus of the
+                // Bridge): owned by another player.
+                if (self.objects.get(*new)?.owner == w.controller) == filter.status.not_own {
                     return None;
                 }
                 let l = self.lki.get(old)?;
@@ -3035,6 +3037,42 @@ impl GameState {
                 .or_else(|| self.fires(&pair.1, event, w)),
             // CR 603.2c: batched by `detect_triggers`.
             (TriggerSpec::Batch(inner) | TriggerSpec::Each(inner), _) => self.fires(inner, event, w),
+            // CR 701.27: judged as it is, on the face it transformed into.
+            (TriggerSpec::PermanentTransforms { what, into }, Event::Transformed { obj }) => {
+                let p = on_battlefield(what, *obj)?;
+                if let Some(f) = into {
+                    let c = self.characteristics(*obj)?;
+                    if !f.matches(*obj, p, &c, Some(w.source), Some(w.controller)) {
+                        return None;
+                    }
+                }
+                Some((Some(*obj), Some(p)))
+            }
+            // CR 701.5: countered by the resolving spell or ability.
+            (TriggerSpec::CountersSpell { whose }, Event::Countered { spell, .. }) => {
+                if self.this_way.is_none()
+                    || self
+                        .objects
+                        .get(*spell)
+                        .is_none_or(|o| o.kind == crate::state::ObjKind::Ability)
+                {
+                    return None;
+                }
+                let by = *self.stack.last()?;
+                if by == *spell {
+                    return None;
+                }
+                let p = self.objects.get(by)?.controller;
+                whose_ok(*whose, p).then_some((Some(*spell), Some(p)))
+            }
+            // CR 115.10: the controller becomes a target.
+            (TriggerSpec::YouTargeted { whose, spells }, Event::PlayerTargeted { player, by }) => {
+                let b = self.objects.get(*by)?;
+                (*player == w.controller
+                    && whose_ok(*whose, b.controller)
+                    && (!*spells || b.kind != crate::state::ObjKind::Ability))
+                    .then_some((Some(*by), Some(b.controller)))
+            }
             _ => self.fires_more(spec, event, w),
         }
     }
