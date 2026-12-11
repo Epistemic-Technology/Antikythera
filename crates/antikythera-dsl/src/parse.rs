@@ -2533,7 +2533,10 @@ impl P {
             let any_type = self.eat_word("type");
             self.expect_word("that")?;
             let basic = self.eat_word("basic");
-            self.expect_word("land")?;
+            let gate = !basic && self.eat_word("gate");
+            if !gate {
+                self.expect_word("land")?;
+            }
             let whose = if self.eat_words(&["you", "control"]) {
                 Who::You
             } else {
@@ -2541,10 +2544,20 @@ impl P {
                 Who::Opponents
             };
             self.expect_words(&["could", "produce"])?;
+            let times = match self.peek() {
+                Some(Tok::Num(n)) => {
+                    let n = u8::try_from(*n).unwrap_or(u8::MAX);
+                    self.pos += 1;
+                    n
+                }
+                _ => 0,
+            };
             return Ok(Effect::AddManaLandCould {
                 whose,
                 basic,
                 any_type,
+                gate,
+                times,
             });
         }
         if self.eat_word("any") {

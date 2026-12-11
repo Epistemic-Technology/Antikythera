@@ -19448,16 +19448,21 @@ impl GameState {
                 whose,
                 basic,
                 any_type,
+                gate,
+                times,
             } => {
                 // CR 106.7: the colors those lands could produce now.
                 let p = ctx.controller;
-                let k = self.lands_could_produce(p, *whose, *basic);
+                let n = (*times).max(1);
+                let k = self.lands_could_produce(p, *whose, *basic, *gate);
                 // "any type": {C} when no color is possible (the choice
                 // offers colors only).
                 // No color bit (the low five), the colorless one (bit 5).
                 let colorless = *any_type && k.trailing_zeros() == 5;
                 if colorless {
-                    self.player_mut(p).mana_pool.add(Mana::Colorless);
+                    for _ in 0..n {
+                        self.player_mut(p).mana_pool.add(Mana::Colorless);
+                    }
                     self.bump();
                 }
                 let options: Vec<Choice> = Color::ALL
@@ -19474,7 +19479,9 @@ impl GameState {
                     }
                 };
                 if let Some(Choice::Color(c)) = c {
-                    self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                    for _ in 0..n {
+                        self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                    }
                     self.bump();
                 }
             }

@@ -4633,13 +4633,21 @@ impl Fmt {
                 whose,
                 basic,
                 any_type,
+                gate,
+                times,
             } => format!(
-                "add any {}that {}land {} could produce",
+                "add any {}that {}{} {} could produce{}",
                 if *any_type { "type " } else { "" },
                 if *basic { "basic " } else { "" },
+                if *gate { "Gate" } else { "land" },
                 match whose {
                     Who::Opponents => "opponent controls",
                     _ => "you control",
+                },
+                if *times > 1 {
+                    format!(" {times}")
+                } else {
+                    String::new()
                 }
             ),
             Effect::AddManaOneOf(m) => format!(

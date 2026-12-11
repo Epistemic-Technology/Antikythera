@@ -4790,7 +4790,13 @@ that a land an opponent controls could produce.": the colors those lands'
 mana abilities could make as it resolves, CR 106.7, tapped or not; none,
 no mana; `add any type that land you control could produce` is "one mana
 of any type": {C} when those lands could make colorless mana and no
-color, a color otherwise), `add any; this becomes that color` ("Add one
+color, a color otherwise); `add any type that Gate you control could produce`
+is "... that a Gate you control could produce" (Plaza of Harmony: Gates
+only), and a number after `could produce` is that many of the one kind
+chosen, printed "add three mana of that type" (`activated {T}: add any
+type that land you control could produce; if this has 1 or more +1/+1
+counters, add any type that land you control could produce 3 instead`,
+Incubation Druid), `add any; this becomes that color` ("Add one
 mana of any color. This creature becomes that color until end of turn.":
 the color of the mana just added, also when payment activates the
 ability), `add commander` ("Add one mana of any color in your commander's

@@ -630,7 +630,13 @@ impl GameState {
     /// only) could produce (CR 106.7): their mana abilities' mana, whatever
     /// they cost and whether or not they could be activated. Abilities
     /// that themselves ask what lands could produce add nothing.
-    pub(super) fn lands_could_produce(&self, p: PlayerId, whose: Who, basic: bool) -> Kinds {
+    pub(super) fn lands_could_produce(
+        &self,
+        p: PlayerId,
+        whose: Who,
+        basic: bool,
+        gate: bool,
+    ) -> Kinds {
         let mut kinds: Kinds = 0;
         for id in &self.battlefield {
             let o = &self.objects[*id];
@@ -645,7 +651,10 @@ impl GameState {
             let Some(ch) = self.characteristics(*id) else {
                 continue;
             };
-            if !ch.is_land() || (basic && !ch.supertypes.contains(crate::card::Supertype::Basic)) {
+            if !ch.is_land()
+                || (basic && !ch.supertypes.contains(crate::card::Supertype::Basic))
+                || (gate && !ch.subtypes.contains(&crate::card::Subtype::GATE))
+            {
                 continue;
             }
             for s in &ch.subtypes {
@@ -971,15 +980,24 @@ impl GameState {
                     whose,
                     basic,
                     any_type,
+                    gate,
+                    times,
                 } => {
-                    let mut k = self.lands_could_produce(ctx.controller, *whose, *basic);
+                    let mut k = self.lands_could_produce(ctx.controller, *whose, *basic, *gate);
                     // "any type": colorless only when no color is possible
                     // (as it resolves).
                     if !*any_type || k & ANY_COLOR != 0 {
                         k &= ANY_COLOR;
                     }
+                    let n = u32::from((*times).max(1)).min(MAX_OUT);
                     if k != 0 {
-                        made.out.push(k);
+                        // "three mana of that type": one kind for all.
+                        if n > 1 && k.count_ones() > 1 && !set_tie(Tie::Same, &mut made.tie) {
+                            return None;
+                        }
+                        for _ in 0..n {
+                            made.out.push(k);
+                        }
                     }
                 }
                 // CR 903.4f: no commander, no mana.

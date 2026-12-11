@@ -984,6 +984,7 @@ impl Subtype {
     pub const CASE: Subtype = Subtype(5 + 33);
     pub const SAGA: Subtype = Subtype(5 + 39);
     pub const SIEGE: Subtype = Subtype(5 + 47);
+    pub const GATE: Subtype = Subtype(5 + 3);
     /// Not interned: "is every creature type" (layer 4), held among an
     /// object's subtypes in place of its creature types; `has_subtype`
     /// treats it as each of them, like changeling (CR 702.73a) but as a
@@ -6963,6 +6964,14 @@ pub enum Effect {
         /// possible (Reflecting Pool, Naga Vitalist).
         #[serde(default)]
         any_type: bool,
+        /// "that a Gate you control could produce" (Plaza of Harmony):
+        /// Gates only.
+        #[serde(default)]
+        gate: bool,
+        /// "add three mana of that type instead" (Incubation Druid): this
+        /// many of the one kind chosen (0 is one).
+        #[serde(default)]
+        times: u8,
     },
     /// "Add one mana of any color in your commander's color identity."
     /// The game has no commanders, so it adds no mana (CR 903.4f). `rider`

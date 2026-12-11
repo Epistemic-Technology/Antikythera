@@ -8943,6 +8943,11 @@ pub enum Effect {
         basic: bool,
         /// `add any type that ...`: "one mana of any type".
         any_type: bool,
+        /// `... that Gate you control could produce` (Plaza of Harmony).
+        gate: bool,
+        /// `... could produce 3`: "add three mana of that type" (the
+        /// `instead` of Incubation Druid).
+        times: u8,
     },
     /// `add commander`, `add commander rider counters`, `add commander
     /// rider scry`: "Add one mana of any color in your commander's color

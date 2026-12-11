@@ -20589,14 +20589,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "add {n} mana of any one color and {n} mana of any other color"
             ))
         }
+        // "add three mana of that type instead" (Incubation Druid).
+        Effect::AddManaLandCould { times, .. } if *times > 1 => Clause::imperative(format!(
+            "add {} mana of that type",
+            count_words(Num::N(u32::from(*times)), "one")
+        )),
         Effect::AddManaLandCould {
             whose,
             basic,
             any_type,
+            gate,
+            ..
         } => Clause::imperative(format!(
-            "add one mana of any {} that a {}land {} could produce",
+            "add one mana of any {} that a {}{} {} could produce",
             if *any_type { "type" } else { "color" },
             if *basic { "basic " } else { "" },
+            if *gate { "Gate" } else { "land" },
             match whose {
                 Who::Opponents => "an opponent controls",
                 _ => "you control",
