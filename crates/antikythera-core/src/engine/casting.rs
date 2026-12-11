@@ -16087,6 +16087,7 @@ impl GameState {
             turn: self.turn_number,
             until: crate::state::DelayedUntil::ThisTurn,
             chosen: crate::state::Chosen::None,
+            watch_source: false,
         });
     }
 
