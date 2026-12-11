@@ -2616,6 +2616,10 @@ impl Compiler<'_> {
                 Some(
                     SameRef::SameNameAs(_)
                     | SameRef::SharesColorWith(_)
+                    | SameRef::ExiledName(_)
+                    | SameRef::TriggeringName
+                    | SameRef::ExiledType(_)
+                    | SameRef::ExiledColor(_)
                     | SameRef::ShareCardType
                     | SameRef::SharePermanentType
                     | SameRef::ShareCreatureType
@@ -2687,6 +2691,22 @@ impl Compiler<'_> {
                     SameRef::NotTriggering => Same {
                         of: SameOf::Triggering,
                         what: SameWhat::NotIt,
+                    },
+                    SameRef::TriggeringName => Same {
+                        of: SameOf::Triggering,
+                        what: SameWhat::Name,
+                    },
+                    SameRef::ExiledName(a) => Same {
+                        of: SameOf::Exiled(a),
+                        what: SameWhat::Name,
+                    },
+                    SameRef::ExiledType(a) => Same {
+                        of: SameOf::Exiled(a),
+                        what: SameWhat::SharesType,
+                    },
+                    SameRef::ExiledColor(a) => Same {
+                        of: SameOf::Exiled(a),
+                        what: SameWhat::Color,
                     },
                 }
             }),
@@ -5755,13 +5775,17 @@ impl Compiler<'_> {
                 tapped,
                 all_graveyards,
                 each_player,
-                ..
+                each,
             } => {
+                // `each player returns all ... card from their graveyard to
+                // battlefield` (`each` with `each_player`): every player's,
+                // none excluded.
                 out.push(CoreEffect::GraveyardToBattlefield {
                     filter: self.filter(filter),
                     tapped: *tapped,
                     all_graveyards: *all_graveyards,
-                    each_player_not_this_way: *each_player,
+                    each_player_not_this_way: *each_player && !*each,
+                    each_player: *each_player && *each,
                 });
             }
             Effect::GraveyardToHand {
@@ -13428,6 +13452,14 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     // "the exiled cards used to craft it" (CR 702.167c): the materials
     // are linked to the permanent the craft ability returned.
     if def.oracle_text.contains("used to craft") {
+        def.links_exile = true;
+    }
+    // "with the same name as the exiled card", "that shares a card type
+    // with the exiled card" (a filter's `SameOf::Exiled`): what its
+    // abilities exile.
+    if def.oracle_text.contains("as the exiled card")
+        || def.oracle_text.contains("with the exiled card")
+    {
         def.links_exile = true;
     }
     // "Your opponents can't cast spells with the same name as the exiled

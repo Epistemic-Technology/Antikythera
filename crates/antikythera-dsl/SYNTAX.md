@@ -594,7 +594,45 @@ matching the filter has its name; `that has same name as ...` prints
 alternatives (`instant or sorcery`, `creature or planeswalker`), the
 name qualifier is both sides'; after a search's `card`, `search instant
 or sorcery card with same name as card in your graveyard reveal to
-hand` puts it after the noun). `additional cost blight X` prints "As an additional cost to
+hand` puts it after the noun). Relations to the cards exiled with the
+source (CR 607.2a; imprint): `with same name as exiled card` ("with the
+same name as the exiled card"), `that shares card type with exiled
+card` ("that shares a card type with the exiled card"), `that shares
+color with exiled card`; `card exiled with this` for "a card exiled with
+this creature" (`with same name as card exiled with this`). Any card
+exiled with the source as it is in exile matches (a card exiled face
+down has none of these, CR 406.3a); none exiled, nothing matches. They
+work in trigger filters (`whenever land an opponent controls with same
+name as exiled card enters`, Invader Parasite; `whenever an opponent
+casts Vampire with same name as card exiled with this spell`, Circle of
+Confinement), counts (`count each land with same name as exiled card`:
+"for each land on the battlefield with the same name as the exiled
+card", Strata Scythe), targets (`counter target with same name as card
+exiled with this spell`, Mindreaver: the link outlives the source, so a
+sacrifice cost doesn't lose it), cost changes (`spells that shares card
+type with exiled card you cast cost {2} less`: "Spells you cast that
+share a card type with the exiled card cost {2} less to cast.",
+Semblance Anvil), a damage source chosen as an effect resolves (`prevent
+all damage this turn from chosen that shares color with exiled card
+source`, Mourner's Shield), and a trigger's intervening `if it shares
+card type with exiled card` ("Whenever you play a land or cast a spell,
+if it shares a card type with the exiled card, ...", Cemetery
+Protector: the triggering land or spell). A card whose text says "as
+the exiled card" or "with the exiled card" links what its abilities
+exile; a triggered mana ability's filter takes the relation too
+(`triggered whenever land with same name as exiled card is tapped for
+mana passive: add produced`, Extraplanar Lens). `with same name as that
+spell` ("with the same name as that spell"): the triggering object as it
+is or last existed, in an effect's group, a search (`you may search
+graveyard, hand, or library with same name as that spell card to
+battlefield`, Mishra, Artificer Prodigy) or a target; `each player
+returns all with same name as that spell card from their graveyard to
+battlefield` ("each player returns all cards with the same name as that
+spell from their graveyard to the battlefield", Bloodbond March: every
+player's graveyard, under the cards' owners' control). After a reveal,
+`if it is with same name as card in your graveyard card, ...` prints "If
+it has the same name as a card in your graveyard, ..." (Candles of
+Leng). `additional cost blight X` prints "As an additional cost to
 cast this spell, blight X. X can't be greater than the greatest toughness
 among creatures you control." (Soul Immolation): X is announced as the
 spell is cast, at most that toughness, and X -1/-1 counters go on a

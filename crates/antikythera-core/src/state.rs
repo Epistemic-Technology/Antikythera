@@ -7253,6 +7253,18 @@ impl GameState {
             });
         }
         if let crate::card::StaticCondition::TriggerIs(f) = cond {
+            // "if it shares a card type with the exiled card" (Cemetery
+            // Protector, CR 607.2a): the cards exiled with the source.
+            let filled;
+            let f = if f
+                .same
+                .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
+            {
+                filled = self.with_same_of(f, Some(source));
+                &filled
+            } else {
+                f
+            };
             // "if the amount of mana spent to cast it was less than its mana
             // value" (Tokka & Rahzar).
             if f.status.underpaid && !trigger_obj.is_some_and(|t| self.underpaid(t)) {
@@ -8342,6 +8354,73 @@ impl GameState {
         true
     }
 
+    /// `with_same_of` for a relation to the cards exiled with `source`
+    /// (CR 607.2a: "with the same name as the exiled card", "that shares a
+    /// card type with a card exiled with this creature"): any of them,
+    /// each as it is in exile; a card exiled face down has no
+    /// characteristics to share (CR 406.3a). None, nothing matches.
+    fn with_same_exiled(
+        &self,
+        f: &crate::card::ObjFilter,
+        what: crate::card::SameWhat,
+        source: Option<ObjId>,
+    ) -> crate::card::ObjFilter {
+        use crate::card::SameWhat;
+        let mut base = f.clone();
+        base.same = None;
+        let exiled: SmallVec<[ObjId; 2]> = source
+            .map(|s| {
+                self.exiled_with(s)
+                    .filter(|id| !self.objects[*id].exiled_face_down())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let nothing = |mut g: crate::card::ObjFilter| {
+            g.named = Some((crate::card::CardRef(u32::MAX), true));
+            g
+        };
+        match what {
+            SameWhat::Name => {
+                let mut defs: SmallVec<[crate::card::CardRef; 2]> =
+                    exiled.iter().map(|id| self.objects[*id].def).collect();
+                defs.sort_unstable_by_key(|d| d.0);
+                defs.dedup();
+                // One alternative per name, the filter's own last.
+                let mut out: Option<crate::card::ObjFilter> = None;
+                for d in defs.into_iter().rev() {
+                    let mut g = base.clone();
+                    g.named = Some((d, true));
+                    if let Some(next) = out.take() {
+                        g.or = Some(Box::new(next));
+                    }
+                    out = Some(g);
+                }
+                out.unwrap_or_else(|| nothing(base))
+            }
+            SameWhat::SharesType => {
+                let mut types = crate::card::TypeSet::default();
+                for id in &exiled {
+                    types = types.union(self.base_characteristics(&self.objects[*id]).types);
+                }
+                if types.is_empty() {
+                    nothing(base)
+                } else {
+                    base.any_types = types;
+                    base
+                }
+            }
+            SameWhat::Color => {
+                let mut colors = crate::mana::ColorSet::default();
+                for id in &exiled {
+                    colors = colors.union(self.base_characteristics(&self.objects[*id]).colors);
+                }
+                base.colors = Some(colors);
+                base
+            }
+            _ => nothing(base),
+        }
+    }
+
     /// Characteristics of an object that may have left the game, falling
     /// back to last-known information.
     /// `f` with its `same` relation ("named ~", "that shares a color with
@@ -8352,6 +8431,15 @@ impl GameState {
         f: &crate::card::ObjFilter,
         of: Option<ObjId>,
     ) -> crate::card::ObjFilter {
+        if let Some(
+            same @ crate::card::Same {
+                of: crate::card::SameOf::Exiled(_),
+                ..
+            },
+        ) = f.same
+        {
+            return self.with_same_exiled(f, same.what, of);
+        }
         let c = of.and_then(|id| self.characteristics_or_lki(id));
         let def = c
             .as_ref()
@@ -8713,6 +8801,16 @@ impl GameState {
                     (Some(a), Some(b)) => a < b,
                     _ => false,
                 }
+            }
+            // "target card with the same name as that spell" (CR 201.2),
+            // the triggering object as it is or last existed.
+            crate::card::SameWhat::Name => {
+                let named = |x: ObjId| {
+                    self.characteristics_or_lki(x).map(|c| c.def).filter(|d| {
+                        *d != self.pool.face_down(false) && *d != self.pool.face_down(true)
+                    })
+                };
+                named(id).is_some_and(|d| Some(d) == named(trig))
             }
             _ => true,
         }

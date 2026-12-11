@@ -6171,6 +6171,15 @@ impl GameState {
         let spells = if cc.spells.chosen {
             filled = cc.spells.with_chosen(o.chosen);
             &filled
+        } else if cc
+            .spells
+            .same
+            .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
+        {
+            // "Spells you cast that share a card type with the exiled card
+            // cost {2} less to cast." (Semblance Anvil, CR 607.2a).
+            filled = self.with_same_of(&cc.spells, Some(src));
+            &filled
         } else {
             &cc.spells
         };
@@ -16686,11 +16695,18 @@ impl GameState {
                 ));
             }
             let of = match same.of {
-                crate::card::SameOf::Source => Some(ctx.source),
+                // The cards exiled with the source (`with_same_exiled`).
+                crate::card::SameOf::Source | crate::card::SameOf::Exiled(_) => Some(ctx.source),
                 crate::card::SameOf::Target(n) => match ctx.targets.get(usize::from(n)) {
                     Some(Target::Object(id)) => Some(*id),
                     _ => None,
                 },
+                // "all cards with the same name as that spell" (Bloodbond
+                // March): the triggering object as it is or last existed
+                // (CR 608.2h).
+                crate::card::SameOf::Triggering if same.what == crate::card::SameWhat::Name => {
+                    ctx.trigger_obj
+                }
                 // Judged for targets only (`trigger_rel_ok`).
                 crate::card::SameOf::Triggering => None,
             };
@@ -25140,12 +25156,13 @@ impl GameState {
                 tapped,
                 all_graveyards,
                 each_player_not_this_way,
+                each_player,
             } => {
                 let p = ctx.controller;
                 // "each creature card with mana value X": X of the spell.
                 let filter = &*self.chosen_filter(filter, ctx);
                 let players: SmallVec<[PlayerId; 4]> =
-                    if *all_graveyards || *each_player_not_this_way {
+                    if *all_graveyards || *each_player_not_this_way || *each_player {
                         self.players_in_game().collect()
                     } else {
                         smallvec::smallvec![p]

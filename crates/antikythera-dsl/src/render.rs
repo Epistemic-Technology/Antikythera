@@ -5941,6 +5941,7 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(SameRef::ItsColors) => " of its colors".to_string(),
         Some(SameRef::LesserManaValue) => " with lesser mana value".to_string(),
         Some(SameRef::NotTriggering) => " other than that creature".to_string(),
+        Some(SameRef::TriggeringName) => " with the same name as that spell".to_string(),
         Some(SameRef::ManaValueAtMostPower) => format!(
             " with mana value less than or equal to {}'s power",
             this_ref(card)
@@ -5962,6 +5963,19 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(SameRef::SameController) => " controlled by the same player".to_string(),
         Some(SameRef::SameOpponent) => " controlled by the same opponent".to_string(),
         Some(SameRef::WithSameController) => " with the same controller".to_string(),
+        Some(r @ (SameRef::ExiledName(a) | SameRef::ExiledType(a) | SameRef::ExiledColor(a))) => {
+            let card_ref = if a {
+                format!("a card exiled with {}", this_ref(card))
+            } else {
+                "the exiled card".to_string()
+            };
+            let share = if plural_form { "share" } else { "shares" };
+            match r {
+                SameRef::ExiledName(_) => format!(" with the same name as {card_ref}"),
+                SameRef::ExiledType(_) => format!(" that {share} a card type with {card_ref}"),
+                _ => format!(" that {share} a color with {card_ref}"),
+            }
+        }
     }
 }
 
@@ -11607,6 +11621,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         ),
         // "Then each player returns all creature cards from their
         // graveyard that weren't put there this way to the battlefield."
+        // "each player returns all cards with the same name as that spell
+        // from their graveyard to the battlefield" (Bloodbond March).
+        Effect::GraveyardToBattlefield {
+            filter,
+            tapped,
+            each_player: true,
+            each: true,
+            ..
+        } => Clause::imperative(format!(
+            "each player returns all {} from their graveyard to the battlefield{}",
+            cards_phrase(filter, ctx.card, true),
+            if *tapped { " tapped" } else { "" }
+        )),
         Effect::GraveyardToBattlefield {
             filter,
             tapped,
@@ -13106,6 +13133,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         && filter.chosen == Some(OfChosen::ChosenName) =>
                 {
                     "that card has the chosen name".to_string()
+                }
+                // "If it has the same name as a card in your graveyard"
+                // (Candles of Leng): a card with only the name relation.
+                (false, false)
+                    if *card
+                        && let Some(g) = &filter.name_like
+                        && (Filter {
+                            name_like: None,
+                            name_like_has: false,
+                            ..filter.clone()
+                        }) == Filter::default() =>
+                {
+                    format!("it has the same name as {}", name_like_phrase(g, ctx.card))
                 }
                 (false, false) => format!("it's {pred}"),
                 (false, true) => format!("it isn't {pred}"),
@@ -35222,6 +35262,25 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "if that creature has greater power or toughness than
                 // this creature" (Evolving Adaptive).
                 Some(crate::ast::TrigCond::ItIs(i)) => match i {
+                    // "if it shares a card type with the exiled card"
+                    // (Cemetery Protector).
+                    crate::ast::ItIs::Filter(f)
+                        if matches!(
+                            f.same,
+                            Some(SameRef::ExiledType(_) | SameRef::ExiledColor(_))
+                        ) && **f
+                            == (Filter {
+                                same: f.same,
+                                ..Filter::default()
+                            }) =>
+                    {
+                        let rel = same_phrase(f, card, false);
+                        let _ = write!(
+                            out,
+                            ", if it{}",
+                            rel.trim_start().strip_prefix("that").unwrap_or(&rel)
+                        );
+                    }
                     crate::ast::ItIs::Filter(f) => {
                         let _ = write!(
                             out,
@@ -36364,6 +36423,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // less to cast." (Beluna Grandsquall, CR 715.2a).
             if std::mem::take(&mut f.status.adventure) {
                 mv.push_str(" that have an Adventure");
+            }
+            // "Spells you cast that share a card type with the exiled card
+            // cost {2} less to cast." (Semblance Anvil).
+            if matches!(
+                f.same,
+                Some(SameRef::ExiledName(_) | SameRef::ExiledType(_) | SameRef::ExiledColor(_))
+            ) {
+                let g = Filter {
+                    same: f.same.take(),
+                    ..Filter::default()
+                };
+                mv.push_str(&same_phrase(&g, card, true));
             }
             let amount = if per_where {
                 "X".to_string()

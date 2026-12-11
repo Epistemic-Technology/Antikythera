@@ -1309,6 +1309,17 @@ impl GameState {
         f: &'f ObjFilter,
         source: ObjId,
     ) -> std::borrow::Cow<'f, ObjFilter> {
+        // "Whenever an opponent casts a spell with the same name as a card
+        // exiled with this enchantment" (CR 607.2a).
+        if f.same
+            .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
+        {
+            let g = self.with_same_of(f, Some(source));
+            if !g.chosen {
+                return std::borrow::Cow::Owned(g);
+            }
+            return std::borrow::Cow::Owned(self.with_source_chosen(&g, source).into_owned());
+        }
         if !f.chosen {
             return std::borrow::Cow::Borrowed(f);
         }

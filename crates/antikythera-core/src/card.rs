@@ -1942,6 +1942,13 @@ pub enum SameOf {
     /// a relation for a triggered ability's targets
     /// (`GameState::trigger_rel_ok`); elsewhere it doesn't restrict.
     Triggering,
+    /// The cards exiled with the source (CR 607.2a, imprint: "with the
+    /// same name as the exiled card"; with `true`, "... as a card exiled
+    /// with this creature"): any of them, as each is in exile now (a card
+    /// exiled face down has no name, card types or colors, CR 406.3a).
+    /// Filled in by `GameState::with_same_of` with the source; none
+    /// exiled, nothing matches.
+    Exiled(bool),
 }
 
 /// What a `Same` relation compares.
@@ -8471,6 +8478,11 @@ pub enum Effect {
         /// into a graveyard (CR 608.2c).
         #[serde(default)]
         each_player_not_this_way: bool,
+        /// "each player returns all cards with the same name as that spell
+        /// from their graveyard to the battlefield" (Bloodbond March):
+        /// every graveyard's matching cards, under their owners' control.
+        #[serde(default)]
+        each_player: bool,
     },
     /// "Return all instant and sorcery cards from your graveyard to your
     /// hand." (Wisdom of Ages): every card in the controller's graveyard

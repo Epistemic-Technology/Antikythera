@@ -2303,6 +2303,13 @@ fn same_filled<'f>(
     if f.same.is_none() {
         return std::borrow::Cow::Borrowed(f);
     }
+    // "for each land on the battlefield with the same name as the exiled
+    // card": the cards in exile, which no layer changes.
+    if f.same
+        .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
+    {
+        return std::borrow::Cow::Owned(work.state.with_same_of(f, source));
+    }
     let c = source.and_then(|s| work.index.get(&s).map(|wi| work.chars[*wi]));
     let def = c.map(|c| c.def).filter(|d| {
         *d != work.state.pool.face_down(false) && *d != work.state.pool.face_down(true)
