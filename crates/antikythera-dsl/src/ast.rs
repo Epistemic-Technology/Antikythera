@@ -8771,6 +8771,18 @@ pub enum Effect {
     /// turn cost {2} more to cast" (Academy Loremaster, after "that player
     /// may draw an additional card. If they do"): the triggering player's.
     SpellsMoreThisTurn(u32),
+    /// `spells your opponents cast cost {1} more`, `spells noncreature your
+    /// opponents cast cost {2} more`, `spells instant or sorcery you cast
+    /// cost {1} less`: "spells your opponents cast cost {1} more to cast"
+    /// (each opponent's, `opponents`), "instant and sorcery spells you
+    /// cast cost {1} less to cast", for the sentence's duration (Tax
+    /// Collector, Elspeth Conquers Death, Ral, Leyline Prodigy: `until your
+    /// next turn`; CR 601.2f, 611.2b).
+    SpellsCost {
+        filter: Filter,
+        opponents: bool,
+        n: u32,
+    },
     /// `next sorcery spell flash`: "The next sorcery spell you cast this
     /// turn can be cast as though it had flash." (Quicken); with `play`
     /// (`next creature card flash play`): "The next creature card you play
@@ -10456,6 +10468,22 @@ pub enum Effect {
         what: Recipient,
         count: Num,
     },
+    /// `put 1 +1/+1 counter or loyalty counter on it`: "Put a +1/+1
+    /// counter or a loyalty counter on it." (Elspeth Conquers Death): the
+    /// first kind on a creature, the second on a planeswalker.
+    AddCounterByType {
+        creature: CounterKind,
+        other: CounterKind,
+        to: Recipient,
+    },
+    /// `they can't phase in`, `it can't phase in`: "Until the end of your
+    /// next turn, they can't phase in." (Teferi, Timeless Voyager), "It
+    /// can't phase in for as long as you control this Saga." (The Phasing
+    /// of Zhalfir): what the last `phases out` phased out stays phased
+    /// out for the sentence's duration (CR 702.26a).
+    NoPhaseIn {
+        what: Recipient,
+    },
     /// `target creature phases out` (CR 702.26).
     PhaseOut {
         what: Recipient,
@@ -11154,6 +11182,13 @@ pub enum Effect {
         /// red spells from among them this turn." (Chandra, Dressed to
         /// Kill), with `among`: only matching cards.
         spells: Option<Filter>,
+        /// `may play one of those cards next turn`: "Until the end of your
+        /// next turn, you may play one of those cards." (Flameskull);
+        /// `may cast one instant or sorcery spell from among those exiled
+        /// cards next turn`: "... you may cast an instant or sorcery spell
+        /// from among those exiled cards." (Chandra, Hope's Beacon): one
+        /// card only, its play ending the others' permissions.
+        one: bool,
     },
     /// Casting from among the cards the resolution exiled or revealed
     /// (CR 608.2g): `cast now that card` ("You may cast that card."),
@@ -11991,6 +12026,10 @@ pub enum ThisWayWording {
     /// artifact"): any card the resolution moved so, the target being
     /// the only one; the noun as written.
     ThatIs(String),
+    /// `that creature dies this way`: "If that creature dies this way"
+    /// (Kalitas, Bloodchief of Ghet, after "Destroy target creature"):
+    /// put into a graveyard from the battlefield by the resolution.
+    ThatDies(String),
     /// `creature an opponent controls is excess damaged this way`: "If
     /// the creature the opponent controls is dealt excess damage this
     /// way" (The Last Agni Kai, CR 120.4a): `that much` inside is the

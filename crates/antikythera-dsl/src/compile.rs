@@ -5484,6 +5484,8 @@ impl Compiler<'_> {
                     }]
                 )
                 && !control_only
+                // "Until the end of your next turn, they can't phase in."
+                && !matches!(s.effects.as_slice(), [Effect::NoPhaseIn { .. }])
             {
                 return self.err(
                     "`until the end of your next turn` takes only a `whenever` delayed trigger or `gain control of ...`",
@@ -6623,7 +6625,29 @@ impl Compiler<'_> {
             Effect::SpellsMoreThisTurn(n) => out.push(CoreEffect::SpellsMoreThisTurn {
                 who: antikythera_core::card::Recipient::TriggeringPlayer,
                 more: *n,
+                spells: ObjFilter::default(),
             }),
+            Effect::SpellsCost {
+                filter,
+                opponents,
+                n,
+            } => {
+                let spells = self.filter(filter);
+                out.push(if *opponents {
+                    CoreEffect::SpellsMoreThisTurn {
+                        who: antikythera_core::card::Recipient::EachOpponent,
+                        more: *n,
+                        spells,
+                    }
+                } else {
+                    CoreEffect::SpellsThisTurn {
+                        spells,
+                        less: antikythera_core::card::Num::N(*n),
+                        grant: None,
+                        next: false,
+                    }
+                });
+            }
             Effect::OutsidePlayThisTurn => {
                 // The sideboard's cards become objects as the game begins.
                 self.pool.outside_play = true;
@@ -9229,6 +9253,16 @@ impl Compiler<'_> {
                 }
             }
             Effect::PhaseOut { what } => out.push(CoreEffect::PhaseOut { what: r(*what) }),
+            Effect::NoPhaseIn { .. } => out.push(CoreEffect::NoPhaseIn),
+            Effect::AddCounterByType {
+                creature,
+                other,
+                to,
+            } => out.push(CoreEffect::AddCounterByType {
+                to: r(*to),
+                creature: *creature,
+                other: *other,
+            }),
             Effect::Endure { what, count } => {
                 // CR 701.63a: an N/N white Spirit; X/X is a 0/0 made that
                 // size as it resolves.
@@ -9589,6 +9623,7 @@ impl Compiler<'_> {
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
                 spells: None,
+                one: false,
             }),
             Effect::MayCastExiled {
                 free,
@@ -9598,6 +9633,7 @@ impl Compiler<'_> {
                 rider,
                 lesser,
                 spells,
+                one,
                 ..
             } => out.push(CoreEffect::MayPlayCard {
                 until: *until,
@@ -9613,6 +9649,7 @@ impl Compiler<'_> {
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
                 spells: spells.as_ref().map(|f| Box::new(self.filter(f))),
+                one: *one,
             }),
             Effect::MayPlayTarget {
                 what,
@@ -9632,6 +9669,7 @@ impl Compiler<'_> {
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
                 spells: None,
+                one: false,
             }),
             Effect::RevealUntil {
                 who, filter, count, ..

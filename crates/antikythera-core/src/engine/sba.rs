@@ -26,6 +26,15 @@ impl GameState {
                 Duration::WhileAttached(aura, host) => {
                     on(aura).is_some_and(|o| o.attached_to == Some(host))
                 }
+                Duration::WhileEnchanted(id) => {
+                    on(id).is_some()
+                        && st.battlefield.iter().any(|a| {
+                            st.objects[*a].attached_to == Some(id)
+                                && st
+                                    .characteristics(*a)
+                                    .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+                        })
+                }
                 Duration::WhileInExile(id) => {
                     st.objects.get(id).is_some_and(|o| o.zone == Zone::Exile)
                 }

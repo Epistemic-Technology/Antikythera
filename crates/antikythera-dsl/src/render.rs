@@ -13666,9 +13666,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             players,
             rider,
             spells,
+            one,
         } => {
             use antikythera_core::card::PlayUntil;
             let verb = if *play { "play" } else { "cast" };
+            // "Until the end of your next turn, you may play one of those
+            // cards." (Flameskull), "... you may cast an instant or sorcery
+            // spell from among those exiled cards." (Chandra, Hope's
+            // Beacon).
+            if *one {
+                let what = spells.as_ref().map_or_else(
+                    || "one of those cards".to_string(),
+                    |f| {
+                        let s = a_spell(f, ctx.card)
+                            .replacen("instant and sorcery", "instant or sorcery", 1);
+                        format!("{s} from among those exiled cards")
+                    },
+                );
+                return Clause::imperative(match until {
+                    PlayUntil::ThisTurn => format!("until end of turn, you may {verb} {what}"),
+                    PlayUntil::EndOfYourNextTurn => {
+                        format!("until the end of your next turn, you may {verb} {what}")
+                    }
+                    PlayUntil::YourNextEndStep => {
+                        format!("until your next end step, you may {verb} {what}")
+                    }
+                    _ => format!("you may {verb} {what} (unsupported duration)"),
+                });
+            }
             // "You may cast red spells from among them this turn."
             // (Chandra, Dressed to Kill); "Until end of turn, you may cast
             // noncreature spells from among those cards without paying
@@ -13678,6 +13703,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "red spells", "spells with exactly three colors".
                 let kind = if kind.contains("permanents") {
                     kind.replacen("permanents", "spells", 1)
+                } else if kind.trim() == "instants or sorceries" {
+                    // "instant and sorcery spells" (Ral, Leyline Prodigy).
+                    "instant and sorcery spells".to_string()
                 } else {
                     format!("{kind} spells")
                 };
@@ -13688,7 +13716,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "from among them"
                 };
                 let tail = rider_words(rider.as_ref(), true);
-                return Clause::imperative(if *free {
+                return Clause::imperative(if *free && !*those {
+                    // "You may cast instant and sorcery spells from among
+                    // them this turn without paying their mana costs." (Ral,
+                    // Leyline Prodigy).
+                    format!("you may cast {kind} {among} this turn without paying their mana costs{tail}")
+                } else if *free {
                     format!(
                         "until end of turn, you may cast {kind} {among}{}{tail}",
                         if *free {
@@ -16401,6 +16434,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::with_subject(*what, s, text)
         }
+        Effect::AddCounterByType {
+            creature,
+            other,
+            to,
+        } => Clause::imperative(format!(
+            "put {} counter or {} counter on {}",
+            with_article(creature.name()),
+            with_article(other.name()),
+            ctx.obj(*to)
+        )),
+        Effect::NoPhaseIn { what } => {
+            let s = ctx.subj(*what);
+            Clause::with_subject(*what, s, "can't phase in".to_string())
+        }
         Effect::PhaseOut { what } => {
             let s = ctx.subj(*what);
             // "up to that many other target artifacts ... phase out".
@@ -18088,6 +18135,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         Effect::SpellsMoreThisTurn(n) => Clause::imperative(format!(
             "spells they cast this turn cost {{{n}}} more to cast"
+        )),
+        // "Until your next turn, spells your opponents cast cost {1} more
+        // to cast." (Tax Collector).
+        Effect::SpellsCost {
+            filter,
+            opponents,
+            n,
+        } => Clause::imperative(format!(
+            "{} {} cast cost {{{n}}} {} to cast",
+            lowercase_first(&cost_spells_subject(filter, ctx.card)),
+            if *opponents { "your opponents" } else { "you" },
+            if *opponents { "more" } else { "less" },
         )),
         Effect::OutsidePlayThisTurn => Clause::imperative(
             "you may play a card you own from outside the game this turn".to_string(),
@@ -21122,7 +21181,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // damage ...": a card the condition names makes "it" another.
             if matches!(
                 cond.wording,
-                crate::ast::ThisWayWording::YouNow | crate::ast::ThisWayWording::ThatIs(_)
+                crate::ast::ThisWayWording::YouNow
+                    | crate::ast::ThisWayWording::ThatIs(_)
+                    | crate::ast::ThisWayWording::ThatDies(_)
             ) {
                 ctx.source_mentioned = false;
             }
@@ -27462,6 +27523,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             "you search your library this way".to_string()
         }
         ThisWayWording::You => format!("you {verb} {what} this way"),
+        ThisWayWording::ThatDies(noun) => format!("that {noun} dies this way"),
         ThisWayWording::Returned => format!("you returned {what} to your hand this way"),
         ThisWayWording::ReturnedNow => format!("you return {what} to your hand this way"),
         // "if you exiled four or more cards this way" (Portent of
@@ -28815,6 +28877,7 @@ fn lasting_text(l: antikythera_core::card::Lasting, ctx: &Ctx) -> String {
             )
         }
         Lasting::WhileAttached => "for as long as that Aura is attached to it".to_string(),
+        Lasting::WhileEnchanted => "for as long as that creature is enchanted".to_string(),
     }
 }
 
@@ -33502,11 +33565,18 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     " exiled with it",
                     1,
                 );
-                format!(
-                    "{this} enters with {} on {} {each}.",
-                    counters(Num::N(n), *kind),
-                    it_obj(ctx.card),
-                )
+                // "Ral enters with an additional loyalty counter on him
+                // for each ..." (on top of its printed loyalty).
+                let what = counters(Num::N(n), *kind);
+                let what = if *kind == CounterKind::Loyalty
+                    && ctx.card.loyalty.is_some_and(|l| l > 0)
+                    && let Some(rest) = what.strip_prefix("a ")
+                {
+                    format!("an additional {rest}")
+                } else {
+                    what
+                };
+                format!("{this} enters with {what} on {} {each}.", it_obj(ctx.card))
             } else if count.style == crate::ast::CountStyle::Where {
                 // "enters with X +1/+1 counters on it, where X is ...".
                 format!(

@@ -295,13 +295,19 @@ impl GameState {
         let Some(src) = e
             .playable
             .iter()
-            .find(|pe| pe.card == id && pe.player == p && pe.own_ends == crate::state::ONE_OF)
+            .find(|pe| {
+                pe.card == id
+                    && pe.player == p
+                    && (pe.own_ends == crate::state::ONE_OF || pe.one_of)
+            })
             .map(|pe| pe.source)
         else {
             return;
         };
         e.playable.retain(|pe| {
-            !(pe.player == p && pe.source == src && pe.own_ends == crate::state::ONE_OF)
+            !(pe.player == p
+                && pe.source == src
+                && (pe.own_ends == crate::state::ONE_OF || pe.one_of))
         });
     }
 

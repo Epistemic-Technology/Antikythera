@@ -1474,7 +1474,29 @@ impl Decompiler<'_> {
         for e in effects {
             // CR 611.2b: one sentence with its duration.
             if let CoreEffect::Lasting { lasting, effects } = e {
-                let mut s = Sentence::new(effects.iter().map(|e| self.effect(e)).collect());
+                let mut s = Sentence::new(
+                    effects
+                        .iter()
+                        .map(|e| match (lasting, self.effect(e)) {
+                            // "Until your next turn, instant and sorcery
+                            // spells you cast cost {1} less to cast."
+                            (
+                                antikythera_core::card::Lasting::YourNextTurn,
+                                Effect::SpellsThisTurn {
+                                    filter,
+                                    less: antikythera_core::card::Num::N(n),
+                                    affinity: None,
+                                    next: false,
+                                },
+                            ) => Effect::SpellsCost {
+                                filter,
+                                opponents: false,
+                                n,
+                            },
+                            (_, e) => e,
+                        })
+                        .collect(),
+                );
                 s.lasting = Some(*lasting);
                 out.push(s);
                 continue;
@@ -1956,6 +1978,15 @@ impl Decompiler<'_> {
             CoreEffect::NextSpellFree(f) => Effect::NextSpellFree(self.filter(f)),
             CoreEffect::SpellsFreeThisTurn(_) => Effect::SpellsFreeThisTurn,
             CoreEffect::OutsidePlayThisTurn => Effect::OutsidePlayThisTurn,
+            CoreEffect::SpellsMoreThisTurn {
+                who: antikythera_core::card::Recipient::EachOpponent,
+                more,
+                spells,
+            } => Effect::SpellsCost {
+                filter: self.filter(spells),
+                opponents: true,
+                n: *more,
+            },
             CoreEffect::SpellsMoreThisTurn { more, .. } => Effect::SpellsMoreThisTurn(*more),
             CoreEffect::NextSpellUncounterable => Effect::NextSpellUncounterable,
             CoreEffect::SpellBloodthirst { n, .. } => Effect::SpellBloodthirst(*n),
@@ -3065,6 +3096,18 @@ impl Decompiler<'_> {
                 twice: false,
                 times: (*times != antikythera_core::card::Num::N(1)).then_some(*times),
             },
+            CoreEffect::AddCounterByType {
+                to,
+                creature,
+                other,
+            } => Effect::AddCounterByType {
+                creature: *creature,
+                other: *other,
+                to: r(*to),
+            },
+            CoreEffect::NoPhaseIn => Effect::NoPhaseIn {
+                what: Recipient::Those(crate::ast::Those::Them),
+            },
             CoreEffect::PhaseOut { what } => Effect::PhaseOut {
                 what: Self::recipient(*what),
             },
@@ -3447,6 +3490,7 @@ impl Decompiler<'_> {
                 cast: true,
                 free,
                 what: Some(CoreRecipient::ExiledThisWay),
+                one: false,
                 ..
             } => Effect::MayCastExiled {
                 those: false,
@@ -3462,6 +3506,30 @@ impl Decompiler<'_> {
                 players: false,
                 rider: None,
                 spells: None,
+                one: false,
+            },
+            CoreEffect::MayPlayCard {
+                until,
+                cast,
+                what: Some(CoreRecipient::ExiledThisWay),
+                spells,
+                one: true,
+                ..
+            } => Effect::MayCastExiled {
+                those: spells.is_none(),
+                the_exiled: false,
+                lesser: false,
+                among: spells.is_some(),
+                them: false,
+                free: false,
+                play: !*cast,
+                until: *until,
+                owner: false,
+                joined: false,
+                players: false,
+                rider: None,
+                spells: spells.as_deref().map(|f| self.filter(f)),
+                one: true,
             },
             CoreEffect::MayPlayCard {
                 until,

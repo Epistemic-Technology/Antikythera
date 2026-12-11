@@ -3339,11 +3339,27 @@ impl GameState {
             id,
             controller,
             indirect,
+            lock: crate::state::PhaseLock::None,
         });
         for a in attached {
             self.phase_out(a, true);
         }
         self.cbump();
+    }
+
+    /// Whether a "can't phase in" lock still holds (`PhasedOut::lock`).
+    fn phase_locked(&self, lock: crate::state::PhaseLock) -> bool {
+        match lock {
+            crate::state::PhaseLock::None => false,
+            crate::state::PhaseLock::UntilTurnEnds(p, n) => {
+                let begun = self.player(p).turns_begun;
+                begun < n || (begun == n && self.active_player == p)
+            }
+            crate::state::PhaseLock::WhileControlled(id, p) => self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p),
+        }
     }
 
     /// CR 702.26a: the permanents that phased out under `p`'s control
@@ -3353,7 +3369,7 @@ impl GameState {
         let mut back: SmallVec<[ObjId; 2]> = self
             .phased_out
             .iter()
-            .filter(|x| x.controller == p && !x.indirect)
+            .filter(|x| x.controller == p && !x.indirect && !self.phase_locked(x.lock))
             .map(|x| x.id)
             .collect();
         let mut i = 0;

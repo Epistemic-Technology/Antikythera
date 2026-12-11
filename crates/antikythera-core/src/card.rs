@@ -3976,6 +3976,10 @@ pub enum Lasting {
     /// Beguiler): after an `TriggerSpec::AuraAttachedTo` trigger, while the
     /// Aura stays attached to the triggering permanent.
     WhileAttached,
+    /// "for as long as that creature is enchanted" (Rootwater Matriarch):
+    /// each affected permanent, while an Aura is attached to it (CR
+    /// 303.4).
+    WhileEnchanted,
 }
 
 /// How long cards exiled by an impulse effect stay playable.
@@ -7762,9 +7766,16 @@ pub enum Effect {
     /// "spells they cast this turn cost {2} more to cast" (Academy
     /// Loremaster; CR 601.2f): each recipient player's spells this turn
     /// cost that much more generic mana (`state::TurnSpellChange::more`).
+    /// "Until your next turn, spells your opponents cast cost {1} more to
+    /// cast." (Tax Collector): inside an `Effect::Lasting` of
+    /// `Lasting::YourNextTurn`, until the controller's next turn begins
+    /// instead; `spells` limits it ("Noncreature spells your opponents
+    /// cast ...", Elspeth Conquers Death).
     SpellsMoreThisTurn {
         who: Recipient,
         more: u32,
+        #[serde(default)]
+        spells: ObjFilter,
     },
     /// "The next spell you cast this turn can't be countered" (CR 101.2):
     /// the controller's next spell this turn is uncounterable.
@@ -8822,6 +8833,22 @@ pub enum Effect {
     PhaseOut {
         what: Recipient,
     },
+    /// "Until the end of your next turn, they can't phase in." (Teferi,
+    /// Timeless Voyager), "It can't phase in for as long as you control
+    /// this Saga." (The Phasing of Zhalfir): inside an `Effect::Lasting`
+    /// (`EndOfYourNextTurn` or `YouControlSource`), the permanents the
+    /// last `PhaseOut` phased out stay phased out for that long (CR
+    /// 702.26a, 611.2b).
+    NoPhaseIn,
+    /// "Put a +1/+1 counter or a loyalty counter on it." (Elspeth
+    /// Conquers Death, after returning a creature or planeswalker card;
+    /// CR 122.1): each recipient permanent gets one `creature` counter if
+    /// it's a creature, else one `other` counter if it's a planeswalker.
+    AddCounterByType {
+        to: Recipient,
+        creature: CounterKind,
+        other: CounterKind,
+    },
     /// Amass N (CR 701.47): put N +1/+1 counters on an Army the
     /// controller controls, creating `token` (a 0/0 Army) first if they
     /// control none.
@@ -9142,6 +9169,11 @@ pub enum Effect {
         /// permission.
         #[serde(default)]
         spells: Option<Box<ObjFilter>>,
+        /// "Until the end of your next turn, you may play one of those
+        /// cards." (Flameskull): playing one of them ends the permission
+        /// for the others (`PlayableExile::one_of`).
+        #[serde(default)]
+        one: bool,
     },
     /// "Reveal cards from the top of your library until you reveal a land
     /// card" (CR 701.20): the recipient player reveals from the top until a

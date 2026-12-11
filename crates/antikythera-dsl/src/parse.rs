@@ -10904,7 +10904,9 @@ impl P {
             true
         } else if self.at_words(&["until", "the", "end", "of", "your", "next", "turn"])
             && self.peek_at(7) == Some(&Tok::Comma)
-            && self.word_at(8).as_deref() == Some("delayed")
+            && (self.word_at(8).as_deref() == Some("delayed")
+                || self.word_at(9).as_deref() == Some("can't")
+                    && self.word_at(10).as_deref() == Some("phase"))
         {
             // "Until the end of your next turn, whenever you cast a spell,
             // ..." (a delayed trigger only, CR 603.7c).
@@ -11527,6 +11529,11 @@ impl P {
         // `AuraAttachedTo` trigger).
         if self.eat_words(&["for", "as", "long", "as", "aura", "attached"]) {
             return Some(Lasting::WhileAttached);
+        }
+        // "for as long as that creature is enchanted" (Rootwater
+        // Matriarch).
+        if self.eat_words(&["for", "as", "long", "as", "it", "is", "enchanted"]) {
+            return Some(Lasting::WhileEnchanted);
         }
         if self.eat_words(&["until", "this", "is", "cast", "from", "exile"]) {
             return Some(Lasting::UntilCastFromExile);
@@ -12979,6 +12986,22 @@ impl P {
                 wording: ThisWayWording::ThatIs(noun),
             });
         }
+        // `that creature dies this way` (Kalitas, Bloodchief of Ghet).
+        if self.at_word("that")
+            && self.word_at(2).as_deref() == Some("dies")
+            && self.word_at(3).as_deref() == Some("this")
+            && self.word_at(4).as_deref() == Some("way")
+            && let Some(noun) = self.word_at(1)
+        {
+            self.pos += 5;
+            return Ok(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::PutInGraveyard,
+                filter: None,
+                card: true,
+                negated: false,
+                wording: ThisWayWording::ThatDies(noun),
+            });
+        }
         if self.eat_word("the") {
             let Some(verb) = verb_at(self) else {
                 return self.unexpected("`sacrificed`, `discarded`, ...");
@@ -13924,6 +13947,15 @@ impl P {
             || self.at_words(&["may", "play", "own", "and", "lesser", "cards", "exiled"])
             || self.at_words(&["may", "cast", "spells", "from", "among", "them"])
             || self.at_words(&["may", "cast", "spells", "from", "among", "those", "cards"])
+            // `may play one of those cards next turn` (Flameskull).
+            || self.at_words(&["may", "play", "one", "of", "those", "cards"])
+            || (self.at_words(&["may", "cast", "one"])
+                && (3..9).any(|k| {
+                    self.word_at(k).as_deref() == Some("spell")
+                        && self.word_at(k + 1).as_deref() == Some("from")
+                        && self.word_at(k + 2).as_deref() == Some("among")
+                        && self.word_at(k + 3).as_deref() == Some("those")
+                }))
             // `may cast red spells from among them this turn`.
             || (self.at_words(&["may", "cast"])
                 && (3..9).any(|k| {
@@ -17545,6 +17577,7 @@ impl P {
                 self.expect_words(&["this", "turn"])?;
                 Ok(Effect::CantBeTargeted { what: subject, ban })
             }
+            "can't" if self.eat_words(&["phase", "in"]) => Ok(Effect::NoPhaseIn { what: subject }),
             "can't" => {
                 let keywords = if self.eat_word("block") {
                     vec![Keyword::CantBlock]
@@ -19735,6 +19768,38 @@ impl P {
                 self.pos = at;
             }
         }
+        // `may play one of those cards next turn`, `may cast one instant or
+        // sorcery spell from among those exiled cards next turn`: one of
+        // the cards exiled this way (Flameskull).
+        if !owner && self.at_word("one") {
+            self.pos += 1;
+            let spells = if self.eat_words(&["of", "those", "cards"]) {
+                None
+            } else if cast {
+                let f = self.filter()?;
+                self.expect_words(&["spell", "from", "among", "those", "exiled", "cards"])?;
+                Some(f)
+            } else {
+                return self.fail("`may play one` takes `of those cards`");
+            };
+            let until = self.play_until()?;
+            return Ok(Effect::MayCastExiled {
+                those: spells.is_none(),
+                the_exiled: false,
+                lesser: false,
+                among: spells.is_some(),
+                them: false,
+                free: false,
+                play: !cast,
+                until,
+                owner,
+                joined: false,
+                players: false,
+                rider: None,
+                spells,
+                one: true,
+            });
+        }
         // `may play cards exiled this way next turn`, `owner may play cards
         // exiled this way joined remains`, `may cast those cards this turn
         // free` (CR 601.3).
@@ -19800,6 +19865,7 @@ impl P {
                 players: false,
                 rider,
                 spells,
+                one: false,
             });
         }
         if spells.is_some() {
@@ -21044,6 +21110,17 @@ impl P {
             "put" => {
                 let count = self.num()?;
                 let kind = self.counter_kind()?;
+                // `put 1 +1/+1 counter or loyalty counter on it`.
+                if count == Num::N(1) && self.eat_word("or") {
+                    let other = self.counter_kind()?;
+                    self.expect_word("on")?;
+                    let to = self.recipient()?;
+                    return Ok(Effect::AddCounterByType {
+                        creature: kind,
+                        other,
+                        to,
+                    });
+                }
                 let mut more = Vec::new();
                 while self.at_word("and") && matches!(self.peek_at(1), Some(Tok::Num(_))) {
                     self.pos += 1;
@@ -22879,6 +22956,37 @@ impl P {
                 let cost = self.mana_cost()?;
                 self.expect_words(&["more", "this", "turn"])?;
                 Ok(Effect::SpellsMoreThisTurn(cost.mana_value()))
+            }
+            // `spells your opponents cast cost {1} more`, `spells instant
+            // or sorcery you cast cost {1} less`: for the sentence's
+            // duration (Tax Collector).
+            "spells"
+                if (0..8).any(|k| {
+                    self.word_at(k).as_deref() == Some("you")
+                        && self.word_at(k + 1).as_deref() == Some("cast")
+                        && self.word_at(k + 2).as_deref() == Some("cost")
+                        || self.word_at(k).as_deref() == Some("your")
+                            && self.word_at(k + 1).as_deref() == Some("opponents")
+                            && self.word_at(k + 2).as_deref() == Some("cast")
+                            && self.word_at(k + 3).as_deref() == Some("cost")
+                }) =>
+            {
+                let filter = if self.at_word("you") || self.at_word("your") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                let opponents = self.eat_words(&["your", "opponents", "cast", "cost"]);
+                if !opponents {
+                    self.expect_words(&["you", "cast", "cost"])?;
+                }
+                let cost = self.mana_cost()?;
+                self.expect_word(if opponents { "more" } else { "less" })?;
+                Ok(Effect::SpellsCost {
+                    filter,
+                    opponents,
+                    n: cost.mana_value(),
+                })
             }
             "spells"
                 if (0..8).any(|k| {

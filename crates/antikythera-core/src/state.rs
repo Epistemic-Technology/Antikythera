@@ -475,6 +475,10 @@ pub struct PlayableExile {
     pub adventure: bool,
     /// "..., and mana of any type can be spent to cast that spell".
     pub rider: crate::card::CastRider,
+    /// "you may play one of those cards" (Flameskull): playing one of the
+    /// cards with this mark, the same source and player ends the others'
+    /// permissions (as `ONE_OF`, with any duration).
+    pub one_of: bool,
 }
 
 /// How a spell was cast (on the stack; `Suspend` stays with the permanent
@@ -1293,6 +1297,24 @@ pub struct PhasedOut {
     /// It phased out with the permanent it's attached to and phases in
     /// with it (CR 702.26g).
     pub indirect: bool,
+    /// "Until the end of your next turn, they can't phase in." (Teferi,
+    /// Timeless Voyager): it stays phased out while this holds
+    /// (`Effect::NoPhaseIn`).
+    pub lock: PhaseLock,
+}
+
+/// How long a phased-out permanent can't phase in (`PhasedOut::lock`, CR
+/// 702.26a, 611.2b).
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+pub enum PhaseLock {
+    #[default]
+    None,
+    /// "until the end of your next turn": until the player's turn whose
+    /// `turns_begun` count is this one has ended.
+    UntilTurnEnds(PlayerId, u32),
+    /// "for as long as you control this Saga": while the object is on the
+    /// battlefield under that player's control.
+    WhileControlled(ObjId, PlayerId),
 }
 
 #[derive(Clone, Debug)]
@@ -1391,6 +1413,9 @@ pub enum Duration {
     /// cleanup step of that player's next turn, a turn after the given
     /// one (the turn the effect began).
     UntilEndOfYourNextTurn(PlayerId, u32),
+    /// "For as long as that creature is enchanted" (CR 611.2b, 303.4):
+    /// while that object is a permanent with an Aura attached to it.
+    WhileEnchanted(ObjId),
 }
 
 impl Duration {
@@ -1423,6 +1448,7 @@ impl Duration {
                 | Duration::WhileInExile(_)
                 | Duration::WhileCounter(..)
                 | Duration::WhileAttached(..)
+                | Duration::WhileEnchanted(_)
         )
     }
 }
@@ -1544,6 +1570,9 @@ pub struct TurnSpellChange {
     pub more: u32,
     pub grant: Option<Box<crate::card::SpellGrant>>,
     pub next: bool,
+    /// "Until your next turn, ...": kept past the turn's end until this
+    /// player's next turn begins (CR 611.2b).
+    pub until_turn_of: Option<PlayerId>,
 }
 
 /// A "can't" effect on one player from a resolved spell (CR 614.17),
@@ -2651,6 +2680,9 @@ pub struct GameState {
     /// Phased-out permanents (CR 702.26), with the player they phased out
     /// under and whether they phased out with what they're attached to.
     pub phased_out: Vec<PhasedOut>,
+    /// The permanents the last `Effect::PhaseOut` phased out directly, for
+    /// an `Effect::NoPhaseIn` after it ("they can't phase in").
+    pub last_phased: Vec<ObjId>,
     /// Mounts saddled this turn (CR 702.171b: until end of turn, or until
     /// it leaves the battlefield, which makes it a new object).
     pub saddled: Vec<ObjId>,

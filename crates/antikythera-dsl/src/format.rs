@@ -1369,6 +1369,9 @@ impl Fmt {
                 }
                 antikythera_core::card::Lasting::WhileCounter(_) => unreachable!("printed above"),
                 antikythera_core::card::Lasting::WhileAttached => " for as long as aura attached",
+                antikythera_core::card::Lasting::WhileEnchanted => {
+                    " for as long as it is enchanted"
+                }
             });
         }
         out
@@ -1507,6 +1510,17 @@ impl Fmt {
                 times.map_or(String::new(), |n| format!(" {} times", num(n)))
             ),
             Effect::PhaseOut { what } => format!("{} phases out", self.recipient(*what, t)),
+            Effect::AddCounterByType {
+                creature,
+                other,
+                to,
+            } => format!(
+                "put 1 {} counter or {} counter on {}",
+                creature.name(),
+                other.name(),
+                self.recipient(*to, t)
+            ),
+            Effect::NoPhaseIn { what } => format!("{} can't phase in", self.recipient(*what, t)),
             Effect::Endure { what, count } => {
                 format!("{} endures {}", self.recipient(*what, t), num(*count))
             }
@@ -1892,6 +1906,21 @@ impl Fmt {
                 ),
             },
             Effect::MayCastExiled {
+                play,
+                until,
+                spells,
+                one: true,
+                ..
+            } => format!(
+                "may {} one {} {}",
+                if *play { "play" } else { "cast" },
+                spells.as_ref().map_or_else(
+                    || "of those cards".to_string(),
+                    |f| format!("{} spell from among those exiled cards", filter(f))
+                ),
+                play_until_text(*until),
+            ),
+            Effect::MayCastExiled {
                 those,
                 the_exiled,
                 lesser,
@@ -1905,6 +1934,7 @@ impl Fmt {
                 players,
                 rider,
                 spells,
+                one: false,
             } => format!(
                 "{}may {} {}{}{} {}{}{}",
                 if *players {
@@ -3768,6 +3798,22 @@ impl Fmt {
             Effect::OutsidePlayThisTurn => "may play outside this turn".to_string(),
             Effect::SpellsMoreThisTurn(n) => {
                 format!("spells they cast cost {{{n}}} more this turn")
+            }
+            Effect::SpellsCost {
+                filter: f,
+                opponents,
+                n,
+            } => {
+                let subject = if *f == Filter::default() {
+                    String::new()
+                } else {
+                    format!(" {}", filter(f))
+                };
+                if *opponents {
+                    format!("spells{subject} your opponents cast cost {{{n}}} more")
+                } else {
+                    format!("spells{subject} you cast cost {{{n}}} less")
+                }
             }
             Effect::NextSpellFlash { filter: f, play } => {
                 if *play {
@@ -7512,6 +7558,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
         ThisWayWording::ItIs => format!("it {verb} is {what}"),
         ThisWayWording::ThatIs(noun) => format!("that {noun} is {verb} this way"),
+        ThisWayWording::ThatDies(noun) => format!("that {noun} dies this way"),
         ThisWayWording::YouNow if c.verb == antikythera_core::card::ThisWay::Exiled => {
             format!("you exile {what} this way")
         }

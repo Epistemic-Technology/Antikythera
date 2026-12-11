@@ -19819,6 +19819,7 @@ impl GameState {
             crate::card::Lasting::WhileAttached => {
                 Duration::WhileAttached(self.trigger_aura(ctx).unwrap_or_default(), id)
             }
+            crate::card::Lasting::WhileEnchanted => Duration::WhileEnchanted(id),
         };
         if d.linked() {
             self.linked_durations += 1;
@@ -22084,6 +22085,10 @@ impl GameState {
                 // CR 611.2a: X is fixed as the effect begins (Rowan, Scion
                 // of War's ruling).
                 let less = self.eval_num(*less, ctx);
+                // "Until your next turn, instant and sorcery spells you
+                // cast cost {1} less to cast." (CR 611.2b).
+                let until_turn_of = (self.lasting == Some(crate::card::Lasting::YourNextTurn))
+                    .then_some(ctx.controller);
                 self.turn_spell_changes.push(crate::state::TurnSpellChange {
                     player: ctx.controller,
                     spells: spells.clone(),
@@ -22091,18 +22096,22 @@ impl GameState {
                     more: 0,
                     grant: grant.clone(),
                     next: *next,
+                    until_turn_of,
                 });
             }
-            Effect::SpellsMoreThisTurn { who, more } => {
+            Effect::SpellsMoreThisTurn { who, more, spells } => {
+                let until_turn_of = (self.lasting == Some(crate::card::Lasting::YourNextTurn))
+                    .then_some(ctx.controller);
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         self.turn_spell_changes.push(crate::state::TurnSpellChange {
                             player: p,
-                            spells: crate::card::ObjFilter::default(),
+                            spells: spells.clone(),
                             less: 0,
                             more: *more,
                             grant: None,
                             next: false,
+                            until_turn_of,
                         });
                     }
                 }
@@ -26718,9 +26727,52 @@ impl GameState {
                 self.reveal_put_creature(ctx, *count, *counters);
             }
             Effect::PhaseOut { what } => {
+                self.last_phased.clear();
                 for t in self.recipients(ctx, *what) {
                     if let Target::Object(id) = t {
                         self.phase_out(id, false);
+                        if self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.zone == Zone::PhasedOut)
+                        {
+                            self.last_phased.push(id);
+                        }
+                    }
+                }
+            }
+            Effect::AddCounterByType {
+                to,
+                creature,
+                other,
+            } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t)
+                        && let Some(c) = self.characteristics(id)
+                    {
+                        if c.is_creature() {
+                            self.add_counters(id, *creature, 1);
+                        } else if c.types.contains(crate::card::CardType::Planeswalker) {
+                            self.add_counters(id, *other, 1);
+                        }
+                    }
+                }
+            }
+            Effect::NoPhaseIn => {
+                let lock = match self.lasting {
+                    Some(crate::card::Lasting::EndOfYourNextTurn) => {
+                        let p = ctx.controller;
+                        crate::state::PhaseLock::UntilTurnEnds(p, self.player(p).turns_begun + 1)
+                    }
+                    Some(crate::card::Lasting::YouControlSource) => {
+                        crate::state::PhaseLock::WhileControlled(ctx.source, ctx.controller)
+                    }
+                    _ => crate::state::PhaseLock::None,
+                };
+                let ids = std::mem::take(&mut self.last_phased);
+                for x in &mut self.phased_out {
+                    if ids.contains(&x.id) {
+                        x.lock = lock;
                     }
                 }
             }
@@ -26897,6 +26949,7 @@ impl GameState {
                 owner,
                 more_opponents,
                 spells,
+                one,
             } => {
                 let you = ctx.controller;
                 // "You may cast target Zombie creature card from your
@@ -26970,6 +27023,7 @@ impl GameState {
                     let e = self.exile_casts.get_or_insert_with(Box::default);
                     e.riders |= !rider.is_none();
                     e.playable.push(crate::state::PlayableExile {
+                        one_of: *one,
                         card: id,
                         player: p,
                         until: *until,
@@ -27993,6 +28047,7 @@ impl GameState {
                     let own_ends = if self.active_player == you { 2 } else { 1 };
                     let e = self.exile_casts.get_or_insert_with(Box::default);
                     e.playable.push(crate::state::PlayableExile {
+                        one_of: false,
                         card,
                         player: you,
                         until: crate::card::PlayUntil::Forever,
@@ -29004,6 +29059,7 @@ impl GameState {
                         .get_or_insert_with(Box::default)
                         .playable
                         .push(crate::state::PlayableExile {
+                            one_of: false,
                             card,
                             player: ctx.controller,
                             until: crate::card::PlayUntil::Forever,
@@ -29037,6 +29093,7 @@ impl GameState {
                             .get_or_insert_with(Box::default)
                             .playable
                             .push(crate::state::PlayableExile {
+                                one_of: false,
                                 card: new,
                                 player: owner,
                                 until: crate::card::PlayUntil::Forever,
@@ -29163,6 +29220,7 @@ impl GameState {
                     let e = self.exile_casts.get_or_insert_with(Box::default);
                     e.riders |= !rider.is_none();
                     e.playable.push(crate::state::PlayableExile {
+                        one_of: false,
                         card: new,
                         player: p,
                         until: *until,
@@ -29288,6 +29346,7 @@ impl GameState {
                     let e = self.exile_casts.get_or_insert_with(Box::default);
                     for card in cards {
                         e.playable.push(crate::state::PlayableExile {
+                            one_of: false,
                             card,
                             player: p,
                             until: crate::card::PlayUntil::ThisTurn,
