@@ -2780,6 +2780,10 @@ pub enum CountExpr {
     /// cast before it ("copy it for each other instant and sorcery spell
     /// you've cast before it this turn").
     OtherInstantSorceryCast { before: bool },
+    /// The instant and sorcery spells you've cast this turn ("This spell
+    /// costs {U} less to cast for each instant and sorcery spell you've
+    /// cast this turn.", Demilich).
+    InstantSorceryCastThisTurn,
     /// The source's toughness ("where X is its toughness").
     SourceToughness,
     /// Colors among permanents you control (vivid).
@@ -3485,6 +3489,7 @@ impl CountExpr {
             | CountExpr::Party(_)
             | CountExpr::SourceToughness
             | CountExpr::OtherInstantSorceryCast { .. }
+            | CountExpr::InstantSorceryCastThisTurn
             | CountExpr::OpponentsAttacked
             | CountExpr::SpentColors
             | CountExpr::TimesKicked

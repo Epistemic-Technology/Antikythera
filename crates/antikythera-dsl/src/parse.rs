@@ -80,6 +80,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         chose_card: None,
         returned_controller: false,
         revealed: false,
+        revealed_random: false,
         put_one_chosen: false,
         exiled_chosen: false,
         card_filter: false,
@@ -1056,6 +1057,11 @@ struct P {
     /// card`, `reveal until`): `it` / `that card` is that card in `if it
     /// is`, `put it ...`.
     revealed: bool,
+    /// The card revealed earlier was revealed at random from a hand
+    /// (`reveals 1 card at random from hand`): `mana value of the revealed
+    /// card` after it is that card's ("equal to the revealed card's mana
+    /// value", Friendly Fire), not a cost's.
+    revealed_random: bool,
     /// One card put onto the battlefield from a hand (or graveyard) earlier
     /// in the ability (`put 1 creature card ... onto battlefield chosen`):
     /// in a trigger on this object's own event, `that creature` is that
@@ -11215,6 +11221,7 @@ impl P {
             || (self.at_words(&["an", "opponent", "gains"])
                 && matches!(self.peek_at(3), Some(Tok::Num(_)))
                 && self.word_at(4).as_deref() == Some("life"))
+            || self.at_words(&["an", "opponent", "does"])
             || self.at_words(&["another", "player", "gains", "control"])
             || RECIPIENTS.iter().any(|(ws, _)| self.at_words(ws))
     }
@@ -11336,8 +11343,16 @@ impl P {
         let to = if self.eat_words(&["into", "hand"]) {
             CardDest::Hand
         } else if self.eat_words(&["into", "graveyard"]) {
-            that_player = self.eat_words(&["of", "that", "player"]);
-            their = !that_player && self.eat_words(&["of", "their"]);
+            // `into graveyard of owners`: "into their owners' graveyards"
+            // (Dakra Mystic: each player's revealed card; a card always
+            // goes to its owner's graveyard, CR 400.3), both flags set.
+            if self.eat_words(&["of", "owners"]) {
+                that_player = true;
+                their = true;
+            } else {
+                that_player = self.eat_words(&["of", "that", "player"]);
+                their = !that_player && self.eat_words(&["of", "their"]);
+            }
             CardDest::Graveyard
         } else if self.eat_words(&["onto", "battlefield"]) {
             let tapped = self.eat_word("tapped");
@@ -14045,7 +14060,9 @@ impl P {
         // `you and all permanent you control gain hexproof`: "You and
         // permanents you control gain hexproof until end of turn."
         // (Dawn's Truce).
-        if self.at_words(&["you", "and", "all"]) {
+        // `you and each permanent you control gain ...`: "you and each
+        // permanent you control gain protection ..." (Faith's Shield).
+        if self.at_words(&["you", "and", "all"]) || self.at_words(&["you", "and", "each"]) {
             self.pos += 2;
             let Recipient::Group(g) = self.recipient()? else {
                 return self.fail("`you and all ...`: a group");
@@ -14920,6 +14937,7 @@ impl P {
                 // `if that card is with chosen name card, ...` after it
                 // (Magus of the Scroll): the card revealed.
                 self.revealed = true;
+                self.revealed_random = true;
                 Ok(Effect::RevealRandom { who: subject })
             }
             // "Target player reveals three cards from their hand and you
@@ -15689,6 +15707,14 @@ impl P {
                 let count = self.num()?;
                 self.cards_word()?;
                 let face = self.exile_face();
+                // "Target opponent exiles the top card of their library. If
+                // it's a land card, ..." (Dimensional Infiltrator): one
+                // player's one card, as `exile top 1 card of target 1`.
+                if count == antikythera_core::card::Num::N(1)
+                    && matches!(subject, Recipient::Target(_))
+                {
+                    self.revealed = true;
+                }
                 Ok(Effect::ExileTop {
                     count,
                     who: Some(subject),
@@ -20247,9 +20273,11 @@ impl P {
                 let choose_then = choose && !choose_one && self.eat_word("then");
                 let this_way = self.eat_words(&["this", "way"]);
                 let look_those = self.at_words(&["look", "those", "face", "down"]);
-                let look_first = look_those || self.at_words(&["look", "face", "down"]);
+                let look_then = self.at_words(&["look", "then", "face", "down"]);
+                let look_first =
+                    look_those || look_then || self.at_words(&["look", "face", "down"]);
                 if look_first {
-                    self.pos += if look_those { 2 } else { 1 };
+                    self.pos += if look_those || look_then { 2 } else { 1 };
                 }
                 let face_down = self.eat_words(&["face", "down"]);
                 let possessive = self.at_word("from");
@@ -20296,6 +20324,7 @@ impl P {
                     face_down,
                     look_first,
                     look_those,
+                    look_then,
                     cond,
                     rider,
                     by,
@@ -23078,7 +23107,7 @@ impl P {
             // effect revealed.
             effect: self.revealed
                 && verb == antikythera_core::card::ThisWay::Revealed
-                && stat != Stat::ManaValue,
+                && (stat != Stat::ManaValue || self.revealed_random),
             verb,
             stat,
             noun,
@@ -23999,6 +24028,11 @@ impl P {
         if self.eat_words(&["other", "spells", "cast", "this", "turn"]) {
             return Ok(CountExpr::SpellsCastThisTurn { other: true });
         }
+        if self.eat_words(&[
+            "instant", "and", "sorcery", "spells", "cast", "this", "turn",
+        ]) {
+            return Ok(CountExpr::InstantSorceryCastThisTurn);
+        }
         if self.eat_words(&["other", "instant", "and", "sorcery", "spells", "cast"]) {
             let before = self.eat_words(&["before", "it"]);
             self.expect_words(&["this", "turn"])?;
@@ -24467,6 +24501,7 @@ impl P {
             chose_card: self.chose_card,
             returned_controller: self.returned_controller,
             revealed: self.revealed,
+            revealed_random: self.revealed_random,
             exiled_chosen: self.exiled_chosen,
             card_filter: self.card_filter,
             kicked_targets: None,
@@ -25740,12 +25775,16 @@ impl P {
         // "An opponent gains control of this artifact."
         // "If the {1}{B} cost was paid, an opponent draws a card."
         // (Baleful Mastery).
+        // "If the {2}{R}{R} cost was paid, an opponent discards any number
+        // of cards, then draws that many cards." (Fervent Mastery: `an
+        // opponent does discard ...`).
         // "Cumulative upkeep—An opponent gains 1 life." (Wall of Shards).
         if self.at_words(&["an", "opponent", "gains", "control"])
             || self.at_words(&["an", "opponent", "draws"])
             || (self.at_words(&["an", "opponent", "gains"])
                 && matches!(self.peek_at(3), Some(Tok::Num(_)))
                 && self.word_at(4).as_deref() == Some("life"))
+            || self.at_words(&["an", "opponent", "does"])
         {
             self.pos += 2;
             return Ok(Recipient::AnOpponent);
@@ -26129,6 +26168,7 @@ impl P {
                         chose_card: None,
                         returned_controller: false,
                         revealed: false,
+                        revealed_random: false,
                         exiled_chosen: false,
                         card_filter: false,
                         kicked_targets: None,
@@ -26476,18 +26516,26 @@ impl P {
             } else if self.at_word("their") {
                 // "target player shuffles up to three target cards from
                 // their graveyard": the last player target's.
-                let Some(i) = self.targets.iter().rposition(|t| {
+                let i = self.targets.iter().rposition(|t| {
                     matches!(
                         t.base(),
                         Target::Spec(TargetSpec::Player | TargetSpec::Opponent)
                     )
-                }) else {
-                    return self.fail("`their graveyard` needs a player target before it");
-                };
+                });
+                f.that_player = Some(match i {
+                    Some(i) => antikythera_core::card::ThatPlayer::Target(
+                        u8::try_from(i).unwrap_or(u8::MAX),
+                    ),
+                    // "Whenever this creature deals combat damage to a
+                    // player, exile up to that many target cards from
+                    // their graveyard." (Froghemoth): the triggering
+                    // player's.
+                    None if self.in_trigger => antikythera_core::card::ThatPlayer::Triggering,
+                    None => {
+                        return self.fail("`their graveyard` needs a player target before it");
+                    }
+                });
                 self.pos += 1;
-                f.that_player = Some(antikythera_core::card::ThatPlayer::Target(
-                    u8::try_from(i).unwrap_or(u8::MAX),
-                ));
                 f.their = true;
                 Who::Any
             } else if self.eat_words(&["target", "player's"]) {
@@ -28152,7 +28200,11 @@ impl P {
                     if self.at_words(&["with", "lesser", "mana", "value"]) && f.same.is_none() =>
                 {
                     self.pos += 4;
-                    f.same = Some(SameRef::LesserManaValue);
+                    f.same = Some(if self.eat_words(&["than", "died"]) {
+                        SameRef::LesserManaValueThanDied
+                    } else {
+                        SameRef::LesserManaValue
+                    });
                 }
 
                 // "a creature with greater power also attacks" (Okk).
@@ -28504,7 +28556,9 @@ impl P {
             || (self
                 .word_at(at + 2)
                 .is_some_and(|w| w.eq_ignore_ascii_case("x"))
-                && self.word_at(at).as_deref() == Some("at"));
+                // `with power equal to X`: "with power X" (Ent-Draught
+                // Basin).
+                && matches!(self.word_at(at).as_deref(), Some("at" | "equal")));
         (cmp_ok && n_ok).then_some((stat, len))
     }
 
@@ -31307,9 +31361,17 @@ impl P {
                     } else {
                         Who::Any
                     };
-                    let spell = spell_kind(self).map(Box::new);
-                    let spells = self.eat_word("spell");
-                    if spells || whose == Who::You {
+                    // `becomes targeted by any`: "... becomes the target of
+                    // a spell or ability", the spell or ability's
+                    // controller the triggering player (Fractured Loyalty).
+                    let any = whose == Who::Any && self.eat_word("any");
+                    let spell = if any {
+                        None
+                    } else {
+                        spell_kind(self).map(Box::new)
+                    };
+                    let spells = !any && self.eat_word("spell");
+                    if spells || whose == Who::You || any {
                         return Ok(Trigger::TargetedBy {
                             obj,
                             spells,

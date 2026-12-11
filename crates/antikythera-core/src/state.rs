@@ -4899,10 +4899,13 @@ impl GameState {
     /// spell cast this turn, `casts_this_turn`).
     fn chars_match(&self, spells: u16, c: &Characteristics, mv: u32, src: ObjId) -> bool {
         let f = self.with_source_chosen_filter(self.pool.filter(spells), src);
+        // "Noncreature spells with {X} in their mana costs can't be cast."
+        // (Gaddock Teeg): the card's own qualities too.
         let side = |g: &crate::card::ObjFilter| {
             g.matches_characteristics(c)
                 && g.mana_value
                     .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                && Self::card_quals_ok(&g.status, self.pool.get(c.def))
         };
         let mut alt = Some(&*f);
         while let Some(g) = alt {

@@ -2801,7 +2801,7 @@ impl Compiler<'_> {
                         of: SameOf::Source,
                         what: SameWhat::ManaValueAtMostPower,
                     },
-                    SameRef::LesserManaValue => Same {
+                    SameRef::LesserManaValue | SameRef::LesserManaValueThanDied => Same {
                         of: SameOf::Triggering,
                         what: SameWhat::LesserManaValue,
                     },
@@ -4294,6 +4294,7 @@ impl Compiler<'_> {
                 ..TurnCount::of(TurnEvent::Cast, TurnWho::Anyone)
             }),
             A::OtherInstantSorceryCast { before } => C::OtherInstantSorceryCast { before: *before },
+            A::InstantSorceryCastThisTurn => C::InstantSorceryCastThisTurn,
             A::SourceToughness => C::SourceToughness,
             A::TargetManaValue { n, .. } if self.tmap.delayed_about == Some(*n) => {
                 C::TriggerStat(antikythera_core::card::Stat::ManaValue)
@@ -11108,6 +11109,15 @@ impl Compiler<'_> {
                 condition,
                 ..
             } => {
+                // "Each creature with the greatest mana value has ..."
+                // (Favor of the Mighty): the layers would judge the
+                // comparison by the characteristics they are computing
+                // (unbounded recursion), so the form is refused.
+                if filter.status.greatest.is_some() {
+                    return self.err(
+                        "a static ability's subject can't compare with `with greatest`".to_string(),
+                    );
+                }
                 // "As long as equipped creature is attacking, it has first
                 // strike ..." (The Masamune): the attacking equipped
                 // creature is what's affected, which the layers judge.

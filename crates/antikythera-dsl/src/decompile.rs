@@ -3255,6 +3255,7 @@ impl Decompiler<'_> {
                 face_down: *face_down,
                 look_first: false,
                 look_those: false,
+                look_then: false,
                 cond: cond.map(|c| self.static_cond(self.pool.condition(c))),
                 rider: ast_rider(*rider, false),
                 alt: None,
