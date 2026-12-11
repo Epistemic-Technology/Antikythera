@@ -857,6 +857,8 @@ impl GameState {
             combats_this_turn: 0,
             end_steps_this_turn: 0,
             upkeeps_this_turn: 0,
+            declaring_attackers: false,
+            first_block_event: false,
             coins_heads: 0,
             extra_steps: Vec::new(),
             upkeep_phase: false,

@@ -1224,6 +1224,7 @@ impl Decompiler<'_> {
             StaticCondition::FirstCombatPhase => StaticCond::FirstCombatPhase,
             StaticCondition::FirstEndStep => StaticCond::FirstEndStep,
             StaticCondition::FirstUpkeep => StaticCond::FirstUpkeep,
+            StaticCondition::NotBeingDeclaredAttacker => StaticCond::NotBeingDeclaredAttacker,
             StaticCondition::HostCombatDamagedCreature => {
                 StaticCond::HostCombatDamagedCreature { not: false }
             }
@@ -3832,6 +3833,7 @@ impl Decompiler<'_> {
             TriggerSpec::DiesOrExiled(o) => Trigger::DiesOrExiled(self.trigger_obj(o), false),
             TriggerSpec::Blocks(o) => Trigger::Blocks(self.trigger_obj(o)),
             TriggerSpec::BlocksMany(o, n) => Trigger::BlocksMany(self.trigger_obj(o), *n),
+            TriggerSpec::CreaturesBlock => Trigger::CreaturesBlock,
             TriggerSpec::BlockPair {
                 what,
                 other,

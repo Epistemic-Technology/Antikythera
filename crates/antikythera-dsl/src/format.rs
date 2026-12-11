@@ -3570,6 +3570,12 @@ impl Fmt {
                 format!("exile graveyard of {}", self.recipient(*who, t))
             }
             Effect::Sacrifice { what } => format!("sacrifice {}", self.recipient(*what, t)),
+            Effect::SacrificedByController { what } => {
+                format!(
+                    "{} is sacrificed by its controller",
+                    self.recipient(*what, t)
+                )
+            }
             Effect::SacrificeBy { who, what } => format!(
                 "{} sacrifices {}",
                 self.recipient(*who, t),
@@ -9738,6 +9744,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::AttachedStep(_)
             | Trigger::ChosenStep(_)
             | Trigger::TheirNextStep(_)
+            | Trigger::ThatPlayersNextStep(_)
             | Trigger::ThatTurnsStep(_)
             | Trigger::State(_)
             | Trigger::EveryStep(_)
@@ -10289,6 +10296,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             let tail = if *step == Step::End { " step" } else { "" };
             format!("at beginning of their next {}{tail}", step_name(*step))
         }
+        Trigger::ThatPlayersNextStep(step) => {
+            let tail = if *step == Step::End { " step" } else { "" };
+            format!("at beginning of that player's next {}{tail}", step_name(*step))
+        }
         Trigger::Attacks(o) => format!("whenever {} attacks", trigger_obj(o)),
         Trigger::AttacksFirstTime(o) => format!(
             "whenever {} attacks for the first time each turn",
@@ -10350,6 +10361,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::BlocksMany(o, n) => {
             format!("whenever {} blocks {n} or more creatures", trigger_obj(o))
         }
+        Trigger::CreaturesBlock => "whenever one or more creatures block".to_string(),
         Trigger::BlockPair {
             obj,
             other,
@@ -12634,6 +12646,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::FirstCombatPhase => "first combat phase".to_string(),
         StaticCond::FirstEndStep => "first end step".to_string(),
         StaticCond::FirstUpkeep => "first upkeep".to_string(),
+        StaticCond::NotBeingDeclaredAttacker => "not being declared attacker".to_string(),
         StaticCond::AttachedInCombatWith(f) => {
             format!("attached blocking or blocked by {}", filter(f))
         }
@@ -15168,6 +15181,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("loyalty abilities you activate cost additional +{n}")
                 }
                 K::KeepZeroLoyalty => "planeswalkers you control stay at zero loyalty".to_string(),
+                K::OneAttackerOnThis => "one attacker each combat on this".to_string(),
                 K::OneAttackerPerPlaneswalker => {
                     "planeswalkers you control one attacker each combat".to_string()
                 }

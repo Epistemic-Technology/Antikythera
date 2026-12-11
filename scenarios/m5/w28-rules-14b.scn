@@ -307,3 +307,96 @@ scenario "Sting: the equipped creature untaps at the beginning of combat" {
   run_to turn 1 declare_attackers
   assert untapped "Grizzly Bears"
 }
+
+scenario "Verity Circle: an opponent's creature tapped by an ability draws a card" {
+  battlefield A: "Verity Circle", 5 "Island"
+  battlefield B: "Grizzly Bears"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Verity Circle" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Verity Circle: a creature tapped as it attacks draws nothing" {
+  battlefield A: "Verity Circle"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert life A 17
+}
+
+scenario "The Eternal Wanderer: only one creature can attack her" {
+  battlefield A: "Grizzly Bears", "Savannah Lions"
+  battlefield B: "The Eternal Wanderer"
+  turn 1 A: attack "Grizzly Bears" at "The Eternal Wanderer"
+  illegal turn 1 A: attack "Savannah Lions" at "The Eternal Wanderer"
+  run_to turn 1 postcombat_main
+  assert counters "The Eternal Wanderer" loyalty 3
+  assert life B 18
+}
+
+scenario "The Eternal Wanderer: the exiled creature returns at its owner's next end step" {
+  battlefield A: "The Eternal Wanderer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Eternal Wanderer" ability 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  run_to turn 2 cleanup
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "The Eternal Wanderer: each player keeps one creature" {
+  battlefield A: "The Eternal Wanderer", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Hill Giant", "Goblin Cavaliers"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Eternal Wanderer" ability 3
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Savannah Lions"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Goblin Cavaliers"
+}
+
+scenario "Tide of War: won flip, the blocking creature is sacrificed" {
+  seed 1
+  battlefield A: "Hill Giant", "Savannah Lions"
+  battlefield B: "Tide of War", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Savannah Lions"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Savannah Lions"
+  assert life B 18
+}
+
+scenario "Tide of War: lost flip, the blocked creature is sacrificed, not the unblocked one" {
+  seed 2
+  battlefield A: "Hill Giant", "Savannah Lions"
+  battlefield B: "Tide of War", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Savannah Lions"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Savannah Lions"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Tide of War: no blockers, no flip" {
+  seed 2
+  battlefield A: "Hill Giant"
+  battlefield B: "Tide of War", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+}

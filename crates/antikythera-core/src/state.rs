@@ -3353,6 +3353,12 @@ pub struct GameState {
     /// Upkeep steps begun this turn ("enchanted player's first upkeep
     /// each turn", Paradox Haze).
     pub upkeeps_this_turn: u8,
+    /// Attackers are being tapped as they're declared (CR 508.1f): "if it
+    /// isn't being declared as an attacker" (Verity Circle).
+    pub declaring_attackers: bool,
+    /// The block event being emitted is the first of its declaration
+    /// ("Whenever one or more creatures block", Tide of War).
+    pub first_block_event: bool,
     /// The coins that came up heads in the last "Flip five coins."
     /// (`CountExpr::CoinsHeads`).
     pub coins_heads: u8,
@@ -4504,9 +4510,13 @@ impl GameState {
             && self.objects.get(pw).is_some_and(|o| {
                 self.characteristics(pw)
                     .is_some_and(|c| c.is_planeswalker())
-                    && self.player_statics().any(|(who, kind)| {
-                        who == o.controller
-                            && kind == crate::card::PlayerStaticKind::OneAttackerPerPlaneswalker
+                    && self.player_statics_of().any(|(who, kind, src)| {
+                        (who == o.controller
+                            && kind == crate::card::PlayerStaticKind::OneAttackerPerPlaneswalker)
+                            // "No more than one creature can attack The
+                            // Eternal Wanderer each combat."
+                            || (src == pw
+                                && kind == crate::card::PlayerStaticKind::OneAttackerOnThis)
                     })
             })
     }
@@ -7973,6 +7983,7 @@ impl GameState {
             }
             C::FirstEndStep => self.step == Step::End && self.end_steps_this_turn <= 1,
             C::FirstUpkeep => self.step == Step::Upkeep && self.upkeeps_this_turn <= 1,
+            C::NotBeingDeclaredAttacker => !self.declaring_attackers,
             C::HostCombatDamagedCreature => self
                 .objects
                 .get(source)

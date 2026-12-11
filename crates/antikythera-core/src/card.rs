@@ -4637,6 +4637,12 @@ pub enum StaticCondition {
     /// (`GameState::combat_damaged_creature_this_turn`). Judged by
     /// triggers and effects, not by a static ability.
     HostCombatDamagedCreature,
+    /// "if it isn't being declared as an attacker" (Verity Circle, after
+    /// "Whenever a creature ... becomes tapped"): the tapping isn't
+    /// attacking's own (CR 508.1f; `GameState::declaring_attackers`, set
+    /// while attackers are tapped as they're declared). Judged by
+    /// triggers, not by a static ability.
+    NotBeingDeclaredAttacker,
     /// "if it has dealt 10 or more damage to that player this turn"
     /// (Vessel of the All-Consuming): the damage the source dealt to the
     /// triggering player this turn, in all
@@ -10795,6 +10801,9 @@ pub enum PlayerStaticKind {
     /// 508.1c): each of the controller's planeswalkers may be chosen as
     /// the attack target of one attacker at most in a declaration.
     OneAttackerPerPlaneswalker,
+    /// "No more than one creature can attack The Eternal Wanderer each
+    /// combat." (CR 508.1c): the same limit on the source alone.
+    OneAttackerOnThis,
     /// "No more than one creature can attack each combat." (`block`:
     /// "... can block each combat.", Silent Arbiter; CR 508.1c, 509.1c):
     /// a declaration has one attacker (blocker) at most, any player's.
@@ -12200,6 +12209,10 @@ pub enum TriggerSpec {
     /// Giant): once per declaration of blockers (CR 509.3a), when the
     /// blocker blocks at least this many attackers.
     BlocksMany(TriggerObj, u8),
+    /// "Whenever one or more creatures block" (Tide of War; CR 509.1):
+    /// once per declaration of blockers with any blocker, any player's;
+    /// the controller is the triggering player.
+    CreaturesBlock,
     /// "Whenever a creature you control attacks alone" (exalted, CR
     /// 506.5).
     AttacksAlone(TriggerObj),
@@ -13408,6 +13421,7 @@ impl TriggerSpec {
             | TriggerSpec::AttacksYou { .. } => WATCH_ATTACK,
             TriggerSpec::Blocks(_)
             | TriggerSpec::BlocksMany(..)
+            | TriggerSpec::CreaturesBlock
             | TriggerSpec::BecomesBlocked(_)
             | TriggerSpec::BlocksOrBlocked(_)
             | TriggerSpec::BlockedBy(_)

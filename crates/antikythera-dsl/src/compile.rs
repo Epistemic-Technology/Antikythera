@@ -4198,6 +4198,7 @@ impl Compiler<'_> {
             StaticCond::FirstCombatPhase => StaticCondition::FirstCombatPhase,
             StaticCond::FirstEndStep => StaticCondition::FirstEndStep,
             StaticCond::FirstUpkeep => StaticCondition::FirstUpkeep,
+            StaticCond::NotBeingDeclaredAttacker => StaticCondition::NotBeingDeclaredAttacker,
             StaticCond::SourceDamagedThatPlayer(n) => StaticCondition::SourceDamagedThatPlayer(*n),
             StaticCond::HostCombatDamagedCreature { not: false } => {
                 StaticCondition::HostCombatDamagedCreature
@@ -6443,7 +6444,9 @@ impl Compiler<'_> {
                 who: r(*who),
                 what: r(*what),
             }),
-            Effect::Sacrifice { what } | Effect::SacrificeBy { what, .. } => {
+            Effect::Sacrifice { what }
+            | Effect::SacrificeBy { what, .. }
+            | Effect::SacrificedByController { what } => {
                 out.push(CoreEffect::Sacrifice { what: r(*what) });
             }
             Effect::TapOrUntap { to } => out.push(CoreEffect::TapOrUntap { to: r(*to) }),
@@ -10308,7 +10311,9 @@ impl Compiler<'_> {
             },
             Trigger::AttachedStep(step) => TriggerSpec::AttachedControllersStep(*step),
             Trigger::ChosenStep(step) => TriggerSpec::ChosenPlayersStep(*step),
-            Trigger::TheirNextStep(step) => TriggerSpec::TheirNextStep(*step),
+            Trigger::TheirNextStep(step) | Trigger::ThatPlayersNextStep(step) => {
+                TriggerSpec::TheirNextStep(*step)
+            }
             Trigger::ThatTurnsStep(step) => TriggerSpec::ThatExtraTurnStep(*step),
             Trigger::Attacks(o) => TriggerSpec::Attacks(self.trigger_obj(o)),
             Trigger::AttacksFirstTime(o) => TriggerSpec::AttacksFirstTime(self.trigger_obj(o)),
@@ -10364,6 +10369,7 @@ impl Compiler<'_> {
             Trigger::ReturnedToHand(o) => TriggerSpec::ReturnedToHand(self.trigger_obj(o)),
             Trigger::Blocks(o) => TriggerSpec::Blocks(self.trigger_obj(o)),
             Trigger::BlocksMany(o, n) => TriggerSpec::BlocksMany(self.trigger_obj(o), *n),
+            Trigger::CreaturesBlock => TriggerSpec::CreaturesBlock,
             Trigger::BlockPair {
                 obj,
                 other,
@@ -13644,6 +13650,9 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         }
         StaticCondition::SourceDamagedThatPlayer(_) => {
             Some("\"that player\" has no player in a static ability")
+        }
+        StaticCondition::NotBeingDeclaredAttacker => {
+            Some("\"being declared as an attacker\" is judged as a trigger fires")
         }
         StaticCondition::HostCombatDamagedCreature => {
             Some("this turn's combat damage is judged where it is read, not by a static ability")

@@ -1880,6 +1880,10 @@ impl GameState {
             // "Whenever this creature blocks two or more creatures": once,
             // on its first block; the declaration's blocks are all
             // recorded before the events (CR 509.1).
+            // CR 509.1: the declaration's first block event stands for it.
+            (TriggerSpec::CreaturesBlock, Event::Block { .. }) => {
+                self.first_block_event.then_some((None, Some(w.controller)))
+            }
             (TriggerSpec::BlocksMany(what, n), Event::Block { blocker, attacker }) => {
                 let c = self.combat.as_ref()?;
                 if c.blocked_by(*blocker).is_some_and(|first| first != *attacker)

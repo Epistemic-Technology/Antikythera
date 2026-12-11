@@ -5644,6 +5644,9 @@ pub enum StaticCond {
     /// dealt 10 or more damage to that player this turn" (Vessel of the
     /// All-Consuming).
     SourceDamagedThatPlayer(u32),
+    /// `not being declared attacker`: "it isn't being declared as an
+    /// attacker" (Verity Circle).
+    NotBeingDeclaredAttacker,
     /// `first upkeep`: "it's the first upkeep of the turn"; after `at
     /// beginning of enchanted controller's upkeep` on a Curse, "At the
     /// beginning of enchanted player's first upkeep each turn" (Paradox
@@ -6622,6 +6625,10 @@ pub enum Trigger {
     /// next upkeep" in a delayed trigger (Phytotitan): the step of the
     /// owner of the object it is about.
     TheirNextStep(Step),
+    /// `that player's next end step`: the same, printed "at the beginning
+    /// of that player's next end step" (The Eternal Wanderer, after "under
+    /// its owner's control").
+    ThatPlayersNextStep(Step),
     /// `at beginning of that turn's end step`: "At the beginning of that
     /// turn's end step" after "Take an extra turn after this one."
     /// (Chance for Glory): the extra turn's.
@@ -6724,6 +6731,9 @@ pub enum Trigger {
     /// `whenever this blocks 2 or more creatures`: "Whenever this creature
     /// blocks two or more creatures" (Lairwatch Giant).
     BlocksMany(TriggerObj, u8),
+    /// `whenever one or more creatures block`: "Whenever one or more
+    /// creatures block" (Tide of War), any player's, once per declaration.
+    CreaturesBlock,
     DealsCombatDamageToPlayer(TriggerObj),
     /// `whenever this attacks an opponent`: "Whenever Kaalia attacks an
     /// opponent" (a player, not a planeswalker or battle).
@@ -8487,6 +8497,12 @@ pub enum Effect {
         hand: bool,
     },
     Sacrifice {
+        what: Recipient,
+    },
+    /// `each blocking creature is sacrificed by its controller`: "each
+    /// blocking creature is sacrificed by its controller" (Tide of War):
+    /// the group sacrificed, each by its controller.
+    SacrificedByController {
         what: Recipient,
     },
     /// `that player sacrifices that creature`: a sacrifice of one named

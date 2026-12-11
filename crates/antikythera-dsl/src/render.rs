@@ -17413,6 +17413,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj_written(*what);
             Clause::imperative(format!("sacrifice {o}"))
         }
+        // "each blocking creature is sacrificed by its controller" (Tide of
+        // War).
+        Effect::SacrificedByController { what } => {
+            let s = match *what {
+                Recipient::Group(i) => ctx
+                    .card
+                    .groups
+                    .get(usize::from(i))
+                    .map(|f| format!("each {}", filter_phrase(f, ctx.card, false))),
+                _ => None,
+            }
+            .unwrap_or_else(|| ctx.subj(*what));
+            Clause::imperative(format!("{s} is sacrificed by its controller"))
+        }
         Effect::SacrificeBy { who, what } => {
             // "..., choose target creature that player controls. The player
             // sacrifices that creature." (Ashling, the Extinguisher).
@@ -29767,6 +29781,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "at the beginning of their next {}",
             step_name(*step, Who::You).trim_start_matches("your ")
         ),
+        Trigger::ThatPlayersNextStep(step) => format!(
+            "at the beginning of that player's next {}",
+            step_name(*step, Who::You).trim_start_matches("your ")
+        ),
         Trigger::NextMainPhase => "at the beginning of your next main phase".to_string(),
         Trigger::BeginningOfStep { step, whose } => {
             if next && *step == Step::Upkeep && *whose == Who::Any {
@@ -29950,6 +29968,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             )
         }
         Trigger::Blocks(TriggerObj::This) => format!("whenever {} blocks", this(ctx)),
+        Trigger::CreaturesBlock => "whenever one or more creatures block".to_string(),
         Trigger::BlocksMany(o, n) => format!(
             "whenever {} blocks {} or more creatures",
             trigger_subject(o, ctx),
@@ -37184,6 +37203,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::FirstCombatPhase => "it's the first combat phase of the turn".to_string(),
         StaticCond::FirstEndStep => "it's the first end step of the turn".to_string(),
         StaticCond::FirstUpkeep => "it's the first upkeep of the turn".to_string(),
+        StaticCond::NotBeingDeclaredAttacker => {
+            "it isn't being declared as an attacker".to_string()
+        }
         // Trailing the equipped creature's static ability: "it" is it.
         StaticCond::AttachedInCombatWith(f) => format!(
             "it's blocking or blocked by {}",
@@ -42164,6 +42186,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::OneCombatant { block } => format!(
                     "no more than one creature can {} each combat",
                     if *block { "block" } else { "attack" }
+                ),
+                K::OneAttackerOnThis => format!(
+                    "no more than one creature can attack {} each combat",
+                    this_ref(card)
                 ),
                 K::OneAttackerPerPlaneswalker => "planeswalkers you control have \"No more than one creature can attack this planeswalker each combat.\"".to_string(),
                 K::KeepZeroLoyalty => {

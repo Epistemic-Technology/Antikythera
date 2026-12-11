@@ -3845,6 +3845,12 @@ impl P {
                     antikythera_core::card::PlayerStaticKind::OneAttackerPerPlaneswalker,
                 )
             }
+            // "No more than one creature can attack The Eternal Wanderer
+            // each combat."
+            "one" if self.at_words(&["one", "attacker", "each", "combat", "on", "this"]) => {
+                self.pos += 6;
+                self.player_static(antikythera_core::card::PlayerStaticKind::OneAttackerOnThis)
+            }
             "tapped"
                 if self.at_words(&["tapped", "creatures", "you", "control", "can", "block"]) =>
             {
@@ -9061,6 +9067,9 @@ impl P {
                 "or", "more", "damage", "to", "that", "player", "this", "turn",
             ])?;
             return Ok(StaticCond::SourceDamagedThatPlayer(n));
+        }
+        if self.eat_words(&["not", "being", "declared", "attacker"]) {
+            return Ok(StaticCond::NotBeingDeclaredAttacker);
         }
         if self.eat_words(&["first", "upkeep"]) {
             return Ok(StaticCond::FirstUpkeep);
@@ -15429,6 +15438,12 @@ impl P {
             {
                 let what = self.recipient()?;
                 Ok(Effect::SacrificeBy { who: subject, what })
+            }
+            // "each blocking creature is sacrificed by its controller"
+            // (Tide of War).
+            "is" if self.at_words(&["sacrificed", "by", "its", "controller"]) => {
+                self.pos += 4;
+                Ok(Effect::SacrificedByController { what: subject })
             }
             // "sacrifices half the creatures they control of their
             // choice, rounded up".
@@ -30732,6 +30747,14 @@ impl P {
                 self.eat_word("step");
                 return Ok(Trigger::TheirNextStep(step));
             }
+            if self.eat_words(&["that", "player's", "next"]) {
+                let w = self.word()?;
+                let Some(step) = step_by_name(&w) else {
+                    return self.fail(format!("unknown step `{w}`"));
+                };
+                self.eat_word("step");
+                return Ok(Trigger::ThatPlayersNextStep(step));
+            }
             // `next upkeep`: "at the beginning of the next upkeep".
             if self.eat_words(&["next", "upkeep"]) {
                 return Ok(Trigger::NextUpkeep);
@@ -31833,6 +31856,13 @@ impl P {
         // CR 122.1: "one or more +1/+1 counters are put on this creature".
         if self.eat_words(&["one", "or", "more", "creatures", "you", "control", "attack"]) {
             return Ok(Trigger::CreaturesYouControlAttack);
+        }
+        // "Whenever one or more creatures block" (Tide of War).
+        if self.at_words(&["one", "or", "more", "creatures", "block"])
+            && !matches!(self.peek_at(5), Some(Tok::Word(_)))
+        {
+            self.pos += 5;
+            return Ok(Trigger::CreaturesBlock);
         }
         // CR 508.1m: "one or more creatures attack you", "one or more of
         // your opponents are attacked", "one or more creatures attack one
@@ -35689,6 +35719,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::BeginningOfStep { .. }
         | Trigger::NextUpkeep
         | Trigger::TheirNextStep(_)
+        | Trigger::ThatPlayersNextStep(_)
         | Trigger::ThatTurnsStep(_)
         | Trigger::NextMainPhase
         | Trigger::CreaturesYouControlAttack
