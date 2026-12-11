@@ -6729,6 +6729,7 @@ impl Compiler<'_> {
                 in_addition: false,
                 supertype: None,
                 name: None,
+                size: None,
             }),
             // Layer 6 alone: an animation that only removes abilities.
             Effect::LoseAllAbilities { to, indefinite } => out.push(CoreEffect::Animate {
@@ -6743,6 +6744,7 @@ impl Compiler<'_> {
                 in_addition: false,
                 supertype: None,
                 name: None,
+                size: None,
             }),
             Effect::Strip { keywords, to } => out.push(CoreEffect::Strip {
                 keywords: KeywordSet::of(keywords.iter().copied()),
@@ -7359,6 +7361,7 @@ impl Compiler<'_> {
                     in_addition: *in_addition,
                     supertype: *supertype,
                     name,
+                    size: None,
                 });
                 // "becomes a 2/4 Wizard creature with \"...\"": the
                 // ability for as long as the animation lasts (layer 6).
@@ -8037,7 +8040,21 @@ impl Compiler<'_> {
             Effect::SetBasePtVar { to, n } => {
                 out.push(CoreEffect::SetBasePtVar { to: r(*to), n: *n });
             }
-            Effect::AnimateBase { animate, n } => {
+            // "becomes an X/X Elemental creature": the size is the
+            // animation's own (one effect, one timestamp).
+            Effect::AnimateBase {
+                animate,
+                n,
+                xx: true,
+            } => {
+                let at = out.len();
+                self.effect(animate, out)?;
+                match out.get_mut(at) {
+                    Some(CoreEffect::Animate { size, pt: None, .. }) => *size = Some(*n),
+                    _ => return self.err("`size <amount>` follows a `becomes` with no P/T"),
+                }
+            }
+            Effect::AnimateBase { animate, n, .. } => {
                 self.effect(animate, out)?;
                 let to = match animate.as_ref() {
                     Effect::Animate { to, .. } => *to,
@@ -9221,6 +9238,7 @@ impl Compiler<'_> {
                     in_addition: true,
                     supertype: None,
                     name: None,
+                    size: None,
                 });
             }
             // Layer 4, then layer 6: the abilities removed, then the one
@@ -9240,6 +9258,7 @@ impl Compiler<'_> {
                         in_addition: false,
                         supertype: None,
                         name: None,
+                        size: None,
                     });
                 }
                 if let Some(a) = has {
@@ -9347,6 +9366,7 @@ impl Compiler<'_> {
                     in_addition: false,
                     supertype: None,
                     name: None,
+                    size: None,
                 }];
                 if *keeps {
                     effects.clear();

@@ -16705,6 +16705,13 @@ impl P {
                 if !indefinite {
                     self.until_end_of_turn();
                 }
+                // `size count where ...`: "becomes an X/X ..., where X is
+                // ..." (the effect's own size).
+                let size = if pt.is_none() && base_var.is_none() && self.eat_word("size") {
+                    Some(self.num()?)
+                } else {
+                    None
+                };
                 let animate = Effect::Animate {
                     to: subject,
                     types: types.clone(),
@@ -16723,6 +16730,18 @@ impl P {
                     gains,
                     bare: false,
                 };
+                if let Some(n) = size {
+                    if name.is_some() || ability.is_some() || gains {
+                        return self.fail(
+                            "`size <amount>` in `becomes` takes no name, ability, or `and gains`",
+                        );
+                    }
+                    return Ok(Effect::AnimateBase {
+                        animate: Box::new(animate),
+                        n,
+                        xx: true,
+                    });
+                }
                 if let Some(n) = base_var {
                     if indefinite
                         || gains
@@ -16735,6 +16754,7 @@ impl P {
                     return Ok(Effect::AnimateBase {
                         animate: Box::new(animate),
                         n,
+                        xx: false,
                     });
                 }
                 Ok(Effect::Animate {

@@ -6301,8 +6301,12 @@ impl Fmt {
                 self.recipient(*to, t),
                 num(*n)
             ),
-            Effect::AnimateBase { animate, n } => {
-                format!("{} base {}", self.effect(animate, t), num(*n))
+            Effect::AnimateBase { animate, n, xx } => {
+                if *xx {
+                    format!("{} size {}", self.effect(animate, t), num(*n))
+                } else {
+                    format!("{} base {}", self.effect(animate, t), num(*n))
+                }
             }
             Effect::BasePtBecome {
                 to,

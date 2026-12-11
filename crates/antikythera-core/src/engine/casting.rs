@@ -21669,6 +21669,7 @@ impl GameState {
                 in_addition,
                 supertype,
                 name,
+                size,
             } => {
                 let mut parts: SmallVec<[Modification; 2]> = SmallVec::new();
                 // CR 205.4: "becomes a legendary ..." adds the supertype.
@@ -21722,6 +21723,15 @@ impl GameState {
                     parts.push(Modification::SetPt {
                         power: PtValue::Fixed(*power),
                         toughness: PtValue::Fixed(*toughness),
+                    });
+                }
+                // "becomes an X/X ... creature, where X is ...": X fixed as
+                // the effect resolves (CR 608.2h).
+                if let Some(n) = size {
+                    let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
+                    parts.push(Modification::SetPt {
+                        power: PtValue::Fixed(v),
+                        toughness: PtValue::Fixed(v),
                     });
                 }
                 let duration = if *indefinite {
@@ -25751,6 +25761,7 @@ impl GameState {
                         in_addition: true,
                         supertype: None,
                         name: None,
+                        size: None,
                     },
                     Effect::AddCounters {
                         kind: CounterKind::PlusOnePlusOne,

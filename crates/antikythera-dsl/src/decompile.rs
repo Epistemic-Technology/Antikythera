@@ -2381,6 +2381,7 @@ impl Decompiler<'_> {
                 in_addition: false,
                 supertype: None,
                 name: None,
+                size: None,
             } if t.is_empty() && subtypes.is_empty() && kws.is_empty() => {
                 Effect::LoseAllAbilities {
                     to: r(*to),
@@ -2399,6 +2400,7 @@ impl Decompiler<'_> {
                 in_addition,
                 supertype,
                 name,
+                size: _,
             } => Effect::Animate {
                 to: r(*to),
                 types: types(*t),

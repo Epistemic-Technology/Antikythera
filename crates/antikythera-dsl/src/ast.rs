@@ -9484,6 +9484,13 @@ pub enum Effect {
     AnimateBase {
         animate: Box<Effect>,
         n: Num,
+        /// `... becomes Elemental creature with haste size count where
+        /// enchantment you control`: "becomes an X/X Elemental creature
+        /// with haste until end of turn, where X is the number of
+        /// enchantments you control" (Destiny Spinner; `size x`, Chimeric
+        /// Staff): one effect, its size in place of a printed P/T, any
+        /// keywords and duration allowed.
+        xx: bool,
     },
     /// `<what> base pt becomes <num> [and <num>]`: "Its base power and
     /// toughness become equal to Galion's power and toughness until end

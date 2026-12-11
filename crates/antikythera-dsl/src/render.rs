@@ -23886,7 +23886,36 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             )
             .until_eot()
         }
-        Effect::AnimateBase { animate, n } => {
+        // "becomes an X/X Elemental creature with trample and haste until
+        // end of turn, where X is the number of enchantments you control.
+        // It's still a land." (Destiny Spinner): rendered as a 0/0, then
+        // X/X, the count after the duration.
+        Effect::AnimateBase {
+            animate,
+            n,
+            xx: true,
+        } => {
+            let mut a = animate.as_ref().clone();
+            if let Effect::Animate { pt, .. } = &mut a {
+                *pt = Some((0, 0));
+            }
+            let mut c = clause(&a, ctx);
+            c.text = c
+                .text
+                .replacen("a 0/0 ", "an X/X ", 1)
+                .replacen("0/0 ", "X/X ", 1);
+            if let Num::Count(i) = n
+                && let Some(cnt) = ctx.card.counts.get(usize::from(*i))
+            {
+                c.tail = format!(
+                    ", where X is {}{}",
+                    count_phrase(&cnt.expr, ctx.card, false),
+                    c.tail
+                );
+            }
+            c
+        }
+        Effect::AnimateBase { animate, n, .. } => {
             let mut c = clause(animate, ctx);
             let v = match n {
                 Num::XPlus(k) => format!("X plus {k}"),

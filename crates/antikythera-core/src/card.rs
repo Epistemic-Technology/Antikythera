@@ -7379,6 +7379,12 @@ pub enum Effect {
         /// name it has instead of its own (CR 201.1).
         #[serde(default)]
         name: Option<NameId>,
+        /// "becomes an X/X Elemental creature ..., where X is the number
+        /// of enchantments you control": its base power and toughness
+        /// both this amount, fixed as the effect resolves (CR 608.2h), in
+        /// place of `pt`.
+        #[serde(default)]
+        size: Option<Num>,
     },
     /// Assimilate's second half ("It's a Borg artifact creature and loses
     /// all other creature types.", the Star Trek set): the recipient is an
@@ -17723,6 +17729,7 @@ impl CardPool {
                         in_addition: false,
                         supertype: None,
                         name: None,
+                        size: None,
                     });
                     break;
                 }
