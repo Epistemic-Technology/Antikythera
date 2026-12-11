@@ -4771,6 +4771,54 @@ named the feature; a card may need more than one.
 
 ## 4. Process
 
+- **Wave of 2026-12-10 and 11 (Modern; started 65 minutes before the
+  weekly reset at 73.6%, then ran on into the new week to about 43%).**
+  Opus agents only. Thirty-six went out at once: six feature agents on
+  second passes of the 2026-12-08 groups, and thirty card agents (then
+  nineteen more) that each retried 30 of the 1,465 open Modern cards no
+  feature agent owned against the forms added since. The card agents
+  build nothing, so the machine's limit of six builders does not bound
+  them; their reports (82 accepted, 48 wrong-meaning or engine faults,
+  271 wording near-misses, 1,066 notes naming the rule missing) became
+  the lists for everything after: six wording agents, two bug agents,
+  a partition agent, seventeen rule-group agents and eleven second
+  passes over what those left, a notes agent and a sweep-fault agent.
+  Modern 91.9% -> 95.7% (21,145 -> 22,028 of 23,010), Pioneer 93.2% ->
+  96.5%, Timeless 85.7% -> 88.8%, Legacy 75.9% -> 78.6%, Pauper 97.2%
+  -> 97.8%; 883 Modern cards. Cards an agent: card batches 0 to 4 of 30
+  (1.7 on average); feature second passes 11 to 21; wording 19 to 24;
+  first-pass rule groups 15 to 34 (mutate with its face-down cards the
+  34); second-pass rule groups 10 to 20; the first bug agent 45. What to
+  keep:
+  - Last week's budget was mostly lost to the late start: about 10 of
+    26 points were spent before the reset. A build agent takes one to
+    two hours, so points left with an hour to go can only be spent on
+    agents that do not build. The unattended wave now starts as early
+    as the points left need (`auto-wave.sh`).
+  - About fifty card agents at once each start a 640 MB gate process;
+    the swap filled. The frozen binaries now sit behind a wrapper that
+    runs at most twelve at a time.
+  - New agents branch from a marker (`w28-good`) that moves only after
+    a merge has built, gated and passed the scenarios, so none started
+    from a broken tip, though four merges did not build as first
+    committed. Each of the four was one branch adding a field to every
+    triggered ability, delayed trigger or replacement while another
+    branch added a new one of those, or two branches defining the same
+    variant (`SourceOnBattlefield`, `RemoveSupertype`).
+  - Three engine faults were each fixed twice by agents working in
+    parallel (the +1/+1 counter cache read, Samite Censer-Bearer's
+    shared shield, copying a card in a library). One bug agent at a
+    time, started early, would have saved the duplicates.
+  - Debug frames of the parser grew past the 8 MB main-thread stack and
+    a debug `aky` could not load the cards at all; every agent's own
+    debug run had passed on its smaller branch. The corpus now loads on
+    a larger stack in debug builds. Build and run the debug CLI on the
+    merged tree every few merges, not only at the end.
+  - Final verification: gate 25,506 Match, none mismatched; workspace
+    tests pass in release; 26,775 scenarios pass in release and in
+    debug; the 400-pair debug sweep found three stale-cache faults
+    (Lasyd Prowler, Malignus, Throatseeker) and one pair that hangs
+    (seed 697), given to the sweep-fault agent.
 - **Wave of 2026-12-08 (Modern; meter 33% at launch, capped at 70%).**
   Every Modern card had been tried once, so the wave ran on Opus
   agents, six building at a time: two partition agents first (the 692
