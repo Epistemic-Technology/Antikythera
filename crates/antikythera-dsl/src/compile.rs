@@ -8105,7 +8105,10 @@ impl Compiler<'_> {
                     return self.err("`no longer <subtype>` follows a `becomes`");
                 };
                 let subtype = self.pool.subtype(subtype);
-                out.push(CoreEffect::LoseSubtype { to: r(*to), subtype });
+                out.push(CoreEffect::LoseSubtype {
+                    to: r(*to),
+                    subtype,
+                });
             }
             Effect::SetBaseToughness { to, n } => {
                 out.push(CoreEffect::SetBaseToughness { to: r(*to), n: *n });

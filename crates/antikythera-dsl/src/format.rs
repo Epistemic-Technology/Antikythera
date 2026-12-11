@@ -6333,11 +6333,9 @@ impl Fmt {
             Effect::AnimateNoLonger { animate, subtype } => {
                 format!("{} no longer {subtype}", self.effect(animate, t))
             }
-            Effect::SetBaseToughness { to, n } => format!(
-                "{} has base toughness {}",
-                self.recipient(*to, t),
-                num(*n)
-            ),
+            Effect::SetBaseToughness { to, n } => {
+                format!("{} has base toughness {}", self.recipient(*to, t), num(*n))
+            }
             Effect::SetBasePower { to, n, becomes } => format!(
                 "{} {} {}",
                 self.recipient(*to, t),

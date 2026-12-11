@@ -16766,7 +16766,9 @@ impl P {
                 };
                 if let Some(subtype) = no_longer {
                     if size.is_some() || base_var.is_some() || indefinite {
-                        return self.fail("`no longer <subtype>` takes no `size`, `base` or `indefinitely`");
+                        return self.fail(
+                            "`no longer <subtype>` takes no `size`, `base` or `indefinitely`",
+                        );
                     }
                     return Ok(Effect::AnimateNoLonger {
                         animate: Box::new(animate),
@@ -20170,7 +20172,9 @@ impl P {
                 self.pos += 4;
                 let n = self.number()?;
                 self.expect_words(&["for", "the", "rest", "of", "the", "game"])?;
-                Ok(Effect::ReduceMaxHandSize(u8::try_from(n).unwrap_or(u8::MAX)))
+                Ok(Effect::ReduceMaxHandSize(
+                    u8::try_from(n).unwrap_or(u8::MAX),
+                ))
             }
             // `created pt <num> and <num>`: "Its power is equal to ... and
             // its toughness is equal to ...", after a `create`.
@@ -27820,7 +27824,8 @@ impl P {
                 }
                 // "with the greatest power among creatures they control".
                 "with"
-                    if (self.at_words(&["with", "greatest"]) || self.at_words(&["with", "least"]))
+                    if (self.at_words(&["with", "greatest"])
+                        || self.at_words(&["with", "least"]))
                         && f.status.greatest.is_none()
                         && matches!(
                             self.word_at(2).as_deref(),
