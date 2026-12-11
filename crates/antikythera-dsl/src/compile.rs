@@ -6779,6 +6779,11 @@ impl Compiler<'_> {
                     top: *top,
                     place: *place,
                     battlefield: *words == crate::ast::HandWords::Battlefield,
+                    picks: if *words == crate::ast::HandWords::TopTwo {
+                        2
+                    } else {
+                        0
+                    },
                     reveal: *reveal,
                 });
             }

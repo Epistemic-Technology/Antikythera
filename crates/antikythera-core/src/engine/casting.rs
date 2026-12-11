@@ -21036,6 +21036,7 @@ impl GameState {
                 top,
                 place,
                 battlefield,
+                picks,
                 reveal,
             } => {
                 // "If you do" / "If you don't": whether a card was chosen.
@@ -21110,7 +21111,8 @@ impl GameState {
                     }
                     // "You choose two of them. That player discards those
                     // cards." (Noggin Whack).
-                    let picks = reveal.map_or(1, |(_, k)| usize::from(k.max(1)));
+                    let picks =
+                        reveal.map_or(usize::from((*picks).max(1)), |(_, k)| usize::from(k.max(1)));
                     let mut chosen: SmallVec<[ObjId; 2]> = SmallVec::new();
                     while chosen.len() < picks && !options.is_empty() {
                         let k =

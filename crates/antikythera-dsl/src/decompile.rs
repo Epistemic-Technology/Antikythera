@@ -2214,6 +2214,7 @@ impl Decompiler<'_> {
                 top,
                 place,
                 battlefield,
+                picks,
                 reveal,
             } => Effect::DiscardChosen {
                 who: r(*who),
@@ -2228,6 +2229,8 @@ impl Decompiler<'_> {
                 place: *place,
                 words: if *battlefield {
                     crate::ast::HandWords::Battlefield
+                } else if *picks == 2 {
+                    crate::ast::HandWords::TopTwo
                 } else {
                     crate::ast::HandWords::Plain
                 },

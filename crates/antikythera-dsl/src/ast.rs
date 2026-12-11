@@ -195,6 +195,11 @@ pub enum HandWords {
     /// creature card from it onto the battlefield under your control."
     /// (Treacherous Urge; not wording only: the card enters).
     Battlefield,
+    /// `look at hand of target player topping 2 card`: "Look at target
+    /// player's hand and choose two cards from it. Put them on top of that
+    /// player's library in any order." (Agonizing Memories; two cards
+    /// chosen, not wording only).
+    TopTwo,
 }
 
 /// How `Effect::IfYouDont` words what didn't happen.

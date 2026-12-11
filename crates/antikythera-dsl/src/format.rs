@@ -4536,6 +4536,7 @@ impl Fmt {
                 };
                 let may = if *may { "may " } else { "" };
                 let verb = match (and_choose, top) {
+                    (_, true) if *words == crate::ast::HandWords::TopTwo => "topping 2",
                     (_, true) => "topping",
                     (true, _) => "and discarding",
                     _ => "discarding",

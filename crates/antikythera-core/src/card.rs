@@ -6815,6 +6815,12 @@ pub enum Effect {
         /// the controller's control, and is "that creature" after it.
         #[serde(default)]
         battlefield: bool,
+        /// "choose two cards from it. Put them on top of that player's
+        /// library in any order." (Agonizing Memories): with `top`, this
+        /// many cards are chosen (0 is one), the last chosen ending on
+        /// top.
+        #[serde(default)]
+        picks: u8,
         /// "Target player reveals three cards from their hand and you
         /// choose one of them" (Blackmail): the player reveals that many
         /// cards of their choice (all of them with no more in hand), and

@@ -20372,7 +20372,19 @@ impl P {
                 // "Look at target opponent's hand and choose a card from
                 // it. Put that card on top of that player's library."
                 if self.eat_word("topping") {
-                    return self.discard_chosen_with(who, true, false, true);
+                    // `topping 2 card`: two cards (Agonizing Memories).
+                    let two = matches!(self.peek(), Some(Tok::Num(2)));
+                    if two {
+                        self.pos += 1;
+                    }
+                    let mut e = self.discard_chosen_with(who, true, false, true)?;
+                    if two && let Effect::DiscardChosen { words, may, .. } = &mut e {
+                        if *may {
+                            return self.fail("`topping 2` takes no `may`");
+                        }
+                        *words = crate::ast::HandWords::TopTwo;
+                    }
+                    return Ok(e);
                 }
                 // `bottoming may nonland card`: "You may choose a nonland
                 // card from it. If you do, that player reveals the chosen

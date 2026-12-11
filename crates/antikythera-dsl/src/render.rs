@@ -18915,6 +18915,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "it" | "them" => "their".to_string(),
                     o => format!("{o}'s"),
                 };
+                // "Look at target player's hand and choose two cards from
+                // it. Put them on top of that player's library in any
+                // order." (Agonizing Memories).
+                if *words == crate::ast::HandWords::TopTwo {
+                    let two = match what.strip_prefix("a ") {
+                        Some(w) => format!("two {w}s"),
+                        None => format!("two {what}s"),
+                    };
+                    return Clause::imperative(format!(
+                        "look at {whose} hand and choose {two} from it{after}. Put them on top of that player's library in any order"
+                    ));
+                }
                 let then = if *top {
                     "Put that card on top of that player's library"
                 } else if *place == Some(antikythera_core::card::LibraryPlace::Bottom) {
@@ -23513,6 +23525,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "and you put a peace counter on this enchantment" (Peace in
             // Our Time): the plain verb, as for "they".
             let you = *who == crate::ast::Recipient::You;
+            let triggering = *who == crate::ast::Recipient::TriggeringPlayer;
             let who = if you || ctx.player_they {
                 "they".to_string()
             } else {
@@ -23577,6 +23590,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 text = format!("{head}. {tail}");
             }
             let who = if you { "you".to_string() } else { who };
+            // "If it's an artifact, creature, enchantment, or land card,
+            // the player may put it onto the battlefield." (Gate to the
+            // Aether: the upkeep's player, named again).
+            let who = if triggering && text == "may put it onto the battlefield" {
+                "the player".to_string()
+            } else {
+                who
+            };
             Clause::imperative(format!("{who} {text}"))
         }
         Effect::YouMay(inner) => {
