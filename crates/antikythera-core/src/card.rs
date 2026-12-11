@@ -1728,6 +1728,11 @@ pub struct StatusQuals {
     /// (`player_quals`).
     #[serde(default)]
     pub entered_under_you_this_turn: bool,
+    /// "target planeswalker that was activated this turn" (Cut Short): a
+    /// loyalty ability of it was activated this turn
+    /// (`GameState::loyalty_activated`, CR 606.3).
+    #[serde(default)]
+    pub activated_this_turn: bool,
     /// "Noncreature spells with mana value equal to the chosen number",
     /// "a spell with mana value, power, or toughness equal to the chosen
     /// number" (Sanctum Prelate, Talion): the number the source chose as
@@ -2040,6 +2045,7 @@ impl StatusQuals {
             || self.attacked_or_blocked_this_turn
             || self.entered_since_your_last_turn
             || self.entered_under_you_this_turn
+            || self.activated_this_turn
             || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
@@ -6409,6 +6415,10 @@ pub enum TargetSpec {
     /// Akuba): the ability's source dealt damage to that player this turn
     /// (`GameState::damaged_players_this_turn`).
     PlayerDamagedBySource,
+    /// "target player who was dealt combat damage by Hope of Ghirapur
+    /// this turn": the ability's source dealt combat damage to that player
+    /// this turn (`GameState::combat_damaged_players_this_turn`).
+    PlayerCombatDamagedBySource,
     /// "target permanent or suspended card", "target nonland permanent or
     /// suspended card" (CR 702.62b): a permanent matching the pool's
     /// filter, or a card in exile that has suspend and a time counter on
@@ -6437,6 +6447,10 @@ pub const STACK_COLORLESS: u8 = 1 << 1;
 /// `TargetSpec::OnStack::quals`: "target activated ability, triggered
 /// ability, or legendary spell": a spell only if it is legendary.
 pub const STACK_LEGENDARY: u8 = 1 << 2;
+/// `TargetSpec::OnStack::quals`: "target loyalty ability of a
+/// planeswalker" (Verdant Command): an activated ability with a loyalty
+/// cost (CR 606.3).
+pub const STACK_LOYALTY: u8 = 1 << 3;
 
 /// `CardDef::modes_if`: when a modal spell's larger choice is allowed.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -12125,6 +12139,11 @@ pub enum Replaces {
         /// 108.4a; a spell its caster's, a permanent its controller's).
         #[serde(default)]
         not_yours: bool,
+        /// "If a card would be put into enchanted player's graveyard from
+        /// anywhere" (Wheel of Sun and Moon): only the owner the source
+        /// Aura enchants.
+        #[serde(default)]
+        enchanted: bool,
     },
     /// A card matching the filter (judged as it is, in whatever zone)
     /// would be put into a graveyard from anywhere: "If an instant or
@@ -12139,6 +12158,14 @@ pub enum Replaces {
     /// The ability's controller would flip one or more coins (CR 705):
     /// one instruction's flips (`Replacement::WinFirstFlips`).
     FlipCoins,
+    /// The ability's controller would proliferate (CR 701.27): "If you
+    /// would proliferate, proliferate twice instead." (Tekuthal, Inquiry
+    /// Dominus; `Replacement::Double`).
+    Proliferate,
+    /// A player would begin an extra turn (CR 500.7): "If a player would
+    /// begin an extra turn, that player skips that turn instead." (Ugin's
+    /// Nexus; `Replacement::SkipDraw`, the turn skipped).
+    BeginExtraTurn,
     /// +1/+1 counters would be put on a permanent matching `on`, including
     /// as it enters (CR 122.6).
     PlusCounters {
@@ -12559,6 +12586,13 @@ pub struct ReplacementAbility {
     /// is the other wording).
     #[serde(default)]
     pub joined: bool,
+    /// "you may prevent X of that damage" (Battletide Alchemist), "you
+    /// may instead search your library ..." (Archmage Ascension): an
+    /// optional replacement; its controller chooses whether it applies
+    /// each time it would (CR 614.1, 616.1). Declined, it doesn't apply
+    /// to that event.
+    #[serde(default)]
+    pub may: bool,
 }
 
 impl ReplacementAbility {
@@ -13091,6 +13125,15 @@ pub enum TriggerSpec {
         whose: Who,
         #[serde(default)]
         except_first: bool,
+        /// "Whenever enchanted opponent draws a card" (Psychic
+        /// Possession): only the player the source is attached to.
+        #[serde(default)]
+        enchanted: bool,
+        /// "Whenever you draw your first card during each of your draw
+        /// steps" (Wiretapping): only the active player's first card
+        /// drawn in their draw step.
+        #[serde(default)]
+        only_first: bool,
     },
     /// "Whenever a player discards a card", "Whenever you discard a
     /// creature card" (CR 701.9): once per card, judged as it is
@@ -18008,6 +18051,14 @@ pub struct CardPool {
     /// (`Replacement::DrawEffects`): a draw may then ask mid-event
     /// (`GameState::may_need_mid_decision`).
     pub draw_effects: bool,
+    /// Whether some card has an optional ("you may") replacement
+    /// (`ReplacementAbility::may`): any replaceable event may then ask
+    /// mid-event (`GameState::may_need_mid_decision`).
+    pub may_replacements: bool,
+    /// Whether some card's static ability grants a player-level static
+    /// ability to a permanent (Cloudsteel Kirin): the granted ones are
+    /// then looked for (`GameState::player_statics_of`).
+    pub static_player_grants: bool,
     /// Whether some card lets cards be played from outside the game
     /// (`GraveRider::outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
@@ -18165,6 +18216,8 @@ impl CardPool {
             equip_discounts: false,
             card_grants: false,
             draw_effects: false,
+            may_replacements: false,
+            static_player_grants: false,
             outside_play: false,
             spend_grants: false,
             cost_floors: false,
@@ -19154,6 +19207,10 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CardGrant(_)));
+        self.may_replacements |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::Replacement(r) if r.may));
         self.draw_effects |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
         });
@@ -19670,17 +19727,28 @@ impl CardPool {
             .max()
             .unwrap_or(0);
         flags.set(DefFlags::SAGA, def.final_chapter > 0);
+        // "Equipped creature has ... \"You can't lose the game and your
+        // opponents can't win the game.\"" (Cloudsteel Kirin): a static
+        // ability granting a player-level one.
+        let grants_player_static = def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| {
+                matches!(m, Modification::AddAbility(x)
+                    if matches!(self.ability(*x), AbilityDef::PlayerStatic { .. }))
+            }))
+        });
+        self.static_player_grants |= grants_player_static;
         flags.set(
             DefFlags::PLAYER_STATIC,
-            def.abilities.iter().any(|a| {
-                matches!(
-                    a,
-                    AbilityDef::PlayerStatic { .. }
-                        | AbilityDef::TriggerAgain { .. }
-                        | AbilityDef::CastFree { .. }
-                        | AbilityDef::CardGrant(_)
-                )
-            }),
+            grants_player_static
+                || def.abilities.iter().any(|a| {
+                    matches!(
+                        a,
+                        AbilityDef::PlayerStatic { .. }
+                            | AbilityDef::TriggerAgain { .. }
+                            | AbilityDef::CastFree { .. }
+                            | AbilityDef::CardGrant(_)
+                    )
+                }),
         );
         def.flags = flags;
         def.exile_works = def.abilities.iter().any(|a| match a {
@@ -20597,6 +20665,7 @@ impl Builder {
                 then: Vec::new(),
                 condition: None,
                 joined: false,
+                may: false,
             }));
         self
     }

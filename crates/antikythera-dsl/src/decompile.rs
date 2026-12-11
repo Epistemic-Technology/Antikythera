@@ -4178,9 +4178,13 @@ impl Decompiler<'_> {
             TriggerSpec::Draws {
                 whose,
                 except_first,
+                enchanted,
+                only_first,
             } => Trigger::Draws {
                 whose: *whose,
                 except_first: *except_first,
+                enchanted: *enchanted,
+                only_first: *only_first,
             },
             TriggerSpec::DiscardsThis => Trigger::DiscardsThis,
             TriggerSpec::DiscardedByOpponent => Trigger::DiscardedByOpponent,
@@ -4554,14 +4558,18 @@ impl Decompiler<'_> {
                     from_battlefield,
                     tokens,
                     not_yours,
+                    enchanted,
                 } => Replaces::ToGraveyard {
                     whose: *whose,
                     from_battlefield: *from_battlefield,
                     tokens: *tokens,
                     not_yours: *not_yours,
+                    enchanted: *enchanted,
                 },
                 CoreReplaces::ThisToGraveyard => Replaces::ThisToGraveyard,
                 CoreReplaces::FlipCoins => Replaces::FlipCoins,
+                CoreReplaces::Proliferate => Replaces::Proliferate,
+                CoreReplaces::BeginExtraTurn => Replaces::BeginExtraTurn,
                 CoreReplaces::FilteredToGraveyard { filter } => {
                     Replaces::FilteredToGraveyard(self.filter(filter))
                 }
@@ -4619,6 +4627,7 @@ impl Decompiler<'_> {
                 crate::ast::ThenWording::Sentence
             },
             cond: None,
+            may: r.may,
         }
     }
 

@@ -21,15 +21,16 @@ fn formatted(kind: &str, line: &str) -> String {
 }
 
 #[test]
-fn a_granted_player_static_ability_is_refused() {
+fn a_granted_player_static_ability_loads() {
     // "Equipped creature has ... \"You can't lose the game ...\""
-    // (Cloudsteel Kirin): a granted player-level ability did nothing.
-    let e = load_card(
+    // (Cloudsteel Kirin): once refused (it did nothing), a static grant
+    // of a player-level ability now applies (`CardPool::
+    // static_player_grants`, scenarios/agents/cloudsteel-kirin.scn).
+    load_card(
         "Artifact — Equipment",
         "static equipped: has ability { you can't lose the game }\n  equip {2}",
     )
-    .unwrap_err();
-    assert!(e.contains("player-level"), "{e}");
+    .unwrap();
 }
 
 #[test]

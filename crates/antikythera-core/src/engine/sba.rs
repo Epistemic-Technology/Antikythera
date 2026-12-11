@@ -219,8 +219,11 @@ impl GameState {
                     })
                     // "Enchant player" (CR 303.4, 702.5): attached to a
                     // player still in the game.
+                    // "Enchant opponent" (Psychic Possession): an opponent
+                    // of the Aura's controller.
                     && !o.attached_player().is_some_and(|p| {
-                        spec == TargetSpec::Player
+                        (spec == TargetSpec::Player
+                            || (spec == TargetSpec::Opponent && p != o.controller))
                             && self.player(p).lost.is_none()
                             // CR 702.16c: not enchanted by anything a
                             // player it has protection from controls.

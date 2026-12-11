@@ -320,6 +320,17 @@ impl GameState {
             };
             let chosen = &candidates[i];
             applied.push(chosen.key);
+            // "you may ... instead": declined, the effect doesn't apply to
+            // this event (it has had its chance, CR 614.5).
+            if chosen.ability.may
+                && self.choose_mid(
+                    chosen.controller,
+                    DecisionKind::YouMay { def: chosen.def },
+                    vec![Choice::Accept, Choice::Decline],
+                ) != 0
+            {
+                continue;
+            }
             if chosen.ability.replacement == Replacement::Instead(Zone::Exile)
                 && matches!(chosen.key, Key::Ability { .. })
                 && self
@@ -397,6 +408,64 @@ impl GameState {
                     })
                 })
         })
+    }
+
+    /// Whether extra turns are skipped instead of begun ("If a player
+    /// would begin an extra turn, that player skips that turn instead.",
+    /// Ugin's Nexus).
+    pub(super) fn extra_turns_skipped(&self) -> bool {
+        if self.replacement_sources == 0 {
+            return false;
+        }
+        let granted = self.grant_sources > 0;
+        self.battlefield.iter().any(|id| {
+            let o = &self.objects[*id];
+            (granted || self.flags_of(o).has_replacements())
+                && self.characteristics(*id).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(
+                            self.pool.ability(*a),
+                            AbilityDef::Replacement(ReplacementAbility {
+                                replaces: Replaces::BeginExtraTurn,
+                                ..
+                            })
+                        )
+                    })
+                })
+        })
+    }
+
+    /// How many times each proliferation of `p`'s happens (CR 701.27,
+    /// 614.1a): twice for each "If you would proliferate, proliferate
+    /// twice instead." (Tekuthal, Inquiry Dominus) `p` controls.
+    pub(super) fn proliferate_factor(&self, p: PlayerId) -> u32 {
+        if self.replacement_sources == 0 {
+            return 1;
+        }
+        let granted = self.grant_sources > 0;
+        let mut factor = 1u32;
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.controller != p || (!granted && !self.flags_of(o).has_replacements()) {
+                continue;
+            }
+            let Some(c) = self.characteristics(*id) else {
+                continue;
+            };
+            for a in &c.abilities {
+                if matches!(
+                    self.pool.ability(*a),
+                    AbilityDef::Replacement(ReplacementAbility {
+                        replaces: Replaces::Proliferate,
+                        replacement: Replacement::Double,
+                        ..
+                    })
+                ) {
+                    factor = factor.saturating_mul(2).min(1 << 10);
+                }
+            }
+        }
+        factor
     }
 
     /// One coin `p` flips (CR 705): heads (or a won call) half the time.
@@ -635,7 +704,11 @@ impl GameState {
                         source: *id,
                         ability,
                     };
-                    if applied.contains(&key) {
+                    if applied.contains(&key)
+                        || (!self.replacing_draw.is_empty()
+                            && matches!(ev, Proposed::Draw { .. })
+                            && self.replacing_draw.contains(&(*id, ability)))
+                    {
                         continue;
                     }
                     if self.applies(r, ev, *id, o.controller, Lock::default()) {
@@ -816,6 +889,7 @@ impl GameState {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 },
             });
         }
@@ -933,6 +1007,7 @@ impl GameState {
                     from_battlefield,
                     tokens,
                     not_yours,
+                    enchanted,
                 },
                 Proposed::ZoneChange {
                     obj,
@@ -941,6 +1016,7 @@ impl GameState {
                 },
             ) => self.objects.get(*obj).is_some_and(|o| {
                 whose_ok(*whose, o.owner)
+                    && (!*enchanted || self.attached_player_of(source) == Some(o.owner))
                     && (!*from_battlefield || o.zone == Zone::Battlefield)
                     && !(*not_yours && o.controller == controller)
                     // "If a card would be put into your graveyard": a token
@@ -1221,6 +1297,11 @@ impl GameState {
                                     to,
                                     Affects::Target(_) | Affects::PermanentsDamagedThisWay
                                 ))
+                            // "If Ugin's Nexus would be put into a graveyard
+                            // from the battlefield": a noncreature card's
+                            // own (printed "dies" only for a creature).
+                            || (matches!(to, Affects::This)
+                                && !self.pool.get(self.objects[*obj].card).is_creature())
                     })
                     && self.affects(to, Target::Object(*obj), source, controller, lock)
             }
@@ -1500,8 +1581,19 @@ impl GameState {
             .objects
             .get(src)
             .is_some_and(|o| o.zone == Zone::Battlefield);
+        // "a source you control with an odd mana value" (Obosh, the
+        // Preypiercer): a mana value is a spell's too (CR 202.3), judged
+        // on the stack as on the battlefield.
+        let mana_value_only = f.or.is_none()
+            && f.mana_value.is_some()
+            && !(ObjFilter {
+                mana_value: None,
+                ..f.clone()
+            })
+            .needs_state_own();
         f.matches(src, ctl, &c, Some(source), Some(controller))
-            && (!f.needs_state_any() || (on_battlefield && self.status_ok(f, src)))
+            && (!f.needs_state_any()
+                || ((on_battlefield || mana_value_only) && self.status_ok(f, src)))
     }
 
     /// Whether damage (combat damage, with `combat`) dealt now can't be
@@ -1567,6 +1659,7 @@ impl GameState {
                 target: Target::Player(_),
                 ..
             } => Some(*source),
+            Proposed::Destroy { obj, .. } => Some(*obj),
             _ => None,
         };
         // CR 122.1c: "If this permanent would be destroyed as the result
@@ -1898,7 +1991,14 @@ impl GameState {
             // the damage isn't dealt, the effects in `then` are.
             (Replacement::Prevent, Proposed::GainLife { .. } | Proposed::AddCounters { .. })
             | (Replacement::SkipDraw | Replacement::DrawEffects { .. }, Proposed::Draw { .. })
-            | (Replacement::DamageInstead, Proposed::Damage { .. }) => {
+            // "If enchanted land would be destroyed, instead sacrifice this
+            // Aura and that land gains indestructible until end of turn."
+            // (Crackling Emergence): the permanent isn't destroyed; the
+            // effects in `then` happen, "that land" the permanent.
+            | (
+                Replacement::DamageInstead,
+                Proposed::Damage { .. } | Proposed::Destroy { .. },
+            ) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Nothing
             }
@@ -3169,6 +3269,17 @@ impl GameState {
                 created_tokens: SmallVec::new(),
                 counts: None,
             };
+            // A draw the effects make isn't replaced by this ability again
+            // (CR 614.5).
+            let draw_key = match (c.key, c.ability.replacement) {
+                (Key::Ability { source, ability }, Replacement::DrawEffects { .. }) => {
+                    Some((source, ability))
+                }
+                _ => None,
+            };
+            if let Some(k) = draw_key {
+                self.replacing_draw.push(k);
+            }
             for effect in &c.ability.then {
                 // "... remove that many +1/+1 counters from it. When one or
                 // more counters are removed from this creature this way,
@@ -3189,6 +3300,9 @@ impl GameState {
                     continue;
                 }
                 self.apply_effect(&mut ctx, effect);
+            }
+            if draw_key.is_some() {
+                self.replacing_draw.pop();
             }
             // "instead put that many +1/+1 counters on Szadek" in the middle
             // of combat damage: what the effects changed is read afresh.

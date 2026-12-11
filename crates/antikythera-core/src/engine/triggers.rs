@@ -3152,17 +3152,22 @@ impl GameState {
                 TriggerSpec::Draws {
                     whose,
                     except_first,
+                    enchanted,
+                    only_first,
                 },
                 Event::Draw { player, card },
             ) => {
                 // The tally already counts this card (`draw_now`).
-                let first_in_draw_step = *except_first
+                let first_in_draw_step = (*except_first || *only_first)
                     && self.step == crate::turn::Step::Draw
                     && *player == self.active_player
                     && self.tallied(crate::card::TurnEvent::Drew, *player)
                         == self.drawn_before_draw_step + 1;
-                (whose_ok(*whose, *player) && !first_in_draw_step)
-                    .then_some((Some(*card), Some(*player)))
+                (whose_ok(*whose, *player)
+                    && (!*except_first || !first_in_draw_step)
+                    && (!*only_first || first_in_draw_step)
+                    && (!*enchanted || self.attached_player_of(w.source) == Some(*player)))
+                .then_some((Some(*card), Some(*player)))
             }
             // CR 701.9: judged as the card is discarded, still in the hand.
             (TriggerSpec::Discards { whose, filter }, Event::Discard { player, card }) => {
