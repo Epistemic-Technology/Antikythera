@@ -6506,6 +6506,7 @@ impl GameState {
                 continue;
             }
             d = d.saturating_add(i32::try_from(tc.less).unwrap_or(i32::MAX));
+            d = d.saturating_sub(i32::try_from(tc.more).unwrap_or(i32::MAX));
             if let Some(f) = tc.grant.as_ref().and_then(|g| g.affinity.as_ref()) {
                 let n = self
                     .permanents_of(p)
@@ -21372,9 +21373,24 @@ impl GameState {
                     player: ctx.controller,
                     spells: spells.clone(),
                     less,
+                    more: 0,
                     grant: grant.clone(),
                     next: *next,
                 });
+            }
+            Effect::SpellsMoreThisTurn { who, more } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.turn_spell_changes.push(crate::state::TurnSpellChange {
+                            player: p,
+                            spells: crate::card::ObjFilter::default(),
+                            less: 0,
+                            more: *more,
+                            grant: None,
+                            next: false,
+                        });
+                    }
+                }
             }
             Effect::NextSpellUncounterable => {
                 self.next_uncounterable |= 1 << ctx.controller.index().min(7);

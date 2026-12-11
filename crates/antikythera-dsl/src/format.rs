@@ -3631,6 +3631,7 @@ impl Fmt {
             Effect::NextSpellFree(f) => format!("next {} spell free", filter(f)),
             Effect::SpellsFreeThisTurn => "may cast spells from hand free this turn".to_string(),
             Effect::OutsidePlayThisTurn => "may play outside this turn".to_string(),
+            Effect::SpellsMoreThisTurn(n) => format!("spells they cast cost {{{n}}} more this turn"),
             Effect::NextSpellFlash { filter: f, play } => {
                 if *play {
                     format!("next {} card flash play", filter(f))

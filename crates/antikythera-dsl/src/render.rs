@@ -17675,6 +17675,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .trim_start_matches("a ")
                 .trim_start_matches("an ")
         )),
+        Effect::SpellsMoreThisTurn(n) => Clause::imperative(format!(
+            "spells they cast this turn cost {{{n}}} more to cast"
+        )),
         Effect::OutsidePlayThisTurn => Clause::imperative(
             "you may play a card you own from outside the game this turn".to_string(),
         ),
@@ -23444,6 +23447,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         | Effect::CantAttackThisTurn {
                             who: Recipient::TriggeringThey,
                         }
+                        // "If they do, spells they cast this turn cost {2}
+                        // more to cast." (Academy Loremaster).
+                        | Effect::SpellsMoreThisTurn(_)
                     )
                 ) {
                     "they do"
@@ -25452,6 +25458,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // Inheritance).
                     .replace(". You may play", ". They may play")
                     .replace("your next turn", "their next turn")
+            };
+            // "At the beginning of each player's draw step, that player
+            // may draw an additional card." (Academy Loremaster).
+            let body = if who_r == Recipient::TriggeringPlayer
+                && matches!(
+                    ctx.trigger,
+                    Some(Trigger::BeginningOfStep {
+                        step: Step::Draw,
+                        ..
+                    })
+                )
+                && let [one] = inner.as_slice()
+                && let [Effect::DrawCards { count: Num::N(1), who: None }] = one.effects.as_slice()
+            {
+                body.replacen("draw a card", "draw an additional card", 1)
+            } else {
+                body
             };
             // "Target opponent may sacrifice two nonland, nontoken
             // permanents of their choice." (Rakdos, Patron of Chaos).

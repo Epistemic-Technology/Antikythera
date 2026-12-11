@@ -7520,6 +7520,13 @@ pub enum Effect {
     /// land play). A card in the pool with it makes the sideboard objects
     /// (`CardPool::outside_play`).
     OutsidePlayThisTurn,
+    /// "spells they cast this turn cost {2} more to cast" (Academy
+    /// Loremaster; CR 601.2f): each recipient player's spells this turn
+    /// cost that much more generic mana (`state::TurnSpellChange::more`).
+    SpellsMoreThisTurn {
+        who: Recipient,
+        more: u32,
+    },
     /// "The next spell you cast this turn can't be countered" (CR 101.2):
     /// the controller's next spell this turn is uncounterable.
     NextSpellUncounterable,

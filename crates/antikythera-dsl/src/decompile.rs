@@ -1876,6 +1876,7 @@ impl Decompiler<'_> {
             CoreEffect::NextSpellFree(f) => Effect::NextSpellFree(self.filter(f)),
             CoreEffect::SpellsFreeThisTurn(_) => Effect::SpellsFreeThisTurn,
             CoreEffect::OutsidePlayThisTurn => Effect::OutsidePlayThisTurn,
+            CoreEffect::SpellsMoreThisTurn { more, .. } => Effect::SpellsMoreThisTurn(*more),
             CoreEffect::NextSpellUncounterable => Effect::NextSpellUncounterable,
             CoreEffect::SpellGains { what, keywords: k } => Effect::SpellGains {
                 what: r(*what),

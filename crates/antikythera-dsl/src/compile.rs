@@ -6490,6 +6490,10 @@ impl Compiler<'_> {
             Effect::SpellsFreeThisTurn => {
                 out.push(CoreEffect::SpellsFreeThisTurn(ObjFilter::default()));
             }
+            Effect::SpellsMoreThisTurn(n) => out.push(CoreEffect::SpellsMoreThisTurn {
+                who: antikythera_core::card::Recipient::TriggeringPlayer,
+                more: *n,
+            }),
             Effect::OutsidePlayThisTurn => {
                 // The sideboard's cards become objects as the game begins.
                 self.pool.outside_play = true;

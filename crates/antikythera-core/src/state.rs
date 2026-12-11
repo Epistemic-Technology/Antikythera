@@ -1524,6 +1524,9 @@ pub struct TurnSpellChange {
     pub player: PlayerId,
     pub spells: crate::card::ObjFilter,
     pub less: u32,
+    /// Generic mana added instead ("spells they cast this turn cost {2}
+    /// more to cast", Academy Loremaster).
+    pub more: u32,
     pub grant: Option<Box<crate::card::SpellGrant>>,
     pub next: bool,
 }

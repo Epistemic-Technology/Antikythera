@@ -22144,6 +22144,14 @@ impl P {
                     next: true,
                 })
             }
+            // `spells they cast cost {2} more this turn` (Academy
+            // Loremaster).
+            "spells" if self.at_words(&["they", "cast", "cost"]) => {
+                self.pos += 3;
+                let cost = self.mana_cost()?;
+                self.expect_words(&["more", "this", "turn"])?;
+                Ok(Effect::SpellsMoreThisTurn(cost.mana_value()))
+            }
             "spells"
                 if (0..8).any(|k| {
                     self.word_at(k).as_deref() == Some("cost") && self.word_at(k + 1).is_none()

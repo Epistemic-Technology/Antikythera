@@ -8527,6 +8527,10 @@ pub enum Effect {
     /// `may play outside this turn`: "You may play a card you own from
     /// outside the game this turn." (Wish).
     OutsidePlayThisTurn,
+    /// `spells they cast cost {2} more this turn`: "spells they cast this
+    /// turn cost {2} more to cast" (Academy Loremaster, after "that player
+    /// may draw an additional card. If they do"): the triggering player's.
+    SpellsMoreThisTurn(u32),
     /// `next sorcery spell flash`: "The next sorcery spell you cast this
     /// turn can be cast as though it had flash." (Quicken); with `play`
     /// (`next creature card flash play`): "The next creature card you play
