@@ -2096,6 +2096,29 @@ impl GameState {
                 }
                 names.len()
             }
+            // "if you control eight or more artifacts with the same name as
+            // one another" (Mechanized Production).
+            CountExpr::MostSameNamed(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let mut names: SmallVec<[(&str, usize); 8]> = SmallVec::new();
+                for id in &self.battlefield {
+                    let o = &self.objects[*id];
+                    if let Some(c) = self.characteristics(*id)
+                        && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                        && self.status_ok(f, *id)
+                    {
+                        let name = self.name_of(*id);
+                        if name.is_empty() {
+                            continue;
+                        }
+                        match names.iter_mut().find(|(n, _)| *n == name) {
+                            Some((_, k)) => *k += 1,
+                            None => names.push((name, 1)),
+                        }
+                    }
+                }
+                names.iter().map(|(_, k)| *k).max().unwrap_or(0)
+            }
             CountExpr::Party(roles) => {
                 // CR 700.8: the largest set of creatures you control
                 // filling distinct roles. With four roles, the reachable

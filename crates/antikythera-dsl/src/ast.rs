@@ -792,6 +792,11 @@ pub enum CountExpr {
     /// `differently named land you control`: "the number of differently
     /// named lands you control".
     DifferentlyNamed(Filter),
+    /// `most same named artifact you control`: the most of them sharing
+    /// one name (Mechanized Production: `count 8 most same named artifact
+    /// you control`, "you control eight or more artifacts with the same
+    /// name as one another").
+    MostSameNamed(Filter),
     /// `creature it devoured`: "for each creature it devoured", "the
     /// number of Goblins it devoured" (CR 702.82c).
     Devoured(Filter),

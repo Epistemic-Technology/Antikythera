@@ -7745,6 +7745,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::BlockingIt { beyond } => format!("creature blocking it beyond {beyond}"),
         CountExpr::GreatestPower(f) => format!("greatest power {}", filter(f)),
         CountExpr::DifferentlyNamed(f) => format!("differently named {}", filter(f)),
+        CountExpr::MostSameNamed(f) => format!("most same named {}", filter(f)),
         CountExpr::Devoured(f) => format!("{} it devoured", filter(f)),
         CountExpr::Convoked => "creature that convoked it".to_string(),
         CountExpr::Party => "party".to_string(),

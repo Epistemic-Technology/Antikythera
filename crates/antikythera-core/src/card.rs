@@ -2904,6 +2904,11 @@ pub enum CountExpr {
     /// ("the number of differently named lands you control"); a nameless
     /// face-down permanent adds none.
     DifferentlyNamed(ObjFilter),
+    /// The most battlefield permanents matching the filter that share one
+    /// name ("eight or more artifacts with the same name as one another",
+    /// Mechanized Production); a nameless face-down permanent counts with
+    /// none.
+    MostSameNamed(ObjFilter),
     /// Devour (CR 702.82c): the permanents the source devoured matching
     /// the filter, as they last existed ("for each creature it devoured",
     /// "the number of Goblins it devoured").
@@ -3626,6 +3631,7 @@ impl CountExpr {
             | CountExpr::ColorPairsAmong(_)
             | CountExpr::UnlockedDoors
             | CountExpr::DifferentlyNamed(_)
+            | CountExpr::MostSameNamed(_)
             | CountExpr::ItsCreatureTypes(_)
             | CountExpr::PermanentTypesInGraveyard
             | CountExpr::GraveyardsWithAtLeast(_)

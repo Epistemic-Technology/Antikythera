@@ -4450,6 +4450,7 @@ impl Compiler<'_> {
             A::BlockingIt { beyond } => C::BlockingIt { beyond: *beyond },
             A::GreatestPower(f) => C::GreatestPower(self.filter(f)),
             A::DifferentlyNamed(f) => C::DifferentlyNamed(self.filter(f)),
+            A::MostSameNamed(f) => C::MostSameNamed(self.filter(f)),
             A::Devoured(f) => C::Devoured(self.filter(f)),
             A::Convoked => C::Convoked,
             A::Party => {

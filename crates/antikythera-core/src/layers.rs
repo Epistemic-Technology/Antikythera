@@ -292,7 +292,8 @@ impl Work<'_> {
                 crate::card::OnHost::Land => h.is_land(),
                 crate::card::OnHost::CreatureYouControl => {
                     h.is_creature()
-                        && host_id.is_some_and(|hid| self.controller_of(hid) == self.controller_of(id))
+                        && host_id
+                            .is_some_and(|hid| self.controller_of(hid) == self.controller_of(id))
                 }
             });
             if !ok {
@@ -2307,6 +2308,25 @@ fn per_count(
                 }
             }
             names.len()
+        }
+        CountExpr::MostSameNamed(f) => {
+            let f = same_filled(work, f, source);
+            let mut names: SmallVec<[(&str, usize); 8]> = SmallVec::new();
+            for id in work.matching(&f, source, Some(you)) {
+                let c = &work.chars[work.index[&id]];
+                let name = c.name.map_or_else(
+                    || state.obj_name(&state.objects[id]),
+                    |n| state.pool.name_text(n),
+                );
+                if name.is_empty() {
+                    continue;
+                }
+                match names.iter_mut().find(|(n, _)| *n == name) {
+                    Some((_, k)) => *k += 1,
+                    None => names.push((name, 1)),
+                }
+            }
+            names.iter().map(|(_, k)| *k).max().unwrap_or(0)
         }
         CountExpr::PermanentTypesInGraveyard => state.permanent_types_in_graveyard(you) as usize,
         CountExpr::UnlockedDoors => state.unlocked_doors(you) as usize,

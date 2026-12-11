@@ -26012,6 +26012,9 @@ impl P {
         if self.eat_words(&["differently", "named"]) {
             return Ok(CountExpr::DifferentlyNamed(self.filter()?));
         }
+        if self.eat_words(&["most", "same", "named"]) {
+            return Ok(CountExpr::MostSameNamed(self.filter()?));
+        }
         if self.eat_words(&["creature", "that", "convoked", "it"]) {
             return Ok(CountExpr::Convoked);
         }

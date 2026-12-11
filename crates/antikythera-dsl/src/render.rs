@@ -4630,6 +4630,12 @@ fn enchanted_noun(card: &Card) -> &'static str {
             | TargetSpec::CreatureOrPlaneswalker,
         )) => "permanent",
         Some(Target::Filter(f)) if f.types == [CardType::Land] => "land",
+        // "Enchant artifact you control" (Mechanized Production).
+        Some(Target::Filter(f))
+            if f.types == [CardType::Artifact] && f.subtypes.is_empty() && f.or.is_none() =>
+        {
+            "artifact"
+        }
         // "Enchant Forest or Plains" (Corrupted Roots): "enchanted land".
         Some(Target::Filter(f)) if basic_types_only(f) => "land",
         // "Enchant nonland permanent".
@@ -8842,6 +8848,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 filter_phrase(f, card, true)
             );
         }
+        CountExpr::MostSameNamed(f) => {
+            return format!(
+                "the most {} with the same name as one another",
+                filter_phrase(f, card, true)
+            );
+        }
         CountExpr::GreatestPowerInGraveyard(f) => {
             return format!(
                 "the greatest power among {} in your graveyard",
@@ -9870,8 +9882,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             )
         }
         CountExpr::HostControllerOthers(f) => (
-            format!("other {} its controller controls", filter_phrase(f, card, false)),
-            format!("other {} its controller controls", filter_phrase(f, card, true)),
+            format!(
+                "other {} its controller controls",
+                filter_phrase(f, card, false)
+            ),
+            format!(
+                "other {} its controller controls",
+                filter_phrase(f, card, true)
+            ),
         ),
         CountExpr::HostGraveyard(f) => {
             let f = f.clone().unwrap_or_default();
@@ -36103,6 +36121,17 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                         filter_phrase(&g, card, true)
                     )
                 }
+                // "you control eight or more artifacts with the same name
+                // as one another" (Mechanized Production).
+                CountExpr::MostSameNamed(f) if f.who == Some(antikythera_core::card::Who::You) => {
+                    let mut g = f.clone();
+                    g.who = None;
+                    format!(
+                        "you control {} {} with the same name as one another",
+                        or_more(*n),
+                        filter_phrase(&g, card, true)
+                    )
+                }
                 // "you control ten or more Gates with different names"
                 // (Maze's End).
                 CountExpr::DifferentlyNamed(f)
@@ -36178,17 +36207,22 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         // "If no counters were removed this way" (Bounty of the Luxa).
         StaticCond::CountBelow(e, 1)
             if **e
-                == crate::ast::CountExpr::RemovedThisWay(antikythera_core::card::CounterKind::Any) =>
+                == crate::ast::CountExpr::RemovedThisWay(
+                    antikythera_core::card::CounterKind::Any,
+                ) =>
         {
             "no counters were removed this way".to_string()
         }
         // "If you put fewer than two lands onto the battlefield this way"
         // (Expand the Sphere).
         StaticCond::CountBelow(e, n)
-            if matches!(&**e, crate::ast::CountExpr::ThisWay {
-                verb: antikythera_core::card::ThisWay::PutOntoBattlefield,
-                filter: Some(_),
-            }) =>
+            if matches!(
+                &**e,
+                crate::ast::CountExpr::ThisWay {
+                    verb: antikythera_core::card::ThisWay::PutOntoBattlefield,
+                    filter: Some(_),
+                }
+            ) =>
         {
             let crate::ast::CountExpr::ThisWay {
                 filter: Some(f), ..
