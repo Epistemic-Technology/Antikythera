@@ -26177,6 +26177,90 @@ fn lasting_text(l: antikythera_core::card::Lasting, ctx: &Ctx) -> String {
     }
 }
 
+/// Wordings of a whole ability's sentences for single cards of the
+/// w28 wording wave (`sentences` applies them).
+fn w28_sentence_wordings(out: &str, ctx: &Ctx) -> Option<String> {
+    const MAY_REVEAL: &str =
+        "You may reveal the top card of your library. If a creature card is revealed this way, ";
+    // "Flip two coins. If both coins come up heads, this creature gains
+    // double strike until end of turn. If both coins come up tails, ..."
+    // (Two-Headed Giant): two heads or no heads of two coins.
+    if out.starts_with("Flip two coins. ") {
+        const HEADS: &str = "If the number of coins that came up heads is ";
+        let me = this_ref(ctx.card);
+        let both = |o: &str, n: &str, side: &str| {
+            o.replace(
+                &format!("{HEADS}{n}, it "),
+                &format!("If both coins come up {side}, {me} "),
+            )
+        };
+        let t = both(
+            &both(out, "two or greater", "heads"),
+            "less than one",
+            "tails",
+        );
+        if t != out {
+            return Some(t);
+        }
+    }
+    // "You may reveal the top card of your library. If you reveal a
+    // creature card this way, ..." (Vesuvan Drifter): the player's own
+    // optional reveal.
+    if let Some(rest) = out.strip_prefix(MAY_REVEAL) {
+        return Some(format!(
+            "You may reveal the top card of your library. If you reveal a creature card this way, {rest}"
+        ));
+    }
+    // "Amass Zombies 2, then the Army you amassed deals damage equal to
+    // its power to each non-Army creature." (Widespread Brutality): with
+    // a group after it, the Army is named.
+    if out.starts_with("Amass ")
+        && out.contains(", then it deals damage equal to its power to each ")
+    {
+        return Some(out.replacen(
+            ", then it deals damage equal to its power to each ",
+            ", then the Army you amassed deals damage equal to its power to each ",
+            1,
+        ));
+    }
+    // "Choose a number. Destroy all artifacts and creatures with mana
+    // value equal to that number. Then target player reveals their hand
+    // and discards all nonland cards with mana value equal to the
+    // number." (Void).
+    if out.starts_with("Choose a number. Destroy all ")
+        && out.matches("equal to the chosen number").count() == 2
+    {
+        return Some(
+            out.replacen("equal to the chosen number", "equal to that number", 1)
+                .replacen("equal to the chosen number", "equal to the number", 1),
+        );
+    }
+    // "Then draw a card if it has seven or more phyresis counters on it.
+    // If it doesn't, scry 1." (Weatherlight Compleated): the other outcome
+    // of a trailing counter condition.
+    if let Some(i) = out.find(" counters on it. Otherwise, ") {
+        let (head, tail) = out.split_at(i);
+        return Some(format!(
+            "{head} counters on it. If it doesn't, {}",
+            &tail[" counters on it. Otherwise, ".len()..]
+        ));
+    }
+    // "Shuffle your library, then exile the top card." (Urza, Lord High
+    // Artificer), "..., then reveal the top card." (Unexpected Results).
+    // `you shuffles library then reveal top card` (the subject carried to
+    // the reveal, as the formatter writes it) prints the same.
+    for verb in ["exile", "reveal", "you reveal"] {
+        let long = format!("Shuffle your library, then {verb} the top card of your library.");
+        if let Some(tail) = out.strip_prefix(long.as_str()) {
+            let verb = verb.trim_start_matches("you ");
+            return Some(format!(
+                "Shuffle your library, then {verb} the top card.{tail}"
+            ));
+        }
+    }
+    None
+}
+
 /// Sentences as text: each capitalized and terminated, paragraphs on new
 /// lines.
 fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
@@ -26254,77 +26338,8 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     {
         return format!("{SHUFFLE_EXILE}{n} cards.{tail}");
     }
-    // "Flip two coins. If both coins come up heads, this creature gains
-    // double strike until end of turn. If both coins come up tails, ..."
-    // (Two-Headed Giant): two heads or no heads of two coins.
-    if out.starts_with("Flip two coins. ") {
-        const HEADS: &str = "If the number of coins that came up heads is ";
-        let me = this_ref(ctx.card);
-        let both = |o: &str, n: &str, side: &str| {
-            o.replace(
-                &format!("{HEADS}{n}, it "),
-                &format!("If both coins come up {side}, {me} "),
-            )
-        };
-        let t = both(
-            &both(&out, "two or greater", "heads"),
-            "less than one",
-            "tails",
-        );
-        if t != out {
-            return t;
-        }
-    }
-    // "You may reveal the top card of your library. If you reveal a
-    // creature card this way, ..." (Vesuvan Drifter): the player's own
-    // optional reveal.
-    const MAY_REVEAL: &str =
-        "You may reveal the top card of your library. If a creature card is revealed this way, ";
-    if let Some(rest) = out.strip_prefix(MAY_REVEAL) {
-        return format!(
-            "You may reveal the top card of your library. If you reveal a creature card this way, {rest}"
-        );
-    }
-    // "Amass Zombies 2, then the Army you amassed deals damage equal to
-    // its power to each non-Army creature." (Widespread Brutality): with
-    // a group after it, the Army is named.
-    if out.starts_with("Amass ")
-        && out.contains(", then it deals damage equal to its power to each ")
-    {
-        return out.replacen(
-            ", then it deals damage equal to its power to each ",
-            ", then the Army you amassed deals damage equal to its power to each ",
-            1,
-        );
-    }
-    // "Choose a number. Destroy all artifacts and creatures with mana
-    // value equal to that number. Then target player reveals their hand
-    // and discards all nonland cards with mana value equal to the
-    // number." (Void).
-    if out.starts_with("Choose a number. Destroy all ")
-        && out.matches("equal to the chosen number").count() == 2
-    {
-        return out
-            .replacen("equal to the chosen number", "equal to that number", 1)
-            .replacen("equal to the chosen number", "equal to the number", 1);
-    }
-    // "Then draw a card if it has seven or more phyresis counters on it.
-    // If it doesn't, scry 1." (Weatherlight Compleated): the other outcome
-    // of a trailing counter condition.
-    if let Some(i) = out.find(" counters on it. Otherwise, ") {
-        let (head, tail) = out.split_at(i);
-        return format!(
-            "{head} counters on it. If it doesn't, {}",
-            &tail[" counters on it. Otherwise, ".len()..]
-        );
-    }
-    // "Shuffle your library, then exile the top card." (Urza, Lord High
-    // Artificer), "..., then reveal the top card." (Unexpected Results).
-    for verb in ["exile", "reveal"] {
-        let long = format!("Shuffle your library, then {verb} the top card of your library.");
-        if let Some(tail) = out.strip_prefix(long.as_str()) {
-            return format!("Shuffle your library, then {verb} the top card.{tail}");
-        }
+    if let Some(t) = w28_sentence_wordings(&out, ctx) {
+        return t;
     }
     if out.contains(SADDLED_OR_CREWED) {
         return out.replacen(
@@ -38146,8 +38161,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // this enchantment." (Theater of Horrors).
             let cond_lead;
             let lead = match &more.condition {
-                Some(c) if *your_turn && !more.the_card => {
-                    cond_lead = format!("During your turn, if {}, you", static_cond_text(c, card));
+                Some(when) if *your_turn && !more.the_card => {
+                    cond_lead =
+                        format!("During your turn, if {}, you", static_cond_text(when, card));
                     cond_lead.as_str()
                 }
                 _ if *your_turn => "During your turn, you",

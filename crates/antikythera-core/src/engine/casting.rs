@@ -15563,6 +15563,7 @@ impl GameState {
 
     /// Per chosen target, whether it is still legal for its spec (CR
     /// 608.2b); a variable group's spec covers the rest of the list.
+    #[allow(clippy::too_many_arguments)] // the triggering event's parts
     pub(super) fn targets_legal(
         &self,
         controller: PlayerId,
