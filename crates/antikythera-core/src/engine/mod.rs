@@ -815,6 +815,7 @@ impl GameState {
             temp_copies: Vec::new(),
             linking: None,
             spent_mana: Vec::new(),
+            convoked: Vec::new(),
             spending: None,
             spent_watchers: 0,
             valiant_watchers: 0,
@@ -830,6 +831,7 @@ impl GameState {
             delayed_triggers: Vec::new(),
             chosen_links: Vec::new(),
             paradigms: Vec::new(),
+            epics: Vec::new(),
             trigger_sources: 0,
             lookback: None,
             rng,
@@ -1579,7 +1581,9 @@ impl GameState {
                             && let Some(SacCost::Filter(f)) = &add.sacrifice
                             && (add.sacrifice_any == 0 || self.x_of(spell) > 0)
                         {
-                            let emerge = self.pool.get(self.objects[spell].def).emerge
+                            // CR 702.48b: offering's sacrifice likewise.
+                            let emerge = (self.pool.get(self.objects[spell].def).emerge
+                                || self.pool.get(self.objects[spell].card).offering)
                                 && self.objects[spell].alt == crate::state::AltCast::AltCost;
                             let options: Vec<Choice> = if add.taps_chosen() {
                                 self.tap_first_options(spell, add)
@@ -4757,6 +4761,11 @@ impl GameState {
             if !self.spent_mana.is_empty() {
                 let objects = &self.objects;
                 self.spent_mana
+                    .retain(|(id, _)| objects.get(*id).is_some_and(|o| o.zone == Zone::Stack));
+            }
+            if !self.convoked.is_empty() {
+                let objects = &self.objects;
+                self.convoked
                     .retain(|(id, _)| objects.get(*id).is_some_and(|o| o.zone == Zone::Stack));
             }
             self.loyalty_activated.clear();

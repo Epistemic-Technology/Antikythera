@@ -840,6 +840,14 @@ impl GameState {
         {
             self.spent_mana[i].0 = new;
         }
+        // CR 702.51c: the permanent remembers what convoked its spell.
+        if !self.convoked.is_empty()
+            && old.zone == Zone::Stack
+            && to == Zone::Battlefield
+            && let Some(i) = self.convoked.iter().position(|(o, _)| *o == id)
+        {
+            self.convoked[i].0 = new;
+        }
         // "If a creature card was exiled this way" (CR 608.2c).
         if let Some(log) = &mut self.this_way {
             log.moved.push(crate::state::Moved {
@@ -2830,12 +2838,20 @@ impl GameState {
     }
 
     fn add_counters_now(&mut self, id: ObjId, kind: CounterKind, n: u32) {
+        if self
+            .objects
+            .get(id)
+            .is_none_or(|o| o.zone != Zone::Battlefield || n == 0)
+        {
+            return;
+        }
+        // Judged before the counters change it (the cache is refreshed
+        // only after them).
+        let was_creature = kind == CounterKind::PlusOnePlusOne
+            && self.characteristics(id).is_some_and(|c| c.is_creature());
         let Some(o) = self.objects.get_mut(id) else {
             return;
         };
-        if o.zone != Zone::Battlefield || n == 0 {
-            return;
-        }
         let before = o.counters(kind);
         o.add_counters(kind, n);
         self.shield_counters |= kind == CounterKind::Shield;
@@ -2851,7 +2867,7 @@ impl GameState {
             self.log_event(TurnEvent::PlusCountersBy, by, 1);
             // "each +1/+1 counter you've put on creatures under your
             // control this turn": judged before the counters change it.
-            if by == on && self.characteristics(id).is_some_and(|c| c.is_creature()) {
+            if by == on && was_creature {
                 self.log_event(TurnEvent::PlusCountersOnOwnCreatures, by, n);
             }
         }

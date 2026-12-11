@@ -1468,6 +1468,11 @@ impl GameState {
                     .count()
             }
             CountExpr::SpentColors => self.spent_on(ctx.source).colors() as usize,
+            CountExpr::Convoked => self
+                .convoked
+                .iter()
+                .find(|(s, _)| *s == ctx.source)
+                .map_or(0, |(_, c)| c.len()),
             CountExpr::EnergyPaid => ctx.x as usize,
             CountExpr::TimesMutated => self.times_mutated(ctx.source) as usize,
             CountExpr::TimesKicked => self
@@ -6991,7 +6996,8 @@ impl GameState {
         let Some(alt) = &def.alt_cost else {
             return false;
         };
-        let instant_speed = def.is_instant() || self.has_flash(p, def, id);
+        // CR 702.48a: cast with its offering, any time an instant could be.
+        let instant_speed = def.is_instant() || def.offering || self.has_flash(p, def, id);
         if !(instant_speed || sorcery_timing)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
@@ -10000,14 +10006,28 @@ impl GameState {
                 if self.characteristics(*c).is_none() {
                     return false;
                 }
-                let mv = self.mana_value(&self.objects[*c]);
                 let mut r = *req;
-                adjust_generic(&mut r, -i32::try_from(mv).unwrap_or(i32::MAX));
+                self.reduce_for_sacrifice(spell, &mut r, *c);
                 let left: Vec<(ObjId, Mana)> =
                     sources.iter().filter(|(s, _)| s != c).copied().collect();
                 self.payable_for(p, &left, &r, spend)
             })
             .collect()
+    }
+
+    /// The reduction of a cost `req` of `spell` (the card or the spell)
+    /// by the permanent `c` sacrificed for it: emerge's by its mana value,
+    /// generic mana only (CR 702.119a); offering's by its mana cost,
+    /// colored mana included, any excess off generic (CR 702.48c, 118.7).
+    pub(super) fn reduce_for_sacrifice(&self, spell: ObjId, req: &mut ManaRequirement, c: ObjId) {
+        let card = self.pool.get(self.objects[spell].card);
+        if card.offering {
+            let by = &self.pool.get(self.objects[c].def).mana_cost;
+            req.reduce_by(by);
+        } else {
+            let mv = self.mana_value(&self.objects[c]);
+            adjust_generic(req, -i32::try_from(mv).unwrap_or(i32::MAX));
+        }
     }
 
     /// Permanents `p` could sacrifice for a "sacrifice a ..." cost of
@@ -14031,12 +14051,12 @@ impl GameState {
         let mut req = self.spell_requirements(spell, self.x_of(spell));
         // CR 702.119a: emerge's cost is reduced by the sacrificed
         // creature's mana value (generic mana only, CR 601.2f).
-        if self.pool.get(obj.def).emerge
+        // CR 702.48c: offering's by its mana cost.
+        if (self.pool.get(obj.def).emerge || self.pool.get(obj.card).offering)
             && obj.alt == AltCast::AltCost
             && let Some(c) = sacrifice.filter(|c| self.characteristics(*c).is_some())
         {
-            let mv = self.mana_value(&self.objects[c]);
-            adjust_generic(&mut req, -i32::try_from(mv).unwrap_or(i32::MAX));
+            self.reduce_for_sacrifice(spell, &mut req, c);
         }
         req
     }
@@ -14203,10 +14223,30 @@ impl GameState {
             }
             self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);
         }
+        // CR 702.51c: a spell with convoke of its own remembers the
+        // creatures tapped for it: those untapped before the payment and
+        // tapped after it, other than creatures with mana abilities (the
+        // payment taps those for mana first).
+        let convokers: Option<SmallVec<[ObjId; 8]>> =
+            def.keywords.contains(Keyword::Convoke).then(|| {
+                let mana: SmallVec<[ObjId; 8]> =
+                    self.mana_sources(caster).iter().map(|(s, _)| *s).collect();
+                self.creatures_of(caster)
+                    .filter(|c| !self.objects[*c].tapped && !mana.contains(c))
+                    .collect()
+            });
         if def.spent.record || self.spent_watchers > 0 {
             self.pay_recorded(spell, caster, &req, &sources, def.spent);
         } else {
             self.pay_from(caster, &req, &sources, None);
+        }
+        if let Some(before) = convokers {
+            let tapped: SmallVec<[ObjId; 4]> = before
+                .into_iter()
+                .filter(|c| self.objects.get(*c).is_some_and(|o| o.tapped))
+                .collect();
+            self.convoked.retain(|(s, _)| *s != spell);
+            self.convoked.push((spell, tapped));
         }
         if !self.delve_exiled.is_empty() {
             self.link_delved(spell);
@@ -14815,6 +14855,63 @@ impl GameState {
     /// Scry (CR 701.18) or surveil (CR 701.42) `n`: the player chooses
     /// which of the top `n` cards go down (to the bottom, or the graveyard),
     /// in their order; the rest stay on top in their order.
+    /// CR 701.29a: `p` fateseals `n`: an opponent's library (chosen with
+    /// more than one) is scried by `p`. Not a scry (no "whenever you
+    /// scry").
+    #[cold]
+    #[inline(never)]
+    fn fateseal(&mut self, p: PlayerId, n: u32, def: crate::card::CardRef) {
+        let opponents: Vec<PlayerId> = self.players_in_game().filter(|q| *q != p).collect();
+        let Some(&first) = opponents.first() else {
+            return;
+        };
+        let q = if opponents.len() == 1 {
+            first
+        } else {
+            let options: Vec<Choice> = opponents
+                .iter()
+                .map(|q| Choice::Target(Target::Player(*q)))
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+            opponents.get(k).copied().unwrap_or(first)
+        };
+        let lib = &self.player(q).library;
+        let n = (n as usize).min(lib.len()).min(4);
+        if n == 0 {
+            return;
+        }
+        let top: Vec<ObjId> = lib[lib.len() - n..].iter().rev().copied().collect();
+        let options: Vec<Choice> = (0..(1u32 << n))
+            .map(|mask| {
+                Choice::ScryBottom(
+                    top.iter()
+                        .enumerate()
+                        .filter(|(i, _)| mask & (1 << i) != 0)
+                        .map(|(_, id)| *id)
+                        .collect(),
+                )
+            })
+            .collect();
+        for id in &top {
+            self.objects[*id].revealed |= 1 << p.index().min(7);
+        }
+        let k = self.choose_mid(
+            p,
+            DecisionKind::Scry {
+                count: u32::try_from(n).unwrap_or(0),
+            },
+            options.clone(),
+        );
+        if let Choice::ScryBottom(down) = &options[k] {
+            for id in down {
+                let lib = &mut self.player_mut(q).library;
+                lib.retain(|x| x != id);
+                lib.insert(0, *id);
+            }
+        }
+        self.bump();
+    }
+
     pub(super) fn scry_or_surveil(&mut self, p: PlayerId, n: u32, graveyard: bool) {
         // "If you've surveilled this turn" (CR 701.25c: surveil 0 is no
         // surveil).
@@ -15092,6 +15189,11 @@ impl GameState {
                 self.apply_spliced(&ctx, sp, crate::state::targets_in(&pool, &obj).len());
             }
             self.end_this_way(outer);
+            // CR 702.50a: epic's two spell abilities, last; a copy has
+            // none.
+            if def.keywords.contains(Keyword::Epic) && !obj.cast.copy() {
+                self.epic(spell);
+            }
         } else {
             self.emit(Event::Resolve {
                 spell,
@@ -15944,6 +16046,76 @@ impl GameState {
         });
     }
 
+    /// CR 702.50a: as an epic spell resolves, its controller can't cast
+    /// spells for the rest of the game, and a delayed trigger copies the
+    /// spell at the beginning of each of their upkeeps.
+    #[cold]
+    #[inline(never)]
+    fn epic(&mut self, spell: ObjId) {
+        let o = &self.objects[spell];
+        let record = crate::state::EpicSpell {
+            key: spell,
+            controller: o.controller,
+            def: o.def,
+            card: o.card,
+            x: self.x_chosen(spell),
+            targets: o.targets.clone(),
+        };
+        let (controller, def) = (o.controller, o.def);
+        self.epics.push(record);
+        let ability = self.pool.builtin(crate::card::Builtin::Epic);
+        self.delayed_triggers.push(crate::state::DelayedTrigger {
+            controller,
+            ability: crate::state::StackAbility {
+                ability,
+                source: spell,
+                def,
+                trigger_obj: None,
+                trigger_player: None,
+                trigger_amount: 0,
+            },
+            this_turn: false,
+            forever: true,
+            turn: self.turn_number,
+            until: crate::state::DelayedUntil::ThisTurn,
+            chosen: crate::state::Chosen::None,
+        });
+    }
+
+    /// CR 702.50a, 707.10: epic's copy of the spell keyed `key`, on the
+    /// stack under its controller, with the spell's X and targets; its
+    /// controller may choose new targets for it (CR 707.10c). The copy
+    /// has no epic (it is a copy: `epic` skips copies).
+    #[cold]
+    #[inline(never)]
+    fn epic_copy(&mut self, key: ObjId) {
+        let Some(e) = self.epics.iter().find(|e| e.key == key).cloned() else {
+            return;
+        };
+        let copy = self.new_object(e.def, e.controller, Zone::Stack);
+        self.stack.push(copy);
+        {
+            let o = &mut self.objects[copy];
+            o.card = e.card;
+            o.controller = e.controller;
+            o.cast = o.cast.copied();
+            o.alt = AltCast::None;
+            o.targets.clone_from(&e.targets);
+        }
+        if let Some(x) = e.x {
+            self.x_values.push((copy, x));
+        }
+        self.cbump();
+        self.choose_copy_targets(copy, e.controller, copy);
+        let def = self.objects[copy].def;
+        self.emit(Event::SpellCopied {
+            player: e.controller,
+            spell: copy,
+            def,
+        });
+        self.emit_targeted_objects(copy);
+    }
+
     /// CR 702.192a: a resolved paradigm spell is exiled; the first time a
     /// spell its controller controls with its name resolves, a delayed
     /// trigger copies it at the beginning of each of their precombat main
@@ -16670,6 +16842,19 @@ impl GameState {
             }
             Recipient::BlockingIt => {
                 out.extend(self.blocking_it(ctx).into_iter().map(Target::Object));
+            }
+            Recipient::Convoked => {
+                if let Some((_, cs)) = self.convoked.iter().find(|(s, _)| *s == ctx.source) {
+                    out.extend(
+                        cs.iter()
+                            .filter(|c| {
+                                self.objects
+                                    .get(**c)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                            })
+                            .map(|c| Target::Object(*c)),
+                    );
+                }
             }
             Recipient::EachOpponent => {
                 out.extend(
@@ -20107,6 +20292,85 @@ impl GameState {
                     }
                 }
             }
+            Effect::BecomeDayNight { night } => {
+                let night = night.unwrap_or(self.desig.day_night != crate::state::DayNight::Night);
+                self.set_day_night(!night);
+            }
+            Effect::RedistributeLife => {
+                let ps: Vec<PlayerId> = self
+                    .players_in_game()
+                    .filter(|p| !self.life_cant_change(*p))
+                    .collect();
+                if ps.len() < 2 {
+                    return;
+                }
+                let lives: Vec<i32> = ps.iter().map(|p| self.player(*p).life).collect();
+                // Every assignment of the totals (n <= 4 in practice):
+                // the identity first.
+                let mut perms: Vec<Vec<usize>> = vec![(0..ps.len()).collect()];
+                let mut i = 0;
+                while i < perms.len() && perms.len() < 24 {
+                    let base = perms[i].clone();
+                    for a in 0..base.len() {
+                        for b in a + 1..base.len() {
+                            let mut q = base.clone();
+                            q.swap(a, b);
+                            if !perms.contains(&q) {
+                                perms.push(q);
+                            }
+                        }
+                    }
+                    i += 1;
+                }
+                let labels: Vec<String> = perms
+                    .iter()
+                    .map(|q| {
+                        q.iter()
+                            .map(|j| lives[*j].to_string())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    })
+                    .collect();
+                let options: Vec<Choice> = (0..perms.len()).map(Choice::Mode).collect();
+                let def = self.source_def(ctx);
+                let k = self.choose_mid_labeled(
+                    ctx.controller,
+                    DecisionKind::ChooseOption { def },
+                    options,
+                    labels,
+                );
+                let chosen = perms[k.min(perms.len() - 1)].clone();
+                for (at, p) in ps.iter().enumerate() {
+                    let diff = lives[chosen[at]] - lives[at];
+                    match diff.cmp(&0) {
+                        std::cmp::Ordering::Less => self.change_life(*p, diff),
+                        std::cmp::Ordering::Greater => self.gain_life(*p, diff.unsigned_abs()),
+                        std::cmp::Ordering::Equal => {}
+                    }
+                }
+            }
+            Effect::ExchangeHandGraveyard => {
+                let p = ctx.controller;
+                let hand = self.player(p).hand.clone();
+                let graveyard = self.player(p).graveyard.clone();
+                for id in hand {
+                    self.move_object(id, Zone::Graveyard, true);
+                }
+                for id in graveyard {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Graveyard)
+                    {
+                        self.move_object(id, Zone::Hand, false);
+                    }
+                }
+            }
+            Effect::Fateseal { count } => {
+                let n = self.eval_num(*count, ctx);
+                let def = self.resolving_def(ctx);
+                self.fateseal(ctx.controller, n, def);
+            }
             Effect::Scry { count, who } => {
                 let n = self.eval_num(*count, ctx);
                 if *who == Recipient::You {
@@ -23187,6 +23451,30 @@ impl GameState {
                     }
                 }
             }
+            Effect::ProtectionFromTypeOfChoice { to, abilities } => {
+                let recipients = self.recipients(ctx, *to);
+                if !recipients
+                    .iter()
+                    .any(|t| on_battlefield(self, *t).is_some())
+                {
+                    return;
+                }
+                let def = self.source_def(ctx);
+                let kind = ChoiceKind::CardType {
+                    except: None,
+                    look: false,
+                    only: crate::card::TypeSet::EMPTY,
+                };
+                let Chosen::CardType(t) = self.choose_kind(ctx.controller, kind, def) else {
+                    return;
+                };
+                let part = Modification::AddAbility(abilities[t as usize]);
+                for r in recipients {
+                    if let Some(id) = on_battlefield(self, r) {
+                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
+                    }
+                }
+            }
             Effect::ProtectionOfControllersChoice { to } => {
                 let def = self.source_def(ctx);
                 for t in self.recipients(ctx, *to) {
@@ -25970,6 +26258,7 @@ impl GameState {
                     }
                 }
             }
+            Effect::EpicCopy => self.epic_copy(ctx.source),
             Effect::CastParadigmCopy => {
                 // CR 702.192a, 707.12: the copy is made in exile and may be
                 // cast free; not cast, it ceases to exist.

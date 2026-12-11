@@ -1522,6 +1522,19 @@ pub struct PlayerRuleEffect {
     pub kind: PlayerRuleKind,
 }
 
+/// A resolved epic spell (CR 702.50a), as each upkeep's copy copies it:
+/// the spell's definition, card, X, and targets, its controller, and the
+/// source the delayed trigger is keyed by (the spell's id on the stack).
+#[derive(Clone, Debug)]
+pub struct EpicSpell {
+    pub key: ObjId,
+    pub controller: PlayerId,
+    pub def: CardRef,
+    pub card: CardRef,
+    pub x: Option<u32>,
+    pub targets: SmallVec<[Target; 2]>,
+}
+
 /// "Players can't cast noncreature spells this turn." (`Effect::CastBan`):
 /// `player` may cast no spell matching `spells` while it lasts; with
 /// `starts`, only from the next turn `player` takes after that turn
@@ -1722,8 +1735,15 @@ impl Characteristics {
                 || self.has(Keyword::ProtectionFromFilter)
                     && self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
-                            crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
-                                && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing))
+                        crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
+                            && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
+                            // "protection from mana value 3 or greater"
+                            // (Mistmeadow Skulk): the source's printed
+                            // mana value (CR 202.3; X as 0).
+                            && f.mana_value.is_none_or(|(cmp, n)| cmp.holds(
+                                pool.get(source.def).mana_cost.mana_value(),
+                                u32::from(n),
+                            )))
                     }))
     }
 
@@ -3176,6 +3196,11 @@ pub struct GameState {
     /// turn ends, for intervening "if"s that resolve after the permanent
     /// left.
     pub spent_mana: Vec<(ObjId, SpentMana)>,
+    /// The creatures tapped for convoke (CR 702.51a) to cast spells with
+    /// convoke of their own, keyed by the spell and then by the permanent
+    /// it became ("each creature that convoked it", CR 702.51c); kept
+    /// until the turn ends.
+    pub convoked: Vec<(ObjId, SmallVec<[ObjId; 4]>)>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
     /// Battlefield permanents with a condition on the mana spent to cast
@@ -3229,6 +3254,10 @@ pub struct GameState {
     /// trigger copying it (the copy is made even if that card has left
     /// exile).
     pub paradigms: Vec<(PlayerId, crate::card::CardRef, ObjId)>,
+    /// Epic spells that have resolved (CR 702.50a): what each copy of one
+    /// copies, its controller unable to cast spells for the rest of the
+    /// game; empty in most games.
+    pub epics: Vec<EpicSpell>,
     /// Battlefield objects whose definition has a triggered ability, so
     /// that events on trigger-free boards cost nothing to detect over.
     pub trigger_sources: u32,
@@ -4166,6 +4195,8 @@ impl GameState {
     /// "Your opponents can't cast spells during your turn." (CR 101.2).
     pub fn cast_forbidden(&self, p: PlayerId) -> bool {
         !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::CantCastSpells)
+            // CR 702.50a: "For the rest of the game, you can't cast spells."
+            || !self.epics.is_empty() && self.epics.iter().any(|e| e.controller == p)
             || !self.cast_caps.is_empty()
                 && self
                     .cast_caps

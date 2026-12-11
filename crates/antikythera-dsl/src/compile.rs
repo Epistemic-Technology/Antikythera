@@ -1260,6 +1260,14 @@ impl Compiler<'_> {
                     }
                     b = b.emerge(c.clone());
                 }
+                Ability::Mechanic(Mechanic::Offering(f)) => {
+                    if card.alt_cost.is_some() {
+                        return self.err("offering and an alternative cost of the card's own");
+                    }
+                    let mut quality = self.filter(f);
+                    quality.who = Some(Who::You);
+                    b = b.offering(quality);
+                }
                 Ability::Mechanic(Mechanic::Blitz(c)) => {
                     if card.alt_cost.is_some() {
                         return self.err("blitz and an alternative cost of the card's own");
@@ -2385,6 +2393,7 @@ impl Compiler<'_> {
                             | Mechanic::Prowl(_)
                             | Mechanic::Miracle(_)
                             | Mechanic::Emerge(_)
+                            | Mechanic::Offering(_)
                             | Mechanic::Replicate(_)
                             | Mechanic::Multikicker(_)
                             | Mechanic::Disturb(_)
@@ -4363,6 +4372,7 @@ impl Compiler<'_> {
             A::GreatestPower(f) => C::GreatestPower(self.filter(f)),
             A::DifferentlyNamed(f) => C::DifferentlyNamed(self.filter(f)),
             A::Devoured(f) => C::Devoured(self.filter(f)),
+            A::Convoked => C::Convoked,
             A::Party => {
                 // CR 700.8: "up to one each of Cleric, Rogue, Warrior, and
                 // Wizard".
@@ -5153,6 +5163,7 @@ impl Compiler<'_> {
             Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
             Recipient::ChosenLinked => CoreRecipient::ChosenLinked,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
+            Recipient::Convoked => CoreRecipient::Convoked,
             Recipient::ExiledCard | Recipient::ExiledCards | Recipient::ACardExiledWith => {
                 CoreRecipient::ExiledCard
             }
@@ -6464,6 +6475,18 @@ impl Compiler<'_> {
             Effect::SpellsFreeThisTurn => {
                 out.push(CoreEffect::SpellsFreeThisTurn(ObjFilter::default()));
             }
+            Effect::NextSpellHas { filter, keyword } => {
+                let spells = self.filter(filter);
+                out.push(CoreEffect::SpellsThisTurn {
+                    spells,
+                    less: Num::N(0),
+                    grant: Some(Box::new(antikythera_core::card::SpellGrant {
+                        keywords: KeywordSet::of([*keyword]),
+                        ..Default::default()
+                    })),
+                    next: true,
+                });
+            }
             Effect::NextSpellFlash { filter, .. } => {
                 let spells = self.filter(filter);
                 out.push(CoreEffect::SpellsThisTurn {
@@ -6844,6 +6867,12 @@ impl Compiler<'_> {
                 count: *n,
                 who: CoreRecipient::You,
             }),
+            Effect::Fateseal(n) => out.push(CoreEffect::Fateseal { count: *n }),
+            Effect::ExchangeHandGraveyard => out.push(CoreEffect::ExchangeHandGraveyard),
+            Effect::RedistributeLife => out.push(CoreEffect::RedistributeLife),
+            Effect::BecomeDayNight { night } => {
+                out.push(CoreEffect::BecomeDayNight { night: *night });
+            }
             Effect::ScryEach { who, count, .. } => out.push(CoreEffect::Scry {
                 count: *count,
                 who: r(*who),
@@ -7486,7 +7515,9 @@ impl Compiler<'_> {
                         }
                     || !matches!(
                         m.wording,
-                        crate::ast::SearchWording::Plain | crate::ast::SearchWording::Unshuffled
+                        crate::ast::SearchWording::Plain
+                            | crate::ast::SearchWording::Unshuffled
+                            | crate::ast::SearchWording::Sentence
                     )) =>
             {
                 return self.err(
@@ -7830,6 +7861,39 @@ impl Compiler<'_> {
             }
             Effect::ProtectionOfControllersChoice { to } => {
                 out.push(CoreEffect::ProtectionOfControllersChoice { to: r(*to) });
+            }
+            // "gains protection from the card type of your choice": a
+            // protection ability for each card type, one granted.
+            Effect::OfChoice {
+                to,
+                kind: ChoiceKind::CardType { .. },
+                protection: true,
+                ..
+            } => {
+                use antikythera_core::card::CardType as T;
+                let abilities = [
+                    T::Artifact,
+                    T::Battle,
+                    T::Creature,
+                    T::Enchantment,
+                    T::Instant,
+                    T::Kindred,
+                    T::Land,
+                    T::Planeswalker,
+                    T::Sorcery,
+                ]
+                .map(|t| {
+                    self.pool.register_ability(AbilityDef::Protection(
+                        antikythera_core::card::ObjFilter {
+                            types: antikythera_core::card::TypeSet::of([t]),
+                            ..antikythera_core::card::ObjFilter::default()
+                        },
+                    ))
+                });
+                out.push(CoreEffect::ProtectionFromTypeOfChoice {
+                    to: r(*to),
+                    abilities,
+                });
             }
             Effect::OfChoice {
                 to,
@@ -12158,10 +12222,20 @@ impl Compiler<'_> {
                 // Skulk): protection is judged on characteristics alone
                 // (`Characteristics::protected_from`), which hold no mana
                 // value, so it would protect from everything.
+                // A mana value alone is judged by the source's printed mana
+                // value (`Characteristics::protected_from`).
                 let mut side = Some(&f);
                 let mut state = false;
+                let mut first = true;
                 while let Some(s) = side {
-                    state |= s.needs_state_own();
+                    let mv_only = std::mem::take(&mut first)
+                        && s.or.is_none()
+                        && !antikythera_core::card::ObjFilter {
+                            mana_value: None,
+                            ..s.clone()
+                        }
+                        .needs_state_own();
+                    state |= s.needs_state_own() && !mv_only;
                     side = s.or.as_deref();
                 }
                 if state {
@@ -12498,6 +12572,7 @@ impl Compiler<'_> {
                 | Mechanic::Prowl(_)
                 | Mechanic::Miracle(_)
                 | Mechanic::Emerge(_)
+                            | Mechanic::Offering(_)
                 | Mechanic::Replicate(_)
                 | Mechanic::Multikicker(_)
                 | Mechanic::Disturb(_)
@@ -13079,6 +13154,20 @@ impl Compiler<'_> {
                 // CR 702.91a: "Whenever this creature attacks, each other
                 // attacking creature gets +1/+0 until end of turn."
                 Mechanic::BattleCry => {
+                    // A granted battle cry (`gains ability { battle cry }`):
+                    // the group made here.
+                    if self.battle_cry.is_none() {
+                        let f = self.filter(&crate::ast::Filter {
+                            types: vec![antikythera_core::card::CardType::Creature],
+                            attacking: true,
+                            relation: antikythera_core::card::Relation::Other,
+                            ..crate::ast::Filter::default()
+                        });
+                        let id = self.pool.intern_filter(f);
+                        self.groups.push(id);
+                        self.implied.push(None);
+                        self.battle_cry = u16::try_from(self.groups.len() - 1).ok();
+                    }
                     let Some(g) = self.battle_cry else {
                         return self.err("battle cry's group is missing");
                     };
@@ -13610,6 +13699,16 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 to: Recipient::Source,
             }),
         },
+        // CR 702.124j: "When this permanent enters, target player may
+        // search their library for a card named [name], reveal it, put it
+        // into their hand, then shuffle."
+        Mechanic::PartnerWith(name) => {
+            let text = format!(
+                "card \"Partner\" {{\n  triggered when this enters: target player may search card named {name:?} reveal to hand\n}}"
+            );
+            let mut cards = crate::parse(&text).expect("partner with's expansion parses");
+            cards.remove(0).abilities.remove(0)
+        }
         // CR 702.181a: "Whenever this creature attacks, create N tapped
         // and attacking 1/1 red Warrior creature tokens. Sacrifice them at
         // the beginning of the next end step."
@@ -14491,6 +14590,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Prowl(_)
         | Mechanic::Miracle(_)
         | Mechanic::Emerge(_)
+        | Mechanic::Offering(_)
         | Mechanic::BattleCry
         | Mechanic::Rampage(_)
         | Mechanic::Replicate(_)
