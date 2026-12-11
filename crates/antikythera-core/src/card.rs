@@ -9908,6 +9908,10 @@ pub enum NameKind {
     NonbasicLand,
     /// "Choose a land card name."
     Land,
+    /// "each opponent reveals their hand. You choose the name of a nonland
+    /// card revealed this way." (Alhammarret, High Arbiter): only the
+    /// names of nonland cards in the opponents' hands, revealed first.
+    OpponentsRevealedNonland,
 }
 
 /// What a chosen-name ban forbids (`PlayerStaticKind::ChosenName`).

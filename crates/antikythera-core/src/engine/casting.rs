@@ -15241,6 +15241,17 @@ impl GameState {
                 if let ChoiceKind::CardName { look: true, .. } = kind {
                     self.look_at_opponents_hand(p);
                 }
+                // "each opponent reveals their hand. You choose the name of
+                // a nonland card revealed this way." (CR 701.20a).
+                let revealed =
+                    kind == ChoiceKind::CardNameOf(crate::card::NameKind::OpponentsRevealedNonland);
+                if revealed {
+                    let opps: SmallVec<[PlayerId; 4]> =
+                        self.players_in_game().filter(|q| *q != p).collect();
+                    for q in opps {
+                        self.reveal_hand(q);
+                    }
+                }
                 // Which names may be chosen: "nonland", "creature", "other
                 // than a basic land card name".
                 let allowed = |d: &crate::card::CardDef| match kind {
@@ -15262,6 +15273,9 @@ impl GameState {
                     ChoiceKind::CardNameOf(crate::card::NameKind::NonbasicLand) => {
                         d.is_land() && !d.supertypes.contains(crate::card::Supertype::Basic)
                     }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::OpponentsRevealedNonland) => {
+                        !d.is_land()
+                    }
                     _ => true,
                 };
                 let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
@@ -15273,6 +15287,9 @@ impl GameState {
                     if d.name.is_empty() || !allowed(d) {
                         continue;
                     }
+                    if revealed && (o.zone != Zone::Hand || o.owner == p) {
+                        continue;
+                    }
                     if !seen.iter().any(|(n, _, _)| *n == d.name) {
                         seen.push((d.name.as_str(), id, o.card));
                     }
@@ -15281,6 +15298,7 @@ impl GameState {
                 // object stands for it; the choice is read by its name).
                 let own = self.pool.get(def);
                 if !own.name.is_empty()
+                    && !revealed
                     && allowed(own)
                     && !seen.iter().any(|(n, _, _)| *n == own.name)
                 {

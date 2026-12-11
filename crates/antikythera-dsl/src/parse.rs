@@ -1466,6 +1466,12 @@ impl P {
             ));
         }
         for (words, kind) in [
+            // `nonland card name from opponents hands` (Alhammarret,
+            // High Arbiter).
+            (
+                &["nonland", "card", "name", "from", "opponents", "hands"][..],
+                antikythera_core::card::NameKind::OpponentsRevealedNonland,
+            ),
             (
                 &["artifact", "card", "name"][..],
                 antikythera_core::card::NameKind::Artifact,

@@ -1,6 +1,50 @@
 # Wave 28, feature 14b: the chosen creature's static ability, untargeted
 # damage and distributions chosen on resolution, "either of them".
 
+# "As Alhammarret enters, each opponent reveals their hand. You choose the
+# name of a nonland card revealed this way. Your opponents can't cast
+# spells with the chosen name (as long as this creature is on the
+# battlefield)."
+scenario "Alhammarret, High Arbiter: the named spell can't be cast, others can" {
+  battlefield A: 7 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Alhammarret, High Arbiter"
+  hand B: "Lightning Bolt", "Shock", "Mountain"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alhammarret, High Arbiter"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert known A "Shock"
+  assert known A "Mountain"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert hand B contains "Lightning Bolt"
+}
+
+# Only names from the opponents' hands are offered.
+scenario "Alhammarret, High Arbiter: a name not in their hand isn't offered" {
+  battlefield A: 7 "Island"
+  hand A: "Alhammarret, High Arbiter", "Shock"
+  hand B: "Lightning Bolt", "Giant Growth", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alhammarret, High Arbiter"
+  illegal turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Alhammarret, High Arbiter: a land's name isn't offered" {
+  battlefield A: 7 "Island"
+  hand A: "Alhammarret, High Arbiter"
+  hand B: "Lightning Bolt", "Giant Growth", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alhammarret, High Arbiter"
+  illegal turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+}
+
 # "II — Choose a card name. III — When you cast a spell with the chosen
 # name for the first time this turn, draw two cards." (CR 603.7c: once.)
 scenario "Medomai's Prophecy: the named spell draws two, once" {

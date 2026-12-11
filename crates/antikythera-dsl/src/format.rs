@@ -14305,6 +14305,9 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NoncreatureNonland) => {
             "noncreature nonland card name".to_string()
         }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::OpponentsRevealedNonland) => {
+            "nonland card name from opponents hands".to_string()
+        }
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonbasicLand) => {
             "nonbasic land card name".to_string()
         }

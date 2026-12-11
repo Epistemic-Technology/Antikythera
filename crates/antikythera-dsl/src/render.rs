@@ -6315,6 +6315,9 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonbasicLand) => {
             "a nonbasic land card name".to_string()
         }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::OpponentsRevealedNonland) => {
+            "the name of a nonland card revealed this way".to_string()
+        }
         ChoiceKind::LandType(lands) => or_list(
             &lands
                 .iter()
@@ -34817,6 +34820,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 ""
             };
+            // "As Alhammarret enters, each opponent reveals their hand.
+            // You choose the name of a nonland card revealed this way."
+            if *kind
+                == ChoiceKind::CardNameOf(
+                    antikythera_core::card::NameKind::OpponentsRevealedNonland,
+                )
+            {
+                return format!(
+                    "As {} enters, each opponent reveals their hand. You choose {what}.",
+                    this_ref(card)
+                );
+            }
             if *joined {
                 format!("As it enters, {look}choose {what}.{then}")
             } else {
@@ -38450,6 +38465,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
                     antikythera_core::card::NameBan::Cast => "spells with the chosen name can't be cast",
+                    // "(as long as this creature is on the battlefield)"
+                    // (Alhammarret, High Arbiter): its reminder of the
+                    // ban's duration.
+                    antikythera_core::card::NameBan::CastOpponents
+                        if card.abilities.iter().any(|a| {
+                            matches!(
+                                a,
+                                Ability::AsEntersChoose {
+                                    kind: ChoiceKind::CardNameOf(
+                                        antikythera_core::card::NameKind::OpponentsRevealedNonland
+                                    ),
+                                    ..
+                                }
+                            )
+                        }) =>
+                    {
+                        "your opponents can't cast spells with the chosen name (as long as this creature is on the battlefield)"
+                    }
                     antikythera_core::card::NameBan::CastOpponents => {
                         "your opponents can't cast spells with the chosen name"
                     }
