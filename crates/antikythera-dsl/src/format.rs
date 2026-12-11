@@ -607,6 +607,10 @@ impl Fmt {
                 "its controller".to_string()
             }
             Recipient::ThatControllerOf(i) => format!("controller of that target {}", i + 1),
+            Recipient::TargetController(i) => format!(
+                "controller of {}",
+                self.recipient(Recipient::Target(i), targets)
+            ),
             Recipient::TheControllerOf(i) => format!("controller of the target {}", i + 1),
             Recipient::OwnerOf(_) => "its owner".to_string(),
             Recipient::SourceOwner => "owner of this".to_string(),
@@ -622,6 +626,8 @@ impl Fmt {
             Recipient::Granter => "granter".to_string(),
             Recipient::GranterIt => "granter as it".to_string(),
             Recipient::GranterController => "controller of granter".to_string(),
+            Recipient::SourceController => "controller of this".to_string(),
+            Recipient::OthersThanTriggeringPlayer => "each other than that player".to_string(),
             Recipient::ThoseCards(..) | Recipient::SameCards => "those cards".to_string(),
             Recipient::SameCreatures | Recipient::CreatedCreatures => "those creatures".to_string(),
             Recipient::EachExiledThisWay(_, _, false) => "each card exiled this way".to_string(),
@@ -1992,6 +1998,11 @@ impl Fmt {
                 words: crate::ast::DontWords::ThePlayer,
                 ..
             } => format!("if the player doesnt, {}", self.line(then, t)),
+            Effect::IfYouDont {
+                then,
+                words: crate::ast::DontWords::ThatPlayer,
+                ..
+            } => format!("if that player doesnt, {}", self.line(then, t)),
             Effect::IfYouDont { cant, then, words } => format!(
                 "if you {}, {}",
                 match words {
@@ -2001,7 +2012,9 @@ impl Fmt {
                     crate::ast::DontWords::PutHand => "dont put into hand this way",
                     crate::ast::DontWords::DidntPutHand => "didnt put into hand this way",
                     crate::ast::DontWords::CantSacrificeCreature => "cant sacrifice creature",
-                    crate::ast::DontWords::ThePlayer => unreachable!("formatted above"),
+                    crate::ast::DontWords::ThePlayer | crate::ast::DontWords::ThatPlayer => {
+                        unreachable!("formatted above")
+                    }
                 },
                 self.line(then, t)
             ),
@@ -3353,12 +3366,23 @@ impl Fmt {
             Effect::ExileGraveyard {
                 who,
                 filter: Some(f),
-            } => format!(
-                "exile all {} card from graveyard of {}",
-                filter(f),
-                self.recipient(*who, t)
-            ),
-            Effect::ExileGraveyard { who, filter: None } => {
+                hand,
+            } => {
+                let f = filter(f);
+                let f = if f.is_empty() {
+                    String::new()
+                } else {
+                    format!("{f} ")
+                };
+                format!(
+                    "exile all {f}card from {}graveyard of {}",
+                    if *hand { "hand and " } else { "" },
+                    self.recipient(*who, t)
+                )
+            }
+            Effect::ExileGraveyard {
+                who, filter: None, ..
+            } => {
                 format!("exile graveyard of {}", self.recipient(*who, t))
             }
             Effect::Sacrifice { what } => format!("sacrifice {}", self.recipient(*what, t)),
@@ -4469,14 +4493,32 @@ impl Fmt {
                 words,
                 ..
             } => {
+                if *words == crate::ast::HandWords::Battlefield {
+                    let may = if *may { "may " } else { "" };
+                    return match f {
+                        None => format!(
+                            "{} reveals hand battlefield {may}card",
+                            self.recipient(*who, t)
+                        ),
+                        Some(f) => format!(
+                            "{} reveals hand battlefield {may}{} card",
+                            self.recipient(*who, t),
+                            filter(f)
+                        ),
+                    };
+                }
                 if let Some(p) = place {
-                    let verb = if *p == antikythera_core::card::LibraryPlace::Shuffle {
-                        "shuffling"
-                    } else {
-                        "third"
+                    let verb = match p {
+                        antikythera_core::card::LibraryPlace::Shuffle => "shuffling",
+                        antikythera_core::card::LibraryPlace::Bottom => "bottoming",
+                        _ => "third",
                     };
                     let may = if *may { "may " } else { "" };
-                    let lead = format!("{} reveals hand", self.recipient(*who, t));
+                    let lead = if *look {
+                        format!("look at hand of {}", self.recipient(*who, t))
+                    } else {
+                        format!("{} reveals hand", self.recipient(*who, t))
+                    };
                     return match f {
                         None => format!("{lead} {verb} {may}card"),
                         Some(f) => format!("{lead} {verb} {may}{} card", filter(f)),
@@ -5780,6 +5822,11 @@ impl Fmt {
                     }
                     ChooseAct::ReturnRandomFromGraveyard => {
                         format!("return {n} {f} {cs} from your graveyard to hand at random")
+                    }
+                    ChooseAct::ReturnFromGraveyardOpponentChooses => {
+                        format!(
+                            "return {n} {f} {cs} from your graveyard to hand chosen by opponent"
+                        )
                     }
                     ChooseAct::ExileRandomFromGraveyard if unfiltered => format!(
                         "exile {n} {cs} from your graveyard at random{}",

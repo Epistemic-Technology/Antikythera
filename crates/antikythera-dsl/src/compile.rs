@@ -4790,6 +4790,7 @@ impl Compiler<'_> {
             }
             Recipient::ControllerOf(i)
             | Recipient::ThatControllerOf(i)
+            | Recipient::TargetController(i)
             | Recipient::TheControllerOf(i)
             | Recipient::ThatController(i)
             | Recipient::ThatOpponent(i) => CoreRecipient::ControllerOf(ti(i)),
@@ -4843,6 +4844,8 @@ impl Compiler<'_> {
             Recipient::ExiledCardOwner => CoreRecipient::ExiledCardOwner,
             Recipient::Granter | Recipient::GranterIt => CoreRecipient::Granter,
             Recipient::GranterController => CoreRecipient::GranterController,
+            Recipient::SourceController => CoreRecipient::SourceController,
+            Recipient::OthersThanTriggeringPlayer => CoreRecipient::OthersThanTriggeringPlayer,
             Recipient::Those(crate::ast::Those::Spells) => CoreRecipient::ThoseSpells,
             Recipient::Those(crate::ast::Those::Exiled | crate::ast::Those::ExiledAll) => {
                 CoreRecipient::ExiledThisWay
@@ -5905,16 +5908,22 @@ impl Compiler<'_> {
             Effect::ExileOpponentsGraveyards => out.push(CoreEffect::ExileGraveyard {
                 who: CoreRecipient::EachOpponent,
                 filter: None,
+                hand: false,
             }),
-            Effect::ExileGraveyard { who, filter } => out.push(CoreEffect::ExileGraveyard {
+            Effect::ExileGraveyard { who, filter, hand } => out.push(CoreEffect::ExileGraveyard {
                 who: r(*who),
                 filter: filter.as_ref().map(|f| Box::new(self.filter(f))),
+                hand: *hand,
             }),
             // "Hold for Ransom's controller sacrifices it": someone other
             // than the ability's controller sacrifices the granter.
             Effect::SacrificeBy {
                 who,
                 what: what @ (Recipient::Granter | Recipient::GranterIt),
+            }
+            | Effect::SacrificeBy {
+                who: who @ Recipient::SourceController,
+                what,
             } => out.push(CoreEffect::SacrificeBy {
                 who: r(*who),
                 what: r(*what),
@@ -6705,6 +6714,7 @@ impl Compiler<'_> {
                     out.push(CoreEffect::ExileGraveyard {
                         who: r(*who),
                         filter: None,
+                        hand: false,
                     });
                 }
             }
@@ -6756,6 +6766,7 @@ impl Compiler<'_> {
                 top,
                 place,
                 reveal,
+                words,
                 ..
             } => {
                 let filter = filter.as_ref().map(|f| self.filter(f));
@@ -6767,6 +6778,7 @@ impl Compiler<'_> {
                     until: *until,
                     top: *top,
                     place: *place,
+                    battlefield: *words == crate::ast::HandWords::Battlefield,
                     reveal: *reveal,
                 });
             }

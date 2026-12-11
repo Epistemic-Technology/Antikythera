@@ -2735,6 +2735,7 @@ impl GameState {
             ChooseAct::ExileFromGraveyard
             | ChooseAct::ExileWithThisSpell
             | ChooseAct::ReturnFromGraveyard
+            | ChooseAct::ReturnFromGraveyardOpponentChooses
             | ChooseAct::GraveyardToBattlefield { .. }
             | ChooseAct::GraveyardToTop
             | ChooseAct::GraveyardToBottom
@@ -3225,7 +3226,12 @@ impl GameState {
         if n == 0 || (!up_to && cands.len() < n) {
             return 0;
         }
-        let p = ctx.controller;
+        // Tasigur: an opponent chooses from the controller's graveyard.
+        let p = if act == ChooseAct::ReturnFromGraveyardOpponentChooses {
+            self.opponent(ctx.controller)
+        } else {
+            ctx.controller
+        };
         let mut done = 0;
         let mut picked: Vec<(PlayerId, ObjId)> = Vec::new();
         // "with total mana value 4 or less": what is left of the bound.
@@ -3410,6 +3416,7 @@ impl GameState {
                 }
                 ChooseAct::Bounce
                 | ChooseAct::ReturnFromGraveyard
+                | ChooseAct::ReturnFromGraveyardOpponentChooses
                 | ChooseAct::ReturnRandomFromGraveyard
                 | ChooseAct::MilledToHand => {
                     ctx.created = Some(self.move_object(id, Zone::Hand, false));
@@ -15696,6 +15703,15 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            // Hive Mind: everyone but the caster.
+            Recipient::OthersThanTriggeringPlayer => {
+                let t = ctx.trigger_player;
+                out.extend(
+                    self.players_in_game()
+                        .filter(|p| Some(*p) != t)
+                        .map(Target::Player),
+                );
+            }
             Recipient::TriggeringCard => {
                 if let Some(id) = ctx
                     .trigger_obj
@@ -15978,6 +15994,17 @@ impl GameState {
             }
             // "Hold for Ransom's controller": the granter's controller, as
             // it last existed once it has left (CR 608.2h).
+            // Soul Ransom: the source's controller, not the activator.
+            Recipient::SourceController => {
+                let id = ctx.source;
+                let p = match self.objects.get(id) {
+                    Some(o) if o.zone == Zone::Battlefield => Some(o.controller),
+                    _ => self.lki.get(&id).map(|l| l.object.controller),
+                };
+                if let Some(p) = p {
+                    out.push(Target::Player(p));
+                }
+            }
             Recipient::GranterController => {
                 if let Some(g) = self.this_way.as_ref().and_then(|l| l.granter) {
                     let p = match self.objects.get(g) {
@@ -19480,10 +19507,15 @@ impl GameState {
                     }
                 }
             }
-            Effect::ExileGraveyard { who, filter } => {
+            Effect::ExileGraveyard { who, filter, hand } => {
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         let mut cards = self.player(p).graveyard.clone();
+                        // Identity Crisis: the hand's cards too, all
+                        // exiled at once (CR 610.2 doesn't order them).
+                        if *hand {
+                            cards.extend(self.player(p).hand.iter().copied());
+                        }
                         if let Some(f) = filter {
                             cards.retain(|id| {
                                 let o = &self.objects[*id];
@@ -21003,6 +21035,7 @@ impl GameState {
                 until,
                 top,
                 place,
+                battlefield,
                 reveal,
             } => {
                 // "If you do" / "If you don't": whether a card was chosen.
@@ -21102,6 +21135,14 @@ impl GameState {
                                     l.to_hand = true;
                                 }
                             }
+                        } else if *battlefield {
+                            // Treacherous Urge (CR 110.2a: under your
+                            // control).
+                            ctx.created = Some(self.put_onto_battlefield_with(
+                                card,
+                                ctx.controller,
+                                super::replace::Enter::default(),
+                            ));
                         } else if let Some(place) = place {
                             // Perish the Thought, Lost Hours.
                             self.put_in_library(card, *place);

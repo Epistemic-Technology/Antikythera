@@ -191,6 +191,10 @@ pub enum HandWords {
     /// `discarding ... joined`: "..., you choose ... from it, then that
     /// player discards that card." (one sentence).
     Joined,
+    /// `reveals hand battlefield may creature card`: "You may put a
+    /// creature card from it onto the battlefield under your control."
+    /// (Treacherous Urge; not wording only: the card enters).
+    Battlefield,
 }
 
 /// How `Effect::IfYouDont` words what didn't happen.
@@ -215,6 +219,9 @@ pub enum DontWords {
     /// player doesn't, ..." (Smothering Tithe), `if they dont, ...` in
     /// meaning.
     ThePlayer,
+    /// `if that player doesnt, ...`: "If that player doesn't, ..." (Risk
+    /// Factor), `if they dont, ...` in meaning.
+    ThatPlayer,
 }
 
 /// How `Effect::PutCard` names the cards it moves.
@@ -7113,6 +7120,10 @@ pub enum Recipient {
     Targets(usize, usize),
     /// `controller of that target 1`: "that creature's controller".
     ThatControllerOf(usize),
+    /// `controller of target instant or sorcery spell`: "the controller of
+    /// target instant or sorcery spell" (Meletis Charlatan), the target
+    /// declared there.
+    TargetController(usize),
     /// "that player" after "Return target permanent to its owner's hand":
     /// the owner of the `n`th target, printed "that player" (Recoil's
     /// "Then that player discards a card").
@@ -7472,6 +7483,13 @@ pub enum Recipient {
     GranterIt,
     /// `controller of granter`: "Hold for Ransom's controller".
     GranterController,
+    /// `controller of this`: "This Aura's controller" (Soul Ransom), the
+    /// source's controller rather than the activating player.
+    SourceController,
+    /// `each other than that player`: "each other player" after a
+    /// trigger on a player's action (Hive Mind): every player but the
+    /// triggering one, not the controller's opponents.
+    OthersThanTriggeringPlayer,
     /// `all card exiled with this`, `each creature card exiled with this`:
     /// "all cards exiled with this artifact", what this permanent's
     /// abilities exiled (CR 607.2a) matching the `n`th group's filter.
@@ -7881,6 +7899,10 @@ pub enum Effect {
     ExileGraveyard {
         who: Recipient,
         filter: Option<Filter>,
+        /// `exile all card from hand and graveyard of target player`:
+        /// "Exile all cards from target player's hand and graveyard."
+        /// (Identity Crisis): the filter must be given.
+        hand: bool,
     },
     Sacrifice {
         what: Recipient,

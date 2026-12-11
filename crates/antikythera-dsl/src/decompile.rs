@@ -1363,6 +1363,8 @@ impl Decompiler<'_> {
             CoreRecipient::ExiledCardOwner => Recipient::ExiledCardOwner,
             CoreRecipient::Granter => Recipient::Granter,
             CoreRecipient::GranterController => Recipient::GranterController,
+            CoreRecipient::SourceController => Recipient::SourceController,
+            CoreRecipient::OthersThanTriggeringPlayer => Recipient::OthersThanTriggeringPlayer,
             // Only `Effect::MayCastExiled` names the cards exiled this way,
             // decompiled whole below; elsewhere "them" is the nearest
             // wording.
@@ -1762,9 +1764,10 @@ impl Decompiler<'_> {
             CoreEffect::ExileAllGraveyards => Effect::ExileAllGraveyards,
             CoreEffect::SuspendSpell(n) => Effect::SuspendSpell(*n),
             CoreEffect::SuspendSelf(n) => Effect::SuspendSelf(*n),
-            CoreEffect::ExileGraveyard { who, filter } => Effect::ExileGraveyard {
+            CoreEffect::ExileGraveyard { who, filter, hand } => Effect::ExileGraveyard {
                 who: r(*who),
                 filter: filter.as_ref().map(|f| self.filter(f)),
+                hand: *hand,
             },
             CoreEffect::Sacrifice { what } => Effect::Sacrifice { what: r(*what) },
             CoreEffect::SacrificeBy { who, what } => Effect::SacrificeBy {
@@ -2210,6 +2213,7 @@ impl Decompiler<'_> {
                 until,
                 top,
                 place,
+                battlefield,
                 reveal,
             } => Effect::DiscardChosen {
                 who: r(*who),
@@ -2222,7 +2226,11 @@ impl Decompiler<'_> {
                 and_choose: false,
                 top: *top,
                 place: *place,
-                words: crate::ast::HandWords::Plain,
+                words: if *battlefield {
+                    crate::ast::HandWords::Battlefield
+                } else {
+                    crate::ast::HandWords::Plain
+                },
             },
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },
             CoreEffect::Flip { what } => Effect::Flip { what: r(*what) },
