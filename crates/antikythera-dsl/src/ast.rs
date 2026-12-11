@@ -2094,6 +2094,10 @@ pub struct Targeting {
     /// permanents" (Tiller of Flesh), the same as "a permanent". Wording
     /// only.
     pub one_or_more: bool,
+    /// `spell if it has a single target`: "a spell, if it has a single
+    /// target," (Captured by the Consulate): `single`, printed as an
+    /// intervening "if" (the targets are fixed once cast). Wording only.
+    pub if_has: bool,
 }
 
 /// The subtype name standing for every creature type in a `becomes`
@@ -4383,6 +4387,11 @@ pub enum Mechanic {
     /// creature enters with your choice of a flying counter or a first
     /// strike counter on it." (CR 614.1c); `true`: "escapes with ...".
     CounterChoice([CounterKind; 2], bool),
+    /// `enters with choice two of menace counter or deathtouch counter or
+    /// lifelink counter`: "This creature enters with your choice of two
+    /// different counters on it from among menace, deathtouch, and
+    /// lifelink." (Grimdancer).
+    CounterChoiceTwo([CounterKind; 3]),
     /// `kicked with 2 +1/+1 counters [and first strike]`: "If this
     /// creature was kicked, it enters with two +1/+1 counters on it [and
     /// with first strike]." (CR 702.33c, 614.1c).
@@ -7072,6 +7081,11 @@ pub enum Trigger {
     LosesLifeFirst {
         whose: Who,
     },
+    /// `whenever you surveil first time each turn`: "Whenever you surveil
+    /// for the first time each turn" (Whispering Snitch).
+    SurveilsFirst {
+        whose: Who,
+    },
     /// `whenever day becomes night or night becomes day` (CR 731.1a).
     DayNight,
     /// `whenever you roll dice`: "Whenever you roll one or more dice".
@@ -9265,6 +9279,24 @@ pub enum Effect {
         what: Recipient,
         a: bool,
     },
+    /// `target snow permanent isnt snow`, `... becomes blue and isnt
+    /// artifact`: "Target snow permanent isn't snow until end of turn.",
+    /// "... and isn't an artifact" (Thermal Flux, Neurok Transmuter);
+    /// `target nonsnow permanent becomes snow` (`add`): "... becomes snow
+    /// until end of turn". Until end of turn.
+    TypeChange {
+        to: Recipient,
+        add: bool,
+        types: Vec<CardType>,
+        supertype: Option<Supertype>,
+    },
+    /// `change target of that spell to enchanted`: "change the target to
+    /// enchanted creature if able" (Captured by the Consulate, after a
+    /// cast trigger; "Change the target of X to Y." otherwise).
+    ChangeTargetTo {
+        what: Recipient,
+        to: Recipient,
+    },
     /// `choose new targets for that spell`: "you may choose new targets for
     /// that spell" (CR 115.7d). `how` 1: `change any targets of X`, "you
     /// may change any targets of X" (CR 115.7c); 2: `change the targets of
@@ -10228,6 +10260,11 @@ pub enum Effect {
         /// `any opponent worded they may ...`: the following `if you do`
         /// prints "If they do" (Reservoir Kraken); wording only.
         they: bool,
+        /// `any opponent may have you <sentence>`: "Any opponent may have
+        /// you put that card into your hand." (Distant Memories): the
+        /// player decides, the controller acts; a following `otherwise`
+        /// prints "If no player does".
+        have_you: bool,
     },
     /// `<clause> unless any player may this deals 4 damage to you`: "...
     /// unless a player has this creature deal 4 damage to them" (the

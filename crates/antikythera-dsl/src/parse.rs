@@ -5456,6 +5456,17 @@ impl P {
             {
                 let escapes = w.eq_ignore_ascii_case("escapes");
                 self.pos += 3;
+                // `enters with choice two of A counter or B counter or C
+                // counter` (Grimdancer).
+                if !escapes && self.eat_words(&["two", "of"]) {
+                    let a = self.counter_kind()?;
+                    self.expect_word("or")?;
+                    let b = self.counter_kind()?;
+                    self.expect_word("or")?;
+                    let c = self.counter_kind()?;
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::CounterChoiceTwo([a, b, c])));
+                }
                 let a = self.counter_kind()?;
                 self.expect_word("or")?;
                 let b = self.counter_kind()?;
@@ -11894,8 +11905,12 @@ impl P {
         // `unless controller of target 1 may this deals count equal power
         // damage to you`: "unless its controller has Combustion Man deal
         // damage to them equal to his power".
+        // `unless target opponent may this deals 3 damage to you`: "unless
+        // target opponent has this enchantment deal 3 damage to them"
+        // (Pia's Revolution).
         if self.at_words(&["unless", "controller", "of", "that"])
             || self.at_words(&["unless", "its", "controller", "may"])
+            || self.at_words(&["unless", "target", "opponent", "may"])
         {
             let at = self.pos;
             self.pos += 1;
@@ -14292,6 +14307,7 @@ impl P {
         {
             let opponents = self.word_at(1).as_deref() == Some("opponent");
             self.pos += if they { 5 } else { 3 };
+            let have_you = !they && self.eat_words(&["have", "you"]);
             let saved = self.subject.take();
             let s = self.sentence()?;
             self.subject = saved;
@@ -14299,6 +14315,7 @@ impl P {
                 opponents,
                 inner: vec![s],
                 they,
+                have_you,
             });
         }
         // "if a player does, ..." / "if no one does, ..." after it.
@@ -17687,7 +17704,18 @@ impl P {
             // control this turn" (Vines of Vastwood).
             "can't" if self.at_words(&["be", "targeted", "by"]) => {
                 self.pos += 3;
-                let ban = if self.eat_word("opponents") {
+                let mut colors = antikythera_core::mana::ColorSet::default();
+                while let Some(c) = self.word_at(0).as_deref().and_then(color) {
+                    self.pos += 1;
+                    colors = colors.with(c);
+                    self.eat_word("or");
+                }
+                let ban = if colors != antikythera_core::mana::ColorSet::default() {
+                    // "can't be the targets of blue or black spells your
+                    // opponents control this turn" (Display of Dominance).
+                    self.expect_words(&["spells", "your", "opponents", "control"])?;
+                    antikythera_core::card::TargetBan::OpponentSpellsColored(colors)
+                } else if self.eat_word("opponents") {
                     antikythera_core::card::TargetBan::Opponents
                 } else {
                     self.expect_word("spells")?;
@@ -17810,6 +17838,40 @@ impl P {
                 let on = self.at_word("prepared");
                 self.pos += 1;
                 Ok(Effect::BecomePrepared { what: subject, on })
+            }
+            // "Target nonsnow permanent becomes snow until end of turn."
+            // (Thermal Flux).
+            "becomes" if self.at_word("snow") && !self.at_words(&["snow", "in"]) => {
+                self.pos += 1;
+                self.until_end_of_turn();
+                Ok(Effect::TypeChange {
+                    to: subject,
+                    add: true,
+                    types: Vec::new(),
+                    supertype: Some(Supertype::Snow),
+                })
+            }
+            // "Target snow permanent isn't snow until end of turn.",
+            // "... becomes blue and isn't an artifact" (Thermal Flux,
+            // Neurok Transmuter).
+            "isnt"
+                if subject != Recipient::You
+                    && (self.at_word("snow")
+                        || self.word_at(0).as_deref().and_then(card_type).is_some()) =>
+            {
+                let (types, supertype) = if self.eat_word("snow") {
+                    (Vec::new(), Some(Supertype::Snow))
+                } else {
+                    let w = self.word()?;
+                    (card_type(&w).into_iter().collect(), None)
+                };
+                self.until_end_of_turn();
+                Ok(Effect::TypeChange {
+                    to: subject,
+                    add: false,
+                    types,
+                    supertype,
+                })
             }
             "becomes" if self.at_word("saddled") => {
                 self.pos += 1;
@@ -24009,6 +24071,16 @@ impl P {
                 // "other" is other than the spell's present target (the
                 // copies' targets are always others), not the source:
                 // Precursor Golem's copies may target it.
+                // `copy that spell targets this`: "copy that spell. The
+                // copy targets Ivy." (Ivy, Gleeful Spellthief): one copy
+                // whose single target is the source, if it could be.
+                if what == Recipient::TriggeringObject && self.eat_words(&["targets", "this"]) {
+                    return Ok(Effect::CopyForEachTarget {
+                        among: Recipient::Source,
+                        the: false,
+                        one: true,
+                    });
+                }
                 let one =
                     what == Recipient::TriggeringObject && self.at_words(&["for", "one", "other"]);
                 if what == Recipient::TriggeringObject
@@ -24132,6 +24204,10 @@ impl P {
                 let what = self.recipient()?;
                 if self.eat_words(&["to", "this"]) {
                     return Ok(Effect::ChangeTargetToThis { what, a });
+                }
+                if !a && self.eat_word("to") {
+                    let to = self.recipient()?;
+                    return Ok(Effect::ChangeTargetTo { what, to });
                 }
                 if a {
                     return self.fail("`change a target of ...` takes `to this`".to_string());
@@ -28759,6 +28835,15 @@ impl P {
                 ..Default::default()
             })));
         }
+        // "Whenever an opponent casts a spell, if it has a single target,"
+        // (Captured by the Consulate).
+        if self.eat_words(&["if", "it", "has", "a", "single", "target"]) {
+            return Ok(Some(Box::new(crate::ast::Targeting {
+                single: true,
+                if_has: true,
+                ..Default::default()
+            })));
+        }
         if !self.eat_words(&["that", "targets"]) {
             return Ok(None);
         }
@@ -32362,6 +32447,9 @@ impl P {
         if self.eat_words(&["you", "scry"]) {
             return Ok(Trigger::Scries);
         }
+        if self.eat_words(&["you", "surveil", "first", "time", "each", "turn"]) {
+            return Ok(Trigger::SurveilsFirst { whose: Who::You });
+        }
         // Keyword actions (CR 701): "Whenever you surveil", "Whenever you
         // proliferate", "Whenever you get one or more {E}".
         for (words, action) in [
@@ -33562,6 +33650,12 @@ impl P {
                             || p.word_at(n + 2).as_deref() == Some("symbols")))
                     || (p.word_at(n).as_deref() == Some("that")
                         && p.word_at(n + 1).as_deref() == Some("has"))
+                    // "a spell, if it has a single target," (Captured by
+                    // the Consulate).
+                    || (p.word_at(n).as_deref() == Some("if")
+                        && p.word_at(n + 1).as_deref() == Some("it")
+                        && p.word_at(n + 2).as_deref() == Some("has")
+                        && p.word_at(n + 4).as_deref() == Some("single"))
                     || p.word_at(n).as_deref() == Some("or")
                     // "an instant or sorcery spell from your hand" (Goliath
                     // Daydreamer).

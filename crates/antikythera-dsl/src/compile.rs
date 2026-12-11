@@ -7072,6 +7072,21 @@ impl Compiler<'_> {
                 dest: *dest,
             }),
             Effect::ChangeTarget { what } => out.push(CoreEffect::ChangeTarget { what: r(*what) }),
+            Effect::TypeChange {
+                to,
+                add,
+                types,
+                supertype,
+            } => out.push(CoreEffect::TypeChange {
+                to: r(*to),
+                add: *add,
+                types: antikythera_core::card::TypeSet::of(types.iter().copied()),
+                supertype: *supertype,
+            }),
+            Effect::ChangeTargetTo { what, to } => out.push(CoreEffect::ChangeTargetTo {
+                what: r(*what),
+                to: r(*to),
+            }),
             Effect::ChangeTargetToThis { what, a } => out.push(CoreEffect::ChangeTargetToThis {
                 what: r(*what),
                 a: *a,
@@ -8335,6 +8350,7 @@ impl Compiler<'_> {
                 out.push(CoreEffect::AnyPlayerMay {
                     opponents: false,
                     effects: acts,
+                    have_you: false,
                 });
                 out.push(CoreEffect::Otherwise(effects));
             }
@@ -8351,12 +8367,16 @@ impl Compiler<'_> {
                 out.push(CoreEffect::Otherwise(effects));
             }
             Effect::AnyPlayerMay {
-                opponents, inner, ..
+                opponents,
+                inner,
+                have_you,
+                ..
             } => {
                 let effects = self.sentences(inner)?;
                 out.push(CoreEffect::AnyPlayerMay {
                     opponents: *opponents,
                     effects,
+                    have_you: *have_you,
                 });
             }
             Effect::IfTarget(n, f, inner, check) => {
@@ -10756,6 +10776,7 @@ impl Compiler<'_> {
             Trigger::GainsLife { whose } => TriggerSpec::GainsLife { whose: *whose },
             Trigger::LosesLife { whose } => TriggerSpec::LosesLife { whose: *whose },
             Trigger::LosesLifeFirst { whose } => TriggerSpec::LosesLifeFirst { whose: *whose },
+            Trigger::SurveilsFirst { whose } => TriggerSpec::SurveilsFirst { whose: *whose },
             Trigger::GainsLifeFirst { whose } => TriggerSpec::GainsLifeFirst { whose: *whose },
             Trigger::RollsDice { whose } => TriggerSpec::RollsDice { whose: *whose },
             Trigger::RollsNatural { result } => TriggerSpec::RollsNatural {
@@ -13085,6 +13106,15 @@ impl Compiler<'_> {
             }
             Ability::Mechanic(m) => match m {
                 Mechanic::Toxic(n) => AbilityDef::Toxic(*n),
+                Mechanic::CounterChoiceTwo(kinds) => AbilityDef::Replacement(ReplacementAbility {
+                    replaces: antikythera_core::card::Replaces::Enters,
+                    replacement: antikythera_core::card::Replacement::EnterWithTwoCountersOf {
+                        kinds: *kinds,
+                    },
+                    then: Vec::new(),
+                    condition: None,
+                    joined: false,
+                }),
                 Mechanic::CounterChoice(kinds, escapes) => {
                     let cond =
                         escapes.then(|| self.pool.intern_condition(StaticCondition::Escaped));
@@ -15199,6 +15229,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::EscapesWith(_)
         | Mechanic::EscapesWithInstead(_)
         | Mechanic::CounterChoice(..)
+        | Mechanic::CounterChoiceTwo(..)
         | Mechanic::KickedWith(..)
         | Mechanic::Buyback(_)
         | Mechanic::BuybackCost(_)

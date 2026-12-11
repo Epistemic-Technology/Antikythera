@@ -2372,6 +2372,9 @@ struct Ctx<'a> {
     sacrificer_did: bool,
     /// After "any player may ...": "If a player does" / "If no one does".
     any_player_did: bool,
+    /// After "any opponent may have you ...": "If no player does"
+    /// (Distant Memories).
+    any_have_you: bool,
     /// After "any opponent may ..." written `worded they`: "If they do"
     /// (Reservoir Kraken).
     any_they_did: bool,
@@ -2504,6 +2507,7 @@ impl<'a> Ctx<'a> {
             any_they_did: false,
             cast_this: false,
             any_player_said: false,
+            any_have_you: false,
             player_they: false,
             delayed_tail: None,
             before_if_you_dont: false,
@@ -12052,9 +12056,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "can't be the {target} of {} this turn",
                     match ban {
                         antikythera_core::card::TargetBan::Opponents => {
-                            "spells or abilities your opponents control"
+                            "spells or abilities your opponents control".to_string()
                         }
-                        antikythera_core::card::TargetBan::Spells => "spells",
+                        antikythera_core::card::TargetBan::Spells => "spells".to_string(),
+                        // "blue or black spells your opponents control"
+                        // (Display of Dominance).
+                        antikythera_core::card::TargetBan::OpponentSpellsColored(c) => format!(
+                            "{} spells your opponents control",
+                            or_list(
+                                &c.iter()
+                                    .map(|x| format!("{x:?}").to_lowercase())
+                                    .collect::<Vec<_>>()
+                            )
+                        ),
                     }
                 ),
             )
@@ -19683,6 +19697,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "if you control one or more other creatures that spell could
         // target, choose one of those creatures. Copy that spell. The copy
         // targets the chosen creature." (Beamsplitter Mage).
+        // "copy that spell. The copy targets Ivy." (Ivy, Gleeful
+        // Spellthief).
+        Effect::CopyForEachTarget {
+            among: Recipient::Source,
+            ..
+        } => {
+            ctx.source_mentioned = true;
+            Clause::imperative(format!(
+                "copy that spell. The copy targets {}",
+                this_ref(ctx.card)
+            ))
+        }
         Effect::CopyForEachTarget { among, the, one } => {
             let each = ctx.obj(*among).replacen("each ", "each other ", 1);
             let noun = match among {
@@ -19924,6 +19950,38 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::ChangeTarget { what } => {
             let o = ctx.obj(*what);
             Clause::imperative(format!("change the target of {o}"))
+        }
+        Effect::TypeChange {
+            to,
+            add,
+            types,
+            supertype,
+        } => {
+            let s = ctx.subj(*to);
+            let what = match (supertype, types.first()) {
+                (Some(_), _) => "snow".to_string(),
+                (None, Some(t)) => {
+                    let n = format!("{t:?}").to_lowercase();
+                    format!("{} {n}", article(&n))
+                }
+                (None, None) => String::new(),
+            };
+            let verb = if *add {
+                ctx.verb(*to, "becomes", "become")
+            } else {
+                ctx.verb(*to, "isn't", "aren't")
+            };
+            Clause::with_subject(*to, s, format!("{verb} {what}")).until_eot()
+        }
+        // "change the target to enchanted creature if able" (Captured by
+        // the Consulate: the cast spell of the trigger).
+        Effect::ChangeTargetTo { what, to } => {
+            let new = ctx.obj(*to);
+            if *what == Recipient::TriggeringObject {
+                return Clause::imperative(format!("change the target to {new} if able"));
+            }
+            let o = ctx.obj(*what);
+            Clause::imperative(format!("change the target of {o} to {new}"))
         }
         Effect::ChangeTargetToThis { what, a } => {
             let o = ctx.obj(*what);
@@ -24367,7 +24425,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 lowercase_first(&body)
             };
-            Clause::imperative(format!("if no one does, {}", body.trim_end_matches('.')))
+            let body = body.trim_end_matches('.');
+            // "If no player does, you draw three cards." (Distant Memories:
+            // the controller named again after "have you").
+            if std::mem::take(&mut ctx.any_have_you) {
+                let body = if body.starts_with("you ") || starts_with_name(body, ctx.card) {
+                    body.to_string()
+                } else {
+                    format!("you {body}")
+                };
+                return Clause::imperative(format!("if no player does, {body}"));
+            }
+            Clause::imperative(format!("if no one does, {body}"))
         }
         Effect::Otherwise(inner) => {
             // "Otherwise, create one of those tokens.": the token the
@@ -26392,10 +26461,41 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let _ = write!(c.tail, " unless {who} {body}");
             c
         }
+        // "Any opponent may have you put that card into your hand."
+        // (Distant Memories).
+        Effect::AnyPlayerMay {
+            opponents,
+            inner,
+            have_you: true,
+            ..
+        } => {
+            let body = sentences(inner, ctx);
+            let body = lowercase_first(body.trim_end_matches('.'));
+            // The controller acts: "have you put that card into your hand".
+            let body = body.replace(
+                "return that card to its owner's hand",
+                "put that card into your hand",
+            );
+            let body = if body.starts_with("you ") {
+                body
+            } else {
+                format!("you {body}")
+            };
+            ctx.any_player_did = true;
+            ctx.any_player_said = true;
+            ctx.any_have_you = true;
+            let who = if *opponents {
+                "any opponent"
+            } else {
+                "any player"
+            };
+            Clause::imperative(format!("{who} may have {body}"))
+        }
         Effect::AnyPlayerMay {
             opponents,
             inner,
             they,
+            ..
         } => {
             ctx.any_they_did = *they;
             let body = sentences(inner, ctx);
@@ -31232,6 +31332,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::LosesLifeFirst { .. } => {
             "whenever you lose life for the first time each turn".to_string()
         }
+        Trigger::SurveilsFirst { .. } => {
+            "whenever you surveil for the first time each turn".to_string()
+        }
         Trigger::CastsSpell {
             whose,
             noncreature,
@@ -31549,6 +31652,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                         " that targets one or more {}",
                         filter_phrase(g, ctx.card, true)
                     );
+                }
+                // "Whenever an opponent casts a spell, if it has a single
+                // target," (Captured by the Consulate).
+                if t.if_has {
+                    return ", if it has a single target".to_string();
                 }
                 crate::format::targeting_suffix(t, |g| {
                     if g.relation == Relation::This {
@@ -39600,12 +39708,32 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 a,
                 Ability::ModalOf(crate::ast::ModeHead::ReturnTargets(_), _)
             );
+            // "Draw a card at the beginning of the next turn's upkeep."
+            // after the modes (Thermal Flux): a delayed trigger ending every
+            // mode alike is the spell's, whatever the mode, printed once
+            // after them.
+            let shared_tail = match (a, modes.first()) {
+                (Ability::Modal(_), Some(first)) if modes.len() > 1 => {
+                    first.effects.last().filter(|last| {
+                        matches!(last.effects.as_slice(), [Effect::Delayed { .. }])
+                            && modes
+                                .iter()
+                                .all(|m| m.effects.len() > 1 && m.effects.last() == Some(*last))
+                    })
+                }
+                _ => None,
+            };
             for m in modes {
                 let mut ctx = Ctx::new(card, lookup, &m.targets);
                 ctx.current = Some(a);
                 out.push_str("\n• ");
                 push_mode_name(&mut out, m);
-                let text = sentences(&m.effects, &mut ctx);
+                let own = if shared_tail.is_some() {
+                    &m.effects[..m.effects.len() - 1]
+                } else {
+                    &m.effects[..]
+                };
+                let text = sentences(own, &mut ctx);
                 // "• Target artifact card.": the shared return in the head
                 // says where from and to.
                 match only_targets.then(|| {
@@ -39618,6 +39746,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     }
                     _ => out.push_str(&text),
                 }
+            }
+            if let Some(tail) = shared_tail {
+                let mut ctx = Ctx::new(card, lookup, &[]);
+                ctx.current = Some(a);
+                out.push('\n');
+                out.push_str(&sentences(std::slice::from_ref(tail), &mut ctx));
             }
             out
         }
@@ -41991,6 +42125,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 capitalize(&this_ref(card)),
                 counters(Num::N(*n), CounterKind::PlusOnePlusOne)
             ),
+            crate::ast::Mechanic::CounterChoiceTwo([a, b, c]) => format!(
+                "{} enters with your choice of two different counters on it from among {}, {}, and {}.",
+                capitalize(&this_ref(card)),
+                counter_name(*a),
+                counter_name(*b),
+                counter_name(*c)
+            ),
             crate::ast::Mechanic::CounterChoice([a, b], escapes) => format!(
                 "{} {} with your choice of {} or {} on it.",
                 capitalize(&this_ref(card)),
@@ -43552,6 +43693,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                             "spells or abilities your opponents control"
                         }
                         antikythera_core::card::TargetBan::Spells => "spells",
+                        antikythera_core::card::TargetBan::OpponentSpellsColored(_) => {
+                            unreachable!("only `Effect::CantBeTargeted` bans by color")
+                        }
                     }
                 ),
                 K::ActivateAsHaste => "you may activate abilities of creatures you control as though those creatures had haste".to_string(),

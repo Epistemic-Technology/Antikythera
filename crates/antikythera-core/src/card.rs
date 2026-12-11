@@ -2656,6 +2656,9 @@ pub enum Modification {
     /// "Enchanted land is snow." (layer 4, CR 205.4: a supertype added
     /// to its others).
     AddSupertype(Supertype),
+    /// "Target snow permanent isn't snow until end of turn." (Thermal
+    /// Flux, layer 4): the supertype removed.
+    RemoveSupertype(Supertype),
     /// "... named Legitimate Businessperson" (CR 201.1): the object's name
     /// becomes this one, its others lost. Applied with the types (layer
     /// 4); no layer is named for it, and nothing in this engine reads a
@@ -2825,6 +2828,7 @@ impl Modification {
             Modification::Control => Layer::L2Control,
             Modification::AddTypes(_)
             | Modification::AddSupertype(_)
+            | Modification::RemoveSupertype(_)
             | Modification::SetName(_)
             | Modification::BecomeTypes(_)
             | Modification::SetTypes(_)
@@ -7175,6 +7179,14 @@ pub enum Effect {
         what: Recipient,
         a: bool,
     },
+    /// "change the target to enchanted creature if able" (Captured by the
+    /// Consulate, CR 115.7): as `ChangeTargetToThis`, the new target the
+    /// first object of `to` (on the battlefield) instead of the source;
+    /// unchanged if it couldn't be a legal target.
+    ChangeTargetTo {
+        what: Recipient,
+        to: Recipient,
+    },
     /// "You may choose new targets for that spell" (CR 115.7d): the
     /// effect's controller may change any of the recipient spell's or
     /// ability's targets to others legal for it. `how` 1 is "you may
@@ -8204,6 +8216,17 @@ pub enum Effect {
         to: Recipient,
         borg: Subtype,
     },
+    /// "Target nonsnow permanent becomes snow until end of turn" (`add`),
+    /// "Target snow permanent isn't snow until end of turn", "... and
+    /// isn't an artifact" (Thermal Flux, Neurok Transmuter; layer 4): the
+    /// supertype and card types added or removed until end of turn (a
+    /// removed card type takes its subtypes with it, CR 205.1a).
+    TypeChange {
+        to: Recipient,
+        add: bool,
+        types: TypeSet,
+        supertype: Option<Supertype>,
+    },
     /// "becomes blue until end of turn", "becomes colorless" (layer 5).
     BecomeColor {
         to: Recipient,
@@ -8386,6 +8409,11 @@ pub enum Effect {
     AnyPlayerMay {
         opponents: bool,
         effects: Vec<Effect>,
+        /// "Any opponent may have you put that card into your hand."
+        /// (Distant Memories): the player decides, the effect's
+        /// controller acts.
+        #[serde(default)]
+        have_you: bool,
     },
     /// "pay {2}" / "pay 2 life", inside "you may": it happens only if the
     /// controller can pay; "If you do" then sees whether it did.
@@ -10389,6 +10417,7 @@ impl Effect {
                 | Effect::CopyForEachTarget { .. }
                 | Effect::ChangeTarget { .. }
                 | Effect::ChangeTargetToThis { .. }
+                | Effect::ChangeTargetTo { .. }
                 | Effect::NewTargets { .. }
                 | Effect::Discard { .. }
                 | Effect::DiscardAllButOne(_)
@@ -11633,6 +11662,10 @@ pub enum TargetBan {
     Opponents,
     /// "spells": any player's spells, no abilities.
     Spells,
+    /// "blue or black spells your opponents control" (Display of
+    /// Dominance): spells of one of these colors an opponent of the
+    /// effect's controller controls.
+    OpponentSpellsColored(crate::mana::ColorSet),
 }
 
 /// What `Effect::PickTarget` does to the target picked.
@@ -12486,6 +12519,10 @@ pub enum Replacement {
         kinds: [CounterKind; 2],
         cond: Option<u16>,
     },
+    /// "This creature enters with your choice of two different counters
+    /// on it from among menace, deathtouch, and lifelink." (Grimdancer,
+    /// CR 614.1c): its controller chooses two of `kinds` as it enters.
+    EnterWithTwoCountersOf { kinds: [CounterKind; 3] },
     /// Devour N (CR 702.82a): "As this object enters, you may sacrifice
     /// any number of [kind]s. This permanent enters with N times that many
     /// +1/+1 counters on it." (CR 702.82b: "devour artifact", "devour
@@ -12890,6 +12927,10 @@ pub enum TriggerSpec {
     /// the life-losing event that starts the player's life lost this turn;
     /// the amount lost is the trigger's amount.
     LosesLifeFirst { whose: Who },
+    /// "Whenever you surveil for the first time each turn" (Whispering
+    /// Snitch, CR 701.25c): the surveil instruction that starts the
+    /// player's surveils this turn (`TurnEvent::Surveilled`).
+    SurveilsFirst { whose: Who },
     /// "Whenever you roll one or more dice" (CR 706): once per
     /// instruction to roll, not per die.
     RollsDice { whose: Who },
@@ -14032,6 +14073,7 @@ impl TriggerSpec {
             | TriggerSpec::YouPutCounters { .. }
             | TriggerSpec::Chapter(_) => WATCH_COUNTERS,
             TriggerSpec::ScriesOrSurveils
+            | TriggerSpec::SurveilsFirst { .. }
             | TriggerSpec::Scries
             | TriggerSpec::CrewsOrSaddles(_)
             | TriggerSpec::Crews(_)
@@ -16085,6 +16127,7 @@ impl AbilityDef {
             AbilityDef::Replacement(ReplacementAbility {
                 replacement: Replacement::EnterWithCountersMay { .. }
                     | Replacement::EnterWithCounterChoice { .. }
+                    | Replacement::EnterWithTwoCountersOf { .. }
                     | Replacement::EnterDevour { .. }
                     | Replacement::EnterAmplify(_)
                     | Replacement::EnterExileGraveyard { .. }
