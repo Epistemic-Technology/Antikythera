@@ -819,6 +819,11 @@ pub enum CountExpr {
     /// `differently named land you control`: "the number of differently
     /// named lands you control".
     DifferentlyNamed(Filter),
+    /// `most same named artifact you control`: the most of them sharing
+    /// one name (Mechanized Production: `count 8 most same named artifact
+    /// you control`, "you control eight or more artifacts with the same
+    /// name as one another").
+    MostSameNamed(Filter),
     /// `creature it devoured`: "for each creature it devoured", "the
     /// number of Goblins it devoured" (CR 702.82c).
     Devoured(Filter),
@@ -1161,6 +1166,11 @@ pub enum CountExpr {
     /// `defending graveyard creature`: "the number of creature cards in
     /// defending player's graveyard" (Animus of Night's Reach).
     DefendingGraveyard(Option<Filter>),
+    /// `attached controller other creature`: the other creatures the
+    /// controller of what the source is attached to controls (Predator's
+    /// Gambit: `count below 1 attached controller other creature`, "its
+    /// controller controls no other creatures").
+    HostControllerOthers(Filter),
     /// `devotion green`: "your devotion to green" (CR 700.5); `devotion
     /// white and blue`: "your devotion to white and blue"; `red mana
     /// symbols`: "the number of red mana symbols in the mana costs of
@@ -5718,6 +5728,11 @@ pub enum StaticCond {
     /// (Nivix, Aerie of the Firemind): the exiled card matches, judged
     /// whenever it could be cast.
     CardIs(Filter),
+    /// `that creature power greater than this`: "that creature's power is
+    /// greater than Yorvo's power" (Yorvo, Lord of Garenbrig): the
+    /// triggering creature's power now against the source's
+    /// (`StaticCondition::TriggerIs` with `SameWhat::GreaterPower`).
+    TriggerPowerGreater,
     /// `this isnt token`: "it isn't a token" (Sphinx of False
     /// Conclusions); `this is nontoken` prints "it's not a token".
     IsntToken,
@@ -7849,6 +7864,9 @@ pub enum Mod {
     /// `isnt creature`: "isn't a creature" (layer 4: the card type goes,
     /// its others stay; the Theros Gods).
     RemoveTypes(Vec<CardType>),
+    /// `isnt legendary`: "isn't legendary" (Aeve, Progenitor Ooze; layer
+    /// 4).
+    NotLegendary,
     SetPt {
         power: PtValue,
         toughness: PtValue,
@@ -11234,6 +11252,11 @@ pub enum Effect {
         /// may transform it." after the card is put onto the battlefield
         /// (Nick Fury, Agent of S.H.I.E.L.D.; CR 701.27c).
         transform: bool,
+        /// `joined`: the rest in the same sentence as an optional take
+        /// onto the battlefield: "Put up to two land cards from among them
+        /// onto the battlefield tapped and the rest on the bottom of your
+        /// library in a random order." (Expand the Sphere; wording only).
+        joined: bool,
         /// `take each type card may exile ...`: "For each card type, you
         /// may exile a card of that type from among them." (`each color`:
         /// "For each of those colors, ... a card of that color from among

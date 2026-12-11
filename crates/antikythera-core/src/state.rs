@@ -7084,6 +7084,13 @@ impl GameState {
                 self.characteristics(h).is_some_and(|c| match on {
                     crate::card::OnHost::Creature => c.is_creature(),
                     crate::card::OnHost::Land => c.is_land(),
+                    crate::card::OnHost::CreatureYouControl => {
+                        c.is_creature()
+                            && self
+                                .objects
+                                .get(h)
+                                .is_some_and(|ho| ho.controller == o.controller)
+                    }
                 })
             });
             if !ok {
@@ -7922,10 +7929,14 @@ impl GameState {
             // "if it shares a card type with the exiled card" (Cemetery
             // Protector, CR 607.2a): the cards exiled with the source.
             let filled;
-            let f = if f
-                .same
-                .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
-            {
+            // "Then if that creature's power is greater than Yorvo's power"
+            // (Yorvo, Lord of Garenbrig): the source's power now (as it
+            // last existed if it has left).
+            let f = if f.same.is_some_and(|s| {
+                matches!(s.of, crate::card::SameOf::Exiled(_))
+                    || (s.of == crate::card::SameOf::Source
+                        && s.what == crate::card::SameWhat::GreaterPower)
+            }) {
                 filled = self.with_same_of(f, Some(source));
                 &filled
             } else {

@@ -1965,6 +1965,11 @@ pub struct StatBound {
 pub enum OnHost {
     Creature,
     Land,
+    /// "an Equipment named Bride's Gown is attached to a creature you
+    /// control" (Groom's Finery): a creature the condition's player
+    /// controls (where no player is known, the attached object's
+    /// controller).
+    CreatureYouControl,
 }
 
 /// The counters `StatusQuals::counter` asks for.
@@ -2971,6 +2976,11 @@ pub enum CountExpr {
     /// ("the number of differently named lands you control"); a nameless
     /// face-down permanent adds none.
     DifferentlyNamed(ObjFilter),
+    /// The most battlefield permanents matching the filter that share one
+    /// name ("eight or more artifacts with the same name as one another",
+    /// Mechanized Production); a nameless face-down permanent counts with
+    /// none.
+    MostSameNamed(ObjFilter),
     /// Devour (CR 702.82c): the permanents the source devoured matching
     /// the filter, as they last existed ("for each creature it devoured",
     /// "the number of Goblins it devoured").
@@ -3129,6 +3139,11 @@ pub enum CountExpr {
     /// triggering attacker attacks (a planeswalker's controller), else
     /// the controller's opponent.
     DefendingGraveyard(Option<ObjFilter>),
+    /// Permanents matching the filter that the controller of what the
+    /// source is attached to controls, that one excluded ("as long as its
+    /// controller controls no other creatures", Predator's Gambit); 0
+    /// unattached.
+    HostControllerOthers(ObjFilter),
     /// Devotion (CR 700.5): the mana symbols of these colors among the
     /// mana costs of permanents you control ("your devotion to green");
     /// a hybrid symbol of two of them counts once (CR 700.5a). Also
@@ -3679,6 +3694,7 @@ impl CountExpr {
             | CountExpr::CardsInOpponentsGraveyards(_)
             | CountExpr::SourceCounters(_)
             | CountExpr::HostGraveyard(_)
+            | CountExpr::HostControllerOthers(_)
             | CountExpr::CardTypesInAllGraveyards
             | CountExpr::GreatestPowerInGraveyard(_)
             | CountExpr::GreatestManaValue
@@ -3704,6 +3720,7 @@ impl CountExpr {
             | CountExpr::ColorPairsAmong(_)
             | CountExpr::UnlockedDoors
             | CountExpr::DifferentlyNamed(_)
+            | CountExpr::MostSameNamed(_)
             | CountExpr::ItsCreatureTypes(_)
             | CountExpr::PermanentTypesInGraveyard
             | CountExpr::GraveyardsWithAtLeast(_)
@@ -17611,7 +17628,10 @@ impl DefFlags {
             DefFlags::RENAMES,
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(m,
-                    Modification::SetName(_) | Modification::AddSupertype(Supertype::Legendary))))
+                    Modification::SetName(_)
+                        | Modification::AddSupertype(Supertype::Legendary)
+                        // "Aeve isn't legendary if it's a token."
+                        | Modification::RemoveSupertype(Supertype::Legendary))))
             }),
         );
         flags.set(

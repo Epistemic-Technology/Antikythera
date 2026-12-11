@@ -2444,6 +2444,9 @@ struct Ctx<'a> {
     returned_cards: u64,
     /// Printing a "where X is" count.
     in_where: bool,
+    /// A target group's "where X is" count, printed at the end of the
+    /// clause (Marshal's Anthem).
+    target_where: Option<String>,
     /// The target an earlier "earthbend N" put +1/+1 counters on: more
     /// on it are "an additional +1/+1 counter on that land" (Toph,
     /// Hardheaded Teacher).
@@ -2524,6 +2527,7 @@ impl<'a> Ctx<'a> {
             another_targets: 0,
             returned_cards: 0,
             in_where: false,
+            target_where: None,
             earthbent: None,
             cond_named: false,
         }
@@ -2636,8 +2640,16 @@ impl<'a> Ctx<'a> {
                     None => format!("up to one {phrase} of each card type"),
                 };
             }
+            // "Whenever you scry, tap up to X target nonland permanents,
+            // where X is the number of cards looked at while scrying this
+            // way." (Elvish Mariner, Elrond): the scry trigger's amount
+            // (CR 701.22a), explained after the group.
+            let scry_x = *max == Some(Num::ThatMuch)
+                && *min == Num::N(0)
+                && matches!(self.trigger, Some(Trigger::Scries));
             let count = match max {
                 None => "any number of".to_string(),
+                _ if scry_x => "up to X".to_string(),
                 Some(m) if m == min => count_words(*m, "one"),
                 // "up to X target cards", "up to three target creature
                 // cards with total mana value 3 or less".
@@ -2674,10 +2686,34 @@ impl<'a> Ctx<'a> {
                     None => format!("{noun}{with}"),
                 };
             }
-            return match noun.strip_prefix("other ") {
+            let phrase = match noun.strip_prefix("other ") {
                 Some(rest) => format!("{count} other target {rest}"),
                 None => format!("{count} target {noun}"),
             };
+            if scry_x {
+                return format!(
+                    "{phrase}, where X is the number of cards looked at while scrying this way"
+                );
+            }
+            // "return up to X target creature cards from your graveyard to
+            // the battlefield, where X is the number of times this
+            // enchantment was kicked" (Marshal's Anthem): explained after
+            // the sentence's destination.
+            if let Some(Num::Count(k)) = max
+                && let Some(count) = self.card.counts.get(usize::from(*k))
+                && count.style == crate::ast::CountStyle::Where
+            {
+                // "... this enchantment was kicked": named again.
+                let mentioned = std::mem::replace(&mut self.source_mentioned, false);
+                let phrase = count_phrase_in(&count.expr.clone(), self, false).replacen(
+                    "times it was kicked",
+                    &format!("times {} was kicked", this_ref(self.card)),
+                    1,
+                );
+                self.target_where = Some(phrase);
+                self.source_mentioned = mentioned;
+            }
+            return phrase;
         }
         let mut phrase = self.target_phrase_of(i);
         // "up to one target Equipment attached to that creature" (Fiery
@@ -4689,6 +4725,12 @@ fn enchanted_noun(card: &Card) -> &'static str {
             | TargetSpec::CreatureOrPlaneswalker,
         )) => "permanent",
         Some(Target::Filter(f)) if f.types == [CardType::Land] => "land",
+        // "Enchant artifact you control" (Mechanized Production).
+        Some(Target::Filter(f))
+            if f.types == [CardType::Artifact] && f.subtypes.is_empty() && f.or.is_none() =>
+        {
+            "artifact"
+        }
         // "Enchant Forest or Plains" (Corrupted Roots): "enchanted land".
         Some(Target::Filter(f)) if basic_types_only(f) => "land",
         // "Enchant nonland permanent".
@@ -5937,6 +5979,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         }
         Some(antikythera_core::card::OnHost::Creature) => s.push_str(" attached to a creature"),
         Some(antikythera_core::card::OnHost::Land) => s.push_str(" attached to a land"),
+        Some(antikythera_core::card::OnHost::CreatureYouControl) if plural_form => {
+            s.push_str(" attached to creatures you control");
+        }
+        Some(antikythera_core::card::OnHost::CreatureYouControl) => {
+            s.push_str(" attached to a creature you control");
+        }
         None => {}
     }
     // "creature you control with a +1/+1 counter on it" (after the
@@ -8968,6 +9016,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 filter_phrase(f, card, true)
             );
         }
+        CountExpr::MostSameNamed(f) => {
+            return format!(
+                "the most {} with the same name as one another",
+                filter_phrase(f, card, true)
+            );
+        }
         CountExpr::GreatestPowerInGraveyard(f) => {
             return format!(
                 "the greatest power among {} in your graveyard",
@@ -10040,6 +10094,16 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 ),
             )
         }
+        CountExpr::HostControllerOthers(f) => (
+            format!(
+                "other {} its controller controls",
+                filter_phrase(f, card, false)
+            ),
+            format!(
+                "other {} its controller controls",
+                filter_phrase(f, card, true)
+            ),
+        ),
         CountExpr::HostGraveyard(f) => {
             let f = f.clone().unwrap_or_default();
             (
@@ -10991,6 +11055,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     {
         c.text
             .replace_range(i + j..i + j + ", put that card ".len(), ". Put that card ");
+    }
+    if let Some(w) = ctx.target_where.take() {
+        let _ = write!(c.tail, ", where X is {w}");
     }
     let mut nums = nums_of(e);
     // "remove those counters" (Cursed Recording): the count is printed
@@ -12636,6 +12703,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Proliferate { times, again } => Clause::imperative(match times {
             Some(Num::N(2)) if *again => "proliferate, then proliferate again".to_string(),
             Some(Num::N(2)) => "proliferate twice".to_string(),
+            // "proliferate a number of times equal to the difference"
+            // (Expand the Sphere): the count after `times`.
+            Some(Num::Count(i))
+                if ctx
+                    .card
+                    .counts
+                    .get(usize::from(*i))
+                    .is_some_and(|c| c.style == crate::ast::CountStyle::Equal) =>
+            {
+                "proliferate a number of X times".to_string()
+            }
             Some(n) => format!("proliferate {} times", digits(*n)),
             None => "proliferate".to_string(),
         }),
@@ -15115,6 +15193,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             cloak,
             graveyard,
             transform,
+            joined,
             per,
         } => {
             // "Reveal the top X cards of your library. For each card type,
@@ -15653,7 +15732,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // mana value 4 or less from among them onto the
                     // battlefield. Put the rest ..." (Ao, the Dawn Sky).
                     " and"
-                } else if *optional || *at_random {
+                } else if (*optional || *at_random) && !*joined {
                     ". Put"
                 } else {
                     " and"
@@ -25252,7 +25331,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if *c == StaticCond::LifeAtMostHalfStarting {
                 ctx.source_mentioned = false;
             }
+            // "put a +1/+1 counter on Yorvo. Then if that creature's power
+            // is greater than Yorvo's power, put another +1/+1 counter on
+            // Yorvo.": named again, and the second counter is "another".
+            let yorvo = *c == StaticCond::TriggerPowerGreater;
+            // "If no counters were removed this way, put a flood counter on
+            // this enchantment" (Bounty of the Luxa): named again.
+            if yorvo
+                || matches!(c, StaticCond::CountBelow(e, 1)
+                    if **e == crate::ast::CountExpr::RemovedThisWay(
+                        antikythera_core::card::CounterKind::Any))
+            {
+                ctx.source_mentioned = false;
+            }
             let body = sentences(inner, ctx);
+            let body = if yorvo && (body.starts_with("put a ") || body.starts_with("Put a ")) {
+                format!("put another {}", &body["put a ".len()..])
+            } else {
+                body
+            };
             // "If that land was nonbasic, Molten Rain deals 2 damage": the
             // card's name keeps its capital.
             let mut body = if starts_with_name(&body, ctx.card) {
@@ -34551,6 +34648,7 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
                     .join(" ")
             )
         ),
+        Mod::NotLegendary => format!("{} legendary", v("isn't", "aren't")),
         Mod::RemoveTypes(types) => format!(
             "{} {}",
             v("isn't", "aren't"),
@@ -36832,6 +36930,17 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                         filter_phrase(&g, card, true)
                     )
                 }
+                // "you control eight or more artifacts with the same name
+                // as one another" (Mechanized Production).
+                CountExpr::MostSameNamed(f) if f.who == Some(antikythera_core::card::Who::You) => {
+                    let mut g = f.clone();
+                    g.who = None;
+                    format!(
+                        "you control {} {} with the same name as one another",
+                        or_more(*n),
+                        filter_phrase(&g, card, true)
+                    )
+                }
                 // "you control ten or more Gates with different names"
                 // (Maze's End).
                 CountExpr::DifferentlyNamed(f)
@@ -36867,6 +36976,21 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                         &phrase["the number of ".len()..phrase.len() - " attached to it".len()]
                     )
                 }
+                // "If you return four or more nontoken permanents you
+                // control this way" (Flood of Tears).
+                CountExpr::ThisWay {
+                    verb: antikythera_core::card::ThisWay::PutInHand,
+                    filter: Some(_),
+                } if *n >= 2
+                    && phrase.starts_with("the number of ")
+                    && phrase.ends_with(" returned this way") =>
+                {
+                    format!(
+                        "you return {} {} this way",
+                        or_more(*n),
+                        &phrase["the number of ".len()..phrase.len() - " returned this way".len()]
+                    )
+                }
                 _ => format!("{phrase} is {} or greater", number_word(*n)),
             }
         }
@@ -36875,6 +36999,62 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         // Mother Lode): a mana value in digits.
         StaticCond::CountBelow(e, n) if **e == crate::ast::CountExpr::DiscoveredMv => {
             format!("{} is less than {n}", count_phrase(e, card, false))
+        }
+        // "as long as its controller controls no other creatures"
+        // (Predator's Gambit).
+        StaticCond::CountBelow(e, 1)
+            if matches!(&**e, crate::ast::CountExpr::HostControllerOthers(_)) =>
+        {
+            let crate::ast::CountExpr::HostControllerOthers(f) = &**e else {
+                unreachable!()
+            };
+            format!(
+                "its controller controls no other {}",
+                filter_phrase(f, card, true)
+            )
+        }
+        // "If no counters were removed this way" (Bounty of the Luxa).
+        StaticCond::CountBelow(e, 1)
+            if **e
+                == crate::ast::CountExpr::RemovedThisWay(
+                    antikythera_core::card::CounterKind::Any,
+                ) =>
+        {
+            "no counters were removed this way".to_string()
+        }
+        // "If you put fewer than two lands onto the battlefield this way"
+        // (Expand the Sphere).
+        StaticCond::CountBelow(e, n)
+            if matches!(
+                &**e,
+                crate::ast::CountExpr::ThisWay {
+                    verb: antikythera_core::card::ThisWay::PutOntoBattlefield,
+                    filter: Some(_),
+                }
+            ) =>
+        {
+            let crate::ast::CountExpr::ThisWay {
+                filter: Some(f), ..
+            } = &**e
+            else {
+                unreachable!()
+            };
+            format!(
+                "you put fewer than {} {} onto the battlefield this way",
+                number_word(*n),
+                filter_phrase(f, card, true)
+            )
+        }
+        // "If fewer than two cards were discarded this way" (Skull Raid).
+        StaticCond::CountBelow(e, n)
+            if matches!(**e, crate::ast::CountExpr::ThisWay { filter: None, .. })
+                && count_phrase(e, card, false)
+                    .strip_prefix("the number of cards ")
+                    .is_some_and(|r| r.ends_with(" this way")) =>
+        {
+            let phrase = count_phrase(e, card, false);
+            let rest = &phrase["the number of cards ".len()..];
+            format!("fewer than {} cards were {rest}", number_word(*n))
         }
         StaticCond::CountBelow(e, n) => {
             format!(
@@ -37281,6 +37461,21 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             };
             format!(
                 "{} is attacking",
+                with_article(&filter_phrase(&f, card, false))
+            )
+        }
+        // "as long as an Equipment named Bride's Gown is attached to a
+        // creature you control" (Groom's Finery).
+        StaticCond::OnBattlefield {
+            filter,
+            at_least: 1,
+        } if filter.status.on == Some(antikythera_core::card::OnHost::CreatureYouControl)
+            && filter.who.is_none() =>
+        {
+            let mut f = filter.clone();
+            f.status.on = None;
+            format!(
+                "{} is attached to a creature you control",
                 with_article(&filter_phrase(&f, card, false))
             )
         }
@@ -38376,6 +38571,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::EnteredUnderYourControl => "it entered under your control".to_string(),
         // "you may cast it if it's an instant or sorcery spell".
         StaticCond::CardIs(f) => format!("it's {} spell", is_predicate(f, card)),
+        StaticCond::TriggerPowerGreater => format!(
+            "that creature's power is greater than {}'s power",
+            this_ref(card)
+        ),
         StaticCond::IsNoun(n, f) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],
@@ -40406,6 +40605,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         this_ref(card),
                         if *b { "is" } else { "isn't" }
                     );
+                }
+                // "When this creature enters, if it's on the battlefield,
+                // it deals ..." (Stalking Yeti): named by the event.
+                Some(crate::ast::TrigCond::Static(StaticCond::SourceOnBattlefield))
+                    if matches!(trigger, Trigger::Enters(TriggerObj::This)) =>
+                {
+                    out.push_str(", if it's on the battlefield");
+                    ctx.source_mentioned = true;
                 }
                 Some(crate::ast::TrigCond::Static(StaticCond::Is(f)))
                     if matches!(trigger, Trigger::Dies(TriggerObj::This))
@@ -45051,6 +45258,23 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                     if text.starts_with("As long as ") && text.contains(&group) {
                         text = text.replacen(&group, ", they also have ", 1);
                         joined = true;
+                    }
+                }
+                // "Equipped creature gets +2/+0. It gets an additional
+                // +0/+2 and has deathtouch as long as ..." (Groom's
+                // Finery): the same creature, named before.
+                if joined
+                    && filter.enchanted
+                    && additional(mods)
+                    && matches!(&card.abilities[i - 1],
+                        Ability::Static { filter: f, condition: None, .. } if f == filter)
+                {
+                    for noun in ["Equipped creature gets ", "Enchanted creature gets "] {
+                        if let Some(rest) = text.strip_prefix(noun)
+                            && rest.starts_with("an additional ")
+                        {
+                            text = format!("It gets {rest}");
+                        }
                     }
                 }
                 // "As long as it's legendary" after the creature was named.

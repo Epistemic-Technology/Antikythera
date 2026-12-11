@@ -2153,6 +2153,29 @@ impl GameState {
                 }
                 names.len()
             }
+            // "if you control eight or more artifacts with the same name as
+            // one another" (Mechanized Production).
+            CountExpr::MostSameNamed(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let mut names: SmallVec<[(&str, usize); 8]> = SmallVec::new();
+                for id in &self.battlefield {
+                    let o = &self.objects[*id];
+                    if let Some(c) = self.characteristics(*id)
+                        && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                        && self.status_ok(f, *id)
+                    {
+                        let name = self.name_of(*id);
+                        if name.is_empty() {
+                            continue;
+                        }
+                        match names.iter_mut().find(|(n, _)| *n == name) {
+                            Some((_, k)) => *k += 1,
+                            None => names.push((name, 1)),
+                        }
+                    }
+                }
+                names.iter().map(|(_, k)| *k).max().unwrap_or(0)
+            }
             CountExpr::Party(roles) => {
                 // CR 700.8: the largest set of creatures you control
                 // filling distinct roles. With four roles, the reachable
@@ -2497,6 +2520,24 @@ impl GameState {
                     .unwrap_or_else(|| self.opponent(ctx.controller));
                 let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
                 self.graveyard_count(std::slice::from_ref(&p), f.as_deref(), you)
+            }
+            CountExpr::HostControllerOthers(f) => {
+                let Some(host) = self
+                    .objects
+                    .get(ctx.source)
+                    .and_then(|o| o.attached_to)
+                    .filter(|h| self.objects.contains_key(*h))
+                else {
+                    return 0;
+                };
+                let p = self.objects[host].controller;
+                let ids: Vec<ObjId> = self.permanents_of(p).filter(|id| *id != host).collect();
+                ids.into_iter()
+                    .filter(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| f.matches(*id, p, &c, Some(ctx.source), Some(you)))
+                    })
+                    .count()
             }
             CountExpr::HostGraveyard(f) => {
                 let host = self
@@ -4369,6 +4410,18 @@ impl GameState {
                 } else {
                     ctx.x <= n
                 }
+            }
+            // "remove all flood counters from this enchantment. If no
+            // counters were removed this way, ..." (Bounty of the Luxa):
+            // the number removed is the resolution's X.
+            crate::card::StaticCondition::Not(inner)
+                if matches!(&*inner, crate::card::StaticCondition::CountAtLeast(e, _)
+                    if **e == crate::card::CountExpr::X) =>
+            {
+                let crate::card::StaticCondition::CountAtLeast(_, n) = *inner else {
+                    unreachable!()
+                };
+                ctx.x < n
             }
             // "Prevent all damage that would be dealt to it this turn. If
             // it's renowned, untap it." (Enshrouding Mist): a spell is never

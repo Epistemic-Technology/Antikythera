@@ -4123,6 +4123,15 @@ impl Compiler<'_> {
             StaticCond::StillOnBattlefield => StaticCondition::SourceOnBattlefield,
             StaticCond::EnteredUnderYourControl => StaticCondition::ItEnteredUnderYourControl,
             StaticCond::CardIs(f) => StaticCondition::TriggerIs(self.filter(f)),
+            StaticCond::TriggerPowerGreater => {
+                StaticCondition::TriggerIs(antikythera_core::card::ObjFilter {
+                    same: Some(antikythera_core::card::Same {
+                        of: antikythera_core::card::SameOf::Source,
+                        what: antikythera_core::card::SameWhat::GreaterPower,
+                    }),
+                    ..antikythera_core::card::ObjFilter::default()
+                })
+            }
             StaticCond::Isnt(f) => StaticCondition::SourceIs(self.filter(&Filter {
                 not_types: f.types.clone(),
                 ..Filter::default()
@@ -4521,6 +4530,7 @@ impl Compiler<'_> {
             A::BlockingIt { beyond } => C::BlockingIt { beyond: *beyond },
             A::GreatestPower(f) => C::GreatestPower(self.filter(f)),
             A::DifferentlyNamed(f) => C::DifferentlyNamed(self.filter(f)),
+            A::MostSameNamed(f) => C::MostSameNamed(self.filter(f)),
             A::Devoured(f) => C::Devoured(self.filter(f)),
             A::Convoked => C::Convoked,
             A::Party => {
@@ -4712,6 +4722,7 @@ impl Compiler<'_> {
             A::Those(_) => C::ThoseObjects,
             A::HostGraveyard(f) => C::HostGraveyard(f.as_ref().map(|f| self.filter(f))),
             A::DefendingGraveyard(f) => C::DefendingGraveyard(f.as_ref().map(|f| self.filter(f))),
+            A::HostControllerOthers(f) => C::HostControllerOthers(self.filter(f)),
             A::Devotion { colors, .. } => C::Devotion(ColorSet::of(colors.iter().copied())),
             A::LifeGainedThisTurn { .. } => {
                 C::Happened(TurnCount::of(TurnEvent::LifeGained, TurnWho::You))
@@ -11558,6 +11569,9 @@ impl Compiler<'_> {
             Mod::NoLandTypes => Modification::NoLandTypes,
             Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),
             Mod::RemoveTypes(t) => Modification::RemoveTypes(TypeSet::of(t.iter().copied())),
+            Mod::NotLegendary => {
+                Modification::RemoveSupertype(antikythera_core::card::Supertype::Legendary)
+            }
             Mod::SetPt { power, toughness } => Modification::SetPt {
                 power: *power,
                 toughness: *toughness,
@@ -16060,6 +16074,10 @@ fn layers_ignore(c: &StaticCondition) -> Option<String> {
         rest.transformed &= !keep.transformed;
         rest.toxic &= !keep.toxic;
         rest.attacking_alone &= !keep.attacking_alone;
+        rest.modified &= !keep.modified;
+        if keep.on.is_some() {
+            rest.on = None;
+        }
         if f.attacking {
             Some("asks for an attacking permanent".to_string())
         } else if f.blocking {
@@ -16096,11 +16114,15 @@ fn layers_ignore(c: &StaticCondition) -> Option<String> {
                 ..any_counter
             },
         ),
+        // "you control five or more modified creatures" (Jugan Defends
+        // the Temple): `condition_attach_ok` in the layers.
         StaticCondition::YouControl { filter, .. } => check(
             filter,
             false,
             StatusQuals {
                 transformed: true,
+                modified: true,
+                on: Some(antikythera_core::card::OnHost::Creature),
                 ..any_counter
             },
         ),
