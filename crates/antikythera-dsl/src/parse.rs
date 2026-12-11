@@ -31169,9 +31169,13 @@ impl P {
                         cost.sacrifice = Some(SacCost::Granter);
                         cost.order.push(CostItem::Sacrifice);
                     }
-                    "return" | "tap" if !matches!(self.peek_at(1), Some(Tok::Sym(_))) => {
+                    // `untap 2 tapped creature you control`: "Untap two
+                    // tapped creatures you control" (Halo Fountain).
+                    "return" | "tap" | "untap" if !matches!(self.peek_at(1), Some(Tok::Sym(_))) => {
                         cost.chosen = if w.eq_ignore_ascii_case("return") {
                             antikythera_core::card::ChosenCost::Return
+                        } else if w.eq_ignore_ascii_case("untap") {
+                            antikythera_core::card::ChosenCost::Untap
                         } else {
                             antikythera_core::card::ChosenCost::Tap
                         };

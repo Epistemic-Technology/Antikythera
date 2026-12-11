@@ -10431,6 +10431,7 @@ fn cost_text(c: &Cost) -> String {
                         antikythera_core::card::ChosenCost::Return => "return",
                         antikythera_core::card::ChosenCost::Tap => "tap",
                         antikythera_core::card::ChosenCost::Unattach => "unattach",
+                        antikythera_core::card::ChosenCost::Untap => "untap",
                         antikythera_core::card::ChosenCost::Exile => "exile",
                     },
                     if c.count > 0 {

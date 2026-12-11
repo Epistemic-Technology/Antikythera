@@ -679,6 +679,11 @@ control` ("sacrifice this creature unless you pay {1} for each other
 creature you control", Fettergeist) and `{X} count where power` ("unless
 that player pays {X}, where X is this creature's power", Esper Sentinel):
 X fixed as the effect resolves, for any `unless ... pays {X}`.
+`untap tapped creature you control`, `untap 2 tapped blue creature you
+control` ("Untap a tapped creature you control", "Untap two tapped blue
+creatures you control", Halo Fountain, Crackleburr): chosen like a tap
+cost's permanents (`sacrificing` names the first) and untapped as the cost
+is paid; with {Q} in the same cost the source isn't one of them.
 
 ### Triggers
 

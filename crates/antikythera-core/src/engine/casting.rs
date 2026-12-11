@@ -8628,6 +8628,12 @@ impl GameState {
                     }
                     Some(SacCost::Filter(f)) => {
                         let mut c = self.sacrifice_candidates(p, f, id);
+                        // "{Q}, Untap two tapped blue creatures you
+                        // control" (Crackleburr): the source, untapped by
+                        // {Q}, isn't one of them.
+                        if ab.cost.untap && ab.cost.chosen == crate::card::ChosenCost::Untap {
+                            c.retain(|cand| *cand != id);
+                        }
                         if c.len() < ab.cost.chosen_count() {
                             continue;
                         }
@@ -12380,6 +12386,8 @@ impl GameState {
                                 self.emit(Event::Unattached { obj: g, from });
                             }
                         }
+                        // Only with `SacCost::Filter` (the parser's).
+                        crate::card::ChosenCost::Untap => self.untap(g),
                     }
                 }
             }
@@ -12481,6 +12489,9 @@ impl GameState {
                             }
                             // Only with `SacCost::Granter` (the compiler's).
                             crate::card::ChosenCost::Unattach => {}
+                            // "Untap two tapped creatures you control"
+                            // (Halo Fountain).
+                            crate::card::ChosenCost::Untap => self.untap(s),
                         }
                     }
                 }

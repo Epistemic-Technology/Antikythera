@@ -12718,6 +12718,9 @@ pub enum ChosenCost {
     /// "Exile a creature you control" (The Soul Stone): the chosen
     /// permanent is exiled.
     Exile,
+    /// "Untap a tapped creature you control" (Halo Fountain): the chosen
+    /// permanents are untapped.
+    Untap,
 }
 
 /// What an activated ability's cost sacrifices (CR 602.2b, 701.21).

@@ -6503,6 +6503,7 @@ fn alt_cost_line(card: &Card, a: &crate::ast::AltCost) -> String {
             }
             antikythera_core::card::ChosenCost::Tap => format!("tap {what}"),
             antikythera_core::card::ChosenCost::Unattach => format!("unattach {what}"),
+            antikythera_core::card::ChosenCost::Untap => format!("untap {what}"),
             antikythera_core::card::ChosenCost::Sacrifice => format!("sacrifice {what}"),
             antikythera_core::card::ChosenCost::Exile => format!("exile {what}"),
         });
@@ -6920,6 +6921,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         }
                         antikythera_core::card::ChosenCost::Tap => format!("Tap {what}"),
                         antikythera_core::card::ChosenCost::Unattach => format!("Unattach {what}"),
+                        antikythera_core::card::ChosenCost::Untap => format!("Untap {what}"),
                         antikythera_core::card::ChosenCost::Exile => format!("Exile {what}"),
                     });
                 }
