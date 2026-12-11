@@ -2910,6 +2910,19 @@ pub enum CountExpr {
     /// chroma's "the number of red mana symbols in the mana costs of
     /// permanents you control".
     Devotion(ColorSet),
+    /// "your devotion to that color" (Nykthos, Shrine to Nyx; CR 700.5):
+    /// devotion to the color the resolution chose ("Choose a color. Add
+    /// an amount of mana of that color equal to ..."), else the source's
+    /// chosen color; 0 with none.
+    DevotionChosen,
+    /// "the amount of unspent mana you have" (CR 106.4: the mana in the
+    /// controller's pool, restricted mana included); with a color, "for
+    /// each unspent green mana you have" (Omnath, Locus of Mana).
+    UnspentMana(Option<crate::mana::Color>),
+    /// "for each {U}{U} spent to cast it" (Bladecoil Serpent, CR 601.2h):
+    /// the mana of this color spent to cast the source, halved, rounded
+    /// down.
+    SpentPairs(crate::mana::Color),
     /// Card types among cards in your graveyard (CR 205.2a; Nethergoyf).
     CardTypesInGraveyard,
     /// Counters of every kind on the source ("the number of counters on
@@ -3423,6 +3436,7 @@ impl CountExpr {
             | CountExpr::GreatestManaValueOf(_)
             | CountExpr::GreatestManaValueInGraveyard(_)
             | CountExpr::Devotion(_)
+            | CountExpr::UnspentMana(_)
             | CountExpr::CardsInHand
             | CountExpr::CardTypesInGraveyard
             | CountExpr::SourceAllCounters
@@ -3492,6 +3506,8 @@ impl CountExpr {
             | CountExpr::SpentTreasure
             | CountExpr::SpentCave
             | CountExpr::SpentSnow
+            | CountExpr::SpentPairs(_)
+            | CountExpr::DevotionChosen
             | CountExpr::SpentTotal
             | CountExpr::ThatSpellSpent
             | CountExpr::ThatSpellKicks
@@ -7160,6 +7176,17 @@ pub enum Effect {
         what: Recipient,
         count: Num,
     },
+    /// "If that mana is spent on a creature spell, it gains haste." (Hall
+    /// of the Bandit Lord): in a spent-on rider, the spell the mana was
+    /// spent on; the permanent it becomes has the keywords from the moment
+    /// it enters, for as long as it is that object
+    /// (`GameState::spell_grants`).
+    SpellGainsForever(KeywordSet),
+    /// "If that mana is spent on an instant or sorcery spell, that spell
+    /// can't be countered." (Boseiju, Who Shelters All; CR 101.2): the
+    /// spell the mana was spent on, as it is cast
+    /// (`GameState::uncounterable_spells`).
+    SpellUncounterable,
     /// "Artifact spells you cast this turn cost {1} less to cast", "Spells
     /// you cast this turn that are black and/or red cost {X} less to cast,
     /// where X is the amount of life you lost this turn" (X fixed as it
@@ -10098,6 +10125,13 @@ pub enum PlayerStaticKind {
     /// 500.4, 106.4): the controller's red mana stays in their pool as
     /// each step and phase ends, cleanup included.
     KeepRedMana,
+    /// "You don't lose unspent green mana as steps and phases end."
+    /// (Omnath, Locus of Mana; CR 500.4): as `KeepRedMana`, green.
+    KeepGreenMana,
+    /// "Players don't lose unspent mana as steps and phases end."
+    /// (Upwelling; CR 500.4): no player's mana empties from their pool,
+    /// restricted mana included, while the source is on the battlefield.
+    PlayersKeepMana,
     /// "If you would lose unspent mana, that mana becomes red instead."
     /// (Ozai, the Phoenix King; CR 500.4, 106.4): as each step and phase
     /// ends, the controller's mana stays in their pool as red mana, any
@@ -11056,6 +11090,10 @@ pub enum Replaces {
         effect: bool,
         artifact: bool,
         you: bool,
+        /// "If you would create one or more Treasure tokens" (Xorn): only
+        /// Treasure tokens are covered.
+        #[serde(default)]
+        treasure: bool,
     },
     /// A permanent matching `what` would produce mana as it is tapped for
     /// mana by a mana ability with {T} in its cost (CR 106.12, 605.1a):
@@ -16082,7 +16120,12 @@ impl DefFlags {
                 matches!(a, AbilityDef::Static(sa)
                     if matches!(sa.condition, Some(StaticCondition::TopCard(_) | StaticCondition::UnspentMana(_)))
                         || sa.parts.iter().any(|m| matches!(m,
-                            Modification::AddActivatedOf(f) if matches!(**f, CountExpr::LibraryTop))))
+                            Modification::AddActivatedOf(f) if matches!(**f, CountExpr::LibraryTop)))
+                        // "for each unspent green mana you have".
+                        || sa.parts.iter().any(|m| matches!(m,
+                            Modification::CdaPt { count, .. }
+                                | Modification::ModifyPtPer { count, .. }
+                                if matches!(count, CountExpr::UnspentMana(_)))))
             }),
         );
         // Two "enters" replacements of its own whose order matters: its
@@ -17383,6 +17426,12 @@ impl CardPool {
                     out.snow = true;
                 }
                 CountExpr::SpentTotal => out.record = true,
+                // "for each {U}{U} spent": as much of that color as the
+                // payment can include.
+                CountExpr::SpentPairs(col) => {
+                    out.record = true;
+                    out.colors[*col as usize] = u8::MAX;
+                }
                 _ => {}
             }
         }

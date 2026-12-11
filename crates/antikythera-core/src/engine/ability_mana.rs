@@ -905,6 +905,33 @@ impl GameState {
                             .push(mana.first().map_or(COLORLESS, |m| kinds_of(*m)));
                     }
                 }
+                // "Choose a color. Add an amount of mana of that color
+                // equal to your devotion to that color." (Nykthos): payment
+                // foresees the color (or colors) with the most.
+                Effect::AddManaTimes {
+                    mana: Mana::Any,
+                    count,
+                } if self.is_devotion_chosen(*count, ctx) => {
+                    let mut best = (0u32, 0 as Kinds);
+                    for c in crate::mana::Color::ALL {
+                        let d = self.devotion(ctx.controller, crate::mana::ColorSet::default().with(c));
+                        if d > best.0 {
+                            best = (d, 1 << (c as u8));
+                        } else if d == best.0 && d > 0 {
+                            best.1 |= 1 << (c as u8);
+                        }
+                    }
+                    let n = best.0.min(MAX_OUT);
+                    if n == 0 {
+                        continue;
+                    }
+                    if n > 1 && best.1.count_ones() > 1 && !set_tie(Tie::Same, &mut made.tie) {
+                        return None;
+                    }
+                    for _ in 0..n {
+                        made.out.push(best.1);
+                    }
+                }
                 Effect::AddManaTimes { mana, count } => {
                     let n = self.eval_num(*count, ctx).min(MAX_OUT);
                     let k = match *mana {

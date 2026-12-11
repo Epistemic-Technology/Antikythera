@@ -2120,6 +2120,7 @@ fn per_count(
             .map(|id| state.mana_value(&state.objects[*id]) as usize)
             .max()
             .unwrap_or(0),
+        CountExpr::UnspentMana(c) => state.unspent_mana_of(you, *c) as usize,
         CountExpr::Devotion(colors) => work
             .ids
             .iter()
@@ -2272,6 +2273,8 @@ fn per_count(
         | CountExpr::SpentTreasure
         | CountExpr::SpentCave
         | CountExpr::SpentSnow
+        | CountExpr::SpentPairs(_)
+        | CountExpr::DevotionChosen
         | CountExpr::SpentTotal
         | CountExpr::ThatSpellSpent
         | CountExpr::ThatSpellKicks

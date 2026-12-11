@@ -4257,20 +4257,23 @@ impl GameState {
         None
     }
 
-    /// The players (one bit each) who don't lose unspent red mana as this
-    /// step ends: for the turn ("until end of turn, you don't lose"; not
-    /// through the cleanup step) or by a static ability.
+    /// The mana each player doesn't lose as this step ends (`kept_mana`
+    /// bits, by player index): red for the turn ("until end of turn, you
+    /// don't lose unspent red mana"; not through the cleanup step), and
+    /// what static abilities keep.
     #[cold]
     #[inline(never)]
-    fn keep_red_players(&self, cleanup: bool) -> u64 {
-        let mut keep_red: u64 = 0;
-        for i in 0..self.players.len().min(64) {
+    fn kept_mana_players(&self, cleanup: bool) -> smallvec::SmallVec<[u8; 4]> {
+        let mut out = smallvec::SmallVec::new();
+        for i in 0..self.players.len() {
             let p = PlayerId(u8::try_from(i).unwrap_or(0));
-            if (self.players[i].keep_red_turn && !cleanup) || self.keeps_red_mana(p) {
-                keep_red |= 1 << i;
+            let mut bits = self.kept_mana(p);
+            if self.players[i].keep_red_turn && !cleanup {
+                bits |= 1 << (crate::mana::Color::Red as u8);
             }
+            out.push(bits);
         }
-        keep_red
+        out
     }
 
     /// The players whose mana becomes red rather than emptying from their
@@ -4308,11 +4311,13 @@ impl GameState {
         );
         let cleanup = self.step == Step::Cleanup;
         // "You don't lose unspent red mana as steps and phases end."
-        let keep_red =
+        // "Players don't lose unspent mana ..." (Upwelling), "... unspent
+        // green mana" (Omnath, Locus of Mana).
+        let kept_by: smallvec::SmallVec<[u8; 4]> =
             if self.player_static_sources > 0 || self.players.iter().any(|p| p.keep_red_turn) {
-                self.keep_red_players(cleanup)
+                self.kept_mana_players(cleanup)
             } else {
-                0
+                smallvec::SmallVec::new()
             };
         // "If you would lose unspent mana, that mana becomes red instead."
         // (Ozai, CR 500.4): what would empty stays, red.
@@ -4331,7 +4336,7 @@ impl GameState {
         };
         for (i, p) in self.players.iter_mut().enumerate() {
             let red = crate::mana::Color::Red as usize;
-            let all_red = i < 64 && keep_red & (1 << i) != 0;
+            let kept_bits = kept_by.get(i).copied().unwrap_or(0);
             let keep = if combat {
                 p.combat_mana.min(p.mana_pool.colored[red])
             } else {
@@ -4367,19 +4372,36 @@ impl GameState {
                 p.combat_mana = keep;
                 continue;
             }
-            let red_left = p.mana_pool.colored[red];
+            let before = p.mana_pool;
             p.mana_pool = kept;
             p.turn_mana = kept;
             p.combat_mana = keep;
             p.mana_pool.colored[red] += keep;
-            if all_red {
-                p.mana_pool.colored[red] = red_left;
+            // What a static ability (or the turn's rule) keeps stays whole.
+            for c in 0..5 {
+                if kept_bits & (1 << c) != 0 {
+                    p.mana_pool.colored[c] = before.colored[c];
+                }
+            }
+            if kept_bits & (1 << 5) != 0 {
+                p.mana_pool.colorless = before.colorless;
             }
         }
         if to_red | to_colorless == 0 {
             // Restricted mana empties too (CR 500.4), but for what is kept
             // until end of turn.
-            if cleanup {
+            if kept_by.iter().any(|b| *b != 0) {
+                // Restricted mana of a kept kind stays too.
+                let held = |u: &crate::state::RestrictedMana| {
+                    let bit = match u.mana {
+                        crate::mana::Mana::Colored(c) => 1u8 << (c as u8),
+                        _ => 1 << 5,
+                    };
+                    kept_by.get(u.player.index()).is_some_and(|b| b & bit != 0)
+                };
+                self.restricted_pool
+                    .retain(|u| held(u) || (u.turn && !cleanup));
+            } else if cleanup {
                 self.restricted_pool.clear();
             } else {
                 self.restricted_pool.retain(|u| u.turn);

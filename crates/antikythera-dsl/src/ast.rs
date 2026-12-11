@@ -846,6 +846,18 @@ pub enum CountExpr {
     /// `snow spent`: "the amount of {S} spent to cast this spell", "for
     /// each {S} spent to cast this spell" (CR 107.4h).
     SpentSnow,
+    /// `blue pairs spent`: "{U}{U} spent to cast it" ("for each {U}{U}
+    /// spent to cast it", Bladecoil Serpent); `... creature` "this
+    /// creature", `... spell` "this spell".
+    SpentPairs {
+        color: antikythera_core::mana::Color,
+        of: SpentOf,
+    },
+    /// `devotion chosen`: "your devotion to that color" (Nykthos).
+    DevotionChosen,
+    /// `unspent mana`: "the amount of unspent mana you have"; `unspent
+    /// green mana`: "unspent green mana you have" ("for each ...").
+    UnspentMana(Option<antikythera_core::mana::Color>),
     /// `mana spent`: "the amount of mana spent to cast it"; `mana spent
     /// that spell`: "... to cast that spell", the spell that triggered the
     /// ability (CR 601.2h).
@@ -6138,6 +6150,9 @@ pub enum Replaces {
         /// `artifact tokens you create`: "If you would create one or more
         /// artifact tokens, instead create ...".
         you: bool,
+        /// `Treasure tokens you create`: "If you would create one or more
+        /// Treasure tokens, ..." (Xorn).
+        treasure: bool,
     },
     /// `this put into a graveyard`: "If ~ would be put into a graveyard
     /// from anywhere" (CR 113.6b).
@@ -8963,6 +8978,12 @@ pub enum Effect {
     },
     /// `add own color`: "Add one mana of any of this creature's colors."
     AddManaSourceColor,
+    /// `that spell gains haste indefinitely` in a spent-on rider: "it
+    /// gains haste" (Hall of the Bandit Lord), for good.
+    SpellGainsForever(Vec<Keyword>),
+    /// `that spell can't be countered` in a spent-on rider (Boseiju, Who
+    /// Shelters All).
+    SpellUncounterable,
     /// `add each color among exiled cards used to craft`: "For each color
     /// among the exiled cards used to craft this creature, add one mana of
     /// that color." (CR 702.167c; the core `AddManaEachExiledColor`).

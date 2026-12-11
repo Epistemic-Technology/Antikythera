@@ -9044,6 +9044,35 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         // "where X is the amount of {S} spent to cast this spell" (Graven
         // Lore), "Add {C} for each {S} spent to cast this spell" (Tundra
         // Fumarole).
+        // "for each {U}{U} spent to cast it" (Bladecoil Serpent).
+        CountExpr::SpentPairs { color, of } => {
+            let it = match of {
+                crate::ast::SpentOf::That => "that spell",
+                crate::ast::SpentOf::Spell => "this spell",
+                crate::ast::SpentOf::Creature => "this creature",
+                crate::ast::SpentOf::Default if is_instant_or_sorcery(card) => "this spell",
+                crate::ast::SpentOf::Default => "it",
+            };
+            let sym = mana_symbols(&[Mana::Colored(*color)], "any");
+            let what = format!("{sym}{sym} spent to cast {it}");
+            if each {
+                return format!("for each {what}");
+            }
+            return format!("the number of {what}");
+        }
+        CountExpr::DevotionChosen => return "your devotion to that color".to_string(),
+        // "the amount of unspent mana you have" (Glissa Sunseeker), "for
+        // each unspent green mana you have" (Omnath, Locus of Mana).
+        CountExpr::UnspentMana(c) => {
+            let what = match c {
+                Some(c) => format!("unspent {} mana you have", color_name(*c)),
+                None => "unspent mana you have".to_string(),
+            };
+            if each {
+                return format!("for each {what}");
+            }
+            return format!("the amount of {what}");
+        }
         CountExpr::SpentSnow => {
             if each {
                 return "for each {S} spent to cast this spell".to_string();
@@ -11434,10 +11463,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     s
                 };
-                return Clause::imperative(format!(
-                    "{lead}, {s} {each}{} {mods}",
-                    ctx.verb(*to, "gets", "get")
-                ))
+                // The lead goes with the subject, so a clause after it with
+                // the same subject drops it ("for each {R}{R} spent to cast
+                // it, it gets +1/+0 and gains trample", Bladecoil Serpent).
+                return Clause::with_subject(
+                    *to,
+                    format!("{lead}, {s}"),
+                    format!("{each}{} {mods}", ctx.verb(*to, "gets", "get")),
+                )
                 .until_eot();
             }
             let mut c = Clause::with_subject(
@@ -16546,6 +16579,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // rebound." (Ojer Pakpatiq).
         Effect::SpellGains { keywords, .. } if keywords.as_slice() == [Keyword::Rebound] => {
             Clause::imperative("it gains rebound".to_string())
+        }
+        // "If that mana is spent on a creature spell, it gains haste."
+        Effect::SpellGainsForever(keywords) => Clause::imperative(format!(
+            "it gains {}",
+            list(
+                &keywords
+                    .iter()
+                    .map(|k| keyword_name(*k).to_string())
+                    .collect::<Vec<_>>()
+            )
+        )),
+        Effect::SpellUncounterable => {
+            Clause::imperative("that spell can't be countered".to_string())
         }
         // "that creature enters with X additional +1/+1 counters on it"
         // (the count's style finishes it).
@@ -30159,13 +30205,15 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 creature,
                 artifact,
                 you,
+                treasure,
                 ..
             },
             Outcome::PlusToken { that_many, .. },
         ) => {
-            let c = match (*creature, *artifact) {
-                (true, _) => "creature ",
-                (false, true) => "artifact ",
+            let c = match (*creature, *artifact, *treasure) {
+                (true, _, _) => "creature ",
+                (false, true, _) => "artifact ",
+                (false, false, true) => "Treasure ",
                 _ => "",
             };
             let n = if *that_many { Num::ThatMuch } else { Num::N(1) };
@@ -39146,6 +39194,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 K::KeepRedMana => {
                     "you don't lose unspent red mana as steps and phases end".to_string()
+                }
+                K::KeepGreenMana => {
+                    "you don't lose unspent green mana as steps and phases end".to_string()
+                }
+                K::PlayersKeepMana => {
+                    "players don't lose unspent mana as steps and phases end".to_string()
                 }
                 K::PayLifeExiles => "if you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead".to_string(),
                 K::LostManaBecomesRed => {

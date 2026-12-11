@@ -2988,7 +2988,9 @@ pub struct GameState {
     /// mana is spent on a creature spell, it gains haste until end of
     /// turn."), with each effect's source and controller: the permanent
     /// the spell becomes gets them as it enters. Cleared as the turn ends.
-    pub spell_grants: Vec<(ObjId, crate::card::KeywordSet, ObjId, PlayerId)>,
+    /// The last field: for as long as the permanent is that object ("it
+    /// gains haste", Hall of the Bandit Lord), not until end of turn.
+    pub spell_grants: Vec<(ObjId, crate::card::KeywordSet, ObjId, PlayerId, bool)>,
     /// Sagas with chapter abilities on the battlefield (CR 714): the
     /// precombat main phase and state-based actions look for them only
     /// when there are any.
@@ -4574,13 +4576,26 @@ impl GameState {
             && self.player_statics().any(|(who, k)| who == p && k == kind)
     }
 
-    /// "You don't lose unspent red mana as steps and phases end." applies
-    /// to `p` by a static ability of a permanent they control.
-    pub fn keeps_red_mana(&self, p: PlayerId) -> bool {
-        self.player_static_sources > 0
-            && self
-                .player_statics()
-                .any(|(who, kind)| who == p && kind == crate::card::PlayerStaticKind::KeepRedMana)
+    /// The mana `p` doesn't lose as steps and phases end by static
+    /// abilities (CR 500.4), as bits: `1 << Color as u8` for each color
+    /// ("You don't lose unspent red mana ..."), bit 5 colorless, all six
+    /// for "Players don't lose unspent mana ..." (Upwelling, any
+    /// controller's).
+    pub fn kept_mana(&self, p: PlayerId) -> u8 {
+        use crate::card::PlayerStaticKind as K;
+        if self.player_static_sources == 0 {
+            return 0;
+        }
+        let mut bits = 0u8;
+        for (who, kind) in self.player_statics() {
+            match kind {
+                K::PlayersKeepMana => bits = 0x3f,
+                K::KeepRedMana if who == p => bits |= 1 << (crate::mana::Color::Red as u8),
+                K::KeepGreenMana if who == p => bits |= 1 << (crate::mana::Color::Green as u8),
+                _ => {}
+            }
+        }
+        bits
     }
 
     /// Whether player `p` has protection from player `q` ("You have
@@ -5730,9 +5745,36 @@ impl GameState {
             // (`StaticCondition::UnspentMana`): the pools change with no
             // `cbump`, so their sizes are mixed in too.
             let mana = u64::from(self.unspent_mana(PlayerId(u8::try_from(i).unwrap_or(0))));
-            k = k.rotate_left(32) ^ top ^ (mana << 20);
+            // "for each unspent green mana you have" (Omnath, Locus of
+            // Mana): the colors' amounts too.
+            let colors = p
+                .mana_pool
+                .colored
+                .iter()
+                .fold(0u64, |a, n| a.wrapping_mul(31).wrapping_add(u64::from(*n)));
+            k = k.rotate_left(32) ^ top ^ (mana << 20) ^ colors.rotate_left(40);
         }
         k
+    }
+
+    /// The mana of one color in `p`'s pool (CR 106.4), restricted mana
+    /// included ("for each unspent green mana you have"); all of it
+    /// without a color.
+    pub fn unspent_mana_of(&self, p: PlayerId, color: Option<crate::mana::Color>) -> u32 {
+        let Some(c) = color else {
+            return self.unspent_mana(p);
+        };
+        let mut n = self.player(p).mana_pool.colored[c as usize];
+        if !self.restricted_pool.is_empty() {
+            n += u32::try_from(
+                self.restricted_pool
+                    .iter()
+                    .filter(|u| u.player == p && u.mana == crate::mana::Mana::Colored(c))
+                    .count(),
+            )
+            .unwrap_or(u32::MAX);
+        }
+        n
     }
 
     /// The mana in `p`'s pool (CR 106.4), restricted mana included:

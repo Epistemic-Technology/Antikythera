@@ -2061,6 +2061,8 @@ impl Decompiler<'_> {
                 graveyard: *graveyard,
             },
             CoreEffect::AddManaSourceColor => Effect::AddManaSourceColor,
+            CoreEffect::SpellGainsForever(k) => Effect::SpellGainsForever(keywords(*k)),
+            CoreEffect::SpellUncounterable => Effect::SpellUncounterable,
             CoreEffect::PumpVar {
                 power,
                 toughness,
@@ -4145,11 +4147,13 @@ impl Decompiler<'_> {
                     effect,
                     artifact,
                     you,
+                    treasure,
                 } => Replaces::CreateTokens {
                     creature: *creature,
                     effect: *effect,
                     artifact: *artifact,
                     you: *you,
+                    treasure: *treasure,
                 },
                 CoreReplaces::PlusCounters { on, you } => Replaces::PlusCounters {
                     on: self.filter(on),

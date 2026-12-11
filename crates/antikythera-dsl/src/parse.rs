@@ -3788,6 +3788,15 @@ impl P {
                 self.pos += 6;
                 self.player_static(antikythera_core::card::PlayerStaticKind::KeepRedMana)
             }
+            "you" if self.at_words(&["you", "don't", "lose", "unspent", "green", "mana"]) => {
+                self.pos += 6;
+                self.player_static(antikythera_core::card::PlayerStaticKind::KeepGreenMana)
+            }
+            // "Players don't lose unspent mana as steps and phases end."
+            "players" if self.at_words(&["players", "don't", "lose", "unspent", "mana"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::PlayersKeepMana)
+            }
             "you" if self.at_words(&["you", "have", "protection", "from", "opponents"]) => {
                 self.pos += 5;
                 self.player_static(
@@ -16083,6 +16092,15 @@ impl P {
                 self.expect_words(&["this", "turn"])?;
                 Ok(Effect::PlayerRule { who: subject, kind })
             }
+            // "that spell can't be countered" in a spent-on rider (Boseiju,
+            // Who Shelters All).
+            "can't"
+                if subject == Recipient::TriggeringObject
+                    && self.at_words(&["be", "countered"]) =>
+            {
+                self.pos += 2;
+                Ok(Effect::SpellUncounterable)
+            }
             // "Players can't cast noncreature spells this turn.", "Each
             // opponent can't cast instant or sorcery spells during that
             // player's next turn." (`Effect::CastBan`).
@@ -20903,7 +20921,16 @@ impl P {
                         break;
                     }
                 }
+                // "it gains haste" in a spent-on rider (Hall of the Bandit
+                // Lord): for good.
+                if what == Recipient::TriggeringObject && self.eat_word("indefinitely") {
+                    return Ok(Effect::SpellGainsForever(keywords));
+                }
                 Ok(Effect::SpellGains { what, keywords })
+            }
+            "that" if self.at_words(&["spell", "can't", "be", "countered"]) => {
+                self.pos += 4;
+                Ok(Effect::SpellUncounterable)
             }
             // "that creature enters with X additional +1/+1 counters on
             // it" (a cast trigger's spell).
@@ -23795,6 +23822,9 @@ impl P {
         let chroma = self.word_at(0).as_deref().and_then(color).is_some()
             && self.word_at(1).as_deref() == Some("mana")
             && self.word_at(2).as_deref() == Some("symbols");
+        if self.eat_words(&["devotion", "chosen"]) {
+            return Ok(CountExpr::DevotionChosen);
+        }
         if chroma || self.eat_word("devotion") {
             let mut colors = Vec::new();
             loop {
@@ -24024,6 +24054,31 @@ impl P {
         if self.eat_words(&["mana", "spent"]) {
             let that = self.eat_words(&["that", "spell"]);
             return Ok(CountExpr::ManaSpent { that });
+        }
+        // `blue pairs spent`: "for each {U}{U} spent to cast it".
+        if let Some(c) = self.word_at(0).as_deref().and_then(color)
+            && self.word_at(1).as_deref() == Some("pairs")
+            && self.word_at(2).as_deref() == Some("spent")
+        {
+            self.pos += 3;
+            let of = if self.eat_word("creature") {
+                crate::ast::SpentOf::Creature
+            } else if self.eat_word("spell") {
+                crate::ast::SpentOf::Spell
+            } else {
+                crate::ast::SpentOf::Default
+            };
+            return Ok(CountExpr::SpentPairs { color: c, of });
+        }
+        if self.eat_words(&["unspent", "mana"]) {
+            return Ok(CountExpr::UnspentMana(None));
+        }
+        if self.word_at(0).as_deref() == Some("unspent")
+            && let Some(c) = self.word_at(1).as_deref().and_then(color)
+            && self.word_at(2).as_deref() == Some("mana")
+        {
+            self.pos += 3;
+            return Ok(CountExpr::UnspentMana(Some(c)));
         }
         if self.eat_words(&["colors", "spent"]) {
             let of = if self.eat_words(&["that", "spell"]) {
@@ -32456,20 +32511,24 @@ impl P {
                 effect,
                 artifact,
                 you: false,
+                treasure: false,
             });
         }
         // `artifact tokens you create`: "If you would create one or more
         // artifact tokens".
         if self.at_words(&["tokens", "you", "create"])
             || self.at_words(&["artifact", "tokens", "you", "create"])
+            || self.at_words(&["treasure", "tokens", "you", "create"])
         {
             let artifact = self.eat_word("artifact");
+            let treasure = self.eat_word("treasure");
             self.pos += 3;
             return Ok(Replaces::CreateTokens {
                 creature: false,
                 effect: false,
                 artifact,
                 you: true,
+                treasure,
             });
         }
         // `you flip coins` (CR 705; Edgar, King of Figaro).
