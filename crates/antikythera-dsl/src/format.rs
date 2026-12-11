@@ -13218,8 +13218,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 .collect();
             let _ = writeln!(
                 out,
-                "{indent}as this enters {}becomes {}{}",
-                if *coin { "flip coin " } else { "choice " },
+                "{indent}as this enters {}{}{}",
+                if *coin {
+                    "flip coin becomes "
+                } else {
+                    "becomes choice "
+                },
                 forms.join(" or "),
                 if *in_addition { " in addition" } else { "" }
             );

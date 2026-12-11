@@ -8327,6 +8327,9 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Search { count, .. }
         | Effect::InvestigateCount { count, .. }
         | Effect::AddEnergy { count, .. }
+        // "For each flip you won, create a token that's a copy of that
+        // creature." (Mirror March).
+        | Effect::CreateTokenCopy { count, .. }
         | Effect::ConniveN { n: count, .. } => vec![*count],
         Effect::SkipNext {
             what: antikythera_core::card::SkipWhat::Turns(n),
@@ -8342,7 +8345,6 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         // types among planeswalkers you control." (Tam, the Possibility).
         | Effect::Proliferate { times: Some(n), .. } => vec![*n],
         Effect::CreateToken { count, sized, .. } => std::iter::once(*count).chain(*sized).collect(),
-        Effect::CreateTokenCopy { count, .. } => vec![*count],
         Effect::CopySpells { times, .. } | Effect::CastCopy { times, .. } => vec![*times],
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
