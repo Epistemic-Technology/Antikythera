@@ -76,20 +76,8 @@ impl GameState {
             s.alt = AltCast::None;
             s.cast = CastInfo::default();
         }
-        let i = match self.merged.iter().position(|m| m.perm == perm) {
-            Some(i) => i,
-            None => {
-                self.merged.push(Merged {
-                    perm,
-                    cards: SmallVec::new(),
-                    defs: SmallVec::new(),
-                    top: self.objects[perm].def,
-                    mutations: 0,
-                    flags: DefFlags::default(),
-                });
-                self.merged.len() - 1
-            }
-        };
+        let top = self.objects[perm].def;
+        let i = self.merged_entry(perm, top);
         if on_top {
             // The spell's card becomes the permanent's own (the topmost
             // component, CR 730.2a); what was is now a component under it.
@@ -151,6 +139,23 @@ impl GameState {
             action: KeywordAction::Mutates,
             n,
         });
+    }
+
+    /// The index of `id`'s entry in `GameState::merged`, made (with no
+    /// components, for definition `top`) if it has none.
+    fn merged_entry(&mut self, id: ObjId, top: crate::card::CardRef) -> usize {
+        if let Some(i) = self.merged.iter().position(|m| m.perm == id) {
+            return i;
+        }
+        self.merged.push(Merged {
+            perm: id,
+            cards: SmallVec::new(),
+            defs: SmallVec::new(),
+            top,
+            mutations: 0,
+            flags: DefFlags::default(),
+        });
+        self.merged.len() - 1
     }
 
     /// Count (`add`) or uncount `id`'s flags in the board's source counts,
@@ -217,20 +222,7 @@ impl GameState {
             return;
         };
         self.count_permanent(to, false);
-        let i = match self.merged.iter().position(|m| m.perm == to) {
-            Some(i) => i,
-            None => {
-                self.merged.push(Merged {
-                    perm: to,
-                    cards: SmallVec::new(),
-                    defs: SmallVec::new(),
-                    top,
-                    mutations: 0,
-                    flags: DefFlags::default(),
-                });
-                self.merged.len() - 1
-            }
-        };
+        let i = self.merged_entry(to, top);
         let m = &mut self.merged[i];
         m.defs = defs;
         m.flags = flags;
