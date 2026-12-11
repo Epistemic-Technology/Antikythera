@@ -4414,6 +4414,12 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Uncounterable)
             }
+            // "X can't be greater than the number of players in the game."
+            "x" if self.at_words(&["x", "at", "most", "players"]) => {
+                self.pos += 4;
+                self.end_stmt()?;
+                Ok(Ability::XMaxPlayers)
+            }
             "this" if self.at_words(&["this", "spell", "can't", "be", "copied"]) => {
                 self.pos += 5;
                 self.end_stmt()?;
@@ -15041,6 +15047,29 @@ impl P {
                     count,
                 })
             }
+            // Wild Evocation.
+            "reveal" | "reveals"
+                if matches!(self.peek(), Some(Tok::Num(1)))
+                    && self.word_at(6).as_deref() == Some("then")
+                    && self.word_at(7).as_deref() == Some("land") =>
+            {
+                self.pos += 1;
+                self.expect_words(&[
+                    "card",
+                    "at",
+                    "random",
+                    "from",
+                    "hand",
+                    "then",
+                    "land",
+                    "onto",
+                    "battlefield",
+                    "else",
+                    "cast",
+                    "free",
+                ])?;
+                Ok(Effect::RevealRandomLandOrCast(subject))
+            }
             // "reveals a card at random from their hand".
             "reveal" | "reveals"
                 if matches!(self.peek(), Some(Tok::Num(1)))
@@ -18695,9 +18724,11 @@ impl P {
                         }
                         // "Choose three target nonenchantment permanents."
                         // (Wild Swing).
-                        [Recipient::Target(a), Recipient::Target(b), Recipient::Target(c)]
-                            if *b == a + 1 && *c == a + 2 =>
-                        {
+                        [
+                            Recipient::Target(a),
+                            Recipient::Target(b),
+                            Recipient::Target(c),
+                        ] if *b == a + 1 && *c == a + 2 => {
                             Ok(Effect::ChooseTarget(Recipient::Targets(*a, 3)))
                         }
                         _ => self.fail("`choose 2 target ...` takes two new targets"),
@@ -18773,8 +18804,17 @@ impl P {
             // Deadbridge Chant.
             "put"
                 if self.eat_words(&[
-                    "random", "card", "from", "your", "graveyard", "onto", "battlefield", "if",
-                    "creature", "else", "hand",
+                    "random",
+                    "card",
+                    "from",
+                    "your",
+                    "graveyard",
+                    "onto",
+                    "battlefield",
+                    "if",
+                    "creature",
+                    "else",
+                    "hand",
                 ]) =>
             {
                 Ok(Effect::RandomGraveyardCard)
@@ -20720,6 +20760,9 @@ impl P {
                 // `transform`: "If it's a double-faced card, you may
                 // transform it." (Nick Fury).
                 let transform = onto.is_some() && self.eat_word("transform");
+                // `into graveyard`: "Put all creature cards revealed this
+                // way into your graveyard" (Old Stickfingers).
+                let graveyard = onto.is_none() && self.eat_words(&["into", "graveyard"]);
                 // `then any land card onto battlefield tapped`: a second
                 // take onto the battlefield (Choco, Seeker of Paradise).
                 let second = if self.eat_words(&["then", "any"]) {
@@ -20855,6 +20898,7 @@ impl P {
                     exile,
                     cast,
                     cloak,
+                    graveyard,
                     transform,
                     per,
                 })

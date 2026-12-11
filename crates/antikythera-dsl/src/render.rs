@@ -10961,9 +10961,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // "For each flip you won, create a token that's a copy
                     // of that creature." (Mirror March).
                     if matches!(e, Effect::CreateTokenCopy { .. }) {
-                        c.text = c
-                            .text
-                            .replacen(" tokens that are copies ", " token that's a copy ", 1);
+                        c.text =
+                            c.text
+                                .replacen(" tokens that are copies ", " token that's a copy ", 1);
                         ctx.copies_each = true;
                     }
                     // "For each nonland card revealed this way, put a +1/+1
@@ -14045,6 +14045,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             exile,
             cast,
             cloak,
+            graveyard,
             transform,
             per,
         } => {
@@ -14112,6 +14113,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let field = match onto {
                     Some(true) => "onto the battlefield tapped",
                     Some(false) => "onto the battlefield",
+                    None if *graveyard => "into your graveyard",
                     None => "into your hand",
                 };
                 let rest = if *rest_revealed {
@@ -14126,7 +14128,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     "on the bottom of your library in any order"
                 };
-                let body = if *take == crate::ast::ANY_NUMBER {
+                let body = if *graveyard {
+                    // "Put all creature cards revealed this way into your
+                    // graveyard, then put the rest ..." (Old Stickfingers).
+                    format!("Put all {plural} revealed this way {field}, then put {rest} {place}")
+                } else if *take == crate::ast::ANY_NUMBER {
                     format!("Put any number of those {plural} {field}, then put {rest} {place}")
                 } else if *reword {
                     // "Put the nonland cards revealed this way into your
@@ -17943,6 +17949,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "search your library for {words} {} and reveal them. If you reveal {words} cards with different names, choose one of them at random and put that card into your hand. Shuffle the rest into your library",
                 cards_phrase(filter, ctx.card, true)
             ))
+        }
+        // Wild Evocation.
+        Effect::RevealRandomLandOrCast(who) => {
+            let s = ctx.subj(*who);
+            let v = ctx.verb(*who, "reveals", "reveal");
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "{v} a card at random from their hand. If it's a land card, the player puts it onto the battlefield. Otherwise, the player casts it without paying its mana cost if able"
+                ),
+            )
         }
         // Deadbridge Chant.
         Effect::RandomGraveyardCard => Clause::imperative(
@@ -39329,6 +39347,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         Ability::Uncounterable => "This spell can't be countered.".to_string(),
         Ability::Uncopyable => "This spell can't be copied.".to_string(),
+        Ability::XMaxPlayers => {
+            "X can't be greater than the number of players in the game.".to_string()
+        }
         // "As this creature transforms into Sephiroth, One-Winged Angel,
         // you get an emblem with ...".
         Ability::AsTransforms(effects) => {

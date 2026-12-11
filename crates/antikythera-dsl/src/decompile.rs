@@ -2116,6 +2116,7 @@ impl Decompiler<'_> {
             CoreEffect::DestroyOnTails { to } => Effect::DestroyOnTails(r(*to)),
             CoreEffect::ScrambleControl { of } => Effect::ScrambleControl(r(*of)),
             CoreEffect::RandomGraveyardCard => Effect::RandomGraveyardCard,
+            CoreEffect::RevealRandomLandOrCast { who } => Effect::RevealRandomLandOrCast(r(*who)),
             CoreEffect::ReorderGraveyard => Effect::ReorderGraveyard,
             CoreEffect::SearchRandomOfDifferent { filter, n } => Effect::SearchRandomOfDifferent {
                 filter: self.filter(filter),
@@ -3325,6 +3326,7 @@ impl Decompiler<'_> {
                 exile,
                 cast,
                 cloak,
+                graveyard,
                 per,
             } => Effect::Dig {
                 per: *per,
@@ -3333,6 +3335,7 @@ impl Decompiler<'_> {
                 exile: *exile,
                 cast: *cast,
                 cloak: *cloak,
+                graveyard: *graveyard,
                 transform: false,
                 second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                 field: field.map(|fd| {

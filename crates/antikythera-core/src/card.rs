@@ -6883,6 +6883,13 @@ pub enum Effect {
     /// card, put it onto the battlefield. Otherwise, put it into your
     /// hand." (Deadbridge Chant): the card is "it" afterwards.
     RandomGraveyardCard,
+    /// "that player reveals a card at random from their hand. If it's a
+    /// land card, the player puts it onto the battlefield. Otherwise, the
+    /// player casts it without paying its mana cost if able." (Wild
+    /// Evocation): the cast is made as the resolution finishes.
+    RevealRandomLandOrCast {
+        who: Recipient,
+    },
     /// "then reorder your graveyard as you choose" (Fossil Find): the
     /// controller picks the cards from the top down.
     ReorderGraveyard,
@@ -8292,6 +8299,11 @@ pub enum Effect {
         /// 701.58a).
         #[serde(default)]
         cloak: bool,
+        /// "Put all creature cards revealed this way into your graveyard,
+        /// then put the rest on the bottom of your library in a random
+        /// order." (Old Stickfingers): the cards taken go to the graveyard.
+        #[serde(default)]
+        graveyard: bool,
         /// "For each card type, you may exile a card of that type from
         /// among them.": the take is one card for each card type (or
         /// color) at most, in place of `take` (`DigPer`); with `until`,
@@ -9420,6 +9432,7 @@ impl Effect {
                 | Effect::FlipUntilLoseOrStop { .. }
                 | Effect::ReorderGraveyard
                 | Effect::SearchRandomOfDifferent { .. }
+                | Effect::RevealRandomLandOrCast { .. }
                 | Effect::RandomGraveyardCard
                 // A card put onto the battlefield is not known until it
                 // resolves: it can meet its namesake or a replacement.
@@ -15082,6 +15095,11 @@ pub struct CardDef {
     /// it makes no copy; Choreographed Sparks).
     #[serde(default)]
     pub uncopyable: bool,
+    /// "X can't be greater than the number of players in the game." (Open
+    /// the Way; CR 107.3): the X announced for the spell is at most the
+    /// players still in the game.
+    #[serde(default)]
+    pub x_max_players: bool,
     /// "If X is 5 or more, this spell can't be countered and the damage
     /// can't be prevented." (Banefire), "Spell mastery — If there are two
     /// or more instant and/or sorcery cards in your graveyard, this spell
@@ -18642,6 +18660,7 @@ impl Builder {
             target_cost_colors: crate::mana::ColorSet::default(),
             uncounterable: false,
             uncopyable: false,
+            x_max_players: false,
             uncounterable_if: None,
             cond_cost: None,
             cond_cost2: None,
@@ -19303,6 +19322,13 @@ impl Builder {
     #[must_use]
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
+        self
+    }
+
+    /// "X can't be greater than the number of players in the game."
+    #[must_use]
+    pub fn x_max_players(mut self) -> Self {
+        self.0.x_max_players = true;
         self
     }
 

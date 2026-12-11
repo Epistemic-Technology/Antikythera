@@ -300,3 +300,58 @@ scenario "Signal the Clans: fewer than three found, none to the hand" {
   run_to turn 1 postcombat_main
   assert hand A count 0
 }
+
+scenario "Open the Way: X lands put onto the battlefield tapped" {
+  battlefield A: 4 "Forest"
+  hand A: "Open the Way"
+  library A: "Grizzly Bears", "Plains", "Hill Giant", "Island", "Swamp"
+  turn 1 A: cast "Open the Way" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert battlefield A contains "Island"
+  assert tapped "Plains"
+  assert library A count 3
+  assert battlefield A lacks "Swamp"
+}
+
+scenario "Open the Way: X can't be greater than the number of players" {
+  battlefield A: 5 "Forest"
+  hand A: "Open the Way"
+  illegal turn 1 A: cast "Open the Way" x 3
+  run_to turn 1 postcombat_main
+  assert hand A contains "Open the Way"
+}
+
+scenario "Old Stickfingers: creature cards revealed go to the graveyard as it is cast" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  hand A: "Old Stickfingers"
+  library A: "Grizzly Bears", "Island", "Hill Giant", "Serra Angel", "Swamp"
+  turn 1 A: cast "Old Stickfingers" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert library A count 3
+  assert power "Old Stickfingers" 2
+  assert toughness "Old Stickfingers" 2
+}
+
+scenario "Wild Evocation: a land revealed is put onto the battlefield" {
+  battlefield A: "Wild Evocation"
+  hand A: "Forest"
+  run_to turn 1 draw
+  assert battlefield A contains "Forest"
+}
+
+scenario "Wild Evocation: a spell revealed is cast without paying its mana cost" {
+  battlefield A: "Wild Evocation"
+  hand A: "Grizzly Bears"
+  run_to turn 1 draw
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Wild Evocation: a spell that can't be cast stays in the hand" {
+  battlefield A: "Wild Evocation"
+  hand A: "Murder"
+  run_to turn 1 draw
+  assert hand A contains "Murder"
+}

@@ -978,6 +978,9 @@ impl Compiler<'_> {
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
+                Ability::XMaxPlayers => {
+                    b = b.x_max_players();
+                }
                 Ability::AsTransforms(effects) => {
                     let e = self.sentences(effects)?;
                     b = b.as_transforms(e);
@@ -2260,6 +2263,7 @@ impl Compiler<'_> {
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
                     | Ability::Uncopyable
+                    | Ability::XMaxPlayers
                     | Ability::AsTransforms(_)
                     | Ability::UncounterableIf { .. }
                     | Ability::EquipDiscount { .. }
@@ -6804,7 +6808,11 @@ impl Compiler<'_> {
                 match out.last_mut() {
                     Some(CoreEffect::FlipCoin { won, lost, no_call })
                         if (*no_call || (won.is_empty() && lost.is_empty()))
-                            && if heads { won.is_empty() } else { lost.is_empty() } =>
+                            && if heads {
+                                won.is_empty()
+                            } else {
+                                lost.is_empty()
+                            } =>
                     {
                         *no_call = true;
                         *if heads { won } else { lost } = then;
@@ -6835,6 +6843,9 @@ impl Compiler<'_> {
             Effect::DestroyOnTails(to) => out.push(CoreEffect::DestroyOnTails { to: r(*to) }),
             Effect::ScrambleControl(of) => out.push(CoreEffect::ScrambleControl { of: r(*of) }),
             Effect::RandomGraveyardCard => out.push(CoreEffect::RandomGraveyardCard),
+            Effect::RevealRandomLandOrCast(who) => {
+                out.push(CoreEffect::RevealRandomLandOrCast { who: r(*who) });
+            }
             Effect::ReorderGraveyard => out.push(CoreEffect::ReorderGraveyard),
             Effect::SearchRandomOfDifferent { filter, n } => {
                 out.push(CoreEffect::SearchRandomOfDifferent {
@@ -9102,6 +9113,7 @@ impl Compiler<'_> {
                 exile,
                 cast,
                 cloak,
+                graveyard,
                 transform,
                 per,
                 ..
@@ -9121,6 +9133,7 @@ impl Compiler<'_> {
                     exile: *exile,
                     cast: *cast,
                     cloak: *cloak,
+                    graveyard: *graveyard,
                     field,
                     second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                     count: *count,
@@ -10682,6 +10695,9 @@ impl Compiler<'_> {
             }
             Ability::Uncounterable | Ability::UncounterableIf { .. } => {
                 return self.err("\"can't be countered\" is a property of the spell");
+            }
+            Ability::XMaxPlayers => {
+                return self.err("a cap on X is a property of the spell");
             }
             Ability::Uncopyable => {
                 return self.err("\"can't be copied\" is a property of the spell");

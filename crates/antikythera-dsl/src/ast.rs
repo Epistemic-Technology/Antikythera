@@ -3702,6 +3702,9 @@ pub enum Ability {
     Uncounterable,
     /// `this spell can't be copied`: "This spell can't be copied."
     Uncopyable,
+    /// `x at most players`: "X can't be greater than the number of
+    /// players in the game." (Open the Way).
+    XMaxPlayers,
     /// `if x 5 or more, this spell can't be countered and the damage can't
     /// be prevented`: "If X is 5 or more, this spell can't be countered and
     /// the damage can't be prevented." (Banefire); without the `and`
@@ -8729,6 +8732,12 @@ pub enum Effect {
     /// creature card, put it onto the battlefield. Otherwise, put it into
     /// your hand." (Deadbridge Chant).
     RandomGraveyardCard,
+    /// `that player reveals 1 card at random from hand then land onto
+    /// battlefield else cast free`: "that player reveals a card at random
+    /// from their hand. If it's a land card, the player puts it onto the
+    /// battlefield. Otherwise, the player casts it without paying its mana
+    /// cost if able." (Wild Evocation).
+    RevealRandomLandOrCast(Recipient),
     /// `reorder your graveyard`: "reorder your graveyard as you choose"
     /// (Fossil Find).
     ReorderGraveyard,
@@ -10202,6 +10211,10 @@ pub enum Effect {
         /// `take 2 card cloak rest bottom random`: "cloak two of them" (CR
         /// 701.58a; Hide in Plain Sight).
         cloak: bool,
+        /// `dig X until take all creature card into graveyard rest bottom
+        /// random`: "Put all creature cards revealed this way into your
+        /// graveyard, then put the rest ..." (Old Stickfingers).
+        graveyard: bool,
         /// `onto battlefield transform`: "If it's a double-faced card, you
         /// may transform it." after the card is put onto the battlefield
         /// (Nick Fury, Agent of S.H.I.E.L.D.; CR 701.27c).

@@ -9831,6 +9831,13 @@ impl GameState {
         } else {
             max_x
         };
+        // "X can't be greater than the number of players in the game."
+        // (Open the Way).
+        let max_x = if ability.is_none() && self.pool.get(self.objects[spell].def).x_max_players {
+            max_x.min(u32::try_from(self.players_in_game().count()).unwrap_or(MAX_X))
+        } else {
+            max_x
+        };
         // "As an additional cost to cast this spell, pay X life": no more
         // than the caster's life (CR 119.4).
         let life_x = match ability {
@@ -21352,6 +21359,31 @@ impl GameState {
                 }
                 self.coins_heads = u8::try_from(wins).unwrap_or(u8::MAX);
             }
+            // Wild Evocation.
+            Effect::RevealRandomLandOrCast { who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let n = self.player(p).hand.len();
+                    if n == 0 {
+                        continue;
+                    }
+                    let k = rand::Rng::random_range(&mut self.rng, 0..n);
+                    let card = self.player(p).hand[k];
+                    self.reveal_in_hand(card);
+                    ctx.created = Some(card);
+                    if self.base_characteristics(&self.objects[card]).is_land() {
+                        ctx.created = Some(self.put_onto_battlefield(card, p));
+                    } else if self.exile_castable(p, card, AltCast::Free) {
+                        // "casts it ... if able": no choice offered.
+                        self.exile_casts
+                            .get_or_insert_with(Box::default)
+                            .pending
+                            .push((p, card, AltCast::Free));
+                    }
+                }
+            }
             // Fossil Find: the first card chosen ends on top.
             Effect::ReorderGraveyard => {
                 let p = ctx.controller;
@@ -21408,7 +21440,10 @@ impl GameState {
                     .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
                     .collect();
                 let distinct = found.len() == usize::from(*n)
-                    && names.iter().enumerate().all(|(i, a)| !names[..i].contains(a));
+                    && names
+                        .iter()
+                        .enumerate()
+                        .all(|(i, a)| !names[..i].contains(a));
                 if distinct {
                     let k = rand::Rng::random_range(&mut self.rng, 0..found.len());
                     ctx.created = Some(self.move_object(found[k], Zone::Hand, false));
@@ -21425,7 +21460,10 @@ impl GameState {
                 for _ in 0..10_000 {
                     let win = first || self.flip_one_coin(p);
                     first = false;
-                    self.emit(Event::FlippedCoin { player: p, won: win });
+                    self.emit(Event::FlippedCoin {
+                        player: p,
+                        won: win,
+                    });
                     if !win {
                         lost = true;
                         break;
@@ -21510,7 +21548,11 @@ impl GameState {
                     self.sync_control();
                 }
                 for id in ids {
-                    if self.objects.get(id).is_some_and(|o| o.zone == Zone::Battlefield) {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
                         self.untap(id);
                     }
                 }
@@ -26281,6 +26323,7 @@ impl GameState {
                 exile,
                 cast,
                 cloak,
+                graveyard,
                 per,
             } => {
                 let p = ctx.controller;
@@ -26505,6 +26548,12 @@ impl GameState {
                         if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                             ctx.created = Some(new);
                         }
+                    }
+                } else if *graveyard {
+                    // "Put all creature cards revealed this way into your
+                    // graveyard" (Old Stickfingers).
+                    for id in &taken {
+                        ctx.created = Some(self.move_object(*id, Zone::Graveyard, false));
                     }
                 } else if *cloak {
                     // "cloak two of them" (CR 701.58a).

@@ -2401,6 +2401,7 @@ impl Fmt {
                 exile,
                 cast,
                 cloak,
+                graveyard,
                 transform,
                 per,
             } => {
@@ -2488,6 +2489,9 @@ impl Fmt {
                 }
                 if *cloak {
                     s.push_str(" cloak");
+                }
+                if *graveyard {
+                    s.push_str(" into graveyard");
                 }
                 if let Some(tapped) = onto {
                     s.push_str(" onto battlefield");
@@ -2801,7 +2805,11 @@ impl Fmt {
                 if *n == Num::N(1) {
                     format!("{} {v} extra turn{rider}", self.recipient(*who, t))
                 } else {
-                    format!("{} {v} {} extra turns{rider}", self.recipient(*who, t), num(*n))
+                    format!(
+                        "{} {v} {} extra turns{rider}",
+                        self.recipient(*who, t),
+                        num(*n)
+                    )
                 }
             }
             Effect::AddedCombatAttackers(f) => {
@@ -4232,8 +4240,15 @@ impl Fmt {
             }
             Effect::ReorderGraveyard => "reorder your graveyard".to_string(),
             Effect::SearchRandomOfDifferent { filter: f, n } => {
-                format!("search {n} {} card reveal random of different names", filter(f))
+                format!(
+                    "search {n} {} card reveal random of different names",
+                    filter(f)
+                )
             }
+            Effect::RevealRandomLandOrCast(who) => format!(
+                "{} reveals 1 card at random from hand then land onto battlefield else cast free",
+                self.recipient(*who, t)
+            ),
             Effect::RandomGraveyardCard => {
                 "put random card from your graveyard onto battlefield if creature else hand"
                     .to_string()
@@ -4284,7 +4299,9 @@ impl Fmt {
             }
             // `choose target nonland permanent you control and up to 2
             // target nonland permanent you don't control`.
-            Effect::ChooseTarget(Recipient::Targets(a, n)) if *n > 2 && t.get(*a) != t.get(a + 1) => {
+            Effect::ChooseTarget(Recipient::Targets(a, n))
+                if *n > 2 && t.get(*a) != t.get(a + 1) =>
+            {
                 let first = self.recipient(Recipient::Target(*a), t);
                 let rest = self.recipient(Recipient::Targets(a + 1, n - 1), t);
                 format!("choose {first} and {rest}")
@@ -13784,6 +13801,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");
+        }
+        Ability::XMaxPlayers => {
+            let _ = writeln!(out, "{indent}x at most players");
         }
         Ability::AsTransforms(effects) => {
             body(out, indent, "as this transforms", effects, &[], groups);
