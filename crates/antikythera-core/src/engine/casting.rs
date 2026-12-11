@@ -15418,6 +15418,11 @@ impl GameState {
             .get(id)
             .is_some_and(|o| {
                 matches!(o.zone, Zone::Graveyard | Zone::Exile) && !o.exiled_face_down()
+                    // "you may reveal the top card of your library. If you
+                    // reveal a creature card this way, this creature becomes
+                    // a copy of that card" (Vesuvan Drifter): a revealed
+                    // library card (CR 707.2).
+                    || (o.zone == Zone::Library && o.kind == ObjKind::Card)
                     // "becomes a copy of that spell" (The Myriad Pools): a
                     // spell's copiable values are its card's (CR 707.2).
                     || (o.zone == Zone::Stack && o.kind == ObjKind::Card)

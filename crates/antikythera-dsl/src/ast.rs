@@ -1089,6 +1089,9 @@ pub enum CountExpr {
     /// `permanents sacrificed this turn`: "the number of permanents
     /// you've sacrificed this turn".
     SacrificedThisTurn,
+    /// `permanents anyone sacrificed this turn`: "for each permanent
+    /// sacrificed this turn" (by any player; The Balrog, Durin's Bane).
+    SacrificedThisTurnAnyone,
     /// `two to x`: "2ˣ".
     TwoToX,
     /// `creature attacked this turn`: "for each creature that attacked this

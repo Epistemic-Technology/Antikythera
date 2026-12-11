@@ -7315,6 +7315,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             format!("counters on {}", if *it { "it" } else { "this" })
         }
         CountExpr::SacrificedThisTurn => "permanents sacrificed this turn".to_string(),
+        CountExpr::SacrificedThisTurnAnyone => "permanents anyone sacrificed this turn".to_string(),
         CountExpr::TwoToX => "two to x".to_string(),
         CountExpr::AttackedThisTurn => "creature attacked this turn".to_string(),
         CountExpr::OpponentsLostLife => "opponents lost life this turn".to_string(),

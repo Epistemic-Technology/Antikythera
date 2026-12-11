@@ -8914,6 +8914,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "creature you attacked with this turn".to_string(),
             "creatures you attacked with this turn".to_string(),
         ),
+        // "with mana value less than or equal to the amount of {E} paid
+        // this way" (Wrath of the Skies).
+        CountExpr::EnergyPaid if !each => return "the amount of {E} paid this way".to_string(),
         // "for each {E} paid this way".
         CountExpr::EnergyPaid => (
             "{E} paid this way".to_string(),
@@ -9412,6 +9415,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             };
             (format!("counter on {on}"), format!("counters on {on}"))
         }
+        CountExpr::SacrificedThisTurnAnyone => (
+            "permanent sacrificed this turn".to_string(),
+            "permanents sacrificed this turn".to_string(),
+        ),
         CountExpr::SacrificedThisTurn => (
             "permanent you've sacrificed this turn".to_string(),
             "permanents you've sacrificed this turn".to_string(),
@@ -11206,7 +11213,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 // "X target attacking creatures become blocked. Choking
                 // Vines deals 1 damage to each of those creatures."
-                format!("each of those {}", pluralize(&ctx.target_noun[*a]))
+                // "... to each of those permanents and/or players"
+                // (Sundering Stroke): any targets.
+                let noun = &ctx.target_noun[*a];
+                if noun == "permanent or player" {
+                    "each of those permanents and/or players".to_string()
+                } else {
+                    format!("each of those {}", pluralize(noun))
+                }
             } else {
                 // "deals 1 damage to each of up to two target creatures":
                 // the same amount to each of several targets of one phrase;
@@ -13861,6 +13875,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .replace("a nonland", "a")
                     .replace("an nonland", "a");
                 let may = if *optional { "You may cast" } else { "Cast" };
+                // "You may cast an instant or sorcery spell with mana value
+                // less than or equal to Velomachus Lorehold's power from
+                // among them ..." (Velomachus Lorehold): a typed spell's
+                // bound before "from among them".
+                if kind != "a" && !quality.is_empty() {
+                    return Clause::imperative(format!(
+                        "{head}. {may} {kind} spell{quality} from among them without paying its mana cost. Put {}",
+                        rest("the rest")
+                    ));
+                }
                 return Clause::imperative(format!(
                     "{head}. {may} {kind} spell from among them{quality} without paying its mana cost. Put {}",
                     rest("the rest")
@@ -23994,6 +24018,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if text.starts_with("the base power and toughness of ") {
                     return Clause::imperative(format!("you may have {text}"));
                 }
+                // "you may have the base power and toughness of other
+                // creatures you control become equal to ..." (Tanazir
+                // Quandrix): a group's.
+                if let Some((who, rest)) = text
+                    .split_once("'s base power and toughness become ")
+                    .or_else(|| text.split_once("'s base power and toughness becomes "))
+                    && who.starts_with("other ")
+                {
+                    return Clause::imperative(format!(
+                        "you may have the base power and toughness of {who} become {rest}"
+                    ));
+                }
                 if let Some((who, rest)) = text.split_once(" has base power and toughness ") {
                     return Clause::imperative(format!(
                         "you may have {who}'s base power and toughness become {rest}"
@@ -26238,6 +26274,28 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
         if t != out {
             return t;
         }
+    }
+    // "You may reveal the top card of your library. If you reveal a
+    // creature card this way, ..." (Vesuvan Drifter): the player's own
+    // optional reveal.
+    const MAY_REVEAL: &str =
+        "You may reveal the top card of your library. If a creature card is revealed this way, ";
+    if let Some(rest) = out.strip_prefix(MAY_REVEAL) {
+        return format!(
+            "You may reveal the top card of your library. If you reveal a creature card this way, {rest}"
+        );
+    }
+    // "Amass Zombies 2, then the Army you amassed deals damage equal to
+    // its power to each non-Army creature." (Widespread Brutality): with
+    // a group after it, the Army is named.
+    if out.starts_with("Amass ")
+        && out.contains(", then it deals damage equal to its power to each ")
+    {
+        return out.replacen(
+            ", then it deals damage equal to its power to each ",
+            ", then the Army you amassed deals damage equal to its power to each ",
+            1,
+        );
     }
     // "Choose a number. Destroy all artifacts and creatures with mana
     // value equal to that number. Then target player reveals their hand
@@ -38083,10 +38141,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let all = spells.as_ref().is_some_and(|f| *f == Filter::default());
             let whose = if *owned { "cards you own" } else { "cards" };
             let with = this_ref(card);
-            let lead = if *your_turn {
-                "During your turn, you"
-            } else {
-                "You"
+            // "During your turn, if an opponent lost life this turn, you
+            // may play lands and cast spells from among cards exiled with
+            // this enchantment." (Theater of Horrors).
+            let cond_lead;
+            let lead = match &more.condition {
+                Some(c) if *your_turn && !more.the_card => {
+                    cond_lead = format!("During your turn, if {}, you", static_cond_text(c, card));
+                    cond_lead.as_str()
+                }
+                _ if *your_turn => "During your turn, you",
+                _ => "You",
             };
             // "During your turn, you may play cards you don't own with
             // stash counters on them from exile, and mana of any type can
@@ -38185,7 +38250,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 return s;
             }
             let what = match (*lands, spells) {
-                (true, Some(_)) if all && *your_turn => {
+                (true, Some(_)) if all && *your_turn && more.condition.is_none() => {
                     format!("play {whose} exiled with {with}")
                 }
                 (true, None) => format!("play lands from among {whose} exiled with {with}"),

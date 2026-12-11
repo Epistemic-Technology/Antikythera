@@ -4330,6 +4330,9 @@ impl Compiler<'_> {
             A::SacrificedThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::Sacrificed, TurnWho::You))
             }
+            A::SacrificedThisTurnAnyone => {
+                C::Happened(TurnCount::of(TurnEvent::Sacrificed, TurnWho::Anyone))
+            }
             A::DifferentManaValues { filter, graveyard } => C::DifferentManaValues {
                 filter: filter.as_ref().map(|f| self.filter(f)),
                 graveyard: *graveyard,
