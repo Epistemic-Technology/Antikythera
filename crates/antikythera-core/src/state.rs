@@ -1293,6 +1293,11 @@ pub struct CombatState {
     /// from combat, or whose attacker has ("if this creature attacked or
     /// blocked this combat").
     pub left: Vec<ObjId>,
+    /// Attackers removed from combat, as they were: "sacrifice it. If you
+    /// do, it deals 4 damage to each creature blocking it" (Ib Halfheart,
+    /// Goblin Tactician) reads its blockers as it last existed (CR
+    /// 608.2h).
+    pub left_attackers: Vec<Attacker>,
     /// The total power of the creatures declared as attackers this
     /// combat, as they were declared (pack tactics).
     pub attacked_power: i32,

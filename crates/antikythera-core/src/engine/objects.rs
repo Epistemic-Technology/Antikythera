@@ -108,6 +108,19 @@ impl GameState {
         if self.pool.get(def).flags().watches_underpaid() {
             self.spent_watchers += 1;
         }
+        // "Counter target spell if no mana was spent to cast it." (Nix):
+        // an instant or sorcery asking about another spell's mana, cast
+        // from wherever it is, never on the battlefield to be counted
+        // there.
+        {
+            let d = self.pool.get(def);
+            if d.flags().watches_spent()
+                && (d.types.contains(crate::card::CardType::Instant)
+                    || d.types.contains(crate::card::CardType::Sorcery))
+            {
+                self.spent_watchers += 1;
+            }
+        }
         // A Saga with read ahead chooses its chapter as it enters (CR
         // 702.155b), however it gets there.
         // So does an Aura put onto the battlefield other than by resolving

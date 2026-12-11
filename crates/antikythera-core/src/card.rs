@@ -16756,6 +16756,12 @@ pub struct CardPool {
     /// Whether some card changes the cost of spells by their targets
     /// (`CostChange::target`).
     pub target_cost_changes: bool,
+    /// Whether some card's static ability grants other permanents a cost
+    /// change by targets ("Creatures you control with flying have
+    /// \"Spells your opponents cast that target this creature cost {2}
+    /// more to cast.\"", Jubilant Skybonder): the bearers' abilities are
+    /// looked at as well as the printed ones.
+    pub granted_target_costs: bool,
     /// Whether some card lets mana in costs be paid with life
     /// (`CostChange::pay_life`).
     pub life_for_mana: bool,
@@ -16891,6 +16897,7 @@ impl CardPool {
             dash_discounts: false,
             targeted_life: false,
             target_cost_changes: false,
+            granted_target_costs: false,
             life_for_mana: false,
             stack_grants: false,
             powerup_again: false,
@@ -17470,6 +17477,13 @@ impl CardPool {
             )
         };
         abilities.iter().any(|a| {
+            // "Counter target spell if no mana was spent to cast it."
+            // (Nix): the target spell's.
+            if let AbilityDef::Spell { effects, .. } = a {
+                return effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::IfCondition(i, _) if that(*i)));
+            }
             let AbilityDef::Triggered(t) = a else {
                 return false;
             };
@@ -17839,6 +17853,13 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CostChange(cc) if cc.target.is_some()));
+        let grants_target_cost = def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| matches!(m,
+                Modification::AddAbility(id) if matches!(self.abilities.get(id.0 as usize),
+                    Some(AbilityDef::CostChange(cc)) if cc.target.is_some()))))
+        });
+        self.granted_target_costs |= grants_target_cost;
+        self.target_cost_changes |= grants_target_cost;
         self.life_for_mana |= def
             .abilities
             .iter()
@@ -18179,6 +18200,16 @@ impl CardPool {
                     .has_tap_static())))
             }),
         );
+        // A granted "spells ... that target this creature cost {2} more"
+        // (Jubilant Skybonder): the granter counts as a cost changer, so
+        // `GameState::cost_change_sources` turns the check on.
+        if def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| matches!(m,
+                Modification::AddAbility(id) if matches!(self.ability(*id),
+                    AbilityDef::CostChange(cc) if cc.target.is_some()))))
+        }) {
+            flags.set(DefFlags::COST_CHANGE, true);
+        }
         def.history_static = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Static(sa)
                 if sa.condition.as_ref().is_some_and(StaticCondition::refreshes_with_turn_log)

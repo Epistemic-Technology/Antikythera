@@ -1018,7 +1018,16 @@ impl GameState {
                 // "Each other creature you control of the chosen type
                 // enters with an additional +1/+1 counter on it" (Metallic
                 // Mimic): the type the source chose as it entered.
-                let what = &*self.with_source_chosen(what, source);
+                let chosen = self.with_source_chosen(what, source);
+                // "Creatures enchanted player controls enter tapped."
+                // (Radiant Restraints): the player the Aura enchants.
+                let filled;
+                let what: &crate::card::ObjFilter = if chosen.enchanted_player {
+                    filled = chosen.with_enchanted_player(self.attached_player_of(source));
+                    &filled
+                } else {
+                    &chosen
+                };
                 *obj != source
                     && self.objects.get(*obj).is_some_and(|o| {
                         if o.zone == Zone::Battlefield {

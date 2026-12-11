@@ -158,7 +158,8 @@ impl GameState {
         if let Some(i) = c.attackers.iter().position(|a| a.id == id) {
             let a = c.attackers.remove(i);
             c.left.push(id);
-            c.left.extend(a.blockers);
+            c.left.extend(a.blockers.iter().copied());
+            c.left_attackers.push(a);
         } else if c.attackers.iter().any(|a| a.blockers.contains(&id)) {
             c.left.push(id);
         }

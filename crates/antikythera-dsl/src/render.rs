@@ -2790,6 +2790,9 @@ impl<'a> Ctx<'a> {
                     _ if filter.that_player.is_some() => "that player's graveyard",
                     Who::You => "your graveyard",
                     Who::Opponents if filter.defending => "defending player's graveyard",
+                    // "For each opponent, ... from that player's graveyard"
+                    // (Sepulchral Primordial).
+                    Who::Opponents if filter.per_opponent => "that player's graveyard",
                     Who::Opponents => "an opponent's graveyard",
                     Who::Any if *graveyards => "graveyards",
                     Who::Any => "a graveyard",
@@ -4135,6 +4138,9 @@ impl<'a> Ctx<'a> {
                     _ if filter.that_player.is_some() => "that player's graveyard",
                     Who::You => "your graveyard",
                     Who::Opponents if filter.defending => "defending player's graveyard",
+                    // "For each opponent, ... from that player's graveyard"
+                    // (Sepulchral Primordial).
+                    Who::Opponents if filter.per_opponent => "that player's graveyard",
                     Who::Opponents => "an opponent's graveyard",
                     Who::Any if *graveyards => "graveyards",
                     Who::Any => "a single graveyard",
@@ -5360,7 +5366,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     let you_first = f.who == Some(Who::You) && f.or.is_none() && !f.named_first && !f.control_late;
     if you_first {
-        s.push_str(" you control");
+        // "a creature they control" in a sentence another player does
+        // (Hunted Nightmare): theirs.
+        s.push_str(if f.they_control {
+            " they control"
+        } else {
+            " you control"
+        });
         // "Creatures you control but don't own" (CR 108.3).
         if f.status.not_own {
             s.push_str(" but don't own");
@@ -5520,6 +5532,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         s.push_str(of_chosen(c));
     }
     match f.who {
+        // "Target opponent puts a deathtouch counter on a creature they
+        // control." (Hunted Nightmare): the acting player's own.
+        Some(Who::You) if f.they_control && !you_first => s.push_str(" they control"),
         Some(Who::You) if !you_first => s.push_str(" you control"),
         // "target permanent you own but don't control" (Coveted Falcon).
         Some(Who::Opponents) if f.dont_control && s.ends_with(" you own") => {
@@ -16648,7 +16663,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "return the exiled cards to the battlefield under their
                 // owner's control" (Detention Sphere).
                 format!("return {o} to the battlefield{tapped} under their owner's control")
-            } else if *what == Recipient::Those(crate::ast::Those::Exiled) {
+            } else if *what == Recipient::Those(crate::ast::Those::Exiled)
+                || (*what == Recipient::SameThem && matches!(ctx.trigger, Some(Trigger::Attacks(_))))
+            {
+                // "Exile each creature that crewed it this turn. Return
+                // them to the battlefield tapped under their owner's
+                // control at the beginning of the next end step." (Golden
+                // Argosy): a delayed trigger about the exiled cards.
                 // "Exile any number of creatures you control, then return
                 // them to the battlefield under their owner's control."
                 // (Another Round).
@@ -29771,6 +29792,7 @@ fn subtype_creatures_you_control(r: Recipient, card: &Card) -> bool {
 
 fn controller_first(f: &Filter, s: String) -> String {
     let ctl = match f.who {
+        Some(Who::You) if f.they_control => " they control",
         Some(Who::You) => " you control",
         Some(Who::Opponents) if f.dont_control => " you don't control",
         Some(Who::Opponents) if f.your_opponents && f.per_opponent => " that opponent controls",

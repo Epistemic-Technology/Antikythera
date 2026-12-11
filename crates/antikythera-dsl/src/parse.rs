@@ -52,6 +52,8 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         in_prevented: false,
         won_flip_body: false,
         in_trigger: false,
+        defender_named: false,
+        does_other: false,
         per_opponent: false,
         per_player: false,
         choosing_for: false,
@@ -998,6 +1000,13 @@ struct P {
     /// Inside a triggered ability: "that creature" is the triggering
     /// object there, the last target elsewhere.
     in_trigger: bool,
+    /// The trigger's condition named the defending player ("if defending
+    /// player controls no Walls"): `that player controls` after it is that
+    /// player's (Siege Dragon).
+    defender_named: bool,
+    /// Inside `target N does <sentence>`: `they control` is the acting
+    /// player's (Hunted Nightmare).
+    does_other: bool,
     /// Inside a `for each opponent,` sentence: `that opponent controls`.
     per_opponent: bool,
     /// Inside a `for each player,` sentence: `that player controls`, a
@@ -3372,6 +3381,7 @@ impl P {
         self.put_one_chosen = false;
         self.exiled_chosen = false;
         self.in_trigger = false;
+        self.defender_named = false;
         self.it_source = false;
         self.no_trigger_obj = false;
         self.self_trigger = false;
@@ -9595,6 +9605,7 @@ impl P {
                 u32::from(!self.eat_word("no"))
             };
             let filter = self.filter()?;
+            self.defender_named = self.in_trigger;
             return Ok(StaticCond::DefenderControls { filter, at_least });
         }
         if self.eat_words(&["you", "control", "no"]) {
@@ -10092,7 +10103,10 @@ impl P {
             self.pos += 5;
             per_opponent = true;
         }
-        let was_per_opponent = std::mem::replace(&mut self.per_opponent, per_opponent);
+        // A sentence inside one ("For each opponent, you may put ... from
+        // that player's graveyard ...", Sepulchral Primordial) keeps it.
+        let inherit = self.per_opponent;
+        let was_per_opponent = std::mem::replace(&mut self.per_opponent, per_opponent || inherit);
         // "For each player, destroy up to one target creature that player
         // controls." (not "for each player, [you] choose", a choice).
         let per_player = self.at_words(&["for", "each", "player"])
@@ -14643,6 +14657,10 @@ impl P {
                 if let Some(k) = self.keyword() {
                     let mut keywords = vec![k];
                     loop {
+                        // `gains haste, and it becomes ...` (Olivia,
+                        // Mobilized for War): the comma stays the
+                        // sentence's when no keyword follows it.
+                        let before_comma = self.pos;
                         // `gains haste, gains ability { ... } and ...`: a
                         // comma before another clause is the sentence's
                         // (Terminal Velocity).
@@ -14667,7 +14685,16 @@ impl P {
                                 keywords.push(self.keyword().expect("keyword ahead"));
                                 continue;
                             }
-                            self.pos -= 1;
+                            // A subject after `, and` names it again (`, and
+                            // it becomes ...`): the sentence's `AndRepeat`.
+                            if matches!(
+                                self.word_at(0).as_deref(),
+                                Some("it" | "they" | "that" | "this" | "triggering")
+                            ) {
+                                self.pos = before_comma;
+                            } else {
+                                self.pos -= 1;
+                            }
                             break;
                         }
                         if let Some(k) = self.keyword() {
@@ -15740,7 +15767,13 @@ impl P {
             "does" => {
                 let saved = self.subject.take();
                 let counts = self.counts.len();
-                let s = self.sentence()?;
+                let outer_does = std::mem::replace(
+                    &mut self.does_other,
+                    matches!(subject, Recipient::Target(_)),
+                );
+                let s = self.sentence();
+                self.does_other = outer_does;
+                let s = s?;
                 self.subject = saved;
                 // `that player does add {C} count each artifact they
                 // control`: "that player adds {C} for each artifact they
@@ -24772,6 +24805,8 @@ impl P {
             in_prevented: self.in_prevented,
             won_flip_body: self.won_flip_body,
             in_trigger: self.in_trigger,
+            defender_named: self.defender_named,
+            does_other: self.does_other,
             per_opponent: self.per_opponent,
             per_player: self.per_player,
             choosing_for: self.choosing_for,
@@ -26439,6 +26474,8 @@ impl P {
                         in_prevented: false,
                         won_flip_body: false,
                         in_trigger: false,
+                        defender_named: false,
+                        does_other: false,
                         per_opponent: false,
                         per_player: false,
                         choosing_for: false,
@@ -26820,6 +26857,12 @@ impl P {
                 // "from defending player's graveyard" (Chorale of the
                 // Void): the opponent's.
                 f.defending = true;
+                Who::Opponents
+            } else if self.per_opponent && self.eat_words(&["that", "player's"]) {
+                // "For each opponent, you may put up to one target creature
+                // card from that player's graveyard onto the battlefield"
+                // (Sepulchral Primordial): the opponent's.
+                f.per_opponent = true;
                 Who::Opponents
             } else if self.eat_words(&["that", "player's"]) {
                 // "from that player's graveyard": the triggering player's.
@@ -27270,6 +27313,20 @@ impl P {
                 // "for each player, destroy up to one target creature that
                 // player controls": one target for each player, so
                 // controlled by different players (two players).
+                // "Whenever this creature attacks, if defending player
+                // controls no Walls, it deals 2 damage to each creature
+                // without flying that player controls." (Siege Dragon):
+                // the defending player's, printed "that player controls"
+                // (`that opponent controls` too, as formatted).
+                "that"
+                    if self.defender_named
+                        && (self.at_words(&["that", "player", "controls"])
+                            || self.at_words(&["that", "opponent", "controls"])) =>
+                {
+                    f.who = Some(Who::Opponents);
+                    f.per_opponent = true;
+                    self.pos += 3;
+                }
                 "that" if self.per_player && self.at_words(&["that", "player", "controls"]) => {
                     f.same = Some(SameRef::DifferentControllers);
                     f.per_player = true;
@@ -27399,6 +27456,14 @@ impl P {
                         planeswalker: false,
                     });
                     f.they_control = true;
+                }
+                // "Target opponent puts a deathtouch counter on a creature
+                // they control." (Hunted Nightmare): in a sentence another
+                // player does, that player's own (it is "you" there).
+                "they" if self.does_other && self.at_words(&["they", "control"]) => {
+                    f.who = Some(Who::You);
+                    f.they_control = true;
+                    self.pos += 2;
                 }
                 "they" if self.at_words(&["they", "control"]) => {
                     f.who = Some(Who::Opponents);
@@ -34273,6 +34338,15 @@ fn other_target(spec: Target) -> Option<Target> {
         }),
         Target::Spec(TargetSpec::CreatureYouControl) => Target::Filter(Filter {
             types: vec![CardType::Creature],
+            who: Some(Who::You),
+            relation: Relation::Other,
+            ..Default::default()
+        }),
+        // "another target nonlegendary creature you control" (Reflection
+        // of Kiki-Jiki, as formatted).
+        Target::Spec(TargetSpec::NonlegendaryCreatureYouControl) => Target::Filter(Filter {
+            types: vec![CardType::Creature],
+            not_supertypes: vec![antikythera_core::card::Supertype::Legendary],
             who: Some(Who::You),
             relation: Relation::Other,
             ..Default::default()
