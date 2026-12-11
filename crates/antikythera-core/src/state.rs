@@ -1755,12 +1755,16 @@ impl Characteristics {
         source: &Characteristics,
         opposing: bool,
         pool: &crate::card::CardPool,
+        spell: bool,
     ) -> bool {
         self.keywords
             .intersects(crate::card::KeywordSet::PROTECTION)
-            && (crate::mana::Color::ALL
-                .into_iter()
-                .any(|col| self.has(Keyword::protection_from(col)) && source.colors.contains(col))
+            && ((spell
+                && self.has(Keyword::ProtectionFromColoredSpells)
+                && !source.colors.is_colorless())
+                || crate::mana::Color::ALL.into_iter().any(|col| {
+                    self.has(Keyword::protection_from(col)) && source.colors.contains(col)
+                })
                 || self.has(Keyword::ProtectionFromFilter)
                     && self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
@@ -2757,6 +2761,9 @@ pub struct GameState {
     /// `Effect::SpellEntersWith`): the spell and how many; emptied each
     /// turn.
     pub spell_counters: Vec<(ObjId, u32)>,
+    /// Bloodthirst spells on the stack gained ("it gains bloodthirst 3",
+    /// `Effect::SpellBloodthirst`): the spell and N; emptied each turn.
+    pub spell_bloodthirst: Vec<(ObjId, u32)>,
     /// "Artifact spells you cast this turn cost {1} less to cast", "The
     /// next noncreature spell you cast this turn has affinity for
     /// artifacts" (`Effect::SpellsThisTurn`); empty in most games.
@@ -7047,6 +7054,7 @@ impl GameState {
                 &a,
                 self.objects[attachment].controller != self.objects[target].controller,
                 &self.pool,
+                false,
             ),
             _ => false,
         }
@@ -10091,7 +10099,11 @@ impl GameState {
                     || !source
                         .and_then(|s| self.characteristics_or_lki(s))
                         .is_some_and(|sc| {
-                            c.protected_from(&sc, caster != obj.controller, &self.pool)
+                            // A spell is its own source (CR 702.16b).
+                            let spell = source
+                                .and_then(|s| self.objects.get(s))
+                                .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
+                            c.protected_from(&sc, caster != obj.controller, &self.pool, spell)
                         });
                 type_ok && hexproof_ok && protection_ok && self.target_ban_ok(id, caster, source)
             }

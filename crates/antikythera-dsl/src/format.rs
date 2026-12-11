@@ -154,6 +154,19 @@ fn format_inner(card: &Card) -> String {
             .map_or_else(String::new, |l| format!("label {l:?} "));
         let _ = writeln!(out, "  {label}flash {how} {}", static_cond(c));
     }
+    if let Some((ks, c)) = &card.keywords_if {
+        let label = card
+            .keywords_if_label
+            .as_ref()
+            .map_or_else(String::new, |l| format!("label {l:?} "));
+        let ks: Vec<String> = ks.iter().map(|k| keywords(&[*k])).collect();
+        let cond = if *c == StaticCond::Kicked {
+            "if kicked".to_string()
+        } else {
+            format!("as long as {}", static_cond(c))
+        };
+        let _ = writeln!(out, "  {label}spell has {} {cond}", ks.join(" and "));
+    }
     if card.flash_cleanup {
         let _ = writeln!(out, "  flash with cleanup sacrifice");
     }
@@ -3758,6 +3771,7 @@ impl Fmt {
                     "counters"
                 }
             ),
+            Effect::SpellBloodthirst(n) => format!("that spell gains bloodthirst {n}"),
             Effect::SpellGains { keywords: ks, what } => format!(
                 "{} {}",
                 if *what == Recipient::Those(crate::ast::Those::Spells) {
@@ -5838,6 +5852,15 @@ impl Fmt {
             Effect::ProtectionFromChosen { to } => format!(
                 "{} gains protection from chosen color",
                 self.recipient(*to, t)
+            ),
+            Effect::HexproofFromChosenColor { to, unblockable } => format!(
+                "{} gains hexproof from chosen color until end of turn{}",
+                self.recipient(*to, t),
+                if *unblockable {
+                    " and can't be blocked by chosen color creature this turn"
+                } else {
+                    ""
+                }
             ),
             Effect::ProtectionOfControllersChoice { to } => format!(
                 "{} gains protection from color of its controller's choice",
@@ -11927,6 +11950,7 @@ fn modification(m: &Mod) -> String {
         Mod::SwitchPt => "switch pt".to_string(),
         Mod::ChosenColor => "set color chosen".to_string(),
         Mod::ProtectionFromChosen => "has protection from chosen color".to_string(),
+        Mod::ProtectionFromChosenQuality => "has protection from chosen quality".to_string(),
         Mod::ActivatedOf {
             from,
             word,
@@ -14166,6 +14190,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             control,
             conspire,
             casualty,
+            ripple,
+            replicate,
+            first,
             joined,
             cards_own,
         } => {
@@ -14226,11 +14253,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             if *casualty > 0 {
                 items.push(format!("casualty {casualty}"));
             }
+            if *ripple > 0 {
+                items.push(format!("ripple {ripple}"));
+            }
+            if *replicate {
+                items.push("replicate".to_string());
+            }
             let whose = if *control { "you control" } else { "you cast" };
             let joined = if *joined { " joined" } else { "" };
+            let first = if *first { " first" } else { "" };
             let _ = writeln!(
                 out,
-                "{indent}spells{subject} {whose}{from} have {}{joined}",
+                "{indent}spells{first}{subject} {whose}{from} have {}{joined}",
                 items.join(" and ")
             );
         }
@@ -14476,6 +14510,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Casualty(n) => format!("casualty {n}"),
                 crate::ast::Mechanic::Dredge(n) => format!("dredge {n}"),
                 crate::ast::Mechanic::Storm => "storm".to_string(),
+                crate::ast::Mechanic::Gravestorm => "gravestorm".to_string(),
+                crate::ast::Mechanic::SoulshiftX(n) => format!("soulshift {}", num(*n)),
                 crate::ast::Mechanic::Awaken(n, c) => format!("awaken {n} {c}"),
                 crate::ast::Mechanic::Assist => "assist".to_string(),
                 crate::ast::Mechanic::Enlist => "enlist".to_string(),

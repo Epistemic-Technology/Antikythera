@@ -5233,6 +5233,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         if is_equipment(card) {
             return "equipped creature".to_string();
         }
+        // "Fortified land has indestructible." (CR 301.6).
+        if card.subtypes.iter().any(|s| s == "Fortification") {
+            return "fortified land".to_string();
+        }
         if f.enchanted_permanent {
             return "enchanted permanent".to_string();
         }
@@ -17821,6 +17825,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::SpellGains { keywords, .. } if keywords.as_slice() == [Keyword::Rebound] => {
             Clause::imperative("it gains rebound".to_string())
         }
+        // "Whenever you cast a Vampire creature spell, it gains bloodthirst
+        // 3." (Bloodlord of Vaasgoth).
+        Effect::SpellBloodthirst(n) => Clause::imperative(format!("it gains bloodthirst {n}")),
         // "If that mana is spent on a creature spell, it gains haste."
         Effect::SpellGainsForever(keywords) => Clause::imperative(format!(
             "it gains {}",
@@ -23817,6 +23824,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::ChooseSecretly(kind) => {
             Clause::imperative(format!("secretly choose {}", choice_noun(kind)))
+        }
+        // "This creature gains hexproof from that color until end of turn
+        // and can't be blocked by creatures of that color this turn."
+        Effect::HexproofFromChosenColor { to, unblockable } => {
+            let s = ctx.subj(*to);
+            let verb = ctx.verb(*to, "gains", "gain");
+            let rest = if *unblockable {
+                " and can't be blocked by creatures of that color this turn"
+            } else {
+                ""
+            };
+            Clause::with_subject(
+                *to,
+                s,
+                format!("{verb} hexproof from that color until end of turn{rest}"),
+            )
         }
         Effect::ProtectionFromChosen { to } => {
             let s = ctx.subj(*to);
@@ -33950,6 +33973,10 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::ProtectionFromChosen => {
             format!("{} protection from the chosen color", v("has", "have"))
         }
+        Mod::ProtectionFromChosenQuality => format!(
+            "{} protection from each mana value of the chosen quality",
+            v("has", "have")
+        ),
     }
 }
 
@@ -39011,6 +39038,30 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 return format!("Equip {sub}{}{once}", cost.mana);
             }
+            // "Fortify {3}" (CR 702.67a): a Fortification's "{3}: Attach to
+            // target land you control. Fortify only as a sorcery."
+            if card.subtypes.iter().any(|s| s == "Fortification")
+                && cost.sorcery
+                && *cost
+                    == (Cost {
+                        mana: cost.mana.clone(),
+                        sorcery: true,
+                        restrict: vec![crate::ast::Restrict::Sorcery],
+                        order: vec![crate::ast::CostItem::Mana],
+                        ..Default::default()
+                    })
+                && matches!(targets.as_slice(), [Target::Filter(land)] if *land == Filter {
+                    who: Some(Who::You),
+                    types: vec![CardType::Land],
+                    ..Default::default()
+                })
+                && matches!(effects.as_slice(), [only] if only.effects == [Effect::Attach {
+                    what: Recipient::Source,
+                    to: Recipient::Target(0),
+                }])
+            {
+                return format!("Fortify {}", cost.mana);
+            }
             if *cycling {
                 if let Some(word) = typecycling_word(effects) {
                     return format!("{word}cycling {}", cost.mana);
@@ -40556,6 +40607,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             control,
             conspire,
             casualty,
+            ripple,
+            replicate,
+            first,
             ..
         } => {
             // CR 609.4b: "You may spend mana as though it were mana of any
@@ -40645,7 +40699,30 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if *casualty > 0 {
                 items.push(format!("casualty {casualty}"));
             }
+            if *ripple > 0 {
+                items.push(format!("ripple {ripple}"));
+            }
+            if *replicate {
+                items.push("replicate".to_string());
+            }
+            // "The replicate cost is equal to its mana cost." (Djinn
+            // Illuminatus).
+            let replicate_cost = if *replicate {
+                " The replicate cost is equal to its mana cost."
+            } else {
+                ""
+            };
             let whose = if *control { "you control" } else { "you cast" };
+            // "The first spell you cast each turn has cascade." (Maelstrom
+            // Nexus).
+            if *first {
+                let subject = lowercase_first(&cost_spells_subject(filter, card));
+                let one = subject.strip_suffix('s').unwrap_or(&subject);
+                return format!(
+                    "The first {one} {whose}{from} each turn has {}.{replicate_cost}",
+                    list(&items)
+                );
+            }
             // "Each noncreature spell you cast has conspire."
             if filter.each {
                 let mut f = filter.clone();
@@ -40684,13 +40761,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 let subject = cost_spells_subject(&f, card);
                 let one = subject.strip_suffix('s').unwrap_or(&subject);
                 return format!(
-                    "Each {} {whose}{from} has {}.",
+                    "Each {} {whose}{from} has {}.{replicate_cost}",
                     lowercase_first(one),
                     list(&items)
                 );
             }
             format!(
-                "{} {whose}{from} have {}.",
+                "{} {whose}{from} have {}.{replicate_cost}",
                 cost_spells_subject(filter, card),
                 list(&items)
             )
@@ -40973,6 +41050,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     _ => String::new(),
                 };
                 format!("{} has bushido X, where X is {phrase}.", this_ref(card))
+            }
+            // "Kodama of the Center Tree has soulshift X, where X is the
+            // number of Spirits you control."
+            crate::ast::Mechanic::SoulshiftX(amount) => {
+                let phrase = match amount {
+                    Num::Count(idx) => card
+                        .counts
+                        .get(usize::from(*idx))
+                        .map_or_else(String::new, |count| count_phrase(&count.expr, card, false)),
+                    _ => String::new(),
+                };
+                format!("{} has soulshift X, where X is {phrase}.", this_ref(card))
             }
             crate::ast::Mechanic::BloodthirstX => "Bloodthirst X".to_string(),
             crate::ast::Mechanic::ModularSunburst => "Modular—Sunburst".to_string(),
@@ -41273,6 +41362,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Casualty(n) => format!("Casualty {n}"),
             crate::ast::Mechanic::Dredge(n) => format!("Dredge {n}"),
             crate::ast::Mechanic::Storm => "Storm".to_string(),
+            crate::ast::Mechanic::Gravestorm => "Gravestorm".to_string(),
             crate::ast::Mechanic::Awaken(n, c) => format!("Awaken {n}\u{2014}{c}"),
             crate::ast::Mechanic::Assist => "Assist".to_string(),
             crate::ast::Mechanic::Enlist => "Enlist".to_string(),
@@ -43628,6 +43718,26 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         }
         lines.push(keyword_line(card, *k));
     }
+    // "If this spell was kicked, it has split second." (Molten
+    // Disaster), "Delirium — This spell has cascade as long as ..."
+    // (Bloodbraid Marauder).
+    if let Some((ks, c)) = &card.keywords_if {
+        let label = card
+            .keywords_if_label
+            .as_ref()
+            .map_or_else(String::new, |l| format!("{l} \u{2014} "));
+        let names: Vec<String> = ks.iter().map(|k| keyword_name(*k).to_string()).collect();
+        let text = if *c == StaticCond::Kicked {
+            format!("If this spell was kicked, it has {}.", list(&names))
+        } else {
+            format!(
+                "This spell has {} as long as {}.",
+                list(&names),
+                static_cond_text(c, card)
+            )
+        };
+        lines.push(label + &text);
+    }
     // "You may cast this card from exile." printed first (Eternal
     // Scourge).
     if card.exile_cast && card.exile_cast_first && card.graveyard_cast.is_none() {
@@ -44303,12 +44413,13 @@ pub fn normalize(text: &str) -> String {
             })
         };
         // "Flying, ward {2}", "Trample, firebending 4, haste": a keyword
-        // with a cost or number among plain ones.
+        // with a cost or number among plain ones ("..., annihilator 6",
+        // Emrakul, the Aeons Torn).
         let with_param = |p: &str| {
             p.split_once(' ').is_some_and(|(w, rest)| {
                 matches!(
                     w.to_ascii_lowercase().as_str(),
-                    "ward" | "firebending" | "rampage" | "bushido" | "toxic"
+                    "ward" | "firebending" | "rampage" | "bushido" | "toxic" | "annihilator"
                 ) && (rest.starts_with('{') && !rest.contains(' ')
                     || rest == "X"
                     || rest.chars().all(|c| c.is_ascii_digit()))

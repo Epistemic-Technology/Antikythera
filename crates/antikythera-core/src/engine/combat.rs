@@ -396,6 +396,7 @@ impl GameState {
             &b,
             self.objects[blocker].controller != self.objects[attacker].controller,
             &self.pool,
+            false,
         ) {
             return false;
         }
@@ -823,6 +824,20 @@ impl GameState {
         })
     }
 
+    /// The planeswalker `a` attacks and its controller, for trample over
+    /// planeswalkers (CR 702.19c).
+    fn over_planeswalker(&self, a: &Attacker) -> Option<(ObjId, PlayerId)> {
+        let Target::Object(pw) = a.attacking else {
+            return None;
+        };
+        let o = self.objects.get(pw)?;
+        (o.zone == Zone::Battlefield
+            && self
+                .characteristics(pw)
+                .is_some_and(|c| c.is_planeswalker()))
+        .then_some((pw, o.controller))
+    }
+
     /// Where an attacker's combat damage goes: the player, or the
     /// planeswalker if it is still on the battlefield (CR 506.4c: an
     /// attacker whose planeswalker left deals no combat damage).
@@ -1180,6 +1195,13 @@ impl GameState {
                 queue.push(a.id);
                 continue;
             }
+            // CR 702.19c: trample over planeswalkers, attacking a
+            // planeswalker with more power than it needs: its controller
+            // divides, blocked or not.
+            if c.has(Keyword::TrampleOverPlaneswalkers) && self.over_planeswalker(a).is_some() {
+                queue.push(a.id);
+                continue;
+            }
             if !a.blocked {
                 if let Some(target) = self.attack_target_live(a) {
                     assigned.push(DamageAssignment {
@@ -1320,7 +1342,14 @@ impl GameState {
         };
         let c = self.characteristics(attacker).expect("attacker exists");
         let power = combat_damage_of(&c);
-        let trample = c.has(Keyword::Trample);
+        // CR 702.19c: the planeswalker it attacks, and that planeswalker's
+        // controller after it.
+        let over = if c.has(Keyword::TrampleOverPlaneswalkers) {
+            self.over_planeswalker(&a)
+        } else {
+            None
+        };
+        let trample = c.has(Keyword::Trample) || over.is_some();
         let blockers: Vec<ObjId> = a
             .blockers
             .iter()
@@ -1328,11 +1357,20 @@ impl GameState {
             .filter(|b| self.is_creature_on_battlefield(*b))
             .collect();
         let mut recipients: Vec<Target> = blockers.iter().map(|b| Target::Object(*b)).collect();
-        let lethal: Vec<u32> = blockers
+        let mut lethal: Vec<u32> = blockers
             .iter()
             .map(|b| self.lethal_for(attacker, *b))
             .collect();
-        let through = trample.then(|| self.attack_target_live(&a)).flatten();
+        // The planeswalker needs damage equal to its loyalty before any
+        // goes on to its controller.
+        if let Some((pw, _)) = over {
+            recipients.push(Target::Object(pw));
+            lethal.push(self.objects[pw].counters(crate::card::CounterKind::Loyalty));
+        }
+        let through = match over {
+            Some((_, p)) => Some(Target::Player(p)),
+            None => trample.then(|| self.attack_target_live(&a)).flatten(),
+        };
         if let Some(t) = through {
             recipients.push(t);
         }

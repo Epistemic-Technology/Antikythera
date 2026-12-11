@@ -176,8 +176,26 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
     (&["menace"], Keyword::Menace),
     (&["prowess"], Keyword::Prowess),
     (&["reach"], Keyword::Reach),
+    (
+        &["trample", "over", "planeswalkers"],
+        Keyword::TrampleOverPlaneswalkers,
+    ),
     (&["trample"], Keyword::Trample),
     (&["vigilance"], Keyword::Vigilance),
+    (
+        &[
+            "protection",
+            "from",
+            "spells",
+            "that",
+            "are",
+            "one",
+            "or",
+            "more",
+            "colors",
+        ],
+        Keyword::ProtectionFromColoredSpells,
+    ),
     (
         &["protection", "from", "white"],
         Keyword::ProtectionFromWhite,
@@ -1671,6 +1689,8 @@ impl P {
             flash_if_named: false,
             flash_if_long: false,
             flash_label: None,
+            keywords_if: None,
+            keywords_if_label: None,
             cast_only_label: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
@@ -2047,6 +2067,16 @@ impl P {
                 }
                 self.card_statement(card)
             }
+            // `label "Delirium" spell has cascade as long as ...`.
+            "label"
+                if matches!(self.peek_at(1), Some(Tok::Str(_)))
+                    && self.word_at(2).as_deref() == Some("spell")
+                    && self.word_at(3).as_deref() == Some("has") =>
+            {
+                self.pos += 1;
+                card.keywords_if_label = Some(self.string()?);
+                self.card_statement(card)
+            }
             // `label "From the Future" cast only not early turn`
             // (Spider-Man 2099).
             "label"
@@ -2069,6 +2099,36 @@ impl P {
                     }
                     card.opponent_discard_counters = u8::try_from(n).unwrap_or(u8::MAX);
                 }
+                self.end_stmt()
+            }
+            // `spell has split second if kicked`, `spell has cascade as long
+            // as <condition>` (`Card::keywords_if`).
+            "spell" if self.at_words(&["spell", "has"]) => {
+                self.pos += 2;
+                let mut keywords = Vec::new();
+                loop {
+                    match self.keyword() {
+                        Some(k @ (Keyword::SplitSecond | Keyword::Cascade)) => keywords.push(k),
+                        _ => return self.fail("`spell has` takes split second or cascade"),
+                    }
+                    if !self.eat_word("and") {
+                        break;
+                    }
+                }
+                let cond = if self.eat_words(&["if", "kicked"]) {
+                    StaticCond::Kicked
+                } else {
+                    self.expect_words(&["as", "long", "as"])?;
+                    let c = self.static_cond()?;
+                    if c == StaticCond::Kicked {
+                        return self.fail("write `spell has ... if kicked`");
+                    }
+                    c
+                };
+                if card.keywords_if.is_some() {
+                    return self.fail("one `spell has` line only");
+                }
+                card.keywords_if = Some((keywords, cond));
                 self.end_stmt()
             }
             "flash" if self.at_words(&["flash", "with", "cleanup", "sacrifice"]) => {
@@ -4061,6 +4121,9 @@ impl P {
                     control: false,
                     conspire: false,
                     casualty: 0,
+                    ripple: 0,
+                    replicate: false,
+                    first: false,
                     joined: false,
                     cards_own: true,
                 })
@@ -5598,6 +5661,12 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Firebending(n)))
             }
+            "soulshift" if self.word_at(1).as_deref() == Some("count") => {
+                self.pos += 1;
+                let n = self.num()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::SoulshiftX(n)))
+            }
             "bushido" if self.word_at(1).as_deref() == Some("count") => {
                 self.pos += 1;
                 let n = self.num()?;
@@ -5990,6 +6059,11 @@ impl P {
                 let c = self.mana_cost()?;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Awaken(n, c)))
+            }
+            "gravestorm" if self.peek_at(1).is_none_or(|t| *t == Tok::Newline) => {
+                self.pos += 1;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::Gravestorm))
             }
             "storm" if self.peek_at(1).is_none_or(|t| *t == Tok::Newline) => {
                 self.pos += 1;
@@ -6456,6 +6530,37 @@ impl P {
                     },
                     targets: std::mem::take(&mut self.targets),
                     effects,
+                    equip: false,
+                    cycling: false,
+                })
+            }
+            // `fortify {3}` (CR 702.67a): "{3}: Attach to target land you
+            // control. Fortify only as a sorcery." An activated ability
+            // (not an equip ability), printed "Fortify {3}" on a
+            // Fortification.
+            "fortify" if matches!(self.peek_at(1), Some(Tok::Sym(_))) => {
+                self.pos += 1;
+                let mana = self.mana_cost()?;
+                self.end_stmt()?;
+                Ok(Ability::Activated {
+                    // As `activated {3}, sorcery:` reads (the formatter's
+                    // form).
+                    cost: Cost {
+                        mana,
+                        sorcery: true,
+                        restrict: vec![crate::ast::Restrict::Sorcery],
+                        order: vec![crate::ast::CostItem::Mana],
+                        ..Default::default()
+                    },
+                    targets: vec![Target::Filter(Filter {
+                        who: Some(Who::You),
+                        types: vec![CardType::Land],
+                        ..Default::default()
+                    })],
+                    effects: vec![Sentence::new(vec![Effect::Attach {
+                        what: Recipient::Source,
+                        to: Recipient::Target(0),
+                    }])],
                     equip: false,
                     cycling: false,
                 })
@@ -7489,6 +7594,9 @@ impl P {
                 control: false,
                 conspire: false,
                 casualty: 0,
+                ripple: 0,
+                replicate: false,
+                first: false,
                 joined,
                 cards_own: false,
             });
@@ -7511,6 +7619,9 @@ impl P {
                 control: false,
                 conspire: false,
                 casualty: 0,
+                ripple: 0,
+                replicate: false,
+                first: false,
                 joined: false,
                 cards_own: false,
             });
@@ -7539,11 +7650,41 @@ impl P {
         }
         if whose == Who::You && cond.is_none() && self.eat_word("have") {
             // "The first spell you cast each turn has cascade." (Maelstrom
-            // Nexus) isn't supported: `first` would be dropped.
+            // Nexus).
+            let ability = self.spells_have(filter, from, false)?;
             if first {
-                return self.fail("`spells first ... have` isn't supported");
+                let Ability::SpellsHave {
+                    keywords,
+                    storm,
+                    affinity,
+                    conspire,
+                    casualty,
+                    ripple,
+                    replicate,
+                    ..
+                } = &ability
+                else {
+                    return self.fail("`spells first ... have` takes keywords");
+                };
+                // Cascade and ripple trigger as the spell is cast, judged
+                // after it was; the others are judged while it is cast.
+                if !(keywords.iter().all(|k| *k == Keyword::Cascade)
+                    && !*storm
+                    && affinity.is_none()
+                    && !*conspire
+                    && *casualty == 0
+                    && !*replicate)
+                {
+                    return self.fail("`spells first ... have` takes cascade or ripple");
+                }
+                let _ = ripple;
+                let mut ability = ability;
+                if let Ability::SpellsHave { first, .. } = &mut ability {
+                    *first = true;
+                }
+                return Ok(ability);
             }
-            return self.spells_have(filter, from, false);
+            return Ok(ability);
         }
         // "Instant and sorcery spells you control have lifelink." (the
         // filter read "you control").
@@ -7925,6 +8066,7 @@ impl P {
             || (self.at_word("firebending") && matches!(self.peek_at(1), Some(Tok::Num(_))))
             || self.granted_protection_ahead()
             || (self.at_words(&["hexproof", "from"])
+                && !self.at_words(&["hexproof", "from", "chosen", "color"])
                 && self
                     .word_at(2)
                     .as_deref()
@@ -11210,6 +11352,9 @@ impl P {
                 control: false,
                 conspire: false,
                 casualty: 0,
+                ripple: 0,
+                replicate: false,
+                first: false,
                 joined: false,
                 cards_own: false,
             });
@@ -11219,8 +11364,14 @@ impl P {
         let mut affinity = None;
         let mut conspire = false;
         let mut casualty = 0;
+        let mut ripple = 0;
+        let mut replicate = false;
         loop {
-            if !control && self.eat_word("storm") {
+            if !control && self.eat_word("ripple") {
+                ripple = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            } else if !control && self.eat_word("replicate") {
+                replicate = true;
+            } else if !control && self.eat_word("storm") {
                 storm = true;
             } else if !control && self.eat_words(&["affinity", "for"]) {
                 affinity = Some(self.filter()?);
@@ -11249,7 +11400,7 @@ impl P {
                     _ => {
                         return self.fail(
                             "spells you cast can have convoke, improvise, delve, cascade, storm, \
-                         affinity, conspire, or casualty; spells you control lifelink, \
+                         affinity, conspire, casualty, ripple, or replicate; spells you control lifelink, \
                          deathtouch, wither, split second, or rebound",
                         );
                     }
@@ -11277,6 +11428,9 @@ impl P {
             control,
             conspire,
             casualty,
+            ripple,
+            replicate,
+            first: false,
             joined,
             cards_own: false,
         })
@@ -15411,6 +15565,20 @@ impl P {
                 if self.eat_words(&["protection", "from", "chosen", "color"]) {
                     self.until_end_of_turn();
                     return Ok(Effect::ProtectionFromChosen { to: subject });
+                }
+                // "gains hexproof from that color until end of turn and
+                // can't be blocked by creatures of that color this turn"
+                // (Sungold Sentinel).
+                if self.eat_words(&["hexproof", "from", "chosen", "color"]) {
+                    self.until_end_of_turn();
+                    let unblockable = self.eat_words(&[
+                        "and", "can't", "be", "blocked", "by", "chosen", "color", "creature",
+                        "this", "turn",
+                    ]);
+                    return Ok(Effect::HexproofFromChosenColor {
+                        to: subject,
+                        unblockable,
+                    });
                 }
                 if self.eat_words(&[
                     "protection",
@@ -22666,6 +22834,12 @@ impl P {
             "that" | "those"
                 if self.at_words(&["spell", "gains"]) || self.at_words(&["spells", "gain"]) =>
             {
+                // "it gains bloodthirst 3" (Bloodlord of Vaasgoth).
+                if self.at_words(&["spell", "gains", "bloodthirst"]) {
+                    self.pos += 3;
+                    let n = self.number()?;
+                    return Ok(Effect::SpellBloodthirst(n));
+                }
                 let what = if self.at_word("spells") {
                     Recipient::Those(crate::ast::Those::Spells)
                 } else {
@@ -36043,6 +36217,9 @@ impl P {
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "color"]) => {
                 Ok(Mod::ProtectionFromChosen)
+            }
+            "has" | "have" if self.eat_words(&["protection", "from", "chosen", "quality"]) => {
+                Ok(Mod::ProtectionFromChosenQuality)
             }
             "has" | "have" => Ok(Mod::AddKeywords(self.keyword_list()?)),
             "loses" | "lose" if self.keyword_ahead() => {

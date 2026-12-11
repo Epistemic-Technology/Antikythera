@@ -2668,6 +2668,10 @@ impl GameState {
                             .get(source)
                             .is_none_or(|s| s.controller != o.controller),
                         &self.pool,
+                        // Damage from a spell (CR 702.16: "from spells").
+                        self.objects
+                            .get(source)
+                            .is_some_and(|s| s.zone == Zone::Stack && s.ability.is_none()),
                     )
                     && !self.damage_unpreventable(combat, source)
                 {
