@@ -1729,15 +1729,15 @@ impl Characteristics {
                 || self.has(Keyword::ProtectionFromFilter)
                     && self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
-                            crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
-                                && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
-                                // "protection from mana value 3 or greater"
-                                // (Mistmeadow Skulk): the source's printed
-                                // mana value (CR 202.3; X as 0).
-                                && f.mana_value.is_none_or(|(cmp, n)| cmp.holds(
-                                    pool.get(source.def).mana_cost.mana_value(),
-                                    u32::from(n),
-                                )))
+                        crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
+                            && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
+                            // "protection from mana value 3 or greater"
+                            // (Mistmeadow Skulk): the source's printed
+                            // mana value (CR 202.3; X as 0).
+                            && f.mana_value.is_none_or(|(cmp, n)| cmp.holds(
+                                pool.get(source.def).mana_cost.mana_value(),
+                                u32::from(n),
+                            )))
                     }))
     }
 

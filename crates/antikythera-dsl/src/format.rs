@@ -3981,10 +3981,7 @@ impl Fmt {
             Effect::Fateseal(n) => format!("fateseal {}", num(*n)),
             Effect::ExchangeHandGraveyard => "exchange hand and graveyard".to_string(),
             Effect::RedistributeLife => "redistribute life totals".to_string(),
-            Effect::NextSpellHas {
-                filter: f,
-                keyword,
-            } => {
+            Effect::NextSpellHas { filter: f, keyword } => {
                 let subject = if *f == Filter::default() {
                     String::new()
                 } else {

@@ -11686,9 +11686,10 @@ impl Compiler<'_> {
                 // value (`Characteristics::protected_from`).
                 let mut side = Some(&f);
                 let mut state = false;
+                let mut first = true;
                 while let Some(s) = side {
-                    let mv_only = s.or.is_none()
-                        && std::ptr::eq(s, &f)
+                    let mv_only = std::mem::take(&mut first)
+                        && s.or.is_none()
                         && !antikythera_core::card::ObjFilter {
                             mana_value: None,
                             ..s.clone()
@@ -13958,7 +13959,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Prowl(_)
         | Mechanic::Miracle(_)
         | Mechanic::Emerge(_)
-                            | Mechanic::Offering(_)
+        | Mechanic::Offering(_)
         | Mechanic::BattleCry
         | Mechanic::Rampage(_)
         | Mechanic::Replicate(_)

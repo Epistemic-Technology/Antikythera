@@ -19544,9 +19544,7 @@ impl GameState {
                 }
             }
             Effect::BecomeDayNight { night } => {
-                let night = night.unwrap_or(
-                    self.desig.day_night != crate::state::DayNight::Night,
-                );
+                let night = night.unwrap_or(self.desig.day_night != crate::state::DayNight::Night);
                 self.set_day_night(!night);
             }
             Effect::RedistributeLife => {
@@ -19610,7 +19608,11 @@ impl GameState {
                     self.move_object(id, Zone::Graveyard, true);
                 }
                 for id in graveyard {
-                    if self.objects.get(id).is_some_and(|o| o.zone == Zone::Graveyard) {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Graveyard)
+                    {
                         self.move_object(id, Zone::Hand, false);
                     }
                 }
@@ -22200,7 +22202,10 @@ impl GameState {
             }
             Effect::ProtectionFromTypeOfChoice { to, abilities } => {
                 let recipients = self.recipients(ctx, *to);
-                if !recipients.iter().any(|t| on_battlefield(self, *t).is_some()) {
+                if !recipients
+                    .iter()
+                    .any(|t| on_battlefield(self, *t).is_some())
+                {
                     return;
                 }
                 let def = self.source_def(ctx);

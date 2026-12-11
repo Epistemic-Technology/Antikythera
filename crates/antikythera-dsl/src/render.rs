@@ -39205,12 +39205,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // CR 702.124j: "Partner with Jacob Frye".
             crate::ast::Mechanic::PartnerWith(name) => format!("Partner with {name}"),
             // CR 702.48a: "Goblin offering".
-            crate::ast::Mechanic::Offering(f) => {
-                let a = filter_a(f, card);
-                let noun = a
+            crate::ast::Mechanic::Offering(quality) => {
+                let phrase = filter_a(quality, card);
+                let noun = phrase
                     .strip_prefix("an ")
-                    .or_else(|| a.strip_prefix("a "))
-                    .unwrap_or(&a);
+                    .or_else(|| phrase.strip_prefix("a "))
+                    .unwrap_or(&phrase);
                 format!("{noun} offering")
             }
             crate::ast::Mechanic::Devour(None, n) => format!("Devour {n}"),

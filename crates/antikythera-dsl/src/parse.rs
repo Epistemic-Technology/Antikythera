@@ -21169,7 +21169,10 @@ impl P {
                 if (0..8).any(|k| {
                     self.word_at(k).as_deref() == Some("spell")
                         && self.word_at(k + 1).as_deref() == Some("has")
-                        && matches!(self.word_at(k + 2).as_deref(), Some("improvise" | "convoke"))
+                        && matches!(
+                            self.word_at(k + 2).as_deref(),
+                            Some("improvise" | "convoke")
+                        )
                 }) =>
             {
                 let filter = if self.at_word("spell") {
