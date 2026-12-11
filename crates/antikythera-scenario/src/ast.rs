@@ -165,6 +165,10 @@ pub enum Action {
         /// `bestowed`: cast for the bestow cost, as an Aura spell (CR
         /// 702.103a); its target is the creature it enchants.
         bestowed: bool,
+        /// `mutated`: cast for the mutate cost, as a mutating creature
+        /// spell (CR 702.140a); its target is the creature it merges
+        /// with. `from graveyard mutated` casts it from the graveyard.
+        mutated: bool,
         /// `overloaded`: cast for the overload cost, without targets (CR
         /// 702.96).
         overloaded: bool,

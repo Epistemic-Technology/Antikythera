@@ -75,6 +75,11 @@ impl GameState {
                 CastWay::new(card, AltCast::Bestow).face(def_of(card).bestow_face)
             }
             // CR 702.96b: on the stack it is the spell without targets.
+            // CR 702.140a: on the stack it is the mutating creature spell,
+            // with its target.
+            Choice::CastMutate(card) => {
+                CastWay::new(card, AltCast::Mutate).face(def_of(card).mutate_face)
+            }
             Choice::CastOverload(card) => {
                 CastWay::new(card, AltCast::Overload).face(def_of(card).overload_face)
             }

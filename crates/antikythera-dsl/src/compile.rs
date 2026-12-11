@@ -1306,6 +1306,12 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Bestow(cost)) => {
                     b = b.bestow(cost.clone());
                 }
+                Ability::Mechanic(Mechanic::Mutate(cost)) => {
+                    b = b.mutate(cost.clone());
+                }
+                Ability::Mechanic(Mechanic::MutateGraveyard) => {
+                    b = b.mutate_graveyard();
+                }
                 Ability::Mechanic(Mechanic::Splice(cost)) => {
                     b = b.splice(antikythera_core::card::Cost {
                         mana: cost.clone(),
@@ -2300,6 +2306,8 @@ impl Compiler<'_> {
                             | Mechanic::WarpGraveyard
                             | Mechanic::BlitzGraveyard
                             | Mechanic::Bestow(_)
+                            | Mechanic::Mutate(_)
+                            | Mechanic::MutateGraveyard
                             | Mechanic::Overload(_)
                             | Mechanic::Splice(_)
                             | Mechanic::SpliceCost(_)
@@ -4338,6 +4346,7 @@ impl Compiler<'_> {
             A::ManaSpent { that: false } | A::ManaSpentThis => C::SpentTotal,
             A::ManaSpent { that: true } => C::ThatSpellSpent,
             A::TimesKicked => C::TimesKicked,
+            A::TimesMutated => C::TimesMutated,
             A::ThatSpellKicks => C::ThatSpellKicks,
             A::EnergyPaid => C::EnergyPaid,
             A::SpentTreasure => C::SpentTreasure,
@@ -6359,6 +6368,17 @@ impl Compiler<'_> {
             Effect::FlickerWith { also } => {
                 out.push(CoreEffect::FlickerWith {
                     also: self.filter(also),
+                });
+            }
+            Effect::ReturnFaceDown {
+                what,
+                yours,
+                either,
+            } => {
+                out.push(CoreEffect::ReturnFaceDown {
+                    what: r(*what),
+                    yours: *yours,
+                    either: *either,
                 });
             }
             Effect::ReturnFaceDownTurnUp { what } => {
@@ -8443,6 +8463,7 @@ impl Compiler<'_> {
             }
             Effect::ClearEcho => out.push(CoreEffect::ClearEcho),
             Effect::Manifest => out.push(CoreEffect::Manifest),
+            Effect::ManifestTop(n) => out.push(CoreEffect::ManifestTop(*n)),
             Effect::PlayOneExiledWith => out.push(CoreEffect::PlayOneExiledWith),
             Effect::ChooseLinked(f) => out.push(CoreEffect::ChooseLinked(self.filter(f))),
             Effect::ExileHandOrTarget { who, filter, or } => {
@@ -8480,6 +8501,14 @@ impl Compiler<'_> {
             Effect::Blight(n) => out.push(CoreEffect::Blight(*n)),
             Effect::CollectEvidence(n) => out.push(CoreEffect::CollectEvidence(*n)),
             Effect::Forage => out.push(CoreEffect::Forage),
+            Effect::BecomeAura => out.push(CoreEffect::BecomeAura),
+            Effect::ManifestAttach => {
+                out.push(CoreEffect::Manifest);
+                out.push(CoreEffect::Attach {
+                    what: CoreRecipient::Source,
+                    to: CoreRecipient::CreatedObject,
+                });
+            }
             Effect::Adapt(n) => out.push(CoreEffect::Adapt(*n)),
             Effect::Bolster(n) => out.push(CoreEffect::Bolster(*n)),
             Effect::Monstrosity(n) => out.push(CoreEffect::Monstrosity(*n)),
@@ -11869,6 +11898,8 @@ impl Compiler<'_> {
                 | Mechanic::WarpGraveyard
                 | Mechanic::BlitzGraveyard
                 | Mechanic::Bestow(_)
+                | Mechanic::Mutate(_)
+                | Mechanic::MutateGraveyard
                 | Mechanic::Overload(_)
                 | Mechanic::Splice(_)
                 | Mechanic::SpliceCost(_)
@@ -13800,6 +13831,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::WarpGraveyard
         | Mechanic::BlitzGraveyard
         | Mechanic::Bestow(_)
+        | Mechanic::Mutate(_)
+        | Mechanic::MutateGraveyard
         | Mechanic::Overload(_)
         | Mechanic::Splice(_)
         | Mechanic::SpliceCost(_)

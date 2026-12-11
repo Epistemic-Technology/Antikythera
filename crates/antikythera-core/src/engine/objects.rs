@@ -480,7 +480,10 @@ impl GameState {
         if old.zone == Zone::Graveyard {
             self.log_event(TurnEvent::LeftGraveyard, old.owner, 1);
         }
-        let old_flags = self.flags_of(&old);
+        let mut old_flags = self.flags_of(&old);
+        if old.marks & crate::state::OBJ_MERGED != 0 {
+            old_flags = old_flags.union(self.merged_flags(id));
+        }
         let (attacking, blocking) = match &self.combat {
             Some(c) if old.zone == Zone::Battlefield => (
                 c.attackers.iter().any(|a| a.id == id),
@@ -679,6 +682,11 @@ impl GameState {
         });
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
+        }
+        // A copy of a merged permanent entering keeps its merged abilities
+        // (CR 730.2a), before the board counts take it in.
+        if to == Zone::Battlefield && old.zone != Zone::Battlefield && !self.merged.is_empty() {
+            self.merged_entering(id, new);
         }
         // "As this creature enters, choose another creature you control."
         // (Dauntless Bodyguard, CR 614.12): one of the creatures its
@@ -1009,6 +1017,14 @@ impl GameState {
         {
             self.set_day_night(true);
         }
+        // CR 730.3: a merged permanent's other components go where it
+        // goes; a copy of one keeps its merged abilities onto the
+        // battlefield (as `except` does).
+        let components = if self.merged.is_empty() {
+            SmallVec::new()
+        } else {
+            self.merged_zone_change(id)
+        };
         self.emit(Event::ZoneChange {
             old: id,
             new,
@@ -1082,6 +1098,16 @@ impl GameState {
         }
         if old.zone == Zone::Battlefield && !self.linked_exiles.is_empty() {
             self.return_exiled_until(id);
+        }
+        for c in components {
+            if self
+                .objects
+                .get(c)
+                .is_some_and(|o| o.zone == Zone::PhasedOut)
+            {
+                let owner = self.objects[c].owner;
+                self.move_object_now(c, to, to_top, owner, Enter::default());
+            }
         }
         // CR 712.21: a melded permanent leaving the battlefield puts both
         // its cards into the new zone.
@@ -1484,7 +1510,13 @@ impl GameState {
             let o = &self.objects[of];
             (o.def, except.or(o.except), o.sized)
         };
-        self.create_token_copy_of(def, x, sized, controller, tapped)
+        let new = self.create_token_copy_of(def, x, sized, controller, tapped);
+        // CR 730.2a: a merged permanent's abilities from under its top
+        // card are copiable values.
+        if !self.merged.is_empty() {
+            self.inherit_merged(of, new);
+        }
+        new
     }
 
     /// A token copy of the definition `def` with the copy exceptions of
@@ -1705,6 +1737,9 @@ impl GameState {
             (o.def, except.or(o.except), o.sized)
         };
         self.set_copy_def(id, def, x, sized);
+        if !self.merged.is_empty() {
+            self.inherit_merged(of, id);
+        }
         self.emit(Event::BecameCopy { obj: id, of: def });
     }
 

@@ -623,6 +623,12 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             } else {
                 false
             };
+            let mutated = if line.peek_ident("mutated") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
             let overloaded = if line.peek_ident("overloaded") {
                 line.pos += 1;
                 true
@@ -778,6 +784,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     impending,
                     alternative,
                     bestowed,
+                    mutated,
                     overloaded,
                     awakened,
                     disturbed,

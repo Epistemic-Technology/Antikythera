@@ -839,6 +839,9 @@ pub enum CountExpr {
     /// would be "it" (wording only).
     SpentColors(SpentOf),
     /// `times kicked`: "time(s) it was kicked" (multikicker, CR 702.33d).
+    /// `times mutated`: "the number of times this creature has
+    /// mutated" (CR 702.140d).
+    TimesMutated,
     TimesKicked,
     /// `times that spell kicked`: "the number of times that spell was
     /// kicked", the triggering spell's (Rumbling Aftershocks).
@@ -4141,6 +4144,13 @@ pub enum Mechanic {
     /// CR 702.103: `bestow {3}{W}`: an alternative cost; the spell is an
     /// Aura with enchant creature, a creature again once unattached.
     Bestow(ManaCost),
+    /// CR 702.140: `mutate {3}{U}`: an alternative cost; the spell is a
+    /// mutating creature spell targeting a non-Human creature you own,
+    /// merging with it as it resolves.
+    Mutate(ManaCost),
+    /// `mutate from graveyard`: "You may cast this card from your
+    /// graveyard using its mutate ability." (Brokkos, Apex of Forever).
+    MutateGraveyard,
     /// Overload (CR 702.96): `overload {1}{U}`.
     Overload(ManaCost),
     /// CR 702.47: `splice {1}{R}`: splice onto Arcane; revealed from hand
@@ -8331,6 +8341,15 @@ pub enum Effect {
     ReturnFaceDownTurnUp {
         what: Recipient,
     },
+    /// `return it face down`, `return it face down yours`: "return it to
+    /// the battlefield face down under its owner's control" (under your
+    /// control).
+    ReturnFaceDown {
+        what: Recipient,
+        yours: bool,
+        /// `return this face up or face down`: its controller's choice.
+        either: bool,
+    },
     /// `flicker this and up to 1 creature saddled it chosen`: "exile it and up to one creature that saddled it this
     /// turn, then return those cards to the battlefield under their
     /// owner's control" (Fortune, Loyal Steed).
@@ -9675,6 +9694,9 @@ pub enum Effect {
     ClearEcho,
     /// `manifest`: "manifest the top card of your library" (CR 701.34).
     Manifest,
+    /// `manifest 2`: "manifest the top two cards of your library" (CR
+    /// 701.34c).
+    ManifestTop(u8),
     /// `play 1 card exiled with this this turn`: "until end of turn, you
     /// may play a card exiled with Raphael" (one of them).
     PlayOneExiledWith,
@@ -9734,6 +9756,12 @@ pub enum Effect {
     /// `forage` (CR 701.61): exile three cards from your graveyard or
     /// sacrifice a Food.
     Forage,
+    /// `become aura`: "it becomes an Aura with enchant creature"
+    /// (Lightform).
+    BecomeAura,
+    /// `manifest and attach this`: "manifest the top card of your library
+    /// and attach this enchantment to it" (Lightform).
+    ManifestAttach,
     /// `collect evidence 4` (CR 701.59).
     CollectEvidence(u32),
     /// `blight 2` (CR 701.68).

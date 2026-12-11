@@ -312,6 +312,7 @@ like the card; either half may still be cast alone.
 | `warp {1}{U}` | Warp (CR 702.185): cast from the hand for this cost instead; the permanent is exiled at the beginning of the next end step, and its owner may cast it from exile on a later turn (paying its costs as usual). Prints `Warp {1}{U}`. |
 | `warp {B}, pay 2 life`, `warp from graveyard` | "Warp—{B}, Pay 2 life." (CR 119.4: the life is paid with the mana, offered only with that much life) and "You may cast this card from your graveyard using its warp ability." (Timeline Culler, CR 601.3: cast from its owner's graveyard for the warp cost, with its usual timing; warped as from the hand). |
 | `bestow {3}{W}` | Bestow (CR 702.103): cast for this cost instead as an Aura spell with enchant creature (not a creature, no creature types; the engine derives that Aura from the card). It becomes a creature again when it isn't attached, and resolves as a creature if its target is illegal. Write the creature's own abilities as usual, with `static enchanted: ...` for what the Aura grants. |
+| `mutate {3}{U}`, `mutate from graveyard`, `whenever this mutates`, `whenever a creature you control mutates`, `times mutated` | Mutate (CR 702.140): cast for this cost instead as a mutating creature spell targeting a non-Human creature its caster owns (prints `Mutate {3}{U}`; `mutate from graveyard` prints "You may cast this card from your graveyard using its mutate ability."). If the target is legal as it resolves, the spell merges with it (CR 730): its caster chooses over or under (scenarios: `accept "X"` over, the default, `decline "X"` under); the permanent stays the same object, has the characteristics of the card on top and the abilities of every card in it, and isn't entering. Otherwise it resolves as a creature spell. As the permanent leaves the battlefield, every card in it goes to the same zone; a copy of it has all its abilities too. The trigger `whenever this mutates` prints "Whenever this creature mutates" (CR 702.140d); the count `times mutated` prints "the number of times this creature has mutated". |
 | `overload {2}{U}` | Overload (CR 702.96): an instant or sorcery with one target may be cast for this cost instead; it then has no targets and its effects happen once for each object or player the target spec describes ("target" reads "each"), regardless of hexproof or protection. Prints `Overload {2}{U}`. |
 | `compleated` | Compleated (CR 702.150a): a planeswalker whose caster paid 2 life for some of its Phyrexian mana symbols (CR 601.2b) enters with two fewer loyalty counters for each, none at all if that leaves none (a 0-loyalty planeswalker then goes to the graveyard, CR 704.5i). Prints `Compleated`. |
 | `conspire` | Conspire (CR 702.78): as the spell is cast its caster may tap two untapped creatures they control that share a color with it (the engine picks which); a trigger then copies the spell (CR 707.10), and the copy's controller may choose new targets for it. Prints `Conspire`. |
@@ -2392,7 +2393,23 @@ exiled together, and each card returns under its owner's control).
 battlefield face down under its owner's control if it's a permanent card,
 then turn it face up" (Yarus, Roar of the Old Gods: a card in a graveyard
 by its printed card; it enters as a 2/2 face-down creature, so its own
-"enters" abilities don't trigger, then "turned face up" ones do). `cast
+"enters" abilities don't trigger, then "turned face up" ones do).
+`return it face down` prints "return it to the battlefield face down
+under its owner's control" and `return it face down yours` "... under
+your control" (Shorecrasher Elemental, Ashcloud Phoenix: a card in a
+graveyard or exile enters as a 2/2 face-down creature, which can be
+turned face up for its morph cost; CR 708.2); `return this face up or
+face down` prints "return this card from your graveyard to the
+battlefield face up or face down" (Deathmist Raptor: its controller
+chooses, `choose "1"` face up, `choose "2"` face down in scenarios).
+`manifest 2` prints "manifest the top two cards of your library" (one at
+a time, CR 701.34c). `become aura` prints "it becomes an Aura with
+enchant creature" (the enchantment, on the battlefield, takes the Aura
+subtype and enchant creature until it leaves, CR 303.4), and `manifest
+and attach this` "manifest the top card of your library and attach this
+enchantment to it" (Lightform). The filter quality `face-up` ("face-up
+nontoken creatures you control", Whisperwood Elemental) is a permanent
+that isn't face down. `cast
 free just exiled card` prints "you may cast the exiled card without paying
 its mana cost" for the card the resolution itself exiled (`exile this,
 then cast free just exiled card`; `cast free exiled card` is hideaway's,

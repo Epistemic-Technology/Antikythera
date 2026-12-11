@@ -1526,6 +1526,10 @@ pub struct StatusQuals {
     pub on: Option<OnHost>,
     /// "face-down creature" (CR 708.2): a face-down permanent.
     pub face_down: bool,
+    /// "face-up nontoken creatures" (Whisperwood Elemental): not a
+    /// face-down permanent (CR 708.2).
+    #[serde(default)]
+    pub face_up: bool,
     /// "creature with a morph ability" (CR 702.37; megamorph is morph,
     /// CR 702.37b, disguise isn't).
     pub morph: bool,
@@ -1876,6 +1880,7 @@ impl StatusQuals {
             || self.toxic
             || self.on.is_some()
             || self.face_down
+            || self.face_up
             || self.transformed
             || self.counters_put
             || self.put_there_this_turn
@@ -2811,6 +2816,9 @@ pub enum CountExpr {
     /// "for each time it was kicked": how many times the source's
     /// multikicker cost was paid (CR 702.33d).
     TimesKicked,
+    /// "the number of times this creature has mutated" (CR 702.140d):
+    /// how many mutating creature spells have merged with the source.
+    TimesMutated,
     /// "for each {E} paid this way": the energy the resolution's "pay any
     /// amount of {E}" paid (its X).
     EnergyPaid,
@@ -3510,6 +3518,7 @@ impl CountExpr {
             | CountExpr::OpponentsAttacked
             | CountExpr::SpentColors
             | CountExpr::TimesKicked
+            | CountExpr::TimesMutated
             | CountExpr::EnergyPaid
             | CountExpr::SpentTreasure
             | CountExpr::SpentCave
@@ -7243,6 +7252,19 @@ pub enum Effect {
     ReturnFaceDownTurnUp {
         what: Recipient,
     },
+    /// "return it to the battlefield face down under your control" (Ashcloud
+    /// Phoenix), "... under its owner's control" (`yours` false;
+    /// Shorecrasher Elemental; CR 708.2): the card, in a graveyard or in
+    /// exile, enters face down as a 2/2 creature with no name, text, or
+    /// types; it can be turned face up for its morph cost if it has one
+    /// (CR 702.37e).
+    ReturnFaceDown {
+        what: Recipient,
+        yours: bool,
+        /// "face up or face down" (Deathmist Raptor): its controller
+        /// chooses (`Choice::Mode(0)` face up).
+        either: bool,
+    },
     /// "exile it and up to one creature that saddled it this turn, then
     /// return those cards to the battlefield under their owner's control"
     /// (Fortune, Loyal Steed; CR 400.7): the source, if it is still on the
@@ -8861,6 +8883,9 @@ pub enum Effect {
     /// Manifest (CR 701.34): the top card of the controller's library
     /// onto the battlefield face down as a 2/2 creature.
     Manifest,
+    /// "Manifest the top two cards of your library." (CR 701.34c): one at
+    /// a time, N times.
+    ManifestTop(u8),
     /// "Until end of turn, you may play a card exiled with Raphael." (CR
     /// 607.2a, 601.3): this turn the controller may play one of the cards
     /// exiled with the source (`state::ONE_OF`); playing one ends the
@@ -8918,6 +8943,10 @@ pub enum Effect {
     /// sacrifice a Food, as the controller chooses; "If you do" sees
     /// whether they could.
     Forage,
+    /// "it becomes an Aura with enchant creature" (Lightform; CR 303.4):
+    /// the source, on the battlefield, becomes its card's `aura_face`
+    /// until it leaves.
+    BecomeAura,
     /// Craft's effect (CR 702.167a): "Return this card transformed under
     /// its owner's control": the source's card, exiled by the cost, onto
     /// the battlefield with its back face up (CR 712.14).
@@ -9506,6 +9535,7 @@ impl Effect {
                 | Effect::CloakTop { .. }
                 | Effect::Cloak { .. }
                 | Effect::ReturnFaceDownTurnUp { .. }
+                | Effect::ReturnFaceDown { .. }
                 | Effect::FlickerWith { .. }
                 | Effect::CastParadigmCopy
         )
@@ -12328,6 +12358,13 @@ pub enum KeywordAction {
     /// creature that fights is a triggering object, its controller the
     /// player.
     Fights,
+    /// "Whenever a creature you control mutates" (CR 702.140d): the
+    /// mutated permanent is the triggering object, its controller the
+    /// player; the event's `n` is how many times it has mutated.
+    Mutates,
+    /// "Whenever this creature mutates": the source only; an event's
+    /// action is `Mutates`.
+    MutatesThis,
 }
 
 impl KeywordAction {
@@ -12336,7 +12373,10 @@ impl KeywordAction {
     pub fn of_object(self) -> bool {
         matches!(
             self,
-            KeywordAction::Monstrous | KeywordAction::RenownedThis | KeywordAction::Enlists
+            KeywordAction::Monstrous
+                | KeywordAction::RenownedThis
+                | KeywordAction::Enlists
+                | KeywordAction::MutatesThis
         )
     }
 
@@ -12345,6 +12385,7 @@ impl KeywordAction {
     pub fn covers(self, action: KeywordAction) -> bool {
         self == action
             || (self == KeywordAction::RenownedThis && action == KeywordAction::Renowned)
+            || (self == KeywordAction::MutatesThis && action == KeywordAction::Mutates)
             || (self == KeywordAction::AnyBend
                 && matches!(
                     action,
@@ -15084,6 +15125,29 @@ pub struct CardDef {
     /// or creature subtypes, Aura, enchant creature).
     #[serde(skip)]
     pub bestow_face: Option<CardRef>,
+    /// Mutate (CR 702.140): an alternative cost; the spell is then a
+    /// mutating creature spell (`mutate_face`) targeting a non-Human
+    /// creature its owner owns, and merges with it as it resolves.
+    #[serde(default)]
+    pub mutate: Option<Box<ManaCost>>,
+    /// "You may cast this card from your graveyard using its mutate
+    /// ability." (Brokkos, Apex of Forever).
+    #[serde(default)]
+    pub mutate_graveyard: bool,
+    /// Filled in by `CardPool::add` for a creature with mutate: the
+    /// mutating creature spell it is when cast for its mutate cost (the
+    /// card's characteristics, with the target of CR 702.140a).
+    #[serde(skip)]
+    pub mutate_face: Option<CardRef>,
+    /// Set on a `mutate_face` only: its one target is "target non-Human
+    /// creature you own" (CR 702.140a).
+    #[serde(skip)]
+    pub mutating: bool,
+    /// Filled in by `CardPool::add` for an enchantment with
+    /// `Effect::BecomeAura`: what it becomes, an Aura with enchant
+    /// creature.
+    #[serde(skip)]
+    pub aura_face: Option<CardRef>,
     /// Conspire (CR 702.78): as it is cast, its caster may tap two
     /// untapped creatures they control that share a color with it; when
     /// they do, the spell is copied.
@@ -16316,6 +16380,7 @@ impl CardDef {
             || self.blitz_graveyard
             || self.keywords.contains(Keyword::Aftermath)
             || self.harmonize.is_some()
+            || self.mutate_graveyard
             || self.disturb.is_some()
             || self.escape.is_some()
             || self.mayhem.is_some()
@@ -17702,6 +17767,30 @@ impl CardPool {
             let face = bestowed_aura(&def);
             def.bestow_face = Some(self.add(face));
         }
+        // CR 303.4: "it becomes an Aura with enchant creature" (Lightform).
+        if def.aura_face.is_none()
+            && !def.subtypes.iter().any(|s| s == "Aura")
+            && def.abilities.iter().any(|a| {
+                a.all_effects()
+                    .iter()
+                    .any(|e| matches!(e, Effect::BecomeAura))
+            })
+        {
+            let mut face = def.clone();
+            face.subtypes.push("Aura".to_string());
+            face.abilities
+                .insert(0, AbilityDef::Enchant(TargetSpec::Creature));
+            face.printed = None;
+            def.aura_face = Some(self.add(face));
+        }
+        // CR 702.140a: the mutating creature spell, registered first so
+        // the card's own definition keeps its name.
+        if def.mutate.is_some() && !def.mutating && def.types.contains(CardType::Creature) {
+            let mut face = def.clone();
+            face.mutating = true;
+            face.printed = None;
+            def.mutate_face = Some(self.add(face));
+        }
         // CR 718.3b: a prototyped spell and its permanent have only the
         // alternative mana cost, power, and toughness, and that cost's
         // colors. Casting it so is the card's alternative cost (CR 118.9),
@@ -17921,6 +18010,18 @@ impl CardPool {
                 .kicker_targets
                 .map_or(t.len(), |n| t.len().min(n.into()))]
                 .to_vec(),
+            // CR 702.140a: "target non-Human creature with the same owner
+            // as this spell".
+            None if def.mutating => {
+                let human = self.subtype("Human");
+                let mut f = ObjFilter {
+                    types: TypeSet::default().with(CardType::Creature),
+                    ..ObjFilter::default()
+                };
+                f.not_subtypes.push(human);
+                f.status.you_own = true;
+                vec![TargetSpec::Filtered(self.intern_filter(f))]
+            }
             None => def.enchant().into_iter().collect(),
         };
         let mut flags = DefFlags::of(&def.abilities, def.keywords);
@@ -17944,6 +18045,11 @@ impl CardPool {
             DefFlags::EQUIPMENT,
             def.subtypes.iter().any(|s| s == "Equipment"),
         );
+        // CR 702.140c: a mutating creature spell's controller chooses, as
+        // it resolves, whether it goes over or under.
+        if def.mutating {
+            flags.set(DefFlags::MID_CHOICE, true);
+        }
         // "Enchant tapped creature" (Glimmerdust Nap): whether the Aura
         // is still legally attached changes as its permanent taps or
         // untaps (CR 704.5m), so a tap must mark the state-based check.
@@ -18089,6 +18195,7 @@ impl CardPool {
             || def.web_slinging.is_some()
             || def.impending.is_some()
             || def.bestow_face.is_some()
+            || def.mutate_face.is_some()
             || def.overload_face.is_some()
             || def.awaken_face.is_some()
             || def.morph.is_some()
@@ -18502,6 +18609,11 @@ impl Builder {
             harmonize: None,
             bestow: None,
             bestow_face: None,
+            mutate: None,
+            mutate_graveyard: false,
+            mutate_face: None,
+            mutating: false,
+            aura_face: None,
             overload: None,
             overload_face: None,
             prototype: None,
@@ -18998,6 +19110,21 @@ impl Builder {
     #[must_use]
     pub fn bestow(mut self, cost: ManaCost) -> Self {
         self.0.bestow = Some(Box::new(cost));
+        self
+    }
+
+    /// Mutate (CR 702.140).
+    #[must_use]
+    pub fn mutate(mut self, cost: ManaCost) -> Self {
+        self.0.mutate = Some(Box::new(cost));
+        self
+    }
+
+    /// "You may cast this card from your graveyard using its mutate
+    /// ability." (CR 601.3).
+    #[must_use]
+    pub fn mutate_graveyard(mut self) -> Self {
+        self.0.mutate_graveyard = true;
         self
     }
 
