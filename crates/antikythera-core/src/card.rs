@@ -3738,9 +3738,15 @@ impl CountExpr {
             | CountExpr::CardsInOpponentsHands
             | CountExpr::OpponentMostCards
             | CountExpr::ChosenHand { .. } => true,
+            // Through a wrapper ("half the highest life total among your
+            // opponents, rounded up", Malignus).
             CountExpr::Times(_, inner)
             | CountExpr::Plus(_, inner)
-            | CountExpr::AtLeast(_, inner) => inner.reads_hand(),
+            | CountExpr::Difference(_, inner)
+            | CountExpr::Less(_, inner)
+            | CountExpr::AtLeast(_, inner)
+            | CountExpr::Prime(inner)
+            | CountExpr::Divided { inner, .. } => inner.reads_hand(),
             CountExpr::Minus(a, b) | CountExpr::Sum(a, b) => a.reads_hand() || b.reads_hand(),
             _ => false,
         }
@@ -3751,9 +3757,15 @@ impl CountExpr {
     pub fn reads_life(&self) -> bool {
         match self {
             CountExpr::Life | CountExpr::HighestLife | CountExpr::HighestOpponentLife => true,
+            // Through a wrapper ("half the highest life total among your
+            // opponents, rounded up", Malignus).
             CountExpr::Times(_, inner)
             | CountExpr::Plus(_, inner)
-            | CountExpr::AtLeast(_, inner) => inner.reads_life(),
+            | CountExpr::Difference(_, inner)
+            | CountExpr::Less(_, inner)
+            | CountExpr::AtLeast(_, inner)
+            | CountExpr::Prime(inner)
+            | CountExpr::Divided { inner, .. } => inner.reads_life(),
             CountExpr::Minus(a, b) | CountExpr::Sum(a, b) => a.reads_life() || b.reads_life(),
             _ => false,
         }

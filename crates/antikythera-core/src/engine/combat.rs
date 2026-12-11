@@ -1102,6 +1102,10 @@ impl GameState {
                 self.blockers_this_turn.push(*b);
             }
         }
+        // Blocking status feeds statics ("as long as equipped creature is
+        // blocking or blocked by a Goblin", Sting, the Glinting Dagger),
+        // and the "blocks" triggers below read characteristics.
+        self.combat_bump();
         let mut first = true;
         for (blocker, attacker) in blocks {
             self.first_block_event = first;
