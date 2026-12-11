@@ -4815,10 +4815,23 @@ named the feature; a card may need more than one.
     a larger stack in debug builds. Build and run the debug CLI on the
     merged tree every few merges, not only at the end.
   - Final verification: gate 25,506 Match, none mismatched; workspace
-    tests pass in release; 26,775 scenarios pass in release and in
-    debug; the 400-pair debug sweep found three stale-cache faults
-    (Lasyd Prowler, Malignus, Throatseeker) and one pair that hangs
-    (seed 697), given to the sweep-fault agent.
+    tests pass in release; 26,779 scenarios pass in release and in
+    debug. The first 400-pair debug sweep (seeds 300 to 699, 16 games)
+    found three stale-cache faults: Sting, the Glinting Dagger's
+    conditional first strike (this wave's; blocks were announced before
+    the combat bump), Malignus (`reads_life` did not look through
+    `Divided`) and Throatseeker (entering declare blockers did not
+    bump), the last two older than the wave. All three are fixed, with
+    scenarios in `scenarios/m5/w28-sweep-cache.scn`. On the final tree
+    399 of the 400 pairs are clean.
+  - Open: pair 697 (game seed 698) does not finish in a debug build.
+    It is not a loop: Horn of Gondor doubles its Human Soldier tokens
+    to 5,579. The per-permanent battlefield scan for player-level
+    statics is now cached, and a release build plays the pair in 39 s,
+    but in debug each token entering still costs a whole layer pass
+    when the trigger check reads characteristics, quadratic in the
+    token count. Batching the passes of one effect's token creations,
+    or an incremental pass for a plain token, would fix it.
 - **Wave of 2026-12-08 (Modern; meter 33% at launch, capped at 70%).**
   Every Modern card had been tried once, so the wave ran on Opus
   agents, six building at a time: two partition agents first (the 692
