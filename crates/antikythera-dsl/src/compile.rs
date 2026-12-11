@@ -13114,6 +13114,7 @@ impl Compiler<'_> {
                     then: Vec::new(),
                     condition: None,
                     joined: false,
+                    may: false,
                 }),
                 Mechanic::CounterChoice(kinds, escapes) => {
                     let cond =
