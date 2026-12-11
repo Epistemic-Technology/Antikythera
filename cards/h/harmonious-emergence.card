@@ -5,7 +5,6 @@ card "Harmonious Emergence" {
   enchant land you control
   static enchanted: base 4/5, set color green, add subtype Spirit, add type creature, has vigilance, haste
   replace destroy enchanted: instead of destroy {
-    sacrifice this
-    that creature gains indestructible until end of turn
+    sacrifice this; that creature gains indestructible until end of turn
   }
 }

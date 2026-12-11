@@ -779,7 +779,8 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
     // this turn".
     (
         &[
-            "player", "who", "was", "dealt", "combat", "damage", "by", "this", "this", "turn",
+            "player", "who", "was", "dealt", "combat", "damage", "by", "this", "creature", "this",
+            "turn",
         ],
         TargetSpec::PlayerCombatDamagedBySource,
     ),

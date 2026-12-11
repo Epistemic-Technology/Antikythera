@@ -30667,6 +30667,7 @@ impl GameState {
         self.bump();
     }
 
+    #[allow(clippy::too_many_lines)] // one block per kind of locked group
     fn create_replacement(&mut self, ctx: &EffectCtx, r: &crate::card::ReplacementAbility) {
         // A group of targets: one effect per still-legal target, locked to
         // it, a divided shield holding that target's share (CR 601.2d).

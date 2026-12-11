@@ -8557,7 +8557,7 @@ player) pairs.
 | `replace damage from permanent you control with odd mana value to any: double` | "If a source you control with an odd mana value would deal damage to a permanent or player, it deals double that damage ..." (Obosh, the Preypiercer): a spell's mana value counts as a permanent's (a mana-value quality of a damage source is judged on the stack too). |
 | `destroy target planeswalker that was activated this turn or tapped creature` | (Cut Short): `that was activated this turn` is a loyalty ability of it activated this turn (CR 606.3). |
 | `counter target loyalty ability of a planeswalker` | (Verdant Command): an activated ability with a loyalty cost on the stack. |
-| `target player who was dealt combat damage by this this turn` | "target player who was dealt combat damage by Hope of Ghirapur this turn". |
+| `target player who was dealt combat damage by this creature this turn` | "target player who was dealt combat damage by Hope of Ghirapur this turn". |
 | `triggered whenever enchanted opponent draws a card: ...` | (Psychic Possession): the player the Aura enchants. An Aura with "Enchant opponent" stays attached to an opponent of its controller (CR 303.4). |
 | `triggered whenever you draw a card first in draw step: ...` | "Whenever you draw your first card during each of your draw steps, ..." (Wiretapping). |
 | `you take count each every 5 +1/+1 counters removed this way extra turns` | "For each five counters removed this way, take an extra turn after this one." (Sage of Hours). |

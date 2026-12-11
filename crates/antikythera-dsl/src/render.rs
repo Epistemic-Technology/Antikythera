@@ -32646,9 +32646,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             {
                 let then = lowercase_first(&sentences(&r.then, ctx));
                 let head = match &r.cond {
-                    Some(c) if r.wording == crate::ast::ThenWording::CondFirst => format!(
+                    Some(first) if r.wording == crate::ast::ThenWording::CondFirst => format!(
                         "As long as {}, if {subj} would draw a card",
-                        static_cond_text(c, ctx.card)
+                        static_cond_text(first, ctx.card)
                     ),
                     _ => format!(
                         "If {subj} would draw a card{}",
@@ -33555,8 +33555,8 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             let then: Vec<String> = r
                 .then
                 .iter()
-                .map(|s| {
-                    let one = sentences(std::slice::from_ref(s), ctx);
+                .map(|sentence| {
+                    let one = sentences(std::slice::from_ref(sentence), ctx);
                     lowercase_first(one.trim_end_matches('.')).replace("that creature", noun)
                 })
                 .collect();

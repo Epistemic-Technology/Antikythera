@@ -452,7 +452,7 @@ impl GameState {
             let Some(c) = self.characteristics(*id) else {
                 continue;
             };
-            for a in c.abilities.iter() {
+            for a in &c.abilities {
                 if matches!(
                     self.pool.ability(*a),
                     AbilityDef::Replacement(ReplacementAbility {
@@ -1991,15 +1991,14 @@ impl GameState {
             // the damage isn't dealt, the effects in `then` are.
             (Replacement::Prevent, Proposed::GainLife { .. } | Proposed::AddCounters { .. })
             | (Replacement::SkipDraw | Replacement::DrawEffects { .. }, Proposed::Draw { .. })
-            | (Replacement::DamageInstead, Proposed::Damage { .. }) => {
-                self.emit(Event::Replaced { by: c.def });
-                Outcome::Nothing
-            }
             // "If enchanted land would be destroyed, instead sacrifice this
             // Aura and that land gains indestructible until end of turn."
             // (Crackling Emergence): the permanent isn't destroyed; the
             // effects in `then` happen, "that land" the permanent.
-            (Replacement::DamageInstead, Proposed::Destroy { .. }) => {
+            | (
+                Replacement::DamageInstead,
+                Proposed::Damage { .. } | Proposed::Destroy { .. },
+            ) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Nothing
             }
