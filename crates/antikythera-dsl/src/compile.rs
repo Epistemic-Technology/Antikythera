@@ -2432,6 +2432,38 @@ impl Compiler<'_> {
                 );
             }
             b = b.ability(compiled);
+            // "... and abilities your opponents activate cost {1} more to
+            // activate unless they're mana abilities" (Tithe Taker): a
+            // second ability, the activation tax, under the same condition.
+            if let Ability::CostChange {
+                generic,
+                cond,
+                and_abilities: true,
+                ..
+            } = a
+            {
+                let tax = self.ability(&Ability::ActivationCost {
+                    sources: crate::ast::ActivationSources::Any,
+                    by: u8::try_from(*generic).unwrap_or(u8::MAX),
+                    more: true,
+                    min_one: false,
+                    class: antikythera_core::card::AbilityClass::NonMana,
+                    activator: Some(antikythera_core::card::RulePlayers::Opponents),
+                    per: None,
+                    pay: false,
+                })?;
+                let tax = match (tax, cond) {
+                    (AbilityDef::PlayerStatic { kind, .. }, Some(c)) => {
+                        let c = self.static_cond(c);
+                        AbilityDef::PlayerStatic {
+                            kind,
+                            condition: Some(self.pool.intern_condition(c)),
+                        }
+                    }
+                    (t, _) => t,
+                };
+                b = b.ability(tax);
+            }
             // "Otherwise, it gets -2/-2." (CR 611.3a): a second static
             // ability on the same objects while the condition doesn't hold.
             if let Ability::Static {
@@ -12161,6 +12193,7 @@ impl Compiler<'_> {
                 less_colors,
                 colored_only,
                 per_caster,
+                and_abilities: _,
                 target,
             } => {
                 // "The first kicked spell you cast each turn costs {1}

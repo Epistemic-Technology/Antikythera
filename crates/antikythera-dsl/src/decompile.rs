@@ -4918,6 +4918,7 @@ impl Decompiler<'_> {
                 less_colors: c.less_colors,
                 colored_only: c.less_colored_only,
                 per_caster: c.per_caster,
+                and_abilities: false,
                 target: c.target.as_ref().map(|t| crate::ast::CostTarget {
                     this: t.this,
                     you: t.you,

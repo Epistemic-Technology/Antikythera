@@ -19867,8 +19867,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             with_article(&noun)
                         ),
                         Some(Num::Count(i)) => format!(
-                            "{} {from_words} with mana value less than or equal to {}",
+                            "{} {from_words} with mana value {} {}",
                             with_article(&noun),
+                            if more.exact_mv {
+                                "equal to"
+                            } else {
+                                "less than or equal to"
+                            },
                             count_phrase_in(&ctx.card.counts[usize::from(*i)].expr, ctx, false)
                         ),
                         // "an instant or sorcery spell with mana value 2 or
@@ -39362,8 +39367,46 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             less_colors,
             colored_only,
             per_caster,
+            and_abilities,
             target,
         } => {
+            // "During your turn, spells your opponents cast cost {1} more to
+            // cast and abilities your opponents activate cost {1} more to
+            // activate unless they're mana abilities." (Tithe Taker).
+            if *and_abilities {
+                let plain = ability_text_raw(
+                    card,
+                    &Ability::CostChange {
+                        filter: filter.clone(),
+                        whose: *whose,
+                        generic: *generic,
+                        cond: cond.clone(),
+                        per: *per,
+                        first: *first,
+                        flash: *flash,
+                        from: *from,
+                        floor: *floor,
+                        off_turn: *off_turn,
+                        less_colors: *less_colors,
+                        colored_only: *colored_only,
+                        per_caster: *per_caster,
+                        and_abilities: false,
+                        target: target.clone(),
+                    },
+                    lookup,
+                );
+                // "Spells your opponents cast during your turn cost {1}
+                // more" leads with the condition here.
+                let plain = plain.replacen(
+                    "Spells your opponents cast during your turn cost",
+                    "During your turn, spells your opponents cast cost",
+                    1,
+                );
+                return format!(
+                    "{} and abilities your opponents activate cost {{{generic}}} more to activate unless they're mana abilities.",
+                    plain.trim_end_matches('.')
+                );
+            }
             // "Each artifact spell costs {1} more to cast for each artifact
             // its controller controls." (Hum of the Radix): the plain
             // wording, made singular and the count the caster's.
@@ -39384,6 +39427,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         less_colors: *less_colors,
                         colored_only: *colored_only,
                         per_caster: false,
+                        and_abilities: *and_abilities,
                         target: target.clone(),
                     },
                     lookup,

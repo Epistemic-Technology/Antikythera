@@ -4330,7 +4330,12 @@ impl Fmt {
                         let _ = write!(s, " with {} counter", k.name());
                     }
                     if let Some(n) = max {
-                        let _ = write!(s, " with mana value up to {}", num(*n));
+                        let _ = write!(
+                            s,
+                            " with mana value {} {}",
+                            if more.exact_mv { "equal to" } else { "up to" },
+                            num(*n)
+                        );
                     }
                 }
                 if more.spend == antikythera_core::card::SpendAs::AnyType {
@@ -13754,6 +13759,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             less_colors,
             colored_only,
             per_caster,
+            and_abilities,
             target,
         } => {
             let head = match cond {
@@ -13840,9 +13846,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let _ = writeln!(
                 out,
-                "{indent}{head}spells{first}{subject}{whose}{from}{that} cost {amount} {more}{per}{each}{flash}{}",
+                "{indent}{head}spells{first}{subject}{whose}{from}{that} cost {amount} {more}{per}{each}{flash}{}{}",
                 if *off_turn {
                     " except controller turn"
+                } else {
+                    ""
+                },
+                if *and_abilities {
+                    " and abilities unless mana"
                 } else {
                     ""
                 }

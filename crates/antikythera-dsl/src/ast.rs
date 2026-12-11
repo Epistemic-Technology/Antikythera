@@ -3203,6 +3203,11 @@ pub enum Ability {
         /// spell costs {1} more to cast for each artifact its controller
         /// controls." (Hum of the Radix): the count is the caster's.
         per_caster: bool,
+        /// `... and abilities unless mana` (with `your opponents cast`):
+        /// "... and abilities your opponents activate cost {1} more to
+        /// activate unless they're mana abilities" (Tithe Taker): the same
+        /// increase on their activated abilities, under the same condition.
+        and_abilities: bool,
         /// `spells your opponents cast that target this cost {2} more`,
         /// `spells you cast cost {1} less for each target`: by the spell's
         /// targets (`CostChange::target`).

@@ -18228,7 +18228,7 @@ impl GameState {
                 return false;
             }
             let mv = st.mana_value(o);
-            if cap.is_some_and(|c| mv > c) {
+            if cap.is_some_and(|c| if more.exact_mv { mv != c } else { mv > c }) {
                 return false;
             }
             if let Some(f) = filter {

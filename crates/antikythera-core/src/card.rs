@@ -539,6 +539,10 @@ pub struct CastFreeMore {
     /// of its owner's library instead." (Kylox's Voltstrider, CR 614.1a).
     #[serde(default)]
     pub bottom: bool,
+    /// "with mana value equal to ..." (In Search of Greatness): `max_mv`
+    /// is the exact mana value, not a cap.
+    #[serde(default)]
+    pub exact_mv: bool,
 }
 
 /// What `Effect::CastAmong` pays for the spell (CR 118.9).

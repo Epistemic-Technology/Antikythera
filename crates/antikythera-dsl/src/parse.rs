@@ -7482,6 +7482,7 @@ impl P {
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
                 per_caster: false,
+                and_abilities: false,
                 target: None,
             });
         }
@@ -7521,6 +7522,7 @@ impl P {
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
                 per_caster: false,
+                and_abilities: false,
                 target: None,
             });
         }
@@ -7594,9 +7596,14 @@ impl P {
         let off_turn = self.eat_words(&["except", "controller", "turn"]);
         // `by caster` after the count (Hum of the Radix).
         let per_caster = per.is_some() && self.eat_words(&["by", "caster"]);
+        // `and abilities unless mana` (Tithe Taker).
+        let and_abilities = whose == Who::Opponents
+            && generic > 0
+            && self.eat_words(&["and", "abilities", "unless", "mana"]);
         self.end_stmt()?;
         Ok(Ability::CostChange {
             per_caster,
+            and_abilities,
             filter,
             whose,
             generic,
@@ -10913,6 +10920,12 @@ impl P {
                 self.expect_word("hand")?;
             }
             let max = if self.eat_words(&["with", "mana", "value", "up", "to"]) {
+                Some(self.num()?)
+            } else if self.eat_words(&["with", "mana", "value", "equal", "to"]) {
+                // "with mana value equal to 1 plus the greatest mana value
+                // among other permanents you control" (In Search of
+                // Greatness).
+                more.exact_mv = true;
                 Some(self.num()?)
             } else {
                 None
