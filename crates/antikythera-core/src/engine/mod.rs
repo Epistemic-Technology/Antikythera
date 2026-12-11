@@ -621,6 +621,7 @@ impl GameState {
             crewed: Vec::new(),
             phased_out: Vec::new(),
             last_phased: Vec::new(),
+            copy_eot_pending: Vec::new(),
             encoded: Vec::new(),
             turn_started_at: 0,
             x_values: Vec::new(),

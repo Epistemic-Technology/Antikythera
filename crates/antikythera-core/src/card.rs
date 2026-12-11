@@ -15447,6 +15447,17 @@ pub struct EntersCopy {
     /// choice is offered only while it holds.
     #[serde(default)]
     pub cond: Option<u16>,
+    /// "As this artifact enters, you may have it become a copy of any
+    /// creature on the battlefield until end of turn, except it has
+    /// haste." (Cursed Mirror; CR 707.2, 611.2b): the copy effect ends
+    /// with the turn (`TempCopy`), and it is its own card again.
+    #[serde(default)]
+    pub until_eot: bool,
+    /// "except it enters with a shield counter on it if you control that
+    /// creature" (Undercover Operative; CR 614.1c): one counter of this
+    /// kind if the copied permanent's controller is the entering one's.
+    #[serde(default)]
+    pub counter_if_yours: Option<CounterKind>,
 }
 
 /// What else a triggered mana ability (`AbilityDef::ManaTrigger`) says

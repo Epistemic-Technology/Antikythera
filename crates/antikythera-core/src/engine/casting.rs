@@ -16962,6 +16962,17 @@ impl GameState {
         } else {
             except
         };
+        // "... until end of turn" (Cursed Mirror): what it goes back to,
+        // taken up once it is on the battlefield (`move_object_now`).
+        if let Some(k) = way.counter_if_yours
+            && self.objects[of].controller == controller
+        {
+            self.copy_counters.push((obj, k, 1));
+        }
+        if way.until_eot {
+            let o = &self.objects[obj];
+            self.copy_eot_pending.push((obj, o.def, o.except, o.sized));
+        }
         let s = &mut self.objects[obj];
         s.def = def;
         s.except = except;

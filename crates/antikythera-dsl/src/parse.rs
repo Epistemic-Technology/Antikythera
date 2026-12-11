@@ -7062,6 +7062,26 @@ impl P {
                 if counters {
                     self.pos += 3;
                 }
+                // `, with shield counter if yours` (Undercover Operative).
+                let counter_if_yours = if self.peek() == Some(&Tok::Comma)
+                    && self.word_at(1).as_deref() == Some("with")
+                    && self.word_at(2).as_deref() != Some("counters")
+                {
+                    self.pos += 2;
+                    let k = self.counter_kind()?;
+                    self.expect_words(&["if", "yours"])?;
+                    Some(k)
+                } else {
+                    None
+                };
+                // `, until end of turn` (Cursed Mirror).
+                let until_eot = self.peek() == Some(&Tok::Comma)
+                    && self.word_at(1).as_deref() == Some("until")
+                    && self.word_at(2).as_deref() == Some("end");
+                if until_eot {
+                    self.pos += 1;
+                    self.expect_words(&["until", "end", "of", "turn"])?;
+                }
                 self.end_stmt()?;
                 Ok(Ability::EntersAsCopy(
                     f,
@@ -7071,6 +7091,8 @@ impl P {
                         exile_copied,
                         counters,
                         cond: None,
+                        until_eot,
+                        counter_if_yours,
                     },
                 ))
             }

@@ -2685,6 +2685,10 @@ pub struct GameState {
     /// Phased-out permanents (CR 702.26), with the player they phased out
     /// under and whether they phased out with what they're attached to.
     pub phased_out: Vec<PhasedOut>,
+    /// Objects about to enter as a copy until end of turn (Cursed Mirror,
+    /// `EntersCopy::until_eot`), with the copiable values they go back
+    /// to: a `TempCopy` once they are on the battlefield.
+    pub copy_eot_pending: Vec<(ObjId, CardRef, Option<CardRef>, u8)>,
     /// The permanents the last `Effect::PhaseOut` phased out directly, for
     /// an `Effect::NoPhaseIn` after it ("they can't phase in").
     pub last_phased: Vec<ObjId>,

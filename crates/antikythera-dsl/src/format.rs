@@ -14118,6 +14118,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 },
                 if way.counters { ", with counters" } else { "" }
             );
+            if let Some(k) = way.counter_if_yours {
+                out.pop();
+                let _ = writeln!(out, ", with {} counter if yours", k.name());
+            }
+            if way.until_eot {
+                // `, until end of turn` (Cursed Mirror) closes the line.
+                out.pop();
+                out.push_str(", until end of turn\n");
+            }
         }
         Ability::BecomesChoice {
             forms,

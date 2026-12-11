@@ -43377,6 +43377,21 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 lookup
             ))
         ),
+        // "As this artifact enters, you may have it become a copy of any
+        // creature on the battlefield until end of turn, except it has
+        // haste." (Cursed Mirror).
+        Ability::EntersAsCopy(f, way) if way.until_eot => {
+            let mut s = format!(
+                "As {} enters, you may have it become a copy of any {} on the battlefield until end of turn",
+                this_ref(card),
+                filter_phrase(f, card, false)
+            );
+            let x = own_except_text(card, None);
+            if !x.is_empty() {
+                let _ = write!(s, ", except {x}");
+            }
+            sentence(&s)
+        }
         Ability::EntersAsCopy(f, way) => {
             // "enter tapped as a copy" (Vesuva).
             let enter = if way.tapped { "enter tapped" } else { "enter" };
@@ -43412,6 +43427,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let x = own_except_text(card, None);
             if !x.is_empty() {
                 let _ = write!(s, ", except {x}");
+            }
+            // "..., except it enters with a shield counter on it if you
+            // control that creature" (Undercover Operative).
+            if let Some(k) = way.counter_if_yours {
+                let _ = write!(
+                    s,
+                    ", except it enters with {} on it if you control that {}",
+                    counters(Num::N(1), k),
+                    filter_phrase(f, card, false)
+                );
             }
             // "When you do, exile that card." (Superior Spider-Man).
             if way.exile_copied {

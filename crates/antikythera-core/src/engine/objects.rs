@@ -704,6 +704,25 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // A copy "until end of turn" as it enters (Cursed Mirror).
+        if !self.copy_eot_pending.is_empty()
+            && let Some(i) = self.copy_eot_pending.iter().position(|p| p.0 == id)
+        {
+            let (_, back, except, sized) = self.copy_eot_pending.swap_remove(i);
+            if to == Zone::Battlefield {
+                let copied = self.objects[new].def;
+                self.temp_copies.push(crate::state::TempCopy {
+                    obj: new,
+                    def: back,
+                    except,
+                    sized,
+                    copied,
+                    next_turn_of: None,
+                    linked: None,
+                    end_step: false,
+                });
+            }
+        }
         // A copy of a merged permanent entering keeps its merged abilities
         // (CR 730.2a), before the board counts take it in.
         if to == Zone::Battlefield && old.zone != Zone::Battlefield && !self.merged.is_empty() {
