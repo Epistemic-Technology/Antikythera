@@ -15568,9 +15568,8 @@ impl P {
                     who: Some(subject),
                 })
             }
-            "put" | "puts" if self.at_words(&["hand", "on"]) => self.whole_hand_to_library(
-                (explicit || subject != Recipient::You).then_some(subject),
-            ),
+            "put" | "puts" if self.at_words(&["hand", "on"]) => self
+                .whole_hand_to_library((explicit || subject != Recipient::You).then_some(subject)),
             "put" | "puts"
                 if matches!(self.peek(), Some(Tok::Num(_))) && self.hand_to_library_ahead() =>
             {

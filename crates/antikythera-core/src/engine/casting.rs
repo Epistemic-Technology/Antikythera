@@ -18560,10 +18560,9 @@ impl GameState {
                             }
                         }
                         let legal = match (spec, obj, host_player) {
-                            (Some(TargetSpec::Player), _, Some(_)) => true,
+                            (Some(TargetSpec::Player), _, Some(_)) | (None, _, _) => true,
                             (Some(s), Some(h), _) => self.is_legal_attachment(s, h),
                             (Some(_), _, _) => false,
-                            (None, _, _) => true,
                         };
                         if !legal {
                             continue;
@@ -19746,7 +19745,11 @@ impl GameState {
                         ctx.created = None;
                         if let Some(&bottom) = self.player(p).library.first() {
                             let new = self.move_object(bottom, Zone::Graveyard, false);
-                            if self.objects.get(new).is_some_and(|o| o.zone == Zone::Graveyard) {
+                            if self
+                                .objects
+                                .get(new)
+                                .is_some_and(|o| o.zone == Zone::Graveyard)
+                            {
                                 ctx.created = Some(new);
                             }
                         }

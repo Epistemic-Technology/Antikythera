@@ -2035,9 +2035,9 @@ impl Fmt {
                     } else {
                         ""
                     };
-                    let n = count.map_or(String::new(), |n| format!("{} ", num(n)));
+                    let many = count.map_or(String::new(), |k| format!("{} ", num(k)));
                     format!(
-                        "{} {v} until {n}{} card{tail}",
+                        "{} {v} until {many}{} card{tail}",
                         self.recipient(*w, t),
                         filter(f)
                     )

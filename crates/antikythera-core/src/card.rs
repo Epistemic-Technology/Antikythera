@@ -4089,6 +4089,7 @@ pub enum SearchTo {
 
 /// The rarer parts of a search (`Effect::Search::more`).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent parts of a search
 pub struct SearchMore {
     /// "a black card, a green card, and a blue card", "a card named
     /// Magnifying Glass and/or a card named Thinking Cap": after the
