@@ -2273,6 +2273,7 @@ fn per_count(
         | CountExpr::InstantSorceryCastThisTurn
         | CountExpr::OpponentsAttacked
         | CountExpr::SpentColors
+        | CountExpr::Convoked
         | CountExpr::TimesKicked
         | CountExpr::TimesMutated
         | CountExpr::EnergyPaid

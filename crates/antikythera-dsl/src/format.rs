@@ -623,6 +623,7 @@ impl Fmt {
             Recipient::ChosenPlayer => "chosen player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
+            Recipient::Convoked => "each creature that convoked it".to_string(),
             Recipient::ExiledCard => "exiled card".to_string(),
             Recipient::ExiledCardOwner => "exiled card owner".to_string(),
             Recipient::ExiledCards => "exiled cards".to_string(),
@@ -3977,6 +3978,25 @@ impl Fmt {
                 countered_to(*dest)
             ),
             Effect::Scry(n) => format!("scry {}", num(*n)),
+            Effect::Fateseal(n) => format!("fateseal {}", num(*n)),
+            Effect::ExchangeHandGraveyard => "exchange hand and graveyard".to_string(),
+            Effect::RedistributeLife => "redistribute life totals".to_string(),
+            Effect::NextSpellHas {
+                filter: f,
+                keyword,
+            } => {
+                let subject = if *f == Filter::default() {
+                    String::new()
+                } else {
+                    format!(" {}", filter(f))
+                };
+                format!("next{subject} spell has {}", keyword_name(*keyword))
+            }
+            Effect::BecomeDayNight { night } => match night {
+                Some(true) => "it becomes night".to_string(),
+                Some(false) => "it becomes day".to_string(),
+                None => "it becomes day if night else night".to_string(),
+            },
             Effect::ScryEach { who, count, may } => format!(
                 "{} {} {}",
                 self.recipient(*who, t),
@@ -5365,8 +5385,14 @@ impl Fmt {
                 } else {
                     "becomes"
                 };
+                // `gains protection from card type of choice`.
+                let of = if *protection && matches!(kind, ChoiceKind::CardType { .. }) {
+                    " of choice"
+                } else {
+                    ""
+                };
                 format!(
-                    "{} {verb} {}{}",
+                    "{} {verb} {}{of}{}",
                     self.recipient(*to, t),
                     choice_kind(kind, true),
                     if *in_addition { " in addition" } else { "" }
@@ -7203,6 +7229,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::GreatestPower(f) => format!("greatest power {}", filter(f)),
         CountExpr::DifferentlyNamed(f) => format!("differently named {}", filter(f)),
         CountExpr::Devoured(f) => format!("{} it devoured", filter(f)),
+        CountExpr::Convoked => "creature that convoked it".to_string(),
         CountExpr::Party => "party".to_string(),
         CountExpr::GreatestManaValue => "greatest mana value".to_string(),
         CountExpr::CardsDrawnThisTurn => "drawn this turn".to_string(),
@@ -13704,6 +13731,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Haunt => "haunt".to_string(),
                 crate::ast::Mechanic::ReadAhead => "read ahead".to_string(),
                 crate::ast::Mechanic::Champion(f) => format!("champion {}", filter(f)),
+                crate::ast::Mechanic::Offering(f) => format!("offering {}", filter(f)),
+                crate::ast::Mechanic::PartnerWith(name) => format!("partner with {name:?}"),
                 crate::ast::Mechanic::Devour(None, n) => format!("devour {n}"),
                 crate::ast::Mechanic::Devour(Some(k), n) => {
                     format!("devour {} {n}", format!("{k:?}").to_lowercase())

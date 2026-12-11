@@ -769,6 +769,9 @@ pub enum CountExpr {
     /// `creature it devoured`: "for each creature it devoured", "the
     /// number of Goblins it devoured" (CR 702.82c).
     Devoured(Filter),
+    /// `creature that convoked it`: the creatures tapped to convoke the
+    /// source's spell (CR 702.51c).
+    Convoked,
     /// `party`: "creatures in your party" (CR 700.8).
     Party,
     /// `greatest mana value`: "the greatest mana value among permanents you
@@ -4326,6 +4329,14 @@ pub enum Mechanic {
     /// sacrifice it unless you exile another Goblin you control; when it
     /// leaves the battlefield, the exiled card returns.
     Champion(Filter),
+    /// `partner with "Jacob Frye"` (CR 702.124j): "Partner with Jacob
+    /// Frye": when it enters, target player may search their library for
+    /// a card with that name, reveal it, and put it into their hand.
+    PartnerWith(String),
+    /// `offering Goblin` (CR 702.48): "Goblin offering": cast any time an
+    /// instant could be by sacrificing a Goblin, the cost reduced by its
+    /// mana cost.
+    Offering(Filter),
     /// `reconfigure {2}` (CR 702.151): "{2}: Attach to target creature you
     /// control; or unattach from a creature. Reconfigure only as a
     /// sorcery. While attached, this isn't a creature."
@@ -7383,6 +7394,8 @@ pub enum Recipient {
     /// `each creature blocking it`: the creatures blocking the triggering
     /// creature (or this one).
     BlockingIt,
+    /// `each creature that convoked it` (CR 702.51c).
+    Convoked,
     /// Targets `first..first + count` as one subject ("up to two target
     /// creatures each get +1/+0").
     Targets(usize, usize),
@@ -8586,6 +8599,26 @@ pub enum Effect {
         discard: u8,
     },
     Scry(Num),
+    /// `next spell has improvise`, `next spell has convoke`: "The next
+    /// spell you cast this turn has improvise." (Archway of Innovation;
+    /// CR 702.126, 702.51).
+    NextSpellHas {
+        filter: Filter,
+        keyword: Keyword,
+    },
+    /// `redistribute life totals`: "Redistribute any number of players'
+    /// life totals." (Reverse the Sands).
+    RedistributeLife,
+    /// `exchange hand and graveyard`: "Exchange your hand and graveyard."
+    /// (Harness Infinity; CR 701.12a).
+    ExchangeHandGraveyard,
+    /// `fateseal 2` (CR 701.29a): scry an opponent's library.
+    Fateseal(Num),
+    /// `it becomes night`, `it becomes day`, `it becomes day if night
+    /// else night` (`None`; CR 731.1).
+    BecomeDayNight {
+        night: Option<bool>,
+    },
     /// `each player may scry 1`, `each opponent may scry 1`: each in turn
     /// order scries their own library. `may` is wording: declining to scry
     /// leaves the library as scrying and keeping every card on top does.

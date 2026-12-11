@@ -39,6 +39,7 @@ const KEYWORDS: &[&str] = &[
     "Split second",
     "Cipher",
     "Paradigm",
+    "Epic",
     "Aftermath",
     "Fuse",
     "Meld",

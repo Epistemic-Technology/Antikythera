@@ -2976,7 +2976,8 @@ impl GameState {
             ) => {
                 // "into an opponent's graveyard" (`not_own`, Magus of the
                 // Bridge): owned by another player.
-                if (self.objects.get(*new)?.owner == w.controller) == filter.status.not_own {
+                let owner = self.objects.get(*new)?.owner;
+                if (owner == w.controller) == filter.status.not_own {
                     return None;
                 }
                 let l = self.lki.get(old)?;
@@ -2989,7 +2990,9 @@ impl GameState {
                     Some(w.source),
                     Some(w.controller),
                 ) && (!filter.needs_state() || self.lki_status_ok(filter, *old, l)))
-                    .then_some((Some(*old), Some(w.controller)))
+                    // "that player": the graveyard's owner (Patron of the
+                    // Nezumi).
+                    .then_some((Some(*old), Some(owner)))
             }
             // "is put into your graveyard from anywhere": the card in the
             // graveyard, a new object (CR 400.7).

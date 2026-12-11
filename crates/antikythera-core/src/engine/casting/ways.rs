@@ -767,7 +767,7 @@ impl GameState {
         // sacrificed: some creature must leave the rest payable without
         // its own mana.
         if b.alt == AltCast::AltCost
-            && def.emerge
+            && (def.emerge || def.offering)
             && let Some(alt) = self.card_def(b).alt_cost.as_deref()
             && let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
             && let Some(printed) = &def.printed

@@ -824,6 +824,14 @@ impl GameState {
         {
             self.spent_mana[i].0 = new;
         }
+        // CR 702.51c: the permanent remembers what convoked its spell.
+        if !self.convoked.is_empty()
+            && old.zone == Zone::Stack
+            && to == Zone::Battlefield
+            && let Some(i) = self.convoked.iter().position(|(o, _)| *o == id)
+        {
+            self.convoked[i].0 = new;
+        }
         // "If a creature card was exiled this way" (CR 608.2c).
         if let Some(log) = &mut self.this_way {
             log.moved.push(crate::state::Moved {

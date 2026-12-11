@@ -3361,6 +3361,7 @@ impl<'a> Ctx<'a> {
                 }
             }
             Recipient::BlockingIt => "each creature blocking it".to_string(),
+            Recipient::Convoked => "each creature that convoked it".to_string(),
             Recipient::TargetAnd(t, i) => self.target_and(t, i),
             // "Enchanted creature and other creatures that share a creature
             // type with it".
@@ -8399,6 +8400,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         Effect::CounterUnlessPays { x, .. } => vec![*x],
         Effect::UnlessPays { x, .. } if *x != Num::X => vec![*x],
         Effect::Scry(n)
+        | Effect::Fateseal(n)
         | Effect::Surveil(n)
         | Effect::SurveilYou(n)
         | Effect::LookAtTop { count: n, .. }
@@ -8469,6 +8471,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::Devoured(f) => (
             format!("{} it devoured", filter_phrase(f, card, false)),
             format!("{} it devoured", filter_phrase(f, card, true)),
+        ),
+        CountExpr::Convoked => (
+            "creature that convoked it".to_string(),
+            "creatures that convoked it".to_string(),
         ),
         CountExpr::DifferentlyNamed(f) => {
             return format!(
@@ -18537,6 +18543,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("counter {o} unless {who} {mana}"))
         }
         Effect::Scry(n) => Clause::imperative(format!("scry {}", digits(*n))),
+        Effect::Fateseal(n) => Clause::imperative(format!("fateseal {}", digits(*n))),
+        Effect::RedistributeLife => {
+            Clause::imperative("redistribute any number of players' life totals".to_string())
+        }
+        Effect::ExchangeHandGraveyard => {
+            Clause::imperative("exchange your hand and graveyard".to_string())
+        }
+        Effect::NextSpellHas { filter, keyword } => {
+            let spell = if *filter == Filter::default() {
+                "spell".to_string()
+            } else {
+                let spell = a_spell(filter, ctx.card);
+                spell
+                    .strip_prefix("an ")
+                    .or_else(|| spell.strip_prefix("a "))
+                    .unwrap_or(&spell)
+                    .to_string()
+            };
+            Clause::imperative(format!(
+                "the next {spell} you cast this turn has {}",
+                keyword.name()
+            ))
+        }
+        Effect::BecomeDayNight { night } => Clause::imperative(match night {
+            Some(true) => "it becomes night".to_string(),
+            Some(false) => "it becomes day".to_string(),
+            None => "if it's night, it becomes day. Otherwise, it becomes night".to_string(),
+        }),
         Effect::ScryEach { who, count, may } => {
             let s = ctx.subj(*who);
             let verb = if *may {
@@ -20763,6 +20797,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 {
                     return Clause::imperative(format!(
                         "search {whose} library for {what} and {put}"
+                    ));
+                }
+                // `sentence`: "Search target opponent's library for an
+                // artifact ... card. Put that card onto the battlefield
+                // under your control. Then that player shuffles." (Eternal
+                // Dominion).
+                if more
+                    .as_ref()
+                    .is_some_and(|m| m.wording == crate::ast::SearchWording::Sentence)
+                {
+                    return Clause::imperative(format!(
+                        "search {whose} library for {what}. {}. Then that player shuffles",
+                        capitalize(&put)
                     ));
                 }
                 return Clause::imperative(if *old {
@@ -28134,10 +28181,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::PutIntoGraveyardFromBattlefield(f) if f.status.not_own => {
             let mut f = f.clone();
             f.status.not_own = false;
-            format!(
-                "whenever {} is put into an opponent's graveyard from the battlefield",
-                filter_a(&f, ctx.card)
-            )
+            let what = filter_a(&f, ctx.card);
+            // "Whenever a permanent is put into an opponent's graveyard"
+            // (Patron of the Nezumi): a permanent comes from the
+            // battlefield, unsaid.
+            let from = if what == "a permanent" {
+                ""
+            } else {
+                " from the battlefield"
+            };
+            format!("whenever {what} is put into an opponent's graveyard{from}")
         }
         Trigger::PutIntoGraveyardFromBattlefield(f) => format!(
             "whenever {} is put into your graveyard from the battlefield",
@@ -33698,6 +33751,25 @@ fn protection_text(f: &Filter, card: &Card) -> String {
     {
         // "Protection from snow" (Ronom Hulk): from snow sources.
         "Protection from snow".to_string()
+    } else if let Some((cmp, n)) = f.mana_value
+        && *f
+            == (Filter {
+                mana_value: f.mana_value,
+                ..Filter::default()
+            })
+    {
+        // "Protection from mana value 3 or greater" (Mistmeadow Skulk):
+        // from sources with that mana value.
+        let g = Filter {
+            mana_value: Some((cmp, n)),
+            ..Filter::default()
+        };
+        let phrase = filter_phrase(&g, card, true);
+        let quality = phrase
+            .split_once("with ")
+            .map_or(phrase.as_str(), |(_, q)| q)
+            .to_string();
+        format!("Protection from {quality}")
     } else {
         format!("Protection from {}", filter_phrase(f, card, true))
     }
@@ -33789,6 +33861,9 @@ fn granted_keyword(a: &Ability, card: &Card) -> Option<String> {
         // "it gains vanishing" (Maelstrom Djinn): vanishing with no number
         // (CR 702.63b).
         Ability::Mechanic(crate::ast::Mechanic::Vanishing(0)) => Some("vanishing".to_string()),
+        // "this creature gains battle cry until end of turn" (Reckless
+        // Pyrosurfer).
+        Ability::Mechanic(crate::ast::Mechanic::BattleCry) => Some("battle cry".to_string()),
         _ => crate::format::granted_mechanic(a),
     }
 }
@@ -39127,6 +39202,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::ReadAhead => "Read ahead".to_string(),
             // "Champion a Goblin", "Champion an Elemental".
             crate::ast::Mechanic::Champion(f) => format!("Champion {}", filter_a(f, card)),
+            // CR 702.124j: "Partner with Jacob Frye".
+            crate::ast::Mechanic::PartnerWith(name) => format!("Partner with {name}"),
+            // CR 702.48a: "Goblin offering".
+            crate::ast::Mechanic::Offering(f) => {
+                let a = filter_a(f, card);
+                let noun = a
+                    .strip_prefix("an ")
+                    .or_else(|| a.strip_prefix("a "))
+                    .unwrap_or(&a);
+                format!("{noun} offering")
+            }
             crate::ast::Mechanic::Devour(None, n) => format!("Devour {n}"),
             crate::ast::Mechanic::Devour(Some(k), n) => {
                 format!("Devour {} {n}", format!("{k:?}").to_lowercase())
@@ -41212,6 +41298,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             || *k == Keyword::Rebound
             || *k == Keyword::Cipher
             || *k == Keyword::Paradigm
+            || *k == Keyword::Epic
             || *k == Keyword::Fuse
             || *k == Keyword::Aftermath
         {
@@ -41639,6 +41726,10 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     // And paradigm (CR 702.192).
     if card.keywords.contains(&Keyword::Paradigm) {
         lines.push("Paradigm".to_string());
+    }
+    // And epic (CR 702.50).
+    if card.keywords.contains(&Keyword::Epic) {
+        lines.push("Epic".to_string());
     }
     // And fuse, on each half of the split card (CR 702.102).
     if card.keywords.contains(&Keyword::Fuse) {

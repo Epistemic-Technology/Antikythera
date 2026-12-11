@@ -213,6 +213,7 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
     (&["rebound"], Keyword::Rebound),
     (&["cipher"], Keyword::Cipher),
     (&["paradigm"], Keyword::Paradigm),
+    (&["epic"], Keyword::Epic),
     (&["split", "second"], Keyword::SplitSecond),
     (&["aftermath"], Keyword::Aftermath),
     (&["fuse"], Keyword::Fuse),
@@ -5255,6 +5256,26 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::ModularSunburst))
             }
+            // CR 702.124j: `partner with "Jacob Frye"`.
+            "partner"
+                if self.word_at(1).as_deref() == Some("with")
+                    && matches!(self.peek_at(2), Some(Tok::Str(_))) =>
+            {
+                self.pos += 2;
+                let Some(Tok::Str(name)) = self.peek().cloned() else {
+                    unreachable!("checked")
+                };
+                self.pos += 1;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::PartnerWith(name)))
+            }
+            // CR 702.48a: `offering Goblin`.
+            "offering" if matches!(self.peek_at(1), Some(Tok::Word(_))) => {
+                self.pos += 1;
+                let f = self.filter()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::Offering(f)))
+            }
             // CR 702.72a: `champion Goblin or Shaman`.
             "champion" if matches!(self.peek_at(1), Some(Tok::Word(_))) => {
                 self.pos += 1;
@@ -7460,6 +7481,8 @@ impl P {
                 .word_at(2)
                 .as_deref()
                 .is_some_and(|w| color(w).is_none() && !matches!(w, "chosen" | "color" | "colors"))
+            // "the card type of your choice" (Pippin, Guard of the Citadel).
+            && !self.at_words(&["protection", "from", "card", "type", "of", "choice"])
     }
 
     fn nested_ability(&mut self) -> R<Ability> {
@@ -12959,7 +12982,10 @@ impl P {
             return self.either(same);
         }
         // "That spell gains deathtouch and lifelink." (`verb_first`).
-        if self.at_words(&["that", "spell", "gains"])
+        // "It becomes night." (CR 731.1).
+        if self.at_words(&["it", "becomes", "day"])
+            || self.at_words(&["it", "becomes", "night"])
+            || self.at_words(&["that", "spell", "gains"])
             || self.at_words(&["those", "spells", "gain"])
             || self.at_words(&["that", "spell", "enters", "with"])
         {
@@ -14567,6 +14593,21 @@ impl P {
                 ]) {
                     self.until_end_of_turn();
                     return Ok(Effect::ProtectionOfControllersChoice { to: subject });
+                }
+                // "gains protection from the card type of your choice"
+                // (Pippin, Guard of the Citadel).
+                if self.eat_words(&["protection", "from", "card", "type", "of", "choice"]) {
+                    self.until_end_of_turn();
+                    return Ok(Effect::OfChoice {
+                        to: subject,
+                        kind: ChoiceKind::CardType {
+                            except: None,
+                            look: false,
+                            only: Vec::new(),
+                        },
+                        protection: true,
+                        in_addition: false,
+                    });
                 }
                 if self.eat_words(&["protection", "from", "color", "of", "choice"]) {
                     self.until_end_of_turn();
@@ -18515,6 +18556,28 @@ impl P {
         }
         let w = self.word()?;
         match w.as_str() {
+            // "Redistribute any number of players' life totals." (Reverse
+            // the Sands).
+            "redistribute" if self.at_words(&["life", "totals"]) => {
+                self.pos += 2;
+                Ok(Effect::RedistributeLife)
+            }
+            // "Exchange your hand and graveyard." (Harness Infinity).
+            "exchange" if self.at_words(&["hand", "and", "graveyard"]) => {
+                self.pos += 3;
+                Ok(Effect::ExchangeHandGraveyard)
+            }
+            // CR 731.1: "It becomes night.", "If it's night, it becomes
+            // day. Otherwise, it becomes night." (`it becomes day if night
+            // else night`).
+            "it" if self.at_words(&["becomes", "day"]) || self.at_words(&["becomes", "night"]) => {
+                self.pos += 1;
+                let night = self.word()? == "night";
+                if !night && self.eat_words(&["if", "night", "else", "night"]) {
+                    return Ok(Effect::BecomeDayNight { night: None });
+                }
+                Ok(Effect::BecomeDayNight { night: Some(night) })
+            }
             // "exile that spell instead of putting it into your graveyard
             // as it resolves. If you do, it becomes plotted."
             // "Unlock a locked door of up to one target Room you control.",
@@ -21100,6 +21163,29 @@ impl P {
                 }
                 Ok(Effect::NextSpellFlash { filter, play })
             }
+            // "The next spell you cast this turn has improvise." (Archway
+            // of Innovation).
+            "next"
+                if (0..8).any(|k| {
+                    self.word_at(k).as_deref() == Some("spell")
+                        && self.word_at(k + 1).as_deref() == Some("has")
+                        && matches!(self.word_at(k + 2).as_deref(), Some("improvise" | "convoke"))
+                }) =>
+            {
+                let filter = if self.at_word("spell") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                self.expect_words(&["spell", "has"])?;
+                let keyword = if self.eat_word("improvise") {
+                    Keyword::Improvise
+                } else {
+                    self.expect_word("convoke")?;
+                    Keyword::Convoke
+                };
+                Ok(Effect::NextSpellHas { filter, keyword })
+            }
             // "the next noncreature spell you cast this turn has affinity
             // for artifacts".
             "next"
@@ -21316,6 +21402,7 @@ impl P {
                 Ok(Effect::Discard { count, who: None })
             }
             "scry" => Ok(Effect::Scry(self.num()?)),
+            "fateseal" => Ok(Effect::Fateseal(self.num()?)),
             // "Until end of turn, you may activate loyalty abilities of Jace
             // planeswalkers you control on any player's turn any time you
             // could cast an instant."
@@ -23993,6 +24080,9 @@ impl P {
         if self.eat_words(&["differently", "named"]) {
             return Ok(CountExpr::DifferentlyNamed(self.filter()?));
         }
+        if self.eat_words(&["creature", "that", "convoked", "it"]) {
+            return Ok(CountExpr::Convoked);
+        }
         // `creature it devoured`, `Goblin it devoured` (CR 702.82c).
         if (1..5).any(|k| {
             self.word_at(k).as_deref() == Some("it")
@@ -25240,6 +25330,9 @@ impl P {
         }
         if self.eat_words(&["each", "creature", "blocking", "it"]) {
             return Ok(Recipient::BlockingIt);
+        }
+        if self.eat_words(&["each", "creature", "that", "convoked", "it"]) {
+            return Ok(Recipient::Convoked);
         }
         // "up to 1 target creature", "up to 2 target creatures".
         if self.at_words(&["up", "to"])

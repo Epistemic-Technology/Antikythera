@@ -417,6 +417,12 @@ pub enum Keyword {
     /// planeswalker or battle it's attacking instead of dividing it among
     /// its blockers.
     AssignsAsUnblocked,
+    /// CR 702.50a: epic on an instant or sorcery: as it resolves, "For
+    /// the rest of the game, you can't cast spells," and "At the
+    /// beginning of each of your upkeeps for the rest of the game, copy
+    /// this spell except for its epic ability" (`GameState::epics`,
+    /// `Builtin::Epic`).
+    Epic,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -487,6 +493,11 @@ pub enum Builtin {
     /// if it's exiled, you may play it without paying its mana cost if
     /// able."
     SuspendCast,
+    /// CR 702.50a: epic's "At the beginning of each of your upkeeps for
+    /// the rest of the game, copy this spell except for its epic ability.
+    /// If the spell has any targets, you may choose new targets for the
+    /// copy." (a delayed trigger that stays).
+    Epic,
 }
 
 /// Where `Effect::CastFree` without a named card takes it from.
@@ -712,7 +723,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 86] = [
+    pub const ALL: [Keyword; 87] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -799,6 +810,7 @@ impl Keyword {
         Keyword::CantBeAttacked,
         Keyword::CantBeBeamedUp,
         Keyword::AssignsAsUnblocked,
+        Keyword::Epic,
     ];
 
     /// The keyword as Oracle prints it.
@@ -860,6 +872,7 @@ impl Keyword {
             Keyword::Cipher => "cipher",
             Keyword::HexproofFromFilter => "hexproof from",
             Keyword::Paradigm => "paradigm",
+            Keyword::Epic => "epic",
             Keyword::SplitSecond => "split second",
             Keyword::Aftermath => "aftermath",
             Keyword::Fuse => "fuse",
@@ -2813,6 +2826,9 @@ pub enum CountExpr {
     /// Converge: the number of colors of mana spent to cast the source
     /// (CR 601.2h).
     SpentColors,
+    /// "for each creature that convoked it" (CR 702.51c): the creatures
+    /// tapped to convoke the source's spell.
+    Convoked,
     /// "for each time it was kicked": how many times the source's
     /// multikicker cost was paid (CR 702.33d).
     TimesKicked,
@@ -3517,6 +3533,7 @@ impl CountExpr {
             | CountExpr::InstantSorceryCastThisTurn
             | CountExpr::OpponentsAttacked
             | CountExpr::SpentColors
+            | CountExpr::Convoked
             | CountExpr::TimesKicked
             | CountExpr::TimesMutated
             | CountExpr::EnergyPaid
@@ -6231,6 +6248,10 @@ pub enum Recipient {
     /// Each creature blocking the triggering object, or else the source
     /// ("each creature blocking it").
     BlockingIt,
+    /// "each creature that convoked it" (CR 702.51c): the creatures tapped
+    /// to convoke the source's spell, still on the battlefield
+    /// (`GameState::convoked`).
+    Convoked,
     /// The `n`th target and every other battlefield object matching the
     /// pool's `g`th filter, whose `same` relation is to that target
     /// ("target creature and all other creatures with the same name as
@@ -6694,6 +6715,28 @@ pub enum Effect {
         /// order ("each player may scry 1", CR 101.4), each looking at
         /// their own library.
         who: Recipient,
+    },
+    /// "It becomes night." (`Some(true)`), "It becomes day.", "If it's
+    /// night, it becomes day. Otherwise, it becomes night." (`None`; CR
+    /// 731.1).
+    BecomeDayNight {
+        night: Option<bool>,
+    },
+    /// "Redistribute any number of players' life totals." (Reverse the
+    /// Sands): the controller assigns the players' life totals among
+    /// them, each getting one back; each gains or loses the life to reach
+    /// it (as CR 701.12c's exchange). Players whose life total can't
+    /// change keep theirs.
+    RedistributeLife,
+    /// "Exchange your hand and graveyard." (Harness Infinity; CR
+    /// 701.12a): the controller's hand cards go to their graveyard and
+    /// their graveyard cards to their hand, at once.
+    ExchangeHandGraveyard,
+    /// Fateseal N (CR 701.29a): the controller looks at the top N cards
+    /// of an opponent's library and puts any of them on the bottom, the
+    /// rest back on top.
+    Fateseal {
+        count: Num,
     },
     /// Surveil N (CR 701.42): like scry, into the graveyard instead.
     Surveil {
@@ -7511,6 +7554,16 @@ pub enum Effect {
     /// end of turn": the color chosen earlier in the resolution.
     ProtectionFromChosen {
         to: Recipient,
+    },
+    /// "Another target creature you control gains protection from the
+    /// card type of your choice until end of turn." (Pippin, Guard of the
+    /// Citadel): the controller chooses a card type as it resolves (CR
+    /// 608.2d), and the recipients gain the `Protection` ability of
+    /// `abilities` for that type (indexed by `CardType as usize`) until
+    /// end of turn.
+    ProtectionFromTypeOfChoice {
+        to: Recipient,
+        abilities: [AbilityId; 9],
     },
     /// "Target creature gains protection from the color of its
     /// controller's choice until end of turn." (Pale Wayfarer, CR
@@ -8661,6 +8714,11 @@ pub enum Effect {
     /// exile, and its controller may cast it without paying its mana cost;
     /// not cast, it ceases to exist.
     CastParadigmCopy,
+    /// Epic's delayed trigger (CR 702.50a): a copy of the epic spell
+    /// (`GameState::epics`, by the trigger's source) is put on the stack,
+    /// its controller choosing new targets for it if they like; the copy
+    /// has no epic.
+    EpicCopy,
     /// Airbend (CR 701.65a): exile the permanent or spell; a card exiled
     /// this way may be cast by its owner for {2} rather than its mana cost
     /// for as long as it remains exiled.
@@ -9391,6 +9449,8 @@ impl Effect {
                 | Effect::MayOr { .. }
                 | Effect::UnlessYou { .. }
                 | Effect::Scry { .. }
+                | Effect::Fateseal { .. }
+                | Effect::RedistributeLife
                 | Effect::Surveil { .. }
                 | Effect::RemoveCounterChosen { .. }
                 | Effect::AddCounterChosen { .. }
@@ -9498,6 +9558,7 @@ impl Effect {
                 | Effect::TapOrUntap { .. }
                 | Effect::OfChoice { .. }
                 | Effect::ProtectionOfControllersChoice { .. }
+                | Effect::ProtectionFromTypeOfChoice { .. }
                 | Effect::Choose(_)
                 | Effect::ChooseKept(_)
                 | Effect::FromOutside { .. }
@@ -9538,6 +9599,7 @@ impl Effect {
                 | Effect::ReturnFaceDown { .. }
                 | Effect::FlickerWith { .. }
                 | Effect::CastParadigmCopy
+                | Effect::EpicCopy
         )
     }
 }
@@ -15268,6 +15330,13 @@ pub struct CardDef {
     /// creature's mana value.
     #[serde(default)]
     pub emerge: bool,
+    /// Offering (CR 702.48a): the card's alternative cost (`alt_cost`) is
+    /// its mana cost with a permanent of the quality sacrificed, reduced
+    /// by that permanent's mana cost (colored mana included, CR 702.48c),
+    /// and the spell may then be cast any time its caster could cast an
+    /// instant.
+    #[serde(default)]
+    pub offering: bool,
     /// Awaken N (CR 702.113): an alternative cost; cast for it, the spell
     /// also puts N +1/+1 counters on target land you control, which
     /// becomes a 0/0 Elemental creature with haste (`awaken_face`).
@@ -16699,7 +16768,7 @@ pub struct CardPool {
     /// but granted with the rest of its activated abilities
     /// (`Modification::AddActivatedOf`).
     basic_mana: [AbilityId; 5],
-    builtins: [AbilityId; 16],
+    builtins: [AbilityId; 17],
     /// A face-down permanent's or spell's characteristics (CR 708.2a): a
     /// nameless, colorless 2/2 creature with no abilities; and the same
     /// with ward {2}, for disguise (CR 702.168b).
@@ -16817,7 +16886,7 @@ impl CardPool {
             exploit: AbilityId(0),
             decayed: AbilityId(0),
             basic_mana: [AbilityId(0); 5],
-            builtins: [AbilityId(0); 16],
+            builtins: [AbilityId(0); 17],
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
             dungeons: Vec::new(),
@@ -17038,6 +17107,18 @@ impl CardPool {
                 condition: None,
                 targets: Vec::new(),
                 effects: vec![Effect::CastParadigmCopy],
+            }));
+        pool.builtins[Builtin::Epic as usize] =
+            pool.register(AbilityDef::Triggered(TriggeredAbility {
+                limit: crate::card::TurnLimit::None,
+                from_graveyard: false,
+                trigger: TriggerSpec::BeginningOfStep {
+                    step: crate::turn::Step::Upkeep,
+                    whose: Who::You,
+                },
+                condition: None,
+                targets: Vec::new(),
+                effects: vec![Effect::EpicCopy],
             }));
         pool.builtins[Builtin::EarthbendReturn as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
@@ -18627,6 +18708,7 @@ impl Builder {
             cleave_face: None,
             prowl: false,
             emerge: false,
+            offering: false,
             miracle: None,
             awaken: None,
             awaken_face: None,
@@ -19024,6 +19106,29 @@ impl Builder {
             evoke: false,
         }));
         self.0.emerge = true;
+        self
+    }
+
+    /// Offering (CR 702.48a): "[Quality] offering": "you may sacrifice a
+    /// [quality] permanent. If you chose to pay the additional cost, this
+    /// spell's total cost is reduced by the sacrificed permanent's mana
+    /// cost, and you may cast this spell any time you could cast an
+    /// instant." Modeled as an alternative cost of the card's own mana
+    /// cost with the sacrifice (the card has no other alternative cost).
+    #[must_use]
+    pub fn offering(mut self, quality: ObjFilter) -> Self {
+        self.0.alt_cost = Some(Box::new(AltCost {
+            cost: Cost {
+                mana: self.0.mana_cost.clone(),
+                sacrifice: Some(SacCost::Filter(quality)),
+                ..Cost::default()
+            },
+            count: 1,
+            condition: None,
+            others_gain: 0,
+            evoke: false,
+        }));
+        self.0.offering = true;
         self
     }
 

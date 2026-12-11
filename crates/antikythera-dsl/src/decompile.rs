@@ -1378,6 +1378,7 @@ impl Decompiler<'_> {
             CoreRecipient::ChosenPlayer => Recipient::ChosenPlayer,
             CoreRecipient::ChosenLinked => Recipient::ChosenLinked,
             CoreRecipient::BlockingIt => Recipient::BlockingIt,
+            CoreRecipient::Convoked => Recipient::Convoked,
             CoreRecipient::ExiledCard => Recipient::ExiledCard,
             CoreRecipient::ExiledCardOwner => Recipient::ExiledCardOwner,
             CoreRecipient::Granter => Recipient::Granter,
@@ -1848,6 +1849,23 @@ impl Decompiler<'_> {
             }
             CoreEffect::SpellsThisTurn {
                 spells,
+                grant: Some(g),
+                next: true,
+                ..
+            } if g.keywords.contains(antikythera_core::card::Keyword::Improvise)
+                || g.keywords.contains(antikythera_core::card::Keyword::Convoke) =>
+            {
+                Effect::NextSpellHas {
+                    filter: self.filter(spells),
+                    keyword: if g.keywords.contains(antikythera_core::card::Keyword::Improvise) {
+                        antikythera_core::card::Keyword::Improvise
+                    } else {
+                        antikythera_core::card::Keyword::Convoke
+                    },
+                }
+            }
+            CoreEffect::SpellsThisTurn {
+                spells,
                 less,
                 grant,
                 next,
@@ -2026,6 +2044,10 @@ impl Decompiler<'_> {
                 count,
                 who: CoreRecipient::You,
             } => Effect::Scry(*count),
+            CoreEffect::Fateseal { count } => Effect::Fateseal(*count),
+            CoreEffect::ExchangeHandGraveyard => Effect::ExchangeHandGraveyard,
+            CoreEffect::RedistributeLife => Effect::RedistributeLife,
+            CoreEffect::BecomeDayNight { night } => Effect::BecomeDayNight { night: *night },
             CoreEffect::Scry { count, who } => Effect::ScryEach {
                 who: Self::recipient(*who),
                 count: *count,
@@ -2779,6 +2801,7 @@ impl Decompiler<'_> {
             | CoreEffect::DrawCastOne { .. }
             | CoreEffect::CastCipherCopy
             | CoreEffect::CastParadigmCopy
+            | CoreEffect::EpicCopy
             | CoreEffect::RevealPutCreature { .. } => {
                 unreachable!("built-in abilities and dungeon rooms only")
             }
@@ -2821,6 +2844,16 @@ impl Decompiler<'_> {
             },
             CoreEffect::ManifestDread => Effect::ManifestDread,
             CoreEffect::HexproofFromChosen { to, .. } => Effect::ColorOfChoiceHexproof { to: r(*to) },
+            CoreEffect::ProtectionFromTypeOfChoice { to, .. } => Effect::OfChoice {
+                to: r(*to),
+                kind: crate::ast::ChoiceKind::CardType {
+                    except: None,
+                    look: false,
+                    only: Vec::new(),
+                },
+                protection: true,
+                in_addition: false,
+            },
             CoreEffect::ManifestDreadTimes { count } => Effect::ManifestDreadTimes(*count),
             CoreEffect::ManifestDreadBy { who } => Effect::ManifestDreadBy { who: r(*who) },
             CoreEffect::ReduceSpeed { who } => Effect::ReduceSpeed { who: r(*who) },
