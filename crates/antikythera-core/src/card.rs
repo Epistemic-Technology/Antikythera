@@ -1775,6 +1775,11 @@ pub struct StatusQuals {
     /// `attacking_you`, and in a static ability for its controller.
     #[serde(default)]
     pub attacking_opponent: bool,
+    /// "creatures attacking you" (Boarded Window, Blessed Reversal):
+    /// attacking the player judging, not a planeswalker or battle (CR
+    /// 506.3). Judged like `attacking_opponent`, and in a count.
+    #[serde(default)]
+    pub attacking_you_player: bool,
     /// "that dealt damage to you this turn" (CR 120.1): it dealt damage to
     /// the player judging this turn (`GameState::damaged_players_this_turn`),
     /// judged like `attacking_you`.
@@ -1892,6 +1897,7 @@ impl StatusQuals {
             || self.attacking_alone
             || self.attacking_you
             || self.attacking_opponent
+            || self.attacking_you_player
             || self.damaged_you
             || self.power_over_base
     }
@@ -1899,7 +1905,10 @@ impl StatusQuals {
     /// Whether a qualifier judged against a player is set
     /// (`GameState::player_quals_ok`).
     pub const fn player_quals(&self) -> bool {
-        self.attacking_you || self.attacking_opponent || self.damaged_you
+        self.attacking_you
+            || self.attacking_opponent
+            || self.attacking_you_player
+            || self.damaged_you
     }
 }
 
@@ -1956,6 +1965,9 @@ pub enum SameWhat {
     /// Has lesser power ("target attacking creature with lesser power",
     /// mentor, CR 702.134a).
     LesserPower,
+    /// Has greater power ("This creature can't attack unless a creature
+    /// with greater power also attacks.", Okk).
+    GreaterPower,
     /// Has mana value at most the source's power ("with mana value less
     /// than or equal to this creature's power"); no source, nothing.
     ManaValueAtMostPower,
@@ -2185,6 +2197,13 @@ impl ObjFilter {
             SameWhat::Color => f.colors = Some(colors),
             SameWhat::LesserPower => {
                 f.power = Some((Cmp::AtMost, power.map_or(i16::MIN, |p| p.saturating_sub(1))));
+            }
+            // No object: nothing has greater power.
+            SameWhat::GreaterPower => {
+                f.power = Some((
+                    Cmp::AtLeast,
+                    power.map_or(i16::MAX, |p| p.saturating_add(1)),
+                ));
             }
             // A negative power (or none): no mana value is that small.
             SameWhat::ManaValueAtMostPower => match power.and_then(|p| u8::try_from(p).ok()) {
@@ -4683,6 +4702,10 @@ pub enum StaticCondition {
     AsCast(Box<StaticCondition>),
     /// "an opponent has eight or more cards in their graveyard".
     OpponentGraveyard(u32),
+    /// "defending player has seven or more cards in their graveyard"
+    /// (Vantress Gargoyle, in an attack restriction): judged like
+    /// `DefenderPoisoned`, for the creature's opponent.
+    DefenderGraveyard(u32),
     /// "there are five or more mana values among cards in your graveyard".
     ManaValuesInGraveyard(u32),
     /// "an opponent controls a Human" (judged now, unlike
@@ -4760,6 +4783,9 @@ pub enum StaticCondition {
     /// "you haven't begun an extra turn this game" (H.M.S. Bounty; CR
     /// 500.7, `PlayerState::began_extra_turn`).
     NoExtraTurnBegun,
+    /// "during extra turns" (Medomai the Ageless; CR 500.7): this turn
+    /// is an extra turn (`GameState::extra_turn_now`).
+    ExtraTurn,
     /// "you have an enduring story" (CR 702.195b).
     EnduringStory,
     /// "unless you have an enduring story": the controller doesn't have
@@ -10044,6 +10070,13 @@ pub enum PlayerStaticKind {
     /// 508.1c): each of the controller's planeswalkers may be chosen as
     /// the attack target of one attacker at most in a declaration.
     OneAttackerPerPlaneswalker,
+    /// "No more than one creature can attack each combat." (`block`:
+    /// "... can block each combat.", Silent Arbiter; CR 508.1c, 509.1c):
+    /// a declaration has one attacker (blocker) at most, any player's.
+    OneCombatant { block: bool },
+    /// "Tapped creatures you control can block as though they were
+    /// untapped." (Masako the Humorless; CR 509.1a).
+    TappedCanBlock,
     /// "Your maximum hand size is equal to the number of hour counters on
     /// this enchantment.", "each opponent's maximum hand size is equal to
     /// seven minus the number of those card types" (CR 402.2): the size
@@ -10137,11 +10170,17 @@ pub enum PlayerStaticKind {
     /// planeswalkers you control"). With `block_yours`, they can't block
     /// creatures its controller controls either ("Creatures with flying
     /// can't attack you or block creatures you control.", Storm,
-    /// Windrider; CR 509.1b).
+    /// Windrider; CR 509.1b). With `block_only` (and `block_yours`) only
+    /// the block is banned: "Creatures with flying can't block creatures
+    /// you control." (Bower Passage). The filter is judged for the source
+    /// ("Creatures with power less than this creature's power ...",
+    /// Champion of Lambholt).
     CantAttackYou {
         attackers: u16,
         planeswalkers: bool,
         block_yours: bool,
+        #[serde(default)]
+        block_only: bool,
     },
     /// "Noncreature spells with mana value equal to the chosen number
     /// can't be cast." (Sanctum Prelate, CR 601.2): no player may cast a
@@ -11310,6 +11349,10 @@ pub enum TriggerSpec {
     AttacksFirstTime(TriggerObj),
     /// "Whenever ~ blocks".
     Blocks(TriggerObj),
+    /// "Whenever this creature blocks two or more creatures" (Lairwatch
+    /// Giant): once per declaration of blockers (CR 509.3a), when the
+    /// blocker blocks at least this many attackers.
+    BlocksMany(TriggerObj, u8),
     /// "Whenever a creature you control attacks alone" (exalted, CR
     /// 506.5).
     AttacksAlone(TriggerObj),
@@ -11829,6 +11872,16 @@ pub enum TriggerSpec {
         player: bool,
         #[serde(default)]
         min: u8,
+    },
+    /// "Whenever this creature and at least one other Warrior attack"
+    /// (Paired Tactician), "Whenever you attack with Merry and another
+    /// legendary creature" (`another`): once per declaration of attackers
+    /// (CR 508.1m) in which the source attacks with at least `min` other
+    /// attackers matching the filter (judged for the source).
+    AttacksWithOthers {
+        filter: ObjFilter,
+        min: u8,
+        another: bool,
     },
     /// "Whenever one or more creatures attack you" (`whose` You),
     /// "Whenever one or more of your opponents are attacked" (`whose`
@@ -12456,9 +12509,11 @@ impl TriggerSpec {
             | TriggerSpec::AttacksWithPower(_)
             | TriggerSpec::PlayerAttacksWith { .. }
             | TriggerSpec::AttacksWithFilter { .. }
+            | TriggerSpec::AttacksWithOthers { .. }
             | TriggerSpec::PlayersAttacked { .. }
             | TriggerSpec::AttacksYou { .. } => WATCH_ATTACK,
             TriggerSpec::Blocks(_)
+            | TriggerSpec::BlocksMany(..)
             | TriggerSpec::BecomesBlocked(_)
             | TriggerSpec::BlocksOrBlocked(_)
             | TriggerSpec::BlockedBy(_)
@@ -17575,6 +17630,7 @@ impl CardPool {
         def.combat_static = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Static(sa) if sa.affected.attacking
             || sa.affected.status.attacking_opponent
+            || sa.affected.status.attacking_you_player
             || sa.affected.blocking
             || matches!(sa.condition, Some(
                 StaticCondition::SourceAttacking
@@ -17584,7 +17640,10 @@ impl CardPool {
                     | StaticCondition::SourceBlocked
                     | StaticCondition::SourceBeingBlocked
                     | StaticCondition::DefenderControls { .. }
-            )))
+            ))
+            // "As long as enchanted creature is attacking alone" (Security
+            // Bypass).
+            || matches!(&sa.condition, Some(StaticCondition::AttachedIs(f)) if f.status.attacking_alone))
         });
         let hand_reader = |a: &AbilityDef| {
             matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| matches!(

@@ -1635,6 +1635,33 @@ impl GameState {
                 (ok && c.attackers.len() >= usize::from(*min))
                     .then_some((this.then_some(*attacker), Some(w.controller)))
             }
+            // On the source's own attack: the other attackers were
+            // declared with it (CR 508.1).
+            (TriggerSpec::AttacksWithOthers { filter, min, .. }, Event::Attack { attacker, .. }) => {
+                if *attacker != w.source {
+                    return None;
+                }
+                let c = self.combat.as_ref()?;
+                let n = c
+                    .attackers
+                    .iter()
+                    .filter(|a| a.id != w.source)
+                    .filter(|a| {
+                        self.objects.get(a.id).is_some_and(|o| {
+                            self.characteristics(a.id).is_some_and(|ch| {
+                                filter.matches(
+                                    a.id,
+                                    o.controller,
+                                    &ch,
+                                    Some(w.source),
+                                    Some(w.controller),
+                                )
+                            }) && self.status_ok(filter, a.id)
+                        })
+                    })
+                    .count();
+                (n >= usize::from(*min)).then_some((Some(*attacker), Some(w.controller)))
+            }
             // Once per declaration, on the first attacker declared.
             (TriggerSpec::AttacksWithPower(n), Event::Attack { attacker, .. }) => {
                 let c = self.combat.as_ref()?;
@@ -1698,6 +1725,23 @@ impl GameState {
                     .as_ref()
                     .and_then(|c| c.blocked_by(*blocker))
                     .is_some_and(|first| first != *attacker)
+                {
+                    return None;
+                }
+                let p = on_battlefield(what, *blocker)?;
+                Some((Some(*blocker), Some(p)))
+            }
+            // "Whenever this creature blocks two or more creatures": once,
+            // on its first block; the declaration's blocks are all
+            // recorded before the events (CR 509.1).
+            (TriggerSpec::BlocksMany(what, n), Event::Block { blocker, attacker }) => {
+                let c = self.combat.as_ref()?;
+                if c.blocked_by(*blocker).is_some_and(|first| first != *attacker)
+                    || c.attackers
+                        .iter()
+                        .filter(|a| a.blockers.contains(blocker))
+                        .count()
+                        < usize::from(*n)
                 {
                     return None;
                 }

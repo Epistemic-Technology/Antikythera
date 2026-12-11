@@ -2549,6 +2549,9 @@ pub enum SameRef {
     /// `with lesser power`: "with lesser power" (than the source's power,
     /// as it is or last existed; mentor, CR 702.134a).
     LesserPower,
+    /// `with greater power`: "with greater power" (than the source's;
+    /// Okk's "a creature with greater power also attacks").
+    GreaterPower,
     /// `with mana value at most this power`: "with mana value less than
     /// or equal to this creature's power" (the source's, as it is or last
     /// existed).
@@ -3212,6 +3215,10 @@ pub enum Ability {
         /// "Creatures with flying can't attack you or block creatures you
         /// control." (Storm, Windrider).
         block_yours: bool,
+        /// `ban blocking yours creature with flying`: "Creatures with
+        /// flying can't block creatures you control." (Bower Passage):
+        /// only the block (`block_yours` set too).
+        block_only: bool,
     },
     /// `legend rule doesn't apply to Spider you control`: 'The "legend
     /// rule" doesn't apply to Spiders you control.' (CR 704.5j;
@@ -4872,6 +4879,9 @@ pub enum StaticCond {
     /// `opponent was dealt 7 damage this turn`: "an opponent was dealt 7
     /// or more damage this turn" (`TurnEvent::DamageTaken`).
     OpponentDamageThisTurn(u32),
+    /// `you were dealt 4 damage this turn`: "you were dealt 4 or more
+    /// damage this turn" (Boarded Window; `TurnEvent::DamageTaken`).
+    YouDamageThisTurn(u32),
     /// `player was dealt 6 combat damage this turn`: "a player was dealt 6
     /// or more combat damage this turn" (any one player's total, CR
     /// 510.2; Sidequest: Play Blitzball).
@@ -5090,6 +5100,9 @@ pub enum StaticCond {
     /// `opponent graveyard 8 or more`: "an opponent has eight or more
     /// cards in their graveyard".
     OpponentGraveyard(u32),
+    /// `defending player graveyard 7 or more`: "defending player has seven
+    /// or more cards in their graveyard" (Vantress Gargoyle).
+    DefenderGraveyard(u32),
     /// `5 mana values in your graveyard`: "there are five or more mana
     /// values among cards in your graveyard".
     ManaValuesInGraveyard(u32),
@@ -5332,6 +5345,9 @@ pub enum StaticCond {
     /// `not begun extra turn this game`: "you haven't begun an extra turn
     /// this game" (H.M.S. Bounty).
     NoExtraTurnBegun,
+    /// `extra turn`: this turn is an extra turn; only in `can't attack if
+    /// extra turn` ("Medomai can't attack during extra turns.").
+    ExtraTurn,
     /// `enduring story`: "you have an enduring story" (CR 702.195b).
     EnduringStory,
     /// `no enduring story`: "you don't have an enduring story"; after a
@@ -6280,6 +6296,9 @@ pub enum Trigger {
         whose: Who,
     },
     Blocks(TriggerObj),
+    /// `whenever this blocks 2 or more creatures`: "Whenever this creature
+    /// blocks two or more creatures" (Lairwatch Giant).
+    BlocksMany(TriggerObj, u8),
     DealsCombatDamageToPlayer(TriggerObj),
     /// `deals combat damage to a player or battle` (CR 310.6).
     DealsCombatDamageToPlayerOrBattle(TriggerObj),
@@ -6715,6 +6734,14 @@ pub enum Trigger {
     /// `whenever you attack with one or more Faerie`, `whenever you attack
     /// a player with one or more creature with power 4 or greater`
     /// (`player`).
+    /// `whenever this and at least 1 other Warrior attack` (Paired
+    /// Tactician), `whenever you attack with this and another legendary
+    /// creature` (`another`, Merry, Esquire of Rohan).
+    AttacksWithOthers {
+        filter: Filter,
+        min: u8,
+        another: bool,
+    },
     AttacksWithFilter {
         filter: Filter,
         player: bool,

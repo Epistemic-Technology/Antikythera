@@ -1349,6 +1349,10 @@ impl GameState {
                             // "for each creature blocked by it" (Guardian
                             // of the Gateless, CR 509.1g).
                             && self.combat_with_ok(f.combat_with, Some(ctx.source), **id)
+                            // "for each creature attacking you" (Blessed
+                            // Reversal).
+                            && (!f.status.player_quals()
+                                || self.player_quals_ok(&f.status, **id, you))
                     })
                     .count()
             }

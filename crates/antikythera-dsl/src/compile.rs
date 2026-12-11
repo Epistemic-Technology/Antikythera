@@ -2676,6 +2676,10 @@ impl Compiler<'_> {
                         of: SameOf::Source,
                         what: SameWhat::LesserPower,
                     },
+                    SameRef::GreaterPower => Same {
+                        of: SameOf::Source,
+                        what: SameWhat::GreaterPower,
+                    },
                     SameRef::ManaValueAtMostPower => Same {
                         of: SameOf::Source,
                         what: SameWhat::ManaValueAtMostPower,
@@ -3584,6 +3588,11 @@ impl Compiler<'_> {
                     *n,
                 )),
             ),
+            StaticCond::YouDamageThisTurn(n) => StaticCondition::Happened {
+                count: antikythera_core::card::TurnCount::of(TurnEvent::DamageTaken, TurnWho::You),
+                cmp: antikythera_core::card::Cmp::AtLeast,
+                n: *n,
+            },
             StaticCond::OpponentDamageThisTurn(n) => StaticCondition::Happened {
                 count: antikythera_core::card::TurnCount::of(
                     TurnEvent::DamageTaken,
@@ -3760,6 +3769,7 @@ impl Compiler<'_> {
             }
             StaticCond::TotalToughness(n) => StaticCondition::TotalToughness(*n),
             StaticCond::OpponentGraveyard(n) => StaticCondition::OpponentGraveyard(*n),
+            StaticCond::DefenderGraveyard(n) => StaticCondition::DefenderGraveyard(*n),
             StaticCond::ManaValuesInGraveyard(n) => StaticCondition::ManaValuesInGraveyard(*n),
             StaticCond::OpponentControls { filter, at_least } => {
                 StaticCondition::OpponentControls {
@@ -3988,6 +3998,7 @@ impl Compiler<'_> {
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
             StaticCond::CityBlessing => StaticCondition::CityBlessing,
             StaticCond::NoExtraTurnBegun => StaticCondition::NoExtraTurnBegun,
+            StaticCond::ExtraTurn => StaticCondition::ExtraTurn,
             StaticCond::EnduringStory => StaticCondition::EnduringStory,
             StaticCond::NoEnduringStory => StaticCondition::NoEnduringStory,
             StaticCond::MaxSpeed => StaticCondition::MaxSpeed,
@@ -9366,6 +9377,7 @@ impl Compiler<'_> {
             Trigger::ExiledWhileCrafting => TriggerSpec::ExiledWhileCrafting,
             Trigger::ReturnedToHand(o) => TriggerSpec::ReturnedToHand(self.trigger_obj(o)),
             Trigger::Blocks(o) => TriggerSpec::Blocks(self.trigger_obj(o)),
+            Trigger::BlocksMany(o, n) => TriggerSpec::BlocksMany(self.trigger_obj(o), *n),
             Trigger::BlockPair {
                 obj,
                 other,
@@ -9645,6 +9657,15 @@ impl Compiler<'_> {
             )),
             Trigger::DiscardsBatch { whose } => TriggerSpec::DiscardsBatch { whose: *whose },
             Trigger::SacrificesBatch(f) => TriggerSpec::SacrificesBatch(self.filter(f)),
+            Trigger::AttacksWithOthers {
+                filter,
+                min,
+                another,
+            } => TriggerSpec::AttacksWithOthers {
+                filter: self.filter(filter),
+                min: *min,
+                another: *another,
+            },
             Trigger::AttacksWithFilter {
                 filter,
                 player,
@@ -11250,6 +11271,7 @@ impl Compiler<'_> {
                 filter,
                 planeswalkers,
                 block_yours,
+                block_only,
             } => {
                 let f = self.filter(filter);
                 AbilityDef::PlayerStatic {
@@ -11257,6 +11279,7 @@ impl Compiler<'_> {
                         attackers: self.pool.intern_filter(f),
                         planeswalkers: *planeswalkers,
                         block_yours: *block_yours,
+                        block_only: *block_only,
                     },
                     condition: None,
                 }
@@ -13964,6 +13987,7 @@ fn layers_ignore(c: &StaticCondition) -> Option<String> {
         rest.entered_this_turn &= !keep.entered_this_turn;
         rest.transformed &= !keep.transformed;
         rest.toxic &= !keep.toxic;
+        rest.attacking_alone &= !keep.attacking_alone;
         if f.attacking {
             Some("asks for an attacking permanent".to_string())
         } else if f.blocking {
@@ -13996,6 +14020,7 @@ fn layers_ignore(c: &StaticCondition) -> Option<String> {
             true,
             StatusQuals {
                 toxic: true,
+                attacking_alone: true,
                 ..any_counter
             },
         ),
