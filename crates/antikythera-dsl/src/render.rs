@@ -25468,8 +25468,13 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     // "target opponent gains control of this artifact and puts a charge
     // counter on it" (Jinxed Choker): the new controller is the subject
     // of both verbs.
-    if let [Effect::GiveControl { of: Recipient::Source, .. }, Effect::AddCounters { .. }] =
-        s.effects.as_slice()
+    if let [
+        Effect::GiveControl {
+            of: Recipient::Source,
+            ..
+        },
+        Effect::AddCounters { .. },
+    ] = s.effects.as_slice()
         && s.joins == [Join::And]
         && let Some(rest) = clauses[1].text.strip_prefix("put ")
     {
@@ -31589,8 +31594,16 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     && !filter.enchanted
                     && !filter.subtypes.is_empty()
                     && filter.subtypes.iter().all(|s| {
-                        ["Treasure", "Food", "Clue", "Blood", "Map", "Gold", "Powerstone"]
-                            .contains(&s.as_str())
+                        [
+                            "Treasure",
+                            "Food",
+                            "Clue",
+                            "Blood",
+                            "Map",
+                            "Gold",
+                            "Powerstone",
+                        ]
+                        .contains(&s.as_str())
                     })
                 {
                     // "Treasures you control have \"{T}, Sacrifice this
@@ -35850,10 +35863,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         && static_cond_text(c, card).starts_with("it has ") =>
                 {
                     out.push_str(", if ");
-                    out.push_str(
-                        &static_cond_text(c, card)
-                            .replacen("it has", &format!("{} has", this_ref(card)), 1),
-                    );
+                    out.push_str(&static_cond_text(c, card).replacen(
+                        "it has",
+                        &format!("{} has", this_ref(card)),
+                        1,
+                    ));
                     ctx.source_mentioned = true;
                 }
                 // "When an opponent casts a creature spell, if this

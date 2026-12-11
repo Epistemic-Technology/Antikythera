@@ -2152,7 +2152,9 @@ impl Fmt {
                     CardDest::Graveyard => "into graveyard",
                     CardDest::Battlefield { tapped: false } => "onto battlefield",
                     CardDest::Battlefield { tapped: true } => "onto battlefield tapped",
-                    CardDest::LibraryBottom if *that_player => "on bottom of library of that player",
+                    CardDest::LibraryBottom if *that_player => {
+                        "on bottom of library of that player"
+                    }
                     CardDest::LibraryBottom => "on bottom of library",
                 };
                 let dest = |to: &CardDest| match to {
