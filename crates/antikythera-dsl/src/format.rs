@@ -262,6 +262,9 @@ fn format_inner(card: &Card) -> String {
                 static_cond(c)
             );
         }
+        if let Some((per, times)) = g.more {
+            let _ = write!(line, " more {{{per}}} {}", num(times));
+        }
         if let Some(m) = &g.mana {
             let _ = write!(line, " for {m}");
         } else if let Some(c) = &g.extra {
@@ -701,6 +704,7 @@ impl Fmt {
             Recipient::SameThem => "them".to_string(),
             Recipient::CreatedTokens | Recipient::SameTokens => "those tokens".to_string(),
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
+            Recipient::TappedToPay => "the creature tapped to pay".to_string(),
             Recipient::CreatedThem => "each of them".to_string(),
             Recipient::CreatedThose => "those copies".to_string(),
             Recipient::Manifested => "manifested creature".to_string(),
@@ -1979,6 +1983,19 @@ impl Fmt {
                     AmongWords::ExiledCard => s.push_str("exiled card"),
                     AmongWords::DiscardedCard => s.push_str("discarded card"),
                     AmongWords::AExiled => s.push_str("a spell from among exiled cards"),
+                    AmongWords::YourGraveyard => {
+                        match count {
+                            Some(n) => {
+                                let _ = write!(s, "up to {n} ");
+                            }
+                            None => s.push_str("any number "),
+                        }
+                        if let Some(f) = f {
+                            s.push_str(&filter(f));
+                            s.push(' ');
+                        }
+                        s.push_str("card from your graveyard");
+                    }
                     AmongWords::Them
                     | AmongWords::Those
                     | AmongWords::TheExiled
@@ -3748,6 +3765,10 @@ impl Fmt {
             Effect::NextSpellLess(n) => format!("next spell costs {{{n}}} less"),
             Effect::NextSpellFree(f) => format!("next {} spell free", filter(f)),
             Effect::SpellsFreeThisTurn => "may cast spells from hand free this turn".to_string(),
+            Effect::OutsidePlayThisTurn => "may play outside this turn".to_string(),
+            Effect::SpellsMoreThisTurn(n) => {
+                format!("spells they cast cost {{{n}}} more this turn")
+            }
             Effect::NextSpellFlash { filter: f, play } => {
                 if *play {
                     format!("next {} card flash play", filter(f))
@@ -4047,7 +4068,7 @@ impl Fmt {
                 many,
                 times,
             } => format!(
-                "copy {}{}{} may cast{}{}",
+                "copy {}{}{} {}{}{}",
                 match wording {
                     crate::ast::CopyCastWording::ThoseExiledCards => {
                         "those exiled cards".to_string()
@@ -4066,8 +4087,13 @@ impl Fmt {
                 } else {
                     ""
                 },
+                if *many == crate::ast::CopyMany::Must {
+                    "cast if able"
+                } else {
+                    "may cast"
+                },
                 match many {
-                    crate::ast::CopyMany::One => String::new(),
+                    crate::ast::CopyMany::One | crate::ast::CopyMany::Must => String::new(),
                     crate::ast::CopyMany::Any => " any number".to_string(),
                     crate::ast::CopyMany::UpTo(n) => format!(" up to {n}"),
                     crate::ast::CopyMany::TotalMv(n) => format!(" total mana value {n}"),
@@ -4461,7 +4487,12 @@ impl Fmt {
                         let _ = write!(s, " with {} counter", k.name());
                     }
                     if let Some(n) = max {
-                        let _ = write!(s, " with mana value up to {}", num(*n));
+                        let _ = write!(
+                            s,
+                            " with mana value {} {}",
+                            if more.exact_mv { "equal to" } else { "up to" },
+                            num(*n)
+                        );
                     }
                 }
                 if more.spend == antikythera_core::card::SpendAs::AnyType {
@@ -7245,6 +7276,9 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
     }
     if r.life {
         s.push_str(" pay life");
+    }
+    if r.free_equipment {
+        s.push_str(" free equipment");
     }
     s
 }
@@ -12749,6 +12783,15 @@ fn static_cond(c: &StaticCond) -> String {
         {
             "didn't activate loyalty this turn".to_string()
         }
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::Tally {
+                    what: crate::ast::Tally::PlayedFromExile,
+                    n: 1,
+                }) =>
+        {
+            "didn't play from exile this turn".to_string()
+        }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
         StaticCond::ThatPlayer { cond, they } => format!(
@@ -12828,6 +12871,7 @@ fn static_cond(c: &StaticCond) -> String {
             s.push_str("this turn");
             s
         }
+        StaticCond::CastSelfNamedThisGame => "cast another spell named this this game".to_string(),
         StaticCond::CastFrom(z) => match z {
             antikythera_core::state::Zone::Hand => "cast from hand",
             antikythera_core::state::Zone::Graveyard => "cast from graveyard",
@@ -14086,6 +14130,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             off_turn,
             less_colors,
             colored_only,
+            per_caster,
+            and_abilities,
             target,
         } => {
             let head = match cond {
@@ -14135,7 +14181,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let more = if *generic > 0 { "more" } else { "less" };
             let first = if *first { " first" } else { "" };
-            let per = per.map_or_else(String::new, |n| format!(" {}", num(n)));
+            let per = per.map_or_else(String::new, |n| {
+                format!(" {}{}", num(n), if *per_caster { " by caster" } else { "" })
+            });
             let flash = if *colored_only {
                 " only colored"
             } else if *flash {
@@ -14170,9 +14218,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let _ = writeln!(
                 out,
-                "{indent}{head}spells{first}{subject}{whose}{from}{that} cost {amount} {more}{per}{each}{flash}{}",
+                "{indent}{head}spells{first}{subject}{whose}{from}{that} cost {amount} {more}{per}{each}{flash}{}{}",
                 if *off_turn {
                     " except controller turn"
+                } else {
+                    ""
+                },
+                if *and_abilities {
+                    " and abilities unless mana"
                 } else {
                     ""
                 }
@@ -14670,6 +14723,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");
+        }
+        Ability::CastTargetTapped { creature } => {
+            let _ = writeln!(
+                out,
+                "{indent}cast target tapped {}",
+                if *creature { "creature" } else { "permanent" }
+            );
         }
         Ability::XMaxPlayers => {
             let _ = writeln!(out, "{indent}x at most players");

@@ -57,6 +57,9 @@ pub struct Rider {
     pub waterbend: bool,
     /// `during your turn`: " during your turn" (`CastRider::your_turn`).
     pub your_turn: bool,
+    /// `free equipment`: ". You may cast Equipment spells this way without
+    /// paying their mana costs" (`CastRider::free_equipment`).
+    pub free_equipment: bool,
 }
 
 /// How a `Rider` words its spending.
@@ -327,6 +330,10 @@ pub enum AmongWords {
     /// `a spell from among exiled cards`: "a spell from among the exiled
     /// cards" (Portent of Calamity): one of the cards exiled.
     AExiled,
+    /// `card from your graveyard`: "Cast any number of red instant and/or
+    /// sorcery cards from your graveyard without paying their mana
+    /// costs." (Chandra Ablaze): the controller's graveyard cards.
+    YourGraveyard,
 }
 
 impl AmongWords {
@@ -334,7 +341,12 @@ impl AmongWords {
     pub const fn many(self) -> bool {
         matches!(
             self,
-            Self::Them | Self::Those | Self::TheExiled | Self::ThisWay | Self::AExiled
+            Self::Them
+                | Self::Those
+                | Self::TheExiled
+                | Self::ThisWay
+                | Self::AExiled
+                | Self::YourGraveyard
         )
     }
 }
@@ -1666,6 +1678,11 @@ pub struct GraveyardCast {
     /// `first` after `graveyard`: the condition leads ("As long as you
     /// control a Giant, you may cast this card ..."). Wording only.
     pub lead: bool,
+    /// `more {1} count each other creature card in your graveyard`: "...
+    /// if you pay {1} more to cast it for each other creature card in your
+    /// graveyard" (Risen Executioner): generic mana `.0` times the count,
+    /// added when cast from the graveyard.
+    pub more: Option<(u32, Num)>,
 }
 
 /// One alternative of a ward cost (`Mechanic::WardAlts`): a cost, or
@@ -1966,6 +1983,10 @@ pub enum CopyMany {
     /// `total mana value 6`: "You may cast any number of spells with
     /// total mana value 6 or less from among the copies."
     TotalMv(u8),
+    /// `cast if able` (in place of `may cast`): "Cast the copies if able
+    /// without paying their mana costs." (Spelltwine): each copy is cast
+    /// that can be, without asking.
+    Must,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
@@ -3256,6 +3277,15 @@ pub enum Ability {
         /// `... cost {B}{R} less only colored`: "This effect reduces only the
         /// amount of colored mana you pay." (`CostChange::less_colored_only`).
         colored_only: bool,
+        /// `... count each artifact you control by caster`: "Each artifact
+        /// spell costs {1} more to cast for each artifact its controller
+        /// controls." (Hum of the Radix): the count is the caster's.
+        per_caster: bool,
+        /// `... and abilities unless mana` (with `your opponents cast`):
+        /// "... and abilities your opponents activate cost {1} more to
+        /// activate unless they're mana abilities" (Tithe Taker): the same
+        /// increase on their activated abilities, under the same condition.
+        and_abilities: bool,
         /// `spells your opponents cast that target this cost {2} more`,
         /// `spells you cast cost {1} less for each target`: by the spell's
         /// targets (`CostChange::target`).
@@ -3890,6 +3920,13 @@ pub enum Ability {
     Uncounterable,
     /// `this spell can't be copied`: "This spell can't be copied."
     Uncopyable,
+    /// `cast target tapped creature` (`... permanent`): "You can't choose
+    /// an untapped creature as this spell's target as you cast it."
+    /// (Enthralling Hold, Dream Leash; CR 601.2c): the Aura spell's target
+    /// must be tapped as it is chosen, not as the spell resolves.
+    CastTargetTapped {
+        creature: bool,
+    },
     /// `x at most players`: "X can't be greater than the number of
     /// players in the game." (Open the Way).
     XMaxPlayers,
@@ -4790,10 +4827,27 @@ pub enum Tally {
     /// "a creature or planeswalker an opponent controlled was dealt
     /// excess damage this turn" (Rith, Liberated Primeval; a condition).
     OpponentExcessDamaged,
+    /// "you played a card from exile this turn" (Visions of Phyrexia; a
+    /// condition, usually `didn't`).
+    PlayedFromExile,
+    /// "you've been dealt damage by two or more creatures this turn"
+    /// (Inferno Trap; a condition).
+    DamagedByCreatures,
+    /// "a creature spell you cast this turn was countered by a spell or
+    /// ability an opponent controlled" (Summoning Trap; a condition).
+    CreatureSpellCountered,
+    /// "a noncreature permanent under your control was destroyed this turn
+    /// by a spell or ability an opponent controlled" (Cobra Trap; a
+    /// condition).
+    NoncreatureDestroyed,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 22] = [
+    pub const ALL: [Tally; 26] = [
+        Tally::PlayedFromExile,
+        Tally::DamagedByCreatures,
+        Tally::CreatureSpellCountered,
+        Tally::NoncreatureDestroyed,
         Tally::PlusCountersOnCreatures,
         Tally::OpponentExcessDamaged,
         Tally::OpponentsLifeLost,
@@ -4822,6 +4876,7 @@ impl Tally {
     /// (`3 cards left your graveyard this turn`) or as a count (`count
     /// each times descended this turn`).
     #[must_use]
+    #[allow(clippy::too_many_lines)] // one entry per tally
     pub const fn words(self) -> &'static [&'static str] {
         match self {
             Tally::LeftGraveyard => &["cards", "left", "your", "graveyard", "this", "turn"],
@@ -4877,6 +4932,28 @@ impl Tally {
                 "on",
                 "your",
                 "creatures",
+                "this",
+                "turn",
+            ],
+            Tally::PlayedFromExile => &["cards", "played", "from", "exile", "this", "turn"],
+            Tally::DamagedByCreatures => {
+                &["creatures", "dealt", "damage", "to", "you", "this", "turn"]
+            }
+            Tally::CreatureSpellCountered => &[
+                "creature",
+                "spells",
+                "countered",
+                "by",
+                "opponent",
+                "this",
+                "turn",
+            ],
+            Tally::NoncreatureDestroyed => &[
+                "noncreature",
+                "permanents",
+                "destroyed",
+                "by",
+                "opponent",
                 "this",
                 "turn",
             ],
@@ -4942,6 +5019,12 @@ impl Tally {
             Tally::OpponentCast => TurnCount::of(E::Cast, W::Opponent),
             Tally::PlusCountersOnCreatures => TurnCount::of(E::PlusCountersOnOwnCreatures, W::You),
             Tally::OpponentExcessDamaged => TurnCount::of(E::ExcessDamaged, W::Opponent),
+            Tally::PlayedFromExile => TurnCount::of(E::PlayedFromExile, W::You),
+            Tally::DamagedByCreatures => TurnCount::of(E::DamagedByCreature, W::You),
+            Tally::CreatureSpellCountered => {
+                TurnCount::of(E::CreatureSpellCounteredByOpponent, W::You)
+            }
+            Tally::NoncreatureDestroyed => TurnCount::of(E::NoncreatureDestroyedByOpponent, W::You),
         }
     }
 
@@ -5612,6 +5695,9 @@ pub enum StaticCond {
     /// `cast from hand` ("you cast it from your hand"), `cast from
     /// graveyard` ("this spell was cast from a graveyard").
     CastFrom(antikythera_core::state::Zone),
+    /// `cast another spell named this this game`: "you've cast another
+    /// spell named Approach of the Second Sun this game".
+    CastSelfNamedThisGame,
     /// `gained life this turn`, `gained or lost life this turn`.
     GainedLifeThisTurn {
         or_lost: bool,
@@ -8023,6 +8109,10 @@ pub enum Recipient {
     /// turn (`SameLands`, the core `SameObject`).
     PutLands,
     SameLands,
+    /// `the creature tapped to pay`: "the creature tapped to pay this
+    /// spell's additional cost" (Swallow Whole): what the spell's
+    /// additional cost tapped (the core `TappedThisWay`).
+    TappedToPay,
     /// `those cards` inside a delayed trigger about several targets: each
     /// in turn (the core `SameObject`), printed "those cards" ("Return
     /// those cards to the battlefield under their owner's control at the
@@ -8674,6 +8764,13 @@ pub enum Effect {
     /// may cast spells from your hand without paying their mana costs."
     /// (Chandra, Flame's Catalyst).
     SpellsFreeThisTurn,
+    /// `may play outside this turn`: "You may play a card you own from
+    /// outside the game this turn." (Wish).
+    OutsidePlayThisTurn,
+    /// `spells they cast cost {2} more this turn`: "spells they cast this
+    /// turn cost {2} more to cast" (Academy Loremaster, after "that player
+    /// may draw an additional card. If they do"): the triggering player's.
+    SpellsMoreThisTurn(u32),
     /// `next sorcery spell flash`: "The next sorcery spell you cast this
     /// turn can be cast as though it had flash." (Quicken); with `play`
     /// (`next creature card flash play`): "The next creature card you play

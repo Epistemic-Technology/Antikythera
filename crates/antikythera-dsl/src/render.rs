@@ -195,6 +195,7 @@ fn put_there_suffix(f: &mut Filter, plural: bool) -> String {
 
 /// A turn-log count's noun phrase, singular and plural ("for each time you
 /// descended this turn", "the number of times you descended this turn").
+#[allow(clippy::too_many_lines)] // one pair per tally
 fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
     use crate::ast::Tally;
     match t {
@@ -282,6 +283,22 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "+1/+1 counter you've put on creatures under your control this turn",
             "+1/+1 counters you've put on creatures under your control this turn",
         ),
+        Tally::PlayedFromExile => (
+            "card you played from exile this turn",
+            "cards you played from exile this turn",
+        ),
+        Tally::DamagedByCreatures => (
+            "creature that dealt damage to you this turn",
+            "creatures that dealt damage to you this turn",
+        ),
+        Tally::CreatureSpellCountered => (
+            "creature spell you cast this turn that was countered by a spell or ability an opponent controlled",
+            "creature spells you cast this turn that were countered by spells or abilities opponents controlled",
+        ),
+        Tally::NoncreatureDestroyed => (
+            "noncreature permanent under your control that was destroyed this turn by a spell or ability an opponent controlled",
+            "noncreature permanents under your control that were destroyed this turn by spells or abilities opponents controlled",
+        ),
         Tally::OpponentExcessDamaged => (
             "creature or planeswalker an opponent controlled that was dealt excess damage this turn",
             "creatures or planeswalkers opponents controlled that were dealt excess damage this turn",
@@ -359,6 +376,23 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         }
         // "if a creature or planeswalker an opponent controlled was dealt
         // excess damage this turn" (Rith, Liberated Primeval).
+        Tally::PlayedFromExile if n == 1 => "you played a card from exile this turn".to_string(),
+        Tally::PlayedFromExile => format!("you played {k} cards from exile this turn"),
+        Tally::DamagedByCreatures => {
+            format!("you've been dealt damage by {k} creatures this turn")
+        }
+        Tally::CreatureSpellCountered if n == 1 => {
+            "a creature spell you cast this turn was countered by a spell or ability an opponent controlled".to_string()
+        }
+        Tally::CreatureSpellCountered => format!(
+            "{k} creature spells you cast this turn were countered by spells or abilities opponents controlled"
+        ),
+        Tally::NoncreatureDestroyed if n == 1 => {
+            "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled".to_string()
+        }
+        Tally::NoncreatureDestroyed => format!(
+            "{k} noncreature permanents under your control were destroyed this turn by spells or abilities opponents controlled"
+        ),
         Tally::OpponentExcessDamaged if n == 1 => {
             "a creature or planeswalker an opponent controlled was dealt excess damage this turn"
                 .to_string()
@@ -1858,6 +1892,11 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             ". If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost",
         );
     }
+    // "You may cast Equipment spells this way without paying their mana
+    // costs." (Nahiri, Forged in Fury).
+    if r.free_equipment {
+        s.push_str(". You may cast Equipment spells this way without paying their mana costs");
+    }
     s
 }
 
@@ -3316,6 +3355,9 @@ impl<'a> Ctx<'a> {
                 "those tokens".to_string()
             }
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
+            Recipient::TappedToPay => {
+                "the creature tapped to pay this spell's additional cost".to_string()
+            }
             Recipient::CreatedThem
             | Recipient::SameThem
             | Recipient::TriggeringThey
@@ -13794,6 +13836,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 AmongWords::ExiledCard => "the exiled card".to_string(),
                 AmongWords::DiscardedCard => "the discarded card".to_string(),
                 AmongWords::AExiled => "a spell from among the exiled cards".to_string(),
+                AmongWords::YourGraveyard => {
+                    let many = match count {
+                        Some(n) => format!("up to {}", number_word(u32::from(*n))),
+                        None => "any number of".to_string(),
+                    };
+                    let kind = filter.as_ref().map_or(String::new(), |f| {
+                        let p = card_filter_phrase(f, ctx.card);
+                        let p = if f.and_or {
+                            p.replacen(" or ", " and/or ", 1)
+                        } else {
+                            p
+                        };
+                        format!("{} ", p.trim())
+                    });
+                    format!("{many} {kind}cards from your graveyard")
+                }
                 AmongWords::Them
                 | AmongWords::Those
                 | AmongWords::TheExiled
@@ -13895,6 +13953,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "cast"
             };
+            // "Cast any number of red instant and/or sorcery cards from
+            // your graveyard ..." (Chandra Ablaze): no "you may".
+            if *words == AmongWords::YourGraveyard {
+                return Clause::imperative(format!("{verb} {what}{free}{bound}"));
+            }
             Clause::imperative(format!("you may {verb} {what}{free}{bound}"))
         }
         Effect::ExileUntilCard { who, filter } => {
@@ -18023,6 +18086,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .trim_start_matches("a ")
                 .trim_start_matches("an ")
         )),
+        Effect::SpellsMoreThisTurn(n) => Clause::imperative(format!(
+            "spells they cast this turn cost {{{n}}} more to cast"
+        )),
+        Effect::OutsidePlayThisTurn => Clause::imperative(
+            "you may play a card you own from outside the game this turn".to_string(),
+        ),
         Effect::SpellsFreeThisTurn => Clause::imperative(
             "until end of turn, you may cast spells from your hand without paying their mana costs"
                 .to_string(),
@@ -19312,9 +19381,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (true, true) => " without paying its mana cost",
                 (true, false) => " without paying their mana costs",
             };
+            // "Copy those cards. Cast the copies if able without paying
+            // their mana costs." (Spelltwine).
+            if *many == crate::ast::CopyMany::Must {
+                return Clause::imperative(format!("copy {o}. Cast the copies if able{free}"));
+            }
             let which = match many {
                 crate::ast::CopyMany::One if several => "the copies".to_string(),
-                crate::ast::CopyMany::One => "the copy".to_string(),
+                crate::ast::CopyMany::One | crate::ast::CopyMany::Must => "the copy".to_string(),
                 crate::ast::CopyMany::Any => "any number of the copies".to_string(),
                 crate::ast::CopyMany::UpTo(n) => {
                     format!("up to {} of the copies", number_word(u32::from(*n)))
@@ -20262,8 +20336,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             with_article(&noun)
                         ),
                         Some(Num::Count(i)) => format!(
-                            "{} {from_words} with mana value less than or equal to {}",
+                            "{} {from_words} with mana value {} {}",
                             with_article(&noun),
+                            if more.exact_mv {
+                                "equal to"
+                            } else {
+                                "less than or equal to"
+                            },
                             count_phrase_in(&ctx.card.counts[usize::from(*i)].expr, ctx, false)
                         ),
                         // "an instant or sorcery spell with mana value 2 or
@@ -24029,6 +24108,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         | Effect::CantAttackThisTurn {
                             who: Recipient::TriggeringThey,
                         }
+                        // "If they do, spells they cast this turn cost {2}
+                        // more to cast." (Academy Loremaster).
+                        | Effect::SpellsMoreThisTurn(_)
                     )
                 ) {
                     "they do"
@@ -26073,6 +26155,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // Inheritance).
                     .replace(". You may play", ". They may play")
                     .replace("your next turn", "their next turn")
+            };
+            // "At the beginning of each player's draw step, that player
+            // may draw an additional card." (Academy Loremaster).
+            let body = if who_r == Recipient::TriggeringPlayer
+                && matches!(
+                    ctx.trigger,
+                    Some(Trigger::BeginningOfStep {
+                        step: Step::Draw,
+                        ..
+                    })
+                )
+                && let [one] = inner.as_slice()
+                && let [Effect::DrawCards { count: Num::N(1), who: None }] = one.effects.as_slice()
+            {
+                body.replacen("draw a card", "draw an additional card", 1)
+            } else {
+                body
             };
             // "Target opponent may sacrifice two nonland, nontoken
             // permanents of their choice." (Rakdos, Patron of Chaos).
@@ -37360,6 +37459,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         {
             "you didn't activate a loyalty ability of a planeswalker this turn".to_string()
         }
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::Tally {
+                    what: crate::ast::Tally::PlayedFromExile,
+                    n: 1,
+                }) =>
+        {
+            "you didn't play a card from exile this turn".to_string()
+        }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),
         StaticCond::FlashBehold => {
@@ -37694,6 +37802,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     if *other { "other " } else { "" }
                 )
             }
+        }
+        StaticCond::CastSelfNamedThisGame => {
+            format!("you've cast another spell named {} this game", card.name)
         }
         StaticCond::CastFrom(z) => match z {
             // "If this spell was cast from your hand, add ten mana of any
@@ -40219,8 +40330,81 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             off_turn,
             less_colors,
             colored_only,
+            per_caster,
+            and_abilities,
             target,
         } => {
+            // "During your turn, spells your opponents cast cost {1} more to
+            // cast and abilities your opponents activate cost {1} more to
+            // activate unless they're mana abilities." (Tithe Taker).
+            if *and_abilities {
+                let plain = ability_text_raw(
+                    card,
+                    &Ability::CostChange {
+                        filter: filter.clone(),
+                        whose: *whose,
+                        generic: *generic,
+                        cond: cond.clone(),
+                        per: *per,
+                        first: *first,
+                        flash: *flash,
+                        from: *from,
+                        floor: *floor,
+                        off_turn: *off_turn,
+                        less_colors: *less_colors,
+                        colored_only: *colored_only,
+                        per_caster: *per_caster,
+                        and_abilities: false,
+                        target: target.clone(),
+                    },
+                    lookup,
+                );
+                // "Spells your opponents cast during your turn cost {1}
+                // more" leads with the condition here.
+                let plain = plain.replacen(
+                    "Spells your opponents cast during your turn cost",
+                    "During your turn, spells your opponents cast cost",
+                    1,
+                );
+                return format!(
+                    "{} and abilities your opponents activate cost {{{generic}}} more to activate unless they're mana abilities.",
+                    plain.trim_end_matches('.')
+                );
+            }
+            // "Each artifact spell costs {1} more to cast for each artifact
+            // its controller controls." (Hum of the Radix): the plain
+            // wording, made singular and the count the caster's.
+            if *per_caster {
+                let plain = ability_text_raw(
+                    card,
+                    &Ability::CostChange {
+                        filter: filter.clone(),
+                        whose: *whose,
+                        generic: *generic,
+                        cond: cond.clone(),
+                        per: *per,
+                        first: *first,
+                        flash: *flash,
+                        from: *from,
+                        floor: *floor,
+                        off_turn: *off_turn,
+                        less_colors: *less_colors,
+                        colored_only: *colored_only,
+                        per_caster: false,
+                        and_abilities: *and_abilities,
+                        target: target.clone(),
+                    },
+                    lookup,
+                );
+                if let Some((subject, rest)) = plain.split_once(" spells cost ") {
+                    return format!(
+                        "Each {} spell costs {}",
+                        lowercase_first(subject),
+                        rest.replacen(" you control", " its controller controls", 1)
+                    );
+                }
+                return plain;
+            }
             // "Spells your opponents cast that target this creature cost {2}
             // more to cast.", "Spells you cast cost {1} less to cast for
             // each target.", "Each instant and sorcery spell you cast costs
@@ -41623,6 +41807,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         Ability::Uncounterable => "This spell can't be countered.".to_string(),
         Ability::Uncopyable => "This spell can't be copied.".to_string(),
+        Ability::CastTargetTapped { creature } => format!(
+            "You can't choose an untapped {} as this spell's target as you cast it.",
+            if *creature { "creature" } else { "permanent" }
+        ),
         Ability::XMaxPlayers => {
             "X can't be greater than the number of players in the game.".to_string()
         }
@@ -43256,7 +43444,25 @@ fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
         )
 }
 
+#[allow(clippy::too_many_lines)] // one clause per printed part
 fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
+    // "You may cast this creature from your graveyard if you pay {1} more
+    // to cast it for each other creature card in your graveyard." (Risen
+    // Executioner).
+    if let Some((per, times)) = g.more {
+        let tail = match times {
+            Num::Count(i) => card
+                .counts
+                .get(usize::from(i))
+                .map(|c| format!(" {}", count_phrase(&c.expr, card, true)))
+                .unwrap_or_default(),
+            _ => String::new(),
+        };
+        return format!(
+            "You may cast {} from your graveyard if you pay {{{per}}} more to cast it{tail}.",
+            this_ref(card)
+        );
+    }
     let mut s = String::new();
     if g.max_speed {
         s.push_str("Max speed \u{2014} ");

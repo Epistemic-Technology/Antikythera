@@ -77,6 +77,10 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
                     | TurnEvent::RedNoncombatDamage
                     | TurnEvent::Dilemmas
                     | TurnEvent::ReturnedToHand
+                    | TurnEvent::PlayedFromExile
+                    | TurnEvent::DamagedByCreature
+                    | TurnEvent::CreatureSpellCounteredByOpponent
+                    | TurnEvent::NoncreatureDestroyedByOpponent
             )
             || (count.kind, count.who) == (TurnEvent::Attacked, TurnWho::Anyone))
     {
@@ -169,6 +173,10 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
             | TurnEvent::ArtifactToGraveyard
             | TurnEvent::PlusCountersOnOwnCreatures
             | TurnEvent::ExcessDamaged
+            | TurnEvent::PlayedFromExile
+            | TurnEvent::DamagedByCreature
+            | TurnEvent::CreatureSpellCounteredByOpponent
+            | TurnEvent::NoncreatureDestroyedByOpponent
             | TurnEvent::ReturnedToHand,
             ..,
         ) => unreachable!("worded as a tally"),
@@ -291,6 +299,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
                 counter: g.counter,
                 exile: g.exile,
                 lead: false,
+                more: def.grave_more,
             }
         }),
         groups: pool.filters().iter().map(|f| d.filter(f)).collect(),
@@ -1250,6 +1259,7 @@ impl Decompiler<'_> {
             StaticCondition::SourceBeingBlocked => StaticCond::BeingBlocked,
             StaticCondition::AttachedIs(f) => StaticCond::AttachedIs(unowned(f)),
             StaticCondition::CastFrom(z) => StaticCond::CastFrom(*z),
+            StaticCondition::CastSelfNamedThisGame => StaticCond::CastSelfNamedThisGame,
             StaticCondition::Night => StaticCond::Night,
             StaticCondition::YourMainPhase => StaticCond::YourMainPhase,
             StaticCondition::YourCombatPhase => StaticCond::YourCombatPhase,
@@ -1393,6 +1403,7 @@ impl Decompiler<'_> {
             CoreRecipient::CreatedObject => Recipient::CreatedObject,
             CoreRecipient::CreatedTokens => Recipient::CreatedTokens,
             CoreRecipient::PutOntoBattlefieldThisWay => Recipient::PutLands,
+            CoreRecipient::TappedThisWay => Recipient::TappedToPay,
             CoreRecipient::Group(i) => Recipient::Group(i),
             CoreRecipient::TargetsWhere(a, i) => Recipient::ThoseTargetsWhere(usize::from(a), i),
             CoreRecipient::GroupExceptTarget(t, i) => {
@@ -1944,6 +1955,8 @@ impl Decompiler<'_> {
             CoreEffect::NextSpellLess(n) => Effect::NextSpellLess(*n),
             CoreEffect::NextSpellFree(f) => Effect::NextSpellFree(self.filter(f)),
             CoreEffect::SpellsFreeThisTurn(_) => Effect::SpellsFreeThisTurn,
+            CoreEffect::OutsidePlayThisTurn => Effect::OutsidePlayThisTurn,
+            CoreEffect::SpellsMoreThisTurn { more, .. } => Effect::SpellsMoreThisTurn(*more),
             CoreEffect::NextSpellUncounterable => Effect::NextSpellUncounterable,
             CoreEffect::SpellBloodthirst { n, .. } => Effect::SpellBloodthirst(*n),
             CoreEffect::SpellGains { what, keywords: k } => Effect::SpellGains {
@@ -2111,6 +2124,7 @@ impl Decompiler<'_> {
                     antikythera_core::card::CopyAmong::Each => crate::ast::CopyMany::One,
                     antikythera_core::card::CopyAmong::UpTo(n) => crate::ast::CopyMany::UpTo(*n),
                     antikythera_core::card::CopyAmong::TotalMv(n) => crate::ast::CopyMany::TotalMv(*n),
+                    antikythera_core::card::CopyAmong::Must => crate::ast::CopyMany::Must,
                 },
             },
             CoreEffect::CopyForEachTarget { among, one } => Effect::CopyForEachTarget {
@@ -3398,13 +3412,16 @@ impl Decompiler<'_> {
             CoreEffect::CastAmong {
                 exiled,
                 discarded,
+                graveyard,
                 count,
                 filter,
                 mv,
                 below,
                 cost,
             } => Effect::CastAmong {
-                words: if *exiled {
+                words: if *graveyard {
+                    crate::ast::AmongWords::YourGraveyard
+                } else if *exiled {
                     crate::ast::AmongWords::TheExiled
                 } else if *discarded {
                     crate::ast::AmongWords::DiscardedCard
@@ -5069,6 +5086,8 @@ impl Decompiler<'_> {
                 off_turn: c.off_turn,
                 less_colors: c.less_colors,
                 colored_only: c.less_colored_only,
+                per_caster: c.per_caster,
+                and_abilities: false,
                 target: c.target.as_ref().map(|t| crate::ast::CostTarget {
                     this: t.this,
                     you: t.you,
@@ -5426,5 +5445,6 @@ fn ast_rider(
         land_tapped: r.land_tapped,
         waterbend: r.waterbend,
         your_turn: r.your_turn,
+        free_equipment: r.free_equipment,
     })
 }

@@ -2196,6 +2196,13 @@ impl P {
                 } else if self.eat_word("if") {
                     g.cond = Some(self.static_cond()?);
                 }
+                // `more {1} count each other creature card in your
+                // graveyard` (Risen Executioner).
+                if self.eat_word("more") {
+                    let m = self.mana_cost()?;
+                    let n = self.num()?;
+                    g.more = Some((m.mana_value(), n));
+                }
                 if self.eat_word("for") {
                     g.mana = Some(self.mana_cost()?);
                 } else if self.eat_word("with") {
@@ -4834,6 +4841,15 @@ impl P {
                 self.pos += 4;
                 self.end_stmt()?;
                 Ok(Ability::XMaxPlayers)
+            }
+            "cast" if self.at_words(&["cast", "target", "tapped"]) => {
+                self.pos += 3;
+                let creature = self.eat_word("creature");
+                if !creature {
+                    self.expect_word("permanent")?;
+                }
+                self.end_stmt()?;
+                Ok(Ability::CastTargetTapped { creature })
             }
             "this" if self.at_words(&["this", "spell", "can't", "be", "copied"]) => {
                 self.pos += 5;
@@ -7712,6 +7728,8 @@ impl P {
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
+                per_caster: false,
+                and_abilities: false,
                 target: None,
             });
         }
@@ -7750,6 +7768,8 @@ impl P {
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
+                per_caster: false,
+                and_abilities: false,
                 target: None,
             });
         }
@@ -7821,8 +7841,16 @@ impl P {
         let flash = first && self.eat_words(&["and", "flash"]);
         // `except controller turn` (Defense Grid).
         let off_turn = self.eat_words(&["except", "controller", "turn"]);
+        // `by caster` after the count (Hum of the Radix).
+        let per_caster = per.is_some() && self.eat_words(&["by", "caster"]);
+        // `and abilities unless mana` (Tithe Taker).
+        let and_abilities = whose == Who::Opponents
+            && generic > 0
+            && self.eat_words(&["and", "abilities", "unless", "mana"]);
         self.end_stmt()?;
         Ok(Ability::CostChange {
+            per_caster,
+            and_abilities,
             filter,
             whose,
             generic,
@@ -9533,6 +9561,9 @@ impl P {
                 };
                 return Ok(StaticCond::CastFrom(zone));
             }
+            if self.eat_words(&["another", "spell", "named", "this", "this", "game"]) {
+                return Ok(StaticCond::CastSelfNamedThisGame);
+            }
             let at_least = if matches!(self.peek(), Some(Tok::Num(_))) {
                 self.number()?
             } else {
@@ -9818,6 +9849,14 @@ impl P {
         if self.eat_words(&["didn't", "activate", "loyalty", "this", "turn"]) {
             return Ok(StaticCond::Not(Box::new(StaticCond::Tally {
                 what: crate::ast::Tally::LoyaltyActivated,
+                n: 1,
+            })));
+        }
+        // "if you didn't play a card from exile this turn" (Visions of
+        // Phyrexia).
+        if self.eat_words(&["didn't", "play", "from", "exile", "this", "turn"]) {
+            return Ok(StaticCond::Not(Box::new(StaticCond::Tally {
+                what: crate::ast::Tally::PlayedFromExile,
                 n: 1,
             })));
         }
@@ -11083,6 +11122,18 @@ impl P {
             } else {
                 Some(self.filter()?)
             };
+            // `cast free any number red andor instant or sorcery card from
+            // your graveyard` (Chandra Ablaze).
+            if self.eat_words(&["card", "from", "your", "graveyard"]) {
+                return Ok(Effect::CastAmong {
+                    words: AmongWords::YourGraveyard,
+                    count,
+                    filter,
+                    mv: None,
+                    below: false,
+                    cost,
+                });
+            }
             self.expect_words(&["spell", "from", "among"])?;
             let words = if self.eat_word("them") {
                 AmongWords::Them
@@ -11225,6 +11276,12 @@ impl P {
                 self.expect_word("hand")?;
             }
             let max = if self.eat_words(&["with", "mana", "value", "up", "to"]) {
+                Some(self.num()?)
+            } else if self.eat_words(&["with", "mana", "value", "equal", "to"]) {
+                // "with mana value equal to 1 plus the greatest mana value
+                // among other permanents you control" (In Search of
+                // Greatness).
+                more.exact_mv = true;
                 Some(self.num()?)
             } else {
                 None
@@ -13850,6 +13907,11 @@ impl P {
             "may", "cast", "spells", "from", "hand", "free", "this", "turn",
         ]) {
             return Ok(Effect::SpellsFreeThisTurn);
+        }
+        // `may play outside this turn`: "You may play a card you own from
+        // outside the game this turn." (Wish).
+        if self.eat_words(&["may", "play", "outside", "this", "turn"]) {
+            return Ok(Effect::OutsidePlayThisTurn);
         }
         // `may cast cards exiled this way this turn free`, `may cast those
         // cards this turn free` (CR 601.3).
@@ -16966,8 +17028,11 @@ impl P {
                 // "Target opponent exiles the top card of their library. If
                 // it's a land card, ..." (Dimensional Infiltrator): one
                 // player's one card, as `exile top 1 card of target 1`.
+                // "... that player exiles the top card of their library.
+                // If it's a nonland card, you may cast it ..." (Mind's
+                // Dilation): the triggering player's card likewise.
                 if count == antikythera_core::card::Num::N(1)
-                    && matches!(subject, Recipient::Target(_))
+                    && matches!(subject, Recipient::Target(_) | Recipient::TriggeringPlayer)
                 {
                     self.revealed = true;
                 }
@@ -19876,6 +19941,7 @@ impl P {
             }
         }
         rider.life = self.eat_words(&["pay", "life"]);
+        rider.free_equipment = self.eat_words(&["free", "equipment"]);
         Ok((rider != crate::ast::Rider::default()).then_some(rider))
     }
 
@@ -22806,6 +22872,14 @@ impl P {
                     next: true,
                 })
             }
+            // `spells they cast cost {2} more this turn` (Academy
+            // Loremaster).
+            "spells" if self.at_words(&["they", "cast", "cost"]) => {
+                self.pos += 3;
+                let cost = self.mana_cost()?;
+                self.expect_words(&["more", "this", "turn"])?;
+                Ok(Effect::SpellsMoreThisTurn(cost.mana_value()))
+            }
             "spells"
                 if (0..8).any(|k| {
                     self.word_at(k).as_deref() == Some("cost") && self.word_at(k + 1).is_none()
@@ -23718,6 +23792,19 @@ impl P {
                 };
                 // `copy target 1 [times N] [then] may cast [any number |
                 // up to N | total mana value N] [free]` (CR 707.12).
+                // `copy those cards cast if able free`: "Copy those cards.
+                // Cast the copies if able without paying their mana
+                // costs." (Spelltwine).
+                if self.eat_words(&["cast", "if", "able"]) {
+                    let free = self.eat_word("free");
+                    return Ok(Effect::CastCopy {
+                        what,
+                        free,
+                        wording: those.unwrap_or(crate::ast::CopyCastWording::Sentences),
+                        many: crate::ast::CopyMany::Must,
+                        times,
+                    });
+                }
                 let then = self.at_words(&["then", "may", "cast"]);
                 if then || self.at_words(&["may", "cast"]) {
                     self.pos += if then { 3 } else { 2 };
@@ -26525,6 +26612,8 @@ impl P {
                         || color(&w).is_some()
                         || w == "named"
                         || w == "permanent"
+                        // `graveyard other creature` (Risen Executioner).
+                        || (w == "other" && self.word_at(1).is_some_and(|v| card_type(&v).is_some()))
                         // `graveyard with cycling card` (Vile Manifestation).
                         || (w == "with"
                             && matches!(
@@ -27677,6 +27766,11 @@ impl P {
         // "Sacrifice those lands at the beginning of your next end step."
         // (Will Riker, First in the Field): the permanents put onto the
         // battlefield this way.
+        // "the creature tapped to pay this spell's additional cost"
+        // (Swallow Whole).
+        if self.eat_words(&["the", "creature", "tapped", "to", "pay"]) {
+            return Ok(Recipient::TappedToPay);
+        }
         if self.eat_words(&["those", "lands"]) {
             return Ok(if self.in_delayed {
                 Recipient::SameLands

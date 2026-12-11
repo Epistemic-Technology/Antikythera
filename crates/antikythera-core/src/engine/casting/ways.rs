@@ -148,6 +148,7 @@ impl GameState {
                 land_tapped: a.land_tapped && b.land_tapped,
                 waterbend: a.waterbend && b.waterbend,
                 your_turn: a.your_turn && b.your_turn,
+                free_equipment: a.free_equipment || b.free_equipment,
             })
             .unwrap_or_default();
         // "Mana of any type can be spent to cast those spells." (a
@@ -309,6 +310,7 @@ impl GameState {
             self.add_chosen_costs(b, &mut req);
         }
         if def.self_cost.is_some()
+            || def.grave_more.is_some()
             || def.cond_cost.is_some()
             || def.cond_cost2.is_some()
             || !changers.is_empty()

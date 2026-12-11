@@ -455,8 +455,11 @@ impl GameState {
                 // pay its mana cost" (CR 119.4: with that much life).
                 // "... by waterbending {X} rather than paying its mana
                 // cost" (CR 118.9: only that way).
-                if pe.free || pe.rider.life || pe.rider.waterbend {
-                    let alt = if pe.free {
+                // "You may cast Equipment spells this way without paying
+                // their mana costs." (Nahiri, Forged in Fury).
+                let free = pe.free || (pe.rider.free_equipment && def.is_equipment());
+                if free || pe.rider.life || pe.rider.waterbend {
+                    let alt = if free {
                         AltCast::Free
                     } else if pe.rider.waterbend {
                         AltCast::Waterbend
@@ -720,6 +723,14 @@ impl GameState {
         // graveyard has flashback.").
         if self.card_grants_live() {
             self.card_grant_options(p, sorcery_timing, &sources, &changers, &mut options);
+        }
+        // "You may play a card you own from outside the game this turn."
+        // (Wish; CR 400.11a).
+        if !self.outside_plays.is_empty()
+            && self.outside_plays.contains(&p)
+            && !ps.outside.is_empty()
+        {
+            self.outside_options(p, sorcery_timing, &sources, &changers, &mut options);
         }
         // CR 702.34a: instants and sorceries with flashback may be cast
         // from the graveyard for their flashback cost.
@@ -1758,6 +1769,29 @@ impl GameState {
             }
             CountExpr::CardsInGraveyard(f) => {
                 let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
+                // "for each other creature card in your graveyard" (Risen
+                // Executioner): not the source itself.
+                let other = f
+                    .as_deref()
+                    .is_some_and(|f| f.relation == crate::card::Relation::Other);
+                if other {
+                    let f = f.as_deref().expect("other");
+                    return self
+                        .player(you)
+                        .graveyard
+                        .iter()
+                        .filter(|id| {
+                            **id != ctx.source && {
+                                let o = &self.objects[**id];
+                                let c = self.base_characteristics(o);
+                                f.matches(**id, o.owner, &c, None, Some(you))
+                                    && self.status_ok(f, **id)
+                            }
+                        })
+                        .count()
+                        .try_into()
+                        .unwrap_or(u32::MAX);
+                }
                 self.graveyard_count(std::slice::from_ref(&you), f.as_deref(), you)
             }
             CountExpr::CardsInAllGraveyards(f) => {
@@ -6254,6 +6288,17 @@ impl GameState {
                 d += delta;
             }
         }
+        // "if you pay {1} more to cast it for each other creature card in
+        // your graveyard" (Risen Executioner): cast from the graveyard.
+        if let Some((per, times)) = def.grave_more
+            && self.objects.get(id).is_some_and(|o| {
+                o.zone == Zone::Graveyard
+                    || (o.zone == Zone::Stack && o.cast.cast_from() == Some(Zone::Graveyard))
+            })
+        {
+            let n = per.saturating_mul(self.eval_num_x(times, id, p, chosen_x));
+            d += i32::try_from(n).unwrap_or(i32::MAX);
+        }
         if let Some(sc) = &def.self_cost {
             let mut n = sc
                 .per
@@ -6282,7 +6327,10 @@ impl GameState {
                     d += match cc.per {
                         None => cc.generic,
                         Some(per) => {
-                            let times = self.eval_num_of(per, *src, o.controller);
+                            // "for each artifact its controller controls":
+                            // the caster's count.
+                            let who = if cc.per_caster { p } else { o.controller };
+                            let times = self.eval_num_of(per, *src, who);
                             cc.generic
                                 .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX))
                         }
@@ -6580,6 +6628,7 @@ impl GameState {
                 continue;
             }
             d = d.saturating_add(i32::try_from(tc.less).unwrap_or(i32::MAX));
+            d = d.saturating_sub(i32::try_from(tc.more).unwrap_or(i32::MAX));
             if let Some(f) = tc.grant.as_ref().and_then(|g| g.affinity.as_ref()) {
                 let n = self
                     .permanents_of(p)
@@ -14827,6 +14876,9 @@ impl GameState {
             def: def_ref,
             spell,
         });
+        if self.pool.history(crate::card::CardPool::HISTORY_CAST_NAMES) {
+            self.cast_this_game.push((caster, def_ref));
+        }
         // "If this spell is the first spell you've cast this game" (First
         // Contact).
         if self.player(caster).first_spell.is_none() {
@@ -14854,6 +14906,9 @@ impl GameState {
             self.log_event(crate::card::TurnEvent::CastFromHand, caster, 1);
         } else {
             self.log_event(crate::card::TurnEvent::PlayedNotFromHand, caster, 1);
+            if self.objects[spell].cast.cast_from() == Some(Zone::Exile) {
+                self.log_event(crate::card::TurnEvent::PlayedFromExile, caster, 1);
+            }
         }
         // Void: "a spell was warped this turn" (CR 702.185).
         if self.objects[spell].alt == crate::state::AltCast::Warp {
@@ -14995,6 +15050,24 @@ impl GameState {
             return;
         }
         let flashback = o.cast.flashback() && !self.pool.get(def).retrace;
+        // "If a creature spell you cast this turn was countered by a spell
+        // or ability an opponent controlled" (Summoning Trap): countered
+        // by the resolving spell or ability of another player.
+        if self.this_way.is_some()
+            && !o.cast.copy()
+            && self
+                .stack
+                .last()
+                .and_then(|s| self.objects.get(*s))
+                .is_some_and(|s| s.controller != controller)
+            && self.characteristics(id).is_some_and(|c| c.is_creature())
+        {
+            self.log_event(
+                crate::card::TurnEvent::CreatureSpellCounteredByOpponent,
+                controller,
+                1,
+            );
+        }
         self.emit(Event::Countered { spell: id, def });
         if self.objects[id].cast.copy() {
             self.remove_from_game(id);
@@ -15755,7 +15828,7 @@ impl GameState {
         // "up to three of the copies": how many more may be cast; "with
         // total mana value 6 or less": how much mana value is left.
         let (mut left, mut mv_left) = match among {
-            CopyAmong::Each => (u32::MAX, u32::MAX),
+            CopyAmong::Each | CopyAmong::Must => (u32::MAX, u32::MAX),
             CopyAmong::UpTo(n) => (u32::from(n), u32::MAX),
             CopyAmong::TotalMv(n) => (u32::MAX, u32::from(n)),
         };
@@ -15806,7 +15879,20 @@ impl GameState {
                 let copy = self.new_object(def, p, Zone::Exile);
                 self.objects[copy].cast = self.objects[copy].cast.copied();
                 self.player_mut(p).exile.push(copy);
-                if self.offer_exile_cast_shown(copy, alt, p, shown) {
+                let cast = if among == CopyAmong::Must {
+                    // "Cast the copies if able": no choice to decline.
+                    let able = self.exile_castable_as(p, copy, alt, def);
+                    if able {
+                        self.exile_casts
+                            .get_or_insert_with(Box::default)
+                            .pending
+                            .push((p, copy, alt));
+                    }
+                    able
+                } else {
+                    self.offer_exile_cast_shown(copy, alt, p, shown)
+                };
+                if cast {
                     any = true;
                     left -= 1;
                     mv_left = mv_left.saturating_sub(mv);
@@ -17515,6 +17601,21 @@ impl GameState {
                     out.push(Target::Object(m.new));
                 }
             }
+            Recipient::TappedThisWay => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.moved
+                            .iter()
+                            .filter(|m| m.is(crate::card::ThisWay::Tapped))
+                            .filter(|m| {
+                                self.objects
+                                    .get(m.new)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                            })
+                            .map(|m| Target::Object(m.new)),
+                    );
+                }
+            }
             Recipient::PutOntoBattlefieldThisWay => {
                 if let Some(log) = &self.this_way {
                     out.extend(
@@ -18539,7 +18640,7 @@ impl GameState {
                 return false;
             }
             let mv = st.mana_value(o);
-            if cap.is_some_and(|c| mv > c) {
+            if cap.is_some_and(|c| if more.exact_mv { mv != c } else { mv > c }) {
                 return false;
             }
             if let Some(f) = filter {
@@ -18681,7 +18782,7 @@ impl GameState {
     fn cast_among(
         &mut self,
         ctx: &mut EffectCtx,
-        exiled: bool,
+        exiled: Option<bool>,
         count: Option<u8>,
         filter: Option<&crate::card::ObjFilter>,
         mv: Option<crate::card::Num>,
@@ -18689,6 +18790,10 @@ impl GameState {
         cost: crate::card::AmongCost,
     ) {
         use crate::card::AmongCost;
+        // `None`: the controller's graveyard cards (Chandra Ablaze), as
+        // the exiled ones otherwise.
+        let graveyard = exiled.is_none();
+        let exiled = exiled.unwrap_or(true);
         // "Do this only once each turn." (Planetarium of Wan Shi Tong): a
         // "you may cast" like any first "you may" (`TurnLimit::Do`).
         let once = self.doing_once.take();
@@ -18750,7 +18855,13 @@ impl GameState {
                     .collect()
             });
         let shown = |id: ObjId| moved.iter().find(|(n, ..)| *n == id).map_or(id, |m| m.1);
-        let cards: Vec<(ObjId, ObjId)> = if exiled {
+        let cards: Vec<(ObjId, ObjId)> = if graveyard {
+            self.player(p)
+                .graveyard
+                .iter()
+                .map(|id| (*id, *id))
+                .collect()
+        } else if exiled {
             moved
                 .iter()
                 .copied()
@@ -21977,9 +22088,24 @@ impl GameState {
                     player: ctx.controller,
                     spells: spells.clone(),
                     less,
+                    more: 0,
                     grant: grant.clone(),
                     next: *next,
                 });
+            }
+            Effect::SpellsMoreThisTurn { who, more } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.turn_spell_changes.push(crate::state::TurnSpellChange {
+                            player: p,
+                            spells: crate::card::ObjFilter::default(),
+                            less: 0,
+                            more: *more,
+                            grant: None,
+                            next: false,
+                        });
+                    }
+                }
             }
             Effect::NextSpellUncounterable => {
                 self.next_uncounterable |= 1 << ctx.controller.index().min(7);
@@ -21991,6 +22117,7 @@ impl GameState {
             Effect::SpellsFreeThisTurn(f) => {
                 self.next_spell_free.push((ctx.controller, f.clone(), true));
             }
+            Effect::OutsidePlayThisTurn => self.outside_plays.push(ctx.controller),
             Effect::NextSpellLess(n) => {
                 let i = ctx.controller.index().min(3);
                 self.next_spell_less[i] =
@@ -26550,6 +26677,7 @@ impl GameState {
             Effect::CastAmong {
                 exiled,
                 discarded,
+                graveyard,
                 count,
                 filter,
                 mv,
@@ -26567,7 +26695,9 @@ impl GameState {
                             .map(|m| m.new)
                     });
                 }
-                self.cast_among(ctx, *exiled, *count, filter.as_ref(), *mv, *below, *cost);
+                // "from your graveyard": the controller's graveyard cards.
+                let exiled = if *graveyard { None } else { Some(*exiled) };
+                self.cast_among(ctx, exiled, *count, filter.as_ref(), *mv, *below, *cost);
             }
             Effect::ExileUntilTotal { who, total } => self.exile_until_total(ctx, *who, *total),
             Effect::CastFree {

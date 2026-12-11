@@ -984,6 +984,9 @@ impl Compiler<'_> {
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
+                Ability::CastTargetTapped { .. } => {
+                    b = b.cast_target_tapped();
+                }
                 Ability::XMaxPlayers => {
                     b = b.x_max_players();
                 }
@@ -1844,6 +1847,9 @@ impl Compiler<'_> {
                     None => None,
                 }
             };
+            if let Some((per, times)) = g.more {
+                b = b.grave_more(per, times);
+            }
             b = b.graveyard_cast(
                 cost,
                 antikythera_core::card::GraveyardCast {
@@ -2339,6 +2345,7 @@ impl Compiler<'_> {
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
                     | Ability::Uncopyable
+                    | Ability::CastTargetTapped { .. }
                     | Ability::XMaxPlayers
                     | Ability::AsTransforms(_)
                     | Ability::UncounterableIf { .. }
@@ -2436,6 +2443,38 @@ impl Compiler<'_> {
                 );
             }
             b = b.ability(compiled);
+            // "... and abilities your opponents activate cost {1} more to
+            // activate unless they're mana abilities" (Tithe Taker): a
+            // second ability, the activation tax, under the same condition.
+            if let Ability::CostChange {
+                generic,
+                cond,
+                and_abilities: true,
+                ..
+            } = a
+            {
+                let tax = self.ability(&Ability::ActivationCost {
+                    sources: crate::ast::ActivationSources::Any,
+                    by: u8::try_from(*generic).unwrap_or(u8::MAX),
+                    more: true,
+                    min_one: false,
+                    class: antikythera_core::card::AbilityClass::NonMana,
+                    activator: Some(antikythera_core::card::RulePlayers::Opponents),
+                    per: None,
+                    pay: false,
+                })?;
+                let tax = match (tax, cond) {
+                    (AbilityDef::PlayerStatic { kind, .. }, Some(c)) => {
+                        let c = self.static_cond(c);
+                        AbilityDef::PlayerStatic {
+                            kind,
+                            condition: Some(self.pool.intern_condition(c)),
+                        }
+                    }
+                    (t, _) => t,
+                };
+                b = b.ability(tax);
+            }
             // "Otherwise, it gets -2/-2." (CR 611.3a): a second static
             // ability on the same objects while the condition doesn't hold.
             if let Ability::Static {
@@ -4105,6 +4144,11 @@ impl Compiler<'_> {
                 other,
             } => cast_this_turn(self.filter(filter), *at_least, *other),
             StaticCond::CastFrom(z) => StaticCondition::CastFrom(*z),
+            StaticCond::CastSelfNamedThisGame => {
+                self.pool
+                    .note_history(antikythera_core::card::CardPool::HISTORY_CAST_NAMES);
+                StaticCondition::CastSelfNamedThisGame
+            }
             StaticCond::LostLifeThisTurn { gained } => {
                 let lost = StaticCondition::happened(TurnEvent::LifeLost, TurnWho::You);
                 if *gained {
@@ -5217,6 +5261,7 @@ impl Compiler<'_> {
             | Recipient::CreatedThose
             | Recipient::CreatedCreatures => CoreRecipient::CreatedTokens,
             Recipient::PutLands => CoreRecipient::PutOntoBattlefieldThisWay,
+            Recipient::TappedToPay => CoreRecipient::TappedThisWay,
             // `ChosenOf`: chosen by the `ChooseAct` compiled before the
             // effect.
             // Chosen first (`Compiler::effect`), then "it".
@@ -6575,6 +6620,15 @@ impl Compiler<'_> {
             Effect::SpellsFreeThisTurn => {
                 out.push(CoreEffect::SpellsFreeThisTurn(ObjFilter::default()));
             }
+            Effect::SpellsMoreThisTurn(n) => out.push(CoreEffect::SpellsMoreThisTurn {
+                who: antikythera_core::card::Recipient::TriggeringPlayer,
+                more: *n,
+            }),
+            Effect::OutsidePlayThisTurn => {
+                // The sideboard's cards become objects as the game begins.
+                self.pool.outside_play = true;
+                out.push(CoreEffect::OutsidePlayThisTurn);
+            }
             Effect::NextSpellHas { filter, keyword } => {
                 let spells = self.filter(filter);
                 out.push(CoreEffect::SpellsThisTurn {
@@ -6911,6 +6965,7 @@ impl Compiler<'_> {
                         antikythera_core::card::CopyAmong::Each
                     }
                     crate::ast::CopyMany::UpTo(n) => antikythera_core::card::CopyAmong::UpTo(*n),
+                    crate::ast::CopyMany::Must => antikythera_core::card::CopyAmong::Must,
                     crate::ast::CopyMany::TotalMv(n) => {
                         antikythera_core::card::CopyAmong::TotalMv(*n)
                     }
@@ -9504,6 +9559,7 @@ impl Compiler<'_> {
                 out.push(CoreEffect::CastAmong {
                     exiled: words.many(),
                     discarded: *words == crate::ast::AmongWords::DiscardedCard,
+                    graveyard: *words == crate::ast::AmongWords::YourGraveyard,
                     count: *count,
                     filter,
                     mv: *mv,
@@ -11559,6 +11615,9 @@ impl Compiler<'_> {
             Ability::Uncopyable => {
                 return self.err("\"can't be copied\" is a property of the spell");
             }
+            Ability::CastTargetTapped { .. } => {
+                return self.err("a cast-time target rule is a property of the spell");
+            }
             Ability::AsTransforms(_) => {
                 return self.err("`as this transforms` is a face's ability, not a granted one");
             }
@@ -12440,6 +12499,8 @@ impl Compiler<'_> {
                 off_turn,
                 less_colors,
                 colored_only,
+                per_caster,
+                and_abilities: _,
                 target,
             } => {
                 // "The first kicked spell you cast each turn costs {1}
@@ -12494,6 +12555,7 @@ impl Compiler<'_> {
                     }),
                     pay_life: ColorSet::default(),
                     pay_life_all: false,
+                    per_caster: *per_caster,
                 })
             }
             Ability::SpellsHave {
@@ -12542,6 +12604,7 @@ impl Compiler<'_> {
                 target: None,
                 pay_life: ColorSet::default(),
                 pay_life_all: false,
+                per_caster: false,
             }),
             Ability::PayLifeFor { filter, color, all } => {
                 AbilityDef::CostChange(antikythera_core::card::CostChange {
@@ -12560,6 +12623,7 @@ impl Compiler<'_> {
                     target: None,
                     pay_life: ColorSet::of([*color]),
                     pay_life_all: *all,
+                    per_caster: false,
                 })
             }
             Ability::SpellsAlt {
@@ -12587,6 +12651,7 @@ impl Compiler<'_> {
                 target: None,
                 pay_life: ColorSet::default(),
                 pay_life_all: false,
+                per_caster: false,
             }),
             Ability::Protection(f) => {
                 let f = self.filter(f);
@@ -15807,6 +15872,7 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> antikythera_core::card::Cast
             land_tapped: r.land_tapped,
             waterbend: r.waterbend,
             your_turn: r.your_turn,
+            free_equipment: r.free_equipment,
         }
     })
 }

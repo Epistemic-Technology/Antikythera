@@ -547,6 +547,10 @@ pub struct CastFreeMore {
     /// of its owner's library instead." (Kylox's Voltstrider, CR 614.1a).
     #[serde(default)]
     pub bottom: bool,
+    /// "with mana value equal to ..." (In Search of Greatness): `max_mv`
+    /// is the exact mana value, not a cap.
+    #[serde(default)]
+    pub exact_mv: bool,
 }
 
 /// What `Effect::CastAmong` pays for the spell (CR 118.9).
@@ -580,6 +584,9 @@ pub enum CopyAmong {
     /// from among the copies ...": the mana values of the copies cast add
     /// up to at most this (CR 202.3; a copy cast free has X 0, CR 107.3).
     TotalMv(u8),
+    /// "Cast the copies if able without paying their mana costs."
+    /// (Spelltwine): each copy that can be cast is, without asking.
+    Must,
 }
 
 /// How an exiled card is cast by a built-in trigger.
@@ -4134,6 +4141,10 @@ pub struct CastRider {
     /// the active player.
     #[serde(default)]
     pub your_turn: bool,
+    /// "You may cast Equipment spells this way without paying their mana
+    /// costs." (Nahiri, Forged in Fury): an Equipment card is cast free.
+    #[serde(default)]
+    pub free_equipment: bool,
 }
 
 impl CastRider {
@@ -4466,11 +4477,27 @@ pub enum TurnEvent {
     /// excess damage (CR 120.4a), once per damage event; counted only
     /// with such a card in the pool (`CardPool::HISTORY_EXCESS`).
     ExcessDamaged,
+    /// Lands the player played (CR 305.1) and spells the player cast (CR
+    /// 601.2a) from exile ("if you didn't play a card from exile this
+    /// turn", Visions of Phyrexia).
+    PlayedFromExile,
+    /// Creatures that dealt damage to the player, each once (CR 120.3;
+    /// "if you've been dealt damage by two or more creatures this turn",
+    /// Inferno Trap), judged as each first dealt damage to them.
+    DamagedByCreature,
+    /// Creature spells the player cast that a spell or ability of an
+    /// opponent's countered (CR 701.5; Summoning Trap), judged on the
+    /// stack as countered.
+    CreatureSpellCounteredByOpponent,
+    /// Noncreature permanents the player controlled that a resolving
+    /// spell or ability of an opponent's destroyed (CR 701.7; Cobra
+    /// Trap), as they last existed.
+    NoncreatureDestroyedByOpponent,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 59;
+    pub const COUNT: usize = 63;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -4497,6 +4524,9 @@ impl TurnEvent {
             | TurnEvent::PlusCountersBy
             | TurnEvent::PlusCountersOnOwnCreatures
             | TurnEvent::ExcessDamaged
+            | TurnEvent::DamagedByCreature
+            | TurnEvent::CreatureSpellCounteredByOpponent
+            | TurnEvent::NoncreatureDestroyedByOpponent
             | TurnEvent::CountersOnCreatureBy
             | TurnEvent::Attacked
             | TurnEvent::CombatAttacked
@@ -4515,6 +4545,7 @@ impl TurnEvent {
             | TurnEvent::Airbent
             | TurnEvent::CoinFlips
             | TurnEvent::PlayedNotFromHand
+            | TurnEvent::PlayedFromExile
             | TurnEvent::ExhaustActivated
             | TurnEvent::CreatureEntered
             | TurnEvent::NonlandEntered
@@ -5009,6 +5040,11 @@ pub enum StaticCondition {
     /// graveyard" (CR 601.2a): where the source was cast from; a
     /// permanent remembers it from its spell.
     CastFrom(crate::state::Zone),
+    /// "you've cast another spell named <this card> this game" (Approach
+    /// of the Second Sun): the source's controller cast two or more
+    /// spells with the source's name this game, the source among them
+    /// (`GameState::cast_this_game`).
+    CastSelfNamedThisGame,
     /// "it's night" (CR 731).
     Night,
     /// "you have more cards in hand than each opponent".
@@ -6457,6 +6493,10 @@ pub enum Recipient {
     /// there ("Sacrifice those lands at the beginning of your next end
     /// step.", Will Riker, First in the Field; `ThisWay::PutOntoBattlefield`).
     PutOntoBattlefieldThisWay,
+    /// "the creature tapped to pay this spell's additional cost" (Swallow
+    /// Whole): the permanents the spell's costs tapped (`ThisWay::Tapped`),
+    /// still on the battlefield.
+    TappedThisWay,
     /// Every battlefield object matching the pool's `n`th interned filter
     /// ("all artifacts", "each creature with flying", "white creatures you
     /// control").
@@ -7713,6 +7753,19 @@ pub enum Effect {
     /// paying their mana costs." (Chandra, Flame's Catalyst; CR 118.9): as
     /// `NextSpellFree`, but not used up until the turn ends.
     SpellsFreeThisTurn(ObjFilter),
+    /// "You may play a card you own from outside the game this turn."
+    /// (Wish; CR 400.11a): the controller may play one of their sideboard
+    /// cards this turn, with its usual timing and costs (a land with a
+    /// land play). A card in the pool with it makes the sideboard objects
+    /// (`CardPool::outside_play`).
+    OutsidePlayThisTurn,
+    /// "spells they cast this turn cost {2} more to cast" (Academy
+    /// Loremaster; CR 601.2f): each recipient player's spells this turn
+    /// cost that much more generic mana (`state::TurnSpellChange::more`).
+    SpellsMoreThisTurn {
+        who: Recipient,
+        more: u32,
+    },
     /// "The next spell you cast this turn can't be countered" (CR 101.2):
     /// the controller's next spell this turn is uncounterable.
     NextSpellUncounterable,
@@ -8675,6 +8728,11 @@ pub enum Effect {
         exiled: bool,
         #[serde(default)]
         discarded: bool,
+        /// With `exiled`, the controller's graveyard cards instead of the
+        /// cards the resolution exiled ("Cast any number of red instant
+        /// and/or sorcery cards from your graveyard ...", Chandra Ablaze).
+        #[serde(default)]
+        graveyard: bool,
         count: Option<u8>,
         filter: Option<ObjFilter>,
         mv: Option<Num>,
@@ -14992,6 +15050,11 @@ pub enum MorphKind {
 pub struct CostChange {
     /// What the spell must be, judged on its characteristics.
     pub spells: ObjFilter,
+    /// `per` counted for the spell's caster rather than the source's
+    /// controller ("for each artifact its controller controls", Hum of the
+    /// Radix).
+    #[serde(default)]
+    pub per_caster: bool,
     /// Whose spells, from the source's controller.
     pub whose: Who,
     pub generic: i32,
@@ -16016,6 +16079,12 @@ pub struct CardDef {
     pub kicker_targets: Option<u8>,
     /// What this spell's own text takes off its cost (affinity).
     pub self_cost: Option<SelfCost>,
+    /// "You may cast this creature from your graveyard if you pay {1} more
+    /// to cast it for each other creature card in your graveyard." (Risen
+    /// Executioner): generic mana `.0` times the count, added when cast
+    /// from the graveyard (CR 601.2f).
+    #[serde(default)]
+    pub grave_more: Option<(u32, Num)>,
     /// "Disguise {5}{R}. This cost is reduced by {1} for each instant and
     /// sorcery card in your graveyard." (Fugitive Codebreaker): what the
     /// card's text takes off its morph or disguise cost as it is turned
@@ -16059,6 +16128,12 @@ pub struct CardDef {
     /// that would counter it does nothing to it).
     #[serde(default)]
     pub uncounterable: bool,
+    /// "You can't choose an untapped creature as this spell's target as
+    /// you cast it." (Enthralling Hold; CR 601.2c): the Aura spell's cast
+    /// target (`cast_targets`) must be tapped; its enchant restriction,
+    /// judged on resolution and after, doesn't say so.
+    #[serde(default)]
+    pub cast_target_tapped: bool,
     /// "This spell can't be copied." (CR 101.2: an effect that would copy
     /// it makes no copy; Choreographed Sparks).
     #[serde(default)]
@@ -19185,6 +19260,19 @@ impl CardPool {
                 f.status.you_own = true;
                 vec![TargetSpec::Filtered(self.intern_filter(f))]
             }
+            // "You can't choose an untapped creature as this spell's
+            // target as you cast it." (CR 601.2c).
+            None if def.cast_target_tapped => match def.enchant() {
+                Some(TargetSpec::Creature) => vec![TargetSpec::TappedCreature],
+                Some(_) => {
+                    let f = ObjFilter {
+                        tapped: Some(true),
+                        ..ObjFilter::default()
+                    };
+                    vec![TargetSpec::Filtered(self.intern_filter(f))]
+                }
+                None => Vec::new(),
+            },
             None => def.enchant().into_iter().collect(),
         };
         let mut flags = DefFlags::of(&def.abilities, def.keywords);
@@ -19644,6 +19732,8 @@ impl CardPool {
     /// Excess damage dealt to each player's creatures and planeswalkers
     /// this turn (`TurnEvent::ExcessDamaged`).
     pub const HISTORY_EXCESS: u8 = 4;
+    /// The spells each player cast this game (`GameState::cast_this_game`).
+    pub const HISTORY_CAST_NAMES: u8 = 8;
 
     /// A card in the pool reads a per-object history: the game keeps it.
     pub fn note_history(&mut self, h: u8) {
@@ -19852,6 +19942,8 @@ impl Builder {
             target_cost: None,
             target_cost_colors: crate::mana::ColorSet::default(),
             uncounterable: false,
+            cast_target_tapped: false,
+            grave_more: None,
             uncopyable: false,
             x_max_players: false,
             uncounterable_if: None,
@@ -20574,6 +20666,14 @@ impl Builder {
     }
 
     /// "This spell can't be copied."
+    /// "You can't choose an untapped creature as this spell's target as
+    /// you cast it." (CR 601.2c).
+    #[must_use]
+    pub fn cast_target_tapped(mut self) -> Self {
+        self.0.cast_target_tapped = true;
+        self
+    }
+
     #[must_use]
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
@@ -20795,6 +20895,14 @@ impl Builder {
     }
 
     /// "This spell costs {1} less to cast for each ..." (affinity).
+    /// "... if you pay {1} more to cast it for each other creature card in
+    /// your graveyard" (Risen Executioner).
+    #[must_use]
+    pub fn grave_more(mut self, per: u32, times: Num) -> Self {
+        self.0.grave_more = Some((per, times));
+        self
+    }
+
     #[must_use]
     pub fn self_cost(mut self, c: SelfCost) -> Self {
         self.0.self_cost = Some(c);

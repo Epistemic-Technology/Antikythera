@@ -222,9 +222,13 @@ impl GameState {
             // "You may cast that card without paying its mana cost."
             (Zone::Exile, _)
                 if self.exile_casts.as_ref().is_some_and(|e| {
-                    e.playable
-                        .iter()
-                        .any(|pe| pe.card == id && pe.player == player && pe.free)
+                    e.playable.iter().any(|pe| {
+                        pe.card == id
+                            && pe.player == player
+                            && (pe.free
+                                || (pe.rider.free_equipment
+                                    && self.pool.get(self.objects[id].def).is_equipment()))
+                    })
                 }) =>
             {
                 AltCast::Free
