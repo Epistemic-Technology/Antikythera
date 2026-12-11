@@ -8590,7 +8590,10 @@ pub enum Effect {
     /// creatures on the battlefield and all creature cards in graveyards
     /// to their owners' hands.", Soulquake): the permanents and the cards
     /// in every graveyard matching the filter, moved at once.
-    BattlefieldAndGraveyards { filter: Filter, to_hand: bool },
+    BattlefieldAndGraveyards {
+        filter: Filter,
+        to_hand: bool,
+    },
     /// `exile graveyards of all opponents`: "Exile all opponents'
     /// graveyards." (Kaya's Guile): `exile graveyard of each opponent`,
     /// worded so.

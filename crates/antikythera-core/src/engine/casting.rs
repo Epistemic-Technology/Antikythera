@@ -4467,6 +4467,7 @@ impl GameState {
         })
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per kind of check
     pub(super) fn this_way_holds(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond) -> bool {
         // "That player reveals their hand. If a card with the chosen name
         // is revealed this way, ..." (Isperia the Inscrutable): the cards

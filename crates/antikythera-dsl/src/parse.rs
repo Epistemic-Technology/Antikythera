@@ -13814,7 +13814,15 @@ impl P {
         // all cards exiled this way that weren't cast into your
         // graveyard." (Epic Experiment).
         if self.eat_words(&[
-            "put", "exiled", "cards", "not", "cast", "this", "way", "into", "graveyard",
+            "put",
+            "exiled",
+            "cards",
+            "not",
+            "cast",
+            "this",
+            "way",
+            "into",
+            "graveyard",
         ]) {
             return Ok(Effect::PutCard {
                 what: crate::ast::CardWords::NotCastThisWay,
@@ -24752,6 +24760,7 @@ impl P {
     /// `domain`, `hand`, `graveyard [<filter>]`, `power`, `power of target
     /// N`, `life`, or a filter (`creature you control`, `Elf on
     /// battlefield`).
+    #[allow(clippy::too_many_lines)] // one arm per count
     fn count_expr(&mut self) -> R<crate::ast::CountExpr> {
         // `those cards still exiled`: "of those cards that are still
         // exiled", in a delayed trigger.
@@ -26705,6 +26714,7 @@ impl P {
     }
 
     /// A recipient, or `N target <spec>` declaring several.
+    #[allow(clippy::too_many_lines)] // one arm per group shape
     fn recipient_group(&mut self) -> R<Vec<Recipient>> {
         if self.at_many() {
             return Ok(vec![self.many_target()?]);

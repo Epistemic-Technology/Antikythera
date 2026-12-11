@@ -2121,7 +2121,9 @@ impl Fmt {
                         mana_value: f.mana_value,
                         ..Filter::default()
                     };
-                    format!("reveal until {} card {}", filter(&g), filter(&h))
+                    let quality = filter(&h);
+                    let quality = quality.strip_prefix("permanent ").unwrap_or(&quality);
+                    format!("reveal until {} card {quality}", filter(&g))
                 }
                 None => format!("reveal until {} card", filter(f)),
                 Some(w) => {
@@ -3650,7 +3652,10 @@ impl Fmt {
             }
             Effect::BattlefieldAndGraveyards { filter: f, to_hand } => {
                 if *to_hand {
-                    format!("return all {} from battlefield and graveyards to hand", filter(f))
+                    format!(
+                        "return all {} from battlefield and graveyards to hand",
+                        filter(f)
+                    )
                 } else {
                     format!("exile all {} from battlefield and graveyards", filter(f))
                 }
@@ -6537,6 +6542,13 @@ impl Fmt {
                         } else {
                             ""
                         }
+                    ),
+                    // `return all card put into a graveyard this way ...`
+                    // (Sorin, Lord of Innistrad): no filter.
+                    ChooseAct::ThisWayToBattlefield { any } if unfiltered => format!(
+                        "return {n} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
+                        if *any { "a" } else { "your" },
+                        if *among_them { " it" } else { "" }
                     ),
                     ChooseAct::ThisWayToBattlefield { any } => format!(
                         "return {n} {f} {cs} put into {} graveyard this way{} to battlefield under your control chosen",

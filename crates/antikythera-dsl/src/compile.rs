@@ -4614,9 +4614,7 @@ impl Compiler<'_> {
             A::TriggerCounters(kind) => C::TriggerCounters(*kind),
             A::Those(_) => C::ThoseObjects,
             A::HostGraveyard(f) => C::HostGraveyard(f.as_ref().map(|f| self.filter(f))),
-            A::DefendingGraveyard(f) => {
-                C::DefendingGraveyard(f.as_ref().map(|f| self.filter(f)))
-            }
+            A::DefendingGraveyard(f) => C::DefendingGraveyard(f.as_ref().map(|f| self.filter(f))),
             A::Devotion { colors, .. } => C::Devotion(ColorSet::of(colors.iter().copied())),
             A::LifeGainedThisTurn { .. } => {
                 C::Happened(TurnCount::of(TurnEvent::LifeGained, TurnWho::You))

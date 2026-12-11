@@ -7572,7 +7572,10 @@ pub enum Effect {
     /// creature cards in graveyards to their owners' hands." (Soulquake):
     /// the permanents in the group (an interned filter) and the cards in
     /// every graveyard matching it, moved together (CR 608.2c).
-    BattlefieldAndGraveyards { group: u16, to_hand: bool },
+    BattlefieldAndGraveyards {
+        group: u16,
+        to_hand: bool,
+    },
     /// "exile the spell you cast with four time counters on it. If it
     /// doesn't have suspend, it gains suspend." (Taigam, Master
     /// Opportunist; CR 702.62): the triggering spell, if still on the
@@ -10356,6 +10359,7 @@ pub enum ThisWay {
 /// existed, CR 608.2h), or with `negated` some such object doesn't; with
 /// `by_you`, only cards the controller owned.
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent parts of the check
 pub struct ThisWayCond {
     pub verb: ThisWay,
     pub filter: Option<Box<ObjFilter>>,
