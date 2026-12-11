@@ -1832,7 +1832,9 @@ impl Fmt {
                     ""
                 },
                 if *play { "play" } else { "cast" },
-                spells.as_ref().map_or(String::new(), |f| format!("{} ", filter(f))),
+                spells
+                    .as_ref()
+                    .map_or(String::new(), |f| format!("{} ", filter(f))),
                 if *them {
                     "them"
                 } else if *those && *among {

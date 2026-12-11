@@ -11012,9 +11012,7 @@ impl GameState {
         if exile {
             for id in &self.player(p).exile {
                 let o = &self.objects[*id];
-                if o.owner == p
-                    && !o.exiled_face_down()
-                    && fits(*id, &self.base_characteristics(o))
+                if o.owner == p && !o.exiled_face_down() && fits(*id, &self.base_characteristics(o))
                 {
                     options.push(Choice::Discard {
                         card: *id,
@@ -14380,9 +14378,9 @@ impl GameState {
             self.next_spell_free.retain(|(who, f, turn)| {
                 *turn
                     || !(*who == caster
-                    && f.mana_value
-                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
-                    && f.matches(spell, caster, &chars, None, Some(caster)))
+                        && f.mana_value
+                            .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                        && f.matches(spell, caster, &chars, None, Some(caster)))
             });
         }
         // "The next spell you cast this turn can't be countered."
@@ -20674,7 +20672,8 @@ impl GameState {
                 self.next_uncounterable |= 1 << ctx.controller.index().min(7);
             }
             Effect::NextSpellFree(f) => {
-                self.next_spell_free.push((ctx.controller, f.clone(), false));
+                self.next_spell_free
+                    .push((ctx.controller, f.clone(), false));
             }
             Effect::SpellsFreeThisTurn(f) => {
                 self.next_spell_free.push((ctx.controller, f.clone(), true));

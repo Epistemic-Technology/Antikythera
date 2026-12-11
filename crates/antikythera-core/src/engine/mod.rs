@@ -3471,7 +3471,11 @@ impl GameState {
     }
 
     fn after_splice(&self, spell: ObjId) -> Flow {
-        if self.pool.get(self.objects[spell].def).hand_exile_less.is_some()
+        if self
+            .pool
+            .get(self.objects[spell].def)
+            .hand_exile_less
+            .is_some()
             && !self.hand_exile_candidates(spell).is_empty()
         {
             return Flow::ChoosingHandExile { spell };
@@ -3491,7 +3495,12 @@ impl GameState {
             .hand
             .iter()
             .copied()
-            .filter(|id| !self.hand_exile_picks.iter().any(|(s, c)| *s == spell && c == id))
+            .filter(|id| {
+                !self
+                    .hand_exile_picks
+                    .iter()
+                    .any(|(s, c)| *s == spell && c == id)
+            })
             .filter(|id| {
                 let c = &self.objects[*id];
                 h.0.matches(*id, p, &self.base_characteristics(c), Some(spell), Some(p))

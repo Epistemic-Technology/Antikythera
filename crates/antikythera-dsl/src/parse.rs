@@ -13145,7 +13145,9 @@ impl P {
         // `may cast spells from hand free this turn`: "Until end of turn,
         // you may cast spells from your hand without paying their mana
         // costs." (Chandra, Flame's Catalyst).
-        if self.eat_words(&["may", "cast", "spells", "from", "hand", "free", "this", "turn"]) {
+        if self.eat_words(&[
+            "may", "cast", "spells", "from", "hand", "free", "this", "turn",
+        ]) {
             return Ok(Effect::SpellsFreeThisTurn);
         }
         // `may cast cards exiled this way this turn free`, `may cast those

@@ -4549,7 +4549,9 @@ impl Compiler<'_> {
             A::CreaturesEnteredThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::CreatureEntered, TurnWho::You))
             }
-            A::DiscardedThisTurn | A::CycledOrDiscardedThisTurn => C::Happened(TurnCount::of(TurnEvent::Discarded, TurnWho::You)),
+            A::DiscardedThisTurn | A::CycledOrDiscardedThisTurn => {
+                C::Happened(TurnCount::of(TurnEvent::Discarded, TurnWho::You))
+            }
             A::Tally(t) => {
                 if *t == crate::ast::Tally::OpponentExcessDamaged {
                     self.pool

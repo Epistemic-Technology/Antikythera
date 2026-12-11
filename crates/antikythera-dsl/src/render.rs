@@ -13427,9 +13427,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let one = *count == Some(1);
             let free = match (cost, words.many() && *words != AmongWords::AExiled && !one) {
-                (AmongCost::Free, true) => " without paying their mana costs",
+                (AmongCost::Free | AmongCost::PlayFree, true) => " without paying their mana costs",
                 (AmongCost::Free | AmongCost::PlayFree, false) => " without paying its mana cost",
-                (AmongCost::PlayFree, true) => " without paying their mana costs",
                 (AmongCost::Discard, _) => " by discarding a card rather than paying its mana cost",
                 (AmongCost::Paid, _) => "",
             };
