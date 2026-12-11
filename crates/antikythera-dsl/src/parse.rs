@@ -20767,8 +20767,13 @@ impl P {
                 },
             )),
             "forage" => Ok(Effect::Forage),
+            "become" if self.eat_word("aura") => Ok(Effect::BecomeAura),
             "waterbend" => Ok(Effect::Waterbend(self.mana_cost()?)),
             // `manifest 2`: "Manifest the top two cards of your library."
+            "manifest" if self.at_words(&["and", "attach", "this"]) => {
+                self.pos += 3;
+                Ok(Effect::ManifestAttach)
+            }
             "manifest" if matches!(self.peek(), Some(Tok::Num(_))) => {
                 let n = self.number()?;
                 if !(2..=9).contains(&n) {

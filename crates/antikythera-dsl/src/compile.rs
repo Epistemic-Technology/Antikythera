@@ -8454,6 +8454,14 @@ impl Compiler<'_> {
             Effect::Blight(n) => out.push(CoreEffect::Blight(*n)),
             Effect::CollectEvidence(n) => out.push(CoreEffect::CollectEvidence(*n)),
             Effect::Forage => out.push(CoreEffect::Forage),
+            Effect::BecomeAura => out.push(CoreEffect::BecomeAura),
+            Effect::ManifestAttach => {
+                out.push(CoreEffect::Manifest);
+                out.push(CoreEffect::Attach {
+                    what: CoreRecipient::Source,
+                    to: CoreRecipient::CreatedObject,
+                });
+            }
             Effect::Adapt(n) => out.push(CoreEffect::Adapt(*n)),
             Effect::Bolster(n) => out.push(CoreEffect::Bolster(*n)),
             Effect::Monstrosity(n) => out.push(CoreEffect::Monstrosity(*n)),

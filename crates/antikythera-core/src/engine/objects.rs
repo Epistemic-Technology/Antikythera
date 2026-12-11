@@ -480,7 +480,10 @@ impl GameState {
         if old.zone == Zone::Graveyard {
             self.log_event(TurnEvent::LeftGraveyard, old.owner, 1);
         }
-        let old_flags = self.flags_of(&old);
+        let mut old_flags = self.flags_of(&old);
+        if old.marks & crate::state::OBJ_MERGED != 0 {
+            old_flags = old_flags.union(self.merged_flags(id));
+        }
         let (attacking, blocking) = match &self.combat {
             Some(c) if old.zone == Zone::Battlefield => (
                 c.attackers.iter().any(|a| a.id == id),
@@ -679,6 +682,11 @@ impl GameState {
         });
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
+        }
+        // A copy of a merged permanent entering keeps its merged abilities
+        // (CR 730.2a), before the board counts take it in.
+        if to == Zone::Battlefield && old.zone != Zone::Battlefield && !self.merged.is_empty() {
+            self.merged_entering(id, new);
         }
         // "As this creature enters, choose another creature you control."
         // (Dauntless Bodyguard, CR 614.12): one of the creatures its
@@ -1015,7 +1023,7 @@ impl GameState {
         let components = if self.merged.is_empty() {
             SmallVec::new()
         } else {
-            self.merged_zone_change(id, new, old.zone, to)
+            self.merged_zone_change(id)
         };
         self.emit(Event::ZoneChange {
             old: id,

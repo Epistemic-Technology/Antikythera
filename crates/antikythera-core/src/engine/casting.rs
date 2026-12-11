@@ -26595,6 +26595,20 @@ impl GameState {
             Effect::CollectEvidence(n) => {
                 ctx.did = self.collect_evidence(ctx.controller, *n, ctx.source);
             }
+            Effect::BecomeAura => {
+                if let Some(o) = self.objects.get(ctx.source)
+                    && o.zone == Zone::Battlefield
+                    && let Some(face) = self.pool.get(o.card).aura_face
+                {
+                    let (flags, legend) = (self.flags_of(o), self.legend_of(o));
+                    self.count_sources(flags, legend, false);
+                    self.objects[ctx.source].def = face;
+                    let o = &self.objects[ctx.source];
+                    let (flags, legend) = (self.flags_of(o), self.legend_of(o));
+                    self.count_sources(flags, legend, true);
+                    self.cbump();
+                }
+            }
             Effect::Forage => {
                 let def = self
                     .objects

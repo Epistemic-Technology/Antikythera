@@ -12,10 +12,10 @@
 //! go where it goes (CR 730.3, `move_object_now`). A copy of it copies
 //! those abilities too (an entry with no components).
 //!
-//! The entry's components' flags are counted in the board's source
-//! counts while its permanent is on the battlefield (`Merged::counted`),
-//! and `grants_exist` holds while any entry does, so an ability from
-//! under the top card is seen wherever a granted one would be.
+//! The permanent's flags include its components' (`GameState::flags_of`),
+//! so the board's source counts see them, and `grants_exist` holds while
+//! any entry does, so an ability from under the top card is seen
+//! wherever a granted one would be.
 
 use smallvec::SmallVec;
 
@@ -63,6 +63,9 @@ impl GameState {
     /// 730.2b); then "whenever this creature mutates" triggers (CR
     /// 702.140d).
     fn merge_onto(&mut self, spell: ObjId, perm: ObjId, on_top: bool) {
+        // The board counts follow the permanent's flags, which include its
+        // components' (`GameState::flags_of`): out before, in after.
+        self.count_permanent(perm, false);
         self.remove_from_zone_list(spell);
         {
             let s = &mut self.objects[spell];
@@ -83,20 +86,13 @@ impl GameState {
                     top: self.objects[perm].def,
                     mutations: 0,
                     flags: DefFlags::default(),
-                    counted: false,
                 });
                 self.merged.len() - 1
             }
         };
-        self.count_merged(i, false);
         if on_top {
             // The spell's card becomes the permanent's own (the topmost
             // component, CR 730.2a); what was is now a component under it.
-            let (flags, legend) = {
-                let o = &self.objects[perm];
-                (self.flags_of(o), self.legend_of(o))
-            };
-            self.count_sources(flags, legend, false);
             let (pc, pd, px, ps, pk) = {
                 let o = &self.objects[perm];
                 (o.card, o.def, o.except, o.sized, o.kind)
@@ -126,11 +122,6 @@ impl GameState {
                 s.sized = ps;
                 s.kind = pk;
             }
-            let (flags, legend) = {
-                let o = &self.objects[perm];
-                (self.flags_of(o), self.legend_of(o))
-            };
-            self.count_sources(flags, legend, true);
             self.merged[i].cards.insert(0, spell);
         } else {
             self.merged[i].cards.push(spell);
@@ -151,7 +142,7 @@ impl GameState {
         m.mutations = m.mutations.saturating_add(1);
         let n = u32::from(m.mutations);
         self.objects[perm].marks |= OBJ_MERGED;
-        self.count_merged(i, true);
+        self.count_permanent(perm, true);
         self.cbump();
         let player = self.objects[perm].controller;
         self.emit(Event::Acted {
@@ -162,53 +153,43 @@ impl GameState {
         });
     }
 
-    /// Count (`add`) or uncount the flags of entry `i`'s components in
-    /// the board's source counts: counted only while its permanent is on
-    /// the battlefield.
-    fn count_merged(&mut self, i: usize, add: bool) {
-        let m = &self.merged[i];
-        if add {
-            if m.counted
-                || !self
-                    .objects
-                    .get(m.perm)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-            {
-                return;
-            }
-            let flags = m.flags;
-            self.merged[i].counted = true;
-            self.count_sources(flags, false, true);
-        } else if m.counted {
-            let flags = m.flags;
-            self.merged[i].counted = false;
-            self.count_sources(flags, false, false);
+    /// Count (`add`) or uncount `id`'s flags in the board's source counts,
+    /// if it is on the battlefield: around a change to what it merges.
+    fn count_permanent(&mut self, id: ObjId, add: bool) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        if o.zone != Zone::Battlefield {
+            return;
+        }
+        let (flags, legend) = (self.flags_of(o), self.legend_of(o));
+        self.count_sources(flags, legend, add);
+    }
+
+    /// A copy of a merged permanent entering the battlefield as `new`
+    /// (from `old`, CR 400.7) keeps its entry, now for `new`: called as
+    /// `new` is made, before the board counts take it in.
+    pub(super) fn merged_entering(&mut self, old: ObjId, new: ObjId) {
+        if let Some(m) = self
+            .merged
+            .iter_mut()
+            .find(|m| m.perm == old && m.cards.is_empty())
+        {
+            m.perm = new;
+            self.objects[new].marks |= OBJ_MERGED;
+            self.cbump();
         }
     }
 
-    /// The object `old` became `new`, moving from `from` to `to`: a merged
-    /// permanent leaving the battlefield loses its entry and returns its
-    /// components (the caller moves them where it went, CR 730.3); a copy
-    /// of one entering the battlefield keeps its entry, now for `new`; any
-    /// other entry for `old` ends.
-    pub(super) fn merged_zone_change(
-        &mut self,
-        old: ObjId,
-        new: ObjId,
-        from: Zone,
-        to: Zone,
-    ) -> SmallVec<[ObjId; 3]> {
+    /// The object `old` left its zone: a merged permanent leaving the
+    /// battlefield loses its entry and returns its components (the caller
+    /// moves them where it went, CR 730.3); any other entry for `old`
+    /// ends. The board counts took its flags out with the object's own
+    /// (`merged_flags`).
+    pub(super) fn merged_zone_change(&mut self, old: ObjId) -> SmallVec<[ObjId; 3]> {
         let Some(i) = self.merged.iter().position(|m| m.perm == old) else {
             return SmallVec::new();
         };
-        if from != Zone::Battlefield && to == Zone::Battlefield && self.merged[i].cards.is_empty() {
-            self.merged[i].perm = new;
-            self.objects[new].marks |= OBJ_MERGED;
-            self.count_merged(i, true);
-            self.cbump();
-            return SmallVec::new();
-        }
-        self.count_merged(i, false);
         let m = self.merged.swap_remove(i);
         self.cbump();
         m.cards
@@ -235,11 +216,9 @@ impl GameState {
         let Some(top) = self.objects.get(to).map(|o| o.def) else {
             return;
         };
+        self.count_permanent(to, false);
         let i = match self.merged.iter().position(|m| m.perm == to) {
-            Some(i) => {
-                self.count_merged(i, false);
-                i
-            }
+            Some(i) => i,
             None => {
                 self.merged.push(Merged {
                     perm: to,
@@ -248,7 +227,6 @@ impl GameState {
                     top,
                     mutations: 0,
                     flags: DefFlags::default(),
-                    counted: false,
                 });
                 self.merged.len() - 1
             }
@@ -257,14 +235,14 @@ impl GameState {
         m.defs = defs;
         m.flags = flags;
         m.top = top;
-        let on_battlefield = self
+        if self
             .objects
             .get(to)
-            .is_some_and(|o| o.zone == Zone::Battlefield);
-        if on_battlefield {
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
             self.objects[to].marks |= OBJ_MERGED;
-            self.count_merged(i, true);
         }
+        self.count_permanent(to, true);
         self.cbump();
     }
 }

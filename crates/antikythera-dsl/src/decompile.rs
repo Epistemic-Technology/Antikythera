@@ -2822,6 +2822,7 @@ impl Decompiler<'_> {
             CoreEffect::Blight(n) => Effect::Blight(*n),
             CoreEffect::CollectEvidence(n) => Effect::CollectEvidence(*n),
             CoreEffect::Forage => Effect::Forage,
+            CoreEffect::BecomeAura => Effect::BecomeAura,
             CoreEffect::CastExiled(_)
             | CoreEffect::SuspendTick
             | CoreEffect::CopySpell

@@ -11713,6 +11713,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::CollectEvidence(n) => Clause::imperative(format!("collect evidence {n}")),
         Effect::Forage => Clause::imperative("forage".to_string()),
+        Effect::BecomeAura => Clause::imperative(format!(
+            "{} becomes an Aura with enchant creature",
+            ctx.source()
+        )),
+        Effect::ManifestAttach => Clause::imperative(format!(
+            "manifest the top card of your library and attach {} to it",
+            this_ref(ctx.card)
+        )),
         Effect::Adapt(n) => Clause::imperative(format!("adapt {n}")),
         Effect::Bolster(n) => Clause::imperative(format!("bolster {}", digits(*n))),
         Effect::Monstrosity(n) => Clause::imperative(format!("monstrosity {}", digits(*n))),

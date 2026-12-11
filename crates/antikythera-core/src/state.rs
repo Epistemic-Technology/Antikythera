@@ -2030,10 +2030,8 @@ pub struct Merged {
     pub top: CardRef,
     /// "the number of times this creature has mutated" (0 for a copy).
     pub mutations: u8,
-    /// The flags of `defs` counted in the board's source counts while the
-    /// entry is for a permanent on the battlefield (`counted`).
+    /// The flags of `defs`, part of the permanent's (`flags_of`).
     pub flags: crate::card::DefFlags,
-    pub counted: bool,
 }
 
 /// A card a permanent exiled (`GameState::linked_exiles`).
@@ -4000,10 +3998,35 @@ impl GameState {
 
     pub fn flags_of(&self, o: &GameObject) -> crate::card::DefFlags {
         let f = self.pool.get(o.def).flags();
-        match o.except {
+        let f = match o.except {
             Some(x) => f.union(self.pool.get(x).except_flags),
             None => f,
+        };
+        if o.marks & OBJ_MERGED != 0 {
+            return f.union(self.merged_flags_of(o));
         }
+        f
+    }
+
+    /// A merged permanent's (or a copy of one's) components' flags (CR
+    /// 702.140e): `o` found by its place in `objects`; nothing for an
+    /// object no longer there (see `merged_flags`).
+    #[cold]
+    #[inline(never)]
+    fn merged_flags_of(&self, o: &GameObject) -> crate::card::DefFlags {
+        self.merged
+            .iter()
+            .find(|m| self.objects.get(m.perm).is_some_and(|x| std::ptr::eq(x, o)))
+            .map_or_else(crate::card::DefFlags::default, |m| m.flags)
+    }
+
+    /// `merged_flags_of` by id: an object just taken out of `objects` as
+    /// it moves (its entry not yet gone).
+    pub fn merged_flags(&self, id: ObjId) -> crate::card::DefFlags {
+        self.merged
+            .iter()
+            .find(|m| m.perm == id)
+            .map_or_else(crate::card::DefFlags::default, |m| m.flags)
     }
 
     /// Whether an object's triggered abilities (printed or added by a copy

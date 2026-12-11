@@ -1454,6 +1454,8 @@ impl Fmt {
             }
             Effect::CollectEvidence(n) => format!("collect evidence {n}"),
             Effect::Forage => "forage".to_string(),
+            Effect::BecomeAura => "become aura".to_string(),
+            Effect::ManifestAttach => "manifest and attach this".to_string(),
             Effect::Adapt(n) => format!("adapt {n}"),
             Effect::Bolster(n) => format!("bolster {}", num(*n)),
             Effect::Monstrosity(n) => format!("monstrosity {}", num(*n)),

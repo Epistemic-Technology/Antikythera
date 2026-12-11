@@ -2380,7 +2380,23 @@ exiled together, and each card returns under its owner's control).
 battlefield face down under its owner's control if it's a permanent card,
 then turn it face up" (Yarus, Roar of the Old Gods: a card in a graveyard
 by its printed card; it enters as a 2/2 face-down creature, so its own
-"enters" abilities don't trigger, then "turned face up" ones do). `cast
+"enters" abilities don't trigger, then "turned face up" ones do).
+`return it face down` prints "return it to the battlefield face down
+under its owner's control" and `return it face down yours` "... under
+your control" (Shorecrasher Elemental, Ashcloud Phoenix: a card in a
+graveyard or exile enters as a 2/2 face-down creature, which can be
+turned face up for its morph cost; CR 708.2); `return this face up or
+face down` prints "return this card from your graveyard to the
+battlefield face up or face down" (Deathmist Raptor: its controller
+chooses, `choose "1"` face up, `choose "2"` face down in scenarios).
+`manifest 2` prints "manifest the top two cards of your library" (one at
+a time, CR 701.34c). `become aura` prints "it becomes an Aura with
+enchant creature" (the enchantment, on the battlefield, takes the Aura
+subtype and enchant creature until it leaves, CR 303.4), and `manifest
+and attach this` "manifest the top card of your library and attach this
+enchantment to it" (Lightform). The filter quality `face-up` ("face-up
+nontoken creatures you control", Whisperwood Elemental) is a permanent
+that isn't face down. `cast
 free just exiled card` prints "you may cast the exiled card without paying
 its mana cost" for the card the resolution itself exiled (`exile this,
 then cast free just exiled card`; `cast free exiled card` is hideaway's,

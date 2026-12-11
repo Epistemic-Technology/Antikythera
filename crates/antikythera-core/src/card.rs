@@ -8896,6 +8896,10 @@ pub enum Effect {
     /// sacrifice a Food, as the controller chooses; "If you do" sees
     /// whether they could.
     Forage,
+    /// "it becomes an Aura with enchant creature" (Lightform; CR 303.4):
+    /// the source, on the battlefield, becomes its card's `aura_face`
+    /// until it leaves.
+    BecomeAura,
     /// Craft's effect (CR 702.167a): "Return this card transformed under
     /// its owner's control": the source's card, exiled by the cost, onto
     /// the battlefield with its back face up (CR 712.14).
@@ -15063,6 +15067,11 @@ pub struct CardDef {
     /// creature you own" (CR 702.140a).
     #[serde(skip)]
     pub mutating: bool,
+    /// Filled in by `CardPool::add` for an enchantment with
+    /// `Effect::BecomeAura`: what it becomes, an Aura with enchant
+    /// creature.
+    #[serde(skip)]
+    pub aura_face: Option<CardRef>,
     /// Conspire (CR 702.78): as it is cast, its caster may tap two
     /// untapped creatures they control that share a color with it; when
     /// they do, the spell is copied.
@@ -17682,6 +17691,22 @@ impl CardPool {
             let face = bestowed_aura(&def);
             def.bestow_face = Some(self.add(face));
         }
+        // CR 303.4: "it becomes an Aura with enchant creature" (Lightform).
+        if def.aura_face.is_none()
+            && !def.subtypes.iter().any(|s| s == "Aura")
+            && def.abilities.iter().any(|a| {
+                a.all_effects()
+                    .iter()
+                    .any(|e| matches!(e, Effect::BecomeAura))
+            })
+        {
+            let mut face = def.clone();
+            face.subtypes.push("Aura".to_string());
+            face.abilities
+                .insert(0, AbilityDef::Enchant(TargetSpec::Creature));
+            face.printed = None;
+            def.aura_face = Some(self.add(face));
+        }
         // CR 702.140a: the mutating creature spell, registered first so
         // the card's own definition keeps its name.
         if def.mutate.is_some() && !def.mutating && def.types.contains(CardType::Creature) {
@@ -18509,6 +18534,7 @@ impl Builder {
             mutate_graveyard: false,
             mutate_face: None,
             mutating: false,
+            aura_face: None,
             overload: None,
             overload_face: None,
             prototype: None,

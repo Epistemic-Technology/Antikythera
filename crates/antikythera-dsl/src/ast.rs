@@ -9654,6 +9654,12 @@ pub enum Effect {
     /// `forage` (CR 701.61): exile three cards from your graveyard or
     /// sacrifice a Food.
     Forage,
+    /// `become aura`: "it becomes an Aura with enchant creature"
+    /// (Lightform).
+    BecomeAura,
+    /// `manifest and attach this`: "manifest the top card of your library
+    /// and attach this enchantment to it" (Lightform).
+    ManifestAttach,
     /// `collect evidence 4` (CR 701.59).
     CollectEvidence(u32),
     /// `blight 2` (CR 701.68).
