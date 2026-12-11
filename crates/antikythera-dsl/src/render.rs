@@ -26240,11 +26240,11 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
         {
             let head = sentence(&sentence_text(s, ctx));
             let next = sentence(&sentence_text(n, ctx));
-            const BOTTOM: &str =
+            let bottom =
                 " That player reveals the chosen card and puts it on the bottom of their library.";
             let verb = if head.ends_with(" That player exiles that card.") {
                 "exiles that card"
-            } else if head.ends_with(BOTTOM) {
+            } else if head.ends_with(bottom) {
                 // "If you do, that player reveals the chosen card, puts it
                 // on the bottom of their library, then draws a card."
                 // (Vendilion Clique).
@@ -26255,7 +26255,7 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
             if let Some(h) = head
                 .strip_suffix(" That player discards that card.")
                 .or_else(|| head.strip_suffix(" That player exiles that card."))
-                .or_else(|| head.strip_suffix(BOTTOM))
+                .or_else(|| head.strip_suffix(bottom))
                 && let Some(t) = next.strip_prefix("If you do, that player ")
             {
                 if i > 0 {

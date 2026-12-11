@@ -3368,11 +3368,11 @@ impl Fmt {
                 filter: Some(f),
                 hand,
             } => {
-                let f = filter(f);
-                let f = if f.is_empty() {
+                // `all card`: no filter (Identity Crisis).
+                let f = if *f == crate::ast::Filter::default() {
                     String::new()
                 } else {
-                    format!("{f} ")
+                    format!("{} ", filter(f))
                 };
                 format!(
                     "exile all {f}card from {}graveyard of {}",
