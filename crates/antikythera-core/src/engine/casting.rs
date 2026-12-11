@@ -7490,6 +7490,13 @@ impl GameState {
         {
             return false;
         }
+        // "Buyback—Discard two cards.": that many other cards in hand.
+        if def.buyback_discard > 0
+            && self.discard_candidates(o.controller, None, spell).len()
+                < usize::from(def.buyback_discard)
+        {
+            return false;
+        }
         let mut req = self.spell_requirements(spell, 0);
         req.add(&b.requirements(0));
         self.spell_payable(o.controller, spell, &req)
@@ -13632,6 +13639,33 @@ impl GameState {
             };
             let card = if c.discard > 0 { discard.take() } else { None };
             self.pay_other_costs(caster, &c, spell, pick, card);
+        }
+        // "Buyback—Discard two cards." (CR 702.27a): the caster's choice of
+        // each.
+        if def.buyback_discard > 0 && self.objects[spell].cast.bought_back() {
+            let c = crate::card::Cost {
+                discard: u32::from(def.buyback_discard),
+                ..crate::card::Cost::default()
+            };
+            let cands = self.discard_candidates(caster, None, spell);
+            let first = if cands.len() <= usize::from(def.buyback_discard)
+                || self.interchangeable(&cands)
+            {
+                cands.first().copied()
+            } else {
+                let options: Vec<Choice> = cands
+                    .iter()
+                    .map(|c| Choice::Discard {
+                        card: *c,
+                        def: self.objects[*c].def,
+                    })
+                    .collect();
+                let k = self.choose_mid(caster, DecisionKind::ChooseCard, options);
+                cands.get(k).copied()
+            };
+            if first.is_some() {
+                self.pay_other_costs(caster, &c, spell, None, first);
+            }
         }
         // "Replicate—Pay {E}{E}{E}." (CR 702.56a, 107.14): the energy, once
         // for each time it was paid.
@@ -24392,13 +24426,17 @@ impl GameState {
                 };
                 self.add_counters(id, CounterKind::Age, 1);
                 let n = self.objects[id].counters(CounterKind::Age);
-                let paid = self.choose_mid(
-                    ctx.controller,
-                    DecisionKind::YouMay {
-                        def: self.objects[id].def,
-                    },
-                    vec![Choice::Accept, Choice::Decline],
-                ) == 0;
+                // CR 118.3: "Put a +1/+1 counter on a creature an opponent
+                // controls" can't be paid with none there.
+                let payable = effects.iter().all(|e| self.can_do(ctx, e));
+                let paid = payable
+                    && self.choose_mid(
+                        ctx.controller,
+                        DecisionKind::YouMay {
+                            def: self.objects[id].def,
+                        },
+                        vec![Choice::Accept, Choice::Decline],
+                    ) == 0;
                 if paid {
                     for _ in 0..n {
                         for e in effects {

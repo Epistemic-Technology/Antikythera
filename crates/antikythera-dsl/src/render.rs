@@ -6409,6 +6409,20 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         return with_article(&format!("{p} card"));
     }
     let p = filter_phrase(f, card, false);
+    // "a card with mana value X" (Knollspine Invocation): no type, any
+    // card.
+    if f.types.is_empty()
+        && f.not_types.is_empty()
+        && f.subtypes.is_empty()
+        && f.any_types.is_empty()
+        && f.supertypes.is_empty()
+        && f.colors.is_none()
+        && f.or.is_none()
+        && f.status.mana_value_x
+        && let Some(rest) = p.strip_prefix("permanent with mana value ")
+    {
+        return format!("a card with mana value {rest}");
+    }
     // "a blue or artifact card" (Tezzeret's Gatebreaker): a first side
     // with no type takes no noun.
     let p = if f.or.is_some()
@@ -21716,7 +21730,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             .map_or_else(
                 || format!("pay {} life", digits(*n)),
-                |c| format!("pay life equal to {}", count_phrase_in(&c.expr, ctx, false)),
+                |c| match &c.expr {
+                    // "pay half your life, rounded up" (CR 107.1a).
+                    crate::ast::CountExpr::Divided { by: 2, up, inner, .. }
+                        if **inner == crate::ast::CountExpr::Life =>
+                    {
+                        format!(
+                            "pay half your life, rounded {}",
+                            if *up { "up" } else { "down" }
+                        )
+                    }
+                    e => format!("pay life equal to {}", count_phrase_in(e, ctx, false)),
+                },
             ),
         ),
         Effect::Pay {
@@ -23359,7 +23384,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // The player acts as themselves: "exile a card from their
             // graveyard", "sacrifice a creature of their choice", "have it
             // deal 5 damage to them".
-            let body = body.replace("your graveyard", "their graveyard");
+            let body = body
+                .replace("your graveyard", "their graveyard")
+                .replace("pay half your life", "pay half their life");
             let body = if body.starts_with("sacrifice ") {
                 format!("{body} of their choice")
             } else if let Some((who, dmg)) = body.split_once(" deals ")

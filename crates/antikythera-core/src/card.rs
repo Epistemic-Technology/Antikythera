@@ -14777,6 +14777,11 @@ pub struct CardDef {
     /// "Buyback—Sacrifice a land." (CR 702.27a): a buyback cost that
     /// sacrifices a matching permanent, chosen as buyback is decided.
     pub buyback_sacrifice: Option<Box<ObjFilter>>,
+    /// "Buyback—Discard two cards." (Demonic Collusion): a buyback cost
+    /// of this many cards of the caster's choice, discarded as the costs
+    /// are paid.
+    #[serde(default)]
+    pub buyback_discard: u8,
     /// Morph, megamorph, or disguise (CR 702.37, 702.168): cast face down
     /// for {3}, turned face up for this cost ("Morph—Pay 5 life.",
     /// "Morph—Discard a card.", "Morph—Return a Bird you control to its
@@ -16137,6 +16142,7 @@ impl CardDef {
         self.additional.picks_many()
             || many(&self.additional_or)
             || many(&self.kicker_cost)
+            || self.buyback_discard > 0
             || self
                 .mode_cost
                 .as_ref()
@@ -18234,6 +18240,7 @@ impl Builder {
             morph_less: None,
             buyback: None,
             buyback_sacrifice: None,
+            buyback_discard: 0,
             morph: None,
             evoke: None,
             dash: None,
@@ -19159,6 +19166,14 @@ impl Builder {
     pub fn buyback_sacrifice(mut self, filter: ObjFilter) -> Self {
         self.0.buyback = Some(Box::default());
         self.0.buyback_sacrifice = Some(Box::new(filter));
+        self
+    }
+
+    /// "Buyback—Discard two cards." (`CardDef::buyback_discard`).
+    #[must_use]
+    pub fn buyback_discard(mut self, n: u8) -> Self {
+        self.0.buyback = Some(Box::default());
+        self.0.buyback_discard = n;
         self
     }
 

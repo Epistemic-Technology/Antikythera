@@ -667,14 +667,23 @@ is paid. No mana in these (write it as the keyword's mana cost). `eternalize
 Sunscourge Champion): the activated ability's cost takes the discard too.
 `replicate pay 3 energy` ("Replicate—Pay {E}{E}{E}.", Reiterating Bolt, CR
 702.56a): each replicate payment is that much energy (`replicated N` in
-scenarios, at most what the energy pays for). `cumulative upkeep: an
+scenarios, at most what the energy pays for). `buyback discard 2 cards`
+("Buyback—Discard two cards.", Demonic Collusion, CR 702.27a): offered
+with that many other cards in hand, the caster choosing each as the costs
+are paid (`kicked` in scenarios, then `choose`). `any player may pay life
+count equal half up life` prints "any player may pay half their life,
+rounded up" (Temporal Extortion; `you may pay ...`: "pay half your life,
+rounded up"), each player's own life. `discard with mana value X card`
+prints "Discard a card with mana value X" (Knollspine Invocation): X is
+the discarded card's mana value (an {X} in the cost is paid as that).
+`cumulative upkeep: an
 opponent gains 1 life`, `cumulative upkeep: add {R}` ("Cumulative
 upkeep—An opponent gains 1 life.", Wall of Shards; Braid of Fire, CR
 702.24a): an upkeep cost that is an effect, done once for each age counter
 if its controller pays (`accept`/`decline`), else the permanent is
-sacrificed; only effects that can always be done (one a choice could make
-impossible, "Put a +1/+1 counter on a creature an opponent controls", isn't
-supported). `<clause> unless you pay {X} count each other creature you
+sacrificed. Only gaining life and adding mana (effects that can always
+be done): one that chooses ("Put a +1/+1 counter on a creature an opponent
+controls.", Sheltering Ancient) is an error. `<clause> unless you pay {X} count each other creature you
 control` ("sacrifice this creature unless you pay {1} for each other
 creature you control", Fettergeist) and `{X} count where power` ("unless
 that player pays {X}, where X is this creature's power", Esper Sentinel):

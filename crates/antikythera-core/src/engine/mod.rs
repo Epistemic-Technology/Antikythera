@@ -1401,14 +1401,29 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::ChoosingX { spell, .. } => {
+                Flow::ChoosingX { spell, discard, .. } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
                         continue;
                     };
                     let player = obj.controller;
                     let is_ability = obj.kind == ObjKind::Ability;
-                    let options = self.x_options(spell);
+                    let mut options = self.x_options(spell);
+                    // "{X}, Discard a card with mana value X" (Knollspine
+                    // Invocation): X is the discarded card's mana value.
+                    if let Some(card) = discard
+                        && let Some(a) = obj.ability
+                        && let crate::card::AbilityDef::Activated(ab) = self.pool.ability(a.ability)
+                        && ab
+                            .cost
+                            .discard_filter
+                            .as_ref()
+                            .is_some_and(|f| f.status.mana_value_x)
+                        && let Some(c) = self.objects.get(card)
+                    {
+                        let mv = self.mana_value(c);
+                        options.retain(|o| *o == Choice::X(mv));
+                    }
                     if options.is_empty() {
                         // No affordable X has a target its mana value fits
                         // ("with mana value X"): the cast or activation is

@@ -1018,6 +1018,18 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Buyback(cost)) => {
                     b = b.buyback(cost.clone());
                 }
+                // "Buyback—Discard two cards." (Demonic Collusion).
+                Ability::Mechanic(Mechanic::BuybackCost(cost))
+                    if cost.discard > 0
+                        && *cost
+                            == (crate::ast::Cost {
+                                discard: cost.discard,
+                                order: cost.order.clone(),
+                                ..crate::ast::Cost::default()
+                            }) =>
+                {
+                    b = b.buyback_discard(u8::try_from(cost.discard).unwrap_or(u8::MAX));
+                }
                 Ability::Mechanic(Mechanic::BuybackCost(cost)) => {
                     let Some(crate::ast::SacCost::Filter(f)) = &cost.sacrifice else {
                         return self.err("a buyback cost other than mana sacrifices a permanent");
@@ -8389,6 +8401,15 @@ impl Compiler<'_> {
             }
             Effect::CumulativeUpkeepDo(s) => {
                 let inner = self.sentences(s)?;
+                // Effects that can always be done (CR 118.3 aside): a
+                // choice inside ("a creature an opponent controls") isn't
+                // supported.
+                if !inner
+                    .iter()
+                    .all(|e| matches!(e, CoreEffect::GainLife { .. } | CoreEffect::AddMana(_)))
+                {
+                    return self.err("cumulative upkeep's effects gain life or add mana");
+                }
                 out.push(CoreEffect::CumulativeUpkeepDo(inner));
             }
             Effect::Connive { what } => out.push(CoreEffect::Connive { what: r(*what) }),
