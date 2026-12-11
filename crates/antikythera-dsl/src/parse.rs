@@ -7273,7 +7273,7 @@ impl P {
         if let Some(w) = self.word_at(0)
             && matches!(
                 w.as_str(),
-                "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator"
+                "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator" | "afterlife"
             )
             && matches!(self.peek_at(1), Some(Tok::Num(_)))
         {
@@ -7286,6 +7286,9 @@ impl P {
                 // (Dagger of the Worthy).
                 "afflict" => Mechanic::Afflict(n),
                 "annihilator" => Mechanic::Annihilator(n),
+                // "Enchanted creature gets +1/+1 and has afterlife 1."
+                // (Indebted Spirit).
+                "afterlife" => Mechanic::Afterlife(n),
                 _ => Mechanic::Absorb(n),
             })));
         }
@@ -7391,7 +7394,7 @@ impl P {
             || (self.word_at(0).is_some_and(|w| {
                 matches!(
                     w.as_str(),
-                    "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator"
+                    "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator" | "afterlife"
                 )
             }) && matches!(self.peek_at(1), Some(Tok::Num(_))))
             || self.at_word("provoke")
@@ -11362,6 +11365,10 @@ impl P {
             CardDest::Battlefield { tapped }
         } else {
             self.expect_words(&["on", "bottom", "of", "library"])?;
+            // `on bottom of library of that player`: "on the bottom of that
+            // player's library" (Jace, the Mind Sculptor; wording only, a
+            // card goes to its owner's library).
+            that_player = self.eat_words(&["of", "that", "player"]);
             CardDest::LibraryBottom
         };
         let random = to == CardDest::LibraryBottom && self.eat_word("random");
@@ -12339,6 +12346,19 @@ impl P {
                 wording: ThisWayWording::YouNow,
             }));
         }
+        // `you exile nonland card this way`: "When you exile a nonland
+        // card this way" (Hidetsugu, Devouring Chaos).
+        if self.eat_words(&["you", "exile"]) {
+            let (filter, card) = self.this_way_what()?;
+            self.expect_words(&["this", "way"])?;
+            return Ok(Some(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::Exiled,
+                filter,
+                card,
+                negated: false,
+                wording: ThisWayWording::YouNow,
+            }));
+        }
         // `that player discards artifact card this way` (Lumengrid Augur).
         if self.eat_words(&["that", "player", "discards"]) {
             let (filter, card) = self.this_way_what()?;
@@ -12736,7 +12756,19 @@ impl P {
         // control` (Dathon, His Heart Open).
         if self.eat_words(&["put", "another", "counter", "of", "chosen", "kind", "on"]) {
             let to = self.recipient()?;
-            return Ok(Effect::AddCounterChosen { to });
+            return Ok(Effect::AddCounterChosen {
+                to,
+                additional: false,
+            });
+        }
+        // `put additional counter of chosen kind on target permanent`
+        // (Ichormoon Gauntlet).
+        if self.eat_words(&["put", "additional", "counter", "of", "chosen", "kind", "on"]) {
+            let to = self.recipient()?;
+            return Ok(Effect::AddCounterChosen {
+                to,
+                additional: true,
+            });
         }
         // `random counter kind on this from flying, first strike, +1/+1`
         // (Crystalline Giant).
@@ -12848,6 +12880,11 @@ impl P {
         ]) {
             return Ok(Effect::PutDiscardedIt);
         }
+        // `exile it from graveyard` (not `... with stash counter`).
+        if self.at_words(&["exile", "it", "from", "graveyard"]) && self.word_at(4).is_none() {
+            self.pos += 4;
+            return Ok(Effect::ExileDiscardedIt);
+        }
         if self.eat_words(&["put", "that", "card", "from", "graveyard", "into", "hand"]) {
             return Ok(Effect::PutMilledThatCardToHand);
         }
@@ -12913,6 +12950,7 @@ impl P {
             || self.at_words(&["may", "play", "cards", "exiled", "this", "way"])
             || self.at_words(&["may", "cast", "those", "cards"])
             || self.at_words(&["may", "play", "those", "cards"])
+            || self.at_words(&["may", "play", "them", "this", "turn"])
             || self.at_words(&["may", "cast", "exiled", "cards"])
             || self.at_words(&["may", "play", "own", "and", "lesser", "cards", "exiled"])
             || self.at_words(&["may", "cast", "spells", "from", "among", "them"])
@@ -13321,6 +13359,7 @@ impl P {
             || (self.at_words(&["when", "excess", "damage", "dealt", "to"])
                 && self.this_way_ahead())
             || (self.at_words(&["when", "you", "put"]) && self.this_way_ahead())
+            || (self.at_words(&["when", "you", "exile"]) && self.this_way_ahead())
             // "When a creature card is exiled this way, ..." (Agatha's Soul
             // Cauldron).
             || (self.at_word("when")
@@ -15750,6 +15789,7 @@ impl P {
                     graveyard,
                     face,
                     all: true,
+                    all_cards: false,
                     filter: None,
                 })
             }
@@ -15774,6 +15814,7 @@ impl P {
                         graveyard,
                         face,
                         all: false,
+                        all_cards: false,
                         filter: None,
                     });
                 }
@@ -15796,6 +15837,7 @@ impl P {
                         graveyard,
                         face,
                         all: false,
+                        all_cards: false,
                         filter: Some(filter),
                     });
                 }
@@ -18212,6 +18254,7 @@ impl P {
         // free` (CR 601.3).
         if self.at_words(&["cards", "exiled", "this", "way"])
             || self.at_words(&["those", "cards"])
+            || self.at_words(&["them", "this", "turn"])
             || self.at_words(&["exiled", "cards"])
             || self.at_words(&["own", "and", "lesser", "cards", "exiled", "this", "way"])
             || self.at_words(&["spells", "from", "among", "them"])
@@ -18220,9 +18263,12 @@ impl P {
             // `spells from among those cards`: "You may cast spells from
             // among those cards ..." (Shadow of the Enemy), as `those
             // cards`.
+            // `them this turn`: "You may play them this turn ..." (Golos,
+            // Tireless Pilgrim), as `those cards`.
+            let them = self.eat_word("them");
             let among_those = self.eat_words(&["spells", "from", "among", "those", "cards"]);
             let among = among_those || self.eat_words(&["spells", "from", "among", "them"]);
-            let those = among_those || (!among && self.eat_words(&["those", "cards"]));
+            let those = them || among_those || (!among && self.eat_words(&["those", "cards"]));
             // `exiled cards`: "the exiled cards" (Sanar, Innovative
             // First-Year).
             let the_exiled = !those && !among && self.eat_words(&["exiled", "cards"]);
@@ -18248,6 +18294,7 @@ impl P {
                 the_exiled,
                 lesser,
                 among,
+                them,
                 free,
                 play: !cast,
                 until,
@@ -19845,6 +19892,19 @@ impl P {
                         of_each: true,
                     });
                 }
+                // `exile library of target player`: "Exile all cards from
+                // target player's library" (Jace, the Mind Sculptor).
+                if self.at_words(&["library", "of"]) {
+                    self.pos += 2;
+                    let who = self.recipient()?;
+                    let face = self.exile_face();
+                    return Ok(Effect::ExileLibrary {
+                        who: Some(who),
+                        keep: 0,
+                        face,
+                        of_each: true,
+                    });
+                }
                 if self.at_word("library") && self.word_at(1).as_deref() != Some("from") {
                     self.pos += 1;
                     let face = self.exile_face();
@@ -19853,6 +19913,20 @@ impl P {
                         keep: 0,
                         face,
                         of_each: false,
+                    });
+                }
+                // `exile all cards from hand`: "exile all cards from your
+                // hand" (Invasion of Kaldheim), `exile hand`'s wording.
+                if self.at_words(&["all", "cards", "from", "hand"]) {
+                    self.pos += 4;
+                    return Ok(Effect::ExileFromHand {
+                        count: Num::N(1),
+                        who: Recipient::You,
+                        graveyard: false,
+                        face: antikythera_core::card::ExileFace::Up,
+                        all: true,
+                        all_cards: true,
+                        filter: None,
                     });
                 }
                 // `exile hand`: "Exile all the cards from your hand" (Hex
@@ -19869,6 +19943,7 @@ impl P {
                         graveyard: false,
                         face,
                         all: true,
+                        all_cards: false,
                         filter: None,
                     });
                 }
@@ -19887,6 +19962,7 @@ impl P {
                         graveyard: false,
                         face,
                         all: false,
+                        all_cards: false,
                         filter: None,
                     });
                 }

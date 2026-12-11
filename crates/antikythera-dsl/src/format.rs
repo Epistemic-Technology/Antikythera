@@ -1789,6 +1789,7 @@ impl Fmt {
                 the_exiled,
                 lesser,
                 among,
+                them,
                 free,
                 play,
                 until,
@@ -1806,7 +1807,9 @@ impl Fmt {
                     ""
                 },
                 if *play { "play" } else { "cast" },
-                if *those && *among {
+                if *them {
+                    "them"
+                } else if *those && *among {
                     "spells from among those cards"
                 } else if *those {
                     "those cards"
@@ -2202,6 +2205,9 @@ impl Fmt {
                     CardDest::Graveyard => "into graveyard",
                     CardDest::Battlefield { tapped: false } => "onto battlefield",
                     CardDest::Battlefield { tapped: true } => "onto battlefield tapped",
+                    CardDest::LibraryBottom if *that_player => {
+                        "on bottom of library of that player"
+                    }
                     CardDest::LibraryBottom => "on bottom of library",
                 };
                 let dest = |to: &CardDest| match to {
@@ -3101,9 +3107,10 @@ impl Fmt {
                     self.recipient(*to, t)
                 )
             }
-            Effect::AddCounterChosen { to } => {
+            Effect::AddCounterChosen { to, additional } => {
                 format!(
-                    "put another counter of chosen kind on {}",
+                    "put {} counter of chosen kind on {}",
+                    if *additional { "additional" } else { "another" },
                     self.recipient(*to, t)
                 )
             }
@@ -4410,6 +4417,7 @@ impl Fmt {
                 graveyard,
                 face,
                 all,
+                all_cards,
                 filter: f,
             } => {
                 let face = match face {
@@ -4418,7 +4426,9 @@ impl Fmt {
                     antikythera_core::card::ExileFace::Look => " face down look",
                 };
                 let zone = if *graveyard { "graveyard" } else { "hand" };
-                let what = if *all {
+                let what = if *all_cards {
+                    "all cards from hand".to_string()
+                } else if *all {
                     zone.to_string()
                 } else if let Some(f) = f {
                     format!(
@@ -5693,6 +5703,7 @@ impl Fmt {
             }
             Effect::EntersTappedAttacking => "it enters tapped and attacking".to_string(),
             Effect::PutDiscardedIt => "put it from graveyard onto battlefield tapped".to_string(),
+            Effect::ExileDiscardedIt => "exile it from graveyard".to_string(),
             Effect::PutMilledThatCardToHand => "put that card from graveyard into hand".to_string(),
             // `either if A, if B, <sentence>`: written nested, A's sentence
             // being B.
@@ -5958,6 +5969,8 @@ impl Fmt {
                     ChooseAct::DiscardedToBattlefield => format!(
                         "put {n} {f} {cs} discarded this way onto battlefield tapped chosen"
                     ),
+                    // `Effect::ExileDiscardedIt`'s own wording.
+                    ChooseAct::DiscardedToExile => "exile it from graveyard".to_string(),
                     ChooseAct::AnyGraveyardToBattlefield => format!(
                         "put {n} {f} {cs} from a graveyard onto battlefield under your control chosen"
                     ),
@@ -6915,6 +6928,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
         ThisWayWording::ItIs => format!("it {verb} is {what}"),
         ThisWayWording::ThatIs(noun) => format!("that {noun} is {verb} this way"),
+        ThisWayWording::YouNow if c.verb == antikythera_core::card::ThisWay::Exiled => {
+            format!("you exile {what} this way")
+        }
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => format!(
@@ -14730,6 +14746,7 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Mechanic(crate::ast::Mechanic::Annihilator(n)) => Some(format!("annihilator {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Provoke) => Some("provoke".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Mentor) => Some("mentor".to_string()),
+        Ability::Mechanic(crate::ast::Mechanic::Afterlife(n)) => Some(format!("afterlife {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Outlast(c)) => Some(format!("outlast {c}")),
         Ability::Protection(f) if *f == Filter::default() => {
             Some("protection from everything".to_string())

@@ -1707,7 +1707,10 @@ impl Decompiler<'_> {
                 from: r(*from),
                 kinds: kinds.clone(),
             },
-            CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen { to: r(*to) },
+            CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen {
+                to: r(*to),
+                additional: false,
+            },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
             CoreEffect::ChosenCounterKind { kinds, to } => Effect::ChosenCounterKind {
                 kinds: kinds.clone(),
@@ -2197,6 +2200,7 @@ impl Decompiler<'_> {
                 graveyard: *graveyard,
                 face: *face,
                 all: *all,
+                all_cards: false,
                 filter: filter.as_ref().map(|f| self.filter(f)),
             },
             CoreEffect::ExileLibrary { who, keep, face } => Effect::ExileLibrary {
@@ -3134,6 +3138,7 @@ impl Decompiler<'_> {
                 the_exiled: false,
                 lesser: false,
                 among: false,
+                them: false,
                 free: *free,
                 play: false,
                 until: antikythera_core::card::PlayUntil::ThisTurn,
@@ -3492,6 +3497,10 @@ impl Decompiler<'_> {
                 then: self.sentences(then),
                 same: false,
             },
+            CoreEffect::ChooseAct {
+                act: antikythera_core::card::ChooseAct::DiscardedToExile,
+                ..
+            } => Effect::ExileDiscardedIt,
             CoreEffect::ChooseAct {
                 act,
                 filter,

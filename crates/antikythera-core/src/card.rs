@@ -9755,6 +9755,11 @@ pub enum ChooseAct {
     /// in a graveyard, onto the battlefield tapped under the controller's
     /// control (CR 110.2a).
     DiscardedToBattlefield,
+    /// "If the discarded card was an artifact card, exile it from your
+    /// graveyard." (Leonardo da Vinci): the card this resolution
+    /// discarded, still in a graveyard, into exile (the new object is the
+    /// effect's `created`, for "a copy of it").
+    DiscardedToExile,
     /// "return a land card from your graveyard to the battlefield
     /// [tapped]" (cards in your graveyard); with `counter`, "... with a
     /// finality counter on it" (one such counter, CR 122.6).

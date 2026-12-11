@@ -7991,6 +7991,11 @@ pub enum Effect {
     },
     AddCounterChosen {
         to: Recipient,
+        /// `put additional counter of chosen kind on target permanent`:
+        /// "Choose a counter on target permanent. Put an additional
+        /// counter of that kind on that permanent." (Ichormoon Gauntlet;
+        /// wording only).
+        additional: bool,
     },
     /// `trigger again while tapped another target creature you control`:
     /// "Choose another target creature you control. For as long as
@@ -8780,6 +8785,10 @@ pub enum Effect {
         /// `exile hand face down`: "Exile all cards from your hand face
         /// down."; `target player exiles hand face down`.
         all: bool,
+        /// `exile all cards from hand`: "exile all cards from your hand"
+        /// where `exile hand` prints "all the cards" (Invasion of
+        /// Kaldheim); wording only.
+        all_cards: bool,
         /// `that player exiles 1 nonland card from graveyard`: "they exile
         /// a nonland card from their graveyard".
         filter: Option<Filter>,
@@ -10219,6 +10228,10 @@ pub enum Effect {
         /// turn, you may cast spells from among them." (Apex of Power;
         /// the cards exiled this way, wording only).
         among: bool,
+        /// `may play them this turn free`: "You may play them this turn
+        /// without paying their mana costs." (Golos, Tireless Pilgrim; the
+        /// cards exiled this way, wording only).
+        them: bool,
         free: bool,
         play: bool,
         until: antikythera_core::card::PlayUntil,
@@ -10797,6 +10810,12 @@ pub enum Effect {
     /// battlefield tapped" (Silvan Reveler): the card discarded this way,
     /// still in the graveyard (`ChooseAct::DiscardedToBattlefield`).
     PutDiscardedIt,
+    /// `exile it from graveyard`, after `if the discarded card was ...`:
+    /// "exile it from your graveyard" (Leonardo da Vinci): the card
+    /// discarded this way, still in the graveyard
+    /// (`ChooseAct::DiscardedToExile`); "that created card" is then the
+    /// exiled card.
+    ExileDiscardedIt,
     /// `put that card from graveyard into hand`, after `if you graveyarded
     /// ... card this way`: "put that card into your hand" (Enlightened
     /// Confidant): the card this resolution put into the graveyard from
