@@ -1094,11 +1094,13 @@ impl Fmt {
                 whose,
                 library_empty,
                 except_first,
+                target,
             } => {
-                let mut s = match whose {
-                    Who::You => "you draw",
-                    Who::Opponents => "an opponent draws",
-                    Who::Any => "a player draws",
+                let mut s = match (whose, target) {
+                    (_, Some(_)) => "target player draws",
+                    (Who::You, _) => "you draw",
+                    (Who::Opponents, _) => "an opponent draws",
+                    (Who::Any, _) => "a player draws",
                 }
                 .to_string();
                 if *library_empty {
@@ -1187,6 +1189,10 @@ impl Fmt {
                 by: antikythera_core::card::CountersBy::YouOrPlayers,
                 ..
             } => "counters you put on permanent or player".to_string(),
+            Replaces::AnyCounters {
+                by: antikythera_core::card::CountersBy::OpponentsOrPlayers,
+                ..
+            } => "counters an opponent puts on permanent or player".to_string(),
             Replaces::AnyCounters { on, by, kind } => format!(
                 "{}counters {} {}",
                 kind.map_or(String::new(), |k| format!("{} ", k.name())),
@@ -1196,6 +1202,9 @@ impl Fmt {
                     antikythera_core::card::CountersBy::You
                     | antikythera_core::card::CountersBy::YouOrPlayers => {
                         "you put on"
+                    }
+                    antikythera_core::card::CountersBy::OpponentsOrPlayers => {
+                        "an opponent puts on"
                     }
                 },
                 filter(on)
@@ -4039,6 +4048,11 @@ impl Fmt {
             Effect::ChangeTarget { what } => {
                 format!("change target of {}", self.recipient(*what, t))
             }
+            Effect::ChangeTargetToThis { what, a } => format!(
+                "change {}target of {} to this",
+                if *a { "a " } else { "" },
+                self.recipient(*what, t)
+            ),
             Effect::NewTargets { what, how } if *how > 0 => format!(
                 "change {} targets of {}",
                 if *how == 1 { "any" } else { "the" },
@@ -7027,6 +7041,8 @@ fn countered_to(d: crate::ast::CounteredTo) -> String {
         CounteredTo::Exile => " to exile".to_string(),
         CounteredTo::ExilePermanent => " to exile if permanent".to_string(),
         CounteredTo::LibraryTop => " to library top".to_string(),
+        CounteredTo::LibraryTopOrBottom => " to library top or bottom".to_string(),
+        CounteredTo::Hand => " to hand".to_string(),
         CounteredTo::Suspended(n) => format!(" to exile suspended {n}"),
     }
 }
@@ -7964,6 +7980,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::Triple => "triple".to_string(),
         Outcome::TripleToThat => "triple to that".to_string(),
         Outcome::HalfDown => "half rounded down".to_string(),
+        Outcome::PreventHalfUp => "prevent half rounded up".to_string(),
         Outcome::PreventAllBut(n) => format!("prevent all but {n}"),
         Outcome::LoseInstead => "lose life".to_string(),
         Outcome::StealDraw => "skip and you draw".to_string(),
@@ -7992,6 +8009,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::DrawTwo => "draw two".to_string(),
         Outcome::SkipDraw => "skip".to_string(),
         Outcome::First => "instead".to_string(),
+        Outcome::DamageInstead => "instead of damage".to_string(),
         Outcome::EnterUntapped => "untapped".to_string(),
         Outcome::WinGame => "win".to_string(),
         Outcome::EnterWithCountersMay { haste: true, .. } => "riot".to_string(),
@@ -13461,7 +13479,32 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::ThenWording::IfPrevented => format!("{head} if"),
                 };
                 let _ = writeln!(out, "{indent}{head} {{");
-                let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
+                // A reflexive ability with targets of its own (Phyrexian
+                // Vindicator): its sentences, the block declaring them.
+                match rep.then.as_slice() {
+                    [s] if rep.wording == crate::ast::ThenWording::When => {
+                        match s.effects.as_slice() {
+                            [
+                                Effect::WhenYouDo {
+                                    targets, effects, ..
+                                },
+                            ] => {
+                                let outer = std::mem::replace(
+                                    &mut fmt.mentioned,
+                                    vec![false; targets.len()],
+                                );
+                                let _ = writeln!(out, "{indent}  {}", fmt.line(effects, targets));
+                                fmt.mentioned = outer;
+                            }
+                            _ => {
+                                let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
+                            }
+                        }
+                    }
+                    _ => {
+                        let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
+                    }
+                }
                 let _ = writeln!(out, "{indent}}}");
             }
         }

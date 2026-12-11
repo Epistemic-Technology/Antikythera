@@ -2067,6 +2067,10 @@ impl Decompiler<'_> {
                 dest: *dest,
             },
             CoreEffect::ChangeTarget { what } => Effect::ChangeTarget { what: r(*what) },
+            CoreEffect::ChangeTargetToThis { what, a } => Effect::ChangeTargetToThis {
+                what: r(*what),
+                a: *a,
+            },
             CoreEffect::NewTargets { what, how } => Effect::NewTargets {
                 what: r(*what),
                 how: *how,
@@ -4309,10 +4313,12 @@ impl Decompiler<'_> {
                     whose,
                     library_empty,
                     except_first,
+                    target,
                 } => Replaces::Draw {
                     whose: *whose,
                     library_empty: *library_empty,
                     except_first: *except_first,
+                    target: *target,
                 },
                 CoreReplaces::DrawMany { whose } => Replaces::DrawMany { whose: *whose },
                 CoreReplaces::Mill { whose } => Replaces::Mill { whose: *whose },

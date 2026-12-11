@@ -4748,6 +4748,12 @@ CR 115.7a: the effect's controller changes it to another target legal for
 that spell or ability, judged for its controller and source; with none,
 it is unchanged; `choose "Hill Giant"` or `choose "player B"` in
 scenarios; "with a single target" is one target chosen, CR 115.9a),
+`change a target of target spell or ability to this` ("Change a target of
+target spell or ability to this creature.", Spellskite, CR 115.7b: one of
+its targets for which the source would be a legal target becomes the
+source, the effect's controller choosing which of several; with none, or
+with the source already a target, nothing changes; `change target of ...
+to this` prints "Change the target of ... to this creature.", Muck Drubb),
 `choose new targets for that spell` ("you may choose new targets for that
 spell", CR 115.7d: the effect's controller may keep each target or change
 it to another legal for the spell, judged for its controller; `choose
@@ -5257,6 +5263,10 @@ mana value of target 1` is "{X}, where X is its mana value"), and after
 either `to exile` / `to library top` ("If that spell is countered this
 way, exile it instead of putting it into its owner's graveyard" / "put it
 on top of its owner's library instead of into that player's graveyard";
+`to hand`: "put it into its owner's hand instead of into that player's
+graveyard", Remand; `to library top or bottom`: "put that card on your
+choice of the top or bottom of its owner's library instead of into that
+player's graveyard", Hinder, the counterer choosing;
 `to exile if permanent`: "If a permanent spell is countered this way,
 exile it instead of putting it into its owner's graveyard.", only a
 permanent spell, which is then `that card`: Thranduil's Decree's `counter
@@ -8270,6 +8280,14 @@ Forms that change only how Oracle words what an existing form does:
 | `replace damage to any: half rounded down` | "If a source would deal damage to a permanent or player, it deals half that damage, rounded down, to that permanent or player instead." (Ghosts of the Innocent; 1 damage becomes none, CR 120.8). |
 | `replace damage to another Dinosaur you control: prevent all but 1` | "If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage." (Temple Altisaur): a prevention (CR 615.1), so damage that can't be prevented is untouched. An emblem's replacement abilities apply from the command zone (Ajani Steadfast). |
 | `replace damage to equipped creature: prevent next count where creature you control` | "If a source would deal damage to equipped creature, prevent X of that damage, where X is the number of creatures you control." (Shield of the Avatar): counted for the source as each damage event would be dealt. |
+| `replace damage to this: instead of damage { put that much +1/+1 counters on this }` | "If damage would be dealt to this creature, put that many +1/+1 counters on it instead." (Phytohydra, CR 614.1a): the damage isn't dealt and the block's effects happen instead, `that much` the damage; not a prevention, so it replaces damage that can't be prevented too. `that creature` is the damaged permanent (Soul-Scar Mage: "..., put that many -1/-1 counters on that creature instead."), `that player` the damaged player; two effects print "instead A and B" (Szadek, Lord of Secrets). |
+| `replace damage to you and permanent you control: prevent half rounded up` | "If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up." (Gisela, Blade of Goldnight): a prevention of the larger half of each damage event. `replace damage source would deal to opponent and permanent an opponent controls: double` prints Gisela's other line, "..., that source deals double that damage to that player or permanent instead." |
+| `replace counters an opponent puts on permanent or player: half rounded down` | "If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down." (Vorinclex, Monstrous Raider): counters an opponent of the controller puts, on permanents (as they enter too, a planeswalker's loyalty included) and on players (poison, energy). |
+| `replace damage instant or sorcery would deal to you or other permanent you control: prevent` | "If a spell would deal damage to you or another permanent you control, prevent that damage." (Rem Karolus, Stalwart Slayer): a bare instant-or-sorcery source written `<source> would deal` prints "a spell", also with `plus 1` ("..., it deals that much damage plus 1 instead."). |
+| `replace +1/+1 counters put on this: plus one` | "If one or more +1/+1 counters would be put on Mowu, that many plus one +1/+1 counters are put on it instead." (Mowu, Loyal Companion): the source only. |
+| `this turn, replace target player draws: skip and you draw` | "Until end of turn, if target player would draw a card, instead that player skips that draw and you draw a card." (Plagiarize): only the spell's target player, locked to it as the effect is created (CR 611.2c). |
+| `replace damage to this: prevent when { deal that much damage to any other target }` | "If damage would be dealt to this creature, prevent that damage. When damage is prevented this way, this creature deals that much damage to any other target." (Phyrexian Vindicator): with targets of its own, the block is a reflexive triggered ability (CR 603.12), its targets chosen as it is put on the stack and `that much` the damage prevented. |
+| `prevent next x damage to you andor permanent you control this turn if { deal that much damage to any target }` | "Prevent the next X damage that would be dealt to you and/or permanents you control this turn. If damage is prevented this way, Divine Deflection deals that much damage to any target." (CR 615.5): the effects after a spell's or ability's prevention may name the targets it chose as it was cast or activated (Vengeful Archon's `target player or planeswalker`); a target illegal as it resolved is not dealt damage. |
 | `replace an opponent gains life: lose life` | "If an opponent would gain life, that player loses that much life instead." (Tainted Remedy). |
 | `replace an opponent draws a card except first in draw step: skip and you draw` | "If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card." (Notion Thief): your draw is a new event other replacements may change. `replace a player draws: skip` prints "If a player would draw a card, that player skips that draw instead." (Possessed Portal). |
 | `replace nontoken creature enter not cast: exile` | "If a nontoken creature would enter and it wasn't cast, exile it instead." (Containment Priest): anything entering other than a resolving permanent spell (a token copy of a spell wasn't cast); judged by the card as it would enter. `this turn, replace creature enter not cast: exile` prints "Until end of turn, if a creature would enter and it wasn't cast, exile it instead." (Hallowed Moonlight, Mistcaller). Only `exile` is accepted as the outcome. |

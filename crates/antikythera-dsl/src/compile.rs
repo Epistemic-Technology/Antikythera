@@ -6850,6 +6850,10 @@ impl Compiler<'_> {
                 dest: *dest,
             }),
             Effect::ChangeTarget { what } => out.push(CoreEffect::ChangeTarget { what: r(*what) }),
+            Effect::ChangeTargetToThis { what, a } => out.push(CoreEffect::ChangeTargetToThis {
+                what: r(*what),
+                a: *a,
+            }),
             Effect::NewTargets { what, how } => out.push(CoreEffect::NewTargets {
                 what: r(*what),
                 how: *how,
@@ -10793,10 +10797,12 @@ impl Compiler<'_> {
                 whose,
                 library_empty,
                 except_first,
+                target,
             } => CoreReplaces::Draw {
                 whose: *whose,
                 library_empty: *library_empty,
                 except_first: *except_first,
+                target: *target,
             },
             Replaces::DrawMany { whose } => CoreReplaces::DrawMany { whose: *whose },
             Replaces::Mill { whose } => CoreReplaces::Mill { whose: *whose },
@@ -10865,8 +10871,21 @@ impl Compiler<'_> {
         {
             use antikythera_core::card::Replacement as O;
             let ok = match replacement {
-                O::TripleToThat | O::HalfDown | O::PreventAllBut(_) => {
+                O::TripleToThat | O::PreventAllBut(_) | O::PreventHalfUp => {
                     matches!(replaces, CoreReplaces::Damage { .. })
+                }
+                // "they put half that many of each of those kinds of
+                // counters ..., rounded down" (Vorinclex): an opponent's.
+                O::HalfDown => matches!(
+                    replaces,
+                    CoreReplaces::Damage { .. }
+                        | CoreReplaces::AnyCounters {
+                            by: antikythera_core::card::CountersBy::OpponentsOrPlayers,
+                            ..
+                        }
+                ),
+                O::DamageInstead => {
+                    matches!(replaces, CoreReplaces::Damage { .. }) && !r.then.is_empty()
                 }
                 O::LoseInstead => matches!(
                     replaces,

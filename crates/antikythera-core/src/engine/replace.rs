@@ -58,6 +58,9 @@ pub(crate) struct Enter {
     /// replacements of counters of any kind (Doubling Season, CR 122.6).
     pub intrinsic_doubled: u8,
     pub intrinsic_plus: u8,
+    /// Then halved, rounded down, this many times (Vorinclex, Monstrous
+    /// Raider: an opponent's planeswalker's loyalty).
+    pub intrinsic_halved: u8,
 }
 
 impl Enter {
@@ -909,10 +912,12 @@ impl GameState {
                     whose,
                     library_empty,
                     except_first,
+                    target,
                 },
                 Proposed::Draw { player },
             ) => {
                 whose_ok(*whose, *player)
+                    && (target.is_none() || lock.target == Some(Target::Player(*player)))
                     && (!*library_empty || self.player(*player).library.is_empty())
                     // "except the first one you draw in each of your draw
                     // steps" (Bard, King of Dale).
@@ -1004,6 +1009,10 @@ impl GameState {
                                 .or_else(|| self.objects.get(*obj).map(|o| o.controller))
                                 == Some(controller)
                         }
+                        crate::card::CountersBy::OpponentsOrPlayers => self
+                            .effect_controller
+                            .or_else(|| self.objects.get(*obj).map(|o| o.controller))
+                            .is_some_and(|p| p != controller),
                     }
                     && self.filter_matches(on, *obj, source, controller)
             }
@@ -1038,6 +1047,8 @@ impl GameState {
                     by,
                     crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers
                 ) || self.effect_controller.unwrap_or(*ctl) == controller)
+                    && (*by != crate::card::CountersBy::OpponentsOrPlayers
+                        || self.effect_controller.unwrap_or(*ctl) != controller)
                     && self.objects.contains_key(*obj)
                     && on.matches(
                         *obj,
@@ -1314,6 +1325,42 @@ impl GameState {
     /// put twice that many ..." (Innkeeper's Talent) `by` controls. Poison
     /// and energy counters are kept as numbers, not proposed events, so
     /// they are scaled here as they are given.
+    /// How many of `n` counters `by` puts on a player arrive: doubled for
+    /// each "If you would put one or more counters on a permanent or
+    /// player, put twice that many ..." `by` controls (Innkeeper's
+    /// Talent), then halved, rounded down, for each "If an opponent would
+    /// put one or more counters on a permanent or player, they put half
+    /// that many ..." an opponent of `by` controls (Vorinclex, Monstrous
+    /// Raider).
+    pub(super) fn player_counters(&self, by: PlayerId, n: u32) -> u32 {
+        let mut n = n.saturating_mul(self.player_counter_factor(by));
+        let granted = self.grant_sources > 0;
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.controller == by || (!granted && !self.flags_of(o).has_replacements()) {
+                continue;
+            }
+            let Some(c) = self.characteristics(*id) else {
+                continue;
+            };
+            for ability in c.abilities.iter().copied() {
+                if let AbilityDef::Replacement(r) = self.pool.ability(ability)
+                    && matches!(
+                        r.replaces,
+                        Replaces::AnyCounters {
+                            by: crate::card::CountersBy::OpponentsOrPlayers,
+                            ..
+                        }
+                    )
+                    && matches!(r.replacement, Replacement::HalfDown)
+                {
+                    n /= 2;
+                }
+            }
+        }
+        n
+    }
+
     pub(super) fn player_counter_factor(&self, by: PlayerId) -> u32 {
         if self.replacement_sources == 0 {
             return 1;
@@ -1498,6 +1545,10 @@ impl GameState {
         let that_much = match &ev {
             Proposed::Damage { amount, .. } => *amount,
             _ => 0,
+        };
+        let ev_target = match &ev {
+            Proposed::Damage { target, .. } => Some(*target),
+            _ => None,
         };
         // The damaged permanent, "that creature" in what follows ("Put a
         // +1/+1 counter on that creature for each 1 damage prevented this
@@ -1843,8 +1894,11 @@ impl GameState {
             // "Creatures your opponents control can't have +1/+1 counters
             // put on them." (Blightbeetle). "If you would draw a card,
             // instead reveal ..." (Sages of the Anima): the effects, below.
+            // "put that many +1/+1 counters on it instead" (Phytohydra):
+            // the damage isn't dealt, the effects in `then` are.
             (Replacement::Prevent, Proposed::GainLife { .. } | Proposed::AddCounters { .. })
-            | (Replacement::SkipDraw | Replacement::DrawEffects { .. }, Proposed::Draw { .. }) => {
+            | (Replacement::SkipDraw | Replacement::DrawEffects { .. }, Proposed::Draw { .. })
+            | (Replacement::DamageInstead, Proposed::Damage { .. }) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Nothing
             }
@@ -1874,6 +1928,46 @@ impl GameState {
                     amount,
                     combat,
                 })
+            }
+            // "prevent half that damage, rounded up" (Gisela, Blade of
+            // Goldnight): what is left is the smaller half (CR 615.12:
+            // nothing of damage that can't be prevented).
+            (
+                Replacement::PreventHalfUp,
+                Proposed::Damage {
+                    source,
+                    target,
+                    amount,
+                    combat,
+                },
+            ) => {
+                if unpreventable || amount == 0 {
+                    Outcome::Event(Proposed::Damage {
+                        source,
+                        target,
+                        amount,
+                        combat,
+                    })
+                } else {
+                    let prevented = amount.div_ceil(2);
+                    self.emit(Event::Prevented {
+                        source,
+                        target,
+                        amount: prevented,
+                        by: c.def,
+                    });
+                    let left = amount - prevented;
+                    if left == 0 {
+                        Outcome::Nothing
+                    } else {
+                        Outcome::Event(Proposed::Damage {
+                            source,
+                            target,
+                            amount: left,
+                            combat,
+                        })
+                    }
+                }
             }
             // "prevent all but 1 of that damage" (Temple Altisaur, CR
             // 615.1): a prevention, so it prevents nothing of damage that
@@ -1977,6 +2071,46 @@ impl GameState {
                     target,
                     amount: amount.saturating_add(more),
                     combat,
+                })
+            }
+            // "they put half that many of each of those kinds of counters
+            // on that permanent or player instead, rounded down"
+            // (Vorinclex, Monstrous Raider): none of 1.
+            (Replacement::HalfDown, Proposed::AddCounters { obj, kind, n }) => {
+                self.emit(Event::Replaced { by: c.def });
+                if n / 2 == 0 {
+                    Outcome::Nothing
+                } else {
+                    Outcome::Event(Proposed::AddCounters {
+                        obj,
+                        kind,
+                        n: n / 2,
+                    })
+                }
+            }
+            (
+                Replacement::HalfDown,
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                },
+            ) => {
+                self.emit(Event::Replaced { by: c.def });
+                let half = |(k, n): (CounterKind, u32)| (k, n / 2);
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter: Enter {
+                        counters: enter.counters.map(half),
+                        more: enter.more.map(half),
+                        intrinsic_halved: enter.intrinsic_halved + 1,
+                        ..enter
+                    },
                 })
             }
             // "twice that many +1/+1 counters are put on that creature
@@ -2994,17 +3128,36 @@ impl GameState {
                     .target
                     .map(|t| vec![t; n + 1])
                     .unwrap_or_default(),
+                (Key::Stored(i), _) if !self.replacements[i].then_targets.is_empty() => self
+                    .replacements[i]
+                    .then_targets
+                    .iter()
+                    .map(|(t, _)| *t)
+                    .collect(),
                 _ => Vec::new(),
             };
-            let targets_len = targets.len();
+            let legal = match c.key {
+                Key::Stored(i) if !self.replacements[i].then_targets.is_empty() => self
+                    .replacements[i]
+                    .then_targets
+                    .iter()
+                    .map(|(_, l)| *l)
+                    .collect(),
+                _ => vec![true; targets.len()],
+            };
             let mut ctx = EffectCtx {
                 source: c.source,
                 controller: c.controller,
                 targets,
                 division: Vec::new(),
-                legal: vec![true; targets_len],
+                legal,
                 trigger_obj: damaged,
-                trigger_player: None,
+                // "... and that player mills that many cards" (Szadek,
+                // Lord of Secrets): the damaged player.
+                trigger_player: match &ev_target {
+                    Some(Target::Player(p)) => Some(*p),
+                    _ => None,
+                },
                 trigger_other: None,
                 trigger_amount: that_much,
                 created: None,
@@ -3036,6 +3189,11 @@ impl GameState {
                     continue;
                 }
                 self.apply_effect(&mut ctx, effect);
+            }
+            // "instead put that many +1/+1 counters on Szadek" in the middle
+            // of combat damage: what the effects changed is read afresh.
+            if c.ability.replacement == Replacement::DamageInstead {
+                self.cbump();
             }
         }
         outcome

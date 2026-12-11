@@ -23025,9 +23025,18 @@ impl P {
                 let what = self.recipient()?;
                 Ok(Effect::NewTargets { what, how: 2 })
             }
-            "change" if self.at_words(&["target", "of"]) => {
+            "change"
+                if self.at_words(&["target", "of"]) || self.at_words(&["a", "target", "of"]) =>
+            {
+                let a = self.eat_word("a");
                 self.pos += 2;
                 let what = self.recipient()?;
+                if self.eat_words(&["to", "this"]) {
+                    return Ok(Effect::ChangeTargetToThis { what, a });
+                }
+                if a {
+                    return self.fail("`change a target of ...` takes `to this`".to_string());
+                }
                 Ok(Effect::ChangeTarget { what })
             }
             "counter" => {
@@ -23787,8 +23796,16 @@ impl P {
         if self.eat_words(&["to", "exile"]) {
             return CounteredTo::Exile;
         }
+        // `to library top or bottom` (Hinder): the counterer's choice.
+        if self.eat_words(&["to", "library", "top", "or", "bottom"]) {
+            return CounteredTo::LibraryTopOrBottom;
+        }
         if self.eat_words(&["to", "library", "top"]) {
             return CounteredTo::LibraryTop;
+        }
+        // `to hand` (Remand).
+        if self.eat_words(&["to", "hand"]) {
+            return CounteredTo::Hand;
         }
         CounteredTo::Graveyard
     }
@@ -34171,7 +34188,10 @@ impl P {
         self.in_prevented = was;
         let s = s?;
         self.expect(&Tok::RBrace)?;
-        self.no_replacement_targets(before)?;
+        // A created prevention's effects may name targets the spell
+        // chose: "If damage is prevented this way, Divine Deflection deals
+        // that much damage to any target." (CR 615.5).
+        let _ = before;
         Ok(s)
     }
 
@@ -34215,6 +34235,29 @@ impl P {
     fn replacement(&mut self) -> R<Replacement> {
         let mut r = self.replacement_inline()?;
         r.wording = self.then_wording_after(r.wording);
+        // `prevent when { deal that much damage to any other target }`: "When
+        // damage is prevented this way, this creature deals that much damage
+        // to any other target." (Phyrexian Vindicator): a reflexive
+        // triggered ability (CR 603.12) with targets of its own, chosen as
+        // it is put on the stack.
+        if self.peek() == Some(&Tok::LBrace) && r.wording == crate::ast::ThenWording::When {
+            let outer = std::mem::take(&mut self.targets);
+            let then = self.effects_body();
+            let targets = std::mem::replace(&mut self.targets, outer);
+            let then = then?;
+            r.then = if targets.is_empty() {
+                then
+            } else {
+                vec![Sentence::new(vec![Effect::WhenYouDo {
+                    targets,
+                    effects: then,
+                    discarded: None,
+                    when: None,
+                    many: false,
+                }])]
+            };
+            return Ok(r);
+        }
         if self.peek() == Some(&Tok::LBrace) {
             let before = self.targets.len();
             r.then = self.effects_body()?;
@@ -34439,12 +34482,16 @@ impl P {
         // `<affects> dies` in general.
         if !self.at_word("damage") && !self.at_word("combat") && !self.at_word("noncombat") {
             let at = self.pos;
+            let declared = self.targets.len();
             if let Ok(to) = self.affects()
                 && self.eat_word("dies")
             {
                 return Ok(Replaces::Dies { to });
             }
             self.pos = at;
+            // A target the attempt declared isn't one (`target player
+            // draws`, Plagiarize).
+            self.targets.truncate(declared);
         }
         if self.eat_word("destroy") {
             return Ok(Replaces::Destroy {
@@ -34510,6 +34557,21 @@ impl P {
                 return Ok(Replaces::DrawMany { whose });
             }
         }
+        // `target player draws`: "if target player would draw a card"
+        // (Plagiarize; created by a spell, locked to its target).
+        if self.at_words(&["target", "player", "draws"]) {
+            let Recipient::Target(i) = self.recipient()? else {
+                return self.fail("expected a target player".to_string());
+            };
+            self.expect_word("draws")?;
+            self.eat_words(&["a", "card"]);
+            return Ok(Replaces::Draw {
+                whose: Who::Any,
+                library_empty: false,
+                except_first: false,
+                target: Some(u8::try_from(i).unwrap_or(u8::MAX)),
+            });
+        }
         if self.at_words(&["you", "draw"])
             || self.at_words(&["a", "player", "draws"])
             || self.at_words(&["an", "opponent", "draws"])
@@ -34530,6 +34592,7 @@ impl P {
                 whose,
                 library_empty,
                 except_first,
+                target: None,
             });
         }
         // "If an instant or sorcery card would be put into a graveyard
@@ -34622,6 +34685,27 @@ impl P {
                 }
                 _ => self.pos = at,
             }
+        }
+        // `counters an opponent puts on permanent or player`: "If an
+        // opponent would put one or more counters on a permanent or
+        // player" (Vorinclex, Monstrous Raider).
+        if kind.is_none()
+            && self.eat_words(&[
+                "counters",
+                "an",
+                "opponent",
+                "puts",
+                "on",
+                "permanent",
+                "or",
+                "player",
+            ])
+        {
+            return Ok(Replaces::AnyCounters {
+                on: Filter::default(),
+                by: antikythera_core::card::CountersBy::OpponentsOrPlayers,
+                kind: None,
+            });
         }
         if self.at_words(&["counters", "put", "on"])
             || self.at_words(&["counters", "put", "by", "effect", "on"])
@@ -34772,6 +34856,10 @@ impl P {
             "prevent" => {
                 if self.eat_words(&["next", "time"]) {
                     Outcome::PreventNextTime
+                } else if self.eat_words(&["half", "rounded", "up"]) {
+                    // "prevent half that damage, rounded up" (Gisela,
+                    // Blade of Goldnight).
+                    Outcome::PreventHalfUp
                 } else if self.eat_words(&["all", "but"]) {
                     // "prevent all but 1 of that damage" (Temple Altisaur).
                     Outcome::PreventAllBut(self.number()?)
@@ -34928,6 +35016,10 @@ impl P {
                 haste: true,
             },
             // `instead { you draw 1 card }`: those effects, then the event.
+            // `instead of damage { put that much +1/+1 counters on that
+            // creature }`: the damage isn't dealt; those effects happen
+            // instead (Phytohydra, CR 614.1a).
+            "instead" if self.eat_words(&["of", "damage"]) => Outcome::DamageInstead,
             "instead" => Outcome::First,
             "with" => {
                 let n = self.num()?;

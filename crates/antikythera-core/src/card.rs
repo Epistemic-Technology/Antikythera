@@ -3681,6 +3681,14 @@ pub enum CounteredTo {
     /// a permanent spell; the exiled card is the resolution's card ("that
     /// card").
     ExilePermanent,
+    /// "If that spell is countered this way, put it into its owner's hand
+    /// instead of into that player's graveyard." (Remand).
+    Hand,
+    /// "If that spell is countered this way, put that card on your choice
+    /// of the top or bottom of its owner's library instead of into that
+    /// player's graveyard." (Hinder): the countering effect's controller
+    /// chooses.
+    LibraryTopOrBottom,
 }
 
 /// Which cards an `Effect::PutCard` moves.
@@ -6808,6 +6816,15 @@ pub enum Effect {
     ChangeTarget {
         what: Recipient,
     },
+    /// "Change a target of target spell or ability to this creature."
+    /// (Spellskite, CR 115.7b): one target of the recipient that this
+    /// effect's source could be a legal new target for becomes it (the
+    /// effect's controller choosing which, with several); with none, nothing
+    /// changes. `a`: "a target" (rendering only; "the target" otherwise).
+    ChangeTargetToThis {
+        what: Recipient,
+        a: bool,
+    },
     /// "You may choose new targets for that spell" (CR 115.7d): the
     /// effect's controller may change any of the recipient spell's or
     /// ability's targets to others legal for it. `how` 1 is "you may
@@ -9865,6 +9882,7 @@ impl Effect {
                 | Effect::CopySpell
                 | Effect::CopySpells { .. }
                 | Effect::ChangeTarget { .. }
+                | Effect::ChangeTargetToThis { .. }
                 | Effect::NewTargets { .. }
                 | Effect::Discard { .. }
                 | Effect::HandToLibrary { .. }
@@ -9935,6 +9953,10 @@ impl Effect {
                 | Effect::SuspendTick
                 | Effect::Cascade
                 | Effect::Ripple
+                | Effect::Counter {
+                    dest: CounteredTo::LibraryTopOrBottom,
+                    ..
+                }
                 | Effect::PutInLibrary {
                     place:
                         LibraryPlace::TopOrBottom
@@ -11554,6 +11576,11 @@ pub enum Replaces {
         library_empty: bool,
         #[serde(default)]
         except_first: bool,
+        /// "Until end of turn, if target player would draw a card, ..."
+        /// (Plagiarize): only the spell's `n`th target (a stored effect,
+        /// locked to it as it is created, CR 611.2c).
+        #[serde(default)]
+        target: Option<u8>,
     },
     /// A player would draw one or more cards: one event for each
     /// instruction to draw (CR 121.2), "you draw that many cards plus one
@@ -11696,6 +11723,11 @@ pub enum CountersBy {
     /// (Innkeeper's Talent): as `You`, and the counters the controller
     /// gives players too (poison and energy; doubling only).
     YouOrPlayers,
+    /// "If an opponent would put one or more counters on a permanent or
+    /// player" (Vorinclex, Monstrous Raider): the replacement's
+    /// controller's opponents' putting, players' counters too (halving
+    /// only).
+    OpponentsOrPlayers,
 }
 
 /// `Effect::CollectEvidence`'s "collect evidence X": X chosen as it
@@ -11753,6 +11785,14 @@ pub enum Replacement {
     /// the effect is created ("where X is the number of Clerics on the
     /// battlefield").
     PreventNext(Num),
+    /// "If damage would be dealt to this creature, put that many +1/+1
+    /// counters on it instead." (Phytohydra), "If Szadek would deal combat
+    /// damage to a player, instead put that many +1/+1 counters on Szadek
+    /// and that player mills that many cards." (CR 614.1a): the damage
+    /// isn't dealt and the ability's `then` effects happen instead, their
+    /// "that many" the damage. Not a prevention, so it replaces damage that
+    /// can't be prevented too (Phytohydra's ruling).
+    DamageInstead,
     /// Double the damage or life.
     Double,
     /// "The first time you flip one or more coins each turn, those coins
@@ -11776,6 +11816,10 @@ pub enum Replacement {
     /// "it deals half that damage, rounded down, to that permanent or
     /// player instead" (Ghosts of the Innocent, CR 614.1a).
     HalfDown,
+    /// "prevent half that damage, rounded up" (Gisela, Blade of
+    /// Goldnight; CR 615.1): a prevention of the larger half of each
+    /// damage event, nothing of damage that can't be prevented.
+    PreventHalfUp,
     /// "prevent all but 1 of that damage" (Temple Altisaur, CR 615.1):
     /// a damage event of more than `n` becomes `n`.
     PreventAllBut(u32),
@@ -12018,6 +12062,7 @@ impl ReplacementAbility {
                 | Replacement::PreventNext(_)
                 | Replacement::PreventNextTime
                 | Replacement::PreventAllBut(_)
+                | Replacement::PreventHalfUp
         ) && matches!(
             self.replaces,
             Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }

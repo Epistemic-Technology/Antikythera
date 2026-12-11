@@ -14797,7 +14797,12 @@ impl GameState {
     /// CR 701.5: a countered spell goes to its owner's graveyard, or where
     /// the effect says ("exile it instead", "put it on top of its owner's
     /// library instead"); flashback's exile still wins (CR 702.34a).
-    pub(super) fn counter_spell(&mut self, id: ObjId, dest: crate::card::CounteredTo) {
+    pub(super) fn counter_spell(
+        &mut self,
+        id: ObjId,
+        dest: crate::card::CounteredTo,
+        chooser: PlayerId,
+    ) {
         use crate::card::CounteredTo;
         let Some(o) = self.objects.get(id) else {
             return;
@@ -14854,6 +14859,20 @@ impl GameState {
             CounteredTo::Suspended(n) if !flashback => {
                 let new = self.move_object(id, Zone::Exile, true);
                 self.make_suspended(new, n);
+            }
+            CounteredTo::Hand if !flashback => {
+                self.move_object(id, Zone::Hand, true);
+            }
+            CounteredTo::LibraryTopOrBottom if !flashback => {
+                let top = self.choose_mid(
+                    chooser,
+                    crate::decision::DecisionKind::TopOrBottom { def },
+                    vec![
+                        crate::decision::Choice::Accept,
+                        crate::decision::Choice::Decline,
+                    ],
+                ) == 0;
+                self.move_object(id, Zone::Library, top);
             }
             _ => self.leave_stack(id),
         }
@@ -15762,6 +15781,68 @@ impl GameState {
             self.cbump();
             self.emit_targeted_objects(obj);
         }
+    }
+
+    /// "Change a target of target spell or ability to this creature."
+    /// (Spellskite, CR 115.7b): one of `obj`'s targets for which `new` is
+    /// a legal target (judged for its controller and source) becomes
+    /// `new`; `chooser` picks which when several could. A target already
+    /// `new` is left alone (the ruling: nothing changes), and with no such
+    /// target nothing does.
+    #[cold]
+    #[inline(never)]
+    fn change_target_to(&mut self, obj: ObjId, chooser: PlayerId, new: Target) {
+        let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
+            return;
+        };
+        if new == Target::Object(obj) || o.targets.contains(&new) {
+            return;
+        }
+        if let Target::Object(id) = new
+            && self
+                .objects
+                .get(id)
+                .is_none_or(|n| n.zone != Zone::Battlefield)
+        {
+            return;
+        }
+        let (controller, kind) = (o.controller, o.kind);
+        let source = match (kind, o.ability) {
+            (ObjKind::Ability, Some(sa)) => sa.source,
+            _ => obj,
+        };
+        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let slots: Vec<usize> = (0..o.targets.len())
+            .filter(|i| !o.targets[*i].is_none())
+            .filter(|i| {
+                crate::card::spec_for(&specs, *i).is_some_and(|spec| {
+                    self.legal_targets(controller, spec, Some(source))
+                        .contains(&new)
+                })
+            })
+            .collect();
+        let i = match slots.as_slice() {
+            [] => return,
+            [i] => *i,
+            _ => {
+                let options: Vec<Choice> = slots
+                    .iter()
+                    .map(|i| Choice::Target(self.objects[obj].targets[*i]))
+                    .collect();
+                let k = self.choose_mid(
+                    chooser,
+                    DecisionKind::CopyTarget {
+                        spell: obj,
+                        index: slots[0],
+                    },
+                    options,
+                );
+                slots.get(k).copied().unwrap_or(slots[0])
+            }
+        };
+        self.objects[obj].targets[i] = new;
+        self.cbump();
+        self.emit_targeted_objects(obj);
     }
 
     /// CR 707.10c: the copy's controller may change each of its targets to
@@ -20224,7 +20305,7 @@ impl GameState {
                             .filter(|o| o.zone == Zone::Stack)
                             .and_then(|o| o.ability)
                             .map(|a| a.source);
-                        self.counter_spell(id, *dest);
+                        self.counter_spell(id, *dest, ctx.controller);
                         // "for each spell and ability countered this way"
                         // (Glen Elendra's Answer): it left the stack.
                         if self.objects.get(id).is_none_or(|o| o.zone != Zone::Stack)
@@ -20252,6 +20333,13 @@ impl GameState {
                 for t in self.recipients(ctx, *what) {
                     if let Target::Object(id) = t {
                         self.change_target(id, ctx.controller);
+                    }
+                }
+            }
+            Effect::ChangeTargetToThis { what, .. } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t {
+                        self.change_target_to(id, ctx.controller, Target::Object(ctx.source));
                     }
                 }
             }
@@ -20309,7 +20397,7 @@ impl GameState {
                     } else if pays {
                         self.pay(ctl, &req);
                     } else {
-                        self.counter_spell(id, *dest);
+                        self.counter_spell(id, *dest, ctx.controller);
                     }
                 }
             }
@@ -25490,7 +25578,7 @@ impl GameState {
                 let n = self.eval_num(*count, ctx);
                 // "If you would put one or more counters on a permanent or
                 // player, put twice that many ..." (Innkeeper's Talent).
-                let n = n.saturating_mul(self.player_counter_factor(ctx.controller));
+                let n = self.player_counters(ctx.controller, n);
                 // "Players can't get counters." (Solemnity).
                 let n = if self.players_cant_get_counters() {
                     0
@@ -27096,7 +27184,7 @@ impl GameState {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         }
                         if self.player(p).energy > 0 && !self.players_cant_get_counters() {
-                            let n = self.player_counter_factor(ctx.controller);
+                            let n = self.player_counters(ctx.controller, 1);
                             self.player_mut(p).energy += n;
                             self.bump();
                         }
@@ -30115,6 +30203,7 @@ impl GameState {
             remaining: 1,
             chosen: None,
             redirect: None,
+            then_targets: Vec::new(),
         });
         self.bump();
     }
@@ -30204,6 +30293,17 @@ impl GameState {
                 }
                 ctx.targets.get(*i).copied()
             }
+            // "Until end of turn, if target player would draw a card"
+            // (Plagiarize).
+            Replaces::Draw {
+                target: Some(i), ..
+            } => {
+                let i = usize::from(*i);
+                if !ctx.legal.get(i).copied().unwrap_or(false) {
+                    return;
+                }
+                ctx.targets.get(i).copied()
+            }
             _ => None,
         };
         self.store_replacement(ctx, r, target, None);
@@ -30284,6 +30384,18 @@ impl GameState {
         if ctx.chosen != crate::state::Chosen::None {
             ability.replaces.fill_chosen(ctx.chosen);
         }
+        // "If damage is prevented this way, Divine Deflection deals that
+        // much damage to any target." (CR 615.5): the targets chosen as
+        // the spell was cast, for the effects that follow.
+        let then_targets = if target.is_none() && !r.then.is_empty() {
+            ctx.targets
+                .iter()
+                .enumerate()
+                .map(|(i, t)| (*t, ctx.legal.get(i).copied().unwrap_or(false)))
+                .collect()
+        } else {
+            Vec::new()
+        };
         self.replacements.push(ReplacementEffect {
             source: Some(ctx.source),
             def,
@@ -30295,6 +30407,7 @@ impl GameState {
             remaining,
             chosen,
             redirect,
+            then_targets,
         });
         self.bump();
     }

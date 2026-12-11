@@ -371,9 +371,10 @@ impl GameState {
         // Doubling Season and the like on the counters it enters with by
         // its own rules (CR 122.6); those the event gave were replaced
         // already. (A kind in both is counted with the event's.)
-        if enter.intrinsic_doubled > 0 || enter.intrinsic_plus > 0 {
+        if enter.intrinsic_doubled > 0 || enter.intrinsic_plus > 0 || enter.intrinsic_halved > 0 {
             for (_, n) in counters.iter_mut().skip(given) {
                 *n = (*n << enter.intrinsic_doubled.min(16)) + u32::from(enter.intrinsic_plus);
+                *n >>= enter.intrinsic_halved.min(31);
             }
         }
         counters
@@ -2294,7 +2295,10 @@ impl GameState {
         {
             return;
         }
-        let n = by.map_or(n, |b| n.saturating_mul(self.player_counter_factor(b)));
+        let n = by.map_or(n, |b| self.player_counters(b, n));
+        if n == 0 {
+            return;
+        }
         self.player_mut(p).poison += n;
         self.cbump();
         self.sba_touch();
