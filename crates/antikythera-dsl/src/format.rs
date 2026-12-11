@@ -3919,7 +3919,9 @@ impl Fmt {
                 format!(
                     "copy that spell for {} other {} {} spell could target",
                     if *one { "one" } else { "each" },
-                    self.groups.get(usize::from(*i)).map_or_else(String::new, filter),
+                    self.groups
+                        .get(usize::from(*i))
+                        .map_or_else(String::new, filter),
                     if *the { "the" } else { "that" }
                 )
             }
@@ -12145,6 +12147,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::EachGreatestPowerYours => {
             "you control each creature on the battlefield with the greatest power".to_string()
         }
+        StaticCond::TriggerHadYourAura => "an Aura you controlled was attached to it".to_string(),
         StaticCond::TargetControllerNoOtherCreatures => {
             "that opponent controls no other creatures".to_string()
         }

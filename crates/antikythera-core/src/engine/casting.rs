@@ -4225,6 +4225,7 @@ impl GameState {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per condition judged with targets
     fn if_condition_holds(&self, ctx: &EffectCtx, cond: u16) -> bool {
         let c = self.pool.condition(cond).clone();
         // CR 701.38: "If death gets more votes", the tally of this
@@ -4326,7 +4327,9 @@ impl GameState {
                 !self.battlefield.iter().any(|other| {
                     *other != id
                         && self.objects[*other].controller == ctl
-                        && self.characteristics(*other).is_some_and(|c| c.is_creature())
+                        && self
+                            .characteristics(*other)
+                            .is_some_and(|c| c.is_creature())
                 })
             }
             // "Choose target opponent. If they control fewer lands than
@@ -15573,12 +15576,14 @@ impl GameState {
             each = chosen.into_iter().collect();
         }
         for id in each {
-            let Some(copy) = self.copy_spell_object_with(spell, ctx.controller, false, None, Some((i, id)))
-            else {
+            // "This spell can't be copied." (CR 101.2).
+            if self
+                .copy_spell_object_with(spell, ctx.controller, false, None, Some((i, id)))
+                .is_none()
+            {
                 ctx.did = false;
                 break;
-            };
-            let _ = copy;
+            }
         }
     }
 

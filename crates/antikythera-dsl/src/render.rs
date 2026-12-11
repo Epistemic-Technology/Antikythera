@@ -35738,6 +35738,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::EachGreatestPowerYours => {
             "you control each creature on the battlefield with the greatest power".to_string()
         }
+        StaticCond::TriggerHadYourAura => "an Aura you controlled was attached to it".to_string(),
         StaticCond::TargetControllerNoOtherCreatures => {
             "that opponent controls no other creatures".to_string()
         }

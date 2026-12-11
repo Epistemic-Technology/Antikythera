@@ -5831,6 +5831,9 @@ pub enum StaticCond {
     /// `that opponent controls no other creatures`: the same words
     /// (Skulking Killer), about the target's controller.
     TargetControllerNoOtherCreatures,
+    /// `an Aura you controlled was attached to it`: the same words (Dawn
+    /// Evangel's dies trigger).
+    TriggerHadYourAura,
     /// `library empty`: "your library has no cards in it".
     LibraryEmpty,
     /// `no cards in library`: the same, printed "there are no cards in

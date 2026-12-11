@@ -6647,7 +6647,9 @@ impl P {
                         && let Some(c) = self.its_stat()?
                     {
                         Some(c)
-                    } else if self.at_words(&["you", "control", "each", "creature", "on", "the"]) {
+                    } else if self.at_words(&["you", "control", "each", "creature", "on", "the"])
+                        || self.at_words(&["an", "Aura", "you", "controlled"])
+                    {
                         // Might Makes Right: before `you control <filter>`.
                         Some(crate::ast::TrigCond::Static(self.static_cond()?))
                     } else if let Ok(c) = self.condition() {
@@ -8220,9 +8222,11 @@ impl P {
             self.groups.push(f);
             self.groups.len() - 1
         };
-        Ok(Recipient::Group(u16::try_from(i).map_err(|_| ParseError {
-            line: self.line(),
-            message: "too many groups".to_string(),
+        Ok(Recipient::Group(u16::try_from(i).map_err(|_| {
+            ParseError {
+                line: self.line(),
+                message: "too many groups".to_string(),
+            }
         })?))
     }
 
@@ -8247,9 +8251,7 @@ impl P {
         ]) {
             return Ok(StaticCond::EachBasicTypeAndColor);
         }
-        if self.eat_words(&[
-            "the", "player", "is", "your", "opponent", "and", "has",
-        ]) {
+        if self.eat_words(&["the", "player", "is", "your", "opponent", "and", "has"]) {
             let n = self.number()?;
             self.expect_words(&["or", "more", "cards", "in", "hand"])?;
             return Ok(StaticCond::ThatOpponentHand(n));
@@ -8269,6 +8271,18 @@ impl P {
         ]) {
             return Ok(StaticCond::EachGreatestPowerYours);
         }
+        if self.eat_words(&[
+            "an",
+            "Aura",
+            "you",
+            "controlled",
+            "was",
+            "attached",
+            "to",
+            "it",
+        ]) {
+            return Ok(StaticCond::TriggerHadYourAura);
+        }
         if self.eat_words(&["that", "opponent", "controls", "no", "other", "creatures"]) {
             return Ok(StaticCond::TargetControllerNoOtherCreatures);
         }
@@ -8276,7 +8290,14 @@ impl P {
             return Ok(StaticCond::ThatFewerLands);
         }
         if self.eat_words(&[
-            "you", "control", "more", "creatures", "than", "that", "spell's", "controller",
+            "you",
+            "control",
+            "more",
+            "creatures",
+            "than",
+            "that",
+            "spell's",
+            "controller",
         ]) {
             return Ok(StaticCond::ThatCompared {
                 what: antikythera_core::card::MoreWhat::Creatures,
@@ -22772,8 +22793,8 @@ impl P {
                 // "other" is other than the spell's present target (the
                 // copies' targets are always others), not the source:
                 // Precursor Golem's copies may target it.
-                let one = what == Recipient::TriggeringObject
-                    && self.at_words(&["for", "one", "other"]);
+                let one =
+                    what == Recipient::TriggeringObject && self.at_words(&["for", "one", "other"]);
                 if what == Recipient::TriggeringObject
                     && (one || self.at_words(&["for", "each", "other"]))
                 {

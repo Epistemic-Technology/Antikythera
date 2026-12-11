@@ -1080,6 +1080,7 @@ impl Decompiler<'_> {
             StaticCondition::PlayerMoreHand(w) => StaticCond::PlayerMoreHand(*w),
             StaticCondition::ThatFewerLands => StaticCond::ThatFewerLands,
             StaticCondition::EachGreatestPowerYours => StaticCond::EachGreatestPowerYours,
+            StaticCondition::TriggerHadYourAura => StaticCond::TriggerHadYourAura,
             StaticCondition::TargetControllerNoOtherCreatures => {
                 StaticCond::TargetControllerNoOtherCreatures
             }

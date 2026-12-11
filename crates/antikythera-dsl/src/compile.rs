@@ -3943,6 +3943,7 @@ impl Compiler<'_> {
             StaticCond::PlayerMoreHand(w) => StaticCondition::PlayerMoreHand(*w),
             StaticCond::ThatFewerLands => StaticCondition::ThatFewerLands,
             StaticCond::EachGreatestPowerYours => StaticCondition::EachGreatestPowerYours,
+            StaticCond::TriggerHadYourAura => StaticCondition::TriggerHadYourAura,
             StaticCond::TargetControllerNoOtherCreatures => {
                 StaticCondition::TargetControllerNoOtherCreatures
             }

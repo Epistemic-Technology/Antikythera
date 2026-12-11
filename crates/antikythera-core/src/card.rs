@@ -5025,7 +5025,10 @@ pub enum StaticCondition {
     /// controller has more life than you" (Pulse of the Forge): compared
     /// with "that player", in a resolving spell its targeted player or else
     /// the controller of its first object target (as it last existed).
-    ThatCompared { what: MoreWhat, you_more: bool },
+    ThatCompared {
+        what: MoreWhat,
+        you_more: bool,
+    },
     /// "If they control fewer lands than you" (Waking the Trolls, after
     /// "Choose target opponent."): "that player" controls fewer lands than
     /// the controller.
@@ -5042,6 +5045,11 @@ pub enum StaticCondition {
     /// the controller of the resolving ability's first object target
     /// controls no creature but it.
     TargetControllerNoOtherCreatures,
+    /// "Whenever a creature dies, if an Aura you controlled was attached to
+    /// it" (Dawn Evangel): an Aura the controller controlled was attached
+    /// to the triggering object as it left, judged from the Auras still
+    /// on the battlefield or as they last existed.
+    TriggerHadYourAura,
     /// "if that player has two or fewer cards in hand" (Lavaborn Muse, at
     /// the beginning of each opponent's upkeep), "if defending player has
     /// two or fewer cards in hand" (Reaper of Night): another player's

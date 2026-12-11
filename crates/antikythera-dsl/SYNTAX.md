@@ -8368,6 +8368,7 @@ player) pairs.
 | `if you control each creature on the battlefield with the greatest power` | (Might Makes Right): every creature with the greatest power is yours; a tie with another player's creature fails. |
 | `... if that opponent controls no other creatures` | (Skulking Killer): the object target's controller controls no creature but it. |
 | `count each card fewer than 3 in their hand` | "for each card fewer than three in their hand" (Stabwhisker the Odious): three minus that player's hand size, at least 0. |
+| `triggered whenever a creature dies if an Aura you controlled was attached to it: ...` | (Dawn Evangel): an Aura its controller controlled was attached to the dying creature, judged from the Auras on the battlefield or as they last existed. |
 | `each opponent of that player does ...` | "each of that player's opponents ..." (Heartwood Storyteller): every player but the triggering one, as `each other than that player`. |
 | `that player does untap 1 land you control chosen` | "that player untaps a land they control" (Hokori, Dust Drinker): the doing player chooses one of their lands. |
 | `whenever an opponent draws a card except first in draw step` | "Whenever an opponent draws a card except the first one they draw in each of their draw steps" (Orcish Bowmasters): not the active player's first card drawn in their draw step (as the replacement's `except first in draw step`). |
