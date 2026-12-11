@@ -2654,6 +2654,154 @@ impl GameState {
                     },
                 })
             }
+            // "As this creature enters, mill four cards.", "As this
+            // creature enters, you may return a nonland permanent you
+            // control to its owner's hand. If you do, this creature enters
+            // with a +1/+1 counter on it." (CR 614.1c, 614.12): the effects
+            // happen now, the entering object their source; what
+            // `Effect::EntersWith` gave it is taken up here.
+            (
+                Replacement::EnterDoing,
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    mut enter,
+                },
+            ) => {
+                let mut ctx = EffectCtx {
+                    source: obj,
+                    controller,
+                    targets: Vec::new(),
+                    division: Vec::new(),
+                    legal: Vec::new(),
+                    trigger_obj: None,
+                    trigger_player: None,
+                    trigger_other: None,
+                    trigger_amount: 0,
+                    created: None,
+                    revealed: Vec::new(),
+                    x: self.x_of(obj),
+                    did: true,
+                    chosen: Chosen::None,
+                    couldnt: 0,
+                    created_tokens: SmallVec::new(),
+                    counts: None,
+                };
+                // "Shimatsu enters with that many +1/+1 counters on it": what
+                // these effects did "this way", apart from the resolving
+                // spell's record (CR 608.2c).
+                let outer = self.this_way.replace(crate::state::ThisWayLog {
+                    controller: Some(controller),
+                    ..Default::default()
+                });
+                for effect in &c.ability.then {
+                    self.apply_effect(&mut ctx, effect);
+                }
+                self.this_way = outer;
+                if !self.copy_counters.is_empty() {
+                    for (_, k, n) in self.copy_counters.iter().filter(|e| e.0 == obj) {
+                        enter = enter.add_counters(*k, *n);
+                    }
+                    self.copy_counters.retain(|e| e.0 != obj);
+                }
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                })
+            }
+            // "Creatures you control enter as a copy of this creature."
+            // (Essence of the Wild), "... of enchanted creature" (Infinite
+            // Reflection): its copiable values, as a Clone's (CR 707.2).
+            (Replacement::EnterAsCopy { attached }, ev) => {
+                let of = if attached {
+                    self.objects.get(c.source).and_then(|o| o.attached_to)
+                } else {
+                    Some(c.source)
+                };
+                if let Proposed::ZoneChange { obj, .. } = ev
+                    && let Some(of) = of
+                    && of != obj
+                    && let Some(t) = self.objects.get(of)
+                    && t.zone == Zone::Battlefield
+                {
+                    let (def, except, sized) = (t.def, t.except, t.sized);
+                    self.emit(Event::Replaced { by: c.def });
+                    let s = &mut self.objects[obj];
+                    s.def = def;
+                    s.except = except;
+                    s.sized = sized;
+                    self.bump();
+                    self.emit(Event::BecameCopy { obj, of: def });
+                }
+                Outcome::Event(ev)
+            }
+            // "... it enters under your control instead." (Gather
+            // Specimens).
+            (
+                Replacement::EnterUnderYou,
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    enter,
+                    ..
+                },
+            ) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller: c.controller,
+                    enter,
+                })
+            }
+            // "This enchantment enters under the control of an opponent of
+            // your choice." (Captive Audience).
+            (
+                Replacement::EnterUnderOpponent,
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                },
+            ) => {
+                let opponents: Vec<PlayerId> = self
+                    .players_in_game()
+                    .filter(|p| *p != controller)
+                    .collect();
+                let def = self.objects[obj].def;
+                let chosen = match opponents.as_slice() {
+                    [] => controller,
+                    [one] => *one,
+                    many => {
+                        let options = many
+                            .iter()
+                            .map(|p| Choice::Target(crate::state::Target::Player(*p)))
+                            .collect();
+                        let k = self.choose_mid(
+                            controller,
+                            DecisionKind::ChooseOption { def },
+                            options,
+                        );
+                        many.get(k).copied().unwrap_or(controller)
+                    }
+                };
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller: chosen,
+                    enter,
+                })
+            }
             // CR 702.104a: tribute, "As this creature enters, choose an
             // opponent. That player may put an additional N +1/+1 counters
             // on it as it enters."
@@ -2762,7 +2910,7 @@ impl GameState {
             // `applies` only offers matching pairs.
             (_, ev) => Outcome::Event(ev),
         };
-        if !c.ability.then.is_empty() {
+        if !c.ability.then.is_empty() && c.ability.replacement != Replacement::EnterDoing {
             // CR 615.5: a prevention effect's additional effects see "the
             // damage prevented this way": what the event lost (a shield
             // prevents only part, CR 615.7; unpreventable damage, none,

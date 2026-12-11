@@ -5591,6 +5591,11 @@ pub struct CombatTax {
 }
 
 impl CounterKind {
+    /// +1/+1, the serde default of `Effect::SpellEntersWith::kind`.
+    pub const fn plus_one() -> CounterKind {
+        CounterKind::PlusOnePlusOne
+    }
+
     /// Named kinds by their Oracle word ("stun", "first strike").
     pub const NAMED: [(&'static str, CounterKind); 142] = [
         ("stun", CounterKind::Stun),
@@ -7253,6 +7258,10 @@ pub enum Effect {
     SpellEntersWith {
         what: Recipient,
         count: Num,
+        /// "That planeswalker enters with an additional loyalty counter
+        /// on it." (Dark Intimations): counters of another kind.
+        #[serde(default = "CounterKind::plus_one")]
+        kind: CounterKind,
     },
     /// "If that mana is spent on a creature spell, it gains haste." (Hall
     /// of the Bandit Lord): in a spent-on rider, the spell the mana was
@@ -7699,6 +7708,10 @@ pub enum Effect {
     /// "If you do, [these]": only if the optional action before happened
     /// (CR 608.2c).
     IfYouDo(Vec<Effect>),
+    /// "If you do or if you control a Dragon, [these]" (Dragon's
+    /// Disciple): if the optional action before happened, or the pool's
+    /// condition holds for the controller.
+    IfYouDoOr(u16, Vec<Effect>),
     /// "Otherwise, [these]" (CR 608.2c): only if the conditional sentence
     /// just before ("If you control an Eldrazi Spawn, ...", "If you win,
     /// ...") didn't happen. Those set the resolution's `did` to whether
@@ -8822,6 +8835,14 @@ pub enum Effect {
     /// The source becomes renowned (CR 702.112a, b), if it is still on the
     /// battlefield.
     BecomeRenowned,
+    /// "This creature enters with a +1/+1 counter on it" inside an "as
+    /// this enters" ability (`Replacement::EnterDoing`; CR 614.1c): the
+    /// entering object (the source) enters with `count` more counters of
+    /// `kind`. Anywhere else it does nothing.
+    EntersWith {
+        kind: CounterKind,
+        count: Num,
+    },
     /// "You may exert this creature as it attacks." (CR 701.43a): the
     /// source won't untap during its controller's next untap step, and
     /// "Whenever you exert a creature" triggers.
@@ -9439,6 +9460,7 @@ impl Effect {
                 | Effect::EachPutsFromGraveyard { .. }
                 | Effect::IfKicked(_)
                 | Effect::IfYouDo(_)
+                | Effect::IfYouDoOr(..)
                 | Effect::Otherwise(_)
                 | Effect::IfCondition(..)
                 | Effect::IfTarget { .. }
@@ -11454,6 +11476,27 @@ pub enum Replacement {
     /// spell's; the cards, chosen one at a time, are linked to the
     /// permanent (CR 607.2a), `n` +1/+1 counters for each.
     EnterExileGraveyard { kind: CardType, n: u32 },
+    /// "As this creature enters, mill four cards." (CR 614.1c, 614.12):
+    /// the ability's `then` effects happen as it enters, the entering
+    /// object their source (X is its spell's); `Effect::EntersWith` among
+    /// them ("If you do, this creature enters with a +1/+1 counter on
+    /// it.", "Shimatsu enters with that many +1/+1 counters on it.") adds
+    /// to the counters it enters with.
+    EnterDoing,
+    /// "This enchantment enters under the control of an opponent of your
+    /// choice." (Captive Audience; CR 614.1c, 614.12): its controller
+    /// chooses an opponent as it enters, who controls it.
+    EnterUnderOpponent,
+    /// "Creatures you control enter as a copy of this creature." (Essence
+    /// of the Wild; CR 614.1c, 707.2): the entering permanent enters as a
+    /// copy of the replacement's source, or with `attached` of the
+    /// permanent it is attached to ("... enter as a copy of enchanted
+    /// creature", Infinite Reflection); nothing if that is gone.
+    EnterAsCopy { attached: bool },
+    /// "If a creature would enter the battlefield under an opponent's
+    /// control this turn, it enters under your control instead." (Gather
+    /// Specimens; CR 614.1c): the replacement's controller controls it.
+    EnterUnderYou,
     /// Tribute N (CR 702.104a): "As this creature enters, choose an
     /// opponent. That player may put an additional N +1/+1 counters on it
     /// as it enters." Paid, it is noted (`EnterNote::TributePaid`).
@@ -14425,6 +14468,12 @@ pub struct EntersCopy {
     /// (CR 707.2), so it enters with them by this replacement.
     #[serde(default)]
     pub counters: bool,
+    /// "Raid — If you attacked this turn, you may have this creature enter
+    /// as a copy of any creature on the battlefield." (Protean Raider): the
+    /// pool's condition, judged for the entering object as it enters; the
+    /// choice is offered only while it holds.
+    #[serde(default)]
+    pub cond: Option<u16>,
 }
 
 /// What else a triggered mana ability (`AbilityDef::ManaTrigger`) says
@@ -14850,6 +14899,8 @@ impl AbilityDef {
                     | Replacement::EnterDevour { .. }
                     | Replacement::EnterAmplify(_)
                     | Replacement::EnterExileGraveyard { .. }
+                    | Replacement::EnterDoing
+                    | Replacement::EnterUnderOpponent
                     | Replacement::EnterTribute(_)
                     | Replacement::EnterReadAhead
                     | Replacement::EnterTappedUnlessPay(_)
@@ -14903,6 +14954,7 @@ fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
     | Effect::AnyPlayerMay { effects: inner, .. }
     | Effect::IfKicked(inner)
     | Effect::IfYouDo(inner)
+    | Effect::IfYouDoOr(_, inner)
     | Effect::Otherwise(inner)
     | Effect::IfCondition(_, inner)
     | Effect::IfTarget { then: inner, .. }
