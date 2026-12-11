@@ -30425,9 +30425,6 @@ fn prevent_all_text(r: &Replaces, ctx: &mut Ctx, this_turn: bool) -> String {
     }
 }
 
-/// A replacement as a sentence (capitalized, terminated). `this_turn`
-/// renders the until-end-of-turn form a spell creates.
-#[allow(clippy::too_many_lines)]
 /// A damage source that is any instant or sorcery and nothing more, as
 /// `<filter> would deal` names it: "a spell" (Rem Karolus, Stalwart
 /// Slayer).
@@ -30441,6 +30438,9 @@ fn bare_spell_source(f: &Filter) -> bool {
         }) == Filter::default()
 }
 
+/// A replacement as a sentence (capitalized, terminated). `this_turn`
+/// renders the until-end-of-turn form a spell creates.
+#[allow(clippy::too_many_lines)]
 fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
     let mut out = match (&r.event, &r.outcome) {
         // `damage instant or sorcery would deal to you or other permanent
@@ -30449,13 +30449,13 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // Karolus, Stalwart Slayer).
         (
             Replaces::Damage {
-                from: Some(Affects::Objects(f)),
+                from: Some(Affects::Objects(spell)),
                 to,
                 combat: None,
                 wording: DamageWording::WouldDeal,
             },
             Outcome::Prevent,
-        ) if !this_turn && r.then.is_empty() && r.cond.is_none() && bare_spell_source(f) => {
+        ) if !this_turn && r.then.is_empty() && r.cond.is_none() && bare_spell_source(spell) => {
             let to = affects_to(to, ctx);
             format!("If a spell would deal damage to {to}, prevent that damage.")
         }
@@ -31190,7 +31190,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 if r.then.len() == 1 && rest.starts_with("put that many ") {
                     let it = format!(" on {}", this_ref(ctx.card));
                     let rest = match rest.strip_suffix(it.as_str()) {
-                        Some(h) if matches!(to_event, Affects::This) => format!("{h} on it"),
+                        Some(lead) if matches!(to_event, Affects::This) => format!("{lead} on it"),
                         _ => rest,
                     };
                     return format!("{head}{cond}, {rest} instead.");
@@ -31198,15 +31198,15 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // "If Szadek would deal combat damage to a player, instead
                 // put that many +1/+1 counters on Szadek and that player
                 // mills that many cards.": two effects joined.
-                if let Some((a, b)) = rest.split_once(". ")
-                    && !b.contains(". ")
+                if let Some((first, second)) = rest.split_once(". ")
+                    && !second.contains(". ")
                 {
-                    let a = match a.strip_suffix(" on it") {
-                        Some(h) => format!("{h} on {}", this_ref(ctx.card)),
-                        None => a.to_string(),
+                    let first = match first.strip_suffix(" on it") {
+                        Some(lead) => format!("{lead} on {}", this_ref(ctx.card)),
+                        None => first.to_string(),
                     };
-                    let b = lowercase_first(b);
-                    return format!("{head}{cond}, instead {a} and {b}.");
+                    let second = lowercase_first(second);
+                    return format!("{head}{cond}, instead {first} and {second}.");
                 }
                 return format!("{head}{cond}, instead {rest}.");
             }

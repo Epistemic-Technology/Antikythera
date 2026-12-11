@@ -1743,12 +1743,6 @@ impl GameState {
                     }
                 }
             }
-            // "put that many +1/+1 counters on it instead" (Phytohydra):
-            // the effects in `then`, below.
-            (Replacement::DamageInstead, Proposed::Damage { .. }) => {
-                self.emit(Event::Replaced { by: c.def });
-                Outcome::Nothing
-            }
             // "instead that damage is dealt, but all other damage already
             // dealt to him is healed" (Wolverine, Fierce Fighter).
             (
@@ -1857,8 +1851,11 @@ impl GameState {
             // "Creatures your opponents control can't have +1/+1 counters
             // put on them." (Blightbeetle). "If you would draw a card,
             // instead reveal ..." (Sages of the Anima): the effects, below.
+            // "put that many +1/+1 counters on it instead" (Phytohydra):
+            // the damage isn't dealt, the effects in `then` are.
             (Replacement::Prevent, Proposed::GainLife { .. } | Proposed::AddCounters { .. })
-            | (Replacement::SkipDraw | Replacement::DrawEffects { .. }, Proposed::Draw { .. }) => {
+            | (Replacement::SkipDraw | Replacement::DrawEffects { .. }, Proposed::Draw { .. })
+            | (Replacement::DamageInstead, Proposed::Damage { .. }) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Nothing
             }
@@ -3001,6 +2998,11 @@ impl GameState {
                     continue;
                 }
                 self.apply_effect(&mut ctx, effect);
+            }
+            // "instead put that many +1/+1 counters on Szadek" in the middle
+            // of combat damage: what the effects changed is read afresh.
+            if c.ability.replacement == Replacement::DamageInstead {
+                self.cbump();
             }
         }
         outcome

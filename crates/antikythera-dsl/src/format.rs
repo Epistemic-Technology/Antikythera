@@ -13215,7 +13215,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                                     targets, effects, ..
                                 },
                             ] => {
+                                let outer = std::mem::replace(
+                                    &mut fmt.mentioned,
+                                    vec![false; targets.len()],
+                                );
                                 let _ = writeln!(out, "{indent}  {}", fmt.line(effects, targets));
+                                fmt.mentioned = outer;
                             }
                             _ => {
                                 let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));

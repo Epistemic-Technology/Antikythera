@@ -2825,12 +2825,21 @@ impl GameState {
     }
 
     fn add_counters_now(&mut self, id: ObjId, kind: CounterKind, n: u32) {
+        if self
+            .objects
+            .get(id)
+            .is_none_or(|o| o.zone != Zone::Battlefield || n == 0)
+        {
+            return;
+        }
+        // "each +1/+1 counter you've put on creatures under your control
+        // this turn": judged before the counters change it (and before the
+        // object changes under a cached view of it).
+        let was_creature = kind == CounterKind::PlusOnePlusOne
+            && self.characteristics(id).is_some_and(|c| c.is_creature());
         let Some(o) = self.objects.get_mut(id) else {
             return;
         };
-        if o.zone != Zone::Battlefield || n == 0 {
-            return;
-        }
         let before = o.counters(kind);
         o.add_counters(kind, n);
         self.shield_counters |= kind == CounterKind::Shield;
@@ -2844,9 +2853,7 @@ impl GameState {
         if kind == CounterKind::PlusOnePlusOne {
             self.log_event(TurnEvent::PlusCountersOn, on, 1);
             self.log_event(TurnEvent::PlusCountersBy, by, 1);
-            // "each +1/+1 counter you've put on creatures under your
-            // control this turn": judged before the counters change it.
-            if by == on && self.characteristics(id).is_some_and(|c| c.is_creature()) {
+            if by == on && was_creature {
                 self.log_event(TurnEvent::PlusCountersOnOwnCreatures, by, n);
             }
         }
