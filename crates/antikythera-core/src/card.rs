@@ -6050,6 +6050,18 @@ impl TargetSpec {
     }
 }
 
+/// What a player must pass to be among `Recipient::PlayersWhere`.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum PlayerTest {
+    /// "who controls a multicolored creature": a permanent matching the
+    /// pool's `n`th interned filter (judged for the source).
+    Controls(u16),
+    /// "who has three or more poison counters".
+    PoisonAtLeast(u8),
+    /// "with exactly 13 life".
+    LifeExactly(i16),
+}
+
 /// Who or what an effect acts on.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum Recipient {
@@ -6153,6 +6165,13 @@ pub enum Recipient {
     /// interned filter ("each opponent who doesn't control an Elf"),
     /// judged as the effect happens.
     OpponentsWithout(u16),
+    /// Each player (`opponents`: each opponent of the controller) who
+    /// passes the `test`, judged as the effect happens: "Each player who
+    /// controls a multicolored creature draws a card." (Depopulate), "Each
+    /// opponent who has three or more poison counters loses 3 life." (Feed
+    /// the Infection), "Each player with exactly 13 life loses the game"
+    /// (Triskaidekaphobia).
+    PlayersWhere { opponents: bool, test: PlayerTest },
     /// Each player who doesn't have max speed (CR 702.179e: speed below
     /// 4; no speed is speed 0), judged as the effect happens: "It deals 2
     /// damage to each player who doesn't have max speed." (Outpace
@@ -10368,6 +10387,17 @@ pub enum PlayerStaticKind {
         your_turn: bool,
         wording: u8,
     },
+    /// "Players can't untap more than one creature during their untap
+    /// steps." (Stoic Angel), "Your opponents can't untap more than two
+    /// permanents during their untap steps." (Dovin Baan's emblem; CR
+    /// 502.3): in the untap step of one of those `players`, no more than
+    /// `n` of their permanents matching the pooled filter `filter` untap;
+    /// the active player chooses which.
+    UntapLimit {
+        players: RulePlayers,
+        n: u8,
+        filter: u16,
+    },
 }
 
 /// `PlayerStaticKind::ActivateRule` wording: "the loyalty abilities".
@@ -14574,6 +14604,10 @@ pub enum AbilityDef {
         /// every card in a hand is known to every player instead.
         #[serde(default)]
         hands: bool,
+        /// With `hands`: "Your opponents play with their hands revealed."
+        /// (Telepathy): only the hands of the controller's opponents.
+        #[serde(default)]
+        opponents: bool,
     },
     /// "As this creature is turned face up, put four +1/+1 counters on
     /// it." (CR 708.11: applied while it is being turned face up, before

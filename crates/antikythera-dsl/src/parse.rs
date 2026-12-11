@@ -4181,6 +4181,25 @@ impl P {
                     cond,
                 })
             }
+            // "Players can't untap more than one creature during their
+            // untap steps." (CR 502.3).
+            "players" | "opponents"
+                if self.word_at(1).as_deref() == Some("can't")
+                    && self.word_at(2).as_deref() == Some("untap") =>
+            {
+                let players = if w == "players" {
+                    antikythera_core::card::RulePlayers::Each
+                } else {
+                    antikythera_core::card::RulePlayers::Opponents
+                };
+                self.pos += 3;
+                self.expect_word("more")?;
+                self.expect_word("than")?;
+                let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                let filter = self.filter()?;
+                self.end_stmt()?;
+                Ok(Ability::UntapLimit { players, n, filter })
+            }
             // The "legend rule" (CR 704.5j).
             "legend" if self.at_words(&["legend", "rule", "doesn't", "apply"]) => {
                 self.pos += 4;
@@ -4765,6 +4784,7 @@ impl P {
                 Ok(Ability::TopRevealed {
                     players,
                     hands: false,
+                    opponents: false,
                 })
             }
             "hands" if self.at_words(&["hands", "revealed", "players"]) => {
@@ -4773,6 +4793,17 @@ impl P {
                 Ok(Ability::TopRevealed {
                     players: true,
                     hands: true,
+                    opponents: false,
+                })
+            }
+            // "Your opponents play with their hands revealed." (Telepathy).
+            "hands" if self.at_words(&["hands", "revealed", "opponents"]) => {
+                self.pos += 3;
+                self.end_stmt()?;
+                Ok(Ability::TopRevealed {
+                    players: false,
+                    hands: true,
+                    opponents: true,
                 })
             }
             "extra" if self.word_at(1).as_deref() == Some("vote") => {
@@ -25195,6 +25226,38 @@ impl P {
                     message: "too many groups".to_string(),
                 })?,
             ));
+        }
+        // "Each player who controls a multicolored creature", "each
+        // opponent who has three or more poison counters", "each player
+        // with exactly 13 life".
+        if self.at_word("each")
+            && matches!(self.word_at(1).as_deref(), Some("player" | "opponent"))
+            && (self.word_at(2).as_deref() == Some("with")
+                || (self.word_at(2).as_deref() == Some("who")
+                    && self.word_at(3).as_deref() == Some("controls")
+                    && self.word_at(4).as_deref() != Some("most")))
+        {
+            use antikythera_core::card::PlayerTest;
+            let opponents = self.word_at(1).as_deref() == Some("opponent");
+            self.pos += 2;
+            let test = if self.eat_words(&["who", "controls"]) {
+                let f = self.filter()?;
+                self.groups.push(f);
+                PlayerTest::Controls(u16::try_from(self.groups.len() - 1).map_err(|_| {
+                    ParseError {
+                        line: self.line(),
+                        message: "too many groups".to_string(),
+                    }
+                })?)
+            } else if self.eat_words(&["with", "poison"]) {
+                PlayerTest::PoisonAtLeast(u8::try_from(self.number()?).unwrap_or(u8::MAX))
+            } else {
+                self.expect_word("with")?;
+                self.expect_word("life")?;
+                self.expect_word("exactly")?;
+                PlayerTest::LifeExactly(i16::try_from(self.number()?).unwrap_or(i16::MAX))
+            };
+            return Ok(Recipient::PlayersWhere { opponents, test });
         }
         // "each opponent who doesn't control an Elf".
         if self.eat_words(&["each", "opponent", "who", "doesn't", "control"]) {

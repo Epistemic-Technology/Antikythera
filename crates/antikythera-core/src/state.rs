@@ -4008,7 +4008,7 @@ impl GameState {
 
     /// Whether a player-level "can't" for `players` (relative to its
     /// source `src`, controlled by `who`) applies to `p`.
-    fn rule_players_include(
+    pub(crate) fn rule_players_include(
         &self,
         players: crate::card::RulePlayers,
         who: PlayerId,

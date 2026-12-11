@@ -3277,6 +3277,27 @@ impl<'a> Ctx<'a> {
                     with_article(&filter_phrase(&f, self.card, false))
                 )
             }
+            Recipient::PlayersWhere { opponents, test } => {
+                let who = if opponents { "each opponent" } else { "each player" };
+                match test {
+                    antikythera_core::card::PlayerTest::Controls(i) => {
+                        let f = self
+                            .card
+                            .groups
+                            .get(usize::from(i))
+                            .cloned()
+                            .unwrap_or_default();
+                        format!("{who} who controls {}", filter_a(&f, self.card))
+                    }
+                    antikythera_core::card::PlayerTest::PoisonAtLeast(n) => format!(
+                        "{who} who has {} or more poison counters",
+                        number_word(u32::from(n))
+                    ),
+                    antikythera_core::card::PlayerTest::LifeExactly(n) => {
+                        format!("{who} with exactly {n} life")
+                    }
+                }
+            }
             Recipient::OpponentsWithout(i) => match self.card.groups.get(usize::from(i)) {
                 Some(f) => format!(
                     "each opponent who doesn't control {}",
@@ -39464,6 +39485,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             s
         }
+        Ability::TopRevealed {
+            hands: true,
+            opponents: true,
+            ..
+        } => "Your opponents play with their hands revealed.".to_string(),
         Ability::TopRevealed { hands: true, .. } => {
             "Players play with their hands revealed.".to_string()
         }
@@ -39876,6 +39902,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if *combat { "Combat d" } else { "D" },
             from.as_ref()
                 .map_or_else(|| this_ref(card), |filt| filter_phrase(filt, card, true))
+        ),
+        Ability::UntapLimit { players, n, filter } => format!(
+            "{} can't untap more than {} {} during their untap steps.",
+            if *players == antikythera_core::card::RulePlayers::Opponents {
+                "Your opponents"
+            } else {
+                "Players"
+            },
+            number_word(u32::from(*n)),
+            filter_phrase(filter, card, *n > 1)
         ),
         Ability::ActivateRule {
             class,
@@ -40443,6 +40479,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
                 K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
                 K::ActivateRule { .. } => unreachable!("Ability::ActivateRule"),
+                K::UntapLimit { .. } => unreachable!("Ability::UntapLimit"),
                 K::Unpreventable { .. } => unreachable!("Ability::Unpreventable"),
                 K::Silence {
                     players,

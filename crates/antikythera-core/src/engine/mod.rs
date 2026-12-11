@@ -957,7 +957,7 @@ impl GameState {
                 }
                 Flow::ChoosingUntap { asked, keep } => {
                     let active = self.active_player;
-                    if let Some(id) = self.next_may_not_untap(active, &asked) {
+                    if let Some(id) = self.next_may_not_untap(active, &asked, &keep) {
                         // "Unscripted" (the first option) untaps it.
                         return StepResult::Decision(Decision {
                             player: active,
@@ -968,7 +968,7 @@ impl GameState {
                             labels: Vec::new(),
                         });
                     }
-                    self.finish_untap(active, &keep);
+                    self.finish_untap(active, &asked, &keep);
                 }
                 Flow::BeginStep => self.begin_step(),
                 Flow::Priority => {
@@ -2412,7 +2412,7 @@ impl GameState {
                 },
                 c @ (Choice::Accept | Choice::Decline),
             ) => {
-                if let Some(id) = self.next_may_not_untap(self.active_player, &asked) {
+                if let Some(id) = self.next_may_not_untap(self.active_player, &asked, &keep) {
                     asked.push(id);
                     if c == Choice::Accept {
                         keep.push(id);
@@ -3568,7 +3568,26 @@ impl GameState {
 
     /// The untap step's actions once any "you may choose not to untap"
     /// questions are answered: `keep` stay tapped.
-    fn finish_untap(&mut self, active: PlayerId, keep: &[ObjId]) {
+    fn finish_untap(&mut self, active: PlayerId, asked: &[ObjId], keep: &[ObjId]) {
+        // CR 502.3: "Players can't untap more than one creature during
+        // their untap steps.": past the limit, the rest stay tapped, those
+        // the player chose to untap first.
+        let limits = self.untap_limits(active);
+        let mut kept: Vec<ObjId>;
+        let keep = if limits.is_empty() {
+            keep
+        } else {
+            kept = keep.to_vec();
+            for (n, filter, src, who) in limits {
+                let cands = self.untap_limited(active, filter, src, who);
+                let (chosen, rest): (Vec<ObjId>, Vec<ObjId>) = cands
+                    .into_iter()
+                    .filter(|id| !kept.contains(id))
+                    .partition(|id| asked.contains(id));
+                kept.extend(chosen.into_iter().chain(rest).skip(usize::from(n)));
+            }
+            &kept
+        };
         // "Creatures don't untap during target player's next untap step":
         // this one, every creature (any player's, Seedborn Muse's too).
         let no_creatures = self.player(active).skip_creature_untap > 0;
@@ -3592,7 +3611,80 @@ impl GameState {
     /// untap this creature during your untap step" not yet `asked` about
     /// (CR 502.3); one that phases out instead (CR 702.26a), or that
     /// wouldn't untap anyway, isn't asked about.
-    fn next_may_not_untap(&self, active: PlayerId, asked: &[ObjId]) -> Option<ObjId> {
+    fn next_may_not_untap(
+        &self,
+        active: PlayerId,
+        asked: &[ObjId],
+        keep: &[ObjId],
+    ) -> Option<ObjId> {
+        self.next_may_not_untap_kw(active, asked)
+            .or_else(|| self.next_untap_limited(active, asked, keep))
+    }
+
+    /// The untap limits on `active`'s untap step (CR 502.3,
+    /// `PlayerStaticKind::UntapLimit`): how many, the pooled filter, the
+    /// source and its controller.
+    fn untap_limits(&self, active: PlayerId) -> smallvec::SmallVec<[(u8, u16, ObjId, PlayerId); 2]> {
+        if self.player_static_sources == 0 {
+            return smallvec::SmallVec::new();
+        }
+        self.player_statics_of()
+            .filter_map(|(who, kind, src)| match kind {
+                crate::card::PlayerStaticKind::UntapLimit { players, n, filter }
+                    if self.rule_players_include(players, who, src, active) =>
+                {
+                    Some((n, filter, src, who))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// `active`'s tapped permanents that an untap limit counts: matching
+    /// its filter and about to untap.
+    fn untap_limited(&self, active: PlayerId, filter: u16, src: ObjId, who: PlayerId) -> Vec<ObjId> {
+        let f = self.pool.filter(filter);
+        let no_creatures = self.player(active).skip_creature_untap > 0;
+        self.permanents_of(active)
+            .filter(|id| {
+                let o = &self.objects[*id];
+                o.tapped
+                    && o.marks & crate::state::OBJ_SKIP_UNTAP == 0
+                    && self.characteristics(*id).is_some_and(|c| {
+                        !c.has(Keyword::Phasing)
+                            && !c.has(Keyword::DoesntUntap)
+                            && !c.has(Keyword::CantBecomeUntapped)
+                            && !(no_creatures && c.is_creature())
+                            && f.matches(*id, active, &c, Some(src), Some(who))
+                    })
+            })
+            .collect()
+    }
+
+    /// The next permanent to ask about under an untap limit (CR 502.3):
+    /// `Accept` keeps it tapped. None once the choice is made: as many
+    /// chosen to untap as may, or no more left than may untap.
+    fn next_untap_limited(&self, active: PlayerId, asked: &[ObjId], keep: &[ObjId]) -> Option<ObjId> {
+        for (n, filter, src, who) in self.untap_limits(active) {
+            let cands = self.untap_limited(active, filter, src, who);
+            let left = cands.iter().filter(|id| !keep.contains(id)).count();
+            let chosen = cands
+                .iter()
+                .filter(|id| asked.contains(id) && !keep.contains(id))
+                .count();
+            if left > usize::from(n)
+                && chosen < usize::from(n)
+                && let Some(id) = cands.iter().find(|id| !asked.contains(id))
+            {
+                return Some(*id);
+            }
+        }
+        None
+    }
+
+    /// The next tapped permanent with "You may choose not to untap this
+    /// creature" not yet asked about (`next_may_not_untap`).
+    fn next_may_not_untap_kw(&self, active: PlayerId, asked: &[ObjId]) -> Option<ObjId> {
         self.permanents_of(active).find(|id| {
             let o = &self.objects[*id];
             o.tapped
@@ -3712,14 +3804,14 @@ impl GameState {
                 }
                 // CR 502.3: "You may choose not to untap this creature
                 // during your untap step": asked first.
-                if self.next_may_not_untap(active, &[]).is_some() {
+                if self.next_may_not_untap(active, &[], &[]).is_some() {
                     self.flow = Flow::ChoosingUntap {
                         asked: Vec::new(),
                         keep: Vec::new(),
                     };
                     return;
                 }
-                self.finish_untap(active, &[]);
+                self.finish_untap(active, &[], &[]);
             }
             Step::Draw => {
                 // CR 103.8a: the starting player skips their first draw.

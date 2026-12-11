@@ -136,22 +136,24 @@ impl GameState {
             let o = &self.objects[*id];
             self.flags_of(o).has_top_play()
                 && self.pool.get(o.def).ability_ids.iter().any(|a| {
-                    matches!(self.pool.ability(*a), crate::card::AbilityDef::TopRevealed { players, hands: false }
+                    matches!(self.pool.ability(*a), crate::card::AbilityDef::TopRevealed { players, hands: false, .. }
                         if *players || o.controller == owner)
                 })
         })
     }
 
-    /// Whether every hand is revealed ("Players play with their hands
-    /// revealed.", `AbilityDef::TopRevealed` with `hands`).
-    pub fn hands_revealed(&self) -> bool {
+    /// Whether `owner`'s hand is revealed ("Players play with their hands
+    /// revealed.", `AbilityDef::TopRevealed` with `hands`; "Your opponents
+    /// play with ...", with `opponents`).
+    pub fn hands_revealed(&self, owner: PlayerId) -> bool {
         self.battlefield.iter().any(|id| {
             let o = &self.objects[*id];
             self.flags_of(o).has_top_play()
                 && self.pool.get(o.def).ability_ids.iter().any(|a| {
                     matches!(
                         self.pool.ability(*a),
-                        crate::card::AbilityDef::TopRevealed { hands: true, .. }
+                        crate::card::AbilityDef::TopRevealed { hands: true, opponents, .. }
+                            if !*opponents || o.controller != owner
                     )
                 })
         })
@@ -190,7 +192,7 @@ impl GameState {
                         && self.top_revealed(o.owner))
             }
             Zone::Hand => {
-                Self::seen_by(o, viewer) || (self.top_play_sources > 0 && self.hands_revealed())
+                Self::seen_by(o, viewer) || (self.top_play_sources > 0 && self.hands_revealed(o.owner))
             }
             // CR 406.3: a card exiled face down, by those who may look.
             Zone::Exile => !o.exiled_face_down() || Self::seen_by(o, viewer),

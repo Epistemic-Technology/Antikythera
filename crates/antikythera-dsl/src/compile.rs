@@ -4867,6 +4867,15 @@ impl Compiler<'_> {
             Recipient::OpponentsWithout(i) => {
                 CoreRecipient::OpponentsWithout(groups[usize::from(i)])
             }
+            Recipient::PlayersWhere { opponents, test } => CoreRecipient::PlayersWhere {
+                opponents,
+                test: match test {
+                    antikythera_core::card::PlayerTest::Controls(i) => {
+                        antikythera_core::card::PlayerTest::Controls(groups[usize::from(i)])
+                    }
+                    t => t,
+                },
+            },
             Recipient::TargetAnd(t, i) => {
                 CoreRecipient::TargetAndGroup(ti(t), groups[usize::from(i)])
             }
@@ -11639,6 +11648,17 @@ impl Compiler<'_> {
                     condition: None,
                 }
             }
+            Ability::UntapLimit { players, n, filter } => {
+                let f = self.filter(filter);
+                AbilityDef::PlayerStatic {
+                    kind: antikythera_core::card::PlayerStaticKind::UntapLimit {
+                        players: *players,
+                        n: *n,
+                        filter: self.pool.intern_filter(f),
+                    },
+                    condition: None,
+                }
+            }
             Ability::ActivateRule {
                 class,
                 of,
@@ -12710,9 +12730,14 @@ impl Compiler<'_> {
                     not_owned: more.not_owned,
                 },
             },
-            Ability::TopRevealed { players, hands } => AbilityDef::TopRevealed {
+            Ability::TopRevealed {
+                players,
+                hands,
+                opponents,
+            } => AbilityDef::TopRevealed {
                 players: *players,
                 hands: *hands,
+                opponents: *opponents,
             },
             Ability::MayLook {
                 top,

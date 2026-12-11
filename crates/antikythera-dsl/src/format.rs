@@ -722,6 +722,21 @@ impl Fmt {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                 format!("countered source {}", filter(&f))
             }
+            Recipient::PlayersWhere { opponents, test } => {
+                let who = if opponents { "each opponent" } else { "each player" };
+                match test {
+                    antikythera_core::card::PlayerTest::Controls(i) => {
+                        let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
+                        format!("{who} who controls {}", filter(&f))
+                    }
+                    antikythera_core::card::PlayerTest::PoisonAtLeast(n) => {
+                        format!("{who} with poison {n}")
+                    }
+                    antikythera_core::card::PlayerTest::LifeExactly(n) => {
+                        format!("{who} with life exactly {n}")
+                    }
+                }
+            }
             Recipient::OpponentsWithout(i) => match self.groups.get(usize::from(i)) {
                 Some(f) => format!("each opponent who doesn't control {}", filter(f)),
                 None => "each opponent".to_string(),
@@ -14020,6 +14035,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             let _ = writeln!(out, "{s}");
         }
+        Ability::TopRevealed {
+            hands: true,
+            opponents: true,
+            ..
+        } => {
+            let _ = writeln!(out, "{indent}hands revealed opponents");
+        }
         Ability::TopRevealed { hands: true, .. } => {
             let _ = writeln!(out, "{indent}hands revealed players");
         }
@@ -14221,6 +14243,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 if *combat { "combat " } else { "" },
                 from.as_ref().map_or_else(|| "this".to_string(), filter)
             );
+        }
+        Ability::UntapLimit {
+            players,
+            n,
+            filter: f,
+        } => {
+            let who = if *players == antikythera_core::card::RulePlayers::Opponents {
+                "opponents"
+            } else {
+                "players"
+            };
+            let _ = writeln!(out, "{indent}{who} can't untap more than {n} {}", filter(f));
         }
         Ability::ActivateRule {
             class,
@@ -14586,6 +14620,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
                 K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
                 K::ActivateRule { .. } => unreachable!("Ability::ActivateRule"),
+                K::UntapLimit { .. } => unreachable!("Ability::UntapLimit"),
                 K::Unpreventable { .. } => unreachable!("Ability::Unpreventable"),
                 K::Silence {
                     players,

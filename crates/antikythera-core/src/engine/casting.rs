@@ -16647,6 +16647,34 @@ impl GameState {
                     .collect();
                 out.extend(players.into_iter().map(Target::Player));
             }
+            Recipient::PlayersWhere { opponents, test } => {
+                let players: SmallVec<[PlayerId; 4]> = self
+                    .players_in_game()
+                    .filter(|q| !opponents || *q != ctx.controller)
+                    .collect();
+                let source = self.current_object(ctx.source);
+                for q in players {
+                    let pass = match test {
+                        crate::card::PlayerTest::Controls(f) => {
+                            let filter = self.pool.filter(f);
+                            self.permanents_of(q).any(|id| {
+                                self.characteristics(id).is_some_and(|c| {
+                                    filter.matches(id, q, &c, source, Some(ctx.controller))
+                                }) && self.status_ok(filter, id)
+                            })
+                        }
+                        crate::card::PlayerTest::PoisonAtLeast(n) => {
+                            self.player(q).poison >= u32::from(n)
+                        }
+                        crate::card::PlayerTest::LifeExactly(n) => {
+                            self.player(q).life == i32::from(n)
+                        }
+                    };
+                    if pass {
+                        out.push(Target::Player(q));
+                    }
+                }
+            }
             Recipient::OpponentsWithout(f) => {
                 let filter = self.pool.filter(f);
                 let source = self.current_object(ctx.source);
