@@ -577,6 +577,7 @@ impl Decompiler<'_> {
             basic_land_type: false,
             greatest_per_player: false,
             greatest_on_battlefield: false,
+            creature_controller: false,
             unchosen_wording: crate::ast::UnchosenWording::Other,
             and_you: false,
             and_this: false,
@@ -1369,6 +1370,9 @@ impl Decompiler<'_> {
             CoreRecipient::MostControl(i) => Recipient::MostControl(i),
             CoreRecipient::WithoutMaxSpeed => Recipient::WithoutMaxSpeed,
             CoreRecipient::OpponentsStack => Recipient::OpponentsStack,
+            CoreRecipient::OtherSpells => Recipient::OtherSpells,
+            CoreRecipient::StackAbilities => Recipient::StackAbilities,
+            CoreRecipient::SourcePermanent => Recipient::Source,
             CoreRecipient::CounteredSources(i) => Recipient::CounteredSources(i),
             CoreRecipient::DamagedThisWay => Recipient::DamagedThisWay,
             CoreRecipient::TriggerSpellCreatures => Recipient::TriggerSpellCreatures,
@@ -1426,6 +1430,31 @@ impl Decompiler<'_> {
             // the process's sentences in place.
             if let CoreEffect::RepeatProcessWhile(effects) = e {
                 out.extend(self.sentences(effects));
+                continue;
+            }
+            // "double target creature's power X times" (Exponential
+            // Growth).
+            if let CoreEffect::Repeat {
+                extra,
+                effects,
+                exact: true,
+            } = e
+                && let [d @ CoreEffect::DoublePt { .. }] = effects.as_slice()
+                && let Effect::DoublePt {
+                    to,
+                    toughness,
+                    of,
+                    triple,
+                    ..
+                } = self.effect(d)
+            {
+                out.push(Sentence::new(vec![Effect::DoublePt {
+                    to,
+                    toughness,
+                    of,
+                    triple,
+                    times: Some(*extra),
+                }]));
                 continue;
             }
             if let CoreEffect::Repeat { extra, effects, .. } = e {
@@ -1719,6 +1748,10 @@ impl Decompiler<'_> {
                 count: *count,
                 of: r(*of),
                 either: false,
+            },
+            CoreEffect::DealDamageEvenly { amount, to } => Effect::DealDamageEvenly {
+                amount: *amount,
+                to: r(*to),
             },
             CoreEffect::DealDamageDivided { amount, to } => Effect::DealDamageDivided {
                 amount: *amount,
@@ -2122,6 +2155,7 @@ impl Decompiler<'_> {
             CoreEffect::DoublePool => Effect::DoublePool,
             CoreEffect::SpellGainsForever(k) => Effect::SpellGainsForever(keywords(*k)),
             CoreEffect::SpellUncounterable => Effect::SpellUncounterable,
+            CoreEffect::TargetUncounterable(to) => Effect::TargetUncounterable(r(*to)),
             CoreEffect::PumpVar {
                 power,
                 toughness,
@@ -2339,13 +2373,16 @@ impl Decompiler<'_> {
                 place: *place,
                 words: if *battlefield {
                     crate::ast::HandWords::Battlefield
-                } else if *picks == 2 {
+                } else if *picks == 2 && *top {
                     crate::ast::HandWords::TopTwo
+                } else if *picks == 2 {
+                    crate::ast::HandWords::JoinedTwo
                 } else {
                     crate::ast::HandWords::Plain
                 },
             },
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },
+            CoreEffect::DiscardAllButOne(who) => Effect::DiscardAllButOne(r(*who)),
             CoreEffect::Flip { what } => Effect::Flip { what: r(*what) },
             CoreEffect::Meld { partner, into } => Effect::Meld {
                 pay: None,
@@ -2432,6 +2469,13 @@ impl Decompiler<'_> {
                 cards: *hand && filter.is_none(),
             },
             CoreEffect::Fight { a, b } => Effect::Fight { a: r(*a), b: r(*b) },
+            CoreEffect::ToughnessEachOther { a, .. } => {
+                let first = match r(*a) {
+                    Recipient::Target(i) => i,
+                    _ => 0,
+                };
+                Effect::ToughnessEachOther(Recipient::ThoseTargets(first, 2))
+            }
             CoreEffect::DamageFrom { source, amount, to } => Effect::DealDamage {
                 amount: *amount,
                 to: vec![r(*to)],
@@ -2628,6 +2672,9 @@ impl Decompiler<'_> {
                 filter: self.filter(filter),
                 inner: self.sentences(effects),
             },
+            CoreEffect::ForEachTargetController(effects) => {
+                Effect::ForEachTargetController(self.sentences(effects))
+            }
             CoreEffect::RepeatEach { times, effects } => Effect::RepeatEach {
                 times: *times,
                 inner: self.sentences(effects),
@@ -2966,6 +3013,7 @@ impl Decompiler<'_> {
                 toughness: *toughness,
                 of: false,
                 triple: *triple,
+                times: None,
             },
             CoreEffect::DoubleCounters { kind, to } => Effect::DoubleCounters {
                 kind: *kind,

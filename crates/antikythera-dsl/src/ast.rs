@@ -200,6 +200,11 @@ pub enum HandWords {
     /// player's library in any order." (Agonizing Memories; two cards
     /// chosen, not wording only).
     TopTwo,
+    /// `target player reveals hand discarding 2 card joined`: "... reveals
+    /// their hand, you choose two cards from it, then that player discards
+    /// those cards." (Gruesome Discovery; two cards chosen, not wording
+    /// only).
+    JoinedTwo,
 }
 
 /// How `Effect::IfYouDont` words what didn't happen.
@@ -354,6 +359,11 @@ pub enum LibraryWording {
     /// from their graveyard into their library" (the player names the
     /// cards' owner; wording only).
     By(Recipient),
+    /// `shuffle this and target creature into library topped`: "Put this
+    /// creature and target creature on top of their owners' libraries,
+    /// then those players shuffle their libraries." (Void Stalker; the
+    /// same as shuffling them in, wording only).
+    Topped,
 }
 use antikythera_core::mana::{Color, Mana, ManaCost};
 use antikythera_core::turn::Step;
@@ -1063,6 +1073,9 @@ pub enum CountExpr {
     /// `loyalty of target 1`: "its loyalty", the loyalty counters on that
     /// target planeswalker (CR 306.5b; Compel Brutality).
     TargetLoyalty(usize),
+    /// `counters on target 1`: "the number of counters on it", every kind
+    /// on that target, as it last existed once gone (Flay Essence).
+    TargetCounters(usize),
     /// `damage dealt this way`, `excess damage dealt this way`;
     /// `excess damage dealt to that creature this way` prints "the amount
     /// of excess damage dealt to that creature this way" (wording only).
@@ -1076,6 +1089,9 @@ pub enum CountExpr {
     /// `spell and ability countered this way`: "for each spell and
     /// ability countered this way" (Glen Elendra's Answer).
     CounteredThisWay,
+    /// `spell countered this way`: "for each spell countered this way"
+    /// after a counter of spells only (Swift Silence); the same count.
+    CounteredSpellsThisWay,
     /// `card types in graveyards`: "the number of card types among cards
     /// in all graveyards".
     CardTypesInGraveyards,
@@ -2241,6 +2257,10 @@ pub struct Filter {
     /// printed "a creature with the greatest power among creatures on the
     /// battlefield" in `you control` (Primal Empathy). Wording only.
     pub greatest_on_battlefield: bool,
+    /// `controller of target creature controls`: the filter declared the
+    /// creature target, printed "that creature's controller controls"
+    /// (Weight of Spires).
+    pub creature_controller: bool,
 
     /// `that doesn't have same name as token you control`: "that doesn't
     /// have the same name as a token you control" (`ObjFilter::name_unlike`).
@@ -7598,6 +7618,12 @@ pub enum Recipient {
     /// opponents control and all abilities your opponents control" (Glen
     /// Elendra's Answer), every one on the stack.
     OpponentsStack,
+    /// `all other spells`: every spell on the stack but this one ("Counter
+    /// all other spells.", Swift Silence).
+    OtherSpells,
+    /// `all abilities`: every ability on the stack ("counter all
+    /// abilities", Summary Dismissal).
+    StackAbilities,
     /// `countered source artifact or creature or planeswalker`: "If an
     /// ability of an artifact, creature, or planeswalker is countered this
     /// way, that permanent" (Tishana's Tidebinder), as the subject of the
@@ -7992,6 +8018,13 @@ pub enum RegenNoun {
 #[allow(clippy::large_enum_variant)]
 pub enum Effect {
     /// "deals N damage to A and B" (one effect per recipient once compiled).
+    /// `deal x damage divided evenly among any number of targets`:
+    /// "deals X damage divided evenly, rounded down, among any number of
+    /// targets" (Fireball).
+    DealDamageEvenly {
+        amount: Num,
+        to: Recipient,
+    },
     DealDamage {
         amount: Num,
         to: Vec<Recipient>,
@@ -9192,6 +9225,10 @@ pub enum Effect {
         /// card.", River's Grasp).
         words: HandWords,
     },
+    /// `target player chooses a card in hand and discards the rest`:
+    /// "Target player chooses a card in their hand and discards the rest."
+    /// (Monomania).
+    DiscardAllButOne(Recipient),
     /// `transform this`: "transform this creature" (CR 701.27).
     Transform {
         what: Recipient,
@@ -9348,6 +9385,9 @@ pub enum Effect {
     /// `that spell can't be countered` in a spent-on rider (Boseiju, Who
     /// Shelters All).
     SpellUncounterable,
+    /// `target spell can't be countered`: "Target spell can't be
+    /// countered." (Vexing Shusher).
+    TargetUncounterable(Recipient),
     /// `add each color among exiled cards used to craft`: "For each color
     /// among the exiled cards used to craft this creature, add one mana of
     /// that color." (CR 702.167c; the core `AddManaEachExiledColor`).
@@ -9372,6 +9412,11 @@ pub enum Effect {
         /// `triple ...`: "Triple target creature's power and toughness
         /// until end of turn" (Tifa's Limit Break).
         triple: bool,
+        /// `double target creature power x times`: "double target
+        /// creature's power X times" (Exponential Growth), each doubling
+        /// reading the power the one before left (`Effect::Repeat` with
+        /// `exact`).
+        times: Option<Num>,
     },
     /// `double the number of +1/+1 counters on this`, `double the number
     /// of each kind of counter on target permanent` (`kind` None) (CR
@@ -9463,6 +9508,10 @@ pub enum Effect {
         a: Recipient,
         b: Recipient,
     },
+    /// `those targets each deal toughness damage to the other`: "Each of
+    /// those creatures deals damage equal to its toughness to the other."
+    /// (Grim Contest): the first two targets of the group.
+    ToughnessEachOther(Recipient),
     /// `<what> bites <what>`: "deals damage equal to its power to"; `bites
     /// itself` when `to == source`; `bites twice <what>` is "deals damage
     /// equal to twice its power to".
@@ -9699,6 +9748,11 @@ pub enum Effect {
         filter: Filter,
         inner: Vec<Sentence>,
     },
+    /// `for each of those targets its controller: <sentence>`: "For each
+    /// of those permanents, its controller creates ..." (Soul of
+    /// Emancipation): written for "you", done by each legal object
+    /// target's controller.
+    ForEachTargetController(Vec<Sentence>),
     /// `if target 1 was Human, ...`: "If that creature was a Human, ...";
     /// `if target 1 is Vampire, also ...`: "If it's a Vampire, it also
     /// ..." (the target as it resolves).

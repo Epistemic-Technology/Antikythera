@@ -1775,6 +1775,16 @@ impl GameState {
                         .map_or(0, |l| l.object.counters(CounterKind::Loyalty)),
                 };
             }
+            CountExpr::TargetCounters(n) => {
+                let Some(Target::Object(id)) = ctx.targets.get(*n) else {
+                    return 0;
+                };
+                let all = |o: &GameObject| o.counters.iter().map(|(_, k)| *k).sum::<u32>();
+                return match self.objects.get(*id) {
+                    Some(o) if o.zone == Zone::Battlefield => all(o),
+                    _ => self.lki.get(id).map_or(0, |l| all(&l.object)),
+                };
+            }
             CountExpr::Life => return u32::try_from(self.player(you).life.max(0)).unwrap_or(0),
             CountExpr::Speed => return u32::from(self.desig.speed(you)),
             CountExpr::Votes(i) => {
@@ -16715,6 +16725,45 @@ impl GameState {
                         .map(|id| Target::Object(*id)),
                 );
             }
+            // "Counter all other spells." (Swift Silence).
+            Recipient::OtherSpells => {
+                out.extend(
+                    self.stack
+                        .iter()
+                        .filter(|id| {
+                            **id != ctx.source
+                                && self
+                                    .objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.kind != ObjKind::Ability)
+                        })
+                        .map(|id| Target::Object(*id)),
+                );
+            }
+            Recipient::SourcePermanent => {
+                if self
+                    .objects
+                    .get(ctx.source)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    out.push(Target::Object(ctx.source));
+                }
+            }
+            // "counter all abilities" (Summary Dismissal).
+            Recipient::StackAbilities => {
+                out.extend(
+                    self.stack
+                        .iter()
+                        .filter(|id| {
+                            **id != ctx.source
+                                && self
+                                    .objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.kind == ObjKind::Ability)
+                        })
+                        .map(|id| Target::Object(*id)),
+                );
+            }
             // "If an ability of an artifact, creature, or planeswalker is
             // countered this way, that permanent ...": judged as the effect
             // happens (Tishana's Tidebinder's ruling).
@@ -19481,6 +19530,19 @@ impl GameState {
                     self.deal_damage(ctx.source, t, n, false);
                 }
             }
+            // Fireball: only the targets still legal share it.
+            Effect::DealDamageEvenly { amount, to } => {
+                let ts = self.recipients(ctx, *to);
+                let n = u32::try_from(ts.len()).unwrap_or(u32::MAX);
+                if n > 0 {
+                    let each = self.eval_num(*amount, ctx) / n;
+                    if each > 0 {
+                        for t in ts {
+                            self.deal_damage(ctx.source, t, each, false);
+                        }
+                    }
+                }
+            }
             Effect::DistributeCounters { kind, to, .. } => {
                 for (t, n) in Self::divided(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -20335,6 +20397,19 @@ impl GameState {
                     self.discard_n(p, n);
                 }
             }
+            Effect::DiscardAllButOne(who) => {
+                let players = self.recipients(ctx, *who);
+                self.begin_asking();
+                for t in players {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let n = u32::try_from(self.player(p).hand.len().saturating_sub(1))
+                        .unwrap_or(u32::MAX);
+                    self.note_asked(p, false);
+                    self.discard_n(p, n);
+                }
+            }
             Effect::HandToLibrary {
                 count,
                 who,
@@ -20438,6 +20513,20 @@ impl GameState {
                             });
                         }
                     }
+                }
+            }
+            Effect::ToughnessEachOther { a, b } => {
+                let x = self.recipients(ctx, *a).first().copied();
+                let y = self.recipients(ctx, *b).first().copied();
+                if let (Some(x), Some(y)) = (
+                    x.and_then(|t| on_battlefield(self, t)),
+                    y.and_then(|t| on_battlefield(self, t)),
+                ) && x != y
+                {
+                    let tx = self.characteristics(x).map_or(0, |c| c.toughness.max(0));
+                    let ty = self.characteristics(y).map_or(0, |c| c.toughness.max(0));
+                    self.deal_damage(x, Target::Object(y), u32::try_from(tx).unwrap_or(0), false);
+                    self.deal_damage(y, Target::Object(x), u32::try_from(ty).unwrap_or(0), false);
                 }
             }
             // "Each creature deals damage to itself equal to its power"
@@ -20751,6 +20840,31 @@ impl GameState {
                 }
                 ctx.controller = me;
             }
+            Effect::ForEachTargetController(effects) => {
+                let players: SmallVec<[PlayerId; 4]> = ctx
+                    .targets
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| ctx.legal.get(*i).copied().unwrap_or(true))
+                    .filter_map(|(_, t)| match t {
+                        Target::Object(id) => self
+                            .objects
+                            .get(*id)
+                            .filter(|o| o.zone == Zone::Battlefield)
+                            .map(|o| o.controller)
+                            .or_else(|| self.lki.get(id).map(|l| l.object.controller)),
+                        Target::Player(_) => None,
+                    })
+                    .collect();
+                let me = ctx.controller;
+                for p in players {
+                    ctx.controller = p;
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+                ctx.controller = me;
+            }
             Effect::RepeatEach { times, effects } => {
                 let n = self.eval_num(*times, ctx);
                 for _ in 0..n {
@@ -20843,6 +20957,15 @@ impl GameState {
                     && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
                 {
                     self.uncounterable_spells.push(id);
+                }
+            }
+            Effect::TargetUncounterable(r) => {
+                for t in self.recipients(ctx, *r) {
+                    if let Target::Object(id) = t
+                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
+                    {
+                        self.uncounterable_spells.push(id);
+                    }
                 }
             }
             Effect::SpellGains { what, keywords } => {
@@ -24655,7 +24778,11 @@ impl GameState {
                                         && o.ability.is_none()
                                         && matches!(
                                             what,
-                                            Recipient::Target(_) | Recipient::Targets(..)
+                                            Recipient::Target(_)
+                                                | Recipient::Targets(..)
+                                                // "Exile all other spells."
+                                                // (Summary Dismissal).
+                                                | Recipient::OtherSpells
                                         ))
                                     // "Look at the top card of your library.
                                     // You may exile that card." (Puresight
@@ -26743,6 +26870,7 @@ impl GameState {
                 let lives = || self.players_in_game().map(|p| self.player(p).life);
                 let fixed = match to {
                     crate::card::LifeTo::Starting => Some(self.starting_life),
+                    crate::card::LifeTo::HalfStartingDown => Some(self.starting_life.div_euclid(2)),
                     crate::card::LifeTo::Highest => lives().max(),
                     crate::card::LifeTo::Lowest => lives().min(),
                     crate::card::LifeTo::Amount(_) => None,

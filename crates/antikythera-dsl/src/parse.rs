@@ -14352,6 +14352,13 @@ impl P {
             let inner = vec![self.sentence()?];
             return Ok(Effect::IfTheyCant(inner, player));
         }
+        // "For each of those permanents, its controller creates a 3/3
+        // white Angel creature token with flying." (Soul of Emancipation).
+        if self.eat_words(&["for", "each", "of", "those", "targets", "its", "controller"]) {
+            self.expect(&Tok::Colon)?;
+            let inner = vec![self.sentence()?];
+            return Ok(Effect::ForEachTargetController(inner));
+        }
         // "For each creature exiled this way, its controller creates a
         // 2/2 green Boar creature token."
         if self.at_words(&["for", "each"]) && self.ahead_this_way_its_controller() {
@@ -14670,6 +14677,9 @@ impl P {
             LifeTo::Highest
         } else if self.eat_word("lowest") {
             LifeTo::Lowest
+        } else if self.eat_words(&["half", "starting", "down"]) {
+            // "half their starting life total, rounded down" (Torgaar).
+            LifeTo::HalfStartingDown
         } else {
             LifeTo::Amount(self.num()?)
         })
@@ -16225,6 +16235,14 @@ impl P {
             // `each opponent chooses and exiles 1 creature they control`:
             // "Each opponent chooses a creature they control and exiles
             // it." (one creature, their choice).
+            // "Target player chooses a card in their hand and discards the
+            // rest." (Monomania).
+            "chooses"
+                if self
+                    .eat_words(&["a", "card", "in", "hand", "and", "discards", "the", "rest"]) =>
+            {
+                Ok(Effect::DiscardAllButOne(subject))
+            }
             "chooses" if self.at_words(&["and", "exiles"]) => {
                 self.pos += 2;
                 if self.number()? != 1 {
@@ -16401,6 +16419,16 @@ impl P {
                     a: subject,
                     b: subject,
                 })
+            }
+            // "Each of those creatures deals damage equal to its toughness
+            // to the other." (Grim Contest).
+            "deal" | "deals"
+                if matches!(
+                    subject,
+                    Recipient::ThoseTargets(..) | Recipient::ChosenTargets(..)
+                ) && self.eat_words(&["toughness", "damage", "to", "the", "other"]) =>
+            {
+                Ok(Effect::ToughnessEachOther(subject))
             }
             "bites" => {
                 let twice = self.eat_word("twice");
@@ -16727,6 +16755,14 @@ impl P {
             {
                 self.pos += 2;
                 Ok(Effect::SpellUncounterable)
+            }
+            // "Target spell can't be countered." (Vexing Shusher).
+            "can't"
+                if matches!(subject, Recipient::Target(_))
+                    && self.at_words(&["be", "countered"]) =>
+            {
+                self.pos += 2;
+                Ok(Effect::TargetUncounterable(subject))
             }
             // "Players can't cast noncreature spells this turn.", "Each
             // opponent can't cast instant or sorcery spells during that
@@ -17671,6 +17707,19 @@ impl P {
             // `put all Elf card from among them into hand chosen`: every
             // one, none chosen.
             (false, Num::N(crate::ast::ANY_NUMBER))
+        } else if verb == "return" && self.half_ahead() {
+            // `return half up creature they 1 control to hand chosen`:
+            // "Return half the creatures they control to their owner's
+            // hand, rounded up." (Split the Party): half of the matching
+            // permanents as it resolves, chosen by the controller.
+            let at = self.pos;
+            self.pos += 2;
+            let f = self.filter()?;
+            self.pos = at;
+            (
+                false,
+                self.half_count(crate::ast::CountExpr::Permanents(f))?,
+            )
         } else {
             (self.eat_words(&["up", "to"]), self.num()?)
         };
@@ -18459,6 +18508,12 @@ impl P {
         top: bool,
     ) -> R<Effect> {
         let may = self.eat_word("may");
+        // `discarding 2 card joined`: "you choose two cards from it, then
+        // that player discards those cards" (Gruesome Discovery).
+        let two = !may && matches!(self.peek(), Some(Tok::Num(2)));
+        if two {
+            self.pos += 1;
+        }
         let filter = if self.eat_word("card") {
             None
         } else {
@@ -18469,7 +18524,13 @@ impl P {
         // `joined`: "..., you choose a nonland card from it, then that
         // player discards that card." (River's Grasp).
         let words = if !look && !and_choose && !top && self.eat_word("joined") {
-            crate::ast::HandWords::Joined
+            if two {
+                crate::ast::HandWords::JoinedTwo
+            } else {
+                crate::ast::HandWords::Joined
+            }
+        } else if two {
+            return self.fail("`discarding 2 card` takes `joined`");
         } else {
             crate::ast::HandWords::Plain
         };
@@ -19427,6 +19488,12 @@ impl P {
                 let counts = self.counts.len();
                 let amount = self.num()?;
                 self.expect_word("damage")?;
+                // "divided evenly, rounded down, among any number of
+                // targets" (Fireball).
+                if self.eat_words(&["divided", "evenly", "among"]) {
+                    let to = self.recipient()?;
+                    return Ok(Effect::DealDamageEvenly { amount, to });
+                }
                 // CR 601.2d: "divided as you choose among ...".
                 if self.eat_words(&["divided", "among"]) {
                     let to = self.divided_group()?;
@@ -19940,10 +20007,21 @@ impl P {
                     }
                 }
                 let place = self.library_place(true)?;
+                // `... into library topped` (Void Stalker): "Put this
+                // creature and target creature on top of their owners'
+                // libraries, then those players shuffle their libraries."
+                let wording = if matches!(what, Recipient::SourceAndTarget(_))
+                    && place == crate::ast::LibraryPlace::Shuffle
+                    && self.eat_word("topped")
+                {
+                    LibraryWording::Topped
+                } else {
+                    LibraryWording::Put
+                };
                 Ok(Effect::PutInLibrary {
                     what,
                     place,
-                    wording: LibraryWording::Put,
+                    wording,
                 })
             }
             // `owner puts target creature on top or bottom of library`,
@@ -22577,6 +22655,7 @@ impl P {
                     toughness,
                     of: false,
                     triple: true,
+                    times: None,
                 })
             }
             // `give another counter of each kind to target permanent or
@@ -22622,12 +22701,22 @@ impl P {
                     self.expect_word("power")?;
                     (to, self.eat_words(&["and", "toughness"]))
                 };
+                // `double target creature power x times` (Exponential
+                // Growth).
+                let times = if self.word_at(1).as_deref() == Some("times") {
+                    let n = self.num()?;
+                    self.expect_word("times")?;
+                    Some(n)
+                } else {
+                    None
+                };
                 self.until_end_of_turn();
                 Ok(Effect::DoublePt {
                     to,
                     toughness,
                     of,
                     triple: false,
+                    times,
                 })
             }
             // `copy target instant or sorcery spell you control [times
@@ -24282,11 +24371,23 @@ impl P {
             }
             return Ok(CountExpr::TargetLoyalty(n - 1));
         }
+        // `counters on target 1`: "the number of counters on it" (Flay
+        // Essence).
+        if self.eat_words(&["counters", "on", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(CountExpr::TargetCounters(n - 1));
+        }
         if self.eat_words(&["discovered", "mana", "value"]) {
             return Ok(CountExpr::DiscoveredMv);
         }
         if self.eat_words(&["spell", "and", "ability", "countered", "this", "way"]) {
             return Ok(CountExpr::CounteredThisWay);
+        }
+        if self.eat_words(&["spell", "countered", "this", "way"]) {
+            return Ok(CountExpr::CounteredSpellsThisWay);
         }
         if self.eat_words(&["damage", "dealt", "this", "way"]) {
             return Ok(CountExpr::DamageThisWay {
@@ -26009,6 +26110,14 @@ impl P {
         ]) {
             return Ok(Recipient::OpponentsStack);
         }
+        // "Counter all other spells." (Swift Silence).
+        if self.eat_words(&["all", "other", "spells"]) {
+            return Ok(Recipient::OtherSpells);
+        }
+        // "counter all abilities" (Summary Dismissal).
+        if self.eat_words(&["all", "abilities"]) {
+            return Ok(Recipient::StackAbilities);
+        }
         // "If an ability of an artifact, creature, or planeswalker is
         // countered this way, that permanent ..." (Tishana's Tidebinder).
         if self.eat_words(&["countered", "source"]) {
@@ -26491,12 +26600,19 @@ impl P {
             }
             self.those_targets = Some((0, self.targets.len()));
             // "each of those creatures you don't control" (Lost in the
-            // Maze): those targets an opponent controls.
-            if self.eat_words(&["you", "don't", "control"]) {
-                let f = Filter {
-                    who: Some(Who::Opponents),
-                    dont_control: true,
-                    ..Filter::default()
+            // Maze): those targets an opponent controls; `those targets
+            // that are Wall`: "any of them that are Walls" (Blow Your House
+            // Down).
+            let are = self.eat_words(&["that", "are"]);
+            if are || self.eat_words(&["you", "don't", "control"]) {
+                let f = if are {
+                    self.filter()?
+                } else {
+                    Filter {
+                        who: Some(Who::Opponents),
+                        dont_control: true,
+                        ..Filter::default()
+                    }
                 };
                 let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
                     i
@@ -28128,6 +28244,21 @@ impl P {
                 "chosen" if self.at_words(&["chosen", "player", "controls"]) => {
                     f.that_player = Some(antikythera_core::card::ThatPlayer::Chosen);
                     self.pos += 3;
+                }
+                // `controller of target creature controls`: declares the
+                // target, printed "that creature's controller controls"
+                // ("deals damage to target creature equal to the number of
+                // nonbasic lands that creature's controller controls",
+                // Weight of Spires).
+                "controller"
+                    if self.at_words(&["controller", "of", "target", "creature", "controls"]) =>
+                {
+                    self.pos += 5;
+                    self.targets.push(Target::Spec(TargetSpec::Creature));
+                    f.that_player = Some(antikythera_core::card::ThatPlayer::ControllerOf(
+                        u8::try_from(self.targets.len() - 1).unwrap_or(u8::MAX),
+                    ));
+                    f.creature_controller = true;
                 }
                 // `controller of target 1 controls`: "that player controls",
                 // the 1st target's controller.
