@@ -4088,6 +4088,8 @@ impl Compiler<'_> {
             StaticCond::EarlyTurn => StaticCondition::EarlyTurn(3),
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
+            StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
+            StaticCond::SourceOnBattlefield => StaticCondition::SourceOnBattlefield,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
             StaticCond::CreatureEnteredLastTurn => StaticCondition::CreatureEnteredLastTurn,
             StaticCond::LostLifeLastTurn { opponent } => {
@@ -6255,6 +6257,7 @@ impl Compiler<'_> {
                 all_graveyards,
                 each_player,
                 each,
+                counters,
             } => {
                 // `each player returns all ... card from their graveyard to
                 // battlefield` (`each` with `each_player`): every player's,
@@ -6262,9 +6265,12 @@ impl Compiler<'_> {
                 out.push(CoreEffect::GraveyardToBattlefield {
                     filter: self.filter(filter),
                     tapped: *tapped,
-                    all_graveyards: *all_graveyards,
+                    // `return all ... from all graveyards to battlefield
+                    // under owners control` is every player's own.
+                    all_graveyards: *all_graveyards && !*each_player,
                     each_player_not_this_way: *each_player && !*each,
                     each_player: *each_player && *each,
+                    counters: *counters,
                 });
             }
             Effect::GraveyardToHand {
@@ -8160,9 +8166,10 @@ impl Compiler<'_> {
                 out.push(CoreEffect::IfCondition(i, Vec::new()));
                 out.push(CoreEffect::Otherwise(effects));
             }
-            Effect::EachPutsFromGraveyard { who, filter } => {
+            Effect::EachPutsFromGraveyard { who, filter, count } => {
                 out.push(CoreEffect::EachPutsFromGraveyard {
                     who: r(*who),
+                    count: *count,
                     filter: self.filter(filter),
                 });
             }
@@ -10708,6 +10715,7 @@ impl Compiler<'_> {
                 whose: *whose,
                 spells: *spells,
             },
+            Trigger::ThisToHandFromGraveyard => TriggerSpec::ThisToHandFromGraveyard,
             Trigger::ThisToGraveyardFrom { from, named } => TriggerSpec::ThisToGraveyardFrom {
                 from: *from,
                 named: *named,
@@ -11668,6 +11676,25 @@ impl Compiler<'_> {
                     }
                     Some(crate::ast::TrigCond::Outstats | crate::ast::TrigCond::OutstatsThat) => {
                         Some(antikythera_core::card::Condition::Evolves)
+                    }
+                    // From the graveyard and the battlefield both.
+                    Some(
+                        crate::ast::TrigCond::OrBattlefield
+                        | crate::ast::TrigCond::OrBattlefieldOnly(_),
+                    ) => {
+                        if !*from_graveyard {
+                            return self.err(
+                                "`if in graveyard or on battlefield` and `only if on battlefield or in graveyard` need `triggered from graveyard`",
+                            );
+                        }
+                        let only = match &condition {
+                            Some(crate::ast::TrigCond::OrBattlefieldOnly(c)) => {
+                                let c = self.static_cond(c);
+                                Some(self.pool.intern_condition(c))
+                            }
+                            _ => None,
+                        };
+                        Some(antikythera_core::card::Condition::AlsoOnBattlefield(only))
                     }
                     // Wording: the ability works only from the graveyard.
                     Some(

@@ -2832,6 +2832,10 @@ pub struct GameState {
     /// Cards in graveyards with a triggered ability that works there
     /// (CR 113.6k), so trigger detection skips the graveyards without any.
     pub graveyard_trigger_cards: u32,
+    /// Cards in graveyards with a static ability that works there
+    /// (`CardDef::graveyard_statics`), so the layer system skips the
+    /// graveyards without any.
+    pub graveyard_static_cards: u32,
     /// Cards in exile with a triggered or activated ability that works
     /// there (`CardDef::exile_works`), so trigger detection and priority
     /// skip exile without any.
@@ -6464,6 +6468,40 @@ impl GameState {
         id: ObjId,
         o: &GameObject,
     ) -> bool {
+        // "the creature card in your graveyard with the greatest power"
+        // (Desecrator Hag): among the matching cards of that graveyard,
+        // as printed.
+        if o.zone == Zone::Graveyard {
+            let mut g = f.clone();
+            g.status.greatest = None;
+            g.who = None;
+            let value = |x: ObjId| -> i64 {
+                let c = self.base_characteristics(&self.objects[x]);
+                match stat {
+                    crate::card::Stat::Power => i64::from(c.power),
+                    crate::card::Stat::Toughness => i64::from(c.toughness),
+                    crate::card::Stat::ManaValue => i64::from(self.mana_value(&self.objects[x])),
+                }
+            };
+            let mine = value(id);
+            let least = f.status.least;
+            return self.player(o.owner).graveyard.iter().all(|&x| {
+                x == id
+                    || !g.matches(
+                        x,
+                        o.owner,
+                        &self.base_characteristics(&self.objects[x]),
+                        None,
+                        None,
+                    )
+                    || !self.status_ok(&g, x)
+                    || if least {
+                        value(x) >= mine
+                    } else {
+                        value(x) <= mine
+                    }
+            });
+        }
         if o.zone != Zone::Battlefield {
             return false;
         }
@@ -8331,6 +8369,14 @@ impl GameState {
                 .objects
                 .get(source)
                 .is_some_and(|o| o.zone == Zone::Exile),
+            C::SourceInGraveyard => self
+                .objects
+                .get(source)
+                .is_some_and(|o| o.zone == Zone::Graveyard),
+            C::SourceOnBattlefield => self
+                .objects
+                .get(source)
+                .is_some_and(|o| o.zone == Zone::Battlefield),
             C::SourceSuspended => self
                 .objects
                 .get(source)

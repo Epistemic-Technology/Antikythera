@@ -3485,6 +3485,11 @@ impl GameState {
             if let Some(b) = budget.as_mut() {
                 *b = b.saturating_sub(self.mana_value(&self.objects[id]));
             }
+            // "with different mana values": none sharing the one taken.
+            if filter.status.different_mana_values {
+                let mv = self.mana_value(&self.objects[id]);
+                cands.retain(|c| self.mana_value(&self.objects[*c]) != mv);
+            }
             match act {
                 ChooseAct::FromBatch => ctx.created = Some(id),
                 ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => {
@@ -21216,6 +21221,10 @@ impl GameState {
                                 let o = &self.objects[*id];
                                 let c = self.base_characteristics(o);
                                 f.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
+                                    // "that were put there from the
+                                    // battlefield this turn" (Cry of the
+                                    // Carnarium).
+                                    && self.status_ok(f, *id)
                             });
                         }
                         for id in cards {
@@ -21314,33 +21323,36 @@ impl GameState {
                 }
             }
             Effect::CreateReplacement(r) => self.create_replacement(ctx, r),
-            Effect::EachPutsFromGraveyard { who, filter } => {
+            Effect::EachPutsFromGraveyard { who, filter, count } => {
                 let mut chosen: SmallVec<[(ObjId, PlayerId); 2]> = SmallVec::new();
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
                         continue;
                     };
-                    let options: Vec<Choice> = self
-                        .player(p)
-                        .graveyard
-                        .iter()
-                        .copied()
-                        .filter(|id| {
-                            let c = self.base_characteristics(&self.objects[*id]);
-                            filter.matches(*id, p, &c, Some(ctx.source), Some(p))
-                                && self.status_ok(filter, *id)
-                        })
-                        .map(|id| Choice::Discard {
-                            card: id,
-                            def: self.objects[id].def,
-                        })
-                        .collect();
-                    if options.is_empty() {
-                        continue;
-                    }
-                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                    if let Choice::Discard { card, .. } = options[k] {
-                        chosen.push((card, p));
+                    for _ in 0..*count {
+                        let options: Vec<Choice> = self
+                            .player(p)
+                            .graveyard
+                            .iter()
+                            .copied()
+                            .filter(|id| {
+                                let c = self.base_characteristics(&self.objects[*id]);
+                                !chosen.iter().any(|(x, _)| x == id)
+                                    && filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                                    && self.status_ok(filter, *id)
+                            })
+                            .map(|id| Choice::Discard {
+                                card: id,
+                                def: self.objects[id].def,
+                            })
+                            .collect();
+                        if options.is_empty() {
+                            break;
+                        }
+                        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                        if let Choice::Discard { card, .. } = options[k] {
+                            chosen.push((card, p));
+                        }
                     }
                 }
                 for (id, p) in chosen {
@@ -27665,6 +27677,7 @@ impl GameState {
                 all_graveyards,
                 each_player_not_this_way,
                 each_player,
+                counters,
             } => {
                 let p = ctx.controller;
                 // "each creature card with mana value X": X of the spell.
@@ -27719,6 +27732,7 @@ impl GameState {
                         owner,
                         super::replace::Enter {
                             tapped: *tapped,
+                            counters: *counters,
                             ..super::replace::Enter::default()
                         },
                     );

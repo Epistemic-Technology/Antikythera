@@ -463,6 +463,7 @@ fn pass(
     };
     let simple = state.effects.is_empty()
         && state.emblems.is_empty()
+        && state.graveyard_static_cards == 0
         && state.desig.tempted == [0; 4]
         && state.battlefield.iter().all(plain)
         && entering.is_none_or(|(e, _)| plain(&e));
@@ -473,6 +474,21 @@ fn pass(
     // command zone, never affected (`matching` skips them).
     let mut ids: Vec<ObjId> = state.battlefield.clone();
     ids.extend(state.emblems.iter().copied());
+    // Cards whose static abilities work from a graveyard (CR 113.6b; "As
+    // long as this card is in your graveyard ...", Wonder) are sources
+    // likewise, never affected (`matching` takes battlefield objects).
+    if state.graveyard_static_cards > 0 {
+        for p in state.players_in_game() {
+            ids.extend(
+                state
+                    .player(p)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|id| state.pool.get(state.objects[*id].def).graveyard_statics),
+            );
+        }
+    }
     if let Some((e, _)) = entering {
         // CR 614.12: only effects that already exist; a permanent put
         // onto the battlefield by the same instruction, before this one,

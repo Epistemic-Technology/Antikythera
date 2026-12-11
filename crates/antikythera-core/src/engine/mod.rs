@@ -671,6 +671,7 @@ impl GameState {
             exile_casts: None,
             suspended_count: 0,
             graveyard_trigger_cards: 0,
+            graveyard_static_cards: 0,
             exile_works_cards: 0,
             dredge_cards: 0,
             pick_cost_cards: 0,
