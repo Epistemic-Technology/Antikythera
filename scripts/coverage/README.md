@@ -19,6 +19,19 @@ pass. Everything here is about reaching that at less cost.
   it. Not yet done: one census over the union of the target pools with a
   count per format.
 
+- `auto-wave.sh`, `auto-wave-prompt.md`: the unattended Thursday wave.
+  A systemd user timer (`coverage-wave.timer`, every hour on Thursday,
+  America/New_York) runs `auto-wave.sh run`, which reads the weekly
+  usage meter and starts the wave at the first firing close enough to
+  the reset to spend everything left (about four points an hour with
+  six build agents; between 5 and 17 hours ahead). The headless lead
+  runs in the worktree `.claude/worktrees/auto-wave` on a branch
+  `wave-auto-<date>` and is told to use the budget up: Opus feature,
+  wording and bug agents merged as they report, and Sonnet batches
+  where never-tried cards exist. It never touches main or pushes. The
+  report and logs are in `~/.local/state/coverage-wave/`.
+  `auto-wave.sh plan` shows what a run would do now.
+
 ## One wave
 
 1. **Templates first.** Run `aky-cards author --format <f> --write` for
