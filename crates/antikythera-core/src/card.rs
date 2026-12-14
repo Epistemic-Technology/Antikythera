@@ -14893,6 +14893,10 @@ pub struct UnlessCost {
     pub cost: Cost,
     pub life_count: Option<Num>,
     pub poison: u32,
+    /// The cost as printed ("{2}", "sacrifice a creature"), to name the
+    /// choice among several.
+    #[serde(default)]
+    pub text: String,
 }
 
 /// `Cost::evidence` for "collect evidence X, where X is the total mana
@@ -16597,6 +16601,15 @@ pub struct CardDef {
     pub keywords: KeywordSet,
     pub abilities: Vec<AbilityDef>,
     pub oracle_text: String,
+    /// The words of the card's named choice ("Khans", "Dragons"; the forms
+    /// of "becomes your choice of ..."), in printed order, to name the
+    /// options of `ChoiceKind::Named`.
+    #[serde(default)]
+    pub choice_names: Vec<String>,
+    /// `additional` and `additional_or` as printed, where a caster
+    /// chooses between them.
+    #[serde(default)]
+    pub additional_text: Vec<String>,
     /// A token definition (CR 111): created by effects, never in a deck.
     pub token: bool,
     /// An emblem definition (CR 114): not a card, lives in the command zone.
@@ -20516,6 +20529,8 @@ impl Builder {
             keywords: KeywordSet::NONE,
             abilities: Vec::new(),
             oracle_text: String::new(),
+            choice_names: Vec::new(),
+            additional_text: Vec::new(),
             token: false,
             emblem: false,
             loyalty: 0,

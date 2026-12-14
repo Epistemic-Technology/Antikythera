@@ -220,6 +220,7 @@ pub fn add_card(
             implied_used: std::rc::Rc::default(),
             chose_target: None,
             created_tokens: false,
+            choice_names: Vec::new(),
             scavenge: None,
             station: None,
             delayed_targets: Vec::new(),
@@ -318,6 +319,7 @@ pub fn add_card(
             reveal_who: None,
             reveal_creature: false,
             created_tokens: false,
+            choice_names: Vec::new(),
         };
         let from = c.pool.ability_count();
         let def = c.card()?;
@@ -339,6 +341,7 @@ pub fn add_card(
                 implied_used: std::rc::Rc::default(),
                 chose_target: None,
                 created_tokens: false,
+                choice_names: Vec::new(),
                 scavenge: None,
                 station: None,
                 delayed_targets: Vec::new(),
@@ -381,6 +384,7 @@ pub fn add_card(
         implied_used: std::rc::Rc::default(),
         chose_target: None,
         created_tokens: false,
+        choice_names: Vec::new(),
         scavenge: None,
         station: None,
         delayed_targets: Vec::new(),
@@ -495,6 +499,7 @@ fn add_stages(
             implied_used: std::rc::Rc::default(),
             chose_target: None,
             created_tokens: false,
+            choice_names: Vec::new(),
             scavenge: None,
             station: None,
             delayed_targets: Vec::new(),
@@ -617,6 +622,8 @@ struct Compiler<'a> {
     /// of them ...", Recursive Recruitment: the conditional sentence is
     /// compiled on its own).
     created_tokens: bool,
+    /// The words of the card's named choice (`CardDef::choice_names`).
+    choice_names: Vec<String>,
     /// Scavenge's count (the card's power), once added to the counts.
     scavenge: Option<u8>,
     /// Station's count (the tapped creature's power), likewise.
@@ -1993,6 +2000,21 @@ impl Compiler<'_> {
             // a static ability of the permanent's while it was chosen.
             if let Ability::BecomesChoice { forms, coin, .. } = a {
                 let n = u8::try_from(forms.len()).unwrap_or(u8::MAX);
+                self.choice_names = forms
+                    .iter()
+                    .map(|f| {
+                        let mut s = format!("{}/{}", f.power, f.toughness);
+                        for t in &f.subtypes {
+                            s.push(' ');
+                            s.push_str(t);
+                        }
+                        for k in &f.keywords {
+                            s.push_str(" with ");
+                            s.push_str(render::keyword_name(*k));
+                        }
+                        s
+                    })
+                    .collect();
                 b = b.ability(AbilityDef::AsEntersChoose(if *coin {
                     antikythera_core::card::ChoiceKind::Coin
                 } else {
@@ -2699,6 +2721,13 @@ impl Compiler<'_> {
             b = b.cast_snapshot(self.pool.intern_condition(c));
         }
         let mut def = b.build();
+        def.choice_names = std::mem::take(&mut self.choice_names);
+        if let (Some(a), Some(b)) = (&self.card.additional, &self.card.additional_or) {
+            def.additional_text = vec![
+                render::cost_words(self.card, a, self.lookup),
+                render::cost_words(self.card, b, self.lookup),
+            ];
+        }
         for (i, c) in std::mem::take(&mut self.delayed_counts) {
             if i < def.counts.len() {
                 def.counts[i] = c;
@@ -5731,6 +5760,7 @@ impl Compiler<'_> {
                 CoreChoiceKind::LandType(ColorSet::of(lands.iter().copied()))
             }
             ChoiceKind::Named(names) => {
+                self.choice_names.clone_from(names);
                 CoreChoiceKind::Named(u8::try_from(names.len()).unwrap_or(u8::MAX))
             }
             ChoiceKind::CardName { nonland, look } => CoreChoiceKind::CardName {
@@ -8954,6 +8984,13 @@ impl Compiler<'_> {
                         cost: self.cost(&a.cost),
                         life_count: a.life,
                         poison: a.poison,
+                        // Life counted as it resolves and poison are not
+                        // part of the cost as written here.
+                        text: if a.life.is_none() && a.poison == 0 {
+                            render::cost_words(self.card, &a.cost, self.lookup)
+                        } else {
+                            String::new()
+                        },
                     })
                     .collect();
                 out.push(CoreEffect::UnlessPaysCost {
@@ -8982,6 +9019,7 @@ impl Compiler<'_> {
                         },
                         life_count: None,
                         poison: 0,
+                        text: String::new(),
                     }],
                     effects,
                 });

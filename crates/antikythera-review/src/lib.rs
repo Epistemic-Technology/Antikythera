@@ -384,6 +384,8 @@ pub struct Snapshot {
 pub struct SnapshotDecision {
     pub player: u8,
     pub kind: String,
+    /// The decision in words (`Decision::question`).
+    pub question: String,
     pub options: Vec<String>,
     /// The option the record took here (none at the last snapshot).
     pub chosen: Option<u32>,
@@ -623,6 +625,7 @@ fn snapshot(
             Some(SnapshotDecision {
                 player: d.player.0,
                 kind: format!("{:?}", d.kind),
+                question: d.question(state),
                 options: d.describe_options(state),
                 chosen,
                 note: note.cloned(),

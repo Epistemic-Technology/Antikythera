@@ -87,11 +87,11 @@ impl Game {
             StepResult::Over(r) => format!("Game over: {}.", result_text(*r, self.seat)),
             StepResult::Decision(d) => {
                 let mut s = format!(
-                    "P{} to act ({:?}, turn {}, {:?}). Options:\n",
+                    "P{} to act (turn {}, {:?}): {} Options:\n",
                     d.player.0 + 1,
-                    d.kind,
                     state.turn_number,
-                    state.step
+                    state.step,
+                    d.question(state)
                 );
                 for (i, text) in d.describe_options(state).iter().enumerate() {
                     let _ = writeln!(s, "  {}. {text}", i + 1);
@@ -595,57 +595,11 @@ impl MtgServer {
         description = "A card's cost, type line, power and toughness, and Oracle text."
     )]
     async fn card_info(&self, p: Parameters<CardParams>) -> CallToolResult {
-        use antikythera_core::card::{CardType, Supertype};
         let pool = &self.games.pool;
         let Some(r) = pool.lookup(&p.0.name) else {
             return Self::fail(format!("no card named {:?} in the corpus", p.0.name));
         };
-        let def = pool.get(r);
-        let mut s = def.name.clone();
-        let cost = def.mana_cost.to_string();
-        if !cost.is_empty() {
-            let _ = write!(s, "  {cost}");
-        }
-        let mut types: Vec<String> = Vec::new();
-        for st in [
-            Supertype::Basic,
-            Supertype::Legendary,
-            Supertype::Snow,
-            Supertype::World,
-        ] {
-            if def.supertypes.contains(st) {
-                types.push(format!("{st:?}"));
-            }
-        }
-        for t in [
-            CardType::Artifact,
-            CardType::Battle,
-            CardType::Creature,
-            CardType::Enchantment,
-            CardType::Instant,
-            CardType::Kindred,
-            CardType::Land,
-            CardType::Planeswalker,
-            CardType::Sorcery,
-        ] {
-            if def.types.contains(t) {
-                types.push(format!("{t:?}"));
-            }
-        }
-        let _ = write!(s, "\n{}", types.join(" "));
-        if !def.subtypes.is_empty() {
-            let _ = write!(s, " — {}", def.subtypes.join(" "));
-        }
-        if let (Some(p), Some(t)) = (def.power, def.toughness) {
-            let _ = write!(s, "\n{p}/{t}");
-        }
-        if def.loyalty > 0 {
-            let _ = write!(s, "\nLoyalty {}", def.loyalty);
-        }
-        if !def.oracle_text.is_empty() {
-            let _ = write!(s, "\n{}", def.oracle_text);
-        }
-        Self::text(s)
+        Self::text(antikythera_core::view::card_text(pool, r))
     }
 
     #[tool(

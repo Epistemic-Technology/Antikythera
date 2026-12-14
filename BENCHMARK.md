@@ -33,9 +33,28 @@ greedy agent chooses and the decision is recorded as a fallback. Requests
 are stateless, so a long game does not grow the context, and the system
 prompt is cached.
 
+The decision is put as a question ("Choose what Captain James T. Kirk
+does."), and each option says what it does: a mode is its own text, a set
+of modes joined with " + ". Options that read the same are listed once (the
+model could not tell them apart), and steps in which nothing happened are
+left out of the events.
+
 **Auto-pass policy**, fixed for every model: a decision with a single
 option is taken without asking, and opening hands are kept. Everything else
-goes to the model. `--max-model-decisions` caps the model decisions per
+goes to the model, with two exceptions that are a model seat's own:
+
+- A priority decision where the only choices besides passing are mana
+  abilities that tap their source and do nothing else is passed without
+  asking (`Decision::idle_pass`): the mana would empty unspent. It is not
+  applied while anything watches tapping for mana or a player keeps unspent
+  mana.
+- A priority decision with an empty stack offers `pass until something
+  happens`. A model that takes it passes at each later priority of the turn
+  until an event is reported to it, its own main phase begins, or it has
+  another kind of decision to make.
+
+Neither is recorded as a model decision: the record holds the passes, with
+no note. `--max-model-decisions` caps the model decisions per
 game (a cost limit); the greedy agent plays the seat after the cap, and the
 fallbacks are counted.
 
@@ -43,6 +62,38 @@ Every model decision's reply text, input, output, and cache-read tokens,
 latency, and invalid-reply count are stored in the game's `GameRecord`
 (`notes`), written with `--records DIR`, and the records replay in
 `antikythera-review`.
+
+## Model against model
+
+`aky-bench duel` plays one model against another, each with its own deck: a
+built-in deck name or a deck list file (`4 Lightning Bolt` lines; an Arena
+export works). A deck list must be legal in `--format` (Standard unless
+told otherwise; `none` skips the check) and every card must be one the
+engine has. Only the main deck is played: games are single games, and
+there is no sideboarding.
+
+Decklists are open. Each model's system prompt holds both lists and the
+type line and Oracle text of every card in them, since a model cannot be
+assumed to know a card, least of all one printed after its training. The
+models decide their own mulligans; only a decision with a single option is
+taken without asking. A game is not a mirrored pair, so one game says
+little about which model is stronger.
+
+A model id with a slash (`anthropic/claude-sonnet-5.5`,
+`openai/gpt-6.2-sol`) is asked through OpenRouter's chat completions API
+and needs `OPENROUTER_API_KEY`; any other id goes to the Anthropic Messages
+API. This holds for `rated` and `puzzles` too. `OPENROUTER_BASE_URL` points
+the same client at another server that speaks that API. OpenRouter reports
+what each request cost, and the harness keeps it per decision in the
+record and totals it per game; set a credit limit on the key as the hard
+cap. If a model's API fails mid-game, the record so far is still written
+(tagged `unfinished`).
+
+```
+$B duel --model1 anthropic/claude-sonnet-5.5 --model2 openai/gpt-6.2-sol \
+    --deck1 decks/one.txt --deck2 decks/two.txt --effort medium
+aky-review show data/games/duel-<time>-<seed>.json
+```
 
 ## Ratings
 
@@ -96,5 +147,5 @@ decision. Two games rate it 1780 ± 527; the interval is the point.
 ## Not yet
 
 These come with the site (M7): decks drawn only from scenario-tested cards
-beyond the built-in ones, model-against-model games, more puzzles, a
-leaderboard page, and public replays.
+beyond the built-in ones, rated model-against-model games (mirrored pairs,
+in the ratings), more puzzles, a leaderboard page, and public replays.

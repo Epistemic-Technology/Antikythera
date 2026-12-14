@@ -93,6 +93,7 @@ dependencies = [
  "antikythera-agents",
  "antikythera-core",
  "antikythera-dsl",
+ "antikythera-formats",
  "antikythera-scenario",
  "antikythera-sim",
  "anyhow",

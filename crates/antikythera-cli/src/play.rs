@@ -181,7 +181,7 @@ fn print_board(state: &GameState) {
 }
 
 fn print_decision(state: &GameState, d: &Decision) {
-    println!("{:?}:", d.kind);
+    println!("{}", d.question(state));
     for (i, text) in d.describe_options(state).iter().enumerate() {
         println!("  {:>3}. {text}", i + 1);
     }

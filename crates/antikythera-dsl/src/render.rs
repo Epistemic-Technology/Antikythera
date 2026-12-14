@@ -7467,6 +7467,12 @@ fn ward_alts_text(alts: &[crate::ast::WardAlt], ctx: &mut Ctx) -> String {
     capitalize(&parts.join(" or "))
 }
 
+/// A cost in words, outside any ability ("sacrifice a creature",
+/// "{3}{B}"), to name a choice of costs.
+pub(crate) fn cost_words(card: &Card, cost: &Cost, lookup: &dyn Lookup) -> String {
+    cost_text(cost, &mut Ctx::new(card, lookup, &[]))
+}
+
 #[allow(clippy::too_many_lines)] // one arm per cost part
 fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
     if let Some(n) = cost.loyalty {

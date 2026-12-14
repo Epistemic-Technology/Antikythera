@@ -28,3 +28,8 @@ dist/
 .vscode/
 *.swp
 .DS_Store
+
+# Deck lists for local games (`aky-bench duel --deck1 decks/one.txt`). They
+# are a person's own or copied from elsewhere, not part of the project; the
+# decks the engine ships are built in (crates/antikythera-sim/src/decks.rs).
+/decks/

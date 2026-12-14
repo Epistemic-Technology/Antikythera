@@ -29,6 +29,11 @@ pub struct GameRecord {
     pub notes: Vec<DecisionNote>,
 }
 
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's signature
+fn is_zero(x: &f64) -> bool {
+    *x == 0.0
+}
+
 /// One model decision, kept with the record.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct DecisionNote {
@@ -41,6 +46,9 @@ pub struct DecisionNote {
     pub output_tokens: u64,
     pub cache_read_tokens: u64,
     pub latency_ms: u64,
+    /// What the requests cost in USD, where the API reported it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub cost: f64,
     /// Replies that named no legal option before this one was accepted.
     pub invalid: u32,
     /// No legal reply came; the fallback agent chose.

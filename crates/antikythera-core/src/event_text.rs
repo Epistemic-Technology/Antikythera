@@ -26,11 +26,48 @@ fn verb(p: PlayerId, viewer: PlayerId, you: &str, they: &str) -> String {
 }
 
 fn obj(state: &GameState, id: ObjId) -> String {
-    format!("{} ({})", state.name_of_or_lki(id), GameState::label(id))
+    let name = match state.name_of_or_lki(id) {
+        "?" => name_from_log(state, id),
+        n => n,
+    };
+    format!("{name} ({})", GameState::label(id))
+}
+
+/// The name of an object that is gone and left no last known information
+/// (a creature that died turns ago, in an event shown only now): that of
+/// the card it was as it entered or left a zone.
+fn name_from_log(state: &GameState, id: ObjId) -> &str {
+    state
+        .log
+        .iter()
+        .rev()
+        .find_map(|e| match e {
+            Event::ZoneChange { old, new, def, .. } if *old == id || *new == id => {
+                Some(state.pool.get(*def).name.as_str())
+            }
+            Event::TokenCreated { obj, def, .. } if *obj == id => {
+                Some(state.pool.get(*def).name.as_str())
+            }
+            _ => None,
+        })
+        .unwrap_or("?")
+}
+
+/// As `obj`, for an event that carries the object's card: an object that
+/// is gone and left no last known information (a spell that resolved)
+/// still has its name.
+fn obj_as(state: &GameState, id: ObjId, def: crate::card::CardRef) -> String {
+    let name = match state.name_of_or_lki(id) {
+        "?" => state.pool.get(def).name.as_str(),
+        n => n,
+    };
+    format!("{name} ({})", GameState::label(id))
 }
 
 fn target(state: &GameState, t: Target, viewer: PlayerId) -> String {
     match t {
+        // Always inside a sentence ("deals 2 damage to you").
+        Target::Player(p) if p == viewer => "you".to_string(),
         Target::Player(p) => who(p, viewer),
         Target::Object(id) => obj(state, id),
     }
@@ -42,7 +79,10 @@ fn target(state: &GameState, t: Target, viewer: PlayerId) -> String {
 pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String> {
     let s = match e {
         Event::GameStart { starting_player } => {
-            format!("Game start; {} plays first.", who(*starting_player, viewer))
+            format!(
+                "Game start; {}.",
+                verb(*starting_player, viewer, "play first", "plays first")
+            )
         }
         Event::MulliganTaken { player, count } => {
             format!(
@@ -53,11 +93,18 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         }
         Event::HandKept { player, .. } => format!("{}.", verb(*player, viewer, "keep", "keeps")),
         Event::TurnBegin { turn, player } => {
-            format!("--- Turn {turn}, {}'s turn ---", who(*player, viewer))
+            if *player == viewer {
+                format!("--- Turn {turn}, your turn ---")
+            } else {
+                format!("--- Turn {turn}, {}'s turn ---", who(*player, viewer))
+            }
         }
         Event::StepBegin { step } => format!("[{step:?}]"),
         Event::RevealedHand { player } => {
-            format!("{} reveals their hand.", who(*player, viewer))
+            format!(
+                "{}.",
+                verb(*player, viewer, "reveal your hand", "reveals their hand")
+            )
         }
         Event::Transformed { obj } => format!("{} transforms.", state.name_of_or_lki(*obj)),
         Event::Explored { obj, .. } => format!("{} explores.", state.name_of_or_lki(*obj)),
@@ -70,17 +117,31 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
             format!("{} becomes saddled.", state.name_of_or_lki(*obj))
         }
         Event::Discovered { player, value } => {
-            format!("{} discovers {value}.", who(*player, viewer))
+            format!(
+                "{} {value}.",
+                verb(*player, viewer, "discover", "discovers")
+            )
         }
-        Event::GaveGift { player } => format!("{} gives a gift.", who(*player, viewer)),
+        Event::GaveGift { player } => {
+            format!("{}.", verb(*player, viewer, "give a gift", "gives a gift"))
+        }
         Event::ManifestedDread { player, .. } => {
-            format!("{} manifests dread.", who(*player, viewer))
+            format!(
+                "{}.",
+                verb(*player, viewer, "manifest dread", "manifests dread")
+            )
         }
         Event::CollectedEvidence { player } => {
-            format!("{} collects evidence.", who(*player, viewer))
+            format!(
+                "{}.",
+                verb(*player, viewer, "collect evidence", "collects evidence")
+            )
         }
-        Event::Foraged { player } => format!("{} forages.", who(*player, viewer)),
-        Event::FacedDilemma { player } => format!("{} faces a dilemma.", who(*player, viewer)),
+        Event::Foraged { player } => format!("{}.", verb(*player, viewer, "forage", "forages")),
+        Event::FacedDilemma { player } => format!(
+            "{}.",
+            verb(*player, viewer, "face a dilemma", "faces a dilemma")
+        ),
         Event::Acted {
             player,
             obj,
@@ -89,17 +150,21 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         } => {
             use crate::card::KeywordAction as A;
             match action {
-                A::Surveil => format!("{} surveils.", who(*player, viewer)),
-                A::Proliferate => format!("{} proliferates.", who(*player, viewer)),
-                A::GetEnergy => format!("{} gets {n} energy.", who(*player, viewer)),
+                A::Surveil => format!("{}.", verb(*player, viewer, "surveil", "surveils")),
+                A::Proliferate => {
+                    format!("{}.", verb(*player, viewer, "proliferate", "proliferates"))
+                }
+                A::GetEnergy => format!("{} {n} energy.", verb(*player, viewer, "get", "gets")),
                 A::Monstrous => format!(
                     "{} becomes monstrous.",
                     obj.map_or("", |o| state.name_of_or_lki(o))
                 ),
-                A::Waterbend => format!("{} waterbends.", who(*player, viewer)),
-                A::Earthbend => format!("{} earthbends.", who(*player, viewer)),
-                A::Firebend => format!("{} firebends.", who(*player, viewer)),
-                A::Airbend | A::AnyBend => format!("{} airbends.", who(*player, viewer)),
+                A::Waterbend => format!("{}.", verb(*player, viewer, "waterbend", "waterbends")),
+                A::Earthbend => format!("{}.", verb(*player, viewer, "earthbend", "earthbends")),
+                A::Firebend => format!("{}.", verb(*player, viewer, "firebend", "firebends")),
+                A::Airbend | A::AnyBend => {
+                    format!("{}.", verb(*player, viewer, "airbend", "airbends"))
+                }
                 A::Exert => format!(
                     "{} exerts {}.",
                     who(*player, viewer),
@@ -129,10 +194,21 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
             }
         }
         Event::Searched { player } => {
-            format!("{} searches their library.", who(*player, viewer))
+            format!(
+                "{}.",
+                verb(
+                    *player,
+                    viewer,
+                    "search your library",
+                    "searches their library"
+                )
+            )
         }
         Event::CommittedCrime { player } => {
-            format!("{} commits a crime.", who(*player, viewer))
+            format!(
+                "{}.",
+                verb(*player, viewer, "commit a crime", "commits a crime")
+            )
         }
         Event::Unlocked { obj, door, .. } => {
             let half = state
@@ -164,7 +240,7 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         // Draws, casts, resolutions, and destruction have their own events;
         // show the zone changes those do not cover (bounces, exiles,
         // returns from the graveyard).
-        Event::ZoneChange { old, from, to, .. } => {
+        Event::ZoneChange { from, to, def, .. } => {
             use crate::state::Zone;
             let shown = matches!(
                 (from, to),
@@ -179,7 +255,7 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
             if !shown {
                 return None;
             }
-            let name = state.name_of_or_lki(*old);
+            let name = &state.pool.get(*def).name;
             format!("{name} moves from {from:?} to {to:?}.")
         }
         Event::LandPlayed { player, land, .. } => {
@@ -192,13 +268,14 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         Event::Cast {
             player,
             spell,
+            def,
             targets,
             ..
         } => {
             let mut s = format!(
                 "{} {}",
                 verb(*player, viewer, "cast", "casts"),
-                obj(state, *spell)
+                obj_as(state, *spell, *def)
             );
             if !targets.is_empty() {
                 let ts: Vec<String> = targets.iter().map(|t| target(state, *t, viewer)).collect();
@@ -222,11 +299,16 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         | Event::Pass { .. }
         | Event::Blocked { .. }
         | Event::Unblocked { .. } => return None,
-        Event::Resolve { spell, .. } => format!("{} resolves.", obj(state, *spell)),
-        Event::Fizzle { spell, .. } => {
-            format!("{} fizzles (its targets are illegal).", obj(state, *spell))
+        Event::Resolve { spell, def } => format!("{} resolves.", obj_as(state, *spell, *def)),
+        Event::Fizzle { spell, def, .. } => {
+            format!(
+                "{} fizzles (its targets are illegal).",
+                obj_as(state, *spell, *def)
+            )
         }
-        Event::Countered { spell, .. } => format!("{} is countered.", obj(state, *spell)),
+        Event::Countered { spell, def, .. } => {
+            format!("{} is countered.", obj_as(state, *spell, *def))
+        }
         Event::Scried {
             player,
             looked,
@@ -284,7 +366,9 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
             "{} a d{sides}: {result}.",
             verb(*player, viewer, "roll", "rolls")
         ),
-        Event::Destroyed { obj: o, .. } => format!("{} is destroyed.", obj(state, *o)),
+        Event::Destroyed { obj: o, def } => {
+            format!("{} is destroyed.", obj_as(state, *o, *def))
+        }
         Event::Cycled { player, card, .. } => {
             format!(
                 "{} {}.",
@@ -308,10 +392,18 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         Event::CountersAdded {
             obj: o, kind, n, ..
         } => {
-            format!("{n} {kind:?} counter(s) put on {}.", obj(state, *o))
+            format!(
+                "{n} {}(s) put on {}.",
+                crate::decision::counter_label(*kind),
+                obj(state, *o)
+            )
         }
         Event::CountersRemoved { obj: o, kind, n } => {
-            format!("{n} {kind:?} counter(s) removed from {}.", obj(state, *o))
+            format!(
+                "{n} {}(s) removed from {}.",
+                crate::decision::counter_label(*kind),
+                obj(state, *o)
+            )
         }
         Event::Attached { obj: o, to } => {
             format!("{} is attached to {}.", obj(state, *o), obj(state, *to))
@@ -333,7 +425,9 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         Event::Activated { source, .. } => {
             format!("{}'s ability is activated.", obj(state, *source))
         }
-        Event::Sacrificed { obj: o, .. } => format!("{} is sacrificed.", obj(state, *o)),
+        Event::Sacrificed { obj: o, def } => {
+            format!("{} is sacrificed.", obj_as(state, *o, *def))
+        }
         Event::TokenCreated {
             obj: o, controller, ..
         } => format!(

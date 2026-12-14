@@ -4184,7 +4184,14 @@ impl GameState {
             payable[0]
         } else {
             let options: Vec<Choice> = payable.iter().map(|i| Choice::Mode(*i)).collect();
-            let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+            let labels = payable
+                .iter()
+                .map(|i| match alts[*i].text.as_str() {
+                    "" => String::new(),
+                    t => format!("pay {t}"),
+                })
+                .collect();
+            let k = self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
             payable.get(k).copied().unwrap_or(payable[0])
         };
         let a = &alts[i];
@@ -17107,7 +17114,29 @@ impl GameState {
         let k = if options.len() == 1 {
             0
         } else {
-            self.choose_mid(p, decision, options.clone())
+            // What the options stand for, where they don't say: a card
+            // named is not discarded, and a named choice has its words.
+            let labels: Vec<String> = match kind {
+                ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => options
+                    .iter()
+                    .map(|c| match c {
+                        Choice::Discard { def, .. } => {
+                            format!("name {}", self.pool.get(*def).name)
+                        }
+                        _ => String::new(),
+                    })
+                    .collect(),
+                ChoiceKind::Named(_) => {
+                    let names = &self.pool.get(def).choice_names;
+                    if names.len() == options.len() {
+                        names.iter().map(|n| format!("choose {n}")).collect()
+                    } else {
+                        Vec::new()
+                    }
+                }
+                _ => Vec::new(),
+            };
+            self.choose_mid_labeled(p, decision, options.clone(), labels)
         };
         match options[k.min(options.len() - 1)] {
             Choice::Color(c) => Chosen::Color(c),
@@ -25168,10 +25197,24 @@ impl GameState {
                     first
                 } else {
                     let choices: Vec<Choice> = doable.iter().map(|i| Choice::Mode(*i)).collect();
-                    let k = self.choose_mid(
+                    // "your choice of lifelink or indestructible": the
+                    // keyword. Other alternatives go by printed order.
+                    let labels = doable
+                        .iter()
+                        .map(|i| match &options[*i] {
+                            Effect::Grant { keywords, .. } => keywords
+                                .iter()
+                                .map(crate::card::Keyword::name)
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                            _ => String::new(),
+                        })
+                        .collect();
+                    let k = self.choose_mid_labeled(
                         ctx.controller,
                         DecisionKind::ChooseOption { def },
                         choices,
+                        labels,
                     );
                     doable[k]
                 };
@@ -27888,6 +27931,7 @@ impl GameState {
                     cost: c,
                     life_count: None,
                     poison: 0,
+                    text: String::new(),
                 }];
                 if !self.pay_unless_cost(ctx, ctx.controller, &alts) {
                     self.sacrifice(id);

@@ -569,6 +569,13 @@ impl Decision {
                     return format!("the {nth} option in {name}'s text");
                 }
                 DecisionKind::ChooseAdditionalCost { spell } => {
+                    let text = state
+                        .objects
+                        .get(spell)
+                        .and_then(|o| state.pool.get(o.def).additional_text.get(*m));
+                    if let Some(text) = text.filter(|t| !t.is_empty()) {
+                        return format!("pay the additional cost: {text}");
+                    }
                     let name = state.name_of(spell);
                     return format!("pay the {nth} of {name}'s additional costs");
                 }
@@ -576,6 +583,148 @@ impl Decision {
             }
         }
         c.describe(state)
+    }
+
+    /// The question in words, for a player who can't read `kind`: what is
+    /// being decided, and for which card.
+    #[allow(clippy::too_many_lines)] // one arm per kind
+    pub fn question(&self, state: &GameState) -> String {
+        use DecisionKind as K;
+        let obj = |id: ObjId| state.name_of_or_lki(id).to_string();
+        let card = |def: CardRef| state.pool.get(def).name.clone();
+        match self.kind {
+            K::Mulligan => "Keep your opening hand or mulligan.".into(),
+            K::Bottom => "Put a card from your hand on the bottom of your library.".into(),
+            K::PriorityAction => "You have priority: take an action or pass.".into(),
+            K::ChooseTarget { spell, index } | K::CopyTarget { spell, index } => {
+                format!("Choose target {} of {}.", index + 1, obj(spell))
+            }
+            K::DeclareAttackers => "Declare attackers.".into(),
+            K::DeclareBlockers => "Declare blockers.".into(),
+            K::AssignCombatDamage { attacker } => {
+                format!("Divide {}'s combat damage.", obj(attacker))
+            }
+            K::Discard => "Discard down to your maximum hand size.".into(),
+            K::OrderTriggers => "Several of your abilities triggered. Choose the one to put on \
+                the stack next; the one chosen first resolves last."
+                .into(),
+            K::ChooseReplacement => {
+                "Several replacement effects apply. Choose the one to apply first.".into()
+            }
+            K::LegendRule => "Legend rule: choose which permanent to keep.".into(),
+            K::ChooseMode { spell } => format!("Choose what {} does.", obj(spell)),
+            K::YouMay { def } => format!("{}: its effect is optional. Do it?", card(def)),
+            K::ChooseCopy => "Choose what this enters as a copy of.".into(),
+            K::ChooseX { spell } => format!("Choose the value of X for {}.", obj(spell)),
+            K::ChooseSacrifice { spell } => {
+                format!("Choose what to sacrifice as a cost of {}.", obj(spell))
+            }
+            K::ChooseDiscardCost { spell } => {
+                format!("Choose a card to discard as a cost of {}.", obj(spell))
+            }
+            K::ChooseAttackTarget { attacker } => {
+                format!("Choose what {} attacks.", obj(attacker))
+            }
+            K::Scry { count } => format!("Scry {count}: choose the cards to put on the bottom."),
+            K::Surveil { count } => {
+                format!("Surveil {count}: choose the cards to put into your graveyard.")
+            }
+            K::ChooseColor => "Choose a color.".into(),
+            K::ChooseType => "Choose a type.".into(),
+            K::Edict => "Choose a permanent to sacrifice.".into(),
+            K::SearchLibrary => "Choose a card from those you are looking at.".into(),
+            K::PayOrCounter { def } => format!("{}: choose whether to pay.", card(def)),
+            K::TopOrBottom { def } => format!(
+                "Put {} on top of your library (yes) or on the bottom (no)?",
+                card(def)
+            ),
+            K::ChooseAdditionalCost { spell } => {
+                format!("Choose which additional cost to pay for {}.", obj(spell))
+            }
+            K::Kicker { spell } => format!("Pay the kicker cost of {}?", obj(spell)),
+            K::Buyback { spell } => format!("Pay the buyback cost of {}?", obj(spell)),
+            K::Offspring { spell } => format!("Pay the offspring cost of {}?", obj(spell)),
+            K::Bargain { spell } => format!("Bargain {}? Choose what to sacrifice.", obj(spell)),
+            K::Casualty { spell } => {
+                format!(
+                    "Pay the casualty cost of {}? Choose what to sacrifice.",
+                    obj(spell)
+                )
+            }
+            K::Multikicker { spell } => {
+                format!("Choose how many times to kick {}.", obj(spell))
+            }
+            K::Replicate { spell } => {
+                format!("Choose how many times to replicate {}.", obj(spell))
+            }
+            K::Teamwork { spell } => format!("Cast {} using teamwork?", obj(spell)),
+            K::Gift { spell } => format!("Promise a gift as you cast {}?", obj(spell)),
+            K::OptionalCost { spell } => {
+                format!("Pay the optional additional cost of {}?", obj(spell))
+            }
+            K::PutFromHand => "Choose a card from your hand to put onto the battlefield.".into(),
+            K::CastFromExile { card } => format!("Cast {} now?", obj(card)),
+            K::Divide { spell } => {
+                format!("Divide the amount of {} among its targets.", obj(spell))
+            }
+            K::ChooseCard => "Make a choice for the effect that is happening.".into(),
+            K::ChooseOption { def } => format!("{}: choose one.", card(def)),
+            K::Splice { spell } => format!("Choose a card to splice onto {}.", obj(spell)),
+            K::Conspire { spell } => format!("Conspire {}?", obj(spell)),
+            K::FormBand { leader } => {
+                format!("Choose an attacker to join {}'s band.", obj(leader))
+            }
+            K::PhyrexianLife { spell } => format!(
+                "Choose how many Phyrexian mana symbols of {} to pay with 2 life each.",
+                obj(spell)
+            ),
+        }
+    }
+
+    /// A priority decision with nothing to do: besides passing, only mana
+    /// abilities that tap their source and do nothing else, with no way
+    /// for the mana to matter (nothing watches the tapping, and no player
+    /// keeps unspent mana). Returns the pass. A harness may take it
+    /// without asking the player.
+    pub fn idle_pass(&self, state: &GameState) -> Option<ChoiceId> {
+        if self.kind != DecisionKind::PriorityAction
+            || state.mana_trigger_sources > 0
+            || state.players.iter().enumerate().any(|(i, p)| {
+                p.keep_red_turn || state.kept_mana(PlayerId(u8::try_from(i).unwrap_or(0))) != 0
+            })
+        {
+            return None;
+        }
+        let tap_only = crate::card::Cost {
+            tap: true,
+            ..crate::card::Cost::default()
+        };
+        let idle = self.options.iter().all(|c| match c {
+            Choice::Pass => true,
+            Choice::Activate {
+                ability,
+                sacrifice: None,
+                discard: None,
+                ..
+            } => matches!(
+                state.pool.ability(*ability),
+                AbilityDef::Activated(a)
+                    if a.targets.is_empty()
+                        && a.cost == tap_only
+                        && !a.effects.is_empty()
+                        && a.effects.iter().all(|e| {
+                            e.adds_mana() && !matches!(e, crate::card::Effect::Instead { .. })
+                        })
+            ),
+            _ => false,
+        });
+        if !idle {
+            return None;
+        }
+        self.options
+            .iter()
+            .position(|c| *c == Choice::Pass)
+            .and_then(|i| ChoiceId::try_from(i).ok())
     }
 
     /// Every option, as `describe_option`.

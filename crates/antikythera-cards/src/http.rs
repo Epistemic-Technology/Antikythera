@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 pub const USER_AGENT: &str = concat!(
     "antikythera/",
     env!("CARGO_PKG_VERSION"),
-    " (+https://github.com/Epistemic-Technology/mtg-engine)"
+    " (+https://github.com/Epistemic-Technology/Antikythera)"
 );
 
 pub struct Client {

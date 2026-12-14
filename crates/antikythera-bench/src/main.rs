@@ -12,6 +12,7 @@ mod llm;
 mod play;
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -37,6 +38,10 @@ enum Command {
     /// Built-in agents against each other in mirrored pairs (no model;
     /// free), to anchor the ladder.
     Ladder {
+        /// The agents. `agent@deck` (a built-in deck name or a deck list
+        /// file) is that agent always playing that deck, a player of its
+        /// own in the ratings: two of them play with their own decks, in
+        /// both seats, and `--matchups` is not used.
         #[arg(long, value_delimiter = ',', default_value = "random,greedy,mcts")]
         agents: Vec<String>,
         #[arg(long, value_delimiter = ',', default_value = DEFAULT_MATCHUPS)]
@@ -82,6 +87,55 @@ enum Command {
         #[arg(long)]
         records: Option<PathBuf>,
     },
+    /// One model against another, each with its own deck: built-in deck
+    /// names or deck list files. Decklists are open, and each model is
+    /// given the text of every card in both. Costs real money.
+    Duel {
+        /// Seat 1's model. An id with a slash goes through `OpenRouter`
+        /// (needs `OPENROUTER_API_KEY`).
+        #[arg(long)]
+        model1: String,
+        #[arg(long)]
+        model2: String,
+        /// Seat 1's deck: a built-in name or a deck list file.
+        #[arg(long)]
+        deck1: String,
+        #[arg(long)]
+        deck2: String,
+        /// The format deck list files must be legal in, or `none`.
+        #[arg(long, default_value = "standard")]
+        format: String,
+        /// Reasoning effort for both models (low, medium, high).
+        #[arg(long)]
+        effort: Option<String>,
+        #[arg(long, default_value_t = 4000)]
+        max_tokens: u32,
+        /// Decisions each model may make in a game; the greedy agent
+        /// plays the seat after that (recorded as fallbacks).
+        #[arg(long, default_value_t = 1000)]
+        max_model_decisions: u32,
+        #[arg(long, default_value_t = 1)]
+        games: u64,
+        /// Write each game's record (with the models' notes) here.
+        #[arg(long, default_value = "data/games")]
+        records: PathBuf,
+        /// Append a results line per game to this file.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
+    /// Write what each model was sent at each of its decisions in a game
+    /// record: one text file per decision (the prompt, then the reply),
+    /// and each seat's system prompt. Rebuilt with this build's wording,
+    /// which may differ from what an older game's models saw.
+    Prompts {
+        /// A game record (`--records` writes them).
+        record: PathBuf,
+        /// The directory to write to.
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Ratings and per-player statistics from results files.
     Report {
         files: Vec<PathBuf>,
@@ -95,10 +149,11 @@ enum Command {
 
 #[derive(clap::Args)]
 struct ModelArgs {
-    /// Messages API model id.
+    /// Messages API model id, or an `OpenRouter` id (one with a slash, as
+    /// `openai/gpt-6.2-sol`; needs `OPENROUTER_API_KEY`).
     #[arg(long, default_value = "claude-haiku-5-5")]
     model: String,
-    /// `output_config.effort` (low, medium, high).
+    /// Reasoning effort (low, medium, high).
     #[arg(long)]
     effort: Option<String>,
     #[arg(long, default_value_t = 4000)]
@@ -139,11 +194,76 @@ struct Line {
     output_tokens: u64,
     cache_read_tokens: u64,
     latency_ms: u64,
+    /// USD spent, where the API reported it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    cost: f64,
     /// Puzzle track: the puzzle's name and whether it was solved.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     puzzle: String,
     engine_version: String,
     corpus_cards: usize,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's signature
+fn is_zero(x: &f64) -> bool {
+    *x == 0.0
+}
+
+/// `prompts`: replay a record, rebuilding each model decision's prompt.
+fn prompts(pool: &Arc<CardPool>, record: &Path, out: &Path) -> Result<()> {
+    use antikythera_core::decision::StepResult;
+    let text =
+        std::fs::read_to_string(record).with_context(|| format!("reading {}", record.display()))?;
+    let rec: antikythera_core::record::GameRecord = serde_json::from_str(&text)?;
+    let config = rec
+        .config(pool, true)
+        .context("the record names a card not in the corpus")?;
+    std::fs::create_dir_all(out)?;
+    let model = Arc::new(llm::Model::offline("recorded")?);
+    let mut seats = [0, 1].map(|i| {
+        ModelSeat::new(model.clone(), u32::MAX).briefed(&play::deck_briefing(
+            pool,
+            &config.decks,
+            i,
+        ))
+    });
+    for (i, seat) in seats.iter().enumerate() {
+        std::fs::write(out.join(format!("system-P{}.txt", i + 1)), seat.system())?;
+    }
+    let mut engine = Engine::new(pool.clone(), &config);
+    let mut written = 0;
+    for (i, action) in rec.actions.iter().enumerate() {
+        if let Some(note) = rec.notes.iter().find(|n| n.action == i)
+            && let StepResult::Decision(d) = engine.current()
+        {
+            let (prompt, named) = seats[d.player.index()].replayed(&engine, d, &note.reasoning);
+            let taken = match named {
+                Some((n, text)) if !note.fallback => format!("option {n}, {text}"),
+                _ => format!(
+                    "the fallback agent's choice, {}",
+                    d.describe_option(*action as usize, engine.state())
+                ),
+            };
+            let state = engine.state();
+            let file = format!(
+                "{i:04}-P{}-turn{:02}-{:?}.txt",
+                d.player.0 + 1,
+                state.turn_number,
+                state.step
+            );
+            let reply = format!(
+                "\n===== reply ({taken}; {} ms, {} output tokens) =====\n{}\n",
+                note.latency_ms, note.output_tokens, note.reasoning
+            );
+            std::fs::write(out.join(file), prompt + &reply)?;
+            written += 1;
+        }
+        engine
+            .step(*action)
+            .with_context(|| format!("action {i} rejected on replay"))?;
+    }
+    println!("{written} prompts written to {}", out.display());
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -189,6 +309,35 @@ fn main() -> Result<()> {
             &out,
             records.as_deref(),
         ),
+        Command::Duel {
+            model1,
+            model2,
+            deck1,
+            deck2,
+            format,
+            effort,
+            max_tokens,
+            max_model_decisions,
+            games,
+            records,
+            out,
+            seed,
+        } => duel(
+            &pool,
+            &Duel {
+                models: [model1, model2],
+                decks: [deck1, deck2],
+                format,
+                effort,
+                max_tokens,
+                max_model_decisions,
+                games,
+                seed,
+            },
+            &records,
+            out.as_deref(),
+        ),
+        Command::Prompts { record, out } => prompts(&pool, &record, &out),
         Command::Report {
             files,
             price_in,
@@ -199,9 +348,7 @@ fn main() -> Result<()> {
 
 fn matchup(pool: &CardPool, m: &str) -> Result<(String, String, GameConfig)> {
     let (a, b) = m.split_once(':').context("a matchup is deck1:deck2")?;
-    let deck = |n: &str| {
-        antikythera_sim::decks::by_name(pool, n).with_context(|| format!("unknown deck {n}"))
-    };
+    let deck = |n: &str| load_deck(pool, n, None);
     Ok((
         a.to_string(),
         b.to_string(),
@@ -212,6 +359,212 @@ fn matchup(pool: &CardPool, m: &str) -> Result<(String, String, GameConfig)> {
             logging: true,
         },
     ))
+}
+
+/// A deck by built-in name, or from a deck list file (its main deck; the
+/// engine plays single games, so a sideboard is left out). A list must be
+/// legal in `format`, when one is given, and every card must be one the
+/// engine has.
+fn load_deck(
+    pool: &CardPool,
+    spec: &str,
+    format: Option<antikythera_formats::Format>,
+) -> Result<Vec<antikythera_core::card::CardRef>> {
+    if let Some(d) = antikythera_sim::decks::by_name(pool, spec) {
+        return Ok(d);
+    }
+    let path = Path::new(spec);
+    if !path.is_file() {
+        bail!("{spec} is neither a built-in deck nor a deck list file");
+    }
+    let text = std::fs::read_to_string(path).with_context(|| format!("reading {spec}"))?;
+    let deck = antikythera_formats::Deck::parse(&text).with_context(|| spec.to_string())?;
+    let table = antikythera_formats::LegalityTable::builtin();
+    let list = |problems: &[antikythera_formats::Problem]| {
+        problems.iter().fold(String::new(), |mut s, p| {
+            let _ = write!(s, "\n  {p}");
+            s
+        })
+    };
+    if let Some(f) = format {
+        let problems = antikythera_formats::check_constructed(&deck, f, table);
+        if !problems.is_empty() {
+            bail!("{spec} is not legal in {}:{}", f.key(), list(&problems));
+        }
+    }
+    match antikythera_formats::resolve(&deck, pool, Some(table)) {
+        Ok(d) => Ok(d.main),
+        Err(problems) => bail!("{spec} has cards the engine lacks:{}", list(&problems)),
+    }
+}
+
+/// A deck's name in records and results: a file's stem, or the name given.
+fn deck_label(spec: &str) -> String {
+    let path = Path::new(spec);
+    if path.is_file() {
+        path.file_stem()
+            .map_or_else(|| spec.to_string(), |s| s.to_string_lossy().into_owned())
+    } else {
+        spec.to_string()
+    }
+}
+
+/// The parts of a `duel` command.
+struct Duel {
+    models: [String; 2],
+    decks: [String; 2],
+    format: String,
+    effort: Option<String>,
+    max_tokens: u32,
+    max_model_decisions: u32,
+    games: u64,
+    seed: u64,
+}
+
+fn duel(pool: &Arc<CardPool>, d: &Duel, records: &Path, out: Option<&Path>) -> Result<()> {
+    let format = match d.format.to_ascii_lowercase().as_str() {
+        "none" => None,
+        f => Some(antikythera_formats::Format::from_key(f).context("unknown format")?),
+    };
+    let decks = vec![
+        load_deck(pool, &d.decks[0], format)?,
+        load_deck(pool, &d.decks[1], format)?,
+    ];
+    let labels = [deck_label(&d.decks[0]), deck_label(&d.decks[1])];
+    let model = |name: &str| -> Result<Arc<llm::Model>> {
+        Ok(Arc::new(llm::Model::new(
+            name,
+            d.effort.clone(),
+            d.max_tokens,
+        )?))
+    };
+    let models = [model(&d.models[0])?, model(&d.models[1])?];
+    let names = d.models.clone().map(|m| match &d.effort {
+        Some(e) => format!("{m}@{e}"),
+        None => m,
+    });
+    for k in 0..d.games {
+        let config = GameConfig {
+            decks: decks.clone(),
+            starting_life: 20,
+            seed: d.seed * 1_000_003 + k,
+            logging: true,
+        };
+        let seat = |i: usize| {
+            let mut s = ModelSeat::new(models[i].clone(), d.max_model_decisions)
+                .briefed(&play::deck_briefing(pool, &config.decks, i));
+            s.verbose = true;
+            Seat::Model(Box::new(s))
+        };
+        let mut seats = [seat(0), seat(1)];
+        let engine = Engine::new(pool.clone(), &config);
+        let policy = play::Policy {
+            max_decisions: MAX_DECISIONS,
+            automatic: &play::forced,
+            stop: &|_| false,
+        };
+        let (mut g, failed) = play::play_kept(pool, engine, &config, &mut seats, &policy);
+        duel_meta(&mut g.record, &names, &labels, failed.is_some());
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |t| t.as_secs());
+        let file = format!("duel-{stamp}-{}", config.seed);
+        save_record(Some(records), &file, &g.record)?;
+        let path = records.join(format!("{file}.json"));
+        let cost = duel_spend(&seats, &g.record.notes, &names, &labels);
+        if let Some(e) = failed {
+            println!("The game stopped: {e:#}");
+            println!("Its record so far: {}", path.display());
+            return Err(e);
+        }
+        let outcome = match g.result {
+            Some(antikythera_core::state::GameResult::Win { winner }) => {
+                format!("{} won", names[winner.index()])
+            }
+            Some(_) => "a draw".to_string(),
+            None => "unfinished (the decision limit)".to_string(),
+        };
+        println!(
+            "{outcome} on turn {}, {} decisions, ${cost:.2}.",
+            g.record.turns, g.decisions
+        );
+        println!("Watch it: aky-review show {}", path.display());
+        if let Some(out) = out {
+            let mut line = base_line("duel", pool);
+            for n in &g.record.notes {
+                line.input_tokens += n.input_tokens;
+                line.output_tokens += n.output_tokens;
+                line.cache_read_tokens += n.cache_read_tokens;
+                line.latency_ms += n.latency_ms;
+                line.cost += n.cost;
+            }
+            for s in &seats {
+                let Seat::Model(m) = s else { continue };
+                line.model_decisions += m.decisions;
+                line.invalid += m.invalid;
+                line.fallbacks += m.fallbacks;
+            }
+            [line.p1, line.p2] = names.clone();
+            [line.deck1, line.deck2] = labels.clone();
+            line.seed = config.seed;
+            line.score1 = play::score(g.result, PlayerId(0));
+            line.decisions = g.decisions;
+            line.turns = g.record.turns;
+            append(out, &line)?;
+        }
+    }
+    Ok(())
+}
+
+/// Label a duel's record for the review store.
+fn duel_meta(
+    rec: &mut antikythera_core::record::GameRecord,
+    names: &[String; 2],
+    labels: &[String; 2],
+    unfinished: bool,
+) {
+    rec.meta.extend([
+        ("agent_a".to_string(), names[0].clone()),
+        ("agent_b".to_string(), names[1].clone()),
+        ("deck_a".to_string(), labels[0].clone()),
+        ("deck_b".to_string(), labels[1].clone()),
+        ("source".to_string(), "aky-bench duel".to_string()),
+    ]);
+    if unfinished {
+        rec.meta
+            .push(("tags".to_string(), "unfinished".to_string()));
+    }
+}
+
+/// Print what each model of a duel did and spent; return the total spent.
+fn duel_spend(
+    seats: &[Seat; 2],
+    notes: &[antikythera_core::record::DecisionNote],
+    names: &[String; 2],
+    labels: &[String; 2],
+) -> f64 {
+    let mut cost = 0.0;
+    for (i, s) in seats.iter().enumerate() {
+        let Seat::Model(m) = s else { continue };
+        let (mut input, mut output, mut cached) = (0, 0, 0);
+        for n in notes.iter().filter(|n| usize::from(n.player) == i) {
+            input += n.input_tokens;
+            output += n.output_tokens;
+            cached += n.cache_read_tokens;
+        }
+        cost += m.cost;
+        println!(
+            "P{} {} ({}): {} decisions, {} invalid, {} fallbacks; {input} in, {cached} cached, {output} out tokens; ${:.2}",
+            i + 1,
+            names[i],
+            labels[i],
+            m.decisions,
+            m.invalid,
+            m.fallbacks,
+            m.cost
+        );
+    }
+    cost
 }
 
 fn agent(name: &str, seed: u64) -> Result<Seat> {
@@ -250,7 +603,13 @@ fn ladder(
     let mut jobs = Vec::new();
     for (i, a) in agents.iter().enumerate() {
         for b in &agents[i + 1..] {
-            for m in matchups {
+            // Each with a deck of its own: that pairing is the matchup.
+            let own = match (a.split_once('@'), b.split_once('@')) {
+                (Some((_, da)), Some((_, db))) => vec![format!("{da}:{db}")],
+                (None, None) => Vec::new(),
+                _ => bail!("{a} and {b}: give every agent a deck (`agent@deck`) or none"),
+            };
+            for m in if own.is_empty() { matchups } else { &own } {
                 for k in 0..pairs {
                     let s = seed * 1_000_003 + k;
                     jobs.push((a.clone(), b.clone(), m.clone(), s, false));
@@ -259,14 +618,21 @@ fn ladder(
             }
         }
     }
-    let lines: Mutex<Vec<Line>> = Mutex::new(Vec::new());
+    // Each game is written as it ends, so a run cut short keeps them.
+    let file = Mutex::new(());
     jobs.par_iter()
         .try_for_each(|(a, b, m, s, swap)| -> Result<()> {
-            let (d1, d2, mut config) = matchup(pool, m)?;
+            let (mut d1, mut d2, mut config) = matchup(pool, m)?;
             config.seed = *s;
             config.logging = false;
             let (p1, p2) = if *swap { (b, a) } else { (a, b) };
-            let mut seats = [agent(p1, *s)?, agent(p2, s + 1)?];
+            // A deck of its own goes with its agent to the other seat.
+            if *swap && a.contains('@') {
+                config.decks.swap(0, 1);
+                std::mem::swap(&mut d1, &mut d2);
+            }
+            let name = |p: &str| p.split_once('@').map_or(p, |(n, _)| n).to_string();
+            let mut seats = [agent(&name(p1), *s)?, agent(&name(p2), s + 1)?];
             let engine = Engine::new(pool.clone(), &config);
             let g = play::play(pool, engine, &config, &mut seats, MAX_DECISIONS, &|_| false)?;
             let mut line = base_line("ladder", pool);
@@ -278,12 +644,9 @@ fn ladder(
             line.score1 = play::score(g.result, PlayerId(0));
             line.decisions = g.decisions;
             line.turns = g.record.turns;
-            lines.lock().expect("not poisoned").push(line);
-            Ok(())
+            let _held = file.lock().expect("not poisoned");
+            append(out, &line)
         })?;
-    for l in lines.into_inner().expect("not poisoned") {
-        append(out, &l)?;
-    }
     println!("{} ladder games appended to {}", jobs.len(), out.display());
     Ok(())
 }
@@ -398,6 +761,7 @@ fn fill_model(line: &mut Line, seat: &Seat, notes: &[antikythera_core::record::D
         line.output_tokens += n.output_tokens;
         line.cache_read_tokens += n.cache_read_tokens;
         line.latency_ms += n.latency_ms;
+        line.cost += n.cost;
     }
 }
 

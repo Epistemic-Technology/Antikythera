@@ -58,6 +58,7 @@ steps[].decision.note.player
 steps[].decision.note.reasoning
 steps[].decision.options
 steps[].decision.player
+steps[].decision.question
 steps[].events
 steps[].index
 steps[].over

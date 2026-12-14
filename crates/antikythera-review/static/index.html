@@ -54,6 +54,7 @@
   .row.cur { background: var(--sel); border-left-color: var(--accent); }
   .row .n { color: var(--dim); min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
   .row.quiet { color: var(--dim); }
+  .row .arrived { color: var(--accent); }
   #timeline.hideQuiet .row.quiet:not(.cur) { display: none; }
 
   main { overflow: auto; padding: 0 12px 12px; min-width: 0; }
@@ -153,7 +154,7 @@
   </div>
   <div class="pane" id="paneTimeline">
     <div class="bar">
-      <label title="Hide passes and decisions with a single option"><input type="checkbox" id="hideQuiet" checked> actions only</label>
+      <label title="Hide passes and decisions with a single option, except where a spell or ability has just gone on the stack"><input type="checkbox" id="hideQuiet" checked> actions only</label>
     </div>
     <div class="list hideQuiet" id="timeline"></div>
   </div>
@@ -350,7 +351,23 @@ function showDetail(id) {
 
 // ----- a game's steps ------------------------------------------------------
 
-const quiet = (s) => !s.decision || s.decision.options.length < 2 || s.decision.options[s.decision.chosen] === "pass";
+// A step shows the game before its decision is taken, so what a cast or an
+// activation put on the stack is first seen at a later step, and often one
+// where the only thing done is a pass. `arrived(k)` is what is on the stack
+// at step k, a step where someone has priority, that was not there the last
+// time someone had it: the step that shows a spell or ability with its
+// targets chosen. Such a step is not quiet, whatever is decided at it.
+const hasPriority = (s) => !s.decision || s.decision.kind === "PriorityAction";
+function arrived(k) {
+  const s = steps[k];
+  if (!s.board.stack.length || !hasPriority(s)) return [];
+  let j = k - 1;
+  while (j >= 0 && !hasPriority(steps[j])) j--;
+  const before = new Set(j >= 0 ? steps[j].board.stack.map(o => o.id) : []);
+  return s.board.stack.filter(o => !before.has(o.id));
+}
+const dull = (s) => !s.decision || s.decision.options.length < 2 || s.decision.options[s.decision.chosen] === "pass";
+const quiet = (s, k) => dull(s) && !arrived(k).length;
 
 function seatHtml(n, s, prev) {
   const p = s.board.players[n], was = prev && prev.board.players[n];
@@ -401,7 +418,7 @@ function renderGame() {
   if (d) {
     const n = d.note;
     $("decision").className = "";
-    $("decision").innerHTML = `<div><b class="p${d.player + 1}">P${d.player + 1}</b> · ${esc(d.kind)} · ${d.options.length} option${d.options.length === 1 ? "" : "s"}</div>`
+    $("decision").innerHTML = `<div><b class="p${d.player + 1}">P${d.player + 1}</b> · ${esc(d.question || d.kind)} · ${d.options.length} option${d.options.length === 1 ? "" : "s"}</div>`
       + d.options.map((o, k) => `<div class="opt${d.chosen === k ? " chosen" : ""}">${k + 1}. ${esc(o)}</div>`).join("")
       + (n ? `<h3>Model</h3>${n.reasoning ? `<div class="note">${esc(n.reasoning)}</div>` : ""}
           <div class="meta">${n.input_tokens} in · ${n.output_tokens} out · ${n.latency_ms} ms${n.invalid ? ` · ${n.invalid} invalid repl${n.invalid === 1 ? "y" : "ies"}` : ""}${n.fallback ? " · fell back to the greedy agent" : ""}</div>` : "");
@@ -431,7 +448,9 @@ function timelineGame() {
     }
     const d = s.decision;
     const what = d ? `<span class="p${d.player + 1}">P${d.player + 1}</span> ${esc(d.options[d.chosen] ?? "?")}` : `<b>game over: ${esc(s.over)}</b>`;
-    html += `<div class="row${quiet(s) && d ? " quiet" : ""}" data-k="${k}"><span class="n">${k}</span><span>${what}</span></div>`;
+    const onStack = arrived(k).map(o => esc(o.name)).join(", ");
+    const shown = onStack ? `<span class="arrived">${onStack} on the stack</span> · ${what}` : what;
+    html += `<div class="row${quiet(s, k) && d ? " quiet" : ""}" data-k="${k}"><span class="n">${k}</span><span>${shown}</span></div>`;
   });
   $("timeline").innerHTML = html;
 }
@@ -456,7 +475,7 @@ function seek(dir, pred) {
   for (let k = i + dir; k >= 0 && k < steps.length; k += dir) if (pred(steps[k], k)) return go(k);
   go(dir > 0 ? steps.length - 1 : 0);
 }
-const nextAction = (dir) => seek(dir, s => !quiet(s));
+const nextAction = (dir) => seek(dir, (s, k) => !quiet(s, k));
 function turnStep(dir) {
   if (!steps.length) return;
   const t = steps[i].turn;

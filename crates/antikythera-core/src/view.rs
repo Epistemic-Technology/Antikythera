@@ -365,7 +365,8 @@ impl GameState {
                 let _ = write!(s, " [{}]", kws.join(", "));
             }
             for (kind, n) in &o.counters {
-                let _ = write!(s, " [{n} {kind:?} counters]");
+                let label = crate::decision::counter_label(*kind);
+                let _ = write!(s, " [{n} {label}{}]", if *n == 1 { "" } else { "s" });
             }
             if o.tapped {
                 s.push_str(" [tapped]");
@@ -658,6 +659,72 @@ impl GameState {
             }
         }
     }
+}
+
+/// A card as a player reads it: name and cost, type line, power and
+/// toughness or loyalty, and Oracle text. The other faces of a
+/// double-faced card follow, each the same way.
+pub fn card_text(pool: &crate::card::CardPool, r: CardRef) -> String {
+    let mut s = face_text(pool, r);
+    let def = pool.get(r);
+    for f in &def.faces {
+        if pool.get(*f).name != def.name {
+            s.push_str("\n//\n");
+            s.push_str(&face_text(pool, *f));
+        }
+    }
+    s
+}
+
+fn face_text(pool: &crate::card::CardPool, r: CardRef) -> String {
+    use crate::card::{CardType, Supertype};
+    use std::fmt::Write as _;
+    let def = pool.get(r);
+    let mut s = def.name.clone();
+    let cost = def.mana_cost.to_string();
+    if !cost.is_empty() {
+        let _ = write!(s, "  {cost}");
+    }
+    let mut types: Vec<String> = Vec::new();
+    for st in [
+        Supertype::Basic,
+        Supertype::Legendary,
+        Supertype::Snow,
+        Supertype::World,
+    ] {
+        if def.supertypes.contains(st) {
+            types.push(format!("{st:?}"));
+        }
+    }
+    for t in [
+        CardType::Artifact,
+        CardType::Battle,
+        CardType::Creature,
+        CardType::Enchantment,
+        CardType::Instant,
+        CardType::Kindred,
+        CardType::Land,
+        CardType::Planeswalker,
+        CardType::Sorcery,
+    ] {
+        if def.types.contains(t) {
+            types.push(format!("{t:?}"));
+        }
+    }
+    let _ = write!(s, "\n{}", types.join(" "));
+    if !def.subtypes.is_empty() {
+        let _ = write!(s, " — {}", def.subtypes.join(" "));
+    }
+    if let (Some(p), Some(t)) = (def.power, def.toughness) {
+        let _ = write!(s, "\n{p}/{t}");
+    }
+    if def.loyalty > 0 {
+        let _ = write!(s, "\nLoyalty {}", def.loyalty);
+    }
+    if !def.oracle_text.is_empty() {
+        let _ = write!(s, "\n{}", def.oracle_text);
+    }
+    s
 }
 
 #[cfg(test)]
