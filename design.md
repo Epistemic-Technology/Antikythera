@@ -2592,6 +2592,32 @@ panics, 0 unfinished; throughput 1% below slice 8.
    README notice should change, and whether a name containing "MTG" is
    acceptable. Decide whether to ask Wizards for written permission
    before launch.
+14. **How to support Jev.** (Raised 2026-12-15; a 1.0 requirement,
+   `docs/v1-requirements.md`.) Jev is TypeSafe's model
+   (https://typesafe.ai): not a chat model, it takes a `state` and typed
+   questions (yes/no, choice, score) and returns typed answers with
+   probabilities, at $0.042 per million input tokens with free output
+   and a stated 70 to 500 ms per request. Its speed and price make it a
+   candidate for filling a simulated field (§9.6). Decided: it is called
+   through TypeSafe's own API (`POST /v1/systemone`), not OpenRouter, as
+   a third provider in `antikythera-bench`. To find out by experiment:
+   - Whether one choice question per decision (the game as the state,
+     the legal options as the choices) plays well enough. TypeSafe says
+     Jev suits atomic questions and that anything needing extended
+     reasoning should be decomposed.
+   - If not, how to break a decision down: narrower questions asked
+     together against one state (is there lethal, should this creature
+     attack, is this spell worth a card now), with the engine combining
+     the answers, or a sequence of questions that narrows the options.
+   - How to render the state: the text `antikythera-mcp` serves, or a
+     structured object.
+   - Whether to take the top choice or sample from the returned
+     probabilities, so that a field of Jev players does not all play
+     alike.
+   - Tokens, cost, and latency per game as measured, and the
+     organisation's rate limits, which TypeSafe does not publish.
+   The measure is a rated run against random, greedy, and IS-MCTS.
+   Below greedy, a single question per decision is not worth fielding.
 
 ## 13. Sources
 
