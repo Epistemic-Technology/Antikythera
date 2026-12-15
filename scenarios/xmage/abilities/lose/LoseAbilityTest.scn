@@ -1,0 +1,18 @@
+# Converted from XMage's cards/abilities/lose/LoseAbilityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LoseAbilityTest.testMultiGainTriggeredVsLoseAbility" {
+  # from cards/abilities/lose/LoseAbilityTest.java
+  battlefield A: 2 "Sublime Archangel"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 3 "Plains"
+  battlefield A: 3 "Island"
+  hand A: "Turn to Frog"
+  battlefield B: 5 "Island"
+  turn 3 precombat_main A: cast "Turn to Frog" any_cost targeting any "Sublime Archangel"
+  turn 3 A: attack "Silvercoat Lion"
+  run_to turn 3 end_combat
+  assert life A 20
+  assert life B 16
+}

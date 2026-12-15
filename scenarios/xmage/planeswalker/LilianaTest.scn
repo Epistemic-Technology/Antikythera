@@ -1,0 +1,49 @@
+# Converted from XMage's cards/planeswalker/LilianaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LilianaTest.testCreatureGainsZombieAsAdditionalType" {
+  skip "unadjudicated: 0 of 1 'Yoked Ox' on the battlefield are tapped"
+  # from cards/planeswalker/LilianaTest.java
+  battlefield A: "Binding Mummy"
+  hand A: "Liliana, Death's Majesty"
+  graveyard A: "Winged Shepherd"
+  battlefield A: 5 "Swamp"
+  battlefield B: "Yoked Ox"
+  turn 1 precombat_main A: cast "Liliana, Death's Majesty" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Liliana, Death's Majesty" ability 2 targeting auto
+  target A: "Winged Shepherd"
+  answer A: yes
+  target A: "Yoked Ox"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Binding Mummy"
+  assert battlefield A contains 1 "Liliana, Death's Majesty"
+  assert battlefield A contains 1 "Winged Shepherd"
+  assert battlefield B contains 1 "Yoked Ox"
+  assert counters any "Liliana, Death's Majesty" loyalty 2
+  assert is any "Winged Shepherd" creature
+  assert is any "Winged Shepherd" zombie
+  assert is any "Winged Shepherd" creature
+  assert is any "Winged Shepherd" angel
+  assert tapped all "Yoked Ox"
+}
+
+scenario "LilianaTest.testCastingCreaturesFromGraveTriggerDesecratedTomb" {
+  # from cards/planeswalker/LilianaTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Liliana, Untouched by Death"
+  graveyard A: "Carrion Feeder"
+  battlefield A: "Desecrated Tomb"
+  turn 1 precombat_main A: cast "Liliana, Untouched by Death" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Liliana, Untouched by Death" ability 3 targeting auto
+  turn 1 postcombat_main A: cast "Carrion Feeder" from graveyard any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Liliana, Untouched by Death"
+  assert counters any "Liliana, Untouched by Death" loyalty 1
+  assert battlefield A contains 1 "Carrion Feeder"
+  assert battlefield A contains 1 "Bat"
+}

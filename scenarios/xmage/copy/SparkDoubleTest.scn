@@ -1,0 +1,24 @@
+# Converted from XMage's cards/copy/SparkDoubleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SparkDoubleTest.test_SparkCopyEachOther" {
+  skip "unadjudicated: queued answer Text('Grizzly Bears[only copy]') was never used; decisions it could not answer: ChooseCopy [[copy A 'Grizzly Bears'; copy A 'Grizzly Bears'; copy nothing]]"
+  # from cards/copy/SparkDoubleTest.java
+  hand A: 2 "Spark Double"
+  battlefield A: 8 "Island"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Spark Double" any_cost targeting auto
+  answer A: yes
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 2 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Spark Double" any_cost targeting auto
+  answer A: yes
+  answer A: "Grizzly Bears[only copy]"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 3 "Grizzly Bears"
+  run_to turn 1 end
+}

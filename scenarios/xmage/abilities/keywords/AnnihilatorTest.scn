@@ -1,0 +1,21 @@
+# Converted from XMage's cards/abilities/keywords/AnnihilatorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AnnihilatorTest.testCardsSacrificedToAnnihilatorTrigger" {
+  # from cards/abilities/keywords/AnnihilatorTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Emrakul, the Aeons Torn"
+  turn 2 B: attack "Emrakul, the Aeons Torn"
+  answer A: "Island"
+  answer A: "Island"
+  answer A: "Island"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  run_to turn 2 postcombat_main
+  assert life A 5
+  assert battlefield A count 1
+}

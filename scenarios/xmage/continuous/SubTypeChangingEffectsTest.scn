@@ -1,0 +1,42 @@
+# Converted from XMage's cards/continuous/SubTypeChangingEffectsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SubTypeChangingEffectsTest.testKeepOtherTypes" {
+  # from cards/continuous/SubTypeChangingEffectsTest.java
+  battlefield A: 3 "Volcanic Island"
+  battlefield A: "Gingerbrute"
+  hand A: "Dragonshift"
+  turn 1 precombat_main A: cast "Dragonshift" any_cost targeting any "Gingerbrute"
+  run_to turn 1 end
+  assert is any "Gingerbrute" artifact
+  assert is any "Gingerbrute" food
+  assert is any "Gingerbrute" creature
+  assert is any "Gingerbrute" dragon
+  assert is not any "Gingerbrute" golem
+}
+
+scenario "SubTypeChangingEffectsTest.testKeepOtherTypes2" {
+  # from cards/continuous/SubTypeChangingEffectsTest.java
+  battlefield A: 7 "Volcanic Island"
+  battlefield A: "Gingerbrute"
+  hand A: "Dragonshift"
+  turn 1 precombat_main A: cast "Dragonshift" overloaded targeting auto
+  run_to turn 1 end
+  assert is any "Gingerbrute" artifact
+  assert is any "Gingerbrute" food
+  assert is any "Gingerbrute" creature
+  assert is any "Gingerbrute" dragon
+  assert is not any "Gingerbrute" golem
+}
+
+scenario "SubTypeChangingEffectsTest.testMaskwoodNexus3" {
+  # from cards/continuous/SubTypeChangingEffectsTest.java
+  battlefield B: "Sarkhan the Masterless"
+  battlefield B: 3 "Silvercoat Lion"
+  battlefield B: "Maskwood Nexus"
+  battlefield A: "Bonebreaker Giant"
+  turn 1 A: attack "Bonebreaker Giant"
+  run_to turn 1 end
+  assert damage any A "Bonebreaker Giant" 3
+}

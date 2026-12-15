@@ -1,0 +1,14 @@
+# Converted from XMage's cards/triggers/damage/GravebladeMarauderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GravebladeMarauderTest.testTwoAttackers" {
+  # from cards/triggers/damage/GravebladeMarauderTest.java
+  graveyard B: 3 "Silvercoat Lion"
+  battlefield B: 2 "Graveblade Marauder"
+  turn 2 B: attack "Graveblade Marauder"
+  turn 2 B: attack "Graveblade Marauder"
+  run_to turn 2 postcombat_main
+  assert life A 12
+  assert life B 20
+}

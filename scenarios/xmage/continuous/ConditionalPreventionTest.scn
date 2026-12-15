@@ -1,4 +1,4 @@
-# Converted from XMage's cards/continuous/ConditionalPreventionTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/continuous/ConditionalPreventionTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
@@ -7,8 +7,39 @@ scenario "ConditionalPreventionTest.test_NotPreventDamage" {
   battlefield A: "Balduvian Bears"
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
-  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Balduvian Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Balduvian Bears"
   run_to turn 1 end
   assert battlefield A lacks "Balduvian Bears"
   assert hand A lacks "Lightning Bolt"
+}
+
+scenario "ConditionalPreventionTest.test_PreventableCombatDamage" {
+  # from cards/continuous/ConditionalPreventionTest.java
+  battlefield A: "Bubble Matrix"
+  battlefield A: "Balduvian Bears"
+  battlefield B: "Balduvian Bears"
+  turn 1 A: attack "Balduvian Bears" at player B
+  turn 4 B: attack "Balduvian Bears" at player A
+  turn 4 A: block "Balduvian Bears" with "Balduvian Bears"
+  run_to turn 4 end
+  assert battlefield A contains 1 "Balduvian Bears"
+  assert battlefield B contains 1 "Balduvian Bears"
+  assert life A 20
+  assert life B 18
+}
+
+scenario "ConditionalPreventionTest.test_UnpreventableCombatDamage" {
+  # from cards/continuous/ConditionalPreventionTest.java
+  battlefield B: "Questing Beast"
+  battlefield A: "Bubble Matrix"
+  battlefield A: "Balduvian Bears"
+  battlefield B: "Balduvian Bears"
+  turn 1 A: attack "Balduvian Bears" at player B
+  turn 4 B: attack "Balduvian Bears" at player A
+  turn 4 A: block "Balduvian Bears" with "Balduvian Bears"
+  run_to turn 4 end
+  assert battlefield A lacks "Balduvian Bears"
+  assert battlefield B contains 1 "Balduvian Bears"
+  assert life A 20
+  assert life B 18
 }

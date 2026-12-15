@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/ltr/ForgeAnewTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ForgeAnewTest.testForgeAnew" {
+  skip "unadjudicated: activating 'Bronze Sword' is not legal for A at turn 1 end_combat; legal options: [activate 'Bronze Sword'; pass]"
+  # from cards/single/ltr/ForgeAnewTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 3 "Plains"
+  hand A: "Forge Anew"
+  graveyard A: "Bronze Sword"
+  turn 1 precombat_main A: cast "Forge Anew" any_cost targeting auto
+  target A: "Bronze Sword"
+  turn 1 end_combat A: activate "Bronze Sword" ability 2 targeting any "Silvercoat Lion"
+  answer A: yes
+  run_to turn 1 end
+  assert attached any "Bronze Sword" to any "Silvercoat Lion"
+}

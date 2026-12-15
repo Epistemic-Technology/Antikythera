@@ -1,0 +1,241 @@
+# Converted from XMage's cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ModalDoubleFacedCardsTest.test_Playable_AsCreature" {
+  skip "unadjudicated: cast 'Akoum Teeth' is not legal for A; legal options: [cast face 0 of 'Akoum Warrior'; play 'Mountain'; pass]"
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Akoum Warrior"
+  battlefield A: 5 "Mountain"
+  hand A: "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Akoum Warrior"
+  turn 1 precombat_main A: check can_cast "Akoum Teeth"
+  turn 1 precombat_main A: check cannot_cast "Akoum Warrior // Akoum Teeth"
+  turn 1 precombat_main A: play "Mountain"
+  turn 1 precombat_main A: check can_cast "Akoum Warrior"
+  turn 1 precombat_main A: check cannot_cast "Akoum Teeth"
+  turn 1 precombat_main A: check cannot_cast "Akoum Warrior // Akoum Teeth"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check hand A count 0
+  turn 1 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: check battlefield A lacks "Akoum Teeth"
+  run_to turn 1 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ExileAndReturnToBattlefield_AsCreature" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  battlefield A: "Venser, the Sojourner"
+  hand A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: activate "Venser, the Sojourner" targeting any "Akoum Warrior"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A lacks "Akoum Warrior"
+  turn 1 precombat_main A: check exile A contains 1 "Akoum Warrior"
+  turn 2 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 2 precombat_main A: check exile A lacks "Akoum Warrior"
+  run_to turn 2 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ExileAndReturnToBattlefield_AsLand" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  battlefield A: "Venser, the Sojourner"
+  hand A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: activate "Venser, the Sojourner" targeting any "Akoum Warrior"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A lacks "Akoum Warrior"
+  turn 1 precombat_main A: check exile A contains 1 "Akoum Warrior"
+  turn 2 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 2 precombat_main A: check exile A lacks "Akoum Warrior"
+  run_to turn 2 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ExileAsSecondSideAndReturnAsMainSide" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Flickerwisp"
+  battlefield A: 3 "Plains"
+  hand A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: play "Akoum Teeth"
+  turn 1 precombat_main A: check battlefield A lacks "Akoum Warrior"
+  turn 1 precombat_main A: check battlefield A contains 1 "Akoum Teeth"
+  turn 1 precombat_main A: cast "Flickerwisp" any_cost targeting auto
+  target A: "Akoum Teeth"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A lacks "Akoum Warrior"
+  turn 1 precombat_main A: check battlefield A lacks "Akoum Teeth"
+  turn 1 precombat_main A: check exile A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: check exile A lacks "Akoum Teeth"
+  turn 2 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 2 precombat_main A: check battlefield A lacks "Akoum Teeth"
+  turn 2 precombat_main A: check exile A lacks "Akoum Warrior"
+  turn 2 precombat_main A: check exile A lacks "Akoum Teeth"
+  run_to turn 2 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ChooseName_AsCreature" {
+  skip "unadjudicated: cast 'Akoum Teeth' is not legal for A; legal options: [cast 'Conjurer's Ban'; cast face 0 of 'Akoum Warrior'; cast 'Akoum Warrior'; pass]"
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Conjurer's Ban"
+  battlefield A: "Plains"
+  battlefield A: "Swamp"
+  hand A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: check can_cast "Akoum Warrior"
+  turn 1 precombat_main A: check can_cast "Akoum Teeth"
+  turn 1 precombat_main A: cast "Conjurer's Ban" any_cost targeting auto
+  answer A: "Akoum Warrior"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Akoum Warrior"
+  turn 1 precombat_main A: check can_cast "Akoum Teeth"
+  turn 3 precombat_main A: check can_cast "Akoum Warrior"
+  turn 3 precombat_main A: check can_cast "Akoum Teeth"
+  run_to turn 3 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ChooseName_AsLand" {
+  skip "unadjudicated: cast 'Akoum Teeth' is not legal for A; legal options: [cast 'Conjurer's Ban'; cast face 0 of 'Akoum Warrior'; cast 'Akoum Warrior'; pass]"
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Conjurer's Ban"
+  battlefield A: "Plains"
+  battlefield A: "Swamp"
+  hand A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: check can_cast "Akoum Warrior"
+  turn 1 precombat_main A: check can_cast "Akoum Teeth"
+  turn 1 precombat_main A: cast "Conjurer's Ban" any_cost targeting auto
+  answer A: "Akoum Teeth"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Akoum Warrior"
+  turn 1 precombat_main A: check cannot_cast "Akoum Teeth"
+  turn 3 precombat_main A: check can_cast "Akoum Warrior"
+  turn 3 precombat_main A: check can_cast "Akoum Teeth"
+  run_to turn 3 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_Single_MalakirRebirth" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Malakir Rebirth"
+  battlefield A: "Swamp"
+  battlefield A: "Balduvian Bears"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Malakir Rebirth" any_cost targeting any "Balduvian Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Balduvian Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Balduvian Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Balduvian Bears"
+  turn 1 precombat_main A: check graveyard A contains 1 "Lightning Bolt"
+  run_to turn 1 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_Single_GlasspoolMimic_NormalPlay" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Glasspool Mimic"
+  battlefield A: 3 "Island"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: cast "Glasspool Mimic" any_cost targeting auto
+  answer A: yes
+  answer A: "Balduvian Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Balduvian Bears"
+}
+
+scenario "ModalDoubleFacedCardsTest.test_Single_GlasspoolMimic_PutToHand" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Glasspool Mimic"
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Aether Vial"
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  turn 5 precombat_main A: activate "Aether Vial" targeting auto
+  answer A: yes
+  answer A: "Glasspool Mimic"
+  answer A: yes
+  answer A: "Balduvian Bears"
+  run_to turn 5 end
+  assert battlefield A contains 2 "Balduvian Bears"
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ETB_OnlySideCardsCanAddAbilitiesToGame" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Skyclave Cleric"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Skyclave Cleric" any_cost targeting auto
+  run_to turn 1 end
+  assert life A 22
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ETB_OnlyActualSideCardCanRaiseTriggers" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Kazandu Mammoth"
+  turn 1 precombat_main A: play "Kazandu Valley"
+  turn 1 precombat_main A: check stack count 0
+  run_to turn 1 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_Battlefield_MustHaveAbilitiesFromOneSideOnly" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  battlefield B: "Reidane, God of the Worthy"
+  hand A: "Snow-Covered Forest"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: play "Snow-Covered Forest"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting auto
+  target A: player B
+  run_to turn 1 end
+  assert tapped_count "Snow-Covered Forest" 1
+  assert life B 17
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ManaValue_MDFC_TargetingWithManaValueFilter_FrontSide" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Esika, God of the Tree"
+  battlefield A: 3 "Forest"
+  hand B: "Eliminate"
+  battlefield B: 2 "Swamp"
+  turn 1 precombat_main A: cast "Esika, God of the Tree" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Eliminate" any_cost targeting any "Esika, God of the Tree"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Esika, God of the Tree"
+  assert graveyard A contains 1 "Esika, God of the Tree"
+}
+
+scenario "ModalDoubleFacedCardsTest.test_ManaValue_MDFC_TargetingWithManaValueFilter_BackSide" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Esika, God of the Tree"
+  battlefield A: "Plains"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  hand B: "Eliminate"
+  battlefield B: 2 "Swamp"
+  turn 1 precombat_main A: cast "The Prismatic Bridge" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check cannot_cast "Eliminate"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "The Prismatic Bridge"
+}

@@ -1,0 +1,35 @@
+# Converted from XMage's cards/triggers/DrawTriggeredTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DrawTriggeredTest.EdricSpymasterOfTrestTest" {
+  # from cards/triggers/DrawTriggeredTest.java
+  battlefield A: "Consecrated Sphinx"
+  battlefield B: "Edric, Spymaster of Trest"
+  turn 2 B: attack "Edric, Spymaster of Trest"
+  run_to turn 2 postcombat_main
+  assert hand B count 2
+  assert hand A count 4
+}
+
+scenario "DrawTriggeredTest.TwoConsecratedSphinxDifferentPlayers" {
+  # from cards/triggers/DrawTriggeredTest.java
+  battlefield A: "Consecrated Sphinx"
+  battlefield B: "Consecrated Sphinx"
+  answer A: yes
+  answer A: no
+  answer A: no
+  answer B: yes
+  answer B: no
+  run_to turn 2 precombat_main
+  assert hand B count 3
+  assert hand A count 2
+}
+
+scenario "DrawTriggeredTest.TwoConsecratedSphinxSamePlayer" {
+  # from cards/triggers/DrawTriggeredTest.java
+  battlefield A: 2 "Consecrated Sphinx"
+  run_to turn 2 precombat_main
+  assert hand B count 1
+  assert hand A count 4
+}

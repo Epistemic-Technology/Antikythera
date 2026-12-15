@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/sos/ExhibitionTidecallerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ExhibitionTidecallerTest.testBig" {
+  skip "unadjudicated: copies of 'Darksteel Relic' in B's Graveyard is 0, expected 10"
+  # from cards/single/sos/ExhibitionTidecallerTest.java
+  battlefield A: "Exhibition Tidecaller"
+  hand A: "Aether Snap"
+  battlefield A: 5 "Swamp"
+  library B: "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", 30 "Plains"
+  turn 1 precombat_main A: cast "Aether Snap" any_cost targeting auto
+  target A: player B
+  run_to turn 1 precombat_main
+  assert graveyard B contains 10 "Darksteel Relic"
+}
+
+scenario "ExhibitionTidecallerTest.testSmall" {
+  skip "unadjudicated: copies of 'Darksteel Relic' in B's Graveyard is 0, expected 3"
+  # from cards/single/sos/ExhibitionTidecallerTest.java
+  battlefield A: "Exhibition Tidecaller"
+  hand A: "Reach Through Mists"
+  battlefield A: "Island"
+  library B: "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", "Darksteel Relic", 30 "Plains"
+  turn 1 precombat_main A: cast "Reach Through Mists" any_cost targeting auto
+  target A: player B
+  run_to turn 1 precombat_main
+  assert graveyard B contains 3 "Darksteel Relic"
+}

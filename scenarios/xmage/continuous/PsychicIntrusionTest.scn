@@ -1,0 +1,18 @@
+# Converted from XMage's cards/continuous/PsychicIntrusionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PsychicIntrusionTest.testCastFromExile" {
+  # from cards/continuous/PsychicIntrusionTest.java
+  hand A: "Psychic Intrusion"
+  battlefield A: 3 "Swamp"
+  battlefield A: 3 "Island"
+  hand B: "Elspeth, Sun's Champion"
+  turn 1 precombat_main A: cast "Psychic Intrusion" any_cost targeting player B
+  answer A: "Elspeth, Sun's Champion"
+  turn 3 precombat_main A: cast "Elspeth, Sun's Champion" any_cost targeting auto
+  run_to turn 3 begin_combat
+  assert graveyard A contains 1 "Psychic Intrusion"
+  assert hand B lacks "Elspeth, Sun's Champion"
+  assert battlefield A contains 1 "Elspeth, Sun's Champion"
+}

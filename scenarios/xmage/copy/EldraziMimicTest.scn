@@ -1,0 +1,33 @@
+# Converted from XMage's cards/copy/EldraziMimicTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EldraziMimicTest.testCopyIfPermanentIsGone" {
+  # from cards/copy/EldraziMimicTest.java
+  hand A: "Thought Harvester"
+  battlefield A: 4 "Island"
+  battlefield A: "Eldrazi Mimic"
+  hand B: "Terror"
+  battlefield B: 2 "Swamp"
+  turn 1 precombat_main A: cast "Thought Harvester" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Terror" any_cost targeting any "Thought Harvester"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Terror"
+  assert graveyard A contains 1 "Thought Harvester"
+  assert battlefield A contains 1 "Eldrazi Mimic"
+  assert pt any A "Eldrazi Mimic" 2 4
+}
+
+scenario "EldraziMimicTest.testNormalCopy" {
+  # from cards/copy/EldraziMimicTest.java
+  hand A: "Composite Golem"
+  battlefield A: 6 "Plains"
+  battlefield A: "Eldrazi Mimic"
+  turn 1 precombat_main A: cast "Composite Golem" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert pt any A "Composite Golem" 4 4
+  assert pt any A "Eldrazi Mimic" 4 4
+}

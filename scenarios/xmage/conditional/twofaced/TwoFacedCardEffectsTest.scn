@@ -1,0 +1,49 @@
+# Converted from XMage's cards/conditional/twofaced/TwoFacedCardEffectsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TwoFacedCardEffectsTest.testCopyCardWithTransform" {
+  # from cards/conditional/twofaced/TwoFacedCardEffectsTest.java
+  battlefield A: 2 "Forest"
+  hand A: "Mayor of Avabruck"
+  battlefield B: 4 "Island"
+  hand B: "Clone"
+  turn 1 precombat_main A: cast "Mayor of Avabruck" any_cost targeting auto
+  turn 2 precombat_main B: cast "Clone" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert hand A count 0
+  assert hand B count 1
+  assert battlefield A contains 1 "Mayor of Avabruck"
+  assert battlefield B contains 1 "Mayor of Avabruck"
+}
+
+scenario "TwoFacedCardEffectsTest.testCopyCantTransform" {
+  skip "unadjudicated: copies of 'Mayor of Avabruck' in B's Battlefield is 0, expected 1"
+  # from cards/conditional/twofaced/TwoFacedCardEffectsTest.java
+  hand A: "Mayor of Avabruck"
+  battlefield A: 2 "Forest"
+  hand B: "Clone"
+  battlefield B: 4 "Island"
+  turn 1 precombat_main A: cast "Mayor of Avabruck" any_cost targeting auto
+  turn 2 precombat_main B: cast "Clone" any_cost targeting auto
+  answer B: yes
+  answer B: "Mayor of Avabruck"
+  run_to turn 5 begin_combat
+  assert hand A count 2
+  assert hand B count 2
+  assert battlefield A contains 1 "Howlpack Alpha"
+  assert battlefield B contains 1 "Mayor of Avabruck"
+}
+
+scenario "TwoFacedCardEffectsTest.testTransformedDOesNotTriggerFrontsideAbilities" {
+  # from cards/conditional/twofaced/TwoFacedCardEffectsTest.java
+  battlefield A: "Loyal Cathar"
+  battlefield B: "Mountain"
+  hand B: 2 "Lightning Bolt"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Loyal Cathar"
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Unhallowed Cathar"
+  run_to turn 3 precombat_main
+  assert graveyard B contains 2 "Lightning Bolt"
+  assert battlefield A lacks "Unhallowed Cathar"
+  assert graveyard A contains 1 "Loyal Cathar"
+}

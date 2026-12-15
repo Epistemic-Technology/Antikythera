@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/eoe/CryoshatterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CryoshatterTest.test_tapped" {
+  # from cards/single/eoe/CryoshatterTest.java
+  battlefield A: "Grizzly Bears"
+  hand A: "Cryoshatter"
+  battlefield A: "Island"
+  turn 1 precombat_main A: cast "Cryoshatter" any_cost targeting any "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "CryoshatterTest.test_damage" {
+  # from cards/single/eoe/CryoshatterTest.java
+  battlefield A: "Centaur Courser"
+  hand A: "Cryoshatter"
+  hand A: "Shock"
+  battlefield A: 2 "Volcanic Island"
+  turn 1 precombat_main A: cast "Cryoshatter" any_cost targeting any "Centaur Courser"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Centaur Courser"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Centaur Courser"
+}

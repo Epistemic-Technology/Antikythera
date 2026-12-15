@@ -1,0 +1,95 @@
+# Converted from XMage's cards/abilities/keywords/EvolveTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EvolveTest.testCreatureComesIntoPlay" {
+  # from cards/abilities/keywords/EvolveTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Cloudfin Raptor"
+  hand A: "Mindeye Drake"
+  turn 1 precombat_main A: cast "Mindeye Drake" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Cloudfin Raptor"
+  assert battlefield A contains 1 "Mindeye Drake"
+  assert pt any A "Cloudfin Raptor" 1 2
+  assert pt any A "Mindeye Drake" 2 5
+}
+
+scenario "EvolveTest.testCreatureComesIntoPlayNoCounter" {
+  # from cards/abilities/keywords/EvolveTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Experiment One"
+  hand A: "Kird Ape"
+  turn 1 precombat_main A: cast "Kird Ape" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Experiment One"
+  assert battlefield A contains 1 "Kird Ape"
+  assert pt any A "Experiment One" 1 1
+  assert pt any A "Kird Ape" 1 1
+}
+
+scenario "EvolveTest.testCreatureComesStrongerIntoPlayCounter" {
+  # from cards/abilities/keywords/EvolveTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Experiment One"
+  hand A: "Kird Ape"
+  turn 1 precombat_main A: cast "Kird Ape" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Experiment One"
+  assert battlefield A contains 1 "Kird Ape"
+  assert pt any A "Experiment One" 2 2
+  assert pt any A "Kird Ape" 2 3
+}
+
+scenario "EvolveTest.testMultipleCreaturesComeIntoPlay" {
+  # from cards/abilities/keywords/EvolveTest.java
+  battlefield A: 6 "Mountain"
+  battlefield A: "Judge's Familiar"
+  battlefield A: "Cloudfin Raptor"
+  hand A: "Mizzium Mortars"
+  battlefield B: 6 "Plains"
+  hand B: 2 "Banisher Priest"
+  turn 2 precombat_main B: cast "Banisher Priest" any_cost targeting auto
+  target B: "Cloudfin Raptor"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Banisher Priest" any_cost targeting auto
+  target B: "Judge's Familiar"
+  turn 3 precombat_main A: cast "Mizzium Mortars" overloaded targeting auto
+  run_to turn 3 end
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Banisher Priest"
+  assert graveyard B contains 2 "Banisher Priest"
+  assert graveyard A count 1
+  assert battlefield A contains 1 "Cloudfin Raptor"
+  assert battlefield A contains 1 "Judge's Familiar"
+  assert pt any A "Cloudfin Raptor" 1 2
+}
+
+scenario "EvolveTest.testMultipleCreaturesComeIntoPlaySuddenDisappearance" {
+  skip "unadjudicated: power/toughness of 'Battering Krasis' is [(2, 1)], expected 3/2"
+  # from cards/abilities/keywords/EvolveTest.java
+  battlefield A: "Battering Krasis"
+  battlefield A: "Crocanura"
+  battlefield B: 6 "Plains"
+  hand B: 2 "Sudden Disappearance"
+  turn 2 precombat_main B: cast "Sudden Disappearance" any_cost targeting player A
+  answer A: "Evolve"
+  run_to turn 3 precombat_main
+  assert life A 20
+  assert life B 20
+  assert graveyard B count 1
+  assert graveyard A count 0
+  assert battlefield A contains 1 "Battering Krasis"
+  assert battlefield A contains 1 "Crocanura"
+  assert pt any A "Battering Krasis" 3 2
+  assert pt any A "Crocanura" 2 4
+}

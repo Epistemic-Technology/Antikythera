@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/m20/RisenReefTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RisenReefTest.croakingCounterPartCountsForTrigger" {
+  skip "unadjudicated: copies of 'Mountain' in A's Battlefield is 2, expected 3"
+  # from cards/single/m20/RisenReefTest.java
+  battlefield A: 10 "Breeding Pool"
+  battlefield A: "Risen Reef"
+  hand A: "Croaking Counterpart"
+  hand A: "Air Elemental"
+  library A: "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"
+  turn 1 precombat_main A: cast "Croaking Counterpart" any_cost targeting auto
+  target A: "Risen Reef"
+  answer A: yes
+  turn 1 postcombat_main A: cast "Air Elemental" any_cost targeting auto
+  answer A: "Whenever"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A contains 3 "Mountain"
+}

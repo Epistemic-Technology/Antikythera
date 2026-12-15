@@ -1,0 +1,22 @@
+# Converted from XMage's cards/copy/KikiJikiMirrorBreakerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KikiJikiMirrorBreakerTest.testTokenNotSacrificedIfNotControlled" {
+  skip "unadjudicated: copies of 'Humble Defector' in A's Battlefield is 0, expected 1"
+  # from cards/copy/KikiJikiMirrorBreakerTest.java
+  battlefield A: "Island"
+  hand A: "Blustersquall"
+  battlefield B: "Kiki-Jiki, Mirror Breaker"
+  battlefield B: "Humble Defector"
+  turn 2 upkeep A: cast "Blustersquall" any_cost targeting any "Humble Defector"
+  turn 2 precombat_main B: activate "Kiki-Jiki, Mirror Breaker" targeting auto
+  turn 2 postcombat_main B: activate "Humble Defector" targeting auto
+  run_to turn 3 upkeep
+  assert life A 20
+  assert life B 20
+  assert hand B count 3
+  assert graveyard A contains 1 "Blustersquall"
+  assert battlefield B contains 1 "Humble Defector"
+  assert battlefield A contains 1 "Humble Defector"
+}

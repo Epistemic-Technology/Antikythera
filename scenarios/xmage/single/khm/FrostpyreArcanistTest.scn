@@ -1,0 +1,27 @@
+# Converted from XMage's cards/single/khm/FrostpyreArcanistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FrostpyreArcanistTest.testCanFind" {
+  # from cards/single/khm/FrostpyreArcanistTest.java
+  battlefield A: 5 "Island"
+  graveyard A: "Lightning Bolt"
+  hand A: "Frostpyre Arcanist"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: cast "Frostpyre Arcanist" any_cost targeting auto
+  target A: "Lightning Bolt"
+  run_to turn 1 end
+  assert library A lacks "Lightning Bolt"
+  assert hand A contains 1 "Lightning Bolt"
+}
+
+scenario "FrostpyreArcanistTest.testCantFind" {
+  # from cards/single/khm/FrostpyreArcanistTest.java
+  battlefield A: 5 "Island"
+  hand A: "Frostpyre Arcanist"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: cast "Frostpyre Arcanist" any_cost targeting auto
+  run_to turn 1 end
+  assert library A contains 1 "Lightning Bolt"
+  assert hand A lacks "Lightning Bolt"
+}

@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/mrd/ChaliceOfTheVoidTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChaliceOfTheVoidTest.testX1CountsFor2CMC" {
+  # from cards/single/mrd/ChaliceOfTheVoidTest.java
+  battlefield A: 4 "Swamp"
+  hand A: 2 "Chalice of the Void"
+  turn 1 precombat_main A: cast "Chalice of the Void" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: x 1
+  turn 1 precombat_main A: cast "Chalice of the Void" any_cost targeting auto
+  answer A: x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Chalice of the Void"
+}

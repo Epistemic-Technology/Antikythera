@@ -1,0 +1,37 @@
+# Converted from XMage's cards/abilities/keywords/AfflictTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AfflictTest.testBecomesBlocked" {
+  # from cards/abilities/keywords/AfflictTest.java
+  battlefield A: "Khenra Eternal"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: attack "Khenra Eternal"
+  turn 1 B: block "Khenra Eternal" with "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "AfflictTest.testNotBlocked" {
+  # from cards/abilities/keywords/AfflictTest.java
+  battlefield A: "Khenra Eternal"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: attack "Khenra Eternal"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "AfflictTest.testRemoveAfflictCreatureAfterAfflictIsOnTheStack" {
+  # from cards/abilities/keywords/AfflictTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Frontline Devastator"
+  battlefield A: "Endless Sands"
+  battlefield B: "Ruin Rat"
+  turn 1 A: attack "Frontline Devastator"
+  turn 1 B: block "Frontline Devastator" with "Ruin Rat"
+  turn 1 declare_blockers A: activate "Endless Sands" targeting any "Frontline Devastator"
+  run_to turn 1 postcombat_main
+  assert exile A contains 1 "Frontline Devastator"
+  assert battlefield B contains 1 "Ruin Rat"
+  assert life B 18
+}

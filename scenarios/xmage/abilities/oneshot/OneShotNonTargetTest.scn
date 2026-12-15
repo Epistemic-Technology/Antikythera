@@ -1,0 +1,109 @@
+# Converted from XMage's cards/abilities/oneshot/OneShotNonTargetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OneShotNonTargetTest.BlackSunsTwilightAdjusterWithTargetTest" {
+  # from cards/abilities/oneshot/OneShotNonTargetTest.java
+  hand A: "Black Sun's Twilight"
+  battlefield A: 6 "Swamp"
+  graveyard A: "Craw Wurm"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Black Sun's Twilight" any_cost targeting any "Grizzly Bears"
+  answer A: x 5
+  run_to turn 1 end
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Craw Wurm"
+}
+
+scenario "OneShotNonTargetTest.MuseVesselTest" {
+  skip "unadjudicated: engine panicked: internal error: entered unreachable code: choice Target(Object(ObjId(117v3))) does not fit flow Priority"
+  # from cards/abilities/oneshot/OneShotNonTargetTest.java
+  hand A: "Muse Vessel"
+  battlefield A: 30 "Plains"
+  battlefield A: 2 "Vizier of Tumbling Sands"
+  hand A: "Squire"
+  hand A: "Alpha Myr"
+  hand A: "Void Snare"
+  hand B: "Island"
+  hand B: "Corridor Monitor"
+  turn 1 precombat_main A: cast "Muse Vessel" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Muse Vessel" targeting player B
+  answer B: "Island"
+  turn 1 precombat_main A: activate "Vizier of Tumbling Sands" targeting any "Muse Vessel"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Muse Vessel" targeting player B
+  answer B: "Corridor Monitor"
+  turn 1 precombat_main A: activate "Vizier of Tumbling Sands" targeting any "Muse Vessel"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Muse Vessel" targeting player A
+  answer A: "Squire"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Muse Vessel" ability 2 targeting auto
+  answer A: "Island"
+  turn 1 precombat_main A: activate "Muse Vessel" ability 2 targeting auto
+  answer A: "Squire"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Squire" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: play "Island"
+  turn 1 postcombat_main A: cast "Void Snare" any_cost targeting any "Muse Vessel"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Muse Vessel" any_cost targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate "Muse Vessel" ability 2 targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate "Muse Vessel" targeting player A
+  answer A: "Alpha Myr"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate "Muse Vessel" ability 2 targeting auto
+  answer A: "Alpha Myr"
+  turn 1 precombat_main A: check can_cast "Alpha Myr"
+  turn 3 precombat_main A: check cannot_cast "Alpha Myr"
+  turn 3 begin_combat A: activate "Muse Vessel" ability 2 targeting auto
+  answer A: "Alpha Myr"
+  turn 3 postcombat_main A: cast "Alpha Myr" any_cost targeting auto
+  run_to turn 3 end
+  assert graveyard A count 1
+  assert graveyard B count 0
+  assert exile A count 0
+  assert exile B count 1
+  assert battlefield A contains 1 "Island"
+  assert battlefield A contains 1 "Squire"
+  assert battlefield A contains 1 "Alpha Myr"
+}
+
+scenario "OneShotNonTargetTest.MuseVesselPermissionEndsOnZoneChangeTest" {
+  skip "unadjudicated: copies of 'Lightning Bolt' in A's Exile is 0, expected 1"
+  # from cards/abilities/oneshot/OneShotNonTargetTest.java
+  battlefield A: "Muse Vessel"
+  battlefield A: "Rest in Peace"
+  battlefield A: 6 "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main A: activate "Muse Vessel" targeting player B
+  answer B: "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Muse Vessel" ability 2 targeting auto
+  answer A: "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Lightning Bolt"
+  turn 1 precombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 17
+}

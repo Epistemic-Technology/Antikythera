@@ -1,0 +1,48 @@
+# Converted from XMage's cards/single/khm/CripplingFearTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CripplingFearTest.testChooseElf" {
+  # from cards/single/khm/CripplingFearTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Cylian Elf"
+  hand A: "Crippling Fear"
+  answer A: "Elf"
+  turn 1 precombat_main A: cast "Crippling Fear" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield A contains 1 "Cylian Elf"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A lacks "Cylian Elf"
+}
+
+scenario "CripplingFearTest.testChooseCat" {
+  # from cards/single/khm/CripplingFearTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Cylian Elf"
+  hand A: "Crippling Fear"
+  answer A: "Cat"
+  turn 1 precombat_main A: cast "Crippling Fear" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield A lacks "Cylian Elf"
+  assert graveyard A lacks "Silvercoat Lion"
+  assert graveyard A contains 1 "Cylian Elf"
+}
+
+scenario "CripplingFearTest.testChooseGoblin" {
+  # from cards/single/khm/CripplingFearTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Cylian Elf"
+  hand A: "Crippling Fear"
+  answer A: "Goblin"
+  turn 1 precombat_main A: cast "Crippling Fear" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield A lacks "Cylian Elf"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Cylian Elf"
+}

@@ -1,0 +1,28 @@
+# Converted from XMage's cards/rules/ActivateAbilityOnlyLimitedTimesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ActivateAbilityOnlyLimitedTimesTest.testAbilityCanBeActivatedTwice" {
+  # from cards/rules/ActivateAbilityOnlyLimitedTimesTest.java
+  hand A: "Runeclaw Bear"
+  battlefield A: 2 "Wall of Roots"
+  turn 1 precombat_main A: cast "Runeclaw Bear" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Wall of Roots" 0 4
+  assert battlefield A contains 1 "Runeclaw Bear"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "ActivateAbilityOnlyLimitedTimesTest.testAbilityCantBeActivatedTwice" {
+  # from cards/rules/ActivateAbilityOnlyLimitedTimesTest.java
+  hand A: "Garruk's Companion"
+  battlefield A: 2 "Wall of Roots"
+  turn 1 precombat_main A: cast "Garruk's Companion" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Wall of Roots" 0 4
+  assert hand A lacks "Garruk's Companion"
+  assert battlefield A contains 1 "Garruk's Companion"
+  assert life A 20
+  assert life B 20
+}

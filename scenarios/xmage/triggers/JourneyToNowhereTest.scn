@@ -1,0 +1,18 @@
+# Converted from XMage's cards/triggers/JourneyToNowhereTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JourneyToNowhereTest.testTargetGetsExiledAndReturns" {
+  # from cards/triggers/JourneyToNowhereTest.java
+  hand A: "Journey to Nowhere"
+  battlefield A: 2 "Plains"
+  hand B: "Disenchant"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: 2 "Plains"
+  turn 1 precombat_main A: cast "Journey to Nowhere" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Disenchant" any_cost targeting any "Journey to Nowhere"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Journey to Nowhere"
+  assert graveyard B contains 1 "Disenchant"
+  assert battlefield B contains 1 "Silvercoat Lion"
+}

@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/dka/FaithsShieldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FaithsShieldTest.testCardExile1" {
+  skip "unadjudicated: player A is not a legal target; legal targets: [player B]"
+  # from cards/single/dka/FaithsShieldTest.java
+  life A 5
+  battlefield A: "White Knight"
+  battlefield A: "Plains"
+  battlefield A: "Mountain"
+  hand A: "Faith's Shield"
+  hand A: "Lightning Bolt"
+  answer A: "Red"
+  turn 1 precombat_main A: cast "Faith's Shield" any_cost targeting any "White Knight"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 1 end
+  assert life A 5
+  assert life B 20
+}

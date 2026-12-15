@@ -1,0 +1,83 @@
+# Converted from XMage's cards/cost/additional/DefilersTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DefilersTest.testRegularAccept" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/cost/additional/DefilersTest.java
+  battlefield A: "Forest"
+  battlefield A: "Defiler of Vigor"
+  hand A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 end
+  assert life A 18
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert counters any "Defiler of Vigor" +1/+1 1
+  assert tapped_count "Forest" 1
+}
+
+scenario "DefilersTest.testRegularDecline" {
+  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: PhyrexianLife { spell: ObjId(41v3) } [[X = 0; X = 1]]"
+  # from cards/cost/additional/DefilersTest.java
+  battlefield A: 2 "Forest"
+  battlefield A: "Defiler of Vigor"
+  hand A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  answer A: no
+  run_to turn 1 end
+  assert life A 20
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert counters any "Defiler of Vigor" +1/+1 1
+  assert tapped_count "Forest" 2
+}
+
+scenario "DefilersTest.testDoubleReduceOne" {
+  skip "unadjudicated: life of A is 18, expected 16"
+  # from cards/cost/additional/DefilersTest.java
+  battlefield A: "Forest"
+  battlefield A: 2 "Defiler of Vigor"
+  hand A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: "Whenever you cast a green permanent spell"
+  run_to turn 1 end
+  assert life A 16
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert counters any "Defiler of Vigor" +1/+1 2
+  assert tapped_count "Forest" 1
+}
+
+scenario "DefilersTest.testDoubleReduceBoth" {
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: OrderTriggers [[trigger of 'Defiler of Vigor'; trigger of 'Defiler of Vigor']]"
+  # from cards/cost/additional/DefilersTest.java
+  battlefield A: 2 "Defiler of Vigor"
+  hand A: "Kalonian Tusker"
+  turn 1 precombat_main A: cast "Kalonian Tusker" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: "Whenever you cast a green permanent spell"
+  run_to turn 1 end
+  assert life A 16
+  assert battlefield A contains 1 "Kalonian Tusker"
+  assert counters any "Defiler of Vigor" +1/+1 2
+}
+
+scenario "DefilersTest.testTwoColors" {
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: OrderTriggers [[trigger of 'Defiler of Vigor'; trigger of 'Defiler of Instinct']]"
+  # from cards/cost/additional/DefilersTest.java
+  battlefield A: "Defiler of Vigor"
+  battlefield A: "Defiler of Instinct"
+  hand A: "Scarwood Goblins"
+  turn 1 precombat_main A: cast "Scarwood Goblins" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: "Whenever you cast a green permanent spell"
+  target A: player B
+  run_to turn 1 end
+  assert life A 16
+  assert life B 19
+  assert battlefield A contains 1 "Scarwood Goblins"
+  assert counters any "Defiler of Vigor" +1/+1 1
+}

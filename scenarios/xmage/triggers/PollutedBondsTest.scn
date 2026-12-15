@@ -1,0 +1,23 @@
+# Converted from XMage's cards/triggers/PollutedBondsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PollutedBondsTest.PollutedBondsSimple" {
+  # from cards/triggers/PollutedBondsTest.java
+  battlefield A: "Polluted Bonds"
+  hand B: "Forest"
+  turn 2 precombat_main B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert life A 22
+  assert life B 18
+}
+
+scenario "PollutedBondsTest.PollutedBondsOwnLand" {
+  # from cards/triggers/PollutedBondsTest.java
+  battlefield A: "Polluted Bonds"
+  hand A: "Forest"
+  turn 1 precombat_main A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+}

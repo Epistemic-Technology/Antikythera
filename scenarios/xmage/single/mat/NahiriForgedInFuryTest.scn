@@ -1,0 +1,47 @@
+# Converted from XMage's cards/single/mat/NahiriForgedInFuryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NahiriForgedInFuryTest.test_CostReducedByEquipment" {
+  # from cards/single/mat/NahiriForgedInFuryTest.java
+  hand A: "Nahiri, Forged in Fury"
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  battlefield A: "Swiftfoot Boots"
+  battlefield A: "The Reaver Cleaver"
+  battlefield A: "Lightning Greaves"
+  battlefield A: "Sword of Feast and Famine"
+  turn 1 precombat_main A: cast "Nahiri, Forged in Fury" any_cost targeting auto
+  run_to turn 1 end
+}
+
+scenario "NahiriForgedInFuryTest.test_EquippedAttackTriggers" {
+  # from cards/single/mat/NahiriForgedInFuryTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Nahiri, Forged in Fury"
+  battlefield A: "Savannah Lions"
+  battlefield A: "Hill Giant"
+  battlefield A: "Swiftfoot Boots"
+  battlefield A: "Lightning Greaves"
+  turn 1 precombat_main A: activate "Lightning Greaves" targeting any "Savannah Lions"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Swiftfoot Boots" targeting any "Hill Giant"
+  turn 1 A: attack "Nahiri, Forged in Fury"
+  turn 1 A: attack "Savannah Lions"
+  turn 1 A: attack "Hill Giant"
+  answer A: "Whenever an equipped creature you control attacks"
+  run_to turn 1 end
+  assert exile A count 2
+}
+
+scenario "NahiriForgedInFuryTest.test_CanCastExiledEquipmentForFree" {
+  # from cards/single/mat/NahiriForgedInFuryTest.java
+  battlefield A: "Nahiri, Forged in Fury"
+  battlefield A: "Lightning Greaves"
+  library A: "Sword of Feast and Famine", 30 "Plains"
+  turn 1 precombat_main A: activate "Lightning Greaves" targeting any "Nahiri, Forged in Fury"
+  turn 1 A: attack "Nahiri, Forged in Fury"
+  turn 1 postcombat_main A: cast "Sword of Feast and Famine" any_cost targeting auto
+  run_to turn 2 end
+}

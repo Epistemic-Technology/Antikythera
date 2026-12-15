@@ -1,0 +1,33 @@
+# Converted from XMage's cards/single/dft/KetramoseTheNewDawnTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KetramoseTheNewDawnTest.testExile" {
+  skip "unadjudicated: life of A is 17, expected 18"
+  # from cards/single/dft/KetramoseTheNewDawnTest.java
+  battlefield A: "Ketramose, the New Dawn"
+  battlefield A: "Relic of Progenitus"
+  hand A: "Ephemerate"
+  battlefield A: 2 "Plains"
+  graveyard A: 10 "Forest"
+  graveyard B: 10 "Forest"
+  turn 1 precombat_main A: activate "Relic of Progenitus" targeting auto
+  target A: player B
+  target B: "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check life A 19
+  turn 1 precombat_main A: activate "Relic of Progenitus" ability 2 targeting auto
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check life A 18
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check life A 17
+  turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Ketramose, the New Dawn"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check life A 16
+  run_to turn 1 end
+}

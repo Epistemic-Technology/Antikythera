@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/fin/TravelingChocoboTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TravelingChocoboTest.test_OneOrMoreBirdsEnter_TriggersAdditionalTime" {
+  # from cards/single/fin/TravelingChocoboTest.java
+  battlefield A: "Traveling Chocobo"
+  battlefield A: "Kambal, Profiteering Mayor"
+  hand A: "Battle Screech"
+  battlefield A: 4 "Plains"
+  turn 1 precombat_main A: cast "Battle Screech" any_cost targeting auto
+  answer A: "Whenever one or more tokens you control enter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Bird"
+  assert life A 22
+  assert life B 18
+}

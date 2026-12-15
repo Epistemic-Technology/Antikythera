@@ -1,4 +1,4 @@
-# Converted from XMage's cards/prevention/PreventAllDamageTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/prevention/PreventAllDamageTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
@@ -10,9 +10,9 @@ scenario "PreventAllDamageTest.test_SafePassage" {
   battlefield B: 2 "Pillarfield Ox"
   battlefield B: 2 "Mountain"
   hand B: 2 "Lightning Bolt"
-  turn 2 upkeep A: cast "Safe Passage" targeting auto
-  turn 2 precombat_main B: cast "Lightning Bolt" targeting player A
-  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Silvercoat Lion"
+  turn 2 upkeep A: cast "Safe Passage" any_cost targeting auto
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
   turn 2 B: attack "Pillarfield Ox"
   turn 2 B: attack "Pillarfield Ox"
   turn 2 A: block "Pillarfield Ox" with "Silvercoat Lion"
@@ -21,5 +21,62 @@ scenario "PreventAllDamageTest.test_SafePassage" {
   assert battlefield A contains 1 "Silvercoat Lion"
   assert graveyard B contains 2 "Lightning Bolt"
   assert life A 20
+  assert life B 20
+}
+
+scenario "PreventAllDamageTest.test_EtherealHaze" {
+  # from cards/prevention/PreventAllDamageTest.java
+  battlefield A: "Plains"
+  hand A: "Ethereal Haze"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: 2 "Silvercoat Lion"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  turn 2 upkeep A: cast "Ethereal Haze" any_cost targeting auto
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 A: block "Silvercoat Lion" with "Silvercoat Lion"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains 1 "Ethereal Haze"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield B contains 2 "Silvercoat Lion"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert life A 17
+  assert life B 20
+}
+
+scenario "PreventAllDamageTest.test_ArmoredTransport" {
+  skip "unadjudicated: copies of 'Armored Transport' in B's Graveyard is 0, expected 1"
+  # from cards/prevention/PreventAllDamageTest.java
+  battlefield A: "Armored Transport"
+  battlefield B: "Armored Transport"
+  turn 1 A: attack "Armored Transport"
+  turn 1 B: block "Armored Transport" with "Armored Transport"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Armored Transport"
+  assert graveyard B contains 1 "Armored Transport"
+}
+
+scenario "PreventAllDamageTest.test_HazeFrog" {
+  # from cards/prevention/PreventAllDamageTest.java
+  battlefield A: "Glory Seeker"
+  battlefield A: "Jwari Scuttler"
+  battlefield A: "Lagac Lizard"
+  battlefield B: "Daggerback Basilisk"
+  battlefield B: 5 "Forest"
+  hand B: "Haze Frog"
+  turn 1 A: attack "Glory Seeker"
+  turn 1 A: attack "Jwari Scuttler"
+  turn 1 A: attack "Lagac Lizard"
+  turn 1 declare_attackers B: cast "Haze Frog" any_cost targeting auto
+  turn 1 B: block "Lagac Lizard" with "Daggerback Basilisk"
+  turn 1 B: block "Glory Seeker" with "Haze Frog"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Glory Seeker"
+  assert battlefield A contains 1 "Jwari Scuttler"
+  assert battlefield A contains 1 "Lagac Lizard"
+  assert battlefield B contains 1 "Daggerback Basilisk"
+  assert battlefield B contains 1 "Haze Frog"
   assert life B 20
 }

@@ -1,0 +1,47 @@
+# Converted from XMage's cards/triggers/dies/ShowstopperTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ShowstopperTest.test_OneTrigger" {
+  # from cards/triggers/dies/ShowstopperTest.java
+  hand A: "Showstopper"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Swamp"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Lightning Bolt"
+  battlefield B: "Ornithopter"
+  turn 1 precombat_main A: cast "Showstopper" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  target A: "Ornithopter"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 1 "Showstopper"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Ornithopter"
+}
+
+scenario "ShowstopperTest.test_TwoTriggers" {
+  # from cards/triggers/dies/ShowstopperTest.java
+  hand A: 2 "Showstopper"
+  battlefield A: 3 "Mountain"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Silvercoat Lion"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  battlefield B: "Ornithopter"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Showstopper" any_cost targeting auto
+  turn 1 precombat_main A: cast "Showstopper" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  answer A: "When {this} dies"
+  target A: "Ornithopter"
+  target A: "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 2 "Showstopper"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Ornithopter"
+}

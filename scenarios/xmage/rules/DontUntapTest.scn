@@ -1,0 +1,89 @@
+# Converted from XMage's cards/rules/DontUntapTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DontUntapTest.TestAjaniVengeantFirst" {
+  # from cards/rules/DontUntapTest.java
+  battlefield A: "Sublime Archangel"
+  battlefield B: "Ajani Vengeant"
+  turn 1 A: attack "Sublime Archangel"
+  turn 2 postcombat_main B: activate "Ajani Vengeant" targeting any "Sublime Archangel"
+  run_to turn 3 draw
+  assert life A 20
+  assert life B 15
+  assert tapped all "Sublime Archangel"
+}
+
+scenario "DontUntapTest.testExhaustionEffect" {
+  skip "unadjudicated: 0 of 1 'Reassembling Skeleton' on the battlefield are tapped"
+  # from cards/rules/DontUntapTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 2 "Swamp"
+  graveyard A: "Reassembling Skeleton"
+  battlefield B: 3 "Island"
+  hand B: "Exhaustion"
+  turn 1 A: attack "Silvercoat Lion"
+  turn 2 precombat_main B: cast "Exhaustion" any_cost targeting player A
+  turn 2 end A: activate "Reassembling Skeleton" targeting auto
+  run_to turn 3 precombat_main
+  assert tapped all "Silvercoat Lion"
+  assert tapped all "Reassembling Skeleton"
+  assert tapped all "Swamp"
+}
+
+scenario "DontUntapTest.testMisstepEffect" {
+  # from cards/rules/DontUntapTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 2 "Swamp"
+  graveyard A: "Reassembling Skeleton"
+  battlefield B: 3 "Island"
+  hand B: "Misstep"
+  turn 1 A: attack "Silvercoat Lion"
+  turn 2 precombat_main B: cast "Misstep" any_cost targeting player A
+  turn 2 end A: activate "Reassembling Skeleton" targeting auto
+  run_to turn 3 precombat_main
+  assert tapped all "Silvercoat Lion"
+  assert tapped all "Reassembling Skeleton"
+}
+
+scenario "DontUntapTest.testPollenLullabyEffect" {
+  skip "unadjudicated: queued answer Text('PlayerA') was never used; decisions it could not answer: TopOrBottom { def: CardRef(21108) } [[accept; decline]]"
+  # from cards/rules/DontUntapTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 2 "Swamp"
+  graveyard A: "Reassembling Skeleton"
+  battlefield B: 2 "Plains"
+  hand B: "Pollen Lullaby"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion"
+  turn 1 A: attack "Silvercoat Lion"
+  turn 1 declare_blockers B: cast "Pollen Lullaby" any_cost targeting auto
+  answer B: "PlayerA"
+  answer B: no
+  answer A: no
+  turn 2 end A: activate "Reassembling Skeleton" targeting auto
+  run_to turn 3 precombat_main
+  assert tapped all "Silvercoat Lion"
+  assert tapped all "Reassembling Skeleton"
+  assert life B 20
+}
+
+scenario "DontUntapTest.testIcebreakerKrakenEffect" {
+  skip "unadjudicated: 0 of 1 'Reassembling Skeleton' on the battlefield are tapped"
+  # from cards/rules/DontUntapTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Marble Chalice"
+  battlefield A: 2 "Swamp"
+  graveyard A: "Reassembling Skeleton"
+  battlefield B: 12 "Island"
+  hand B: "Icebreaker Kraken"
+  turn 1 precombat_main A: activate "Marble Chalice" targeting auto
+  turn 1 A: attack "Silvercoat Lion"
+  turn 2 precombat_main B: cast "Icebreaker Kraken" any_cost targeting auto
+  target B: player A
+  turn 2 end A: activate "Reassembling Skeleton" targeting auto
+  run_to turn 3 postcombat_main
+  assert tapped all "Silvercoat Lion"
+  assert tapped all "Marble Chalice"
+  assert tapped all "Reassembling Skeleton"
+}

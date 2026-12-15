@@ -1,0 +1,60 @@
+# Converted from XMage's cards/single/lci/TheSkullsporeNexusTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheSkullsporeNexusTest.test_trigger" {
+  skip "unadjudicated: queued answer Text('Whenever one or more nontoken creatures you control die') was never used; decisions it could not answer: OrderTriggers [[trigger of 'The Skullspore Nexus'; trigger of 'Butcher Ghoul']]"
+  # from cards/single/lci/TheSkullsporeNexusTest.java
+  battlefield A: "The Skullspore Nexus"
+  battlefield A: "Butcher Ghoul"
+  battlefield B: "Grizzly Bears"
+  hand A: "Grave Titan"
+  hand A: 2 "Damnation"
+  battlefield A: 14 "Swamp"
+  turn 1 precombat_main A: cast "Grave Titan" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Damnation" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Whenever one or more nontoken creatures you control die"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Fungus Dinosaur" 7
+  turn 1 precombat_main A: check toughness A "Fungus Dinosaur" 7
+  turn 1 precombat_main A: cast "Damnation" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert pt any A "Fungus Dinosaur" 2 2
+}
+
+scenario "TheSkullsporeNexusTest.test_activation" {
+  # from cards/single/lci/TheSkullsporeNexusTest.java
+  battlefield A: "The Skullspore Nexus"
+  battlefield A: "Grizzly Bears"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: activate "The Skullspore Nexus" targeting any "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt any A "Grizzly Bears" 4 2
+  assert tapped_count "Swamp" 2
+  assert tapped all "The Skullspore Nexus"
+}
+
+scenario "TheSkullsporeNexusTest.test_costreduction_opp_card" {
+  # from cards/single/lci/TheSkullsporeNexusTest.java
+  battlefield B: "Hill Giant"
+  battlefield A: "Grizzly Bears"
+  battlefield A: 7 "Underground Sea"
+  hand A: "Underground Sea"
+  hand A: "Siphon Insight"
+  library B: "The Skullspore Nexus", 30 "Plains"
+  turn 1 upkeep A: cast "Siphon Insight" any_cost targeting player B
+  answer A: "The Skullspore Nexus"
+  turn 1 precombat_main A: check cannot_cast "The Skullspore Nexus"
+  turn 1 precombat_main A: play "Underground Sea"
+  turn 1 precombat_main A: check can_cast "The Skullspore Nexus"
+  turn 1 precombat_main A: cast "The Skullspore Nexus" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert tapped_count "Underground Sea" 8
+}

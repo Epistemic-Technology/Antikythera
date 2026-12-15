@@ -1,0 +1,108 @@
+# Converted from XMage's cards/abilities/keywords/SuspendTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SuspendTest.test_Single_Epochrasite" {
+  # from cards/abilities/keywords/SuspendTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Epochrasite"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 precombat_main A: cast "Epochrasite" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Epochrasite"
+  answer A: yes
+  run_to turn 7 precombat_main
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A contains 1 "Epochrasite"
+  assert pt any A "Epochrasite" 4 4
+  assert has any A "Epochrasite" haste
+}
+
+scenario "SuspendTest.test_Single_Epochrasite_Recast_After_Suspend" {
+  # from cards/abilities/keywords/SuspendTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Epochrasite"
+  hand B: "Lightning Bolt"
+  hand B: "Boomerang"
+  battlefield B: "Mountain"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: cast "Epochrasite" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Epochrasite"
+  turn 7 draw B: cast "Boomerang" any_cost targeting any "Epochrasite"
+  turn 7 precombat_main A: cast "Epochrasite" any_cost targeting auto
+  answer A: yes
+  run_to turn 7 postcombat_main
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A contains 1 "Epochrasite"
+  assert pt any A "Epochrasite" 1 1
+  assert has not any A "Epochrasite" haste
+}
+
+scenario "SuspendTest.test_Single_Delay" {
+  # from cards/abilities/keywords/SuspendTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Silvercoat Lion"
+  hand B: "Delay"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  turn 1 precombat_main B: cast "Delay" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  run_to turn 7 begin_combat
+  assert graveyard B contains 1 "Delay"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}
+
+scenario "SuspendTest.test_CostManipulation" {
+  # from cards/abilities/keywords/SuspendTest.java
+  hand A: "Rift Bolt"
+  battlefield A: "Mountain"
+  battlefield B: "Suppression Field"
+  turn 1 precombat_main A: suspend "Rift Bolt"
+  run_to turn 1 begin_combat
+  assert hand A lacks "Rift Bolt"
+}
+
+scenario "SuspendTest.test_Delay_SimpleSpell" {
+  # from cards/abilities/keywords/SuspendTest.java
+  hand A: "Delay"
+  battlefield A: 2 "Island"
+  hand A: "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Delay" any_cost targeting any "Lightning Bolt" in response to "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check life B 20
+  turn 1 precombat_main A: check exile A contains 1 "Lightning Bolt"
+  answer A: yes
+  target A: player B
+  turn 7 precombat_main B: check life B 17
+  turn 7 precombat_main A: check graveyard A contains 1 "Lightning Bolt"
+  run_to turn 7 end
+}
+
+scenario "SuspendTest.test_Delay_SplitSingle" {
+  skip "unadjudicated: B's Battlefield contains 'Bident of Thassa' but should not"
+  # from cards/abilities/keywords/SuspendTest.java
+  hand A: "Delay"
+  battlefield A: 5 "Island"
+  hand A: "Wear // Tear"
+  battlefield A: 5 "Mountain"
+  battlefield A: 5 "Plains"
+  battlefield B: "Bident of Thassa"
+  battlefield B: "Bow of Nylea"
+  turn 1 precombat_main A: cast "Wear" any_cost targeting any "Bident of Thassa"
+  turn 1 precombat_main A: cast "Delay" any_cost targeting any "Wear" in response to "Wear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check battlefield B contains 1 "Bident of Thassa"
+  turn 1 precombat_main B: check battlefield B contains 1 "Bow of Nylea"
+  turn 1 precombat_main A: check exile A contains 1 "Wear // Tear"
+  answer A: yes
+  answer A: "Cast Wear"
+  target A: "Bident of Thassa"
+  turn 7 precombat_main B: check battlefield B lacks "Bident of Thassa"
+  turn 7 precombat_main B: check battlefield B contains 1 "Bow of Nylea"
+  turn 7 precombat_main A: check graveyard A contains 1 "Wear // Tear"
+  run_to turn 7 end
+}

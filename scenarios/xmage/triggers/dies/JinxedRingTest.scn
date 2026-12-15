@@ -1,0 +1,18 @@
+# Converted from XMage's cards/triggers/dies/JinxedRingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JinxedRingTest.testShatterstorm" {
+  # from cards/triggers/dies/JinxedRingTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Shatterstorm"
+  battlefield A: "Jinxed Ring"
+  battlefield A: 2 "Bonded Construct"
+  turn 1 precombat_main A: cast "Shatterstorm" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Shatterstorm"
+  assert graveyard A contains 1 "Jinxed Ring"
+  assert graveyard A contains 2 "Bonded Construct"
+  assert life A 17
+  assert life B 20
+}

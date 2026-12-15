@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/eld/EscapeToTheWildsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EscapeToTheWildsTest.test_MayPlayUntilEndOfYourNextTurn_AndAdditionalLand" {
+  # from cards/single/eld/EscapeToTheWildsTest.java
+  hand A: "Escape to the Wilds"
+  battlefield A: 6 "Taiga"
+  hand A: 2 "Forest"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: cast "Escape to the Wilds" any_cost targeting auto
+  turn 1 postcombat_main A: play "Forest"
+  turn 1 postcombat_main A: play "Forest"
+  turn 2 postcombat_main A: check can_cast "Lightning Bolt"
+  turn 3 end A: check can_cast "Lightning Bolt"
+  turn 5 precombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 5 end
+  assert battlefield A contains 2 "Forest"
+  assert exile A count 5
+}

@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/m21/ChandrasPyrelingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChandrasPyrelingTest.boostAndGetDoubleStrike" {
+  # from cards/single/m21/ChandrasPyrelingTest.java
+  battlefield A: "Chandra's Pyreling"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B
+  run_to turn 1 postcombat_main
+  assert has any A "Chandra's Pyreling" double_strike
+  assert pt any A "Chandra's Pyreling" 2 3
+}

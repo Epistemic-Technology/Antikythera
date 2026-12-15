@@ -1,0 +1,12 @@
+# Converted from XMage's cards/single/spm/SpiderManNoirTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpiderManNoirTest.testBasic" {
+  # from cards/single/spm/SpiderManNoirTest.java
+  battlefield A: "Spider-Man Noir"
+  turn 1 A: attack "Spider-Man Noir" at player B
+  target A: none
+  run_to turn 1 postcombat_main
+  assert pt any A "Spider-Man Noir" 5 5
+}

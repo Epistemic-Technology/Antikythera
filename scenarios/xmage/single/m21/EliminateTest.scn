@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/m21/EliminateTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EliminateTest.destroyCreature" {
+  # from cards/single/m21/EliminateTest.java
+  battlefield B: "Ancient Crab"
+  hand A: "Eliminate"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Eliminate" any_cost targeting any "Ancient Crab"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 1 "Ancient Crab"
+}
+
+scenario "EliminateTest.destroyPlaneswalker" {
+  # from cards/single/m21/EliminateTest.java
+  battlefield B: "Basri Ket"
+  hand A: "Eliminate"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Eliminate" any_cost targeting any "Basri Ket"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 1 "Basri Ket"
+}

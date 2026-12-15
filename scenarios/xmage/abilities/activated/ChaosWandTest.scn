@@ -1,0 +1,17 @@
+# Converted from XMage's cards/abilities/activated/ChaosWandTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChaosWandTest.testChaosWant" {
+  # from cards/abilities/activated/ChaosWandTest.java
+  battlefield A: "Chaos Wand"
+  battlefield A: 4 "Plains"
+  library B: "Swamp", "Swamp", "Swamp", "Blood Tithe", "Island"
+  turn 1 precombat_main A: activate "Chaos Wand" targeting auto
+  target A: player B
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert life B 17
+  assert library B contains 1 "Island"
+}

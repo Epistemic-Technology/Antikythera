@@ -1,0 +1,147 @@
+# Converted from XMage's cards/abilities/flicker/CloudshiftTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CloudshiftTest.testSpellFizzle" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Plains"
+  battlefield A: "Mountain"
+  hand A: "Cloudshift"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Elite Vanguard"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Elite Vanguard"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Elite Vanguard"
+}
+
+scenario "CloudshiftTest.testCreatureCanBlockAgainAfterCloudshift" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: "Plains"
+  battlefield A: "Timberland Guide"
+  battlefield B: 3 "Mountain"
+  hand A: "Cloudshift"
+  hand B: "Fervent Cathar"
+  turn 2 precombat_main B: cast "Fervent Cathar" any_cost targeting auto
+  target B: "Timberland Guide"
+  turn 2 B: attack "Fervent Cathar"
+  turn 2 declare_attackers A: cast "Cloudshift" any_cost targeting any "Timberland Guide"
+  target A: "Timberland Guide"
+  turn 2 A: block "Fervent Cathar" with "Timberland Guide"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Fervent Cathar"
+  assert battlefield A lacks "Timberland Guide"
+}
+
+scenario "CloudshiftTest.testReturnOfOwnerIsAnotherPlayer" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: 3 "Plains"
+  battlefield A: 3 "Mountain"
+  hand A: "Act of Treason"
+  hand A: "Cloudshift"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Silvercoat Lion"
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Silvercoat Lion"
+  run_to turn 2 precombat_main
+  assert graveyard A contains 1 "Cloudshift"
+  assert graveyard A contains 1 "Act of Treason"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield B lacks "Silvercoat Lion"
+}
+
+scenario "CloudshiftTest.testReturnOfOwnerIsAnotherPlayerConjurersCloset" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Act of Treason"
+  battlefield A: "Conjurer's Closet"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  target A: "Silvercoat Lion"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Conjurer's Closet"
+  assert graveyard A contains 1 "Act of Treason"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield B lacks "Silvercoat Lion"
+}
+
+scenario "CloudshiftTest.flickerMDFCtest" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Grazing Gladehart"
+  battlefield A: "Soul Warden"
+  hand A: "Ghostly Flicker"
+  hand A: "Umara Wizard"
+  battlefield A: "Bonesplitter"
+  turn 1 precombat_main A: play "Umara Skyfalls"
+  answer A: yes
+  turn 1 precombat_main A: cast "Ghostly Flicker" any_cost targeting auto
+  target A: "Umara Skyfalls"
+  target A: "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert battlefield A contains 1 "Umara Wizard"
+  assert battlefield A lacks "Umara Skyfalls"
+}
+
+scenario "CloudshiftTest.testEntersTriggerNotSuppressed" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: 3 "Savannah"
+  battlefield A: "Lone Missionary"
+  hand A: "Lignify"
+  hand A: "Cloudshift"
+  turn 1 upkeep A: check power A "Lone Missionary" 2
+  turn 1 upkeep A: check toughness A "Lone Missionary" 1
+  turn 1 precombat_main A: cast "Lignify" any_cost targeting any "Lone Missionary"
+  turn 1 begin_combat A: check power A "Lone Missionary" 0
+  turn 1 begin_combat A: check toughness A "Lone Missionary" 4
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Lone Missionary"
+  run_to turn 2 upkeep
+  assert graveyard A contains 1 "Cloudshift"
+  assert graveyard A contains 1 "Lignify"
+  assert pt any A "Lone Missionary" 2 1
+  assert life A 24
+}
+
+scenario "CloudshiftTest.testEntersSubtype" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: 3 "Savannah"
+  battlefield A: "Elvish Mystic"
+  battlefield A: "Elvish Vanguard"
+  battlefield A: "Orchard Warden"
+  hand A: "Lignify"
+  hand A: "Cloudshift"
+  turn 1 upkeep A: check power A "Elvish Mystic" 1
+  turn 1 upkeep A: check toughness A "Elvish Mystic" 1
+  turn 1 precombat_main A: cast "Lignify" any_cost targeting any "Elvish Mystic"
+  turn 1 begin_combat A: check power A "Elvish Mystic" 0
+  turn 1 begin_combat A: check toughness A "Elvish Mystic" 4
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Elvish Mystic"
+  run_to turn 2 upkeep
+  assert graveyard A contains 1 "Cloudshift"
+  assert graveyard A contains 1 "Lignify"
+  assert pt any A "Elvish Mystic" 1 1
+  assert pt any A "Elvish Vanguard" 2 2
+}
+
+scenario "CloudshiftTest.testEntersTriggerNotSuppressedDelayed" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: 3 "Forest"
+  battlefield A: 3 "Island"
+  battlefield A: "Lone Missionary"
+  hand A: "Lignify"
+  hand A: "Turn to Mist"
+  turn 1 upkeep A: check power A "Lone Missionary" 2
+  turn 1 upkeep A: check toughness A "Lone Missionary" 1
+  turn 1 precombat_main A: cast "Lignify" any_cost targeting any "Lone Missionary"
+  turn 1 begin_combat A: check power A "Lone Missionary" 0
+  turn 1 begin_combat A: check toughness A "Lone Missionary" 4
+  turn 1 postcombat_main A: cast "Turn to Mist" any_cost targeting any "Lone Missionary"
+  run_to turn 2 upkeep
+  assert graveyard A contains 1 "Turn to Mist"
+  assert graveyard A contains 1 "Lignify"
+  assert pt any A "Lone Missionary" 2 1
+  assert life A 24
+}

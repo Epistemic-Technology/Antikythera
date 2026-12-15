@@ -1,0 +1,34 @@
+# Converted from XMage's cards/copy/CantBeCopiedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CantBeCopiedTest.test_SeeDouble_CantBeCopied" {
+  # from cards/copy/CantBeCopiedTest.java
+  hand A: "See Double"
+  battlefield A: 4 "Island"
+  hand B: "Reverberate"
+  battlefield B: 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "See Double" any_cost targeting any "Grizzly Bears"
+  answer A: "2"
+  turn 1 precombat_main B: cast "Reverberate" any_cost targeting any "See Double" in response to "See Double"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Reverberate"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+scenario "CantBeCopiedTest.test_NormalSpell_CanBeCopied" {
+  # from cards/copy/CantBeCopiedTest.java
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  hand B: "Reverberate"
+  battlefield B: 2 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main B: cast "Reverberate" any_cost targeting any "Lightning Bolt" in response to "Lightning Bolt"
+  answer B: yes
+  target B: player A
+  run_to turn 1 end
+  assert life A 17
+  assert life B 17
+}

@@ -1,0 +1,14 @@
+# Converted from XMage's cards/continuous/BoostAllTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BoostAllTest.testBoostWithOther" {
+  # from cards/continuous/BoostAllTest.java
+  battlefield A: "Verdeloth the Ancient"
+  battlefield A: "Heartwood Treefolk"
+  battlefield B: "Heartwood Treefolk"
+  run_to turn 1 precombat_main
+  assert pt any A "Verdeloth the Ancient" 4 7
+  assert pt any A "Heartwood Treefolk" 4 5
+  assert pt any A "Heartwood Treefolk" 4 5
+}

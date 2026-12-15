@@ -1,0 +1,33 @@
+# Converted from XMage's cards/single/spm/MisterNegativeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MisterNegativeTest.testMisterNegative" {
+  skip "unadjudicated: cards in A's Hand is 1, expected 5"
+  # from cards/single/spm/MisterNegativeTest.java
+  hand A: "Mister Negative"
+  battlefield A: 7 "Scrubland"
+  life B 15
+  turn 1 precombat_main A: cast "Mister Negative" any_cost targeting auto
+  target A: player B
+  answer A: yes
+  run_to turn 1 precombat_main
+  assert hand A count 5
+  assert life A 15
+  assert life B 20
+}
+
+scenario "MisterNegativeTest.testMisterNegativeNoDraw" {
+  skip "unadjudicated: cards in A's Hand is 1, expected 0"
+  # from cards/single/spm/MisterNegativeTest.java
+  hand A: "Mister Negative"
+  battlefield A: 7 "Scrubland"
+  life B 21
+  turn 1 precombat_main A: cast "Mister Negative" any_cost targeting auto
+  target A: player B
+  answer A: yes
+  run_to turn 1 precombat_main
+  assert hand A count 0
+  assert life A 21
+  assert life B 20
+}

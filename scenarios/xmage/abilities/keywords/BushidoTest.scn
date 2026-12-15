@@ -1,0 +1,41 @@
+# Converted from XMage's cards/abilities/keywords/BushidoTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BushidoTest.testBeingBlocked" {
+  # from cards/abilities/keywords/BushidoTest.java
+  battlefield A: "Elite Vanguard"
+  battlefield B: "Isao, Enlightened Bushi"
+  turn 2 B: attack "Isao, Enlightened Bushi"
+  turn 2 A: block "Isao, Enlightened Bushi" with "Elite Vanguard"
+  run_to turn 2 end_combat
+  assert pt any B "Isao, Enlightened Bushi" 4 3
+  assert battlefield A lacks "Elite Vanguard"
+}
+
+scenario "BushidoTest.testBlocking" {
+  # from cards/abilities/keywords/BushidoTest.java
+  battlefield A: "Isao, Enlightened Bushi"
+  battlefield B: "Elite Vanguard"
+  turn 2 B: attack "Elite Vanguard"
+  turn 2 A: block "Elite Vanguard" with "Isao, Enlightened Bushi"
+  run_to turn 2 end_combat
+  assert pt any A "Isao, Enlightened Bushi" 4 3
+  assert battlefield B lacks "Elite Vanguard"
+}
+
+scenario "BushidoTest.testMultipleBlocker" {
+  skip "unadjudicated: A's Battlefield contains 'Elvish Mystic' but should not"
+  # from cards/abilities/keywords/BushidoTest.java
+  battlefield A: "Llanowar Elves"
+  battlefield A: "Elvish Mystic"
+  battlefield B: "Isao, Enlightened Bushi"
+  turn 2 B: attack "Isao, Enlightened Bushi"
+  turn 2 A: block "Isao, Enlightened Bushi" with "Llanowar Elves"
+  turn 2 A: block "Isao, Enlightened Bushi" with "Elvish Mystic"
+  answer B: done
+  run_to turn 2 end_combat
+  assert pt any B "Isao, Enlightened Bushi" 4 3
+  assert battlefield A lacks "Llanowar Elves"
+  assert battlefield A lacks "Elvish Mystic"
+}

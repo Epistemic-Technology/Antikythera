@@ -1,0 +1,123 @@
+# Converted from XMage's cards/continuous/BecomesCreatureTargetEffectTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LivingBrain_1" {
+  # from cards/continuous/BecomesCreatureTargetEffectTest.java
+  battlefield A: "Living Brain, Mechanical Marvel"
+  hand A: "Thraben Inspector"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
+  target A: "Clue"
+  run_to turn 1 postcombat_main
+  assert is any "Clue" artifact
+  assert is any "Clue" clue
+  assert is any "Clue" creature
+  assert pt any A "Clue" 3 3
+}
+
+scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_TheMechanistAerialArtisan_1" {
+  # from cards/continuous/BecomesCreatureTargetEffectTest.java
+  battlefield A: "The Mechanist, Aerial Artisan"
+  hand A: "Thopter Engineer"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Thopter Engineer" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "The Mechanist, Aerial Artisan" targeting any "Thopter"
+  run_to turn 1 postcombat_main
+  assert is any "Thopter" artifact
+  assert has any A "Thopter" flying
+  assert pt any A "Thopter" 3 1
+  assert is any "Thopter" creature
+  assert is any "Thopter" construct
+  assert is not any "Thopter" thopter
+}
+
+scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_TheMechanistAerialArtisan_2" {
+  # from cards/continuous/BecomesCreatureTargetEffectTest.java
+  battlefield A: "The Mechanist, Aerial Artisan"
+  hand A: "Thraben Inspector"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "The Mechanist, Aerial Artisan" targeting any "Clue"
+  run_to turn 1 postcombat_main
+  assert is any "Clue" artifact
+  assert is any "Clue" clue
+  assert pt any A "Clue" 3 1
+  assert is any "Clue" creature
+  assert is any "Clue" construct
+  assert has any A "Clue" flying
+}
+
+scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LifecraftAwakening_1" {
+  # from cards/continuous/BecomesCreatureTargetEffectTest.java
+  hand A: "Lifecraft Awakening"
+  battlefield A: 3 "Forest"
+  battlefield A: "Mind Stone"
+  turn 1 precombat_main A: cast "Lifecraft Awakening" any_cost targeting any "Mind Stone"
+  answer A: x 2
+  run_to turn 1 postcombat_main
+  assert is any "Mind Stone" artifact
+  assert counters any "Mind Stone" +1/+1 2
+  assert pt any A "Mind Stone" 2 2
+  assert is any "Mind Stone" creature
+  assert is any "Mind Stone" construct
+}
+
+scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LifecraftAwakening_2" {
+  # from cards/continuous/BecomesCreatureTargetEffectTest.java
+  hand A: "Lifecraft Awakening"
+  battlefield A: 3 "Forest"
+  battlefield A: "Ornithopter"
+  turn 1 precombat_main A: cast "Lifecraft Awakening" any_cost targeting any "Ornithopter"
+  answer A: x 2
+  run_to turn 1 postcombat_main
+  assert is any "Ornithopter" artifact
+  assert is any "Ornithopter" creature
+  assert is any "Ornithopter" thopter
+  assert counters any "Ornithopter" +1/+1 2
+  assert pt any A "Ornithopter" 2 4
+  assert is not any "Ornithopter" construct
+}
+
+scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_DoesMachines" {
+  skip "unadjudicated: activating 'Does Machines' is not legal for A at turn 1 precombat_main; legal options: [activate 'Does Machines'; activate 'Mind Stone'; pass]"
+  # from cards/continuous/BecomesCreatureTargetEffectTest.java
+  battlefield A: "Does Machines"
+  battlefield A: 7 "Island"
+  battlefield A: "Mind Stone"
+  turn 1 precombat_main A: activate "Does Machines" targeting auto
+  target A: none
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Does Machines" ability 2 targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert is any "Mind Stone" artifact
+  assert counters any "Mind Stone" +1/+1 3
+  assert pt any A "Mind Stone" 3 3
+  assert is any "Mind Stone" creature
+  assert is any "Mind Stone" robot
+}
+
+scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_PizzaFace" {
+  # from cards/continuous/BecomesCreatureTargetEffectTest.java
+  battlefield A: "Pizza Face, Gastromancer"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Mind Stone"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Grizzly Bears"
+  target A: "Mind Stone"
+  run_to turn 2 upkeep
+  assert is any "Mind Stone" artifact
+  assert counters any "Mind Stone" +1/+1 3
+  assert pt any A "Mind Stone" 3 3
+  assert is any "Mind Stone" creature
+  assert is any "Mind Stone" mutant
+}

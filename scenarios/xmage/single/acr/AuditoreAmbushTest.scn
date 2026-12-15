@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/acr/AuditoreAmbushTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AuditoreAmbushTest.test_BothModes_OpponentSearchesLibrary" {
+  skip "unadjudicated: copies of 'Ezio, Blade of Vengeance' in B's Hand is 0, expected 1"
+  # from cards/single/acr/AuditoreAmbushTest.java
+  hand A: "Auditore Ambush"
+  battlefield A: 4 "Underground Sea"
+  battlefield B: "Grizzly Bears"
+  library B: "Ezio, Blade of Vengeance", 30 "Plains"
+  turn 1 precombat_main A: cast "Auditore Ambush" any_cost targeting auto
+  answer A: "1"
+  answer A: "2"
+  target A: "Grizzly Bears"
+  target A: player B
+  answer B: yes
+  target B: "Ezio, Blade of Vengeance"
+  run_to turn 1 end
+  assert hand B contains 1 "Grizzly Bears"
+  assert hand B contains 1 "Ezio, Blade of Vengeance"
+  assert library B lacks "Ezio, Blade of Vengeance"
+  assert hand A count 0
+  assert graveyard A contains 1 "Auditore Ambush"
+}

@@ -1,0 +1,33 @@
+# Converted from XMage's cards/conditional/ClutchOfUndeathTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ClutchOfUndeathTest.testEnchantNonZombie" {
+  # from cards/conditional/ClutchOfUndeathTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Griselbrand"
+  hand A: "Clutch of Undeath"
+  turn 1 precombat_main A: cast "Clutch of Undeath" any_cost targeting any "Griselbrand"
+  run_to turn 1 postcombat_main
+  assert pt any A "Griselbrand" 4 4
+}
+
+scenario "ClutchOfUndeathTest.testEnchantZombie" {
+  # from cards/conditional/ClutchOfUndeathTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Gurmag Angler"
+  hand A: "Clutch of Undeath"
+  turn 1 precombat_main A: cast "Clutch of Undeath" any_cost targeting any "Gurmag Angler"
+  run_to turn 1 postcombat_main
+  assert pt any A "Gurmag Angler" 8 8
+}
+
+scenario "ClutchOfUndeathTest.testEnchantChangeling" {
+  # from cards/conditional/ClutchOfUndeathTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Amoeboid Changeling"
+  hand A: "Clutch of Undeath"
+  turn 1 precombat_main A: cast "Clutch of Undeath" any_cost targeting any "Amoeboid Changeling"
+  run_to turn 1 postcombat_main
+  assert pt any A "Amoeboid Changeling" 4 4
+}

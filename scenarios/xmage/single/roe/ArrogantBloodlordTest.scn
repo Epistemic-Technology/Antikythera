@@ -1,0 +1,55 @@
+# Converted from XMage's cards/single/roe/ArrogantBloodlordTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ArrogantBloodlordTest.testCardBlocked" {
+  # from cards/single/roe/ArrogantBloodlordTest.java
+  battlefield A: "Arrogant Bloodlord"
+  battlefield B: "Wall of Air"
+  turn 1 A: attack "Arrogant Bloodlord"
+  turn 1 B: block "Arrogant Bloodlord" with "Wall of Air"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Arrogant Bloodlord"
+  assert battlefield B contains 1 "Wall of Air"
+}
+
+scenario "ArrogantBloodlordTest.testCardBlocker" {
+  # from cards/single/roe/ArrogantBloodlordTest.java
+  battlefield A: "Caravan Hurda"
+  battlefield B: "Arrogant Bloodlord"
+  turn 1 A: attack "Caravan Hurda"
+  turn 1 B: block "Caravan Hurda" with "Arrogant Bloodlord"
+  run_to turn 1 end
+  assert life A 21
+  assert life B 20
+  assert battlefield A contains 1 "Caravan Hurda"
+  assert battlefield B lacks "Arrogant Bloodlord"
+}
+
+scenario "ArrogantBloodlordTest.testCardBlockedNonTrigger" {
+  # from cards/single/roe/ArrogantBloodlordTest.java
+  battlefield A: "Arrogant Bloodlord"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Arrogant Bloodlord"
+  turn 1 B: block "Arrogant Bloodlord" with "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Arrogant Bloodlord"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "ArrogantBloodlordTest.testCardBlocksNonTrigger" {
+  # from cards/single/roe/ArrogantBloodlordTest.java
+  battlefield A: "Acid Web Spider"
+  battlefield B: "Arrogant Bloodlord"
+  turn 1 A: attack "Acid Web Spider"
+  turn 1 B: block "Acid Web Spider" with "Arrogant Bloodlord"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Acid Web Spider"
+  assert battlefield B contains 1 "Arrogant Bloodlord"
+}

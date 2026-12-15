@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/m20/YarokTheDesecratedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "YarokTheDesecratedTest.test_OneOrMoreTokensEnter_TriggersAdditionalTime" {
+  # from cards/single/m20/YarokTheDesecratedTest.java
+  battlefield A: "Yarok, the Desecrated"
+  battlefield A: "Kambal, Profiteering Mayor"
+  hand A: "Raise the Alarm"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  answer A: "Whenever one or more tokens you control enter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+  assert life A 22
+  assert life B 18
+}

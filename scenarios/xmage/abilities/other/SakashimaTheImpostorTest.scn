@@ -1,0 +1,32 @@
+# Converted from XMage's cards/abilities/other/SakashimaTheImpostorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SakashimaTheImpostorTest.copySpellStutterTest" {
+  # from cards/abilities/other/SakashimaTheImpostorTest.java
+  battlefield A: "Spellstutter Sprite"
+  battlefield B: 4 "Island"
+  hand B: 4 "Sakashima the Impostor"
+  turn 2 precombat_main B: cast "Sakashima the Impostor" any_cost targeting auto
+  answer B: "Spellstutter Sprite"
+  run_to turn 4 end
+  assert battlefield A contains 1 "Spellstutter Sprite"
+  assert pt any B "Sakashima the Impostor" 1 1
+}
+
+scenario "SakashimaTheImpostorTest.copyDiesTriggeredTest" {
+  # from cards/abilities/other/SakashimaTheImpostorTest.java
+  battlefield A: "Pawn of Ulamog"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: 4 "Island"
+  hand B: 4 "Sakashima the Impostor"
+  turn 2 precombat_main B: cast "Sakashima the Impostor" any_cost targeting auto
+  answer B: "Pawn of Ulamog"
+  turn 4 B: attack "Sakashima the Impostor"
+  turn 4 A: block "Sakashima the Impostor" with "Silvercoat Lion"
+  run_to turn 4 postcombat_main
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Sakashima the Impostor"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert battlefield B contains 1 "Eldrazi Spawn"
+}

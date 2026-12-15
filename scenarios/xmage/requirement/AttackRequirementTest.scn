@@ -1,6 +1,40 @@
-# Converted from XMage's cards/requirement/AttackRequirementTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/requirement/AttackRequirementTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
+
+scenario "AttackRequirementTest.testSimpleAttackRequirement" {
+  skip "unadjudicated: blocking 'Juggernaut' with 'Wall of Tanglecord' is not legal; legal declarations: [block nothing]"
+  # from cards/requirement/AttackRequirementTest.java
+  battlefield A: "Wall of Tanglecord"
+  battlefield B: "Juggernaut"
+  turn 2 A: block "Juggernaut" with "Wall of Tanglecord"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert life B 20
+}
+
+scenario "AttackRequirementTest.testAttackRequirementWithAttackRestriction" {
+  # from cards/requirement/AttackRequirementTest.java
+  battlefield A: 3 "Plains"
+  battlefield A: "Wall of Tanglecord"
+  hand A: "Ghostly Prison"
+  battlefield B: "Juggernaut"
+  turn 1 precombat_main A: cast "Ghostly Prison" any_cost targeting auto
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+
+scenario "AttackRequirementTest.testAttackRequirementGoblinRabblemaster" {
+  skip "unadjudicated: attacking with 'Goblin Rabblemaster' is not legal; legal declarations: [attack with 'Boggart Brute', 'Goblin'; attack with 'Goblin Rabblemaster', 'Boggart Brute', 'Goblin']"
+  # from cards/requirement/AttackRequirementTest.java
+  battlefield B: "Goblin Rabblemaster"
+  battlefield B: "Boggart Brute"
+  turn 2 B: attack "Goblin Rabblemaster"
+  run_to turn 2 postcombat_main
+  assert life A 12
+  assert life B 20
+}
 
 scenario "AttackRequirementTest.testSimpleAttackRequirementBerserkersofBloodRidge" {
   # from cards/requirement/AttackRequirementTest.java
@@ -8,5 +42,5 @@ scenario "AttackRequirementTest.testSimpleAttackRequirementBerserkersofBloodRidg
   run_to turn 1 postcombat_main
   assert life A 20
   assert life B 16
-  assert tapped "Berserkers of Blood Ridge"
+  assert tapped all "Berserkers of Blood Ridge"
 }

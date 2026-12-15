@@ -1,0 +1,22 @@
+# Converted from XMage's cards/control/PutIntoPlayEffectsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PutIntoPlayEffectsTest.testBribery" {
+  # from cards/control/PutIntoPlayEffectsTest.java
+  battlefield A: 5 "Island"
+  hand A: "Bribery"
+  battlefield B: 2 "Island"
+  battlefield B: 2 "Plains"
+  hand B: "Eye of Nowhere"
+  library B: "Silvercoat Lion", 30 "Plains"
+  turn 1 precombat_main A: cast "Bribery" any_cost targeting player B
+  target A: "Silvercoat Lion"
+  turn 2 precombat_main B: cast "Eye of Nowhere" any_cost targeting any "Silvercoat Lion"
+  turn 2 postcombat_main B: cast "Silvercoat Lion" any_cost targeting auto
+  run_to turn 2 end
+  assert graveyard A contains 1 "Bribery"
+  assert graveyard B contains 1 "Eye of Nowhere"
+  assert hand B lacks "Silvercoat Lion"
+  assert battlefield B contains 1 "Silvercoat Lion"
+}

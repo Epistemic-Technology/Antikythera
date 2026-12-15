@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/m21/AzusaLostButSeekingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AzusaLostButSeekingTest.playAdditionalLands" {
+  # from cards/single/m21/AzusaLostButSeekingTest.java
+  battlefield A: "Azusa, Lost but Seeking"
+  hand A: 4 "Forest"
+  turn 1 precombat_main A: play "Forest"
+  turn 1 precombat_main A: play "Forest"
+  turn 1 precombat_main A: play "Forest"
+  turn 1 precombat_main A: check cannot_cast "Forest"
+  run_to turn 1 postcombat_main
+}

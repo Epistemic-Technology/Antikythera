@@ -1,0 +1,66 @@
+# Converted from XMage's cards/single/khm/TergridsLanternTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TergridsLanternTest.testLoseLife" {
+  skip "unadjudicated: activating 'Tergrid, God of Fright // Tergrid's Lantern' is not legal for A at turn 1 precombat_main; legal options: [activate 'Tergrid's Lantern'; pass]"
+  # from cards/single/khm/TergridsLanternTest.java
+  battlefield A: 4 "Swamp"
+  battlefield B: "Memnite"
+  hand A: "Tergrid, God of Fright // Tergrid's Lantern"
+  hand B: "Memnarch"
+  turn 1 precombat_main A: cast "Tergrid's Lantern" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tergrid, God of Fright // Tergrid's Lantern" targeting auto
+  target A: player B
+  answer B: no
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield B contains 1 "Memnite"
+  assert hand B contains 1 "Memnarch"
+}
+
+scenario "TergridsLanternTest.testSacCreature" {
+  skip "unadjudicated: activating 'Tergrid, God of Fright // Tergrid's Lantern' is not legal for A at turn 1 precombat_main; legal options: [activate 'Tergrid's Lantern'; pass]"
+  # from cards/single/khm/TergridsLanternTest.java
+  battlefield A: 4 "Swamp"
+  battlefield B: "Memnite"
+  hand A: "Tergrid, God of Fright // Tergrid's Lantern"
+  hand B: "Memnarch"
+  turn 1 precombat_main A: cast "Tergrid's Lantern" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tergrid, God of Fright // Tergrid's Lantern" targeting auto
+  target A: player B
+  answer B: yes
+  answer B: yes
+  answer B: "Memnite"
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield B lacks "Memnite"
+  assert graveyard B contains 1 "Memnite"
+  assert hand B contains 1 "Memnarch"
+}
+
+scenario "TergridsLanternTest.testDiscard" {
+  skip "unadjudicated: activating 'Tergrid, God of Fright // Tergrid's Lantern' is not legal for A at turn 1 precombat_main; legal options: [activate 'Tergrid's Lantern'; pass]"
+  # from cards/single/khm/TergridsLanternTest.java
+  battlefield A: 4 "Swamp"
+  battlefield B: "Memnite"
+  hand A: "Tergrid, God of Fright // Tergrid's Lantern"
+  hand B: "Memnarch"
+  turn 1 precombat_main A: cast "Tergrid's Lantern" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tergrid, God of Fright // Tergrid's Lantern" targeting auto
+  target A: player B
+  answer B: yes
+  answer B: no
+  answer B: "Memnarch"
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield B contains 1 "Memnite"
+  assert graveyard B contains 1 "Memnarch"
+  assert hand B lacks "Memnarch"
+}

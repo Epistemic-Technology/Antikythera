@@ -1,0 +1,31 @@
+# Converted from XMage's cards/abilities/keywords/PlotTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PlotTest.TestSharpshooterTrigger" {
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Longhorn Sharpshooter"
+  turn 1 precombat_main A: plot "Longhorn Sharpshooter"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Longhorn Sharpshooter"
+  assert life B 18
+}
+
+scenario "PlotTest.TestKellanJoinsUpTriggerSharpshooter" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Longhorn Sharpshooter', pick: None }) is not a legal target; legal targets: [player A; player B]"
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Kellan Joins Up"
+  hand A: "Longhorn Sharpshooter"
+  turn 1 precombat_main A: cast "Kellan Joins Up" any_cost targeting auto
+  target A: "Longhorn Sharpshooter"
+  target A: player B
+  turn 3 precombat_main A: cast "Longhorn Sharpshooter" any_cost targeting auto
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Longhorn Sharpshooter"
+  assert life B 18
+}

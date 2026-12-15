@@ -1,0 +1,25 @@
+# Converted from XMage's cards/continuous/WightOfPrecintSixTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WightOfPrecintSixTest.testNoCreatureCardsInOpponentsGraveyard" {
+  # from cards/continuous/WightOfPrecintSixTest.java
+  graveyard A: "Angelic Edict"
+  graveyard A: "Runeclaw Bear"
+  battlefield A: "Wight of Precinct Six"
+  graveyard B: "Angelic Edict"
+  run_to turn 1 begin_combat
+  assert pt any A "Wight of Precinct Six" 1 1
+}
+
+scenario "WightOfPrecintSixTest.testCreatureCardsInOpponentsGraveyard" {
+  # from cards/continuous/WightOfPrecintSixTest.java
+  graveyard A: "Angelic Edict"
+  graveyard A: "Runeclaw Bear"
+  battlefield A: "Wight of Precinct Six"
+  graveyard B: "Angelic Edict"
+  graveyard B: "Runeclaw Bear"
+  graveyard B: "Wight of Precinct Six"
+  run_to turn 1 begin_combat
+  assert pt any A "Wight of Precinct Six" 3 3
+}

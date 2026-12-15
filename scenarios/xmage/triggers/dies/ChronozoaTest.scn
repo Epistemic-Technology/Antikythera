@@ -1,0 +1,20 @@
+# Converted from XMage's cards/triggers/dies/ChronozoaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChronozoaTest.testTriggerOtherCreature" {
+  # from cards/triggers/dies/ChronozoaTest.java
+  battlefield A: 4 "Island"
+  hand A: "Chronozoa"
+  graveyard A: "Chronozoa"
+  battlefield A: "Viscera Seer"
+  turn 1 precombat_main A: cast "Chronozoa" any_cost targeting auto
+  turn 1 postcombat_main A: activate "Viscera Seer" targeting auto
+  answer A: "Viscera Seer"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Viscera Seer"
+  assert graveyard A contains 1 "Chronozoa"
+  assert battlefield A contains 1 "Chronozoa"
+  assert battlefield A count 5
+  assert hand A count 0
+}

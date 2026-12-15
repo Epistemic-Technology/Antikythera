@@ -1,0 +1,19 @@
+# Converted from XMage's cards/abilities/oneshot/counterspell/CantCounterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CantCounterTest.testCantCounterLoxodon" {
+  # from cards/abilities/oneshot/counterspell/CantCounterTest.java
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Loxodon Smiter"
+  hand B: "Counterspell"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: cast "Loxodon Smiter" any_cost targeting auto
+  turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Loxodon Smiter" in response to "Loxodon Smiter"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Loxodon Smiter"
+  assert graveyard B contains 1 "Counterspell"
+}

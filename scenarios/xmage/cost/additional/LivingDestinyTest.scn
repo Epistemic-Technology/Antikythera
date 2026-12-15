@@ -1,0 +1,15 @@
+# Converted from XMage's cards/cost/additional/LivingDestinyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LivingDestinyTest.testCard" {
+  # from cards/cost/additional/LivingDestinyTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Living Destiny"
+  hand A: "Craw Wurm"
+  turn 1 precombat_main A: cast "Living Destiny" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Living Destiny"
+  assert life A 26
+  assert life B 20
+}

@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/nph/HexParasiteTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HexParasiteTest.remove0Counters" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/single/nph/HexParasiteTest.java
+  battlefield A: "Hex Parasite"
+  hand A: "Urza's Saga"
+  turn 1 precombat_main A: play "Urza's Saga"
+  turn 1 postcombat_main A: activate "Hex Parasite" targeting auto
+  answer A: x 0
+  answer A: yes
+  target A: "Urza's Saga"
+  run_to turn 1 end
+  assert counters any "Urza's Saga" lore 1
+  assert life A 18
+}

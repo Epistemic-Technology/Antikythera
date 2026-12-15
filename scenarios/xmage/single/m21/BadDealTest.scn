@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/m21/BadDealTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BadDealTest.castBadDeal" {
+  # from cards/single/m21/BadDealTest.java
+  hand A: "Bad Deal"
+  battlefield A: 6 "Swamp"
+  hand B: 2 "Forest"
+  library A: "Swamp", "Swamp", 30 "Plains"
+  turn 1 precombat_main A: cast "Bad Deal" any_cost targeting auto
+  target B: "Forest"
+  target B: "Forest"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+  assert hand A count 2
+  assert hand B count 0
+}

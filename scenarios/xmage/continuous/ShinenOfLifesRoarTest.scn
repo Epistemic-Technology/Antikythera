@@ -1,0 +1,12 @@
+# Converted from XMage's cards/continuous/ShinenOfLifesRoarTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ShinenOfLifesRoarTest.test_SingleOpponentMustBlock" {
+  # from cards/continuous/ShinenOfLifesRoarTest.java
+  battlefield A: "Shinen of Life's Roar"
+  battlefield B: "Balduvian Bears"
+  turn 1 A: attack "Shinen of Life's Roar" at player B
+  run_to turn 2 end
+  assert graveyard A contains 1 "Shinen of Life's Roar"
+}

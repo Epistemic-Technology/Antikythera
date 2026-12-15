@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/mmq/MisdirectionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MisdirectionTest.test_RakshaDiscardWorks" {
+  # from cards/single/mmq/MisdirectionTest.java
+  hand A: "Rakshasa's Secret"
+  battlefield A: 3 "Swamp"
+  hand B: 2 "Silvercoat Lion"
+  hand B: 5 "Ashcoat Bear"
+  turn 1 precombat_main A: cast "Rakshasa's Secret" any_cost targeting player B
+  answer B: "Silvercoat Lion"
+  answer B: "Silvercoat Lion"
+  turn 1 postcombat_main B: check hand B lacks "Silvercoat Lion"
+  turn 1 postcombat_main B: check hand B contains 5 "Ashcoat Bear"
+  run_to turn 1 end
+}

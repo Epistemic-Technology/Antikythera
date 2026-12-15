@@ -1,0 +1,12 @@
+# Converted from XMage's cards/single/fin/SeiferAlmasyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SeiferAlmasyTest.testDoubleStrike" {
+  # from cards/single/fin/SeiferAlmasyTest.java
+  battlefield A: "Seifer Almasy"
+  battlefield A: "Balduvian Bears"
+  turn 1 A: attack "Balduvian Bears" at player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

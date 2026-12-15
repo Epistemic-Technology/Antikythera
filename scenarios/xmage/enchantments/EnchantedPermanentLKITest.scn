@@ -1,0 +1,38 @@
+# Converted from XMage's cards/enchantments/EnchantedPermanentLKITest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EnchantedPermanentLKITest.testAuraRemoved" {
+  # from cards/enchantments/EnchantedPermanentLKITest.java
+  battlefield A: 4 "Tundra"
+  battlefield A: "Skyrider Trainee"
+  hand A: "Winter's Rest"
+  hand A: "Disperse"
+  turn 1 precombat_main A: cast "Winter's Rest" any_cost targeting any "Skyrider Trainee"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check has A "Skyrider Trainee" flying
+  turn 1 precombat_main A: cast "Disperse" any_cost targeting any "Winter's Rest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Disperse"
+  assert tapped all "Skyrider Trainee"
+  assert hand A contains 1 "Winter's Rest"
+}
+
+scenario "EnchantedPermanentLKITest.testAuraRemovedDamaging" {
+  # from cards/enchantments/EnchantedPermanentLKITest.java
+  battlefield A: 3 "Tundra"
+  battlefield A: "Skyrider Trainee"
+  hand A: "Bind the Monster"
+  hand A: "Disperse"
+  turn 1 precombat_main A: cast "Bind the Monster" any_cost targeting any "Skyrider Trainee"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check has A "Skyrider Trainee" flying
+  turn 1 precombat_main A: cast "Disperse" any_cost targeting any "Bind the Monster"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Disperse"
+  assert tapped all "Skyrider Trainee"
+  assert hand A contains 1 "Bind the Monster"
+  assert life A 17
+}

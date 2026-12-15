@@ -1,0 +1,24 @@
+# Converted from XMage's cards/abilities/keywords/NinjutsuTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NinjutsuTest.testMultipleUsage" {
+  # from cards/abilities/keywords/NinjutsuTest.java
+  battlefield A: 6 "Island"
+  battlefield A: "Seacoast Drake"
+  battlefield A: "Jwari Scuttler"
+  hand A: "Moonblade Shinobi"
+  turn 1 A: attack "Seacoast Drake" at player B
+  turn 1 A: attack "Jwari Scuttler" at player B
+  turn 1 declare_blockers A: activate "Moonblade Shinobi" targeting auto
+  answer A: "Seacoast Drake"
+  turn 1 declare_blockers A: activate "Moonblade Shinobi" targeting auto
+  answer A: "Jwari Scuttler"
+  run_to turn 1 end_combat
+  assert life B 17
+  assert pt any A "Moonblade Shinobi" 3 2
+  assert battlefield A contains 1 "Illusion"
+  assert hand A contains 1 "Seacoast Drake"
+  assert hand A contains 1 "Jwari Scuttler"
+  assert tapped_count "Island" 6
+}

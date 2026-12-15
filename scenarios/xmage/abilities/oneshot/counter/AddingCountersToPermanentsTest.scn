@@ -1,0 +1,83 @@
+# Converted from XMage's cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AddingCountersToPermanentsTest.testBlackSunsZenith" {
+  # from cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Witch's Familiar"
+  hand A: "Black Sun's Zenith"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Witch's Familiar"
+  turn 1 precombat_main A: cast "Black Sun's Zenith" any_cost targeting auto
+  answer A: x 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert battlefield A contains 1 "Witch's Familiar"
+  assert pt any A "Witch's Familiar" 0 1
+  assert battlefield B contains 1 "Witch's Familiar"
+  assert pt any B "Witch's Familiar" 0 1
+}
+
+scenario "AddingCountersToPermanentsTest.testFairgroundsTrumpeter" {
+  skip "unadjudicated: power/toughness of 'Fairgrounds Trumpeter' is [(2, 2)], expected 3/3"
+  # from cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java
+  battlefield A: 7 "Forest"
+  hand A: "Fairgrounds Trumpeter"
+  hand A: "Woodland Wanderer"
+  turn 1 precombat_main A: cast "Woodland Wanderer" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Fairgrounds Trumpeter" any_cost targeting auto
+  run_to turn 1 end
+  assert pt any A "Woodland Wanderer" 3 3
+  assert pt any A "Fairgrounds Trumpeter" 3 3
+}
+
+scenario "AddingCountersToPermanentsTest.testSoulstingerNormal" {
+  # from cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Soulstinger"
+  battlefield B: 5 "Mountain"
+  hand B: "Turn to Slag"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Soulstinger" any_cost targeting auto
+  turn 2 precombat_main B: cast "Turn to Slag" any_cost targeting any "Soulstinger"
+  run_to turn 2 end
+  assert graveyard A contains 1 "Soulstinger"
+  assert graveyard B contains 1 "Turn to Slag"
+  assert pt any B "Pillarfield Ox" 0 2
+}
+
+scenario "AddingCountersToPermanentsTest.testSoulstinger" {
+  # from cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Soulstinger"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: 5 "Mountain"
+  hand B: "Turn to Slag"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Soulstinger" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  turn 2 precombat_main B: cast "Turn to Slag" any_cost targeting any "Soulstinger"
+  run_to turn 2 end
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Soulstinger"
+  assert graveyard B contains 1 "Turn to Slag"
+  assert pt any B "Silvercoat Lion" 2 2
+}
+
+scenario "AddingCountersToPermanentsTest.HapatraVizierOfPoisons" {
+  skip "unadjudicated: queued answer Text('When ') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Kitchen Finks'; trigger of 'Hapatra, Vizier of Poisons']]"
+  # from cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java
+  battlefield A: "Hapatra, Vizier of Poisons"
+  battlefield A: "Kitchen Finks"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Kitchen Finks"
+  answer A: "When "
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert pt any A "Kitchen Finks" 2 1
+  assert battlefield A contains 1 "Snake"
+}

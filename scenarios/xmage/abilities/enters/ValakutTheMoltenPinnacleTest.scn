@@ -1,0 +1,44 @@
+# Converted from XMage's cards/abilities/enters/ValakutTheMoltenPinnacleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ValakutTheMoltenPinnacleTest.onlyFourMountainsNoDamage" {
+  skip "unadjudicated: 'Mountain' is not in A's hand (hand: 'Plains')"
+  # from cards/abilities/enters/ValakutTheMoltenPinnacleTest.java
+  battlefield A: "Valakut, the Molten Pinnacle"
+  battlefield A: 4 "Mountain"
+  turn 3 precombat_main A: play "Mountain"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Valakut, the Molten Pinnacle"
+  assert battlefield A contains 5 "Mountain"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "ValakutTheMoltenPinnacleTest.fiveMountainsDamageToPlayerB" {
+  skip "unadjudicated: 'Mountain' is not in A's hand (hand: 'Plains')"
+  # from cards/abilities/enters/ValakutTheMoltenPinnacleTest.java
+  battlefield A: "Valakut, the Molten Pinnacle"
+  battlefield A: 5 "Mountain"
+  turn 3 precombat_main A: play "Mountain"
+  answer A: yes
+  target A: player B
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Valakut, the Molten Pinnacle"
+  assert battlefield A contains 6 "Mountain"
+  assert life A 20
+  assert life B 17
+}
+
+scenario "ValakutTheMoltenPinnacleTest.withPrismaticOmen" {
+  # from cards/abilities/enters/ValakutTheMoltenPinnacleTest.java
+  battlefield A: "Valakut, the Molten Pinnacle"
+  battlefield A: 4 "Forest"
+  hand A: "Forest"
+  battlefield A: "Prismatic Omen"
+  turn 1 precombat_main A: play "Forest"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 17
+}

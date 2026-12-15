@@ -1,0 +1,21 @@
+# Converted from XMage's cards/abilities/keywords/CumulativeUpkeepTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CumulativeUpkeepTest.basicTest" {
+  # from cards/abilities/keywords/CumulativeUpkeepTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Phobian Phantasm"
+  turn 1 precombat_main A: cast "Phobian Phantasm" any_cost targeting auto
+  answer A: yes
+  turn 3 A: attack "Phobian Phantasm"
+  turn 3 precombat_main A: check counters A "Phobian Phantasm" age 1
+  answer A: yes
+  turn 5 A: attack "Phobian Phantasm"
+  turn 5 precombat_main A: check counters A "Phobian Phantasm" age 2
+  answer A: no
+  run_to turn 7 begin_combat
+  assert graveyard A contains 1 "Phobian Phantasm"
+  assert life A 20
+  assert life B 14
+}

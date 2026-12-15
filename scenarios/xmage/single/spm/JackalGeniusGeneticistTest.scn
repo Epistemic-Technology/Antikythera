@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/spm/JackalGeniusGeneticistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JackalGeniusGeneticistTest.testJackalGeniusGeneticist" {
+  skip "unadjudicated: copies of 'Ragavan, Nimble Pilferer' in A's Battlefield is 0, expected 2"
+  # from cards/single/spm/JackalGeniusGeneticistTest.java
+  battlefield A: "Jackal, Genius Geneticist"
+  battlefield A: 3 "Taiga"
+  hand A: "Ragavan, Nimble Pilferer"
+  hand A: "Bear Cub"
+  turn 1 precombat_main A: cast "Ragavan, Nimble Pilferer" alternative targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Bear Cub" any_cost targeting auto
+  run_to turn 1 precombat_main
+  assert battlefield A contains 2 "Ragavan, Nimble Pilferer"
+  assert battlefield A contains 2 "Bear Cub"
+  assert counters any "Jackal, Genius Geneticist" +1/+1 2
+}

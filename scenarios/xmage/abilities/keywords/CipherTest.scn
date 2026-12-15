@@ -1,0 +1,32 @@
+# Converted from XMage's cards/abilities/keywords/CipherTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CipherTest.testStolenIdentity" {
+  skip "unadjudicated: copies of 'Silvercoat Lion' in A's Battlefield is 0, expected 1"
+  # from cards/abilities/keywords/CipherTest.java
+  battlefield A: 6 "Island"
+  hand A: "Mountain"
+  hand A: "Stolen Identity"
+  battlefield B: "Roil Elemental"
+  battlefield B: "Pillarfield Ox"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Stolen Identity" any_cost targeting any "Roil Elemental"
+  answer A: yes
+  target A: "Roil Elemental"
+  turn 2 precombat_main A: check battlefield A contains 1 "Roil Elemental"
+  turn 2 precombat_main B: check battlefield B contains 1 "Roil Elemental"
+  turn 2 precombat_main A: check exile A contains 1 "Stolen Identity"
+  turn 3 precombat_main A: play "Mountain"
+  answer A: yes
+  target A: "Silvercoat Lion"
+  turn 3 postcombat_main A: check battlefield A contains 1 "Silvercoat Lion"
+  turn 3 postcombat_main B: check battlefield B lacks "Silvercoat Lion"
+  turn 5 A: attack "Roil Elemental"
+  answer A: yes
+  target A: "Roil Elemental"
+  turn 5 postcombat_main A: check battlefield A contains 2 "Roil Elemental"
+  turn 5 postcombat_main B: check battlefield B contains 1 "Roil Elemental"
+  run_to turn 5 postcombat_main
+  assert life B 17
+}

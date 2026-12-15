@@ -1,0 +1,23 @@
+# Converted from XMage's cards/abilities/keywords/AffinityForArtifactsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AffinityForArtifactsTest.testCastForCheaperCost" {
+  # from cards/abilities/keywords/AffinityForArtifactsTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Myr Enforcer"
+  battlefield A: 3 "Myr Enforcer"
+  turn 1 precombat_main A: cast "Myr Enforcer" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 4 "Myr Enforcer"
+}
+
+scenario "AffinityForArtifactsTest.testCorrectCostReduction" {
+  # from cards/abilities/keywords/AffinityForArtifactsTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Myr Enforcer"
+  battlefield A: 3 "Myr Enforcer"
+  turn 1 precombat_main A: check cannot_cast "Myr"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Myr Enforcer"
+}

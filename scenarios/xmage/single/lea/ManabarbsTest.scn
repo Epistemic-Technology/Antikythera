@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/lea/ManabarbsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ManabarbsTest.testMultiTriggers" {
+  # from cards/single/lea/ManabarbsTest.java
+  battlefield A: "Manabarbs"
+  battlefield A: 7 "Mountain"
+  hand A: "Lightning Elemental"
+  hand A: "Ball Lightning"
+  turn 1 precombat_main A: cast "Ball Lightning" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Elemental" any_cost targeting auto
+  turn 1 A: attack "Ball Lightning"
+  turn 1 A: attack "Lightning Elemental"
+  run_to turn 2 untap
+  assert life A 13
+  assert life B 10
+  assert battlefield A contains 1 "Lightning Elemental"
+  assert battlefield A lacks "Ball Lightning"
+}

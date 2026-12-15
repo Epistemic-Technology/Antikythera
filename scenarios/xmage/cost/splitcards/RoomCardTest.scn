@@ -1,0 +1,82 @@
+# Converted from XMage's cards/cost/splitcards/RoomCardTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RoomCardTest.testBottomlessPoolETB" {
+  skip "unadjudicated: cast 'Bottomless Pool' is not legal for A; legal options: [cast face 0 of 'Bottomless Pool // Locker Room'; pass]"
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  battlefield A: "Island"
+  battlefield B: 2 "Grizzly Bears"
+  turn 1 precombat_main A: check can_cast "Bottomless Pool"
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  target A: "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert hand B contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Bottomless Pool"
+  assert is any "Bottomless Pool" enchantment
+  assert is any "Bottomless Pool" room
+}
+
+scenario "RoomCardTest.testCopyOnStack" {
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  hand A: "See Double"
+  battlefield A: 5 "Island"
+  battlefield A: "Memnite"
+  battlefield A: "Ornithopter"
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  turn 1 precombat_main A: cast "See Double" any_cost targeting auto
+  answer A: "1"
+  target A: "Bottomless Pool"
+  target A: "Memnite"
+  target A: "Ornithopter"
+  run_to turn 1 end
+  assert hand A contains 1 "Memnite"
+  assert hand A contains 1 "Ornithopter"
+  assert battlefield A contains 2 "Bottomless Pool"
+}
+
+scenario "RoomCardTest.testNameMatchOnStack" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Bottomless Pool', pick: None }) is not a legal target; legal targets: ['Mindreaver'; done]"
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  hand A: "Twiddle"
+  battlefield A: "Mindreaver"
+  battlefield A: 6 "Island"
+  library A: "Plains", "Plains", "Bottomless Pool // Locker Room", 30 "Plains"
+  turn 1 precombat_main A: cast "Twiddle" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Mindreaver"
+  answer A: no
+  target A: player A
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  turn 1 precombat_main A: activate "Mindreaver" targeting auto
+  target A: "Bottomless Pool"
+  run_to turn 1 end
+}
+
+scenario "RoomCardTest.testSakashimaCopiesRoomCard" {
+  skip "unadjudicated: A's Battlefield contains 'Sakashima the Impostor' but should not"
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  battlefield A: 10 "Island"
+  battlefield A: "Opalescence"
+  hand A: "Sakashima the Impostor"
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: none
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Sakashima the Impostor" any_cost targeting auto
+  answer A: yes
+  answer A: "Bottomless Pool"
+  run_to turn 1 end
+  assert battlefield A lacks "Sakashima the Impostor"
+  assert graveyard A contains 1 "Sakashima the Impostor"
+}

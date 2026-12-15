@@ -1,0 +1,24 @@
+# Converted from XMage's cards/replacement/canttarget/GaeasRevengeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GaeasRevengeTest.testGreenCanTargetWithSpells" {
+  # from cards/replacement/canttarget/GaeasRevengeTest.java
+  hand A: "Titanic Growth"
+  battlefield A: "Gaea's Revenge"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "Titanic Growth" any_cost targeting any "Gaea's Revenge"
+  run_to turn 1 begin_combat
+  assert pt any A "Gaea's Revenge" 12 9
+}
+
+scenario "GaeasRevengeTest.testGreenCanTargetWithAnAbilitiy" {
+  # from cards/replacement/canttarget/GaeasRevengeTest.java
+  battlefield B: "Gaea's Revenge"
+  battlefield B: "Somberwald Alpha"
+  battlefield B: 2 "Forest"
+  turn 2 precombat_main B: activate "Somberwald Alpha" targeting any "Gaea's Revenge"
+  run_to turn 2 begin_combat
+  assert has any B "Gaea's Revenge" trample
+  assert pt any B "Gaea's Revenge" 8 5
+}

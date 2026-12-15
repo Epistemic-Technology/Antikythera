@@ -1,0 +1,20 @@
+# Converted from XMage's cards/continuous/LandTypeChangingEffectsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LandTypeChangingEffectsTest.testLandDoesNotLooseOtherAbilities" {
+  # from cards/continuous/LandTypeChangingEffectsTest.java
+  hand A: "Aquitect's Will"
+  battlefield A: "Island"
+  battlefield B: "Forbidding Watchtower"
+  battlefield B: 2 "Plains"
+  turn 1 precombat_main A: cast "Aquitect's Will" any_cost targeting any "Forbidding Watchtower"
+  turn 2 precombat_main B: activate "Forbidding Watchtower" ability 2 targeting auto
+  run_to turn 2 begin_combat
+  assert graveyard A contains 1 "Aquitect's Will"
+  assert battlefield B contains 1 "Forbidding Watchtower"
+  assert counters any "Forbidding Watchtower" flood 1
+  assert is any "Forbidding Watchtower" land
+  assert is any "Forbidding Watchtower" island
+  assert pt any B "Forbidding Watchtower" 1 5
+}

@@ -1,0 +1,28 @@
+# Converted from XMage's cards/single/dsk/UnableToScreamTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnableToScreamTest.preventFromTurningFaceUpTest" {
+  skip "unadjudicated: scripted check at turn 5 was never reached (add a run_to past it, or the player never got that decision)"
+  # from cards/single/dsk/UnableToScreamTest.java
+  hand B: "Akroma, Angel of Fury"
+  hand B: "Appetite for the Unnatural"
+  battlefield B: 6 "Mountain"
+  battlefield B: 3 "Forest"
+  hand A: "Unable to Scream"
+  hand A: 2 "Break Open"
+  battlefield A: 2 "Island"
+  battlefield A: "Mountain"
+  turn 2 precombat_main B: cast "Akroma, Angel of Fury" face_down targeting auto
+  turn 3 precombat_main A: cast "Unable to Scream" any_cost targeting any "face-down creature"
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: cast "Break Open" any_cost targeting any "face-down creature"
+  turn 3 begin_combat B: check battlefield B contains 1 "face-down creature"
+  turn 3 begin_combat B: check battlefield B lacks "Akroma, Angel of Fury"
+  turn 4 precombat_main B: cast "Appetite for the Unnatural" any_cost targeting any "Unable to Scream"
+  turn 5 precombat_main A: cast "Break Open" any_cost targeting any "face-down creature"
+  turn 5 begin_combat B: check battlefield B lacks "face-down creature"
+  turn 5 begin_combat B: check battlefield B contains 1 "Akroma, Angel of Fury"
+  run_to turn 5 begin_combat
+}

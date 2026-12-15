@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/mh3/PartyThrasherTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PartyThrasherTest.testPlayFromExile" {
+  # from cards/single/mh3/PartyThrasherTest.java
+  battlefield A: "Party Thrasher"
+  hand A: "Memnarch"
+  library A: "Accorder's Shield", "Memnite", 30 "Plains"
+  answer A: yes
+  answer A: "Memnarch"
+  answer A: "Memnite"
+  turn 1 postcombat_main A: cast "Memnite" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard A contains 1 "Memnarch"
+  assert battlefield A contains 1 "Memnite"
+  assert exile A contains 1 "Accorder's Shield"
+}

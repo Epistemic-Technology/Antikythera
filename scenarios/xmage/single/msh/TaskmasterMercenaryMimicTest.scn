@@ -1,0 +1,85 @@
+# Converted from XMage's cards/single/msh/TaskmasterMercenaryMimicTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TaskmasterMercenaryMimicTest.test_CopyCreatureOnBattlefield" {
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  battlefield B: "Vampire Nighthawk"
+  target A: "Vampire Nighthawk"
+  run_to turn 1 end
+  assert pt any A "Taskmaster, Mercenary Mimic" 2 3
+  assert has any A "Taskmaster, Mercenary Mimic" lifelink
+  assert is any "Taskmaster, Mercenary Mimic" human
+  assert is any "Taskmaster, Mercenary Mimic" mercenary
+  assert is any "Taskmaster, Mercenary Mimic" villain
+  assert is not any "Taskmaster, Mercenary Mimic" vampire
+}
+
+scenario "TaskmasterMercenaryMimicTest.test_CopyCreatureCardInGraveyard" {
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  graveyard B: "Vampire Nighthawk"
+  target A: "Vampire Nighthawk"
+  run_to turn 2 end
+  assert pt any A "Taskmaster, Mercenary Mimic" 2 3
+  assert has any A "Taskmaster, Mercenary Mimic" lifelink
+  assert is any "Taskmaster, Mercenary Mimic" human
+  assert is not any "Taskmaster, Mercenary Mimic" vampire
+  assert graveyard B contains 1 "Vampire Nighthawk"
+}
+
+scenario "TaskmasterMercenaryMimicTest.test_CopyEndsOnYourNextTurn" {
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  battlefield B: "Vampire Nighthawk"
+  target A: "Vampire Nighthawk"
+  turn 2 end A: check power A "Taskmaster, Mercenary Mimic" 2
+  turn 2 end A: check toughness A "Taskmaster, Mercenary Mimic" 3
+  target A: none
+  run_to turn 3 end
+  assert pt any A "Taskmaster, Mercenary Mimic" 3 5
+  assert has not any A "Taskmaster, Mercenary Mimic" lifelink
+}
+
+scenario "TaskmasterMercenaryMimicTest.test_CopyArtifactCreatureCard_OnlyCreatureTypes" {
+  skip "unadjudicated: 'Taskmaster, Mercenary Mimic' is artifact is true, expected false"
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  graveyard B: "Lizard Blades"
+  target A: "Lizard Blades"
+  run_to turn 1 end
+  assert pt any A "Taskmaster, Mercenary Mimic" 1 1
+  assert is any "Taskmaster, Mercenary Mimic" creature
+  assert is not any "Taskmaster, Mercenary Mimic" artifact
+  assert is not any "Taskmaster, Mercenary Mimic" equipment
+  assert is not any "Taskmaster, Mercenary Mimic" lizard
+  assert is any "Taskmaster, Mercenary Mimic" villain
+}
+
+scenario "TaskmasterMercenaryMimicTest.test_CopyDoubleFacedCardInGraveyard_TDFC" {
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  graveyard B: "Delver of Secrets"
+  target A: "Delver of Secrets"
+  run_to turn 1 end
+  assert pt any A "Taskmaster, Mercenary Mimic" 1 1
+}
+
+scenario "TaskmasterMercenaryMimicTest.test_CopyDoubleFacedCardInGraveyard_MDFC" {
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  graveyard B: "Kazandu Mammoth"
+  target A: "Kazandu Mammoth"
+  run_to turn 1 end
+  assert pt any A "Taskmaster, Mercenary Mimic" 3 3
+}
+
+scenario "TaskmasterMercenaryMimicTest.test_UpToOne_CopyNothing" {
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  battlefield B: "Vampire Nighthawk"
+  target A: none
+  run_to turn 1 end
+  assert pt any A "Taskmaster, Mercenary Mimic" 3 5
+}

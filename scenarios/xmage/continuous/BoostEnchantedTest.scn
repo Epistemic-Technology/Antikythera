@@ -1,0 +1,17 @@
+# Converted from XMage's cards/continuous/BoostEnchantedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BoostEnchantedTest.testFirebreathingNormal" {
+  # from cards/continuous/BoostEnchantedTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Firebreathing"
+  turn 1 precombat_main A: cast "Firebreathing" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Firebreathing" targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Firebreathing"
+  assert pt any A "Silvercoat Lion" 3 2
+}

@@ -1,0 +1,12 @@
+# Converted from XMage's testapi/AddCardApiTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AddCardApiTest.test_CardName_Normal" {
+  # from testapi/AddCardApiTest.java
+  battlefield A: 3 "Plains"
+  battlefield A: "Memorial to Glory"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Plains"
+  assert battlefield A contains 1 "Memorial to Glory"
+}

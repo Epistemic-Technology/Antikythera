@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/bfz/KalastriaHealerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KalastriaHealerTest.testThatAllyTokenTriggersEffekt" {
+  # from cards/single/bfz/KalastriaHealerTest.java
+  battlefield A: "Kalastria Healer"
+  battlefield A: "Captain's Claws"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: activate "Captain's Claws" targeting any "Kalastria Healer"
+  turn 1 A: attack "Kalastria Healer"
+  run_to turn 1 end_combat
+  assert life A 21
+  assert life B 16
+}

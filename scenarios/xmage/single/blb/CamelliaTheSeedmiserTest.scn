@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/blb/CamelliaTheSeedmiserTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CamelliaTheSeedmiserTest.TestTokensAreCreated" {
+  # from cards/single/blb/CamelliaTheSeedmiserTest.java
+  battlefield A: "Camellia, the Seedmiser"
+  battlefield A: "Witch's Oven"
+  battlefield A: "Cauldron Familiar"
+  turn 1 precombat_main A: activate "Witch's Oven" targeting auto
+  answer A: "Cauldron Familiar"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Cauldron Familiar" targeting auto
+  answer A: "Food"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Squirrel"
+}

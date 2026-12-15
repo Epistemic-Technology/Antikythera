@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/m21/ConclaveMentorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConclaveMentorTest.testIncreaseCounters" {
+  # from cards/single/m21/ConclaveMentorTest.java
+  battlefield A: "Conclave Mentor"
+  hand A: "Bond Beetle"
+  battlefield A: "Forest"
+  turn 1 precombat_main A: cast "Bond Beetle" any_cost targeting auto
+  target A: "Conclave Mentor"
+  run_to turn 1 postcombat_main
+  assert counters any "Conclave Mentor" +1/+1 2
+}
+
+scenario "ConclaveMentorTest.diesTrigger" {
+  # from cards/single/m21/ConclaveMentorTest.java
+  battlefield A: "Conclave Mentor"
+  hand A: "Terror"
+  hand A: "Giant Growth"
+  battlefield A: "Forest"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Conclave Mentor"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Terror" any_cost targeting any "Conclave Mentor"
+  run_to turn 1 postcombat_main
+  assert life A 25
+}

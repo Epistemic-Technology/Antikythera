@@ -1,0 +1,42 @@
+# Converted from XMage's cards/abilities/keywords/ExploreTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ExploreTest.exploreNonlandToTop" {
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  hand A: "Merfolk Branchwalker"
+  battlefield A: 2 "Forest"
+  library A: "Giant Growth"
+  turn 1 precombat_main A: cast "Merfolk Branchwalker" any_cost targeting auto
+  answer A: no
+  run_to turn 1 begin_combat
+  assert counters any "Merfolk Branchwalker" +1/+1 1
+  assert counters any "Wildgrowth Walker" +1/+1 1
+  assert life A 23
+  assert hand A count 0
+  assert graveyard A count 0
+  assert library A contains 1 "Giant Growth"
+}
+
+scenario "ExploreTest.exploreXTimes" {
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  hand A: "Jadelight Spelunker"
+  battlefield A: 4 "Forest"
+  library A: "Giant Growth", "Giant Growth", "Giant Growth"
+  turn 1 precombat_main A: cast "Jadelight Spelunker" any_cost targeting auto
+  answer A: x 3
+  answer A: no
+  answer A: yes
+  answer A: no
+  answer A: "Whenever a creature you control explores"
+  answer A: "Whenever a creature you control explores"
+  run_to turn 1 begin_combat
+  assert counters any "Jadelight Spelunker" +1/+1 3
+  assert counters any "Wildgrowth Walker" +1/+1 3
+  assert life A 29
+  assert hand A lacks "Giant Growth"
+  assert graveyard A contains 1 "Giant Growth"
+  assert library A contains 2 "Giant Growth"
+}

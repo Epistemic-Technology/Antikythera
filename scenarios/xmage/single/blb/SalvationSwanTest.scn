@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/blb/SalvationSwanTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SalvationSwanTest.test_Simple" {
+  # from cards/single/blb/SalvationSwanTest.java
+  battlefield A: 4 "Plains"
+  battlefield A: "Grizzly Bears"
+  hand A: "Salvation Swan"
+  turn 1 precombat_main A: cast "Salvation Swan" any_cost targeting auto
+  target A: "Grizzly Bears"
+  turn 1 postcombat_main A: check exile A contains 1 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert counters any "Grizzly Bears" flying 1
+}

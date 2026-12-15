@@ -1,0 +1,79 @@
+# Converted from XMage's cards/triggers/dies/BloodArtistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BloodArtistTest.testDisabledEffectOnChangeZone" {
+  # from cards/triggers/dies/BloodArtistTest.java
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  battlefield A: 2 "Blood Artist"
+  graveyard A: "Blood Artist"
+  battlefield B: "Bloodflow Connoisseur"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Blood Artist"
+  answer A: "Whenever {this} or another creature"
+  target A: player B
+  target A: player B
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Bloodflow Connoisseur"
+  target A: player B
+  run_to turn 1 end
+  assert life A 23
+  assert life B 17
+}
+
+scenario "BloodArtistTest.testWithBoneSplinters" {
+  # from cards/triggers/dies/BloodArtistTest.java
+  battlefield A: "Swamp"
+  hand A: "Bone Splinters"
+  battlefield A: "Blood Artist"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Bone Splinters" any_cost targeting any "Pillarfield Ox"
+  answer A: "Silvercoat Lion"
+  target A: player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Bone Splinters"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Pillarfield Ox"
+  assert life A 22
+  assert life B 18
+}
+
+scenario "BloodArtistTest.testWithBoneSplinters2" {
+  # from cards/triggers/dies/BloodArtistTest.java
+  battlefield A: "Swamp"
+  hand A: "Bone Splinters"
+  battlefield A: "Blood Artist"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Bone Splinters" any_cost targeting any "Pillarfield Ox"
+  answer A: "Blood Artist"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Bone Splinters"
+  assert graveyard A contains 1 "Blood Artist"
+  assert graveyard B contains 1 "Pillarfield Ox"
+  assert life A 21
+  assert life B 19
+}
+
+scenario "BloodArtistTest.testWithBoneSplinters3" {
+  # from cards/triggers/dies/BloodArtistTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Bone Splinters"
+  hand A: "Terror"
+  battlefield A: "Blood Artist"
+  battlefield B: "Pillarfield Ox"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Bone Splinters" any_cost targeting any "Pillarfield Ox"
+  answer A: "Blood Artist"
+  target A: player B
+  turn 1 precombat_main A: cast "Terror" any_cost targeting any "Silvercoat Lion" in response to "Bone Splinters"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Bone Splinters"
+  assert graveyard A contains 1 "Terror"
+  assert graveyard A contains 1 "Blood Artist"
+  assert graveyard B contains 1 "Pillarfield Ox"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert life A 21
+  assert life B 19
+}

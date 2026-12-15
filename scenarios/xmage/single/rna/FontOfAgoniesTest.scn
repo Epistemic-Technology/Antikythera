@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/rna/FontOfAgoniesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FontOfAgoniesTest.test_Fetchland" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Mountain', pick: None }) was never used; decisions it could not answer: SearchLibrary [['Plains'; decline]]"
+  # from cards/single/rna/FontOfAgoniesTest.java
+  battlefield A: "Font of Agonies"
+  battlefield A: "Arid Mesa"
+  turn 1 precombat_main A: activate "Arid Mesa" targeting auto
+  target A: "Mountain"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert counters any "Font of Agonies" blood 1
+}
+
+scenario "FontOfAgoniesTest.test_Pay2" {
+  # from cards/single/rna/FontOfAgoniesTest.java
+  battlefield A: "Font of Agonies"
+  battlefield A: "Book of Rass"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: activate "Book of Rass" targeting auto
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert counters any "Font of Agonies" blood 2
+}

@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/xln/TreasureCoveTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TreasureCoveTest.test_CanDrawAfterSacrifice" {
+  skip "unadjudicated: copies of 'Treasure' in A's Battlefield is 1, expected 2"
+  # from cards/single/xln/TreasureCoveTest.java
+  battlefield A: "Treasure Cove"
+  battlefield A: "Forging the Tyrite Sword"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check hand A count 0
+  turn 1 precombat_main A: check battlefield A contains 2 "Treasure"
+  turn 1 precombat_main A: activate "Treasure Cove" ability 2 targeting auto
+  answer A: "Treasure"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check hand A count 1
+  turn 1 precombat_main A: check battlefield A contains 1 "Treasure"
+  run_to turn 1 end
+}

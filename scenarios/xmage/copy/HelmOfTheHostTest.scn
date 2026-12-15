@@ -1,0 +1,25 @@
+# Converted from XMage's cards/copy/HelmOfTheHostTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HelmOfTheHostTest.testCopyPlaneswalker" {
+  # from cards/copy/HelmOfTheHostTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Gideon of the Trials"
+  battlefield A: "Helm of the Host"
+  turn 1 precombat_main A: activate "Gideon of the Trials" ability 2 targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Helm of the Host" targeting auto
+  turn 3 precombat_main A: activate "Gideon of the Trials" ability 2 targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: activate "Gideon of the Trials" ability 2 targeting auto
+  turn 3 A: attack "Gideon of the Trials"
+  turn 3 A: attack "Gideon of the Trials"
+  run_to turn 4 precombat_main
+  assert battlefield A contains 2 "Gideon of the Trials"
+  assert counters any "Gideon of the Trials" loyalty 3
+  assert life B 12
+  assert life A 20
+}

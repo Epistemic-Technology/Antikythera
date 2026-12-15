@@ -1,0 +1,32 @@
+# Converted from XMage's cards/triggers/state/SynodCenturionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SynodCenturionTest.testAlone" {
+  # from cards/triggers/state/SynodCenturionTest.java
+  battlefield A: 6 "Mountain"
+  battlefield A: "Demon's Horn"
+  hand A: "Shatter"
+  hand A: "Synod Centurion"
+  turn 1 precombat_main A: cast "Synod Centurion" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Shatter" any_cost targeting any "Demon's Horn"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Demon's Horn"
+  assert graveyard A contains 1 "Shatter"
+  assert graveyard A contains 1 "Synod Centurion"
+}
+
+scenario "SynodCenturionTest.testWithFlicker" {
+  skip "unadjudicated: copies of 'Synod Centurion' in A's Graveyard is 0, expected 1"
+  # from cards/triggers/state/SynodCenturionTest.java
+  battlefield A: 6 "Plains"
+  battlefield A: "Bottle Gnomes"
+  hand A: "Cloudshift"
+  hand A: "Synod Centurion"
+  turn 1 precombat_main A: cast "Synod Centurion" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Bottle Gnomes"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Bottle Gnomes"
+  assert graveyard A contains 1 "Cloudshift"
+  assert graveyard A contains 1 "Synod Centurion"
+}

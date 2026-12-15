@@ -1,6 +1,26 @@
-# Converted from XMage's cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
+
+scenario "EntersTheBattlefieldTappedTest.testTappedFromHand" {
+  # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java
+  hand A: "Dread Wanderer"
+  battlefield A: "Swamp"
+  turn 1 precombat_main A: cast "Dread Wanderer" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Dread Wanderer"
+  assert tapped all "Dread Wanderer"
+}
+
+scenario "EntersTheBattlefieldTappedTest.testTappedFromGraveyard" {
+  # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java
+  graveyard A: "Dread Wanderer"
+  battlefield A: 3 "Swamp"
+  turn 1 precombat_main A: activate "Dread Wanderer" targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Dread Wanderer"
+  assert tapped all "Dread Wanderer"
+}
 
 scenario "EntersTheBattlefieldTappedTest.testScryLandEntersTapped" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java
@@ -8,5 +28,5 @@ scenario "EntersTheBattlefieldTappedTest.testScryLandEntersTapped" {
   turn 1 precombat_main A: play "Temple of Enlightenment"
   run_to turn 1 begin_combat
   assert battlefield A contains 1 "Temple of Enlightenment"
-  assert tapped "Temple of Enlightenment"
+  assert tapped all "Temple of Enlightenment"
 }

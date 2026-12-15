@@ -1,0 +1,31 @@
+# Converted from XMage's cards/single/m21/AlchemistsGiftTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AlchemistsGiftTest.giveDeathTouch" {
+  skip "unadjudicated: queued answer Text('deathtouch') was never used; decisions it could not answer: ChooseOption { def: CardRef(1164) } [[mode 1; mode 2]]"
+  # from cards/single/m21/AlchemistsGiftTest.java
+  hand A: "Alchemist's Gift"
+  battlefield A: "Adherent of Hope"
+  battlefield A: "Swamp"
+  turn 1 precombat_main A: cast "Alchemist's Gift" any_cost targeting any "Adherent of Hope"
+  answer A: "deathtouch"
+  run_to turn 1 postcombat_main
+  assert has any A "Adherent of Hope" deathtouch
+  assert has not any A "Adherent of Hope" lifelink
+  assert pt any A "Adherent of Hope" 3 2
+}
+
+scenario "AlchemistsGiftTest.giveLifelink" {
+  skip "unadjudicated: 'Adherent of Hope' has lifelink is false, expected true"
+  # from cards/single/m21/AlchemistsGiftTest.java
+  hand A: "Alchemist's Gift"
+  battlefield A: "Adherent of Hope"
+  battlefield A: "Swamp"
+  turn 1 precombat_main A: cast "Alchemist's Gift" any_cost targeting any "Adherent of Hope"
+  answer A: "lifelink"
+  run_to turn 1 postcombat_main
+  assert has any A "Adherent of Hope" lifelink
+  assert has not any A "Adherent of Hope" deathtouch
+  assert pt any A "Adherent of Hope" 3 2
+}

@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/sos/SilverquillTheDisputantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SilverquillTheDisputantTest.test_Simple" {
+  # from cards/single/sos/SilverquillTheDisputantTest.java
+  battlefield A: "Silverquill, the Disputant"
+  battlefield A: "Squire"
+  hand A: "Chaplain's Blessing"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: cast "Chaplain's Blessing" any_cost targeting auto
+  answer A: yes
+  answer A: "Squire"
+  run_to turn 1 begin_combat
+  assert life A 30
+  assert graveyard A contains 1 "Squire"
+}

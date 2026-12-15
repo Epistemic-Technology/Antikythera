@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/mh3/ItThatHeraldsTheEndTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ItThatHeraldsTheEndTest.test_Simple" {
+  # from cards/single/mh3/ItThatHeraldsTheEndTest.java
+  battlefield A: "It That Heralds the End"
+  battlefield A: 6 "Swamp"
+  battlefield B: 7 "Forest"
+  hand A: "Ebony Rhino"
+  hand B: "Ebony Rhino"
+  turn 1 precombat_main A: cast "Ebony Rhino" any_cost targeting auto
+  turn 2 precombat_main B: cast "Ebony Rhino" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert tapped_count "Swamp" 6
+  assert tapped_count "Forest" 7
+  assert battlefield A contains 1 "Ebony Rhino"
+  assert pt any A "Ebony Rhino" 5 6
+  assert battlefield B contains 1 "Ebony Rhino"
+  assert pt any B "Ebony Rhino" 4 5
+}

@@ -1,0 +1,14 @@
+# Converted from XMage's cards/abilities/keywords/MetalcraftTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MetalcraftTest.testMetalcraftFromBlinkmoth" {
+  # from cards/abilities/keywords/MetalcraftTest.java
+  battlefield A: "Darksteel Citadel"
+  battlefield A: "Rusted Relic"
+  battlefield A: "Blinkmoth Nexus"
+  turn 1 precombat_main A: activate "Blinkmoth Nexus" ability 2 targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Blinkmoth Nexus" 1 1
+  assert pt any A "Rusted Relic" 5 5
+}

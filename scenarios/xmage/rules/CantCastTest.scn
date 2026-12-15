@@ -1,0 +1,48 @@
+# Converted from XMage's cards/rules/CantCastTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CantCastTest.testVoidWinnowerUnevenSpellWithX" {
+  # from cards/rules/CantCastTest.java
+  battlefield B: "Void Winnower"
+  battlefield A: 5 "Mountain"
+  hand A: "Blaze"
+  turn 1 precombat_main A: cast "Blaze" any_cost targeting player B
+  answer A: x 4
+  run_to turn 1 begin_combat
+  assert hand A lacks "Blaze"
+  assert graveyard A contains 1 "Blaze"
+  assert life B 16
+}
+
+scenario "CantCastTest.testPanic" {
+  # from cards/rules/CantCastTest.java
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Panic"
+  battlefield A: "Akroan Conscriptor"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: check cannot_cast "Panic"
+  turn 1 A: attack "Akroan Conscriptor"
+  turn 1 declare_attackers A: cast "Panic" any_cost targeting any "Silvercoat Lion"
+  turn 1 declare_blockers A: check cannot_cast "Panic"
+  turn 1 postcombat_main A: check cannot_cast "Panic"
+  run_to turn 2 precombat_main
+  assert hand A contains 1 "Panic"
+  assert hand A count 2
+  assert graveyard A contains 1 "Panic"
+}
+
+scenario "CantCastTest.testAlhammarret" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Damnation', pick: None }) was never used"
+  # from cards/rules/CantCastTest.java
+  hand A: 4 "Alhammarret, High Arbiter"
+  battlefield A: 7 "Island"
+  hand B: "Damnation"
+  battlefield B: 4 "Swamp"
+  turn 1 precombat_main A: cast "Alhammarret, High Arbiter" any_cost targeting auto
+  target A: "Damnation"
+  turn 2 precombat_main B: check cannot_cast "Damnation"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Alhammarret, High Arbiter"
+  assert hand B contains 1 "Damnation"
+}

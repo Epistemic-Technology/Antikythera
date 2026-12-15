@@ -1,0 +1,48 @@
+# Converted from XMage's cards/single/m21/BasrisLieutenantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BasrisLieutenantTest.counterOnLieutenant" {
+  # from cards/single/m21/BasrisLieutenantTest.java
+  hand A: "Basri's Lieutenant"
+  battlefield A: 8 "Plains"
+  hand A: "Wrath of God"
+  turn 1 precombat_main A: cast "Basri's Lieutenant" any_cost targeting auto
+  target A: "Basri's Lieutenant"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Knight"
+}
+
+scenario "BasrisLieutenantTest.counterOnOtherCreature" {
+  # from cards/single/m21/BasrisLieutenantTest.java
+  hand A: "Basri's Lieutenant"
+  battlefield A: 8 "Plains"
+  battlefield A: "Savannah Lions"
+  hand A: "Wrath of God"
+  turn 1 precombat_main A: cast "Basri's Lieutenant" any_cost targeting auto
+  target A: "Savannah Lions"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Knight"
+}
+
+scenario "BasrisLieutenantTest.creatureWithoutCounterDies" {
+  # from cards/single/m21/BasrisLieutenantTest.java
+  hand A: "Basri's Lieutenant"
+  battlefield A: 4 "Plains"
+  battlefield A: 5 "Swamp"
+  battlefield A: "Savannah Lions"
+  hand A: "Terror"
+  turn 1 precombat_main A: cast "Basri's Lieutenant" any_cost targeting auto
+  target A: "Savannah Lions"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Terror" any_cost targeting any "Basri's Lieutenant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Knight"
+}

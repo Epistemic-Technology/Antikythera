@@ -1,0 +1,41 @@
+# Converted from XMage's cards/replacement/entersBattlefield/HardenedScaleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HardenedScaleTest.hangarBackHardenedScalesMetallicMimicTest" {
+  # from cards/replacement/entersBattlefield/HardenedScaleTest.java
+  battlefield A: "Hardened Scales"
+  hand A: "Metallic Mimic"
+  hand A: "Hangarback Walker"
+  battlefield A: 4 "Wastes"
+  turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Construct"
+  turn 1 precombat_main A: cast "Hangarback Walker" any_cost targeting auto
+  answer A: x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Metallic Mimic"
+  assert battlefield A contains 1 "Hangarback Walker"
+  assert counters any "Hangarback Walker" +1/+1 3
+  assert pt any A "Hangarback Walker" 3 3
+}
+
+scenario "HardenedScaleTest.testWithVigorMortis" {
+  # from cards/replacement/entersBattlefield/HardenedScaleTest.java
+  graveyard A: "Silvercoat Lion"
+  battlefield A: "Hardened Scales"
+  hand A: "Metallic Mimic"
+  hand A: "Vigor Mortis"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
+  answer A: "Cat"
+  turn 3 precombat_main A: cast "Vigor Mortis" any_cost targeting any "Silvercoat Lion"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Metallic Mimic"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert counters any "Silvercoat Lion" +1/+1 3
+  assert pt any A "Silvercoat Lion" 5 5
+  assert graveyard A contains 1 "Vigor Mortis"
+}

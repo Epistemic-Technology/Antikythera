@@ -1,0 +1,23 @@
+# Converted from XMage's serverside/TokenNamesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TokenNamesTest.test_Rules_111_4_Example1" {
+  # from serverside/TokenNamesTest.java
+  hand A: "Dwarven Reinforcements"
+  battlefield A: 4 "Mountain"
+  turn 1 precombat_main A: cast "Dwarven Reinforcements" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 2 "Dwarf Berserker"
+}
+
+scenario "TokenNamesTest.test_Rules_111_4_Example2" {
+  # from serverside/TokenNamesTest.java
+  hand A: "Minsc, Beloved Ranger"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: cast "Minsc, Beloved Ranger" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Boo"
+}

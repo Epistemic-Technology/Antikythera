@@ -1,0 +1,75 @@
+# Converted from XMage's cards/single/msc/FlyingDroneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FlyingDroneTest.test_FullCost" {
+  # from cards/single/msc/FlyingDroneTest.java
+  battlefield A: "Flying Drone"
+  battlefield A: 2 "Island"
+  library A: "Lightning Bolt"
+  turn 1 precombat_main A: activate "Flying Drone" targeting auto
+  run_to turn 1 begin_combat
+  assert tapped_count "Island" 2
+  assert tapped all "Flying Drone"
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "FlyingDroneTest.test_ReducedAfterAnotherFlyingCreatureEntered" {
+  # from cards/single/msc/FlyingDroneTest.java
+  battlefield A: "Flying Drone"
+  hand A: "Ornithopter"
+  library A: "Lightning Bolt"
+  turn 1 precombat_main A: check cannot_activate "Flying Drone"
+  turn 1 precombat_main A: cast "Ornithopter" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_activate "Flying Drone"
+  turn 1 precombat_main A: activate "Flying Drone" targeting auto
+  run_to turn 1 begin_combat
+  assert tapped all "Flying Drone"
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "FlyingDroneTest.test_SelfEnteringDoesNotReduce" {
+  # from cards/single/msc/FlyingDroneTest.java
+  battlefield A: "Fervor"
+  battlefield A: 4 "Island"
+  hand A: "Flying Drone"
+  library A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Flying Drone" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Flying Drone" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert tapped_count "Island" 4
+  assert tapped all "Flying Drone"
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "FlyingDroneTest.test_SelfEnteringDoesNotReduce_NoMana" {
+  # from cards/single/msc/FlyingDroneTest.java
+  battlefield A: "Fervor"
+  battlefield A: 2 "Island"
+  hand A: "Flying Drone"
+  turn 1 precombat_main A: cast "Flying Drone" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_activate "Flying Drone"
+  run_to turn 1 begin_combat
+  assert untapped all "Flying Drone"
+}
+
+scenario "FlyingDroneTest.test_NonFlyingCreatureDoesNotReduce" {
+  # from cards/single/msc/FlyingDroneTest.java
+  battlefield A: "Flying Drone"
+  hand A: "Memnite"
+  turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_activate "Flying Drone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Memnite"
+  assert untapped all "Flying Drone"
+}

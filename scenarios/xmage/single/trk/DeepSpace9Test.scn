@@ -1,0 +1,40 @@
+# Converted from XMage's cards/single/trk/DeepSpace9Test.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeepSpace9Test.test_EntersTrigger_PutPermanentCardsOntoBattlefield" {
+  # from cards/single/trk/DeepSpace9Test.java
+  hand A: "Deep Space 9"
+  battlefield A: 9 "Mountain"
+  library A: "Divination", "Plains", "Lightning Bolt", "Grizzly Bears", "Hill Giant", 30 "Plains"
+  turn 1 precombat_main A: cast "Deep Space 9" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Plains"
+  assert exile A contains 1 "Lightning Bolt"
+  assert exile A contains 1 "Divination"
+  assert library A contains 1 "Hill Giant"
+}
+
+scenario "DeepSpace9Test.test_Station9_CreaturesYouControlGetBoost" {
+  # from cards/single/trk/DeepSpace9Test.java
+  battlefield A: "Deep Space 9"
+  battlefield A: "Quilled Slagwurm"
+  battlefield A: "Memnite"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: activate "Deep Space 9" targeting auto
+  answer A: "Quilled Slagwurm"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Grizzly Bears" 2
+  turn 1 precombat_main A: check toughness A "Grizzly Bears" 2
+  turn 1 precombat_main A: activate "Deep Space 9" targeting auto
+  answer A: "Memnite"
+  run_to turn 1 end
+  assert counters any "Deep Space 9" charge 9
+  assert pt any A "Grizzly Bears" 5 5
+  assert pt any A "Quilled Slagwurm" 11 11
+  assert pt any B "Silvercoat Lion" 2 2
+  assert is not any "Deep Space 9" creature
+}

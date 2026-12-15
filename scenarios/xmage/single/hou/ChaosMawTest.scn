@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/hou/ChaosMawTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChaosMawTest.testChaosMaw" {
+  # from cards/single/hou/ChaosMawTest.java
+  hand A: "Chaos Maw"
+  battlefield A: 10 "Mountain"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Savannah Lions"
+  turn 1 precombat_main A: cast "Chaos Maw" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Savannah Lions"
+}

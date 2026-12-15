@@ -1,0 +1,17 @@
+# Converted from XMage's cards/prevention/MarkOfAsylumTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MarkOfAsylumTest.testMarkOfAsylumEffect" {
+  # from cards/prevention/MarkOfAsylumTest.java
+  battlefield A: "Mark of Asylum"
+  battlefield A: "Memnite"
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  battlefield B: "Arbor Elf"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Memnite"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Arbor Elf"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Memnite"
+  assert battlefield B lacks "Arbor Elf"
+}

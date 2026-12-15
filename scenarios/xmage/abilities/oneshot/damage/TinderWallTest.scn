@@ -1,0 +1,16 @@
+# Converted from XMage's cards/abilities/oneshot/damage/TinderWallTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TinderWallTest.testDamageFromInstantToPlayer" {
+  # from cards/abilities/oneshot/damage/TinderWallTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Tinder Wall"
+  battlefield B: "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 A: block "Silvercoat Lion" with "Tinder Wall"
+  turn 2 declare_blockers A: activate "Tinder Wall" ability 2 targeting any "Silvercoat Lion"
+  run_to turn 2 end_combat
+  assert graveyard A contains 1 "Tinder Wall"
+  assert graveyard B contains 1 "Silvercoat Lion"
+}

@@ -1,0 +1,16 @@
+# Converted from XMage's cards/mana/HybridManaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HybridManaTest.testCastReaperKingMonoHybrid" {
+  # from cards/mana/HybridManaTest.java
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Swamp"
+  battlefield A: "Plains"
+  hand A: "Reaper King"
+  turn 1 precombat_main A: cast "Reaper King" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Reaper King"
+}

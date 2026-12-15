@@ -1,0 +1,27 @@
+# Converted from XMage's cards/abilities/other/ThrummingStoneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThrummingStoneTest.testApplyForNoneRippleCardsWhenSingleRipple" {
+  # from cards/abilities/other/ThrummingStoneTest.java
+  battlefield A: "Thrumming Stone"
+  battlefield A: "Swamp"
+  hand A: "Shadowborn Apostle"
+  library A: "Swamp", "Swamp", "Swamp", "Shadowborn Apostle"
+  turn 1 precombat_main A: cast "Shadowborn Apostle" any_cost targeting auto
+  answer A: yes
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Shadowborn Apostle"
+}
+
+scenario "ThrummingStoneTest.testApplyForNoneRippleCardsWhenMultiRipple" {
+  # from cards/abilities/other/ThrummingStoneTest.java
+  battlefield A: "Thrumming Stone"
+  battlefield A: "Swamp"
+  hand A: "Shadowborn Apostle"
+  library A: "Shadowborn Apostle", "Swamp", "Swamp", "Swamp", "Shadowborn Apostle"
+  turn 1 precombat_main A: cast "Shadowborn Apostle" any_cost targeting auto
+  answer A: yes
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 3 "Shadowborn Apostle"
+}

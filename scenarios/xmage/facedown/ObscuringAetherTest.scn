@@ -1,0 +1,18 @@
+# Converted from XMage's cards/facedown/ObscuringAetherTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ObscuringAetherTest.testTurnFaceDown" {
+  # from cards/facedown/ObscuringAetherTest.java
+  battlefield A: 3 "Forest"
+  hand A: "Obscuring Aether"
+  turn 1 precombat_main A: cast "Obscuring Aether" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Obscuring Aether" targeting auto
+  run_to turn 1 begin_combat
+  assert hand A lacks "Obscuring Aether"
+  assert graveyard A lacks "Obscuring Aether"
+  assert battlefield A contains 1 "face-down creature"
+  assert pt any A "face-down creature" 2 2
+}

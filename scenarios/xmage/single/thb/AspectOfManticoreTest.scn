@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/thb/AspectOfManticoreTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AspectOfManticoreTest.test_GivesFirstStrikeTemporary" {
+  # from cards/single/thb/AspectOfManticoreTest.java
+  battlefield A: "Memnite"
+  battlefield A: 3 "Mountain"
+  hand A: "Aspect of Manticore"
+  turn 1 precombat_main A: cast "Aspect of Manticore" any_cost targeting any "Memnite"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Memnite" 3
+  turn 1 precombat_main A: check toughness A "Memnite" 1
+  turn 1 precombat_main A: check has A "Memnite" first_strike
+  turn 2 precombat_main A: check power A "Memnite" 3
+  turn 2 precombat_main A: check toughness A "Memnite" 1
+  turn 2 precombat_main A: check has not A "Memnite" first_strike
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Aspect of Manticore"
+}

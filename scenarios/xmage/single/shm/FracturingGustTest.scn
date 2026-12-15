@@ -1,0 +1,44 @@
+# Converted from XMage's cards/single/shm/FracturingGustTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FracturingGustTest.testWithTriggerdAbility" {
+  # from cards/single/shm/FracturingGustTest.java
+  battlefield A: 5 "Forest"
+  hand A: "Fracturing Gust"
+  battlefield A: "Guardian Automaton"
+  turn 1 precombat_main A: cast "Fracturing Gust" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Fracturing Gust"
+  assert graveyard A contains 1 "Guardian Automaton"
+  assert life A 25
+  assert life B 20
+}
+
+scenario "FracturingGustTest.testWithIndestructible" {
+  # from cards/single/shm/FracturingGustTest.java
+  battlefield A: 5 "Forest"
+  hand A: "Fracturing Gust"
+  battlefield B: "Darksteel Gargoyle"
+  turn 1 precombat_main A: cast "Fracturing Gust" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Fracturing Gust"
+  assert battlefield B contains 1 "Darksteel Gargoyle"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "FracturingGustTest.testWithRestInPeace" {
+  # from cards/single/shm/FracturingGustTest.java
+  battlefield A: 5 "Forest"
+  hand A: "Fracturing Gust"
+  battlefield B: "Ornithopter"
+  battlefield B: "Rest in Peace"
+  turn 1 precombat_main A: cast "Fracturing Gust" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Fracturing Gust"
+  assert graveyard B lacks "Ornithopter"
+  assert exile B contains 1 "Ornithopter"
+  assert life A 24
+  assert life B 20
+}

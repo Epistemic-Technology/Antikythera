@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/som/DissipationFieldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DissipationFieldTest.testDamageTrigger" {
+  # from cards/single/som/DissipationFieldTest.java
+  battlefield B: "Dissipation Field"
+  battlefield A: "Rod of Ruin"
+  battlefield A: 3 "Wastes"
+  turn 1 precombat_main A: activate "Rod of Ruin" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 19
+  assert battlefield A lacks "Rod of Ruin"
+  assert hand A contains 1 "Rod of Ruin"
+}

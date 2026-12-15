@@ -1,0 +1,58 @@
+# Converted from XMage's cards/abilities/keywords/ReplicateTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReplicateTest.testReplicate1Time" {
+  skip "unadjudicated: cards in A's Hand is 1, expected 2"
+  # from cards/abilities/keywords/ReplicateTest.java
+  battlefield A: 6 "Island"
+  hand A: "Train of Thought"
+  turn 1 precombat_main A: cast "Train of Thought" any_cost targeting auto
+  answer A: yes
+  answer A: no
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Train of Thought"
+  assert hand A count 2
+}
+
+scenario "ReplicateTest.testReplicate2Times" {
+  skip "unadjudicated: cards in A's Hand is 1, expected 3"
+  # from cards/abilities/keywords/ReplicateTest.java
+  battlefield A: 6 "Island"
+  hand A: "Train of Thought"
+  turn 1 precombat_main A: cast "Train of Thought" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: no
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Train of Thought"
+  assert hand A count 3
+}
+
+scenario "ReplicateTest.testNotReplicate" {
+  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: Replicate { spell: ObjId(41v3) } [[X = 0; X = 1; X = 2]]"
+  # from cards/abilities/keywords/ReplicateTest.java
+  battlefield A: 6 "Island"
+  hand A: "Train of Thought"
+  turn 1 precombat_main A: cast "Train of Thought" any_cost targeting auto
+  answer A: no
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Train of Thought"
+  assert hand A count 1
+}
+
+scenario "ReplicateTest.testReplicate_User" {
+  skip "unadjudicated: life of B is 19, expected 17"
+  # from cards/abilities/keywords/ReplicateTest.java
+  hand A: "Pyromatics"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: cast "Pyromatics" any_cost targeting auto
+  target A: player B
+  answer A: yes
+  answer A: yes
+  answer A: no
+  answer A: no
+  answer A: no
+  run_to turn 1 begin_combat
+  assert life B 17
+}

@@ -1,0 +1,188 @@
+# Converted from XMage's cards/single/blb/AlaniaDivergentStormTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AlaniaDivergentStormTest.test_TwoOtters" {
+  # from cards/single/blb/AlaniaDivergentStormTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: 5 "Island"
+  hand A: "Coruscation Mage"
+  hand A: "Alania, Divergent Storm"
+  turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Coruscation Mage" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: no
+  target A: player B
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Coruscation Mage"
+  assert battlefield A contains 1 "Alania, Divergent Storm"
+  assert hand B count 1
+}
+
+scenario "AlaniaDivergentStormTest.test_TwoOttersNextTurn" {
+  # from cards/single/blb/AlaniaDivergentStormTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: 5 "Island"
+  hand A: "Coruscation Mage"
+  hand A: "Stormcatch Mentor"
+  hand A: "Alania, Divergent Storm"
+  turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 3 precombat_main A: cast "Stormcatch Mentor" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  target A: player B
+  answer A: yes
+  turn 3 precombat_main A: cast "Coruscation Mage" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  answer A: no
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Stormcatch Mentor"
+  assert battlefield A contains 1 "Alania, Divergent Storm"
+  assert battlefield A contains 1 "Coruscation Mage"
+  assert hand B count 2
+}
+
+scenario "AlaniaDivergentStormTest.test_ThreeOttersAdventureInstant" {
+  skip "unadjudicated: queued answer Text('Whenever you cast an instant') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Alania, Divergent Storm'; trigger of 'Frolicking Familiar'; trigger of 'Frolicking Familiar'; trigger of 'Coruscation Mage']] | OrderTriggers [[trigger of 'Frolicking Familiar'; trigger of 'Frolicking Familiar'; trigger of 'Coruscation Mage']] | OrderTriggers [[trigger of '"
+  # from cards/single/blb/AlaniaDivergentStormTest.java
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Island"
+  hand A: "Coruscation Mage"
+  hand A: 2 "Frolicking Familiar"
+  hand A: "Alania, Divergent Storm"
+  turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Frolicking Familiar" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: player B
+  answer A: yes
+  turn 1 precombat_main A: cast "Coruscation Mage" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: no
+  turn 1 precombat_main A: cast "Blow Off Steam" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Whenever you cast an instant"
+  answer A: "Whenever you cast an instant"
+  answer A: "Whenever you cast a noncreature"
+  target A: player B
+  answer A: yes
+  target A: player B
+  answer A: no
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Frolicking Familiar"
+  assert pt any A "Frolicking Familiar" 3 3
+  assert battlefield A contains 1 "Coruscation Mage"
+  assert battlefield A contains 1 "Alania, Divergent Storm"
+  assert life B 17
+  assert hand B count 2
+}
+
+scenario "AlaniaDivergentStormTest.test_TwoInstants" {
+  skip "unadjudicated: Player(PlayerId(1)) is not a legal target; legal targets: ['Alania, Divergent Storm']"
+  # from cards/single/blb/AlaniaDivergentStormTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: 5 "Island"
+  battlefield A: 5 "Plains"
+  hand A: "Acrobatic Leap"
+  hand A: "Ancestral Recall"
+  hand A: "Alania, Divergent Storm"
+  turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Acrobatic Leap" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: player B
+  answer A: yes
+  target A: "Alania, Divergent Storm"
+  answer A: no
+  turn 1 precombat_main A: cast "Ancestral Recall" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: player A
+  run_to turn 1 begin_combat
+  assert pt any A "Alania, Divergent Storm" 5 11
+  assert hand A count 3
+  assert hand B count 1
+}
+
+scenario "AlaniaDivergentStormTest.test_TwoSorceries" {
+  skip "unadjudicated: Player(PlayerId(1)) is not a legal target; legal targets: ['Alania, Divergent Storm']"
+  # from cards/single/blb/AlaniaDivergentStormTest.java
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  hand A: "Faerie Guidemother"
+  hand A: "Maximize Velocity"
+  hand A: "Alania, Divergent Storm"
+  turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Gift of the Fae" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: player B
+  answer A: yes
+  target A: "Alania, Divergent Storm"
+  answer A: no
+  turn 1 precombat_main A: cast "Maximize Velocity" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Alania, Divergent Storm"
+  run_to turn 1 begin_combat
+  assert pt any A "Alania, Divergent Storm" 8 8
+  assert has any A "Alania, Divergent Storm" flying
+  assert has any A "Alania, Divergent Storm" haste
+  assert hand B count 1
+}
+
+scenario "AlaniaDivergentStormTest.test_OtherCard" {
+  # from cards/single/blb/AlaniaDivergentStormTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Memnite"
+  hand A: "Arcane Signet"
+  hand A: "Ajani's Welcome"
+  battlefield A: "Alania, Divergent Storm"
+  turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Arcane Signet" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Ajani's Welcome" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Memnite"
+  assert battlefield A contains 1 "Arcane Signet"
+  assert battlefield A contains 1 "Ajani's Welcome"
+  assert hand B count 0
+}
+
+scenario "AlaniaDivergentStormTest.test_TwoOttersOpponentsHexproof" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/single/blb/AlaniaDivergentStormTest.java
+  battlefield A: 2 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Coruscation Mage"
+  battlefield A: "Alania, Divergent Storm"
+  hand B: "Blossoming Calm"
+  turn 2 precombat_main B: cast "Blossoming Calm" any_cost targeting auto
+  turn 3 precombat_main A: cast "Coruscation Mage" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  answer A: no
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Coruscation Mage"
+}

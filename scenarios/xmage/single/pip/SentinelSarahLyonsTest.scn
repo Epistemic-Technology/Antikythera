@@ -1,0 +1,49 @@
+# Converted from XMage's cards/single/pip/SentinelSarahLyonsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SentinelSarahLyonsTest.test_ArtifactEntersUnderYourControlBeforeAndAfter" {
+  # from cards/single/pip/SentinelSarahLyonsTest.java
+  battlefield A: "Sentinel Sarah Lyons"
+  hand A: "Darksteel Relic"
+  turn 1 upkeep A: check power A "Sentinel Sarah Lyons" 4
+  turn 1 upkeep A: check toughness A "Sentinel Sarah Lyons" 4
+  turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
+  turn 1 end A: check power A "Sentinel Sarah Lyons" 6
+  turn 1 end A: check toughness A "Sentinel Sarah Lyons" 6
+  run_to turn 2 upkeep
+  assert pt any A "Sentinel Sarah Lyons" 4 4
+}
+
+scenario "SentinelSarahLyonsTest.test_ArtifactEntersUnderOpponentsControl" {
+  # from cards/single/pip/SentinelSarahLyonsTest.java
+  battlefield A: "Sentinel Sarah Lyons"
+  hand B: "Darksteel Relic"
+  battlefield B: "Vedalken Orrery"
+  turn 1 precombat_main B: cast "Darksteel Relic" any_cost targeting auto
+  run_to turn 1 end
+  assert pt any A "Sentinel Sarah Lyons" 4 4
+}
+
+scenario "SentinelSarahLyonsTest.test_NonartifactEntersUnderYourControl" {
+  # from cards/single/pip/SentinelSarahLyonsTest.java
+  battlefield A: 2 "Forest"
+  battlefield A: "Sentinel Sarah Lyons"
+  hand A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  run_to turn 1 end
+  assert pt any A "Sentinel Sarah Lyons" 4 4
+}
+
+scenario "SentinelSarahLyonsTest.test_ArtifactEntersBeforeSarahLyons" {
+  # from cards/single/pip/SentinelSarahLyonsTest.java
+  battlefield A: 5 "Plateau"
+  hand A: "Sentinel Sarah Lyons"
+  hand A: "Darksteel Relic"
+  turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Sentinel Sarah Lyons" any_cost targeting auto
+  run_to turn 1 end
+  assert pt any A "Sentinel Sarah Lyons" 6 6
+}

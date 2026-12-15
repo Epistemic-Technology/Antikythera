@@ -1,0 +1,66 @@
+# Converted from XMage's cards/single/mic/AetherspoutsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AetherspoutsTest.testAllToTop" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Balduvian Bears', pick: None }) was never used; decisions it could not answer: TopOrBottom { def: CardRef(471) } [[accept; decline]]"
+  # from cards/single/mic/AetherspoutsTest.java
+  hand B: "Aetherspouts"
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Kalonian Behemoth"
+  battlefield B: 5 "Island"
+  hand A: "Beast Attack"
+  battlefield A: 5 "Forest"
+  turn 1 precombat_main A: cast "Beast Attack" any_cost targeting auto
+  turn 3 A: attack "Balduvian Bears" at player B
+  turn 3 A: attack "Grizzly Bears" at player B
+  turn 3 A: attack "Beast" at player B
+  turn 3 A: attack "Kalonian Behemoth" at player B
+  turn 3 declare_blockers B: cast "Aetherspouts" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  target A: "Balduvian Bears"
+  target A: "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Balduvian Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Kalonian Behemoth"
+  assert battlefield A lacks "Beast"
+  assert library A contains 1 "Balduvian Bears"
+  assert library A contains 1 "Grizzly Bears"
+  assert library A contains 1 "Kalonian Behemoth"
+  assert library A lacks "Beast"
+}
+
+scenario "AetherspoutsTest.testSomeToBottom" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Grizzly Bears', pick: None }) was never used; decisions it could not answer: TopOrBottom { def: CardRef(471) } [[accept; decline]]"
+  # from cards/single/mic/AetherspoutsTest.java
+  hand B: "Aetherspouts"
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Kalonian Behemoth"
+  battlefield B: 5 "Island"
+  hand A: "Beast Attack"
+  battlefield A: 5 "Forest"
+  turn 1 precombat_main A: cast "Beast Attack" any_cost targeting auto
+  turn 3 A: attack "Balduvian Bears" at player B
+  turn 3 A: attack "Grizzly Bears" at player B
+  turn 3 A: attack "Beast" at player B
+  turn 3 A: attack "Kalonian Behemoth" at player B
+  turn 3 declare_blockers B: cast "Aetherspouts" any_cost targeting auto
+  answer A: yes
+  answer A: no
+  answer A: no
+  target A: "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Balduvian Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Kalonian Behemoth"
+  assert battlefield A lacks "Beast"
+  assert library A contains 1 "Balduvian Bears"
+  assert library A contains 1 "Grizzly Bears"
+  assert library A contains 1 "Kalonian Behemoth"
+  assert library A lacks "Beast"
+}

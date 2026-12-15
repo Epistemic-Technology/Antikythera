@@ -1,0 +1,16 @@
+# Converted from XMage's combat/RemoveFromCombatTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RemoveFromCombatTest.test_RemoveAttackerWithDefendingPlayerTriggeredAbilityOnStack" {
+  # from combat/RemoveFromCombatTest.java
+  hand A: "Swords to Plowshares"
+  battlefield A: "Agate-Blade Assassin"
+  battlefield A: "Plains"
+  turn 1 A: attack "Agate-Blade Assassin" at player B
+  turn 1 declare_attackers A: cast "Swords to Plowshares" any_cost targeting auto
+  target A: "Agate-Blade Assassin"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 22
+}

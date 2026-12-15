@@ -1,0 +1,129 @@
+# Converted from XMage's cards/single/iko/TheOzolithTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheOzolithTest.testTheOzolithGetCounters" {
+  skip "unadjudicated: cast 'Fully Grown' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/single/iko/TheOzolithTest.java
+  battlefield A: 6 "Bayou"
+  battlefield A: "The Ozolith"
+  battlefield A: "Fertilid"
+  hand A: "Fully Grown"
+  hand A: "Murder"
+  turn 1 precombat_main A: cast "Fully Grown" any_cost targeting any "Fertilid"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Fertilid"
+  run_to turn 1 end
+  assert battlefield A lacks "Fertilid"
+  assert counters any "The Ozolith" +1/+1 2
+  assert counters any "The Ozolith" trample 1
+}
+
+scenario "TheOzolithTest.testTheOzolithGiveCounters" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Fertilid', pick: Some(Any) }) is not a legal target; legal targets: ['Walking Corpse']"
+  # from cards/single/iko/TheOzolithTest.java
+  battlefield A: 6 "Bayou"
+  battlefield A: "The Ozolith"
+  battlefield A: "Fertilid"
+  battlefield A: "Walking Corpse"
+  hand A: "Fully Grown"
+  hand A: "Murder"
+  turn 1 precombat_main A: cast "Fully Grown" any_cost targeting any "Fertilid"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Fertilid"
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A lacks "Fertilid"
+  assert counters any "Walking Corpse" +1/+1 2
+  assert counters any "Walking Corpse" trample 1
+  assert counters any "The Ozolith" +1/+1 0
+  assert counters any "The Ozolith" trample 0
+}
+
+scenario "TheOzolithTest.testTheOzolithCantGiveAnyCounters" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Fertilid', pick: Some(Any) }) is not a legal target; legal targets: ['Tatterkite']"
+  # from cards/single/iko/TheOzolithTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "The Ozolith"
+  battlefield A: "Fertilid"
+  battlefield A: "Tatterkite"
+  hand A: "Murder"
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Fertilid"
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A lacks "Fertilid"
+  assert counters any "Tatterkite" +1/+1 0
+  assert counters any "The Ozolith" +1/+1 2
+}
+
+scenario "TheOzolithTest.testTheOzolithCantGiveSomeCounters" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Fertilid', pick: Some(Any) }) is not a legal target; legal targets: ['Walking Corpse']"
+  # from cards/single/iko/TheOzolithTest.java
+  battlefield A: 6 "Bayou"
+  battlefield A: "The Ozolith"
+  battlefield A: "Fertilid"
+  battlefield A: "Walking Corpse"
+  hand A: "Fully Grown"
+  hand A: "Murder"
+  battlefield B: "Blightbeetle"
+  turn 1 precombat_main A: cast "Fully Grown" any_cost targeting any "Fertilid"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Fertilid"
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A lacks "Fertilid"
+  assert counters any "Walking Corpse" +1/+1 0
+  assert counters any "Walking Corpse" trample 1
+  assert counters any "The Ozolith" +1/+1 2
+  assert counters any "The Ozolith" trample 0
+}
+
+scenario "TheOzolithTest.testTheOzolithMultiples" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Fertilid', pick: Some(Any) }) is not a legal target; legal targets: ['Walking Corpse']"
+  # from cards/single/iko/TheOzolithTest.java
+  battlefield A: 6 "Bayou"
+  battlefield A: 2 "The Ozolith"
+  battlefield A: "Mirror Gallery"
+  battlefield A: "Fertilid"
+  battlefield A: "Walking Corpse"
+  hand A: "Fully Grown"
+  hand A: "Murder"
+  turn 1 precombat_main A: cast "Fully Grown" any_cost targeting any "Fertilid"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Fertilid"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A lacks "Fertilid"
+  assert counters any "Walking Corpse" +1/+1 4
+  assert counters any "Walking Corpse" trample 2
+  assert counters any "The Ozolith" +1/+1 0
+  assert counters any "The Ozolith" trample 0
+}
+
+scenario "TheOzolithTest.testTheOzolithMinusPlus" {
+  skip "unadjudicated: 'The Ozolith' is creature is false, expected true"
+  # from cards/single/iko/TheOzolithTest.java
+  battlefield A: 9 "Taiga"
+  battlefield A: "The Ozolith"
+  battlefield A: "March of the Machines"
+  hand A: "Fertilid"
+  hand A: "Branching Evolution"
+  hand A: "Puncture Blast"
+  turn 1 precombat_main A: cast "Fertilid" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Branching Evolution" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: cast "Puncture Blast" any_cost targeting any "Fertilid"
+  run_to turn 1 end
+  assert battlefield A lacks "Fertilid"
+  assert is any "The Ozolith" creature
+  assert counters any "The Ozolith" +1/+1 1
+  assert counters any "The Ozolith" -1/-1 0
+}

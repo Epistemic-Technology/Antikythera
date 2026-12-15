@@ -1,0 +1,53 @@
+# Converted from XMage's cards/single/tdm/TaigamMasterOpportunistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TaigamMasterOpportunistTest.testMDFC" {
+  skip "unadjudicated: copies of 'Akoum Teeth' in A's Battlefield is 0, expected 1"
+  # from cards/single/tdm/TaigamMasterOpportunistTest.java
+  battlefield A: "Taigam, Master Opportunist"
+  battlefield A: 6 "Plateau"
+  hand A: "Ornithopter"
+  hand A: "Akoum Warrior"
+  turn 1 precombat_main A: cast "Ornithopter" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  answer A: yes
+  answer A: "Play Akoum Teeth"
+  run_to turn 9 precombat_main
+  assert battlefield A contains 1 "Akoum Teeth"
+  assert tapped all "Akoum Teeth"
+}
+
+scenario "TaigamMasterOpportunistTest.testMDFC2" {
+  skip "unadjudicated: copies of 'Akoum Teeth' in A's Battlefield is 0, expected 1"
+  # from cards/single/tdm/TaigamMasterOpportunistTest.java
+  battlefield A: 6 "Plateau"
+  battlefield B: 2 "Island"
+  hand B: "Delay"
+  hand A: "Akoum Warrior"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main B: cast "Delay" any_cost targeting any "Akoum Warrior"
+  answer A: yes
+  answer A: "Play Akoum Teeth"
+  run_to turn 7 precombat_main
+  assert battlefield A contains 1 "Akoum Teeth"
+  assert tapped all "Akoum Teeth"
+}
+
+scenario "TaigamMasterOpportunistTest.test" {
+  skip "unadjudicated: queued answer Text('Cast Charring Bite') was never used"
+  # from cards/single/tdm/TaigamMasterOpportunistTest.java
+  battlefield A: 6 "Plateau"
+  battlefield B: 2 "Island"
+  battlefield B: "Aegis Turtle"
+  hand B: "Delay"
+  hand A: "Twinmaw Stormbrood"
+  turn 1 precombat_main A: cast "Twinmaw Stormbrood" any_cost targeting auto
+  turn 1 precombat_main B: cast "Delay" any_cost targeting any "Twinmaw Stormbrood"
+  answer A: yes
+  answer A: "Cast Charring Bite"
+  target A: "Aegis Turtle"
+  run_to turn 7 precombat_main
+}

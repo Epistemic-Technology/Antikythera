@@ -1,0 +1,65 @@
+# Converted from XMage's cards/single/dka/GravecrawlerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GravecrawlerTest.testShouldBeCastable" {
+  # from cards/single/dka/GravecrawlerTest.java
+  graveyard A: "Gravecrawler"
+  battlefield A: "Black Cat"
+  battlefield A: "Swamp"
+  turn 1 precombat_main A: cast "Gravecrawler" from graveyard any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Gravecrawler"
+  assert graveyard A count 0
+}
+
+scenario "GravecrawlerTest.testShouldNotBeCastable" {
+  # from cards/single/dka/GravecrawlerTest.java
+  graveyard A: "Gravecrawler"
+  battlefield A: "Swamp"
+  turn 1 precombat_main A: check cannot_cast "Gravecrawler"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Gravecrawler"
+  assert graveyard A contains 1 "Gravecrawler"
+}
+
+scenario "GravecrawlerTest.testCopiedCantBlockAbilityWorks" {
+  skip "unadjudicated: blocking 'Elite Vanguard' with 'Gravecrawler' is not legal; legal declarations: [block nothing; block 'Elite Vanguard' with 'Llanowar Elves']"
+  # from cards/single/dka/GravecrawlerTest.java
+  battlefield A: 3 "Island"
+  hand A: "Cryptoplasm"
+  battlefield A: "Fervor"
+  battlefield A: "Elite Vanguard"
+  battlefield B: "Gravecrawler"
+  battlefield B: "Llanowar Elves"
+  target A: "Gravecrawler"
+  turn 1 precombat_main A: cast "Cryptoplasm" any_cost targeting auto
+  turn 3 A: attack "Elite Vanguard"
+  turn 3 B: block "Elite Vanguard" with "Gravecrawler"
+  turn 4 B: attack "Llanowar Elves"
+  turn 4 A: block "Llanowar Elves" with "Gravecrawler"
+  run_to turn 4 end
+  assert battlefield A contains 1 "Gravecrawler"
+  assert battlefield B contains 1 "Gravecrawler"
+  assert life B 18
+  assert life A 19
+}
+
+scenario "GravecrawlerTest.testCantBlockAbilityAfterChangeZone" {
+  skip "unadjudicated: 'Gravecrawler' is not in B's hand (hand: 'Plains')"
+  # from cards/single/dka/GravecrawlerTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Fervor"
+  battlefield A: "Elite Vanguard"
+  hand A: "Lightning Bolt"
+  battlefield B: "Swamp"
+  battlefield B: "Gravecrawler"
+  battlefield B: "Walking Corpse"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Gravecrawler"
+  turn 2 precombat_main B: cast "Gravecrawler" any_cost targeting auto
+  turn 3 A: attack "Elite Vanguard"
+  turn 3 B: block "Elite Vanguard" with "Gravecrawler"
+  run_to turn 3 end
+  assert battlefield B contains 1 "Gravecrawler"
+  assert life B 18
+}

@@ -1,0 +1,38 @@
+# Converted from XMage's cards/abilities/other/CastFromGraveyardOnceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastFromGraveyardOnceTest.testDanithaAllowsOneCast" {
+  # from cards/abilities/other/CastFromGraveyardOnceTest.java
+  battlefield A: "Danitha, New Benalia's Light"
+  graveyard A: "Bonesplitter"
+  graveyard A: "Kitesail"
+  graveyard B: "Trusty Machete"
+  graveyard A: "Field Creeper"
+  battlefield A: 3 "Wastes"
+  battlefield A: "Raff Capashen, Ship's Mage"
+  turn 1 precombat_main A: check can_cast "Bonesplitter"
+  turn 1 precombat_main A: check can_cast "Kitesail"
+  turn 1 precombat_main A: check cannot_cast "Trusty Machete"
+  turn 1 precombat_main A: check cannot_cast "Field Creeper"
+  turn 1 precombat_main A: cast "Kitesail" from graveyard any_cost targeting auto
+  turn 1 begin_combat A: check battlefield A contains 1 "Kitesail"
+  turn 1 postcombat_main A: check cannot_cast "Bonesplitter"
+  turn 2 precombat_main A: check cannot_cast "Bonesplitter"
+  turn 3 precombat_main A: check can_cast "Bonesplitter"
+  turn 3 precombat_main A: cast "Bonesplitter" from graveyard any_cost targeting auto
+  run_to turn 3 end
+  assert battlefield A contains 1 "Bonesplitter"
+}
+
+scenario "CastFromGraveyardOnceTest.testKaradorCastAdventure" {
+  # from cards/abilities/other/CastFromGraveyardOnceTest.java
+  battlefield A: "Karador, Ghost Chieftain"
+  graveyard A: "Lonesome Unicorn"
+  battlefield A: 5 "Plains"
+  turn 1 precombat_main A: check can_cast "Lonesome Unicorn"
+  turn 1 precombat_main A: check cannot_cast "Rider in Need"
+  turn 1 precombat_main A: cast "Lonesome Unicorn" from graveyard any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Lonesome Unicorn"
+}

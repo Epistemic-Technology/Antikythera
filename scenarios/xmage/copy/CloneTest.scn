@@ -1,0 +1,74 @@
+# Converted from XMage's cards/copy/CloneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CloneTest.testCloneTriggered" {
+  skip "unadjudicated: life of A is 17, expected 18"
+  # from cards/copy/CloneTest.java
+  battlefield A: "Bloodgift Demon"
+  hand B: "Clone"
+  battlefield B: 4 "Island"
+  turn 2 precombat_main B: cast "Clone" any_cost targeting auto
+  run_to turn 4 end
+  assert life A 18
+  assert life B 19
+  assert hand A count 3
+  assert hand B count 3
+  assert battlefield A contains 1 "Bloodgift Demon"
+  assert battlefield B contains 1 "Bloodgift Demon"
+}
+
+scenario "CloneTest.testCloneSacrifice" {
+  # from cards/copy/CloneTest.java
+  battlefield A: "Bloodgift Demon"
+  hand A: "Diabolic Edict"
+  battlefield A: 2 "Swamp"
+  hand B: "Clone"
+  battlefield B: 4 "Island"
+  turn 2 precombat_main B: cast "Clone" any_cost targeting auto
+  turn 3 postcombat_main A: cast "Diabolic Edict" any_cost targeting player B
+  run_to turn 4 end
+  assert battlefield A contains 1 "Bloodgift Demon"
+  assert graveyard A contains 1 "Diabolic Edict"
+  assert battlefield B lacks "Bloodgift Demon"
+  assert graveyard B contains 1 "Clone"
+  assert hand A count 3
+  assert hand B count 2
+  assert life A 18
+  assert life B 20
+}
+
+scenario "CloneTest.testCard3" {
+  # from cards/copy/CloneTest.java
+  battlefield A: 6 "Island"
+  battlefield A: 6 "Swamp"
+  hand A: "Public Execution"
+  hand A: "Clone"
+  battlefield B: "Llanowar Elves"
+  battlefield B: "Craw Wurm"
+  turn 1 precombat_main A: cast "Public Execution" any_cost targeting any "Llanowar Elves"
+  turn 1 postcombat_main A: cast "Clone" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield B lacks "Llanowar Elves"
+  assert pt any B "Craw Wurm" 4 4
+  assert pt any A "Craw Wurm" 6 4
+}
+
+scenario "CloneTest.testCloningFaceDownCreature" {
+  skip "unadjudicated: power/toughness of 'Ixidron' is [(2, 2)], expected 1/1"
+  # from cards/copy/CloneTest.java
+  battlefield A: 5 "Island"
+  hand A: "Ixidron"
+  battlefield A: "Terastodon"
+  hand A: "Clone"
+  turn 1 precombat_main A: cast "Ixidron" any_cost targeting auto
+  turn 3 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: yes
+  answer A: "face-down creature"
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Terastodon"
+  assert battlefield A contains 1 "Ixidron"
+  assert pt any A "Ixidron" 1 1
+  assert battlefield A contains 2 "face-down creature"
+  assert pt all A "face-down creature" 2 2
+}

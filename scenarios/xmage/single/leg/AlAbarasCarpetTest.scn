@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/leg/AlAbarasCarpetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AlAbarasCarpetTest.testCarpet" {
+  # from cards/single/leg/AlAbarasCarpetTest.java
+  battlefield A: "Al-abara's Carpet"
+  battlefield A: 5 "Island"
+  battlefield B: "Balduvian Bears"
+  battlefield B: "Storm Crow"
+  turn 2 B: attack "Balduvian Bears"
+  turn 2 B: attack "Storm Crow"
+  turn 2 declare_attackers A: activate "Al-abara's Carpet" targeting auto
+  run_to turn 2 end
+  assert life A 19
+}

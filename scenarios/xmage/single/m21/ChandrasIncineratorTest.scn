@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/m21/ChandrasIncineratorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChandrasIncineratorTest.testCostReduction" {
+  # from cards/single/m21/ChandrasIncineratorTest.java
+  hand A: "Chandra's Incinerator"
+  hand A: "Lightning Bolt"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Chandra's Incinerator" any_cost targeting auto
+  run_to turn 1 end
+  assert tapped_count "Mountain" 4
+}

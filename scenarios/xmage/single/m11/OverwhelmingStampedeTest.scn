@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/m11/OverwhelmingStampedeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OverwhelmingStampedeTest.test_simple" {
+  # from cards/single/m11/OverwhelmingStampedeTest.java
+  hand A: "Overwhelming Stampede"
+  battlefield A: "Borderland Minotaur"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Grizzly Bears"
+  battlefield A: 5 "Forest"
+  battlefield B: "Goblin Piker"
+  battlefield B: "Merfolk of the Pearl Trident"
+  turn 1 precombat_main A: cast "Overwhelming Stampede" any_cost targeting auto
+  turn 1 postcombat_main A: check has A "Borderland Minotaur" trample
+  turn 1 postcombat_main A: check has A "Elite Vanguard" trample
+  turn 1 postcombat_main A: check has A "Grizzly Bears" trample
+  turn 1 postcombat_main B: check has not B "Goblin Piker" trample
+  turn 1 postcombat_main B: check has not B "Merfolk of the Pearl Trident" trample
+  turn 1 postcombat_main A: check power A "Borderland Minotaur" 8
+  turn 1 postcombat_main A: check toughness A "Borderland Minotaur" 7
+  turn 1 postcombat_main A: check power A "Elite Vanguard" 6
+  turn 1 postcombat_main A: check toughness A "Elite Vanguard" 5
+  turn 1 postcombat_main A: check power A "Grizzly Bears" 6
+  turn 1 postcombat_main A: check toughness A "Grizzly Bears" 6
+  turn 1 postcombat_main B: check power B "Goblin Piker" 2
+  turn 1 postcombat_main B: check toughness B "Goblin Piker" 1
+  turn 1 postcombat_main B: check power B "Merfolk of the Pearl Trident" 1
+  turn 1 postcombat_main B: check toughness B "Merfolk of the Pearl Trident" 1
+  run_to turn 2 precombat_main
+  assert pt any A "Borderland Minotaur" 4 3
+  assert pt any A "Elite Vanguard" 2 1
+  assert has not any A "Borderland Minotaur" trample
+  assert has not any A "Elite Vanguard" trample
+}

@@ -1,0 +1,12 @@
+# Converted from XMage's cards/replacement/HumilityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HumilityTest.testHumilityAndMasumaro" {
+  # from cards/replacement/HumilityTest.java
+  battlefield B: "Masumaro, First to Live"
+  battlefield A: "Humility"
+  hand B: 3 "Plains"
+  run_to turn 1 precombat_main
+  assert pt any B "Masumaro, First to Live" 1 1
+}

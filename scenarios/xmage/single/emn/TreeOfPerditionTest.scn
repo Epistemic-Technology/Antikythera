@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/emn/TreeOfPerditionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TreeOfPerditionTest.testTreeOfPerditionBouncedAndReplayed" {
+  # from cards/single/emn/TreeOfPerditionTest.java
+  battlefield A: "Tree of Perdition"
+  battlefield A: 4 "Swamp"
+  hand B: "Unsummon"
+  battlefield B: "Island"
+  turn 1 precombat_main A: activate "Tree of Perdition" targeting auto
+  turn 2 precombat_main B: cast "Unsummon" any_cost targeting auto
+  turn 3 precombat_main A: cast "Tree of Perdition" any_cost targeting auto
+  run_to turn 3 begin_combat
+  assert life A 20
+  assert life B 13
+  assert pt any A "Tree of Perdition" 0 13
+}
+
+scenario "TreeOfPerditionTest.testTreeOfPerditionOnlyGainsToughnessEqualToLife" {
+  # from cards/single/emn/TreeOfPerditionTest.java
+  battlefield A: "Tree of Perdition"
+  battlefield A: 4 "Swamp"
+  turn 1 precombat_main A: activate "Tree of Perdition" targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 13
+  assert pt any A "Tree of Perdition" 0 20
+}

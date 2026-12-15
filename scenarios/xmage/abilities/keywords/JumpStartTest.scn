@@ -1,0 +1,44 @@
+# Converted from XMage's cards/abilities/keywords/JumpStartTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JumpStartTest.testNormalUse" {
+  # from cards/abilities/keywords/JumpStartTest.java
+  hand A: "Direct Current"
+  battlefield A: 6 "Mountain"
+  hand A: "Disenchant"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Direct Current" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Direct Current" from graveyard any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert hand A count 0
+  assert exile A contains 1 "Direct Current"
+  assert life A 20
+  assert life B 18
+}
+
+scenario "JumpStartTest.testCastFromGraveyardCountered" {
+  # from cards/abilities/keywords/JumpStartTest.java
+  hand A: "Direct Current"
+  battlefield A: 6 "Mountain"
+  hand A: "Disenchant"
+  battlefield B: "Silvercoat Lion"
+  hand B: "Counterspell"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: cast "Direct Current" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: cast "Direct Current" from graveyard any_cost targeting player B
+  turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Direct Current"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Counterspell"
+  assert hand A count 0
+  assert graveyard A lacks "Direct Current"
+  assert exile A contains 1 "Direct Current"
+  assert life A 20
+  assert life B 20
+}

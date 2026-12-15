@@ -1,0 +1,127 @@
+# Converted from XMage's cards/abilities/keywords/WardTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WardTest.wardPanharmonicon" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/abilities/keywords/WardTest.java
+  battlefield A: "Panharmonicon"
+  battlefield A: "Young Red Dragon"
+  battlefield A: 7 "Mountain"
+  battlefield B: "Roaming Throne"
+  hand A: "Scourge of Valkas"
+  answer B: "Dragon"
+  turn 1 precombat_main A: cast "Scourge of Valkas" any_cost targeting auto
+  answer A: "Whenever {this} or another Dragon"
+  target A: "Roaming Throne"
+  target A: "Roaming Throne"
+  answer B: "ward {2}"
+  answer A: yes
+  answer A: no
+  run_to turn 1 end
+  assert battlefield B contains 1 "Roaming Throne"
+  assert damage any B "Roaming Throne" 2
+}
+
+scenario "WardTest.wardPanharmoniconCounter" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/abilities/keywords/WardTest.java
+  battlefield A: "Panharmonicon"
+  battlefield A: "Young Red Dragon"
+  battlefield A: 5 "Mountain"
+  battlefield B: "Roaming Throne"
+  hand A: "Scourge of Valkas"
+  answer B: "Dragon"
+  turn 1 precombat_main A: cast "Scourge of Valkas" any_cost targeting auto
+  answer A: "Whenever {this} or another Dragon"
+  target A: "Roaming Throne"
+  target A: "Roaming Throne"
+  answer B: "ward {2}"
+  answer A: no
+  answer A: no
+  run_to turn 1 end
+  assert battlefield B contains 1 "Roaming Throne"
+  assert damage any B "Roaming Throne" 0
+}
+
+scenario "WardTest.wardRecastAuraNoPay" {
+  # from cards/abilities/keywords/WardTest.java
+  battlefield B: "Owlin Shieldmage"
+  battlefield A: 9 "Forest"
+  hand A: "Kenrith's Transformation"
+  hand A: "Beast Within"
+  hand A: "Regrowth"
+  turn 1 precombat_main A: cast "Kenrith's Transformation" any_cost targeting any "Owlin Shieldmage"
+  answer A: no
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Regrowth" any_cost targeting any "Kenrith's Transformation"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Kenrith's Transformation" any_cost targeting any "Owlin Shieldmage"
+  answer A: no
+  run_to turn 1 end
+  assert life A 20
+  assert graveyard A contains 1 "Kenrith's Transformation"
+  assert graveyard A contains 1 "Regrowth"
+  assert graveyard A count 2
+  assert hand A contains 1 "Beast Within"
+  assert hand A count 1
+  assert has any B "Owlin Shieldmage" flying
+}
+
+scenario "WardTest.wardRecastAuraPaySecond" {
+  # from cards/abilities/keywords/WardTest.java
+  battlefield B: "Owlin Shieldmage"
+  battlefield A: 9 "Forest"
+  hand A: "Kenrith's Transformation"
+  hand A: "Beast Within"
+  hand A: "Regrowth"
+  turn 1 precombat_main A: cast "Kenrith's Transformation" any_cost targeting any "Owlin Shieldmage"
+  answer A: no
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Regrowth" any_cost targeting any "Kenrith's Transformation"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Kenrith's Transformation" any_cost targeting any "Owlin Shieldmage"
+  answer A: yes
+  run_to turn 1 end
+  assert life A 17
+  assert graveyard A lacks "Kenrith's Transformation"
+  assert graveyard A contains 1 "Regrowth"
+  assert graveyard A count 1
+  assert hand A contains 1 "Beast Within"
+  assert hand A count 2
+  assert attached any "Kenrith's Transformation" to any "Owlin Shieldmage"
+  assert has not any B "Owlin Shieldmage" flying
+}
+
+scenario "WardTest.wardRecastAuraPayBoth" {
+  # from cards/abilities/keywords/WardTest.java
+  battlefield B: "Owlin Shieldmage"
+  battlefield A: 9 "Forest"
+  hand A: "Kenrith's Transformation"
+  hand A: "Beast Within"
+  hand A: "Regrowth"
+  turn 1 precombat_main A: cast "Kenrith's Transformation" any_cost targeting any "Owlin Shieldmage"
+  answer A: yes
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Beast Within" any_cost targeting any "Kenrith's Transformation"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Regrowth" any_cost targeting any "Kenrith's Transformation"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Kenrith's Transformation" any_cost targeting any "Owlin Shieldmage"
+  answer A: yes
+  run_to turn 1 end
+  assert life A 14
+  assert graveyard A contains 1 "Beast Within"
+  assert graveyard A contains 1 "Regrowth"
+  assert graveyard A count 2
+  assert hand A count 2
+  assert attached any "Kenrith's Transformation" to any "Owlin Shieldmage"
+  assert has not any B "Owlin Shieldmage" flying
+}

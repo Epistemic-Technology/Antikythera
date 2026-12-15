@@ -1,0 +1,44 @@
+# Converted from XMage's cards/single/ktk/DeflectingPalmTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeflectingPalmTest.test_DamageOnCreature_NoPrevent" {
+  # from cards/single/ktk/DeflectingPalmTest.java
+  hand A: "Deflecting Palm"
+  battlefield B: "Goblin Piker"
+  battlefield A: "Caelorna, Coral Tyrant"
+  battlefield A: 2 "Plateau"
+  turn 2 precombat_main A: cast "Deflecting Palm" any_cost targeting auto
+  answer A: "Goblin Piker"
+  turn 2 B: attack "Goblin Piker" at player A
+  turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
+  run_to turn 2 postcombat_main
+  assert damage any A "Caelorna, Coral Tyrant" 2
+  assert life B 20
+}
+
+scenario "DeflectingPalmTest.test_DamageOnYou_Prevent" {
+  # from cards/single/ktk/DeflectingPalmTest.java
+  hand A: "Deflecting Palm"
+  battlefield B: "Goblin Piker"
+  battlefield A: 2 "Plateau"
+  turn 2 precombat_main A: cast "Deflecting Palm" any_cost targeting auto
+  answer A: "Goblin Piker"
+  turn 2 B: attack "Goblin Piker" at player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 18
+}
+
+scenario "DeflectingPalmTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent" {
+  # from cards/single/ktk/DeflectingPalmTest.java
+  hand A: "Deflecting Palm"
+  battlefield B: "Blade Historian"
+  battlefield A: 2 "Plateau"
+  turn 2 precombat_main A: cast "Deflecting Palm" any_cost targeting auto
+  answer A: "Blade Historian"
+  turn 2 B: attack "Blade Historian" at player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert life B 18
+}

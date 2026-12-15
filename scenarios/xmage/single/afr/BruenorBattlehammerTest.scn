@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/afr/BruenorBattlehammerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BruenorBattlehammerTest.testModifyOnce" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/single/afr/BruenorBattlehammerTest.java
+  battlefield A: "Plains"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Bruenor Battlehammer"
+  battlefield A: "Bonesplitter"
+  battlefield A: "Vulshok Morningstar"
+  turn 1 precombat_main A: activate "Vulshok Morningstar" targeting any "Silvercoat Lion"
+  answer A: yes
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Bonesplitter" targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert tapped all "Plains"
+  assert battlefield A contains 1 "Bruenor Battlehammer"
+  assert battlefield A contains 1 "Bonesplitter"
+  assert battlefield A contains 1 "Vulshok Morningstar"
+  assert pt any A "Silvercoat Lion" 10 4
+}

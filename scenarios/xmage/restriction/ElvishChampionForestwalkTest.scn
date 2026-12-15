@@ -1,0 +1,23 @@
+# Converted from XMage's cards/restriction/ElvishChampionForestwalkTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ElvishChampionForestwalkTest.testCannotBlockCreatureWithForestwalk" {
+  skip "unadjudicated: blocking 'Arbor Elf' with 'Silvercoat Lion', 'Defiant Elf' with 'Canyon Minotaur' is not legal; legal declarations: [block nothing]"
+  # from cards/restriction/ElvishChampionForestwalkTest.java
+  battlefield A: "Elvish Champion"
+  battlefield A: "Arbor Elf"
+  battlefield A: "Defiant Elf"
+  battlefield B: "Forest"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Canyon Minotaur"
+  turn 3 A: attack "Arbor Elf"
+  turn 3 A: attack "Defiant Elf"
+  turn 3 B: block "Arbor Elf" with "Silvercoat Lion"
+  turn 3 B: block "Defiant Elf" with "Canyon Minotaur"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Arbor Elf"
+  assert battlefield A contains 1 "Defiant Elf"
+  assert life A 20
+  assert life B 16
+}

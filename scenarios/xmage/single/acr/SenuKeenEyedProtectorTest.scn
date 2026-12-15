@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/acr/SenuKeenEyedProtectorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SenuKeenEyedProtectorTest.test_NoTrigger_FromGraveyard" {
+  # from cards/single/acr/SenuKeenEyedProtectorTest.java
+  graveyard A: "Senu, Keen-Eyed Protector"
+  battlefield A: "Isamaru, Hound of Konda"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  run_to turn 1 end_combat
+  assert life B 18
+  assert battlefield A lacks "Senu, Keen-Eyed Protector"
+}
+
+scenario "SenuKeenEyedProtectorTest.test_NoTrigger_FromHand" {
+  # from cards/single/acr/SenuKeenEyedProtectorTest.java
+  hand A: "Senu, Keen-Eyed Protector"
+  battlefield A: "Isamaru, Hound of Konda"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  run_to turn 1 end_combat
+  assert life B 18
+  assert battlefield A lacks "Senu, Keen-Eyed Protector"
+}

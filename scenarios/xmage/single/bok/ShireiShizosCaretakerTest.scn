@@ -1,0 +1,48 @@
+# Converted from XMage's cards/single/bok/ShireiShizosCaretakerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ShireiShizosCaretakerTest.testRegular" {
+  skip "unadjudicated: copies of 'Muck Rats' in A's Battlefield is 0, expected 1"
+  # from cards/single/bok/ShireiShizosCaretakerTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "Shirei, Shizo's Caretaker"
+  battlefield A: "Muck Rats"
+  hand A: "Murder"
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Muck Rats"
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A contains 1 "Shirei, Shizo's Caretaker"
+  assert battlefield A contains 1 "Muck Rats"
+}
+
+scenario "ShireiShizosCaretakerTest.testLeftBattlefield" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/single/bok/ShireiShizosCaretakerTest.java
+  battlefield A: 6 "Swamp"
+  battlefield A: "Shirei, Shizo's Caretaker"
+  battlefield A: "Muck Rats"
+  hand A: 2 "Murder"
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Muck Rats"
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Shirei, Shizo's Caretaker"
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A lacks "Shirei, Shizo's Caretaker"
+  assert battlefield A lacks "Muck Rats"
+}
+
+scenario "ShireiShizosCaretakerTest.testBlinked" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/single/bok/ShireiShizosCaretakerTest.java
+  battlefield A: 5 "Scrubland"
+  battlefield A: "Shirei, Shizo's Caretaker"
+  battlefield A: "Muck Rats"
+  hand A: "Murder"
+  hand A: "Momentary Blink"
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Muck Rats"
+  turn 1 postcombat_main A: cast "Momentary Blink" any_cost targeting any "Shirei, Shizo's Caretaker"
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A contains 1 "Shirei, Shizo's Caretaker"
+  assert battlefield A lacks "Muck Rats"
+}

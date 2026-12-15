@@ -1,0 +1,70 @@
+# Converted from XMage's cards/single/stx/MageDuelTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MageDuelTest.testInstantCostReduction" {
+  # from cards/single/stx/MageDuelTest.java
+  hand A: "Mage Duel"
+  hand A: "Blossoming Calm"
+  battlefield A: "Plains"
+  battlefield A: "Forest"
+  battlefield A: "Akroan Jailer"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Blossoming Calm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mage Duel" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert pt any A "Akroan Jailer" 2 3
+  assert battlefield A contains 1 "Akroan Jailer"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert life A 22
+}
+
+scenario "MageDuelTest.testSorceryCostReduction" {
+  # from cards/single/stx/MageDuelTest.java
+  hand A: "Mage Duel"
+  hand A: "Festival of Trokin"
+  battlefield A: "Plains"
+  battlefield A: "Forest"
+  battlefield A: "Akroan Jailer"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Festival of Trokin" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mage Duel" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert pt any A "Akroan Jailer" 2 3
+  assert battlefield A contains 1 "Akroan Jailer"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert life A 22
+}
+
+scenario "MageDuelTest.testCopiedCardCast" {
+  skip "unadjudicated: queued answer Text('Blossoming Calm') was never used; decisions it could not answer: YouMay { def: CardRef(12370) } [[accept; decline]] | CastFromExile { card: ObjId(43v3) } [[accept; decline]]"
+  # from cards/single/stx/MageDuelTest.java
+  hand A: "Isochron Scepter"
+  hand A: "Mage Duel"
+  hand A: "Blossoming Calm"
+  battlefield A: 5 "Forest"
+  battlefield A: "Akroan Jailer"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: yes
+  answer A: "Blossoming Calm"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Isochron Scepter" targeting auto
+  answer A: yes
+  answer A: yes
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mage Duel" any_cost targeting auto
+  target A: "Akroan Jailer"
+  target A: "Silvercoat Lion"
+  run_to turn 1 postcombat_main
+  assert pt any A "Akroan Jailer" 2 3
+  assert battlefield A contains 1 "Akroan Jailer"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert life A 22
+}

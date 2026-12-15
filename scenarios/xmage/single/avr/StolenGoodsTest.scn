@@ -1,0 +1,13 @@
+# Converted from XMage's cards/single/avr/StolenGoodsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "StolenGoodsTest.castDualFaceCard" {
+  # from cards/single/avr/StolenGoodsTest.java
+  battlefield A: 4 "Island"
+  hand A: "Stolen Goods"
+  library B: "Kolvori, God of Kinship", 30 "Plains"
+  turn 1 precombat_main A: cast "Stolen Goods" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Kolvori, God of Kinship" any_cost targeting auto
+  run_to turn 1 end
+}

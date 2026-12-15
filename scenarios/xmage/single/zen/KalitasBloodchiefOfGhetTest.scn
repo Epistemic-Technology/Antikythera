@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/zen/KalitasBloodchiefOfGhetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KalitasBloodchiefOfGhetTest.testTokenCreatedOnlyIfTargetDies" {
+  # from cards/single/zen/KalitasBloodchiefOfGhetTest.java
+  battlefield A: "Kalitas, Bloodchief of Ghet"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Rest in Peace"
+  battlefield B: "Gray Ogre"
+  turn 3 precombat_main A: activate "Kalitas, Bloodchief of Ghet" targeting any "Gray Ogre"
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Vampire"
+}

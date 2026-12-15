@@ -1,0 +1,61 @@
+# Converted from XMage's cards/single/clb/IngeniousArtilleristTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IngeniousArtilleristTest.test_TwoArtifactsEnter_ThatMuchDamage" {
+  # from cards/single/clb/IngeniousArtilleristTest.java
+  battlefield A: "Ingenious Artillerist"
+  hand A: "Servo Exhibition"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Servo Exhibition" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 2 "Servo"
+  assert life B 18
+}
+
+scenario "IngeniousArtilleristTest.test_NonArtifactEnter_NoTrigger" {
+  # from cards/single/clb/IngeniousArtilleristTest.java
+  battlefield A: "Ingenious Artillerist"
+  hand A: "Grizzly Bears"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "IngeniousArtilleristTest.test_OpponentArtifactsEnter_NoTrigger" {
+  # from cards/single/clb/IngeniousArtilleristTest.java
+  battlefield A: "Ingenious Artillerist"
+  hand B: "Servo Exhibition"
+  battlefield B: 2 "Plains"
+  turn 2 precombat_main B: cast "Servo Exhibition" any_cost targeting auto
+  run_to turn 2 end
+  assert battlefield B contains 2 "Servo"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "IngeniousArtilleristTest.test_EachPlayerArtifactsEnter_OnlyYoursCount" {
+  # from cards/single/clb/IngeniousArtilleristTest.java
+  battlefield A: "Ingenious Artillerist"
+  battlefield A: "Kibo, Uktabi Prince"
+  turn 1 precombat_main A: activate "Kibo, Uktabi Prince" targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Banana"
+  assert battlefield B contains 1 "Banana"
+  assert life B 19
+}
+
+scenario "IngeniousArtilleristTest.test_Panharmonicon_TriggersAdditionalTime" {
+  # from cards/single/clb/IngeniousArtilleristTest.java
+  battlefield A: "Ingenious Artillerist"
+  battlefield A: "Panharmonicon"
+  hand A: "Servo Exhibition"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Servo Exhibition" any_cost targeting auto
+  answer A: "Whenever one or more artifacts"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Servo"
+  assert life B 16
+}

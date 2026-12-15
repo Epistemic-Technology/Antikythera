@@ -1,0 +1,23 @@
+# Converted from XMage's cards/continuous/AngelsTombTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AngelsTombTest.testUnsummonToAnimatedArtifact" {
+  # from cards/continuous/AngelsTombTest.java
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: 3 "Plains"
+  battlefield A: "Angel's Tomb"
+  hand A: "Llanowar Elves"
+  hand A: "Unsummon"
+  turn 1 precombat_main A: cast "Llanowar Elves" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Unsummon" any_cost targeting any "Angel's Tomb"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Angel's Tomb" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard A contains 1 "Unsummon"
+  assert battlefield A contains 1 "Llanowar Elves"
+  assert battlefield A contains 1 "Angel's Tomb"
+  assert pt any A "Angel's Tomb" 0 0
+}

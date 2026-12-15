@@ -1,0 +1,13 @@
+# Converted from XMage's cards/single/spm/SPDrPilotedByPeniTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SPDrPilotedByPeniTest.testBasic" {
+  # from cards/single/spm/SPDrPilotedByPeniTest.java
+  hand A: "SP//dr, Piloted by Peni"
+  battlefield A: 5 "Tundra"
+  turn 1 precombat_main A: cast "SP//dr, Piloted by Peni" any_cost targeting auto
+  target A: "SP//dr, Piloted by Peni"
+  run_to turn 1 postcombat_main
+  assert counters any "SP//dr, Piloted by Peni" +1/+1 1
+}

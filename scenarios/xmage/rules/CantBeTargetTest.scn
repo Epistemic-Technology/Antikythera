@@ -1,0 +1,21 @@
+# Converted from XMage's cards/rules/CantBeTargetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CantBeTargetTest.testVinesofVastwood" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/rules/CantBeTargetTest.java
+  hand A: "Divine Favor"
+  battlefield A: 2 "Plains"
+  battlefield A: "Silvercoat Lion"
+  hand B: "Vines of Vastwood"
+  battlefield B: "Forest"
+  turn 1 precombat_main A: cast "Divine Favor" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main B: cast "Vines of Vastwood" any_cost targeting any "Silvercoat Lion" in response to "Divine Favor"
+  answer B: no
+  run_to turn 1 begin_combat
+  assert pt any A "Silvercoat Lion" 2 2
+  assert graveyard A contains 1 "Divine Favor"
+  assert life A 20
+  assert life B 20
+}

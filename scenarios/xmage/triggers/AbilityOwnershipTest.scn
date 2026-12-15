@@ -1,0 +1,41 @@
+# Converted from XMage's cards/triggers/AbilityOwnershipTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AbilityOwnershipTest.testOwned" {
+  skip "unadjudicated: life of A is 20, expected 23"
+  # from cards/triggers/AbilityOwnershipTest.java
+  graveyard B: "Soul Snuffers"
+  graveyard B: "Minister of Pain"
+  hand A: "Rise of the Dark Realms"
+  battlefield A: 9 "Swamp"
+  battlefield A: "Obelisk Spider"
+  life A 20
+  life B 20
+  turn 1 precombat_main A: cast "Rise of the Dark Realms" any_cost targeting auto
+  answer A: "When "
+  answer A: no
+  answer A: "Whenever you put one or more"
+  answer A: "Whenever you put one or more"
+  run_to turn 1 end_combat
+  assert life A 23
+  assert life B 17
+}
+
+scenario "AbilityOwnershipTest.testToGraveyard" {
+  skip "unadjudicated: queued answer Text('When ') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Soul Snuffers'; trigger of 'Minister of Pain']] | Edict [[sacrifice 'Soul Snuffers'; sacrifice 'Minister of Pain'; decline]]"
+  # from cards/triggers/AbilityOwnershipTest.java
+  graveyard B: "Soul Snuffers"
+  graveyard B: "Minister of Pain"
+  battlefield B: "Obelisk Spider"
+  hand A: "Rise of the Dark Realms"
+  battlefield A: 9 "Swamp"
+  life A 20
+  life B 20
+  turn 1 precombat_main A: cast "Rise of the Dark Realms" any_cost targeting auto
+  answer A: "When "
+  answer A: no
+  run_to turn 1 end_combat
+  assert life A 20
+  assert life B 20
+}

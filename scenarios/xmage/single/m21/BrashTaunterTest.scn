@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/m21/BrashTaunterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BrashTaunterTest.test_TriggerDamageToOpponent_FromSpell" {
+  # from cards/single/m21/BrashTaunterTest.java
+  battlefield A: "Brash Taunter"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Brash Taunter"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "BrashTaunterTest.test_TriggerDamageToOpponent_FromFight" {
+  # from cards/single/m21/BrashTaunterTest.java
+  battlefield B: "Brash Taunter"
+  battlefield A: "Balduvian Bears"
+  turn 1 A: attack "Balduvian Bears"
+  turn 1 B: block "Balduvian Bears" with "Brash Taunter"
+  target B: player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "BrashTaunterTest.test_FightAbility" {
+  # from cards/single/m21/BrashTaunterTest.java
+  battlefield A: "Brash Taunter"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Serra Angel"
+  turn 3 precombat_main A: activate "Brash Taunter" targeting any "Serra Angel"
+  target A: player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+}

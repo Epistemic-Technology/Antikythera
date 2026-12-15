@@ -1,0 +1,102 @@
+# Converted from XMage's cards/single/lci/OjerAxonilDeepestMightTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OjerAxonilDeepestMightTest.testReplacement_BoltFace" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+scenario "OjerAxonilDeepestMightTest.testReplacement_NotControlled" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "OjerAxonilDeepestMightTest.testReplacement_BoltOwnFace" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 1 begin_combat
+  assert life A 17
+}
+
+scenario "OjerAxonilDeepestMightTest.testReplacement_BoltOjer" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Ojer Axonil, Deepest Might"
+  run_to turn 1 begin_combat
+  assert damage any A "Ojer Axonil, Deepest Might" 3
+}
+
+scenario "OjerAxonilDeepestMightTest.testReplacement_CombatDamageNotReplaced" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  battlefield A: "Raging Goblin"
+  turn 1 A: attack "Raging Goblin" at player B
+  run_to turn 1 end_combat
+  assert life B 19
+}
+
+scenario "OjerAxonilDeepestMightTest.testReplacement_Hellrider" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  battlefield A: "Hellrider"
+  battlefield A: "Raging Goblin"
+  turn 1 A: attack "Raging Goblin" at player B
+  run_to turn 1 end_combat
+  assert life B 15
+}
+
+scenario "OjerAxonilDeepestMightTest.testReplacement_LavaAxeFace" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  hand A: "Lava Axe"
+  battlefield A: 5 "Mountain"
+  turn 1 precombat_main A: cast "Lava Axe" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+scenario "OjerAxonilDeepestMightTest.testReplacement_GiantGrowth_LavaAxeFace" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  hand A: "Lava Axe"
+  hand A: "Giant Growth"
+  battlefield A: 6 "Taiga"
+  turn 1 precombat_main A: cast "Lava Axe" any_cost targeting player B
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Ojer Axonil, Deepest Might"
+  run_to turn 1 begin_combat
+  assert life B 13
+}
+
+scenario "OjerAxonilDeepestMightTest.test_CloneDoNotTransform" {
+  # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  battlefield A: "Ojer Axonil, Deepest Might"
+  hand A: "Sakashima the Impostor"
+  battlefield A: 6 "Underground Sea"
+  hand A: "Doom Blade"
+  turn 1 precombat_main A: cast "Sakashima the Impostor" any_cost targeting auto
+  answer A: yes
+  answer A: "Ojer Axonil, Deepest Might"
+  turn 1 begin_combat A: check battlefield A contains 1 "Sakashima the Impostor"
+  turn 1 begin_combat A: check power A "Sakashima the Impostor" 4
+  turn 1 begin_combat A: check toughness A "Sakashima the Impostor" 4
+  turn 1 postcombat_main A: cast "Doom Blade" any_cost targeting any "Sakashima the Impostor"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Ojer Axonil, Deepest Might"
+  assert graveyard A contains 1 "Sakashima the Impostor"
+}

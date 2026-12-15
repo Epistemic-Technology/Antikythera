@@ -1,0 +1,20 @@
+# Converted from XMage's cards/triggers/dies/AngelicDestinyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AngelicDestinyTest.testDisabledEffectOnChangeZone" {
+  # from cards/triggers/dies/AngelicDestinyTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Angelic Destiny"
+  battlefield A: "Champion of the Parish"
+  battlefield B: "Mountain"
+  battlefield B: "Swamp"
+  hand B: "Terminate"
+  turn 1 precombat_main A: cast "Angelic Destiny" any_cost targeting any "Champion of the Parish"
+  turn 1 postcombat_main B: cast "Terminate" any_cost targeting any "Champion of the Parish"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Champion of the Parish"
+  assert graveyard B contains 1 "Terminate"
+  assert graveyard A lacks "Angelic Destiny"
+  assert hand A contains 1 "Angelic Destiny"
+}

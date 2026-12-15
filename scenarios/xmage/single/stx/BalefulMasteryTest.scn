@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/stx/BalefulMasteryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BalefulMasteryTest.test_BalefulMastery_AlternativeCost" {
+  skip "unadjudicated: queued target Player(PlayerId(1)) was never used"
+  # from cards/single/stx/BalefulMasteryTest.java
+  hand A: "Baleful Mastery"
+  battlefield A: 2 "Swamp"
+  battlefield B: "Goblin Piker"
+  battlefield B: "Witchbane Orb"
+  turn 1 precombat_main A: cast "Baleful Mastery" alternative targeting any "Goblin Piker"
+  target A: player B
+  run_to turn 1 end
+  assert hand A count 0
+  assert hand B count 1
+  assert exile B contains 1 "Goblin Piker"
+}

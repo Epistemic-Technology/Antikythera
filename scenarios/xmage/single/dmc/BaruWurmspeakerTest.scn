@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/dmc/BaruWurmspeakerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BaruWurmspeakerTest.test_no_wurm" {
+  # from cards/single/dmc/BaruWurmspeakerTest.java
+  battlefield A: "Baru, Wurmspeaker"
+  battlefield A: 8 "Forest"
+  turn 1 precombat_main A: activate "Baru, Wurmspeaker" targeting auto
+  run_to turn 1 postcombat_main
+  assert tapped all "Baru, Wurmspeaker"
+  assert battlefield A contains 1 "Wurm"
+  assert tapped_count "Forest" 8
+}
+
+scenario "BaruWurmspeakerTest.test_wurm" {
+  # from cards/single/dmc/BaruWurmspeakerTest.java
+  battlefield A: "Baru, Wurmspeaker"
+  battlefield A: "Voracious Wurm"
+  battlefield A: 4 "Forest"
+  turn 1 precombat_main A: activate "Baru, Wurmspeaker" targeting auto
+  run_to turn 1 postcombat_main
+  assert tapped all "Baru, Wurmspeaker"
+  assert battlefield A contains 1 "Wurm"
+  assert tapped_count "Forest" 4
+}

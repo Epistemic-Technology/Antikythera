@@ -1,0 +1,13 @@
+# Converted from XMage's cards/single/ema/DeathriteShamanTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeathriteShamanTest.manaAbility" {
+  skip "unadjudicated: scripted activate at turn 1 was never reached (add a run_to past it, or the player never got that decision)"
+  # from cards/single/ema/DeathriteShamanTest.java
+  battlefield A: "Deathrite Shaman"
+  graveyard A: "Island"
+  turn 1 precombat_main A: activate "Deathrite Shaman" targeting auto
+  turn 1 precombat_main A: check stack count 1
+  run_to turn 1 precombat_main
+}

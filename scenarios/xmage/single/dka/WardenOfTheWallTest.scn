@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/dka/WardenOfTheWallTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WardenOfTheWallTest.testCard" {
+  # from cards/single/dka/WardenOfTheWallTest.java
+  battlefield A: "Warden of the Wall"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert pt all A "Warden of the Wall" 0 0
+}
+
+scenario "WardenOfTheWallTest.testCard1" {
+  # from cards/single/dka/WardenOfTheWallTest.java
+  battlefield A: "Warden of the Wall"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert life B 20
+  assert pt all A "Warden of the Wall" 2 3
+  assert is any "Warden of the Wall" creature
+  assert is any "Warden of the Wall" gargoyle
+}

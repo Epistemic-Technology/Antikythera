@@ -1,0 +1,160 @@
+# Converted from XMage's cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastFromHandWithoutPayingManaCostTest.testSpellNoCost" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  hand A: "Gray Ogre"
+  turn 1 precombat_main A: cast "Gray Ogre" free targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Gray Ogre"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testMonocoloredHybridMana" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Mountain', pick: None }) was never used; decisions it could not answer: SearchLibrary [['Plains'; decline]]"
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  hand A: "Beseech the Queen"
+  turn 1 precombat_main A: cast "Beseech the Queen" free targeting auto
+  target A: "Mountain"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Beseech the Queen"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testColorlessMana" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  hand A: "Reality Smasher"
+  turn 1 precombat_main A: cast "Reality Smasher" free targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Reality Smasher"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testCastingCreature" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  battlefield A: 2 "Plains"
+  hand A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Silvercoat Lion" free targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert untapped all "Plains"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testCastingShrapnelBlast" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Ornithopter"
+  hand A: "Shrapnel Blast"
+  turn 1 precombat_main A: cast "Shrapnel Blast" free targeting auto
+  answer A: "Ornithopter"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 15
+  assert graveyard A contains 1 "Ornithopter"
+  assert untapped all "Mountain"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testCastingWithTrinisphere" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  hand A: "Silvercoat Lion"
+  battlefield A: 3 "Plains"
+  battlefield B: "Trinisphere"
+  turn 1 precombat_main A: cast "Silvercoat Lion" free targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert tapped all "Plains"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testCastingWithFutureSight" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  battlefield A: "Future Sight"
+  battlefield A: 2 "Plains"
+  library A: "Silvercoat Lion", 30 "Plains"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert tapped all "Plains"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testCastingWithCyclonicRiftWithOverload" {
+  skip "unadjudicated: life of B is 20, expected 17"
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  battlefield A: 2 "Plains"
+  hand A: "Barbed Lightning"
+  battlefield B: "Bog Wraith"
+  turn 1 precombat_main A: cast "Barbed Lightning" free targeting auto
+  answer A: yes
+  target A: "Bog Wraith"
+  target A: player B
+  run_to turn 1 end
+  assert graveyard A contains 1 "Barbed Lightning"
+  assert graveyard B contains 1 "Bog Wraith"
+  assert life A 20
+  assert life B 17
+  assert tapped_count "Plains" 2
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testCastingUnpayableCost" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  hand A: "Ancestral Vision"
+  turn 1 precombat_main A: cast "Ancestral Vision" free targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Ancestral Vision"
+  assert hand A count 3
+  assert life A 20
+  assert life B 20
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.test_OmniscienceAndJodah" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield A: "Jodah, Archmage Eternal"
+  hand A: "Omniscience"
+  hand A: "Bog Wraith"
+  turn 1 precombat_main A: cast "Omniscience" alternative targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Bog Wraith" free targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Omniscience"
+  assert battlefield A contains 1 "Bog Wraith"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testJelevaCastingSavageBeatingFromExile" {
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseMode { spell: ObjId(32v5) } [[mode 1; mode 2; mode 3]]"
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  hand A: "Jeleva, Nephalia's Scourge"
+  battlefield A: 3 "Swamp"
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Mountain"
+  library A: "Savage Beating", "Savage Beating", 30 "Plains"
+  turn 1 precombat_main A: cast "Jeleva, Nephalia's Scourge" any_cost targeting auto
+  turn 3 A: attack "Jeleva, Nephalia's Scourge"
+  answer A: "Savage Beating"
+  answer A: yes
+  answer A: no
+  answer A: "1"
+  run_to turn 3 end_combat
+  assert graveyard A contains 1 "Savage Beating"
+  assert tapped all "Jeleva, Nephalia's Scourge"
+  assert life B 18
+  assert has any A "Jeleva, Nephalia's Scourge" double_strike
+}

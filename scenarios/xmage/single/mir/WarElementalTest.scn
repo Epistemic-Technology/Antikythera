@@ -1,0 +1,42 @@
+# Converted from XMage's cards/single/mir/WarElementalTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WarElementalTest.test_Trigger_Combat" {
+  # from cards/single/mir/WarElementalTest.java
+  battlefield A: "War Elemental"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Elite Vanguard"
+  battlefield B: "Memnite"
+  turn 1 A: attack "War Elemental"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: attack "Elite Vanguard"
+  turn 1 B: block "Elite Vanguard" with "Memnite"
+  run_to turn 1 end
+  assert graveyard A count 1
+  assert graveyard B count 1
+  assert counters any "War Elemental" +1/+1 3
+  assert life B 17
+}
+
+scenario "WarElementalTest.test_Trigger_NonCombat" {
+  # from cards/single/mir/WarElementalTest.java
+  battlefield A: "War Elemental"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert counters any "War Elemental" +1/+1 3
+  assert life B 17
+}
+
+scenario "WarElementalTest.test_NoTrigger_You" {
+  # from cards/single/mir/WarElementalTest.java
+  battlefield A: "War Elemental"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 1 begin_combat
+  assert counters any "War Elemental" +1/+1 0
+  assert life A 17
+}

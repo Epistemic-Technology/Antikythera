@@ -1,0 +1,14 @@
+# Converted from XMage's cards/triggers/GoldnightCommanderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GoldnightCommanderTest.testThreeCreaturesEnterAtTheSameTime" {
+  # from cards/triggers/GoldnightCommanderTest.java
+  hand A: "Thatcher Revolt"
+  battlefield A: "Goldnight Commander"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Thatcher Revolt" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Human"
+  assert pt all A "Human" 4 4
+}

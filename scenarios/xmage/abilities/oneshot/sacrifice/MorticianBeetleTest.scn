@@ -1,0 +1,19 @@
+# Converted from XMage's cards/abilities/oneshot/sacrifice/MorticianBeetleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MorticianBeetleTest.testSacrifice" {
+  skip "unadjudicated: cards in B's Battlefield is 1, expected 0"
+  # from cards/abilities/oneshot/sacrifice/MorticianBeetleTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Cruel Edict"
+  hand A: "Geth's Verdict"
+  battlefield A: "Mortician Beetle"
+  battlefield B: "Savannah Lions"
+  battlefield B: "Sigiled Paladin"
+  turn 1 precombat_main A: cast "Cruel Edict" any_cost targeting auto
+  turn 1 precombat_main A: cast "Geth's Verdict" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert pt any A "Mortician Beetle" 3 3
+}

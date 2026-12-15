@@ -1,0 +1,48 @@
+# Converted from XMage's cards/single/dka/WerewolfRansackerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WerewolfRansackerTest.testCard" {
+  # from cards/single/dka/WerewolfRansackerTest.java
+  battlefield A: "Afflicted Deserter"
+  battlefield B: "Ornithopter"
+  run_to turn 2 begin_combat
+  assert battlefield B lacks "Ornithopter"
+  assert battlefield A lacks "Afflicted Deserter"
+  assert battlefield A contains 1 "Werewolf Ransacker"
+  assert life A 20
+  assert life B 17
+}
+
+scenario "WerewolfRansackerTest.testCard1" {
+  # from cards/single/dka/WerewolfRansackerTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Blade Splicer"
+  battlefield B: 4 "Mountain"
+  hand B: "Afflicted Deserter"
+  turn 1 precombat_main A: cast "Blade Splicer" any_cost targeting auto
+  turn 2 precombat_main B: cast "Afflicted Deserter" any_cost targeting auto
+  run_to turn 4 draw
+  assert life A 17
+  assert life B 20
+  assert battlefield B lacks "Afflicted Deserter"
+  assert battlefield B contains 1 "Werewolf Ransacker"
+  assert battlefield A contains 1 "Blade Splicer"
+  assert battlefield A lacks "Golem"
+}
+
+scenario "WerewolfRansackerTest.testCard2" {
+  # from cards/single/dka/WerewolfRansackerTest.java
+  battlefield A: "Afflicted Deserter"
+  battlefield B: "Ornithopter"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Lightning Bolt"
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 3 draw
+  assert life A 14
+  assert life B 17
+  assert battlefield B lacks "Ornithopter"
+  assert battlefield A contains 1 "Afflicted Deserter"
+  assert battlefield A lacks "Werewolf Ransacker"
+}

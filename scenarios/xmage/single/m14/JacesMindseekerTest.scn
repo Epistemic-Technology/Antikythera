@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/m14/JacesMindseekerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JacesMindseekerTest.testJacesMindseeker" {
+  # from cards/single/m14/JacesMindseekerTest.java
+  battlefield A: 6 "Island"
+  hand A: "Jace's Mindseeker"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Lightning Bolt", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  turn 1 precombat_main A: cast "Jace's Mindseeker" any_cost targeting auto
+  target A: player B
+  answer A: yes
+  target A: player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Jace's Mindseeker"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard B contains 4 "Silvercoat Lion"
+  assert life A 20
+  assert life B 17
+}

@@ -1,0 +1,45 @@
+# Converted from XMage's cards/replacement/SigardaHostOfHeronsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SigardaHostOfHeronsTest.testCard" {
+  # from cards/replacement/SigardaHostOfHeronsTest.java
+  battlefield A: "Sigarda, Host of Herons"
+  battlefield A: "Devout Chaplain"
+  battlefield A: "Corpse Traders"
+  hand A: "Diabolic Edict"
+  battlefield A: 2 "Swamp"
+  hand B: "Diabolic Edict"
+  battlefield B: 2 "Swamp"
+  battlefield B: "Sheoldred, Whispering One"
+  turn 2 precombat_main B: cast "Diabolic Edict" any_cost targeting player A
+  turn 3 precombat_main A: cast "Diabolic Edict" any_cost targeting player B
+  run_to turn 3 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Sigarda, Host of Herons"
+  assert battlefield A contains 1 "Devout Chaplain"
+  assert battlefield A contains 1 "Corpse Traders"
+  assert graveyard A contains 1 "Diabolic Edict"
+  assert graveyard A count 1
+  assert battlefield B lacks "Sheoldred, Whispering One"
+  assert hand B lacks "Diabolic Edict"
+  assert graveyard B contains 1 "Sheoldred, Whispering One"
+  assert graveyard B contains 1 "Diabolic Edict"
+  assert graveyard B count 2
+}
+
+scenario "SigardaHostOfHeronsTest.testSacrificeCost" {
+  skip "unadjudicated: A's Battlefield contains 'Devout Chaplain' but should not"
+  # from cards/replacement/SigardaHostOfHeronsTest.java
+  battlefield A: "Sigarda, Host of Herons"
+  battlefield A: "Devout Chaplain"
+  battlefield A: "Corpse Traders"
+  battlefield A: 3 "Swamp"
+  turn 1 precombat_main A: activate "Corpse Traders" targeting auto
+  run_to turn 1 end_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Devout Chaplain"
+  assert battlefield A contains 1 "Corpse Traders"
+}

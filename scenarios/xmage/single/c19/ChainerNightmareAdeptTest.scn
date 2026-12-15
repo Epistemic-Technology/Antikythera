@@ -1,0 +1,40 @@
+# Converted from XMage's cards/single/c19/ChainerNightmareAdeptTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChainerNightmareAdeptTest.testChainer" {
+  # from cards/single/c19/ChainerNightmareAdeptTest.java
+  battlefield A: "Chainer, Nightmare Adept"
+  battlefield A: 4 "Mountain"
+  hand A: 2 "Mountain"
+  graveyard A: 2 "Feral Maaka"
+  turn 1 precombat_main A: activate "Chainer, Nightmare Adept" targeting auto
+  answer A: "Mountain"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Feral Maaka" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Feral Maaka"
+  turn 1 A: attack "Feral Maaka"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Feral Maaka"
+  assert graveyard A contains 1 "Feral Maaka"
+  assert has any A "Feral Maaka" haste
+}
+
+scenario "ChainerNightmareAdeptTest.testChainerOpponent" {
+  # from cards/single/c19/ChainerNightmareAdeptTest.java
+  battlefield A: "Chainer, Nightmare Adept"
+  battlefield A: "Swamp"
+  hand A: "Reanimate"
+  graveyard B: "Feral Maaka"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Feral Maaka"
+  turn 1 A: attack "Feral Maaka"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Feral Maaka"
+  assert graveyard B lacks "Feral Maaka"
+  assert has any A "Feral Maaka" haste
+  assert life A 18
+  assert life B 18
+}

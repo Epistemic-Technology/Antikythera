@@ -1,0 +1,15 @@
+# Converted from XMage's cards/triggers/ShapeStealerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ShapeStealerTest.testShapeStealerSingleBlocker" {
+  # from cards/triggers/ShapeStealerTest.java
+  battlefield A: "Shape Stealer"
+  battlefield B: "Myojin of Cleansing Fire"
+  turn 1 A: attack "Shape Stealer"
+  turn 1 B: block "Shape Stealer" with "Myojin of Cleansing Fire"
+  run_to turn 1 end_combat
+  assert damage any A "Shape Stealer" 4
+  assert pt any A "Shape Stealer" 4 6
+  assert damage any B "Myojin of Cleansing Fire" 4
+}

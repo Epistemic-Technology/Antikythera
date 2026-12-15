@@ -1,0 +1,57 @@
+# Converted from XMage's cards/single/khm/VorinclexMonstrousRaiderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnMyStuff" {
+  # from cards/single/khm/VorinclexMonstrousRaiderTest.java
+  battlefield A: 4 "Forest"
+  battlefield A: "Vorinclex, Monstrous Raider"
+  battlefield A: "Grizzly Bears"
+  hand A: "Dragonscale Boon"
+  turn 1 precombat_main A: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert counters any "Grizzly Bears" +1/+1 4
+}
+
+scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnTheirStuff" {
+  # from cards/single/khm/VorinclexMonstrousRaiderTest.java
+  battlefield A: 4 "Forest"
+  battlefield A: "Vorinclex, Monstrous Raider"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dragonscale Boon"
+  turn 1 precombat_main A: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert counters any "Grizzly Bears" +1/+1 4
+}
+
+scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnPlaneswalker" {
+  # from cards/single/khm/VorinclexMonstrousRaiderTest.java
+  battlefield A: "Vorinclex, Monstrous Raider"
+  hand A: "Chandra, Fire Artisan"
+  battlefield A: 4 "Mountain"
+  turn 1 precombat_main A: cast "Chandra, Fire Artisan" any_cost targeting auto
+  run_to turn 1 end
+  assert counters any "Chandra, Fire Artisan" loyalty 8
+}
+
+scenario "VorinclexMonstrousRaiderTest.testTheyHalveCountersOnTheirStuff" {
+  # from cards/single/khm/VorinclexMonstrousRaiderTest.java
+  battlefield B: 4 "Forest"
+  battlefield A: "Vorinclex, Monstrous Raider"
+  battlefield B: "Grizzly Bears"
+  hand B: "Dragonscale Boon"
+  turn 1 precombat_main B: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert counters any "Grizzly Bears" +1/+1 1
+}
+
+scenario "VorinclexMonstrousRaiderTest.testTheyHalveCountersOnMyStuff" {
+  # from cards/single/khm/VorinclexMonstrousRaiderTest.java
+  battlefield B: 4 "Forest"
+  battlefield A: "Vorinclex, Monstrous Raider"
+  battlefield A: "Grizzly Bears"
+  hand B: "Dragonscale Boon"
+  turn 1 precombat_main B: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert counters any "Grizzly Bears" +1/+1 1
+}

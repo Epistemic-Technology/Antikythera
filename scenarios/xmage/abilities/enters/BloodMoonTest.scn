@@ -1,0 +1,20 @@
+# Converted from XMage's cards/abilities/enters/BloodMoonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BloodMoonTest.testBloodMoonFlagstonesOfTrokair" {
+  # from cards/abilities/enters/BloodMoonTest.java
+  hand A: "Flagstones of Trokair"
+  battlefield B: "Blood Moon"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  library A: "Plains", 30 "Plains"
+  turn 1 precombat_main A: play "Flagstones of Trokair"
+  turn 2 precombat_main B: cast "Stone Rain" any_cost targeting any "Flagstones of Trokair"
+  run_to turn 2 begin_combat
+  assert battlefield B contains 1 "Blood Moon"
+  assert graveyard B contains 1 "Stone Rain"
+  assert battlefield A lacks "Flagstones of Trokair"
+  assert graveyard A contains 1 "Flagstones of Trokair"
+  assert battlefield A count 0
+}

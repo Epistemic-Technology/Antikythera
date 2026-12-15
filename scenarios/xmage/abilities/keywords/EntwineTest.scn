@@ -1,0 +1,52 @@
+# Converted from XMage's cards/abilities/keywords/EntwineTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EntwineTest.test_CastWithoutEntwine" {
+  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: ChooseMode { spell: ObjId(41v3) } [[mode 1; mode 2]]"
+  # from cards/abilities/keywords/EntwineTest.java
+  hand A: "Barbed Lightning"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: cast "Barbed Lightning" any_cost targeting auto
+  answer A: no
+  answer A: "1"
+  target A: "Balduvian Bears"
+  run_to turn 1 end
+  assert life A 20
+  assert battlefield A lacks "Balduvian Bears"
+  assert tapped_count "Mountain" 3
+}
+
+scenario "EntwineTest.test_CastEntwine_Normal" {
+  skip "unadjudicated: life of A is 20, expected 17"
+  # from cards/abilities/keywords/EntwineTest.java
+  hand A: "Barbed Lightning"
+  battlefield A: 5 "Mountain"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: cast "Barbed Lightning" any_cost targeting auto
+  answer A: yes
+  target A: "Balduvian Bears"
+  target A: player A
+  run_to turn 1 end
+  assert life A 17
+  assert battlefield A lacks "Balduvian Bears"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "EntwineTest.test_CastEntwine_FreeFromHand" {
+  skip "unadjudicated: life of A is 20, expected 17"
+  # from cards/abilities/keywords/EntwineTest.java
+  battlefield A: "Omniscience"
+  hand A: "Barbed Lightning"
+  battlefield A: 2 "Plains"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: cast "Barbed Lightning" free targeting auto
+  answer A: yes
+  target A: "Balduvian Bears"
+  target A: player A
+  run_to turn 1 end
+  assert life A 17
+  assert battlefield A lacks "Balduvian Bears"
+  assert tapped_count "Plains" 2
+}

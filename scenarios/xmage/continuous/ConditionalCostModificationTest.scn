@@ -1,0 +1,14 @@
+# Converted from XMage's cards/continuous/ConditionalCostModificationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConditionalCostModificationTest.test_NoModification" {
+  # from cards/continuous/ConditionalCostModificationTest.java
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Dagger of the Worthy"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
+  run_to turn 1 end
+  assert tapped_count "Mountain" 2
+  assert untapped_count "Mountain" 0
+}

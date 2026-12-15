@@ -1,0 +1,60 @@
+# Converted from XMage's cards/replacement/redirect/KorDirgeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KorDirgeTest.testCastTwiceChoosesNewSource" {
+  # from cards/replacement/redirect/KorDirgeTest.java
+  hand A: "Kor Dirge"
+  hand A: "Regrowth"
+  battlefield A: 8 "Bayou"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Prodigal Pyromancer"
+  battlefield B: "Rod of Ruin"
+  battlefield B: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Kor Dirge" any_cost targeting auto
+  target A: "Grizzly Bears"
+  target A: "Hill Giant"
+  answer A: "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Regrowth" any_cost targeting any "Kor Dirge"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Kor Dirge" any_cost targeting auto
+  target A: "Grizzly Bears"
+  target A: "Hill Giant"
+  answer A: "Rod of Ruin"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main B: activate "Prodigal Pyromancer" targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: activate "Rod of Ruin" targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert damage any A "Grizzly Bears" 0
+  assert damage any B "Hill Giant" 2
+}
+
+scenario "KorDirgeTest.testRedirectToFlickeredCreatureDoesNothing" {
+  # from cards/replacement/redirect/KorDirgeTest.java
+  hand A: "Kor Dirge"
+  hand A: "Cloudshift"
+  battlefield A: 4 "Scrubland"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Hill Giant"
+  battlefield B: "Prodigal Pyromancer"
+  turn 1 precombat_main A: cast "Kor Dirge" any_cost targeting auto
+  target A: "Grizzly Bears"
+  target A: "Hill Giant"
+  answer A: "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Hill Giant"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main B: activate "Prodigal Pyromancer" targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert damage any A "Grizzly Bears" 1
+  assert damage any A "Hill Giant" 0
+}

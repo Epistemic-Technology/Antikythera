@@ -1,6 +1,18 @@
-# Converted from XMage's cards/single/avr/CavernOfSoulsTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/single/avr/CavernOfSoulsTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
+
+scenario "CavernOfSoulsTest.testCastDrake" {
+  # from cards/single/avr/CavernOfSoulsTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Cavern of Souls"
+  hand A: "Azure Drake"
+  turn 1 precombat_main A: play "Cavern of Souls"
+  answer A: "Drake"
+  turn 1 precombat_main A: cast "Azure Drake" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Azure Drake"
+}
 
 scenario "CavernOfSoulsTest.testDrakeCountered" {
   # from cards/single/avr/CavernOfSoulsTest.java
@@ -10,9 +22,94 @@ scenario "CavernOfSoulsTest.testDrakeCountered" {
   hand B: "Remove Soul"
   battlefield B: 2 "Island"
   turn 1 precombat_main A: play "Island"
-  turn 1 precombat_main A: cast "Azure Drake" targeting auto
-  turn 1 precombat_main B: cast "Remove Soul" targeting auto
+  turn 1 precombat_main A: cast "Azure Drake" any_cost targeting auto
+  turn 1 precombat_main B: cast "Remove Soul" any_cost targeting auto
   run_to turn 1 begin_combat
   assert battlefield A lacks "Azure Drake"
   assert graveyard A contains 1 "Azure Drake"
+}
+
+scenario "CavernOfSoulsTest.testDrakeCantBeCountered" {
+  skip "unadjudicated: queued answer Text('Blue') was never used"
+  # from cards/single/avr/CavernOfSoulsTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Cavern of Souls"
+  hand A: "Azure Drake"
+  hand B: "Remove Soul"
+  battlefield B: 2 "Island"
+  answer A: "Drake"
+  answer A: "Blue"
+  turn 1 precombat_main A: play "Cavern of Souls"
+  turn 1 precombat_main A: cast "Azure Drake" any_cost targeting auto
+  turn 1 precombat_main B: cast "Remove Soul" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A lacks "Azure Drake"
+  assert battlefield A contains 1 "Azure Drake"
+}
+
+scenario "CavernOfSoulsTest.testDrakeCanBeCountered" {
+  # from cards/single/avr/CavernOfSoulsTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Island"
+  hand A: "Cavern of Souls"
+  hand A: "Azure Drake"
+  hand B: "Remove Soul"
+  battlefield B: 2 "Island"
+  answer A: "Drake"
+  turn 1 precombat_main A: play "Cavern of Souls"
+  turn 1 precombat_main A: cast "Azure Drake" any_cost targeting auto
+  turn 1 precombat_main B: cast "Remove Soul" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Remove Soul"
+  assert graveyard A contains 1 "Azure Drake"
+  assert battlefield A lacks "Azure Drake"
+}
+
+scenario "CavernOfSoulsTest.testCastWithColorlessManaCanBeCountered" {
+  # from cards/single/avr/CavernOfSoulsTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Cavern of Souls"
+  hand A: "Return to the Ranks"
+  graveyard A: "Silvercoat Lion"
+  hand B: "Counterspell"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: play "Cavern of Souls"
+  answer A: "Drake"
+  turn 1 precombat_main A: cast "Return to the Ranks" any_cost targeting auto
+  answer A: x 1
+  turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Return to the Ranks"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Return to the Ranks"
+  assert graveyard B contains 1 "Counterspell"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert battlefield A lacks "Silvercoat Lion"
+}
+
+scenario "CavernOfSoulsTest.testBouncedCreatureNotCountered" {
+  # from cards/single/avr/CavernOfSoulsTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Forest"
+  hand A: "Cavern of Souls"
+  hand A: "Runeclaw Bear"
+  hand B: 2 "Counterspell"
+  hand B: "Unsummon"
+  battlefield B: 5 "Island"
+  turn 1 precombat_main A: play "Cavern of Souls"
+  answer A: "Bear"
+  turn 3 precombat_main A: cast "Runeclaw Bear" any_cost targeting auto
+  turn 3 precombat_main B: cast "Counterspell" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: check battlefield A contains 1 "Runeclaw Bear"
+  turn 3 begin_combat B: cast "Unsummon" any_cost targeting any "Runeclaw Bear"
+  turn 3 begin_combat A: wait
+  turn 3 begin_combat B: wait
+  turn 3 postcombat_main A: play "Forest"
+  turn 3 postcombat_main A: cast "Runeclaw Bear" any_cost targeting auto
+  turn 3 postcombat_main B: cast "Counterspell" any_cost targeting auto
+  run_to turn 3 end
+  assert battlefield A contains 1 "Cavern of Souls"
+  assert graveyard A contains 1 "Runeclaw Bear"
+  assert graveyard B contains 2 "Counterspell"
+  assert graveyard B contains 1 "Unsummon"
 }

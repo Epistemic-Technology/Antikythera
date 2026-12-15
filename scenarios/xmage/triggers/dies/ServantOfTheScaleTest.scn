@@ -1,0 +1,22 @@
+# Converted from XMage's cards/triggers/dies/ServantOfTheScaleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ServantOfTheScaleTest.testDiesTriggeredAbility" {
+  # from cards/triggers/dies/ServantOfTheScaleTest.java
+  hand A: "Servant of the Scale"
+  battlefield A: "Forest"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Servant of the Scale" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Servant of the Scale"
+  target A: "Silvercoat Lion"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Servant of the Scale"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 3 3
+}

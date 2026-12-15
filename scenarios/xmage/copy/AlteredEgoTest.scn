@@ -1,0 +1,53 @@
+# Converted from XMage's cards/copy/AlteredEgoTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AlteredEgoTest.testAddingTheCounters" {
+  # from cards/copy/AlteredEgoTest.java
+  battlefield A: "Forest"
+  battlefield A: 6 "Island"
+  hand A: "Altered Ego"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Altered Ego" any_cost targeting auto
+  answer A: x 3
+  answer A: yes
+  answer A: "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 5 5
+}
+
+scenario "AlteredEgoTest.testNoCreatureToCopyAvailable" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/copy/AlteredEgoTest.java
+  battlefield A: "Forest"
+  battlefield A: 6 "Island"
+  hand A: "Altered Ego"
+  turn 1 precombat_main A: cast "Altered Ego" any_cost targeting auto
+  answer A: x 3
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Altered Ego"
+  assert graveyard A contains 1 "Altered Ego"
+}
+
+scenario "AlteredEgoTest.copyXCreature" {
+  skip "unadjudicated: power/toughness of 'Endless One' is [(6, 6)], expected 3/3"
+  # from cards/copy/AlteredEgoTest.java
+  battlefield A: 2 "Wastes"
+  battlefield B: 7 "Tropical Island"
+  hand A: "Endless One"
+  hand B: "Altered Ego"
+  turn 1 precombat_main A: cast "Endless One" any_cost targeting auto
+  answer A: x 2
+  turn 2 precombat_main B: cast "Altered Ego" any_cost targeting auto
+  answer B: x 3
+  answer B: yes
+  answer B: "Endless One"
+  answer B: "Endless One*put three +1/+1"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Endless One"
+  assert pt any A "Endless One" 2 2
+  assert battlefield B contains 1 "Endless One"
+  assert pt any B "Endless One" 3 3
+}

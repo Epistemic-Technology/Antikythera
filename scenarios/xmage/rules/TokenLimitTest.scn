@@ -1,0 +1,34 @@
+# Converted from XMage's cards/rules/TokenLimitTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TokenLimitTest.testOnePlayerHitsLimit" {
+  skip "unadjudicated: copies of 'Warrior' in A's Battlefield is 512, expected 500"
+  # from cards/rules/TokenLimitTest.java
+  battlefield A: 4 "Anointed Procession"
+  battlefield A: 34 "Plains"
+  hand A: 2 "Secure the Wastes"
+  turn 1 precombat_main A: cast "Secure the Wastes" any_cost targeting auto
+  answer A: x 16
+  turn 1 postcombat_main A: cast "Secure the Wastes" any_cost targeting auto
+  answer A: x 16
+  run_to turn 1 end
+  assert battlefield A contains 500 "Warrior"
+}
+
+scenario "TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer" {
+  skip "unadjudicated: copies of 'Warrior' in A's Battlefield is 0, expected 500"
+  # from cards/rules/TokenLimitTest.java
+  hand A: "Secure the Wastes"
+  battlefield A: 33 "Plains"
+  battlefield A: 4 "Anointed Procession"
+  hand B: "Secure the Wastes"
+  battlefield B: 3 "Plains"
+  turn 1 precombat_main A: cast "Secure the Wastes" any_cost targeting auto
+  answer A: x 32
+  turn 1 precombat_main B: cast "Secure the Wastes" any_cost targeting auto
+  answer B: x 2
+  run_to turn 1 end
+  assert battlefield A contains 500 "Warrior"
+  assert battlefield B contains 2 "Warrior"
+}

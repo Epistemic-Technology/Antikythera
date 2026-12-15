@@ -1,0 +1,17 @@
+# Converted from XMage's cards/facedown/GrimHaruspexTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GrimHaruspexTest.testMorphed" {
+  # from cards/facedown/GrimHaruspexTest.java
+  hand A: "Wrath of God"
+  hand A: "Grim Haruspex"
+  battlefield A: 7 "Plains"
+  turn 1 precombat_main A: cast "Grim Haruspex" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
+  run_to turn 1 end_combat
+  assert graveyard A contains 1 "Grim Haruspex"
+  assert hand A count 0
+}

@@ -1,0 +1,20 @@
+# Converted from XMage's cards/conditional/DoIfCostPaidTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DoIfCostPaidTest.testCannotPay" {
+  # from cards/conditional/DoIfCostPaidTest.java
+  hand A: "Thirst for Meaning"
+  battlefield A: 3 "Island"
+  library A: "Glory Seeker", "Runeclaw Bear", "Craw Wurm", 30 "Plains"
+  turn 1 precombat_main A: cast "Thirst for Meaning" any_cost targeting auto
+  answer A: "Runeclaw Bear"
+  answer A: "Glory Seeker"
+  run_to turn 1 end
+  assert graveyard A count 3
+  assert graveyard A contains 1 "Thirst for Meaning"
+  assert graveyard A contains 1 "Runeclaw Bear"
+  assert graveyard A contains 1 "Glory Seeker"
+  assert hand A count 1
+  assert hand A contains 1 "Craw Wurm"
+}

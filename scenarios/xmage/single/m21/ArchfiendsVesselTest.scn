@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/m21/ArchfiendsVesselTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ArchfiendsVesselTest.enterFromGraveyard" {
+  # from cards/single/m21/ArchfiendsVesselTest.java
+  graveyard A: "Archfiend's Vessel"
+  hand A: "Exhume"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Exhume" any_cost targeting auto
+  target A: "Archfiend's Vessel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Demon"
+  assert battlefield A lacks "Archfiend's Vessel"
+  assert exile A contains 1 "Archfiend's Vessel"
+  assert graveyard A lacks "Archfiend's Vessel"
+}

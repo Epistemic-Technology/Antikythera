@@ -1,0 +1,67 @@
+# Converted from XMage's cards/replacement/MistcutterHydraTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MistcutterHydraTest.testHydraNormal3Counters" {
+  # from cards/replacement/MistcutterHydraTest.java
+  hand A: "Mistcutter Hydra"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Mistcutter Hydra" any_cost targeting auto
+  answer A: x 3
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Mistcutter Hydra"
+  assert pt any A "Mistcutter Hydra" 3 3
+}
+
+scenario "MistcutterHydraTest.testHydraReturnsWithZeroCounters" {
+  # from cards/replacement/MistcutterHydraTest.java
+  hand A: "Banishing Light"
+  battlefield A: 3 "Plains"
+  hand B: "Mistcutter Hydra"
+  battlefield B: 2 "Forest"
+  hand B: "Disenchant"
+  battlefield B: 2 "Plains"
+  turn 2 precombat_main B: cast "Mistcutter Hydra" any_cost targeting auto
+  answer B: x 3
+  turn 3 postcombat_main A: cast "Banishing Light" any_cost targeting auto
+  turn 4 precombat_main B: cast "Disenchant" any_cost targeting any "Banishing Light"
+  run_to turn 4 begin_combat
+  assert graveyard A contains 1 "Banishing Light"
+  assert graveyard B contains 1 "Disenchant"
+  assert graveyard B contains 1 "Mistcutter Hydra"
+  assert battlefield B lacks "Mistcutter Hydra"
+}
+
+scenario "MistcutterHydraTest.testApocalypseHydraNormal3Counters" {
+  # from cards/replacement/MistcutterHydraTest.java
+  hand A: "Apocalypse Hydra"
+  battlefield A: "Forest"
+  battlefield A: "Mountain"
+  battlefield A: 3 "Swamp"
+  turn 1 precombat_main A: cast "Apocalypse Hydra" any_cost targeting auto
+  answer A: x 3
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Apocalypse Hydra"
+  assert pt any A "Apocalypse Hydra" 3 3
+}
+
+scenario "MistcutterHydraTest.testHydraReturnsAfterCounterWithZeroCounters" {
+  # from cards/replacement/MistcutterHydraTest.java
+  hand A: "Beacon of Unrest"
+  hand A: "Apocalypse Hydra"
+  battlefield A: "Forest"
+  battlefield A: "Mountain"
+  battlefield A: 3 "Swamp"
+  hand B: "Counterspell"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: cast "Apocalypse Hydra" any_cost targeting auto
+  answer A: x 3
+  turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Apocalypse Hydra"
+  turn 3 precombat_main A: cast "Beacon of Unrest" any_cost targeting any "Apocalypse Hydra"
+  run_to turn 3 begin_combat
+  assert graveyard B contains 1 "Counterspell"
+  assert hand A lacks "Beacon of Unrest"
+  assert battlefield A lacks "Apocalypse Hydra"
+  assert graveyard A contains 1 "Apocalypse Hydra"
+}

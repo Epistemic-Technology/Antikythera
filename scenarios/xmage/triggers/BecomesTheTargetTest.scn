@@ -1,0 +1,21 @@
+# Converted from XMage's cards/triggers/BecomesTheTargetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BecomesTheTargetTest.testWillbreakerAbility" {
+  skip "unadjudicated: life of B is 20, expected 18"
+  # from cards/triggers/BecomesTheTargetTest.java
+  battlefield B: "Willbreaker"
+  battlefield B: "Blinding Souleater"
+  battlefield B: "Plains"
+  battlefield A: "Silvercoat Lion"
+  turn 2 precombat_main B: activate "Blinding Souleater" targeting any "Silvercoat Lion"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert life B 18
+  assert battlefield A lacks "Silvercoat Lion"
+  assert tapped all "Silvercoat Lion"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Willbreaker"
+  assert battlefield B contains 1 "Blinding Souleater"
+}

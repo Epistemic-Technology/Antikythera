@@ -63,6 +63,7 @@ game, with the scripted X).
 | `cast "Blaze" x 3 targeting player B` | `precombat_main` | `x N` chooses X for a spell with {X} in its cost (CR 601.2b); the scenario fails if the player cannot pay for it. Unscripted, X is 0. `replicated N` (in the same place) pays a replicate cost N times (CR 702.56a), and `multikicked N` a multikicker cost (CR 702.33c); unscripted, none; `illegal ... replicated N targeting ...` checks that N times can't be paid. `paying_life N` (after `x`) pays N of the spell's Phyrexian mana symbols with 2 life each (CR 601.2b, 107.4f: `cast "Dismember" paying_life 1 targeting "Hill Giant"`); the scenario fails if that many can't be (the rest of the cost unpayable, or too little life), and `illegal ... paying_life N targeting ...` checks it; unscripted, as few as the mana allows. |
 | `cast "Bone Splinters" sacrificing "Goblin" targeting "Hill Giant"`, `cast "Tormenting Voice" discarding "Forest"` | `precombat_main` | Additional costs (CR 601.2h): what to sacrifice or discard. The order is `from graveyard`, `kicked`, `mode`, `x`, `sacrificing`, `discarding`, `targeting`. Unscripted, the engine's first option. `other_cost` (after `alternative`) pays the second of two additional costs ("sacrifice a creature or pay {3}", CR 601.2b): `cast "Lash of the Balrog" other_cost targeting "Hill Giant"`; otherwise the first that can be paid. |
 | `cast "Mardu Scout" dashed` | `precombat_main` | Cast for the dash cost (CR 702.109). (`evoked` likewise casts for the evoke cost, CR 702.74; `warped` for the warp cost, CR 702.185, and `from graveyard warped` from the graveyard by "You may cast this card from your graveyard using its warp ability."; `free` from hand without paying its mana cost by a static permission such as Omniscience's, CR 118.9; `sneaked` for the sneak cost during the declare blockers step, CR 702.190, with `sacrificing "Grizzly Bears"` naming the unblocked attacker it returns (`from graveyard sneaked` casts the card from the graveyard that way, Ninja Teen); `impending` for the impending cost, CR 702.176; `webslung` for the web-slinging cost, CR 702.188, with `sacrificing "Grizzly Bears"` naming the tapped creature it returns; `harmonized` from the graveyard for the harmonize cost, CR 702.180, with `tapping "Hill Giant"` naming the creature tapped to reduce it; `alternative` for the alternative cost the card's own text offers, CR 118.9, or one a permanent gives it (Leyline of Mutation; a card exiled with a permission to play it is found there too), with `sacrificing "Mountain"` naming the permanent it sacrifices or returns; `prototyped`, `blitzed`, and `prowled` are the same, named for prototype, blitz, and prowl, CR 702.160, 702.152, 702.76.) A bargained spell (CR 702.166) names what it sacrifices with `sacrificing "Ornithopter"`, and then takes the targets "If this spell was bargained, target ..." gives it; unscripted, it isn't bargained. Casualty (CR 702.153) likewise: `sacrificing "Grizzly Bears"` pays it; unscripted, it isn't paid. |
+| `cast "Mardu Scout" any_cost` | `precombat_main` | If the card cannot be cast the plain way, cast it whichever other way is offered (its dash or evoke cost, an alternative cost, without paying). After `from graveyard`. Converted XMage tests use it, since XMage's tests name only the card. |
 | `cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"` | `precombat_main` | Cast for the bestow cost as an Aura spell (CR 702.103); the target is the creature it enchants. |
 | `cast "Dreamtail Heron" mutated targeting "Grizzly Bears"` | `precombat_main` | Cast for the mutate cost (CR 702.140); the target is the creature it merges with. As it resolves `accept "Dreamtail Heron"` puts it over the creature (the default), `decline "Dreamtail Heron"` under. `from graveyard mutated` casts it from the graveyard (Brokkos, Apex of Forever). |
 | `cast "Electrickery" overloaded` | `precombat_main` | Cast for the overload cost (CR 702.96), without targets. |
@@ -88,8 +89,38 @@ game, with the scripted X).
 | `keep oldest "Isamaru, Hound of Konda"` / `keep newest ...` | any step | Under the legend rule (CR 704.5j), which of the player's legendary permanents of that name to keep. Unscripted, the oldest is kept. |
 | `accept "Gravedigger"` / `decline "Gravedigger"` | any step | The answer to that card's "you may" as its spell or ability resolves. Unscripted, yes. Also where an owner puts that card "on their choice of the top or bottom" of their library (or "second from the top or on the bottom", or the card revealed by a clash, CR 701.23): `accept` is the top; and whether to pay for "counter it unless that player pays" of that card (ward): `decline "Owlin Shieldmage"` doesn't pay; for "Ward—Sacrifice a creature." (and "unless they sacrifice ..."), `accept "Vein Ripper"` sacrifices, the permanent named by `choose "Grizzly Bears"`, and `decline` doesn't. And an effect's "you may cast that card" as it resolves (CR 608.2g, Breaching Dragonstorm, Chandra, Torch of Defiance): `decline "Hill Giant"` doesn't cast it; unscripted it is cast. With "flip two coins and ignore one" (Krark's Thumb, CR 705.3) and the coins differing, `accept "Krark's Thumb"` keeps the heads (won) coin and `decline` the tails (lost) one; unscripted, heads. Several copies offered in turn ("You may cast the copies", Infinite Diversity): one `cast "Lightning Bolt" targeting ...` (or `decline`) line each, in order; each cast takes its own line's targets. |
 | `wait` | `precombat_main` | Pass priority until the stack is empty before any later action of this player at the same point fires (so a second spell is cast after the first resolves rather than in response to it). |
+| `check life B 18`, `check can_cast "Shock"` | `precombat_main` | An assertion made when the player has priority at this point, after the player's earlier actions there (so after a `wait`, with the stack empty). Any assertion, and `can_cast "X"` / `cannot_cast "X"` (cast or play the card) and `can_activate "X"` / `cannot_activate "X"` (an ability of that permanent), which look at what the player may do. |
 | `copy "Serra Angel"` / `copy B "Serra Angel"` / `copy nothing` | any step | What a Clone enters as a copy of (CR 707), or nothing. Unscripted, the engine's first option (a copy). |
 | `choose red`, `choose Island`, `choose Merfolk` (or quoted) | any step | A color or type chosen as a permanent enters ("As this land enters, choose a color") or as an effect resolves ("the color of your choice"); also the color of mana of any color. "The color or colors of your choice" asks a color at a time: `choose blue`, `choose red`, `choose done`. `illegal ... choose Wall` checks that it is not offered. Also what an effect acts on as it resolves ("tap another untapped creature you control", "return up to two lands": `choose "Forest"`, `choose done`), and which alternative of "A or B" (`choose "2"`, 1-based), and X chosen as an effect resolves ("you may pay {X}": `choose "3"`), what an effect has a player sacrifice or return ("return another permanent you control to its owner's hand", "each player sacrifices a creature", the permanent sacrificed for "unless they sacrifice ...") and the card a library search finds, and the card put from the hand onto the battlefield by "you may put a creature card from your hand onto the battlefield" (`choose "Grizzly Bears"`, or `choose done` for none; for these a `choose` naming none of the options waits for a later decision). Unscripted, the engine's first option (white; the first type). A card to dredge instead of drawing (CR 702.52): `choose "Greater Mossdog"`; for the draw step's draw, script it in the upkeep (the step whose passing leads to the draw); unscripted, the card is drawn. |
+
+## Queued answers and targets
+
+```
+answer A: yes            answer A: no           answer A: done
+answer A: x 3            answer A: "Grizzly Bears"   answer A: "red"   answer A: "2"
+target A: "Hill Giant"   target A: player B     target A: none
+```
+
+A queue line is tied to no point in the game. Each player has a queue of
+answers and a queue of targets, in file order, and each decision the
+player meets looks at the front of them:
+
+- A target being chosen for a spell or ability takes the front of the
+  target queue, which must be a legal target (the first legal one of that
+  name; `none` declines an optional target). A target scripted on the
+  `cast` line itself comes first; `targeting auto` gives way to the queue.
+- Any other choice takes the front answer if it can answer it: `yes`/`no`
+  a yes-or-no question, `x N` a choice of X, `done` a choice that can be
+  ended, and a quoted text the option of that name or description (a card,
+  a color, a type, an alternative's number). A card or permanent picked
+  without targeting (a sacrifice, a search) may also come from the front
+  of the target queue. An entry that cannot answer the decision stays, and
+  the decision is made as if nothing were queued.
+
+A queue entry left over at the end fails the scenario. This is how XMage's
+tests script their choices (`setChoice`, `addTarget`), and converted tests
+use it; hand-written scenarios are clearer with the actions above, which
+say where each choice belongs.
 
 Step names: `untap`, `upkeep`, `draw`, `precombat_main` (`main1`),
 `begin_combat`, `declare_attackers`, `declare_blockers`,
@@ -109,7 +140,8 @@ until it leaves the battlefield). Where a player controls several objects
 of the same name, `attack` and `block` lines pick distinct ones in order;
 targets and assertions must be unambiguous: qualify with `A`/`B` if both
 players control one, and with `oldest`/`newest` if one player controls
-several (`newest A "Serra Angel"`). A name that is not on the battlefield
+several (`newest A "Serra Angel"`). A target written `any "Serra Angel"`
+is the first legal target of that name. A name that is not on the battlefield
 is looked up in graveyards, for "target creature card in your graveyard",
 and then in exile (by owner), for "target exiled card with warp".
 A `cast` or `play` of a card not in the hand or playable from exile takes
@@ -141,6 +173,10 @@ assert hand A count 7
 assert power "Grizzly Bears" 5          assert toughness B "Hill Giant" 3
 assert damage "Hill Giant" 2
 assert tapped "Mountain"                assert untapped "Serra Angel"
+assert tapped any "Mountain"            # some Mountain is tapped (of several)
+assert tapped all "Mountain"            # every Mountain is
+assert pt "Grizzly Bears" 2 2           assert pt any A "Grizzly Bears" 3 3     assert pt all "Grizzly Bears" 2 2
+assert tapped_count "Mountain" 2        assert untapped_count "Mountain" 1
 assert winner A      assert draw      assert game_over      assert not game_over
 assert turn 3        assert step precombat_main        assert stack count 0
 assert stack top "Blood Artist"         # a spell by name, or an ability by its source's name

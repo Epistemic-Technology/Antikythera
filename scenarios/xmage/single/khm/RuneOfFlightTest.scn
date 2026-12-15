@@ -1,0 +1,27 @@
+# Converted from XMage's cards/single/khm/RuneOfFlightTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RuneOfFlightTest.testGivesFlying" {
+  # from cards/single/khm/RuneOfFlightTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Bonesplitter"
+  battlefield A: "Grizzly Bears"
+  hand A: "Rune of Flight"
+  turn 1 precombat_main A: cast "Rune of Flight" any_cost targeting any "Bonesplitter"
+  turn 1 postcombat_main A: activate "Bonesplitter" targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert has any A "Grizzly Bears" flying
+}
+
+scenario "RuneOfFlightTest.testGivesFlying2" {
+  # from cards/single/khm/RuneOfFlightTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Bonesplitter"
+  battlefield A: "Grizzly Bears"
+  hand A: "Rune of Flight"
+  turn 1 postcombat_main A: activate "Bonesplitter" targeting any "Grizzly Bears"
+  turn 1 precombat_main A: cast "Rune of Flight" any_cost targeting any "Bonesplitter"
+  run_to turn 1 end
+  assert has any A "Grizzly Bears" flying
+}

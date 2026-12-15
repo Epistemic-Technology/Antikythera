@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/tla/DestinedConfrontationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DestinedConfrontationTest.test_SacrificesCreaturesNotChosen" {
+  skip "unadjudicated: queued answer Done was never used"
+  # from cards/single/tla/DestinedConfrontationTest.java
+  hand A: "Destined Confrontation"
+  battlefield A: 4 "Plains"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Centaur Courser"
+  turn 1 precombat_main A: cast "Destined Confrontation" any_cost targeting auto
+  answer A: "Silvercoat Lion"
+  answer A: done
+  answer B: "Grizzly Bears"
+  answer B: done
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Hill Giant"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Centaur Courser"
+}

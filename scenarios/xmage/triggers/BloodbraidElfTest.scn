@@ -1,0 +1,18 @@
+# Converted from XMage's cards/triggers/BloodbraidElfTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BloodbraidElfTest.testCascade" {
+  # from cards/triggers/BloodbraidElfTest.java
+  hand A: "Bloodbraid Elf"
+  hand A: "Terminus"
+  battlefield A: "Goblin Wardriver"
+  battlefield A: 6 "Mountain"
+  battlefield A: 6 "Forest"
+  battlefield A: 6 "Plains"
+  turn 1 precombat_main A: cast "Terminus" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Bloodbraid Elf" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Bloodbraid Elf"
+  assert battlefield A contains 1 "Goblin Wardriver"
+}

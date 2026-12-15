@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/eoe/SeedshipImpactTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SeedshipImpactTest.test_NoLander" {
+  # from cards/single/eoe/SeedshipImpactTest.java
+  hand A: "Seedship Impact"
+  battlefield A: 2 "Forest"
+  battlefield B: "Crucible of Worlds"
+  turn 1 precombat_main A: cast "Seedship Impact" any_cost targeting any "Crucible of Worlds"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Crucible of Worlds"
+  assert battlefield A lacks "Lander"
+}
+
+scenario "SeedshipImpactTest.test_Lander" {
+  # from cards/single/eoe/SeedshipImpactTest.java
+  hand A: "Seedship Impact"
+  battlefield A: 2 "Forest"
+  battlefield B: "Anthem of Champions"
+  turn 1 precombat_main A: cast "Seedship Impact" any_cost targeting any "Anthem of Champions"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Anthem of Champions"
+  assert battlefield A contains 1 "Lander"
+}

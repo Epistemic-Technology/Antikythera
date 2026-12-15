@@ -1,0 +1,78 @@
+# Converted from XMage's cards/single/akh/HeartPiercerManticoreTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HeartPiercerManticoreTest.test_Sacrifice" {
+  skip "unadjudicated: queued answer Text('Grizzly Bears') was never used"
+  # from cards/single/akh/HeartPiercerManticoreTest.java
+  hand A: "Heart-Piercer Manticore"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Heart-Piercer Manticore" any_cost targeting auto
+  answer A: yes
+  answer A: "Grizzly Bears"
+  target A: player B
+  run_to turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "HeartPiercerManticoreTest.test_Decline" {
+  # from cards/single/akh/HeartPiercerManticoreTest.java
+  hand A: "Heart-Piercer Manticore"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Heart-Piercer Manticore" any_cost targeting auto
+  answer A: no
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "HeartPiercerManticoreTest.test_SacrificeGermWithLivingWeapon" {
+  skip "unadjudicated: queued answer Text('Phyrexian Germ') was never used"
+  # from cards/single/akh/HeartPiercerManticoreTest.java
+  hand A: "Heart-Piercer Manticore"
+  hand A: "Batterskull"
+  battlefield A: 9 "Mountain"
+  turn 1 precombat_main A: cast "Batterskull" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Heart-Piercer Manticore" any_cost targeting auto
+  answer A: yes
+  answer A: "Phyrexian Germ"
+  target A: player B
+  run_to turn 1 end
+  assert battlefield A lacks "Phyrexian Germ"
+  assert life B 16
+}
+
+scenario "HeartPiercerManticoreTest.test_SacrificeWithAnthem" {
+  skip "unadjudicated: queued answer Text('Grizzly Bears') was never used"
+  # from cards/single/akh/HeartPiercerManticoreTest.java
+  hand A: "Heart-Piercer Manticore"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Glorious Anthem"
+  turn 1 postcombat_main A: cast "Heart-Piercer Manticore" any_cost targeting auto
+  answer A: yes
+  answer A: "Grizzly Bears"
+  target A: player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "HeartPiercerManticoreTest.test_SacrificeWithPump" {
+  skip "unadjudicated: queued answer Text('Grizzly Bears') was never used"
+  # from cards/single/akh/HeartPiercerManticoreTest.java
+  hand A: "Heart-Piercer Manticore"
+  hand A: "Giant Growth"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Heart-Piercer Manticore" any_cost targeting auto
+  answer A: yes
+  answer A: "Grizzly Bears"
+  target A: player B
+  run_to turn 1 end
+  assert life B 15
+}

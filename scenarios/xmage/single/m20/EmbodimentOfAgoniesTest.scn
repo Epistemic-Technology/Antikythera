@@ -1,0 +1,51 @@
+# Converted from XMage's cards/single/m20/EmbodimentOfAgoniesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EmbodimentOfAgoniesTest.testHybridAndPhyrexian" {
+  # from cards/single/m20/EmbodimentOfAgoniesTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Embodiment of Agonies"
+  graveyard A: "Rakdos Cackler"
+  graveyard A: "Surgical Extraction"
+  graveyard A: "Tormented Soul"
+  graveyard A: "Gut Shot"
+  graveyard A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
+  run_to turn 1 end
+  assert pt any A "Embodiment of Agonies" 5 5
+}
+
+scenario "EmbodimentOfAgoniesTest.testSplitCards2" {
+  # from cards/single/m20/EmbodimentOfAgoniesTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Embodiment of Agonies"
+  graveyard A: "Turn // Burn"
+  graveyard A: "Divination"
+  graveyard A: "Magma Jet"
+  turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
+  run_to turn 1 end
+  assert pt any A "Embodiment of Agonies" 3 3
+}
+
+scenario "EmbodimentOfAgoniesTest.testEmptyManaCosts" {
+  skip "unadjudicated: copies of 'Embodiment of Agonies' in A's Graveyard is 0, expected 1"
+  # from cards/single/m20/EmbodimentOfAgoniesTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Embodiment of Agonies"
+  graveyard A: "Ancestral Vision"
+  turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard A contains 1 "Embodiment of Agonies"
+}
+
+scenario "EmbodimentOfAgoniesTest.testXCosts" {
+  # from cards/single/m20/EmbodimentOfAgoniesTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Embodiment of Agonies"
+  graveyard A: "Lightning Bolt"
+  graveyard A: "Fireball"
+  turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
+  run_to turn 1 end
+  assert pt any A "Embodiment of Agonies" 2 2
+}

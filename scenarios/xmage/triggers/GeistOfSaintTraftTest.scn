@@ -1,0 +1,28 @@
+# Converted from XMage's cards/triggers/GeistOfSaintTraftTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GeistOfSaintTraftTest.testTokenwillBeCreated" {
+  # from cards/triggers/GeistOfSaintTraftTest.java
+  battlefield B: "Geist of Saint Traft"
+  turn 2 B: attack "Geist of Saint Traft"
+  run_to turn 2 combat_damage
+  assert battlefield B contains 1 "Geist of Saint Traft"
+  assert pt any B "Geist of Saint Traft" 2 2
+  assert battlefield B contains 1 "Angel"
+  assert pt any B "Angel" 4 4
+  assert life A 14
+  assert life B 20
+}
+
+scenario "GeistOfSaintTraftTest.testTokenwillBeExiled" {
+  # from cards/triggers/GeistOfSaintTraftTest.java
+  battlefield B: "Geist of Saint Traft"
+  turn 2 B: attack "Geist of Saint Traft"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 1 "Geist of Saint Traft"
+  assert pt any B "Geist of Saint Traft" 2 2
+  assert battlefield B lacks "Angel"
+  assert life A 14
+  assert life B 20
+}

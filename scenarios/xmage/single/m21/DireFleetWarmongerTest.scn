@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/m21/DireFleetWarmongerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DireFleetWarmongerTest.sacCreatureToBoost" {
+  skip "unadjudicated: queued answer Text('Grizzly Bears') was never used"
+  # from cards/single/m21/DireFleetWarmongerTest.java
+  battlefield A: "Dire Fleet Warmonger"
+  battlefield A: "Grizzly Bears"
+  answer A: yes
+  answer A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt any A "Dire Fleet Warmonger" 5 5
+}

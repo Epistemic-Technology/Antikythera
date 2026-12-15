@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/akh/ThroneOfTheGodPharaohTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThroneOfTheGodPharaohTest.testMyTurn" {
+  skip "unadjudicated: life of B is 18, expected 17"
+  # from cards/single/akh/ThroneOfTheGodPharaohTest.java
+  battlefield A: "Throne of the God-Pharaoh"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 20
+}
+
+scenario "ThroneOfTheGodPharaohTest.testOpponentsTurn" {
+  # from cards/single/akh/ThroneOfTheGodPharaohTest.java
+  battlefield A: "Throne of the God-Pharaoh"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 2 end
+  assert life B 17
+  assert life A 20
+}

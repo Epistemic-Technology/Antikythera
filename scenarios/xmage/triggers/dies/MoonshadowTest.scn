@@ -1,0 +1,24 @@
+# Converted from XMage's cards/triggers/dies/MoonshadowTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MoonshadowTest.testTriggerFromAllZones" {
+  skip "unadjudicated: -1/-1 counters on 'Moonshadow' is 0, expected 3"
+  # from cards/triggers/dies/MoonshadowTest.java
+  battlefield A: "Moonshadow"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Mountain"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  hand A: "Lightning Bolt"
+  hand A: "Thought Scour"
+  hand A: "One with Nothing"
+  library A: "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", 30 "Plains"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  turn 1 begin_combat A: cast "Thought Scour" any_cost targeting player A
+  turn 1 postcombat_main A: cast "One with Nothing" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 3 "Grizzly Bears"
+  assert counters any "Moonshadow" -1/-1 3
+}

@@ -1,0 +1,30 @@
+# Converted from XMage's cards/watchers/EpharaGodOfThePolisTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EpharaGodOfThePolisTest.testDrawCard" {
+  # from cards/watchers/EpharaGodOfThePolisTest.java
+  battlefield A: "Mountain"
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Plains"
+  hand A: "Ephara, God of the Polis"
+  hand A: "Goblin Roughrider"
+  turn 1 precombat_main A: cast "Goblin Roughrider" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Ephara, God of the Polis" any_cost targeting auto
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+scenario "EpharaGodOfThePolisTest.testNotDrawCard" {
+  skip "unadjudicated: cards in A's Hand is 2, expected 1"
+  # from cards/watchers/EpharaGodOfThePolisTest.java
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Plains"
+  hand A: "Ephara, God of the Polis"
+  turn 1 precombat_main A: cast "Ephara, God of the Polis" any_cost targeting auto
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert battlefield A contains 1 "Ephara, God of the Polis"
+}

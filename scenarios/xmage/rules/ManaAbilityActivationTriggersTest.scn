@@ -1,0 +1,61 @@
+# Converted from XMage's cards/rules/ManaAbilityActivationTriggersTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ManaAbilityActivationTriggersTest.test_KurkeshOnakkeAncient_ArtifactAbility_Copy" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Kurkesh, Onakke Ancient"
+  battlefield A: "Bottle Gnomes"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: activate "Bottle Gnomes" targeting auto
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life A 26
+}
+
+scenario "ManaAbilityActivationTriggersTest.test_KurkeshOnakkeAncient_NonArtifactAbility_NoTrigger" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Kurkesh, Onakke Ancient"
+  battlefield A: "Mountain"
+  battlefield A: "Prodigal Pyromancer"
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureAbility_Copy" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Illusionist's Bracers"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Prodigal Pyromancer"
+  turn 1 precombat_main A: activate "Illusionist's Bracers" targeting any "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_NotEquippedCreatureAbility_NoCopy" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Illusionist's Bracers"
+  battlefield A: "Prodigal Pyromancer"
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureSacrificedAsCost_NoCopy" {
+  skip "unadjudicated: life of A is 26, expected 23"
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Illusionist's Bracers"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Bottle Gnomes"
+  turn 1 precombat_main A: activate "Illusionist's Bracers" targeting any "Bottle Gnomes"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Bottle Gnomes" targeting auto
+  run_to turn 1 postcombat_main
+  assert life A 23
+}

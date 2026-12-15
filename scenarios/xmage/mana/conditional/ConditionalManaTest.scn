@@ -1,0 +1,107 @@
+# Converted from XMage's cards/mana/conditional/ConditionalManaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConditionalManaTest.testNormalUse" {
+  skip "unadjudicated: queued answer Text('Green') was never used"
+  # from cards/mana/conditional/ConditionalManaTest.java
+  battlefield A: 2 "Pillar of the Paruns"
+  hand A: "Heroes' Reunion"
+  turn 1 precombat_main A: cast "Heroes' Reunion" any_cost targeting player A
+  answer A: "Green"
+  answer A: "White"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Heroes' Reunion"
+  assert hand A lacks "Heroes' Reunion"
+  assert life A 27
+}
+
+scenario "ConditionalManaTest.testWorkingWithReflectingPool" {
+  # from cards/mana/conditional/ConditionalManaTest.java
+  battlefield A: "Cavern of Souls"
+  battlefield A: "Reflecting Pool"
+  hand A: "Silvercoat Lion"
+  battlefield A: "Upwelling"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Silvercoat Lion"
+}
+
+scenario "ConditionalManaTest.CultivatorDroneColorlessSpell" {
+  # from cards/mana/conditional/ConditionalManaTest.java
+  battlefield A: "Cultivator Drone"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Plains"
+  hand A: "Spatial Contortion"
+  turn 1 precombat_main A: cast "Spatial Contortion" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Spatial Contortion"
+  assert graveyard A contains 1 "Silvercoat Lion"
+}
+
+scenario "ConditionalManaTest.CultivatorDroneColorlessAbility" {
+  # from cards/mana/conditional/ConditionalManaTest.java
+  battlefield A: "Cultivator Drone"
+  battlefield A: "Wastes"
+  battlefield A: "Endbringer"
+  turn 1 precombat_main A: activate "Endbringer" ability 3 targeting auto
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "ConditionalManaTest.CultivatorDroneColorlessCost" {
+  skip "unadjudicated: 'Cultivator Drone' has flying is false, expected true"
+  # from cards/mana/conditional/ConditionalManaTest.java
+  battlefield A: "Cultivator Drone"
+  battlefield A: "Gravity Negator"
+  turn 1 A: attack "Gravity Negator"
+  run_to turn 1 postcombat_main
+  assert tapped all "Gravity Negator"
+  assert has any A "Cultivator Drone" flying
+  assert life B 18
+}
+
+scenario "ConditionalManaTest.DictateOfKarametra_AutoPay" {
+  # from cards/mana/conditional/ConditionalManaTest.java
+  battlefield A: "Dictate of Karametra"
+  battlefield A: 2 "Mountain"
+  hand A: "Precision Bolt"
+  turn 1 precombat_main A: cast "Precision Bolt" any_cost targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "ConditionalManaTest.testConditionalManaSoftCounter" {
+  skip "unadjudicated: copies of 'Gigantosaurus' in A's Battlefield is 0, expected 1"
+  # from cards/mana/conditional/ConditionalManaTest.java
+  hand A: "Fallaji Excavation"
+  hand A: "Gigantosaurus"
+  battlefield A: 5 "Forest"
+  hand B: "Mana Leak"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: cast "Fallaji Excavation" any_cost targeting auto
+  turn 3 precombat_main A: cast "Gigantosaurus" any_cost targeting auto
+  turn 3 precombat_main B: cast "Mana Leak" any_cost targeting any "Gigantosaurus"
+  answer A: yes
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Gigantosaurus"
+  assert tapped_count "Powerstone" 3
+}
+
+scenario "ConditionalManaTest.testConditionalManaCantSoftCounter" {
+  skip "unadjudicated: cast 'Mana Leak' is not legal for B at turn 1 precombat_main; legal options: [pass]"
+  # from cards/mana/conditional/ConditionalManaTest.java
+  battlefield A: "Jaya Ballard"
+  hand A: "Gigantosaurus"
+  battlefield A: 5 "Forest"
+  hand B: "Mana Leak"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: activate "Jaya Ballard" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Gigantosaurus" any_cost targeting auto
+  turn 1 precombat_main B: cast "Mana Leak" any_cost targeting any "Gigantosaurus"
+  answer A: yes
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Gigantosaurus"
+}

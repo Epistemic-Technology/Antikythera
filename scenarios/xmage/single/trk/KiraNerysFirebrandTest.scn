@@ -1,0 +1,111 @@
+# Converted from XMage's cards/single/trk/KiraNerysFirebrandTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KiraNerysFirebrandTest.test_EnterAttacking_AmbushViper" {
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  battlefield A: "Kira Nerys, Firebrand"
+  battlefield A: "Grizzly Bears"
+  hand A: "Ambush Viper"
+  battlefield A: 2 "Forest"
+  turn 3 A: attack "Grizzly Bears" at player B
+  turn 3 declare_attackers A: cast "Ambush Viper" any_cost targeting auto
+  run_to turn 3 end_combat
+  assert tapped all "Ambush Viper"
+  assert life B 15
+}
+
+scenario "KiraNerysFirebrandTest.test_EnterAttacking_CollectedCompany" {
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  battlefield A: "Kira Nerys, Firebrand"
+  battlefield A: "Grizzly Bears"
+  hand A: "Collected Company"
+  battlefield A: 4 "Forest"
+  library A: "Island", "Elite Vanguard", "Silvercoat Lion"
+  turn 3 A: attack "Grizzly Bears" at player B
+  turn 3 declare_attackers A: cast "Collected Company" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  target A: "Elite Vanguard"
+  answer A: "Whenever another creature you control enters"
+  run_to turn 3 end_combat
+  assert tapped all "Silvercoat Lion"
+  assert tapped all "Elite Vanguard"
+  assert life B 12
+}
+
+scenario "KiraNerysFirebrandTest.test_EnterAttacking_RaiseTheAlarm" {
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  battlefield A: "Kira Nerys, Firebrand"
+  battlefield A: "Grizzly Bears"
+  hand A: "Raise the Alarm"
+  battlefield A: 2 "Plains"
+  turn 3 A: attack "Grizzly Bears" at player B
+  turn 3 declare_attackers A: cast "Raise the Alarm" any_cost targeting auto
+  answer A: "Whenever another creature you control enters"
+  run_to turn 3 end_combat
+  assert tapped_count "Soldier" 2
+  assert life B 14
+}
+
+scenario "KiraNerysFirebrandTest.test_EnterAttacking_CacklingCounterpart" {
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  battlefield A: "Kira Nerys, Firebrand"
+  battlefield A: "Grizzly Bears"
+  hand A: "Cackling Counterpart"
+  battlefield A: 3 "Island"
+  turn 3 A: attack "Grizzly Bears" at player B
+  turn 3 declare_attackers A: cast "Cackling Counterpart" any_cost targeting any "Grizzly Bears"
+  run_to turn 3 end_combat
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert tapped_count "Grizzly Bears" 2
+  assert life B 15
+}
+
+scenario "KiraNerysFirebrandTest.test_EnterAttacking_HanweirGarrison" {
+  skip "unadjudicated: life of B is 10, expected 14"
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  battlefield A: "Kira Nerys, Firebrand"
+  battlefield A: "Hanweir Garrison"
+  turn 3 A: attack "Hanweir Garrison" at player B
+  answer A: "Whenever another creature you control enters"
+  run_to turn 3 end_combat
+  assert tapped_count "Human" 2
+  assert life B 14
+}
+
+scenario "KiraNerysFirebrandTest.test_NotEnterAttacking_MainPhase" {
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  battlefield A: "Kira Nerys, Firebrand"
+  hand A: "Ambush Viper"
+  battlefield A: 2 "Forest"
+  turn 3 precombat_main A: cast "Ambush Viper" any_cost targeting auto
+  run_to turn 3 end
+  assert untapped all "Ambush Viper"
+  assert life B 20
+}
+
+scenario "KiraNerysFirebrandTest.test_NotEnterAttacking_BeginningOfCombat" {
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  battlefield A: "Kira Nerys, Firebrand"
+  battlefield A: "Grizzly Bears"
+  hand A: "Ambush Viper"
+  battlefield A: 2 "Forest"
+  turn 3 begin_combat A: cast "Ambush Viper" any_cost targeting auto
+  turn 3 A: attack "Grizzly Bears" at player B
+  run_to turn 3 end_combat
+  assert untapped all "Ambush Viper"
+  assert life B 18
+}
+
+scenario "KiraNerysFirebrandTest.test_NotEnterAttacking_OpponentCreature" {
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  battlefield A: "Kira Nerys, Firebrand"
+  battlefield A: "Grizzly Bears"
+  hand B: "Ambush Viper"
+  battlefield B: 2 "Forest"
+  turn 3 A: attack "Grizzly Bears" at player B
+  turn 3 declare_attackers B: cast "Ambush Viper" any_cost targeting auto
+  run_to turn 3 end_combat
+  assert untapped all "Ambush Viper"
+  assert life B 18
+}

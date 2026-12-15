@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/war/KioraTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KioraTest.kioraUntapLand" {
+  # from cards/single/war/KioraTest.java
+  battlefield A: "Kiora, Behemoth Beckoner"
+  battlefield A: "Bronze Sable"
+  battlefield A: "Forest"
+  hand A: "Giant Growth"
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Bronze Sable"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Kiora, Behemoth Beckoner" targeting any "Forest"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Giant Growth"
+  assert hand A count 0
+  assert pt any A "Bronze Sable" 5 4
+  assert counters any "Kiora, Behemoth Beckoner" loyalty 6
+  assert untapped all "Forest"
+}

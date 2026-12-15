@@ -1,0 +1,56 @@
+# Converted from XMage's cards/single/isd/HomicidalBruteTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HomicidalBruteTest.testCard" {
+  # from cards/single/isd/HomicidalBruteTest.java
+  battlefield A: "Civilized Scholar"
+  library A: "Sejiri Merfolk"
+  turn 1 precombat_main A: activate "Civilized Scholar" targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Civilized Scholar"
+  assert battlefield A contains 1 "Homicidal Brute"
+  assert untapped all "Homicidal Brute"
+}
+
+scenario "HomicidalBruteTest.testCardNegative" {
+  # from cards/single/isd/HomicidalBruteTest.java
+  battlefield A: "Civilized Scholar"
+  library A: "Lightning Bolt"
+  turn 1 precombat_main A: activate "Civilized Scholar" targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Civilized Scholar"
+  assert tapped all "Civilized Scholar"
+  assert battlefield A lacks "Homicidal Brute"
+}
+
+scenario "HomicidalBruteTest.testCardTransform" {
+  # from cards/single/isd/HomicidalBruteTest.java
+  battlefield A: "Civilized Scholar"
+  library A: "Sejiri Merfolk"
+  turn 1 precombat_main A: activate "Civilized Scholar" targeting auto
+  run_to turn 2 upkeep
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Civilized Scholar"
+  assert tapped all "Civilized Scholar"
+  assert battlefield A lacks "Homicidal Brute"
+}
+
+scenario "HomicidalBruteTest.testCardNotTransform" {
+  # from cards/single/isd/HomicidalBruteTest.java
+  battlefield A: "Civilized Scholar"
+  library A: "Sejiri Merfolk", "Sejiri Merfolk"
+  turn 3 precombat_main A: activate "Civilized Scholar" targeting auto
+  turn 3 A: attack "Homicidal Brute"
+  run_to turn 4 upkeep
+  assert life A 20
+  assert life B 15
+  assert battlefield A lacks "Civilized Scholar"
+  assert battlefield A contains 1 "Homicidal Brute"
+  assert tapped all "Homicidal Brute"
+}

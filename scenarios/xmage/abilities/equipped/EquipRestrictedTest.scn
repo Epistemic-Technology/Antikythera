@@ -1,0 +1,35 @@
+# Converted from XMage's cards/abilities/equipped/EquipRestrictedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EquipRestrictedTest.testEquipQualityRestrictionDoesNotBlockDirectAttach" {
+  skip "unadjudicated: 'Auriok Windwalker''s ability takes 2 target(s) but 1 were scripted"
+  # from cards/abilities/equipped/EquipRestrictedTest.java
+  battlefield B: "Auriok Windwalker"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Excalibur, Sword of Eden"
+  battlefield B: 2 "Plains"
+  turn 2 precombat_main B: check cannot_activate "Excalibur, Sword of Eden"
+  turn 2 precombat_main B: activate "Auriok Windwalker" targeting any "Excalibur, Sword of Eden"
+  target B: "Silvercoat Lion"
+  run_to turn 2 begin_combat
+  assert attached any "Excalibur, Sword of Eden" to any "Silvercoat Lion"
+  assert pt any B "Silvercoat Lion" 12 2
+}
+
+scenario "EquipRestrictedTest.testEquipONaginataSustainsItsOwnHost" {
+  # from cards/abilities/equipped/EquipRestrictedTest.java
+  battlefield A: 3 "Forest"
+  battlefield A: "Memnite"
+  battlefield A: "O-Naginata"
+  hand A: "Giant Growth"
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Memnite"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "O-Naginata" targeting any "Memnite"
+  turn 1 end_combat A: check power A "Memnite" 7
+  turn 1 end_combat A: check toughness A "Memnite" 4
+  run_to turn 2 precombat_main
+  assert attached any "O-Naginata" to any "Memnite"
+  assert pt any A "Memnite" 4 1
+}

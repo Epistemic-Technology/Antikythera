@@ -1,0 +1,20 @@
+# Converted from XMage's combat/CanBlockMultipleCreaturesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CanBlockMultipleCreaturesTest.testCanBlockMultiple" {
+  # from combat/CanBlockMultipleCreaturesTest.java
+  battlefield A: "Hundred-Handed One"
+  battlefield A: 6 "Plains"
+  battlefield B: "Bronze Sable"
+  battlefield B: "Fabled Hero"
+  turn 2 precombat_main A: activate "Hundred-Handed One" targeting auto
+  turn 2 B: attack "Bronze Sable"
+  turn 2 B: attack "Fabled Hero"
+  turn 2 A: block "Bronze Sable" with "Hundred-Handed One"
+  turn 2 A: block "Fabled Hero" with "Hundred-Handed One"
+  run_to turn 2 postcombat_main
+  assert pt any A "Hundred-Handed One" 6 8
+  assert life A 20
+  assert life B 20
+}

@@ -1,0 +1,28 @@
+# Converted from XMage's cards/single/afr/PortableHoleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PortableHoleTest.opponentsPermanentisExiled" {
+  # from cards/single/afr/PortableHoleTest.java
+  hand A: "Portable Hole"
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Portable Hole" any_cost targeting auto
+  target A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains 1 "Grizzly Bears"
+}
+
+scenario "PortableHoleTest.opponentsPermanentisReturned" {
+  # from cards/single/afr/PortableHoleTest.java
+  hand A: "Portable Hole"
+  hand B: "Shatter"
+  battlefield B: 2 "Mountain"
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Portable Hole" any_cost targeting auto
+  target A: "Grizzly Bears"
+  turn 2 precombat_main B: cast "Shatter" any_cost targeting any "Portable Hole"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 1 "Grizzly Bears"
+}

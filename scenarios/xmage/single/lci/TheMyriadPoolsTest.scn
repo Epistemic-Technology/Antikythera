@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/lci/TheMyriadPoolsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheMyriadPoolsTest.castCopiesCorrectly" {
+  # from cards/single/lci/TheMyriadPoolsTest.java
+  battlefield A: "The Myriad Pools"
+  battlefield A: "Memnite"
+  hand A: "Flying Men"
+  turn 1 precombat_main A: cast "Flying Men" any_cost targeting auto
+  target A: "Memnite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "The Myriad Pools"
+  assert battlefield A lacks "Memnite"
+  assert battlefield A contains 2 "Flying Men"
+}

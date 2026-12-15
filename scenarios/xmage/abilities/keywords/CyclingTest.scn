@@ -1,0 +1,45 @@
+# Converted from XMage's cards/abilities/keywords/CyclingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CyclingTest.cycleAndTriggerTest" {
+  # from cards/abilities/keywords/CyclingTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Decree of Pain"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: activate "Decree of Pain" targeting auto
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A contains 1 "Decree of Pain"
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield B contains 1 "Pillarfield Ox"
+  assert pt any B "Pillarfield Ox" 0 2
+}
+
+scenario "CyclingTest.cycleSharkTyphoon" {
+  # from cards/abilities/keywords/CyclingTest.java
+  hand A: "Shark Typhoon"
+  battlefield A: 8 "Island"
+  turn 1 precombat_main A: activate "Shark Typhoon" targeting auto
+  answer A: x 6
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Shark Typhoon"
+  assert pt any A "Shark" 6 6
+  assert tapped_count "Island" 8
+}
+
+scenario "CyclingTest.cycleFromHomingSliver" {
+  skip "unadjudicated: activating 'Homing Sliver' is not legal for A at turn 1 precombat_main; legal options: [activate 'Winged Sliver'; pass]"
+  # from cards/abilities/keywords/CyclingTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "Homing Sliver"
+  hand A: "Winged Sliver"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Horned Sliver", 30 "Plains"
+  turn 1 precombat_main A: activate "Homing Sliver" targeting auto
+  target A: "Horned Sliver"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A contains 1 "Winged Sliver"
+  assert hand A contains 1 "Horned Sliver"
+}

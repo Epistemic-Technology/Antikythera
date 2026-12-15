@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/ecl/TasterOfWaresTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TasterOfWaresTest.testBasic" {
+  skip "unadjudicated: life of B is 20, expected 17"
+  # from cards/single/ecl/TasterOfWaresTest.java
+  hand B: 3 "Lightning Bolt"
+  hand A: "Taster of Wares"
+  battlefield A: 4 "Swamp"
+  battlefield A: 2 "Goblin Assailant"
+  turn 1 precombat_main A: cast "Taster of Wares" any_cost targeting auto
+  target A: player B
+  answer B: "Lightning Bolt"
+  answer B: "Lightning Bolt"
+  answer B: "Lightning Bolt"
+  answer A: "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting auto
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

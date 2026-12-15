@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/mh3/DrownerOfTruthTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DrownerOfTruthTest.test_Cast_NoColorless" {
+  # from cards/single/mh3/DrownerOfTruthTest.java
+  hand A: "Drowner of Truth"
+  battlefield A: 4 "Forest"
+  battlefield A: 3 "Island"
+  turn 1 precombat_main A: cast "Drowner of Truth" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A count 8
+}
+
+scenario "DrownerOfTruthTest.test_Cast_Colorless" {
+  # from cards/single/mh3/DrownerOfTruthTest.java
+  hand A: "Drowner of Truth"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Wastes"
+  battlefield A: 3 "Island"
+  turn 1 precombat_main A: cast "Drowner of Truth" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A count 10
+}

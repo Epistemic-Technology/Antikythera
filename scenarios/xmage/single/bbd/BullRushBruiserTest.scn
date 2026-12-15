@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/bbd/BullRushBruiserTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BullRushBruiserTest.test_YourWarrior" {
+  # from cards/single/bbd/BullRushBruiserTest.java
+  battlefield A: "Bull-Rush Bruiser"
+  battlefield A: "Goblin Piker"
+  turn 1 A: attack "Bull-Rush Bruiser"
+  run_to turn 1 postcombat_main
+  assert has any A "Bull-Rush Bruiser" first_strike
+}
+
+scenario "BullRushBruiserTest.test_OpponentWarrior" {
+  # from cards/single/bbd/BullRushBruiserTest.java
+  battlefield A: "Bull-Rush Bruiser"
+  battlefield B: "Goblin Piker"
+  turn 1 A: attack "Bull-Rush Bruiser"
+  run_to turn 1 postcombat_main
+  assert has not any A "Bull-Rush Bruiser" first_strike
+}

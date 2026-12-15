@@ -1,0 +1,44 @@
+# Converted from XMage's cards/single/eld/BarteredCowTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BarteredCowTest.testDiesTrigger" {
+  # from cards/single/eld/BarteredCowTest.java
+  battlefield A: "Bartered Cow"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Bartered Cow"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Bartered Cow"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "BarteredCowTest.testDiscardTrigger" {
+  # from cards/single/eld/BarteredCowTest.java
+  hand A: "Bartered Cow"
+  hand B: "Funeral Charm"
+  battlefield B: "Swamp"
+  turn 1 precombat_main B: cast "Funeral Charm" any_cost targeting auto
+  answer B: "1"
+  target B: player A
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Funeral Charm"
+  assert graveyard A contains 1 "Bartered Cow"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "BarteredCowTest.testDiscardTriggerWithTorturedExistence" {
+  # from cards/single/eld/BarteredCowTest.java
+  hand A: "Bartered Cow"
+  battlefield A: "Tortured Existence"
+  battlefield A: "Swamp"
+  graveyard A: "Silvercoat Lion"
+  turn 1 precombat_main A: activate "Tortured Existence" targeting auto
+  answer A: "Bartered Cow"
+  target A: "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Bartered Cow"
+  assert hand A contains 1 "Silvercoat Lion"
+  assert battlefield A contains 1 "Food"
+}

@@ -1,0 +1,53 @@
+# Converted from XMage's cards/single/tmc/IrmaPartTimeMutantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IrmaPartTimeMutantTest.testCopyCreatureKeepsAbility" {
+  # from cards/single/tmc/IrmaPartTimeMutantTest.java
+  battlefield A: "Irma, Part-Time Mutant"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Craw Wurm"
+  target A: "Grizzly Bears"
+  target A: "Craw Wurm"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Irma, Part-Time Mutant"
+  assert pt any A "Irma, Part-Time Mutant" 8 6
+  assert is any "Irma, Part-Time Mutant" wurm
+  assert is not any "Irma, Part-Time Mutant" bear
+}
+
+scenario "IrmaPartTimeMutantTest.testCopyCloneCopyingCreature" {
+  # from cards/single/tmc/IrmaPartTimeMutantTest.java
+  battlefield A: "Irma, Part-Time Mutant"
+  hand A: "Clone"
+  battlefield A: 4 "Island"
+  battlefield B: "Craw Wurm"
+  turn 1 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: yes
+  answer A: "Craw Wurm"
+  target A: "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Irma, Part-Time Mutant"
+  assert pt any A "Irma, Part-Time Mutant" 7 5
+  assert is any "Irma, Part-Time Mutant" wurm
+  assert is not any "Irma, Part-Time Mutant" shapeshifter
+}
+
+scenario "IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature" {
+  skip "unadjudicated: 'Irma, Part-Time Mutant' is artifact is false, expected true"
+  # from cards/single/tmc/IrmaPartTimeMutantTest.java
+  battlefield A: "Irma, Part-Time Mutant"
+  hand A: "Synth Infiltrator"
+  battlefield A: 5 "Island"
+  battlefield B: "Craw Wurm"
+  turn 1 precombat_main A: cast "Synth Infiltrator" any_cost targeting auto
+  answer A: yes
+  answer A: "Craw Wurm"
+  target A: "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Irma, Part-Time Mutant"
+  assert pt any A "Irma, Part-Time Mutant" 7 5
+  assert is any "Irma, Part-Time Mutant" artifact
+  assert is any "Irma, Part-Time Mutant" synth
+  assert is any "Irma, Part-Time Mutant" wurm
+}

@@ -1,0 +1,39 @@
+# Converted from XMage's cards/control/ExileAndReturnUnderYourControlTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ExileAndReturnUnderYourControlTest.testPermanentControlEffect" {
+  # from cards/control/ExileAndReturnUnderYourControlTest.java
+  hand A: "Cloudshift"
+  hand A: "Act of Treason"
+  battlefield A: 3 "Plains"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Elite Vanguard"
+  turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Elite Vanguard"
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Elite Vanguard"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Elite Vanguard"
+}
+
+scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
+  skip "unadjudicated: copies of 'Villainous Wealth' in A's Graveyard is 0, expected 1"
+  # from cards/control/ExileAndReturnUnderYourControlTest.java
+  hand A: "Villainous Wealth"
+  battlefield A: 2 "Swamp"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Island"
+  library B: "Mox Sapphire", "Quicken", "Mox Emerald", 30 "Plains"
+  turn 1 precombat_main A: cast "Villainous Wealth" any_cost targeting player B
+  answer A: x 3
+  answer A: "Mox Emerald"
+  answer A: yes
+  answer A: "Mox Sapphire"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 precombat_main
+  assert graveyard A contains 1 "Villainous Wealth"
+  assert exile B count 0
+  assert battlefield A contains 1 "Mox Emerald"
+  assert battlefield A contains 1 "Mox Sapphire"
+  assert graveyard B contains 1 "Quicken"
+}

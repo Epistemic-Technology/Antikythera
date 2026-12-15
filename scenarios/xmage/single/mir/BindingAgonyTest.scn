@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/mir/BindingAgonyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BindingAgonyTest.test_Trigger_Once_DoubleBlocked" {
+  skip "unadjudicated: queued answer Done was never used; decisions it could not answer: OrderTriggers [[trigger of 'Binding Agony'; trigger of 'Binding Agony']]"
+  # from cards/single/mir/BindingAgonyTest.java
+  battlefield A: "Grizzly Bears"
+  hand A: "Binding Agony"
+  battlefield A: 2 "Swamp"
+  battlefield B: "Memnite"
+  battlefield B: "Centaur Courser"
+  turn 1 precombat_main A: cast "Binding Agony" any_cost targeting any "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Centaur Courser"
+  turn 1 B: block "Grizzly Bears" with "Memnite"
+  answer A: done
+  run_to turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert life A 16
+}
+
+scenario "BindingAgonyTest.test_NonCombat_NoTrigger" {
+  # from cards/single/mir/BindingAgonyTest.java
+  battlefield B: "Grizzly Bears"
+  hand A: "Binding Agony"
+  battlefield A: 3 "Badlands"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Binding Agony" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert life B 17
+}

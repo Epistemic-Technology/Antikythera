@@ -1,0 +1,35 @@
+# Converted from XMage's cards/cost/modification/ArcaneMeleeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ArcaneMeleeTest.testOnBattlefield" {
+  # from cards/cost/modification/ArcaneMeleeTest.java
+  battlefield A: 4 "Island"
+  battlefield A: "Arcane Melee"
+  hand A: "Flow of Ideas"
+  turn 1 precombat_main A: cast "Flow of Ideas" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert hand A count 4
+}
+
+scenario "ArcaneMeleeTest.testMultiArcaneMelee" {
+  # from cards/cost/modification/ArcaneMeleeTest.java
+  battlefield A: "Island"
+  battlefield A: 3 "Arcane Melee"
+  hand A: "Flow of Ideas"
+  turn 1 precombat_main A: cast "Flow of Ideas" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A contains 1 "Flow of Ideas"
+}
+
+scenario "ArcaneMeleeTest.testNonInstantAndSorcery" {
+  # from cards/cost/modification/ArcaneMeleeTest.java
+  battlefield A: "Island"
+  battlefield A: "Arcane Melee"
+  hand A: "Merfolk Looter"
+  turn 1 precombat_main A: check cannot_cast "Merfolk"
+  run_to turn 1 begin_combat
+}

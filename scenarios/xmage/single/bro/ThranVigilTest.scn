@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/bro/ThranVigilTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThranVigilTest.test_Panharmonicon_CardEntersBattlefield_TriggersAdditionalTime" {
+  # from cards/single/bro/ThranVigilTest.java
+  battlefield A: "Thran Vigil"
+  battlefield A: "Ornithopter"
+  battlefield A: "Panharmonicon"
+  hand A: "Reanimate"
+  battlefield A: "Swamp"
+  graveyard A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Grizzly Bears"
+  answer A: "Whenever one or more artifact and/or creature cards"
+  target A: "Ornithopter"
+  target A: "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert counters any "Ornithopter" +1/+1 2
+}
+
+scenario "ThranVigilTest.test_Panharmonicon_CardExiled_NoAdditionalTrigger" {
+  # from cards/single/bro/ThranVigilTest.java
+  battlefield A: "Thran Vigil"
+  battlefield A: "Ornithopter"
+  battlefield A: "Panharmonicon"
+  battlefield A: "Relic of Progenitus"
+  graveyard A: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Relic of Progenitus" targeting player A
+  target A: "Grizzly Bears"
+  target A: "Ornithopter"
+  run_to turn 1 end
+  assert exile A contains 1 "Grizzly Bears"
+  assert counters any "Ornithopter" +1/+1 1
+}

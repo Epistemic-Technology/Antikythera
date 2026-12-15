@@ -1,0 +1,60 @@
+# Converted from XMage's cards/single/woe/IcewroughtSentryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IcewroughtSentryTest.triggerOnTapping" {
+  # from cards/single/woe/IcewroughtSentryTest.java
+  hand A: "Fire // Ice"
+  battlefield A: "Icewrought Sentry"
+  battlefield A: 2 "Island"
+  battlefield B: "Alpha Myr"
+  turn 1 precombat_main A: cast "Ice" any_cost targeting any "Alpha Myr"
+  run_to turn 1 begin_combat
+  assert pt any A "Icewrought Sentry" 4 4
+}
+
+scenario "IcewroughtSentryTest.doesNotTriggerOnAlreadyTapped" {
+  # from cards/single/woe/IcewroughtSentryTest.java
+  hand A: 2 "Fire // Ice"
+  battlefield A: "Icewrought Sentry"
+  battlefield A: 4 "Island"
+  battlefield B: "Alpha Myr"
+  turn 1 precombat_main A: cast "Ice" any_cost targeting any "Alpha Myr"
+  turn 1 precombat_main A: cast "Ice" any_cost targeting any "Alpha Myr"
+  run_to turn 1 begin_combat
+  assert pt any A "Icewrought Sentry" 4 4
+}
+
+scenario "IcewroughtSentryTest.doesNotTriggerOnYourCreature" {
+  # from cards/single/woe/IcewroughtSentryTest.java
+  hand A: "Fire // Ice"
+  battlefield A: "Icewrought Sentry"
+  battlefield A: 2 "Island"
+  turn 1 precombat_main A: cast "Ice" any_cost targeting any "Icewrought Sentry"
+  run_to turn 1 begin_combat
+  assert pt any A "Icewrought Sentry" 2 3
+}
+
+scenario "IcewroughtSentryTest.doesTriggerOncePerTappedOpponentCreature" {
+  # from cards/single/woe/IcewroughtSentryTest.java
+  hand A: "Sleep"
+  battlefield A: "Icewrought Sentry"
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Alpha Myr"
+  turn 1 precombat_main A: cast "Sleep" any_cost targeting player B
+  answer A: "Whenever you tap an untapped creature an opponent controls, {this} gets +2/+1 until end of turn."
+  answer A: "Whenever you tap an untapped creature an opponent controls, {this} gets +2/+1 until end of turn."
+  run_to turn 1 begin_combat
+  assert pt any A "Icewrought Sentry" 8 6
+}
+
+scenario "IcewroughtSentryTest.attackingDoesNotTrigger" {
+  # from cards/single/woe/IcewroughtSentryTest.java
+  battlefield A: "Alpha Myr"
+  battlefield B: "Icewrought Sentry"
+  turn 1 A: attack "Alpha Myr"
+  run_to turn 1 end
+  assert pt any B "Icewrought Sentry" 2 3
+  assert life B 18
+  assert tapped all "Alpha Myr"
+}

@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/spm/HydroManFluidFelonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HydroManFluidFelonTest.testHydroManFluidFelon" {
+  # from cards/single/spm/HydroManFluidFelonTest.java
+  hand A: "Fugitive Wizard"
+  battlefield A: "Hydro-Man, Fluid Felon"
+  battlefield A: "Island"
+  turn 1 precombat_main A: cast "Fugitive Wizard" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Hydro-Man, Fluid Felon" 3
+  turn 1 precombat_main A: check toughness A "Hydro-Man, Fluid Felon" 3
+  turn 1 A: attack "Hydro-Man, Fluid Felon"
+  run_to turn 2 upkeep
+  assert is any "Hydro-Man, Fluid Felon" land
+  assert is not any "Hydro-Man, Fluid Felon" creature
+  assert untapped all "Hydro-Man, Fluid Felon"
+}

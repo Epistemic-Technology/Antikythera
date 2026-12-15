@@ -5,8 +5,8 @@ use antikythera_core::turn::Step;
 use thiserror::Error;
 
 use crate::ast::{
-    Action, Assertion, CardSpec, ObjRef, Pick, Position, RunTarget, Scenario, ScriptedAction,
-    SetupSpec, Statement, TargetRef, ZoneSpec, step_by_name, zone_by_name,
+    Action, Assertion, CardSpec, ObjRef, Pick, Position, Queued, RunTarget, Scenario,
+    ScriptedAction, SetupSpec, Statement, TargetRef, ZoneSpec, step_by_name, zone_by_name,
 };
 
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
@@ -285,6 +285,12 @@ impl Line {
         } else if self.peek_ident("newest") {
             self.pos += 1;
             Some(Pick::Newest)
+        } else if self.peek_ident("any") {
+            self.pos += 1;
+            Some(Pick::Any)
+        } else if self.peek_ident("all") {
+            self.pos += 1;
+            Some(Pick::All)
         } else {
             None
         };
@@ -504,6 +510,45 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             sc.statements
                 .push(Statement::Action(parse_action(line, false)?));
         }
+        "answer" => {
+            let player = line.player()?;
+            line.colon()?;
+            let item = if matches!(line.peek(), Some(Tok::Str(_))) {
+                Queued::Text(line.string()?)
+            } else {
+                match line.ident()?.as_str() {
+                    "yes" => Queued::YesNo(true),
+                    "no" => Queued::YesNo(false),
+                    "done" => Queued::Done,
+                    "x" => Queued::X(line.unsigned()?),
+                    other => {
+                        return line.fail(format!(
+                            "expected yes, no, done, x N, or a quoted text, found {other}"
+                        ));
+                    }
+                }
+            };
+            line.expect_end()?;
+            sc.statements.push(Statement::Queue {
+                line: line.no,
+                player,
+                item,
+            });
+        }
+        "target" => {
+            let player = line.player()?;
+            line.colon()?;
+            let t = line.target_ref()?;
+            if matches!(t, TargetRef::Auto) {
+                return line.fail("a queued target is a name, `player P`, or `none`");
+            }
+            line.expect_end()?;
+            sc.statements.push(Statement::Queue {
+                line: line.no,
+                player,
+                item: Queued::Target(t),
+            });
+        }
         "run_to" => {
             let target = if line.peek_ident("end") {
                 line.pos += 1;
@@ -560,6 +605,12 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             let from_graveyard = if line.peek_ident("from") {
                 line.pos += 1;
                 line.keyword("graveyard")?;
+                true
+            } else {
+                false
+            };
+            let any_cost = if line.peek_ident("any_cost") {
+                line.pos += 1;
                 true
             } else {
                 false
@@ -775,6 +826,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                 Action::Cast {
                     name,
                     from_graveyard,
+                    any_cost,
                     evoked,
                     dashed,
                     warped,
@@ -934,6 +986,10 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         "plot" => (Action::Plot(line.string()?), Some(Step::PrecombatMain)),
         "unlock" => (Action::Unlock(line.string()?), Some(Step::PrecombatMain)),
         "wait" => (Action::Wait, Some(Step::PrecombatMain)),
+        "check" => (
+            Action::Check(Box::new(parse_assertion(line)?)),
+            Some(Step::PrecombatMain),
+        ),
         "activate" => {
             let of = if line.peek_player() {
                 Some(line.player()?)
@@ -1159,6 +1215,22 @@ fn parse_assertion(line: &mut Line) -> Result<Assertion, ParseError> {
         "damage" => {
             let r = line.obj_ref()?;
             Assertion::Damage(r, line.unsigned()?)
+        }
+        "can_cast" | "cannot_cast" => Assertion::CanCast(line.string()?, what == "can_cast"),
+        "can_activate" | "cannot_activate" => {
+            Assertion::CanActivate(line.string()?, what == "can_activate")
+        }
+        "pt" => {
+            let r = line.obj_ref()?;
+            let power =
+                i32::try_from(line.number()?).or_else(|_| line.fail("power out of range"))?;
+            let toughness =
+                i32::try_from(line.number()?).or_else(|_| line.fail("toughness out of range"))?;
+            Assertion::Pt(r, power, toughness)
+        }
+        "tapped_count" | "untapped_count" => {
+            let name = line.string()?;
+            Assertion::TappedCount(name, what == "tapped_count", line.unsigned()? as usize)
         }
         "tapped" => Assertion::Tapped(line.obj_ref()?, true),
         "known" | "unknown" => {

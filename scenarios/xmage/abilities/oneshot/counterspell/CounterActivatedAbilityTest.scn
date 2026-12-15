@@ -1,0 +1,15 @@
+# Converted from XMage's cards/abilities/oneshot/counterspell/CounterActivatedAbilityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CounterActivatedAbilityTest.testSquelch" {
+  # from cards/abilities/oneshot/counterspell/CounterActivatedAbilityTest.java
+  battlefield A: "Elspeth, Sun's Champion"
+  hand B: "Squelch"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: activate "Elspeth, Sun's Champion" targeting auto
+  turn 1 precombat_main B: cast "Squelch" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Squelch"
+  assert battlefield A lacks "Soldier"
+}

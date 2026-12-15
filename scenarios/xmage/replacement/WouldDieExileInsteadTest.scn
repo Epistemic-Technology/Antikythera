@@ -1,0 +1,35 @@
+# Converted from XMage's cards/replacement/WouldDieExileInsteadTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WouldDieExileInsteadTest.magmaSpray_SoulScarMageEffect_ShouldExile" {
+  # from cards/replacement/WouldDieExileInsteadTest.java
+  battlefield A: "Soul-Scar Mage"
+  battlefield A: "Mountain"
+  hand A: "Magma Spray"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Magma Spray" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Soul-Scar Mage"
+  assert graveyard A contains 1 "Magma Spray"
+  assert battlefield B lacks "Grizzly Bears"
+  assert pt any A "Soul-Scar Mage" 2 3
+  assert graveyard B lacks "Grizzly Bears"
+  assert exile B contains 1 "Grizzly Bears"
+}
+
+scenario "WouldDieExileInsteadTest.incendiaryFlow_SoulScarMageEffect_ShouldNotExile" {
+  # from cards/replacement/WouldDieExileInsteadTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Soul-Scar Mage"
+  hand A: "Incendiary Flow"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Incendiary Flow" any_cost targeting any "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Soul-Scar Mage"
+  assert graveyard A contains 1 "Incendiary Flow"
+  assert battlefield B lacks "Hill Giant"
+  assert pt any A "Soul-Scar Mage" 2 3
+  assert graveyard B contains 1 "Hill Giant"
+  assert exile B lacks "Hill Giant"
+}

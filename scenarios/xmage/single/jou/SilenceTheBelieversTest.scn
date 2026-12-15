@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/jou/SilenceTheBelieversTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SilenceTheBelieversTest.test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn" {
+  skip "unadjudicated: life of A is 18, expected 19"
+  # from cards/single/jou/SilenceTheBelieversTest.java
+  battlefield A: "Ketramose, the New Dawn"
+  hand A: "Silence the Believers"
+  battlefield A: 7 "Swamp"
+  hand A: "Holy Strength"
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: cast "Silence the Believers" any_cost targeting any "Grizzly Bears", any "Silvercoat Lion"
+  run_to turn 1 end
+  assert exile B contains 1 "Grizzly Bears"
+  assert exile B contains 1 "Silvercoat Lion"
+  assert exile A contains 1 "Holy Strength"
+  assert life A 19
+  assert hand A count 1
+}

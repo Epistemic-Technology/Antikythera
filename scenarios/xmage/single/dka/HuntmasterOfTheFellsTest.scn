@@ -1,0 +1,71 @@
+# Converted from XMage's cards/single/dka/HuntmasterOfTheFellsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HuntmasterOfTheFellsTest.test_CantTransformOnSecondTurn" {
+  # from cards/single/dka/HuntmasterOfTheFellsTest.java
+  battlefield A: 3 "Forest"
+  battlefield A: "Mountain"
+  hand A: "Huntmaster of the Fells"
+  turn 1 precombat_main A: cast "Huntmaster of the Fells" any_cost targeting auto
+  run_to turn 2 precombat_main
+  assert life A 22
+  assert life B 20
+  assert battlefield A contains 1 "Huntmaster of the Fells"
+  assert battlefield A contains 1 "Wolf"
+  assert battlefield A lacks "Ravager of the Fells"
+}
+
+scenario "HuntmasterOfTheFellsTest.test_TransformOneTime" {
+  # from cards/single/dka/HuntmasterOfTheFellsTest.java
+  battlefield A: 3 "Forest"
+  battlefield A: "Mountain"
+  hand A: "Huntmaster of the Fells"
+  turn 1 precombat_main A: cast "Huntmaster of the Fells" any_cost targeting auto
+  run_to turn 3 precombat_main
+  assert life A 22
+  assert life B 18
+  assert battlefield A lacks "Huntmaster of the Fells"
+  assert battlefield A contains 1 "Wolf"
+  assert battlefield A contains 1 "Ravager of the Fells"
+}
+
+scenario "HuntmasterOfTheFellsTest.test_TransformTwoTimes" {
+  # from cards/single/dka/HuntmasterOfTheFellsTest.java
+  battlefield A: 3 "Forest"
+  battlefield A: "Mountain"
+  hand A: "Huntmaster of the Fells"
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  turn 1 precombat_main A: cast "Huntmaster of the Fells" any_cost targeting auto
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 4 precombat_main
+  assert life A 24
+  assert life B 12
+  assert battlefield A contains 1 "Huntmaster of the Fells"
+  assert battlefield A contains 2 "Wolf"
+  assert battlefield A lacks "Ravager of the Fells"
+  assert battlefield A lacks "Lightning Bolt"
+}
+
+scenario "HuntmasterOfTheFellsTest.test_TransformTwoTimesWithCreatureDamage" {
+  # from cards/single/dka/HuntmasterOfTheFellsTest.java
+  battlefield A: 3 "Forest"
+  battlefield A: "Mountain"
+  hand A: "Huntmaster of the Fells"
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  battlefield B: "Balduvian Bears"
+  turn 1 precombat_main A: cast "Huntmaster of the Fells" any_cost targeting auto
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 4 precombat_main
+  assert life A 24
+  assert life B 12
+  assert battlefield A contains 1 "Huntmaster of the Fells"
+  assert battlefield A contains 2 "Wolf"
+  assert battlefield A lacks "Ravager of the Fells"
+  assert battlefield A lacks "Lightning Bolt"
+  assert battlefield B lacks "Balduvian Bears"
+}

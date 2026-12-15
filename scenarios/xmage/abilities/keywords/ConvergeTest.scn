@@ -1,0 +1,36 @@
+# Converted from XMage's cards/abilities/keywords/ConvergeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConvergeTest.testOnlyOneColor" {
+  # from cards/abilities/keywords/ConvergeTest.java
+  hand A: "Radiant Flames"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Akroan Jailer"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Akroan Jailer"
+  turn 1 precombat_main A: cast "Radiant Flames" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Akroan Jailer"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Akroan Jailer"
+  assert battlefield B contains 1 "Silvercoat Lion"
+}
+
+scenario "ConvergeTest.testWithTwoColors" {
+  # from cards/abilities/keywords/ConvergeTest.java
+  hand A: "Radiant Flames"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Akroan Jailer"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Akroan Jailer"
+  turn 1 precombat_main A: cast "Radiant Flames" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Akroan Jailer"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Akroan Jailer"
+  assert graveyard B contains 1 "Silvercoat Lion"
+}

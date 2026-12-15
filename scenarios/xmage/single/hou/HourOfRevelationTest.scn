@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/hou/HourOfRevelationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HourOfRevelationTest.testCountAllPlayers" {
+  # from cards/single/hou/HourOfRevelationTest.java
+  hand A: "Hour of Revelation"
+  battlefield A: 6 "Plains"
+  battlefield A: 5 "Grizzly Bears"
+  battlefield B: 5 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Hour of Revelation" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert tapped_count "Plains" 3
+}

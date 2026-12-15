@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/lci/ShipwreckSentryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ShipwreckSentryTest.testCanAttack" {
+  # from cards/single/lci/ShipwreckSentryTest.java
+  battlefield A: "Shipwreck Sentry"
+  hand A: "Darksteel Relic"
+  turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
+  turn 1 A: attack "Shipwreck Sentry" at player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Darksteel Relic"
+  assert tapped_count "Shipwreck Sentry" 1
+  assert life B 17
+}

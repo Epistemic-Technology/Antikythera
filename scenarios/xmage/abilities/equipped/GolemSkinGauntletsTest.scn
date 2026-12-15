@@ -1,0 +1,23 @@
+# Converted from XMage's cards/abilities/equipped/GolemSkinGauntletsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GolemSkinGauntletsTest.testBoostOnEquip" {
+  # from cards/abilities/equipped/GolemSkinGauntletsTest.java
+  battlefield A: 6 "Mountain"
+  battlefield A: "Heavy Arbalest"
+  battlefield A: "Golem-Skin Gauntlets"
+  battlefield A: "Shuko"
+  battlefield A: "Elite Vanguard"
+  turn 1 precombat_main A: activate "Heavy Arbalest" targeting any "Elite Vanguard"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Golem-Skin Gauntlets" targeting any "Elite Vanguard"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Elite Vanguard" 4
+  turn 1 precombat_main A: check toughness A "Elite Vanguard" 1
+  turn 1 precombat_main A: activate "Shuko" targeting any "Elite Vanguard"
+  run_to turn 1 begin_combat
+  assert pt any A "Elite Vanguard" 6 1
+}

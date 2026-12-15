@@ -1,0 +1,16 @@
+# Converted from XMage's cards/abilities/oneshot/damage/PsionicBlastTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PsionicBlastTest.testDamageInPlayer" {
+  skip "unadjudicated: life of A is 14, expected 18"
+  # from cards/abilities/oneshot/damage/PsionicBlastTest.java
+  battlefield A: "Island"
+  battlefield A: "Island"
+  battlefield A: "Island"
+  hand A: "Psionic Blast"
+  turn 1 precombat_main A: cast "Psionic Blast" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert life B 16
+}

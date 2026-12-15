@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/wwk/TerastodonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TerastodonTest.testAmountTokens" {
+  # from cards/single/wwk/TerastodonTest.java
+  hand A: "Terastodon"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Plains"
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Swamp"
+  battlefield A: 2 "Island"
+  battlefield A: "Parallel Lives"
+  turn 1 precombat_main A: cast "Terastodon" any_cost targeting auto
+  target A: "Parallel Lives"
+  target A: "Mountain"
+  target A: "Swamp"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+  assert battlefield A contains 3 "Elephant"
+}

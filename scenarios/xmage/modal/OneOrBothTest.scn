@@ -1,0 +1,19 @@
+# Converted from XMage's cards/modal/OneOrBothTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OneOrBothTest.testSubtleStrikeBothModes" {
+  skip "unadjudicated: power/toughness of 'Silvercoat Lion' is [(2, 2)], expected 3/3"
+  # from cards/modal/OneOrBothTest.java
+  battlefield A: 2 "Swamp"
+  hand A: "Subtle Strike"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Subtle Strike" any_cost targeting any "Pillarfield Ox"
+  target A: "Silvercoat Lion"
+  answer A: "1"
+  answer A: "2"
+  run_to turn 1 begin_combat
+  assert pt any B "Pillarfield Ox" 1 3
+  assert pt any A "Silvercoat Lion" 3 3
+}

@@ -1,0 +1,47 @@
+# Converted from XMage's cards/abilities/keywords/PhasingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PhasingTest.TestIndirectPhasing" {
+  # from cards/abilities/keywords/PhasingTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Island"
+  hand A: "Tolarian Drake"
+  hand A: "Firebreathing"
+  turn 1 precombat_main A: cast "Tolarian Drake" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Firebreathing" any_cost targeting any "Tolarian Drake"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Tolarian Drake"
+  assert battlefield A lacks "Firebreathing"
+}
+
+scenario "PhasingTest.TestIndirectPhasingAgainPhasedIn" {
+  # from cards/abilities/keywords/PhasingTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Island"
+  hand A: "Tolarian Drake"
+  hand A: "Firebreathing"
+  turn 1 precombat_main A: cast "Tolarian Drake" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Firebreathing" any_cost targeting any "Tolarian Drake"
+  run_to turn 5 precombat_main
+  assert battlefield A contains 1 "Tolarian Drake"
+  assert battlefield A contains 1 "Firebreathing"
+}
+
+scenario "PhasingTest.TestTokenPhaseBackIn" {
+  # from cards/abilities/keywords/PhasingTest.java
+  battlefield A: 3 "Island"
+  hand A: "Tolarian Drake"
+  battlefield B: 6 "Forest"
+  hand B: "Spitting Image"
+  turn 1 precombat_main A: cast "Tolarian Drake" any_cost targeting auto
+  turn 2 precombat_main B: cast "Spitting Image" any_cost targeting any "Tolarian Drake"
+  run_to turn 6 precombat_main
+  assert battlefield A contains 1 "Tolarian Drake"
+  assert graveyard B contains 1 "Spitting Image"
+  assert battlefield B contains 1 "Tolarian Drake"
+}

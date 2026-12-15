@@ -1,0 +1,50 @@
+# Converted from XMage's cards/abilities/keywords/SurvivalTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SurvivalTest.testRegularNoAttack" {
+  # from cards/abilities/keywords/SurvivalTest.java
+  battlefield A: "Cautious Survivor"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert untapped all "Cautious Survivor"
+}
+
+scenario "SurvivalTest.testRegularAttack" {
+  # from cards/abilities/keywords/SurvivalTest.java
+  battlefield A: "Cautious Survivor"
+  turn 1 A: attack "Cautious Survivor"
+  run_to turn 1 end
+  assert life A 22
+  assert life B 16
+  assert tapped all "Cautious Survivor"
+}
+
+scenario "SurvivalTest.testExtraMainPhase" {
+  skip "unadjudicated: life of A is 24, expected 22"
+  # from cards/abilities/keywords/SurvivalTest.java
+  hand A: "Relentless Assault"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Cautious Survivor"
+  turn 1 precombat_main A: cast "Relentless Assault" any_cost targeting auto
+  turn 1 A: attack "Cautious Survivor"
+  run_to turn 1 end
+  assert life A 22
+  assert life B 16
+  assert tapped all "Cautious Survivor"
+}
+
+scenario "SurvivalTest.testUntap" {
+  # from cards/abilities/keywords/SurvivalTest.java
+  hand A: "Ornamental Courage"
+  battlefield A: "Forest"
+  battlefield A: "Cautious Survivor"
+  turn 1 A: attack "Cautious Survivor"
+  turn 1 postcombat_main A: cast "Ornamental Courage" any_cost targeting any "Cautious Survivor"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 16
+  assert untapped all "Cautious Survivor"
+  assert pt any A "Cautious Survivor" 5 7
+}

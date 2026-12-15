@@ -1,0 +1,16 @@
+# Converted from XMage's cards/triggers/dies/FecundityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FecundityTest.testOpponentDrawsACard" {
+  # from cards/triggers/dies/FecundityTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Fecundity"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert hand A count 1
+}

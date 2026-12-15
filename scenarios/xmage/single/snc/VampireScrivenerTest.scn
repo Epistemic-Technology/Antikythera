@@ -1,0 +1,42 @@
+# Converted from XMage's cards/single/snc/VampireScrivenerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VampireScrivenerTest.test_LoseLife_Twice" {
+  # from cards/single/snc/VampireScrivenerTest.java
+  battlefield A: "Vampire Scrivener"
+  battlefield A: "Battlefield Forge"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: activate "Battlefield Forge" targeting auto
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 1 begin_combat
+  assert life A 16
+  assert counters any "Vampire Scrivener" +1/+1 2
+}
+
+scenario "VampireScrivenerTest.test_RakdosCharm" {
+  skip "unadjudicated: +1/+1 counters on 'Vampire Scrivener' is 4, expected 1"
+  # from cards/single/snc/VampireScrivenerTest.java
+  battlefield A: "Vampire Scrivener"
+  battlefield A: 3 "Kobolds of Kher Keep"
+  battlefield A: 2 "Badlands"
+  hand A: "Rakdos Charm"
+  turn 1 precombat_main A: cast "Rakdos Charm" any_cost targeting auto
+  answer A: "3"
+  run_to turn 1 begin_combat
+  assert life A 16
+  assert counters any "Vampire Scrivener" +1/+1 1
+}
+
+scenario "VampireScrivenerTest.test_RakdosCharm_NotYourTurn" {
+  # from cards/single/snc/VampireScrivenerTest.java
+  battlefield A: "Vampire Scrivener"
+  battlefield A: 3 "Kobolds of Kher Keep"
+  battlefield A: 2 "Badlands"
+  hand A: "Rakdos Charm"
+  turn 2 precombat_main A: cast "Rakdos Charm" any_cost targeting auto
+  answer A: "3"
+  run_to turn 2 begin_combat
+  assert life A 16
+  assert counters any "Vampire Scrivener" +1/+1 0
+}

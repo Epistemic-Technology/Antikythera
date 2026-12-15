@@ -1,0 +1,76 @@
+# Converted from XMage's combat/DamageDistributionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DamageDistributionTest.testDoubleStrikeUnblocked" {
+  # from combat/DamageDistributionTest.java
+  battlefield A: "Warren Instigator"
+  life B 4
+  turn 1 A: attack "Warren Instigator"
+  run_to turn 1 end_combat
+  assert life B 2
+}
+
+scenario "DamageDistributionTest.testNotAttackingVersusDoubleStrike" {
+  # from combat/DamageDistributionTest.java
+  battlefield A: "Merfolk Looter"
+  battlefield B: "Warren Instigator"
+  life B 4
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Merfolk Looter"
+  assert battlefield B contains 1 "Warren Instigator"
+  assert life B 4
+}
+
+scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructible" {
+  skip "unadjudicated: life of A is 20, expected 17"
+  # from combat/DamageDistributionTest.java
+  battlefield A: "Darksteel Gargoyle"
+  battlefield B: "Drogskol Reaver"
+  battlefield B: "Primal Rage"
+  turn 2 B: attack "Drogskol Reaver"
+  turn 2 A: block "Drogskol Reaver" with "Darksteel Gargoyle"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Darksteel Gargoyle"
+  assert battlefield B contains 1 "Drogskol Reaver"
+  assert life A 17
+  assert life B 26
+}
+
+scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructibleGod" {
+  skip "unadjudicated: scripted block for A at turn 2 declare_blockers was never offered a decision there (now at turn 2 first_strike_damage)"
+  # from combat/DamageDistributionTest.java
+  battlefield A: "Heliod, God of the Sun"
+  battlefield A: "Terra Eternal"
+  battlefield A: "Terra Eternal"
+  battlefield B: "Primeval Titan"
+  battlefield B: 3 "Plains"
+  hand A: "Leyline of Sanctity"
+  hand B: "Battle Mastery"
+  turn 2 precombat_main B: cast "Battle Mastery" any_cost targeting any "Primeval Titan"
+  turn 2 B: attack "Primeval Titan"
+  turn 2 A: block "Primeval Titan" with "Heliod, God of the Sun"
+  run_to turn 2 end
+  assert life A 14
+  assert life B 20
+  assert battlefield A contains 1 "Leyline of Sanctity"
+  assert battlefield B contains 1 "Battle Mastery"
+  assert battlefield A contains 1 "Heliod, God of the Sun"
+  assert pt any A "Heliod, God of the Sun" 5 6
+  assert battlefield B contains 1 "Primeval Titan"
+  assert pt any B "Primeval Titan" 6 6
+}
+
+scenario "DamageDistributionTest.testTrampleDeathtouch" {
+  skip "unadjudicated: life of B is 20, expected 15"
+  # from combat/DamageDistributionTest.java
+  battlefield A: 2 "Swamp"
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Colossapede"
+  hand A: "Bladebrand"
+  turn 1 precombat_main A: cast "Bladebrand" any_cost targeting any "Colossal Dreadmaw"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Colossapede"
+  run_to turn 1 end
+  assert life B 15
+}

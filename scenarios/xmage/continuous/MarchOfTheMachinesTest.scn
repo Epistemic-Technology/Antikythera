@@ -1,0 +1,72 @@
+# Converted from XMage's cards/continuous/MarchOfTheMachinesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MarchOfTheMachinesTest.testNonCreatureArtifactsBecomeCreatures" {
+  # from cards/continuous/MarchOfTheMachinesTest.java
+  battlefield A: 4 "Island"
+  battlefield A: "Abzan Banner"
+  battlefield A: "Alloy Myr"
+  hand A: "March of the Machines"
+  turn 1 precombat_main A: cast "March of the Machines" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Alloy Myr" 2 2
+  assert battlefield A contains 1 "Abzan Banner"
+  assert pt any A "Abzan Banner" 3 3
+  assert is any "Abzan Banner" creature
+}
+
+scenario "MarchOfTheMachinesTest.testArtifactsRevertBack" {
+  # from cards/continuous/MarchOfTheMachinesTest.java
+  battlefield A: 4 "Island"
+  battlefield A: "Abzan Banner"
+  hand A: "March of the Machines"
+  hand B: "Disenchant"
+  battlefield B: 2 "Plains"
+  turn 1 precombat_main A: cast "March of the Machines" any_cost targeting auto
+  turn 2 precombat_main B: cast "Disenchant" any_cost targeting any "March of the Machines"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Abzan Banner"
+  assert is not any "Abzan Banner" creature
+}
+
+scenario "MarchOfTheMachinesTest.testEquipmentDetaches" {
+  skip "unadjudicated: power/toughness of 'Ornithopter' is [(1, 2)], expected 0/2"
+  # from cards/continuous/MarchOfTheMachinesTest.java
+  battlefield A: 6 "Island"
+  battlefield A: "Avacyn's Collar"
+  battlefield A: "Ornithopter"
+  hand A: "March of the Machines"
+  turn 1 precombat_main A: activate "Avacyn's Collar" targeting any "Ornithopter"
+  turn 1 postcombat_main A: cast "March of the Machines" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Ornithopter"
+  assert pt any A "Ornithopter" 0 2
+  assert battlefield A contains 1 "Avacyn's Collar"
+  assert pt any A "Avacyn's Collar" 1 1
+  assert is any "Avacyn's Collar" creature
+}
+
+scenario "MarchOfTheMachinesTest.testZeroCostIsDestroyed" {
+  # from cards/continuous/MarchOfTheMachinesTest.java
+  battlefield A: 4 "Island"
+  battlefield A: "Accorder's Shield"
+  hand A: "March of the Machines"
+  turn 1 precombat_main A: cast "March of the Machines" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Accorder's Shield"
+  assert graveyard A contains 1 "Accorder's Shield"
+}
+
+scenario "MarchOfTheMachinesTest.testLiquimetalCoatingLandIsDestroyed" {
+  # from cards/continuous/MarchOfTheMachinesTest.java
+  battlefield A: 4 "Island"
+  battlefield A: "Forest"
+  battlefield A: "Liquimetal Coating"
+  hand A: "March of the Machines"
+  turn 1 precombat_main A: cast "March of the Machines" any_cost targeting auto
+  turn 2 precombat_main A: activate "Liquimetal Coating" targeting any "Forest"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Forest"
+  assert graveyard A contains 1 "Forest"
+}

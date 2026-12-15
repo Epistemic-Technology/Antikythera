@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/otj/RikuOfManyPathsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RikuOfManyPathsTest.testModeChoice" {
+  skip "unadjudicated: copies of 'Silvercoat Lion' in A's Graveyard is 0, expected 1"
+  # from cards/single/otj/RikuOfManyPathsTest.java
+  battlefield A: 4 "Underground Sea"
+  battlefield A: "Riku of Many Paths"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Artful Takedown"
+  answer A: "1"
+  answer A: "2"
+  target A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Artful Takedown" any_cost targeting any "Grizzly Bears"
+  answer A: "2"
+  answer A: "3"
+  run_to turn 1 end
+  assert tapped all "Grizzly Bears"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert counters any "Riku of Many Paths" +1/+1 1
+  assert has any A "Riku of Many Paths" trample
+  assert battlefield A contains 1 "Bird"
+}

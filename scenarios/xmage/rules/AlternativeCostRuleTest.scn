@@ -1,0 +1,21 @@
+# Converted from XMage's cards/rules/AlternativeCostRuleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AlternativeCostRuleTest.test_AlternativeCostSourceAbility_OneCardMustNotAffectAnother" {
+  # from cards/rules/AlternativeCostRuleTest.java
+  hand A: "Bringer of the Black Dawn"
+  hand A: "Alpha Tyrranax"
+  battlefield A: "Plains"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  hand A: "Forest"
+  turn 1 precombat_main A: check can_cast "Bringer of the Black Dawn"
+  turn 1 precombat_main A: check cannot_cast "Alpha Tyrranax"
+  turn 1 postcombat_main A: play "Forest"
+  turn 1 postcombat_main A: check can_cast "Bringer of the Black Dawn"
+  turn 1 postcombat_main A: check can_cast "Alpha Tyrranax"
+  run_to turn 1 end
+}

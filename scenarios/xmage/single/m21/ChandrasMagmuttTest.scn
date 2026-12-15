@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/m21/ChandrasMagmuttTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChandrasMagmuttTest.pingPlayer" {
+  # from cards/single/m21/ChandrasMagmuttTest.java
+  battlefield A: "Chandra's Magmutt"
+  turn 3 precombat_main A: activate "Chandra's Magmutt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+scenario "ChandrasMagmuttTest.pingPlanesWalker" {
+  # from cards/single/m21/ChandrasMagmuttTest.java
+  battlefield A: "Chandra's Magmutt"
+  battlefield B: "Basri Ket"
+  turn 3 precombat_main A: activate "Chandra's Magmutt" targeting any "Basri Ket"
+  run_to turn 3 postcombat_main
+  assert counters any "Basri Ket" loyalty 2
+}

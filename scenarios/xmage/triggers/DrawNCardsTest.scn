@@ -1,0 +1,15 @@
+# Converted from XMage's cards/triggers/DrawNCardsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DrawNCardsTest.testSnacker" {
+  # from cards/triggers/DrawNCardsTest.java
+  battlefield A: 2 "Volcanic Island"
+  graveyard A: "Sneaky Snacker"
+  hand A: "Reach Through Mists"
+  hand A: "Faithless Looting"
+  turn 1 precombat_main A: cast "Reach Through Mists" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Faithless Looting" any_cost targeting auto
+  run_to turn 1 end
+  assert tapped all "Sneaky Snacker"
+}

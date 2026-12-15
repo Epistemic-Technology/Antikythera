@@ -1,0 +1,32 @@
+# Converted from XMage's cards/continuous/SetBasePTSourceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SetBasePTSourceTest.testCDAsetPT" {
+  skip "unadjudicated: copies of 'Enigma Drake' in A's Hand is 0, expected 1"
+  # from cards/continuous/SetBasePTSourceTest.java
+  graveyard A: 6 "Shock"
+  battlefield A: "Rootless Yew"
+  battlefield A: "Tarmogoyf"
+  battlefield A: 3 "Forest"
+  battlefield A: "Traproot Kami"
+  battlefield A: "Visara the Dreadful"
+  library A: "Enigma Drake", 30 "Plains"
+  turn 1 precombat_main A: activate "Visara the Dreadful" targeting any "Rootless Yew"
+  target A: "Enigma Drake"
+  run_to turn 1 begin_combat
+  assert hand A contains 1 "Enigma Drake"
+  assert graveyard A contains 1 "Rootless Yew"
+  assert pt any A "Traproot Kami" 0 3
+  assert pt any A "Tarmogoyf" 2 3
+}
+
+scenario "SetBasePTSourceTest.testSvogthos" {
+  # from cards/continuous/SetBasePTSourceTest.java
+  graveyard A: 5 "Walking Corpse"
+  battlefield A: "Svogthos, the Restless Tomb"
+  battlefield A: 5 "Bayou"
+  turn 1 precombat_main A: activate "Svogthos, the Restless Tomb" ability 2 targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Svogthos, the Restless Tomb" 5 5
+}

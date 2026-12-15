@@ -1,0 +1,39 @@
+# Converted from XMage's cards/mana/LimitPerTurnTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LimitPerTurnTest.test_LimitOncePerTurn" {
+  skip "unadjudicated: queued answer Text('White') was never used"
+  # from cards/mana/LimitPerTurnTest.java
+  battlefield A: "Shire Scarecrow"
+  battlefield A: 2 "Swamp"
+  hand A: "Elite Vanguard"
+  hand A: "Raging Goblin"
+  turn 1 precombat_main A: check can_cast "Elite Vanguard"
+  turn 1 precombat_main A: check can_cast "Raging Goblin"
+  answer A: "White"
+  turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
+  turn 1 postcombat_main A: check cannot_cast "Raging Goblin"
+  turn 3 precombat_main A: check can_cast "Raging Goblin"
+  answer A: "Red"
+  turn 3 precombat_main A: cast "Raging Goblin" any_cost targeting auto
+  run_to turn 3 end
+  assert battlefield A count 5
+}
+
+scenario "LimitPerTurnTest.test_MultipleScarecrows" {
+  skip "unadjudicated: queued answer Text('Red') was never used"
+  # from cards/mana/LimitPerTurnTest.java
+  battlefield A: 3 "Shire Scarecrow"
+  battlefield A: 5 "Swamp"
+  hand A: "Deus of Calamity"
+  hand A: "Boggart Ram-Gang"
+  turn 1 precombat_main A: check can_cast "Boggart Ram-Gang"
+  turn 1 precombat_main A: check cannot_cast "Deus of Calamity"
+  answer A: "Red"
+  answer A: "Red"
+  answer A: "Green"
+  turn 1 precombat_main A: cast "Boggart Ram-Gang" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Boggart Ram-Gang"
+}

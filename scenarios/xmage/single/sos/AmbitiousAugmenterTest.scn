@@ -1,0 +1,60 @@
+# Converted from XMage's cards/single/sos/AmbitiousAugmenterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AmbitiousAugmenterTest.test_Simple" {
+  # from cards/single/sos/AmbitiousAugmenterTest.java
+  battlefield A: "Ambitious Augmenter"
+  hand A: "Doom Blade"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Ambitious Augmenter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Fractal"
+  assert counters any "Fractal" +1/+1 1
+}
+
+scenario "AmbitiousAugmenterTest.test_Condition" {
+  # from cards/single/sos/AmbitiousAugmenterTest.java
+  battlefield A: "Ambitious Augmenter"
+  hand B: "Doom Blade"
+  battlefield B: 2 "Swamp"
+  battlefield A: "Cauldron of Essence"
+  turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Ambitious Augmenter"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert battlefield A lacks "Fractal"
+  assert battlefield A lacks "Ambitious Augmenter"
+}
+
+scenario "AmbitiousAugmenterTest.test_MultiCounters" {
+  # from cards/single/sos/AmbitiousAugmenterTest.java
+  battlefield A: "Ambitious Augmenter"
+  hand A: "Doom Blade"
+  hand A: "Fully Grown"
+  battlefield A: 5 "Bayou"
+  turn 1 precombat_main A: cast "Fully Grown" any_cost targeting any "Ambitious Augmenter"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Ambitious Augmenter"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Fractal"
+  assert counters any "Fractal" +1/+1 1
+  assert counters any "Fractal" trample 1
+}
+
+scenario "AmbitiousAugmenterTest.test_MultiTokens" {
+  skip "unadjudicated: copies of 'Fractal' in A's Battlefield is 0, expected 1"
+  # from cards/single/sos/AmbitiousAugmenterTest.java
+  battlefield A: "Ambitious Augmenter"
+  hand A: "Doom Blade"
+  battlefield A: 2 "Swamp"
+  battlefield A: "Chatterfang, Squirrel General"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Ambitious Augmenter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Fractal"
+  assert counters any "Fractal" +1/+1 1
+  assert battlefield A contains 1 "Squirrel"
+  assert counters any "Squirrel" +1/+1 1
+}

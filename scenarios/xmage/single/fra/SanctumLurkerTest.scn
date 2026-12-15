@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/fra/SanctumLurkerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SanctumLurkerTest.test_Enters_EmpowerJace" {
+  # from cards/single/fra/SanctumLurkerTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Sanctum Lurker"
+  turn 1 precombat_main A: cast "Sanctum Lurker" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Sanctum Lurker"
+  assert battlefield A contains 1 "Jace"
+  assert counters any "Jace" loyalty 1
+}

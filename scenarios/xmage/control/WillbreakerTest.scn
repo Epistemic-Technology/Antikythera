@@ -1,0 +1,15 @@
+# Converted from XMage's cards/control/WillbreakerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WillbreakerTest.testRetributionOfTheAncientsZeroCounter" {
+  # from cards/control/WillbreakerTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Retribution of the Ancients"
+  battlefield A: "Willbreaker"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: activate "Retribution of the Ancients" targeting any "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Willbreaker"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}

@@ -1,0 +1,43 @@
+# Converted from XMage's cards/conditional/TragicSlipTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TragicSlipTest.testNoCreatureDied" {
+  # from cards/conditional/TragicSlipTest.java
+  battlefield A: "Swamp"
+  hand A: "Tragic Slip"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Tragic Slip" any_cost targeting any "Pillarfield Ox"
+  run_to turn 1 begin_combat
+  assert pt any A "Pillarfield Ox" 1 3
+}
+
+scenario "TragicSlipTest.testCreatureDiedAfter" {
+  # from cards/conditional/TragicSlipTest.java
+  battlefield A: "Swamp"
+  battlefield A: 2 "Mountain"
+  hand A: "Tragic Slip"
+  hand A: "Searing Spear"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Tragic Slip" any_cost targeting any "Pillarfield Ox"
+  turn 1 postcombat_main A: cast "Searing Spear" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert pt any A "Pillarfield Ox" 1 3
+}
+
+scenario "TragicSlipTest.testCreatureDiedBefore" {
+  # from cards/conditional/TragicSlipTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: 2 "Mountain"
+  hand A: "Tragic Slip"
+  hand A: "Searing Spear"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Searing Spear" any_cost targeting any "Silvercoat Lion"
+  turn 1 postcombat_main A: cast "Tragic Slip" any_cost targeting any "Pillarfield Ox"
+  run_to turn 1 end
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield A lacks "Pillarfield Ox"
+}

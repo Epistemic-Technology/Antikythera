@@ -1,0 +1,26 @@
+# Converted from XMage's cards/abilities/keywords/ProliferateTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ProliferateTest.testValidTargets" {
+  skip "unadjudicated: +1/+1 counters on 'Sporeback Troll' is 0, expected 3"
+  # from cards/abilities/keywords/ProliferateTest.java
+  battlefield A: "Forest"
+  battlefield A: 3 "Island"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Battlegrowth"
+  hand A: "Steady Progress"
+  battlefield B: "Sporeback Troll"
+  battlefield B: 3 "Swamp"
+  hand B: "Grim Affliction"
+  turn 1 precombat_main A: cast "Battlegrowth" any_cost targeting any "Silvercoat Lion"
+  turn 1 postcombat_main B: cast "Grim Affliction" any_cost targeting any "Silvercoat Lion"
+  turn 2 precombat_main A: cast "Steady Progress" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert graveyard A contains 1 "Battlegrowth"
+  assert graveyard A contains 1 "Steady Progress"
+  assert graveyard B contains 1 "Grim Affliction"
+  assert counters any "Silvercoat Lion" +1/+1 0
+  assert counters any "Sporeback Troll" +1/+1 3
+  assert pt any B "Sporeback Troll" 3 3
+}

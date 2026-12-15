@@ -1,0 +1,63 @@
+# Converted from XMage's cards/single/iko/ZirdaTheDawnwakerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ZirdaTheDawnwakerTest.testReduceToOne" {
+  # from cards/single/iko/ZirdaTheDawnwakerTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Zirda, the Dawnwaker"
+  battlefield A: "Igneous Golem"
+  turn 1 precombat_main A: activate "Igneous Golem" targeting auto
+  run_to turn 1 end
+  assert tapped all "Swamp"
+  assert has any A "Igneous Golem" trample
+}
+
+scenario "ZirdaTheDawnwakerTest.testCycling" {
+  # from cards/single/iko/ZirdaTheDawnwakerTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Zirda, the Dawnwaker"
+  hand A: "Barkhide Mauler"
+  turn 1 precombat_main A: activate "Barkhide Mauler" targeting auto
+  run_to turn 1 end
+  assert tapped all "Swamp"
+  assert graveyard A contains 1 "Barkhide Mauler"
+}
+
+scenario "ZirdaTheDawnwakerTest.testWithGeth" {
+  # from cards/single/iko/ZirdaTheDawnwakerTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Zirda, the Dawnwaker"
+  battlefield A: "Geth, Lord of the Vault"
+  graveyard B: "Silvercoat Lion"
+  turn 1 precombat_main A: activate "Geth, Lord of the Vault" targeting auto
+  answer A: x 2
+  target A: "Silvercoat Lion"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert tapped all "Silvercoat Lion"
+  assert graveyard B count 2
+  assert graveyard B lacks "Silvercoat Lion"
+}
+
+scenario "ZirdaTheDawnwakerTest.testWithGeth2" {
+  # from cards/single/iko/ZirdaTheDawnwakerTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Geth, Lord of the Vault"
+  graveyard B: "Zirda, the Dawnwaker"
+  graveyard B: "Silvercoat Lion"
+  turn 1 precombat_main A: activate "Geth, Lord of the Vault" targeting auto
+  answer A: x 3
+  target A: "Zirda, the Dawnwaker"
+  turn 1 postcombat_main A: activate "Geth, Lord of the Vault" targeting auto
+  answer A: x 2
+  target A: "Silvercoat Lion"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Zirda, the Dawnwaker"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert tapped all "Zirda, the Dawnwaker"
+  assert tapped all "Silvercoat Lion"
+  assert graveyard B count 5
+  assert graveyard B lacks "Zirda, the Dawnwaker"
+  assert graveyard B lacks "Silvercoat Lion"
+}

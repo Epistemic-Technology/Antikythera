@@ -1,0 +1,88 @@
+# Converted from XMage's cards/copy/CopyOfDoubleFacedCardTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CopyOfDoubleFacedCardTest.test_EntersAsCopyOfCardInGraveyard_SuperiorSpiderMan" {
+  # from cards/copy/CopyOfDoubleFacedCardTest.java
+  hand A: "Superior Spider-Man"
+  battlefield A: 4 "Underground Sea"
+  graveyard A: "Delver of Secrets"
+  turn 1 precombat_main A: cast "Superior Spider-Man" any_cost targeting auto
+  answer A: yes
+  answer A: "Delver of Secrets"
+  run_to turn 1 end
+  assert pt any A "Superior Spider-Man" 4 4
+  assert is any "Superior Spider-Man" wizard
+  assert exile A contains 1 "Delver of Secrets"
+}
+
+scenario "CopyOfDoubleFacedCardTest.test_BecomesCopyOfCardInGraveyard_DimirDoppelganger" {
+  # from cards/copy/CopyOfDoubleFacedCardTest.java
+  battlefield A: "Dimir Doppelganger"
+  battlefield A: 3 "Underground Sea"
+  graveyard A: "Delver of Secrets"
+  turn 1 precombat_main A: activate "Dimir Doppelganger" targeting any "Delver of Secrets"
+  run_to turn 1 end
+  assert pt any A "Delver of Secrets" 1 1
+  assert is any "Delver of Secrets" wizard
+}
+
+scenario "CopyOfDoubleFacedCardTest.test_BecomesCopyOfCardInGraveyard_LazavTheMultifarious" {
+  # from cards/copy/CopyOfDoubleFacedCardTest.java
+  battlefield A: "Lazav, the Multifarious"
+  battlefield A: "Island"
+  graveyard A: "Delver of Secrets"
+  turn 1 precombat_main A: activate "Lazav, the Multifarious" targeting auto
+  answer A: x 1
+  target A: "Delver of Secrets"
+  run_to turn 1 end
+  assert pt any A "Lazav, the Multifarious" 1 1
+  assert is any "Lazav, the Multifarious" wizard
+}
+
+scenario "CopyOfDoubleFacedCardTest.test_BecomesCopyOfCardInGraveyard_LikenessLooter" {
+  # from cards/copy/CopyOfDoubleFacedCardTest.java
+  battlefield A: "Likeness Looter"
+  battlefield A: "Island"
+  graveyard A: "Delver of Secrets"
+  turn 1 precombat_main A: activate "Likeness Looter" ability 2 targeting auto
+  answer A: x 1
+  target A: "Delver of Secrets"
+  run_to turn 1 end
+  assert pt any A "Delver of Secrets" 1 1
+  assert is any "Delver of Secrets" wizard
+}
+
+scenario "CopyOfDoubleFacedCardTest.test_TokenBecomesCopyOfExiledCard_KayaSpiritsJustice" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Delver of Secrets', pick: None }) was never used; decisions it could not answer: YouMay { def: CardRef(12862) } [[accept; decline]]"
+  # from cards/copy/CopyOfDoubleFacedCardTest.java
+  battlefield A: "Kaya, Spirits' Justice"
+  hand A: "Raise the Alarm"
+  battlefield A: 2 "Plains"
+  hand A: "Bojuka Bog"
+  graveyard A: "Delver of Secrets"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: play "Bojuka Bog"
+  target A: player A
+  target A: "Soldier"
+  target A: "Delver of Secrets"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Soldier"
+  assert pt any A "Delver of Secrets" 1 1
+  assert is any "Delver of Secrets" wizard
+}
+
+scenario "CopyOfDoubleFacedCardTest.test_CreaturesBecomeCopiesOfRevealedCard_DeceiverOfForm" {
+  # from cards/copy/CopyOfDoubleFacedCardTest.java
+  battlefield A: "Deceiver of Form"
+  battlefield A: "Grizzly Bears"
+  library A: "Delver of Secrets", 30 "Plains"
+  answer A: yes
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert pt any A "Delver of Secrets" 1 1
+  assert is any "Delver of Secrets" wizard
+}

@@ -1,0 +1,52 @@
+# Converted from XMage's combat/CombatDamageByToughnessTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CombatDamageByToughnessTest.testByToughnessAll" {
+  # from combat/CombatDamageByToughnessTest.java
+  battlefield A: "Doran, the Siege Tower"
+  battlefield B: "Kraken Hatchling"
+  turn 1 A: attack "Doran, the Siege Tower"
+  turn 2 B: attack "Kraken Hatchling"
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert life B 15
+}
+
+scenario "CombatDamageByToughnessTest.testByToughnessControlled" {
+  # from combat/CombatDamageByToughnessTest.java
+  battlefield A: "Belligerent Brontodon"
+  battlefield B: "Maritime Guard"
+  turn 1 A: attack "Belligerent Brontodon"
+  turn 2 B: attack "Maritime Guard"
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert life B 14
+}
+
+scenario "CombatDamageByToughnessTest.testByToughnessFilter" {
+  # from combat/CombatDamageByToughnessTest.java
+  battlefield A: "Ancient Lumberknot"
+  battlefield A: "Goblin Piker"
+  turn 1 A: attack "Ancient Lumberknot"
+  turn 1 A: attack "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "CombatDamageByToughnessTest.testByToughnessTarget" {
+  # from combat/CombatDamageByToughnessTest.java
+  battlefield A: "Walking Bulwark"
+  battlefield A: "Wild-Field Scarecrow"
+  battlefield A: 2 "Wastes"
+  battlefield A: "Serra's Blessing"
+  battlefield B: "Barony Vampire"
+  turn 1 precombat_main A: activate "Walking Bulwark" targeting any "Wild-Field Scarecrow"
+  turn 1 A: attack "Wild-Field Scarecrow"
+  turn 2 B: attack "Barony Vampire"
+  turn 2 A: block "Barony Vampire" with "Wild-Field Scarecrow"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert damage any B "Barony Vampire" 1
+  assert damage any A "Wild-Field Scarecrow" 3
+}

@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/khm/GravenLoreTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GravenLoreTest.test_scry2" {
+  skip "unadjudicated: copies of 'Mountain' in A's Hand is 0, expected 3"
+  # from cards/single/khm/GravenLoreTest.java
+  hand A: "Graven Lore"
+  battlefield A: 3 "Island"
+  battlefield A: 2 "Snow-Covered Island"
+  library A: "Baleful Strix", "Ancient Amphitheater", 30 "Plains"
+  turn 1 precombat_main A: cast "Graven Lore" any_cost targeting auto
+  target A: "Baleful Strix"
+  target A: "Ancient Amphitheater"
+  answer A: "Ancient Amphitheater"
+  run_to turn 1 postcombat_main
+  assert hand A contains 3 "Mountain"
+}

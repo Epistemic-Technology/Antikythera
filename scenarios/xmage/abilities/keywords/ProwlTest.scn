@@ -1,0 +1,33 @@
+# Converted from XMage's cards/abilities/keywords/ProwlTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ProwlTest.test_ProwlNormal" {
+  # from cards/abilities/keywords/ProwlTest.java
+  hand A: "Auntie's Snitch"
+  battlefield A: 2 "Swamp"
+  battlefield A: "Bloodmark Mentor"
+  turn 1 precombat_main A: check cannot_cast "Auntie's Snitch"
+  turn 1 A: attack "Bloodmark Mentor"
+  turn 1 postcombat_main A: check can_cast "Auntie's Snitch"
+  turn 1 postcombat_main A: cast "Auntie's Snitch" prowled targeting auto
+  run_to turn 1 end
+  assert life B 19
+  assert battlefield A contains 1 "Bloodmark Mentor"
+  assert battlefield A contains 1 "Auntie's Snitch"
+}
+
+scenario "ProwlTest.test_ProwlWithCostReduce" {
+  # from cards/abilities/keywords/ProwlTest.java
+  hand A: "Auntie's Snitch"
+  battlefield A: "Swamp"
+  battlefield A: "Goblin Warchief"
+  turn 1 precombat_main A: check cannot_cast "Auntie's Snitch"
+  turn 1 A: attack "Goblin Warchief"
+  turn 1 postcombat_main A: check can_cast "Auntie's Snitch"
+  turn 1 postcombat_main A: cast "Auntie's Snitch" prowled targeting auto
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains 1 "Goblin Warchief"
+  assert battlefield A contains 1 "Auntie's Snitch"
+}

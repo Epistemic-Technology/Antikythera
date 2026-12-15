@@ -1,12 +1,125 @@
-# Converted from XMage's cards/single/fut/MuragandaPetroglyphsTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/single/fut/MuragandaPetroglyphsTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
+
+scenario "MuragandaPetroglyphsTest.trueVanillaCardsTest" {
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Muraganda Petroglyphs"
+  run_to turn 1 precombat_main
+  assert pt any A "Grizzly Bears" 4 4
+  assert pt any B "Grizzly Bears" 4 4
+}
+
+scenario "MuragandaPetroglyphsTest.faceDownCreaturesTest" {
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  hand A: "Pine Walker"
+  battlefield A: 3 "Forest"
+  battlefield A: "Muraganda Petroglyphs"
+  turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "face-down creature"
+  assert pt any A "face-down creature" 4 4
+}
+
+scenario "MuragandaPetroglyphsTest.faceDownGainedAbilityTest" {
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  hand A: "Pine Walker"
+  battlefield A: 5 "Forest"
+  battlefield A: "Mountain"
+  battlefield A: "Mass Hysteria"
+  battlefield A: "Muraganda Petroglyphs"
+  turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "face-down creature"
+  assert has any A "face-down creature" haste
+}
+
+scenario "MuragandaPetroglyphsTest.tokenTest" {
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: "Muraganda Petroglyphs"
+  hand A: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Soldier" 3 3
+}
+
+scenario "MuragandaPetroglyphsTest.loseAbilitiesTest" {
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  battlefield A: 2 "Island"
+  battlefield B: "Goblin Guide"
+  battlefield A: "Muraganda Petroglyphs"
+  hand A: "Ovinize"
+  turn 1 precombat_main A: cast "Ovinize" any_cost targeting any "Goblin Guide"
+  run_to turn 1 begin_combat
+  assert pt any B "Goblin Guide" 2 3
+}
 
 scenario "MuragandaPetroglyphsTest.CyclingAbilityTest" {
   # from cards/single/fut/MuragandaPetroglyphsTest.java
   battlefield A: "Hundroog"
   battlefield A: "Muraganda Petroglyphs"
   run_to turn 1 begin_combat
-  assert power A "Hundroog" 4
-  assert toughness A "Hundroog" 7
+  assert pt any A "Hundroog" 4 7
+}
+
+scenario "MuragandaPetroglyphsTest.animateBasicLandTest" {
+  skip "unadjudicated: power/toughness of 'Forest' is [(8, 6), (0, 0), (0, 0), (0, 0), (0, 0)], expected 6/4"
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: "Muraganda Petroglyphs"
+  hand A: "Vastwood Zendikon"
+  turn 1 precombat_main A: cast "Vastwood Zendikon" any_cost targeting any "Forest"
+  run_to turn 1 begin_combat
+  assert pt any A "Forest" 6 4
+}
+
+scenario "MuragandaPetroglyphsTest.grantAbilitiesTest" {
+  skip "unadjudicated: power/toughness of 'Runeclaw Bear' is [(2, 2)], expected 4/4"
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: 5 "Island"
+  battlefield A: "Muraganda Petroglyphs"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Runeclaw Bear"
+  hand A: "Rancor"
+  hand A: "Dehydration"
+  turn 1 precombat_main A: cast "Rancor" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Dehydration" any_cost targeting any "Runeclaw Bear"
+  run_to turn 1 begin_combat
+  assert pt any A "Grizzly Bears" 4 2
+  assert pt any A "Runeclaw Bear" 4 4
+}
+
+scenario "MuragandaPetroglyphsTest.cipherTest" {
+  skip "unadjudicated: power/toughness of 'Grizzly Bears' is [(4, 4)], expected 2/2"
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  battlefield A: 6 "Swamp"
+  battlefield A: "Muraganda Petroglyphs"
+  battlefield A: "Grizzly Bears"
+  hand A: "Shadow Slice"
+  turn 1 precombat_main A: cast "Shadow Slice" any_cost targeting player B
+  answer A: yes
+  target A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt any A "Grizzly Bears" 2 2
+}
+
+scenario "MuragandaPetroglyphsTest.cdaTest" {
+  skip "unadjudicated: power/toughness of 'Tarmogoyf' is [(3, 4), (3, 4)], expected 9/9"
+  # from cards/single/fut/MuragandaPetroglyphsTest.java
+  battlefield A: 7 "Island"
+  battlefield A: "Muraganda Petroglyphs"
+  battlefield A: "Tarmogoyf"
+  graveyard A: "Darksteel Relic"
+  graveyard A: "Bitterblossom"
+  hand A: "Quicksilver Gargantuan"
+  turn 1 precombat_main A: cast "Quicksilver Gargantuan" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Tarmogoyf" 3 4
+  assert pt any A "Tarmogoyf" 9 9
 }

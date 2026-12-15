@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/stx/RadiantScrollwielderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RadiantScrollwielderTest.testExileCastExile" {
+  skip "unadjudicated: 'Lightning Bolt' is not in A's graveyard (graveyard: nothing)"
+  # from cards/single/stx/RadiantScrollwielderTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Radiant Scrollwielder"
+  graveyard A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" from graveyard any_cost targeting player B
+  run_to turn 1 end
+  assert life A 23
+  assert life B 17
+  assert exile A contains 1 "Lightning Bolt"
+}

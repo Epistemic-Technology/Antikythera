@@ -1,0 +1,28 @@
+# Converted from XMage's cards/rules/TriggerSourceSacrificedAsCostTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TriggerSourceSacrificedAsCostTest.test_CastTrigger_Normal" {
+  # from cards/rules/TriggerSourceSacrificedAsCostTest.java
+  battlefield A: "Guttersnipe"
+  hand A: "Heartfire"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Heartfire" any_cost targeting player B
+  answer A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "TriggerSourceSacrificedAsCostTest.test_CastTrigger_SourceSacrificedAsCost" {
+  # from cards/rules/TriggerSourceSacrificedAsCostTest.java
+  battlefield A: "Guttersnipe"
+  hand A: "Heartfire"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Heartfire" any_cost targeting player B
+  answer A: "Guttersnipe"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Guttersnipe"
+  assert life B 16
+}

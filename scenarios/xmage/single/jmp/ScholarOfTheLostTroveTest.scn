@@ -1,0 +1,57 @@
+# Converted from XMage's cards/single/jmp/ScholarOfTheLostTroveTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ScholarOfTheLostTroveTest.test_Target_Artifact" {
+  # from cards/single/jmp/ScholarOfTheLostTroveTest.java
+  battlefield A: 7 "Island"
+  hand A: "Scholar of the Lost Trove"
+  graveyard A: "Orzhov Signet"
+  turn 1 precombat_main A: cast "Scholar of the Lost Trove" any_cost targeting auto
+  target A: "Orzhov Signet"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Orzhov Signet"
+}
+
+scenario "ScholarOfTheLostTroveTest.test_Target_Artifact_ChooseNotToCast" {
+  # from cards/single/jmp/ScholarOfTheLostTroveTest.java
+  battlefield A: 7 "Island"
+  hand A: "Scholar of the Lost Trove"
+  graveyard A: "Orzhov Signet"
+  turn 1 precombat_main A: cast "Scholar of the Lost Trove" any_cost targeting auto
+  target A: "Orzhov Signet"
+  answer A: no
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Orzhov Signet"
+}
+
+scenario "ScholarOfTheLostTroveTest.test_Target_Sorcery" {
+  # from cards/single/jmp/ScholarOfTheLostTroveTest.java
+  battlefield A: 7 "Island"
+  hand A: "Scholar of the Lost Trove"
+  graveyard A: "Divination"
+  turn 1 precombat_main A: cast "Scholar of the Lost Trove" any_cost targeting auto
+  target A: "Divination"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Divination"
+  assert hand A count 2
+}
+
+scenario "ScholarOfTheLostTroveTest.test_Target_Split" {
+  skip "unadjudicated: cards in A's Hand is 0, expected 1"
+  # from cards/single/jmp/ScholarOfTheLostTroveTest.java
+  battlefield A: 7 "Island"
+  hand A: "Scholar of the Lost Trove"
+  graveyard A: "Fire // Ice"
+  turn 1 precombat_main A: cast "Scholar of the Lost Trove" any_cost targeting auto
+  target A: "Fire // Ice"
+  answer A: yes
+  answer A: "Cast Ice"
+  target A: "Scholar of the Lost Trove"
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Fire // Ice"
+  assert hand A count 1
+  assert tapped_count "Scholar of the Lost Trove" 1
+}

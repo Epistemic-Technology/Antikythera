@@ -1,0 +1,66 @@
+# Converted from XMage's cards/replacement/FinalityCounterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FinalityCounterTest.testCounterAdded" {
+  # from cards/replacement/FinalityCounterTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Soulcoil Viper"
+  graveyard A: "Walking Corpse"
+  turn 1 precombat_main A: activate "Soulcoil Viper" targeting any "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Soulcoil Viper"
+  assert graveyard A contains 1 "Soulcoil Viper"
+  assert graveyard A lacks "Walking Corpse"
+  assert counters any "Walking Corpse" finality 1
+}
+
+scenario "FinalityCounterTest.testCounterApplies" {
+  # from cards/replacement/FinalityCounterTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Soulcoil Viper"
+  hand A: "Murder"
+  graveyard A: "Walking Corpse"
+  turn 1 precombat_main A: activate "Soulcoil Viper" targeting any "Walking Corpse"
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Walking Corpse"
+  run_to turn 1 end
+  assert battlefield A lacks "Soulcoil Viper"
+  assert graveyard A contains 1 "Soulcoil Viper"
+  assert battlefield A lacks "Walking Corpse"
+  assert graveyard A lacks "Walking Corpse"
+  assert exile A contains 1 "Walking Corpse"
+}
+
+scenario "FinalityCounterTest.testCounterRemoved" {
+  # from cards/replacement/FinalityCounterTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Soulcoil Viper"
+  battlefield A: "Vampire Hexmage"
+  hand A: "Murder"
+  graveyard A: "Walking Corpse"
+  turn 1 precombat_main A: activate "Soulcoil Viper" targeting any "Walking Corpse"
+  turn 1 begin_combat A: activate "Vampire Hexmage" targeting any "Walking Corpse"
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Walking Corpse"
+  run_to turn 1 end
+  assert battlefield A lacks "Soulcoil Viper"
+  assert graveyard A contains 1 "Soulcoil Viper"
+  assert battlefield A lacks "Walking Corpse"
+  assert graveyard A contains 1 "Walking Corpse"
+  assert exile A lacks "Walking Corpse"
+}
+
+scenario "FinalityCounterTest.testCounterDontApply" {
+  # from cards/replacement/FinalityCounterTest.java
+  battlefield A: 2 "Underground Sea"
+  battlefield A: "Soulcoil Viper"
+  hand A: "Unsummon"
+  graveyard A: "Walking Corpse"
+  turn 1 precombat_main A: activate "Soulcoil Viper" targeting any "Walking Corpse"
+  turn 1 postcombat_main A: cast "Unsummon" any_cost targeting any "Walking Corpse"
+  run_to turn 1 end
+  assert battlefield A lacks "Soulcoil Viper"
+  assert graveyard A contains 1 "Soulcoil Viper"
+  assert battlefield A lacks "Walking Corpse"
+  assert hand A contains 1 "Walking Corpse"
+  assert exile A lacks "Walking Corpse"
+}

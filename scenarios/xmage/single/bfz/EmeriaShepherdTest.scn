@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/bfz/EmeriaShepherdTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EmeriaShepherdTest.emeriaInteractionWithBruna" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/single/bfz/EmeriaShepherdTest.java
+  battlefield A: "Emeria Shepherd"
+  hand A: "Plains"
+  graveyard A: "Bruna, the Fading Light"
+  battlefield A: 7 "Plains"
+  turn 1 precombat_main A: play "Plains"
+  answer A: yes
+  answer A: yes
+  target A: "Bruna, the Fading Light"
+  run_to turn 1 begin_combat
+  assert hand A lacks "Plains"
+  assert graveyard A lacks "Bruna, the Fading Light"
+  assert hand A lacks "Bruna, the Fading Light"
+  assert battlefield A contains 1 "Bruna, the Fading Light"
+}

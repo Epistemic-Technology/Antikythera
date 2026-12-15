@@ -1,0 +1,277 @@
+# Converted from XMage's cards/abilities/keywords/PrepareTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PrepareTest.prepareCardAndPrepareSpellReturnTheirOwnNames" {
+  skip "unadjudicated: copies of 'Craft with Pride' in A's Exile is 0, expected 1"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Goblin Glasswright"
+  assert exile A contains 1 "Craft with Pride"
+}
+
+scenario "PrepareTest.prepareSpellCannotBeCastFromHand" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: check can_cast "Goblin Glasswright"
+  turn 1 precombat_main A: check cannot_cast "Craft with Pride"
+  run_to turn 1 begin_combat
+}
+
+scenario "PrepareTest.entersPreparedAndCastsPersistentExileCopy" {
+  skip "unadjudicated: cast 'Craft with Pride' is not legal for A; legal options: [cast face 0 of 'Goblin Glasswright'; pass]"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Craft with Pride"
+  turn 1 precombat_main A: cast "Craft with Pride" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Goblin Glasswright"
+  assert battlefield A contains 1 "Treasure"
+  assert exile A count 0
+}
+
+scenario "PrepareTest.sorceryPrepareSpellCannotBeCastAtInstantSpeed" {
+  skip "unadjudicated: cast 'Craft with Pride' is not legal for A; legal options: [play 'Plains'; cast face 0 of 'Goblin Glasswright'; pass]"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 2 precombat_main A: check cannot_cast "Craft with Pride"
+  turn 3 precombat_main A: check can_cast "Craft with Pride"
+  run_to turn 3 begin_combat
+}
+
+scenario "PrepareTest.costIncreaseAppliesToPrepareSpell" {
+  skip "unadjudicated: cast 'Craft with Pride' is not legal for A; legal options: [play 'Plains'; cast face 0 of 'Goblin Glasswright'; pass]"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 2 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 3 precombat_main A: check can_cast "Craft with Pride"
+  turn 3 precombat_main A: cast "Craft with Pride" any_cost targeting auto
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Treasure"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "PrepareTest.costReductionAppliesToPrepareSpell" {
+  skip "unadjudicated: cast 'Twofold Intent' is not legal for A; legal options: [cast face 0 of 'Quill-Blade Laureate'; pass]"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Quill-Blade Laureate"
+  battlefield A: 2 "Plains"
+  battlefield A: "Pearl Medallion"
+  turn 1 precombat_main A: cast "Quill-Blade Laureate" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Twofold Intent"
+  target A: "Quill-Blade Laureate"
+  turn 1 precombat_main A: cast "Twofold Intent" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert tapped_count "Plains" 2
+}
+
+scenario "PrepareTest.preparedCopyCannotCastBaseCreature" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Goblin Glasswright"
+  run_to turn 1 begin_combat
+}
+
+scenario "PrepareTest.prepareCopySurvivesStateBasedActions" {
+  skip "unadjudicated: cast 'Craft with Pride' is not legal for A; legal options: [play 'Plains'; cast face 0 of 'Goblin Glasswright'; pass]"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 3 precombat_main A: check can_cast "Craft with Pride"
+  run_to turn 3 begin_combat
+  assert exile A contains 1 "Craft with Pride"
+}
+
+scenario "PrepareTest.prepareCopyCeasesToExistWhenPermanentLeavesBattlefield" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 2 "Mountain"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Murder" any_cost targeting any "Goblin Glasswright"
+  turn 1 postcombat_main A: check cannot_cast "Craft with Pride"
+  run_to turn 1 end
+  assert battlefield A lacks "Goblin Glasswright"
+  assert exile A count 0
+}
+
+scenario "PrepareTest.cannotBecomePreparedTwiceAtTheSameTime" {
+  skip "unadjudicated: copies of 'Craft with Pride' in A's Exile is 0, expected 1"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  hand A: "Biblioplex Tomekeeper"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Biblioplex Tomekeeper" any_cost targeting auto
+  answer A: "1"
+  target A: "Goblin Glasswright"
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Craft with Pride"
+}
+
+scenario "PrepareTest.becomingUnpreparedRemovesAssociatedCopy" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  hand A: "Biblioplex Tomekeeper"
+  battlefield A: 6 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Biblioplex Tomekeeper" any_cost targeting auto
+  answer A: "2"
+  target A: "Goblin Glasswright"
+  turn 1 precombat_main A: check cannot_cast "Craft with Pride"
+  run_to turn 1 begin_combat
+  assert exile A count 0
+}
+
+scenario "PrepareTest.currentControllerCanCastPrepareCopy" {
+  skip "unadjudicated: cast 'Craft with Pride' is not legal for B; legal options: [play 'Plains'; cast face 0 of 'Goblin Glasswright'; pass]"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 2 "Mountain"
+  hand B: "Act of Treason"
+  battlefield B: 4 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Goblin Glasswright"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: check can_cast "Craft with Pride"
+  turn 2 precombat_main B: cast "Craft with Pride" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert battlefield B contains 1 "Treasure"
+  assert exile A count 0
+}
+
+scenario "PrepareTest.prepareSpellIsIndependentOfPermanentOnceCast" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 3 "Mountain"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Craft with Pride" any_cost targeting auto
+  turn 1 precombat_main B: cast "Murder" any_cost targeting any "Goblin Glasswright"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Goblin Glasswright"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost" {
+  skip "unadjudicated: copies of 'Pest Friend' in A's Exile is 0, expected 1"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Lluwen, Exchange Student"
+  graveyard A: 2 "Grizzly Bears"
+  battlefield A: 4 "Bayou"
+  turn 1 precombat_main A: cast "Lluwen, Exchange Student" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Lluwen, Exchange Student" targeting auto
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Lluwen, Exchange Student" targeting auto
+  answer A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A lacks "Grizzly Bears"
+  assert exile A contains 2 "Grizzly Bears"
+  assert exile A contains 1 "Pest Friend"
+}
+
+scenario "PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCopy" {
+  skip "unadjudicated: copies of 'Craft with Pride' in A's Exile is 0, expected 1"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  hand A: "Mirrorform"
+  battlefield A: 8 "Volcanic Island"
+  battlefield B: "Emeritus of Woe"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mirrorform" any_cost targeting any "Emeritus of Woe"
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Craft with Pride"
+  assert exile A lacks "Demonic Tutor"
+}
+
+scenario "PrepareTest.canChoosePrepareSpellAsCardName" {
+  skip "unadjudicated: cast 'Goblin Glasswright' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  hand A: "Meddling Mage"
+  battlefield A: 2 "Tundra"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Meddling Mage" any_cost targeting auto
+  answer A: "Craft with Pride"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Craft with Pride"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Meddling Mage"
+  assert battlefield A contains 1 "Goblin Glasswright"
+  assert exile A contains 1 "Craft with Pride"
+}
+
+scenario "PrepareTest.test_CastWithoutPayingManaCost_CantCastPrepareSpellFromCard" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Bloodbraid Elf"
+  battlefield A: 4 "Taiga"
+  library A: "Harmonized Trio", "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Bloodbraid Elf" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A contains 1 "Harmonized Trio"
+  assert hand A count 0
+}
+
+scenario "PrepareTest.test_Blink_OldPreparedCopyCeasesToExist" {
+  skip "unadjudicated: copies of 'Craft with Pride' in A's Exile is 0, expected 1"
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: 4 "Plateau"
+  hand A: "Cloudshift"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Craft with Pride"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Goblin Glasswright"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Craft with Pride"
+  turn 1 precombat_main A: cast "Craft with Pride" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Craft with Pride"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Treasure"
+  assert exile A lacks "Craft with Pride"
+}

@@ -1,0 +1,57 @@
+# Converted from XMage's cards/single/m12/TurnToFrogTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TurnToFrogTest.testCard" {
+  # from cards/single/m12/TurnToFrogTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Raging Ravine"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Turn to Frog" any_cost targeting any "Raging Ravine"
+  turn 1 A: attack "Raging Ravine"
+  run_to turn 1 end_combat
+  assert life A 20
+  assert life B 19
+  assert pt any A "Raging Ravine" 1 1
+  assert counters any "Raging Ravine" +1/+1 0
+}
+
+scenario "TurnToFrogTest.testCard2" {
+  # from cards/single/m12/TurnToFrogTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Raging Ravine"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Turn to Frog" any_cost targeting any "Raging Ravine"
+  turn 3 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
+  turn 3 A: attack "Raging Ravine"
+  run_to turn 3 end_combat
+  assert life A 20
+  assert life B 16
+  assert pt any A "Raging Ravine" 4 4
+  assert counters any "Raging Ravine" +1/+1 1
+}
+
+scenario "TurnToFrogTest.testCard3" {
+  # from cards/single/m12/TurnToFrogTest.java
+  battlefield A: 6 "Island"
+  battlefield A: 6 "Swamp"
+  hand A: "Public Execution"
+  hand A: "Turn to Frog"
+  battlefield B: "Llanowar Elves"
+  battlefield B: "Craw Wurm"
+  turn 1 precombat_main A: cast "Public Execution" any_cost targeting any "Llanowar Elves"
+  turn 1 postcombat_main A: cast "Turn to Frog" any_cost targeting any "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield B lacks "Llanowar Elves"
+  assert pt any B "Craw Wurm" -1 1
+}

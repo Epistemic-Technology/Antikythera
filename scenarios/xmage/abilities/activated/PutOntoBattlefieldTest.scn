@@ -1,0 +1,19 @@
+# Converted from XMage's cards/abilities/activated/PutOntoBattlefieldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PutOntoBattlefieldTest.testOozeFlux" {
+  skip "unadjudicated: activating 'Ooze Flux' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/abilities/activated/PutOntoBattlefieldTest.java
+  battlefield A: "Ooze Flux"
+  battlefield A: "Kalonian Hydra"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: activate "Ooze Flux" targeting auto
+  answer A: x 2
+  answer A: "Kalonian Hydra"
+  answer A: x 2
+  run_to turn 1 begin_combat
+  assert pt any A "Kalonian Hydra" 2 2
+  assert battlefield A contains 1 "Ooze"
+  assert pt any A "Ooze" 2 2
+}

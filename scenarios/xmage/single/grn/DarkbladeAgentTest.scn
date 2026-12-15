@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/grn/DarkbladeAgentTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DarkbladeAgentTest.test_Surveilled" {
+  # from cards/single/grn/DarkbladeAgentTest.java
+  battlefield A: "Darkblade Agent"
+  hand A: "Consider"
+  battlefield A: "Island"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 precombat_main A: check has not A "Darkblade Agent" deathtouch
+  turn 1 precombat_main A: cast "Consider" any_cost targeting auto
+  target A: "Forest"
+  turn 1 postcombat_main A: check has A "Darkblade Agent" deathtouch
+  turn 3 precombat_main A: check has not A "Darkblade Agent" deathtouch
+  run_to turn 3 end
+}
+
+scenario "DarkbladeAgentTest.test_OpponentSurveilled" {
+  # from cards/single/grn/DarkbladeAgentTest.java
+  battlefield A: "Darkblade Agent"
+  hand B: "Consider"
+  battlefield B: "Island"
+  library B: "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 2 precombat_main B: cast "Consider" any_cost targeting auto
+  target B: "Forest"
+  turn 2 postcombat_main A: check has not A "Darkblade Agent" deathtouch
+  run_to turn 2 end
+}

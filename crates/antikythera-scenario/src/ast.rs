@@ -78,8 +78,41 @@ pub struct SetupSpec {
 #[derive(Clone, Debug)]
 pub enum Statement {
     Action(ScriptedAction),
-    RunTo { line: usize, target: RunTarget },
-    Assert { line: usize, assertion: Assertion },
+    RunTo {
+        line: usize,
+        target: RunTarget,
+    },
+    Assert {
+        line: usize,
+        assertion: Assertion,
+    },
+    /// `answer A: yes` / `target A: "Hill Giant"`: an entry on a player's
+    /// queue of answers or of targets.
+    Queue {
+        line: usize,
+        player: PlayerId,
+        item: Queued,
+    },
+}
+
+/// An entry on a player's queue (`answer` and `target` lines). Unlike a
+/// scripted action it is tied to no point in the game: each decision the
+/// player meets takes the entry at the front of the queue if that entry
+/// can answer it. This is how `XMage`'s tests script choices (`setChoice`,
+/// `addTarget`), and converted tests use it.
+#[derive(Clone, Debug)]
+pub enum Queued {
+    /// `answer A: yes` / `no`: a yes-or-no question.
+    YesNo(bool),
+    /// `answer A: done`: stop choosing.
+    Done,
+    /// `answer A: x 3`: the value of X.
+    X(u32),
+    /// `answer A: "Grizzly Bears"`, `answer A: "red"`, `answer A: "2"`:
+    /// the option of that name or description.
+    Text(String),
+    /// `target A: "Hill Giant"`, `target A: player B`, `target A: none`.
+    Target(TargetRef),
 }
 
 /// A reference to an object by name, optionally qualified by controller
@@ -95,6 +128,13 @@ pub struct ObjRef {
 pub enum Pick {
     Oldest,
     Newest,
+    /// `any "X"`: as a target, the first legal one of that name (how
+    /// `XMage`'s tests name a target); in `assert tapped` and `assert pt`,
+    /// some permanent of that name; elsewhere, the oldest.
+    Any,
+    /// `all "X"`: in `assert tapped` and `assert pt`, every permanent of
+    /// that name (and at least one); elsewhere, the oldest.
+    All,
 }
 
 #[derive(Clone, Debug)]
@@ -125,6 +165,10 @@ pub enum Action {
         name: String,
         /// `from graveyard`: cast with flashback (CR 702.34).
         from_graveyard: bool,
+        /// `any_cost`: if the card cannot be cast the plain way, cast it
+        /// whichever other way is offered (dash, an alternative cost,
+        /// without paying). `XMage`'s tests cast this way.
+        any_cost: bool,
         /// `kicked`: pay the kicker (CR 702.33).
         kicked: bool,
         /// `mode N` (1-based) for a modal spell.
@@ -247,6 +291,9 @@ pub enum Action {
     /// `wait`: pass priority until the stack is empty before any later
     /// action of this player at the same point fires.
     Wait,
+    /// `check life B 18`: an assertion made when the player has priority at
+    /// this point, after the player's earlier actions there.
+    Check(Box<Assertion>),
     /// `activate "Source" [sacrificing "X"] [targeting ...]`: activate an
     /// ability of a permanent the player controls (CR 602).
     Activate {
@@ -316,6 +363,7 @@ impl Action {
             Action::Down { surveil: true, .. } => "surveil",
             Action::Down { surveil: false, .. } => "scry",
             Action::Wait => "wait",
+            Action::Check(_) => "check",
             Action::TurnFaceUp(..) => "unmorph",
             Action::Suspend(..) => "suspend",
             Action::Foretell(_) => "foretell",
@@ -382,6 +430,18 @@ pub enum Assertion {
     Toughness(ObjRef, i32),
     Damage(ObjRef, u32),
     Tapped(ObjRef, bool),
+    /// `pt "X" 2 2`: power and toughness together; with `any` or `all`,
+    /// of some or of every permanent of that name.
+    Pt(ObjRef, i32, i32),
+    /// `can_cast "X"` / `cannot_cast "X"`, `can_activate "X"` /
+    /// `cannot_activate "X"`: whether the player with priority may cast (or
+    /// play) the card, or activate an ability of the permanent. Only in a
+    /// `check`.
+    CanCast(String, bool),
+    CanActivate(String, bool),
+    /// `tapped_count "X" 2` / `untapped_count "X" 2`: how many permanents
+    /// named X are tapped (untapped).
+    TappedCount(String, bool, usize),
     Winner(PlayerId),
     Draw,
     GameOver(bool),

@@ -1,0 +1,55 @@
+# Converted from XMage's cards/single/tsp/NetherTraitorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NetherTraitorTest.testNetherTraitorBattlefieldGhoulDies" {
+  # from cards/single/tsp/NetherTraitorTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Nether Traitor"
+  battlefield A: "Goblin Bombardment"
+  battlefield A: "Warpath Ghoul"
+  turn 1 precombat_main A: activate "Goblin Bombardment" targeting auto
+  answer A: "Warpath Ghoul"
+  target A: player B
+  run_to turn 1 end
+  assert life A 20
+  assert life B 19
+  assert graveyard A contains 1 "Warpath Ghoul"
+  assert battlefield A contains 1 "Nether Traitor"
+  assert untapped all "Swamp"
+}
+
+scenario "NetherTraitorTest.testNetherTraitorBattlefieldAndDies" {
+  # from cards/single/tsp/NetherTraitorTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Nether Traitor"
+  battlefield A: "Goblin Bombardment"
+  battlefield A: "Warpath Ghoul"
+  turn 1 precombat_main A: activate "Goblin Bombardment" targeting auto
+  answer A: "Nether Traitor"
+  target A: player B
+  run_to turn 1 end
+  assert life A 20
+  assert life B 19
+  assert graveyard A contains 1 "Nether Traitor"
+  assert battlefield A contains 1 "Warpath Ghoul"
+  assert untapped all "Swamp"
+}
+
+scenario "NetherTraitorTest.testNetherTraitorGraveyardGhoulDies" {
+  # from cards/single/tsp/NetherTraitorTest.java
+  battlefield A: "Swamp"
+  graveyard A: "Nether Traitor"
+  battlefield A: "Goblin Bombardment"
+  battlefield A: "Warpath Ghoul"
+  turn 1 precombat_main A: activate "Goblin Bombardment" targeting auto
+  answer A: "Warpath Ghoul"
+  target A: player B
+  answer A: yes
+  run_to turn 1 end
+  assert life A 20
+  assert life B 19
+  assert graveyard A contains 1 "Warpath Ghoul"
+  assert battlefield A contains 1 "Nether Traitor"
+  assert tapped all "Swamp"
+}

@@ -1,6 +1,18 @@
-# Converted from XMage's cards/continuous/GoblinBushwhackerTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/continuous/GoblinBushwhackerTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
+
+scenario "GoblinBushwhackerTest.testKicker" {
+  # from cards/continuous/GoblinBushwhackerTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Goblin Bushwhacker"
+  battlefield A: "Elite Vanguard"
+  turn 1 precombat_main A: cast "Goblin Bushwhacker" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Elite Vanguard"
+  assert pt any A "Elite Vanguard" 3 1
+}
 
 scenario "GoblinBushwhackerTest.testDoesntWorkFromHand" {
   # from cards/continuous/GoblinBushwhackerTest.java
@@ -9,9 +21,8 @@ scenario "GoblinBushwhackerTest.testDoesntWorkFromHand" {
   battlefield A: "Goblin Bushwhacker"
   graveyard A: "Goblin Bushwhacker"
   library A: "Goblin Bushwhacker", 30 "Plains"
-  turn 1 precombat_main A: cast "Elite Vanguard" targeting auto
+  turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
   run_to turn 1 begin_combat
   assert battlefield A contains 1 "Elite Vanguard"
-  assert power A "Elite Vanguard" 2
-  assert toughness A "Elite Vanguard" 1
+  assert pt any A "Elite Vanguard" 2 1
 }

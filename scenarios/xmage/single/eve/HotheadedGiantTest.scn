@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/eve/HotheadedGiantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HotheadedGiantTest.testSpell" {
+  # from cards/single/eve/HotheadedGiantTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Mons's Goblin Raiders"
+  hand A: "Hotheaded Giant"
+  turn 1 precombat_main A: cast "Mons's Goblin Raiders" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Hotheaded Giant" any_cost targeting auto
+  run_to turn 1 end
+  assert counters any "Hotheaded Giant" -1/-1 0
+}
+
+scenario "HotheadedGiantTest.testNoSpell" {
+  # from cards/single/eve/HotheadedGiantTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Hotheaded Giant"
+  turn 1 precombat_main A: cast "Hotheaded Giant" any_cost targeting auto
+  run_to turn 1 end
+  assert counters any "Hotheaded Giant" -1/-1 2
+}

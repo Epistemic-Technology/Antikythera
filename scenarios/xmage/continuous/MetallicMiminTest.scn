@@ -1,0 +1,43 @@
+# Converted from XMage's cards/continuous/MetallicMiminTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MetallicMiminTest.testMetallicMimic" {
+  skip "unadjudicated: power/toughness of 'Metallic Mimic' is [(2, 1), (2, 1)], expected 3/2"
+  # from cards/continuous/MetallicMiminTest.java
+  battlefield A: 4 "Forest"
+  hand A: 2 "Metallic Mimic"
+  turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
+  answer A: "Dwarf"
+  turn 1 postcombat_main A: cast "Metallic Mimic" any_cost targeting auto
+  answer A: "Dwarf"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Metallic Mimic"
+  assert pt any A "Metallic Mimic" 2 1
+  assert pt any A "Metallic Mimic" 3 2
+}
+
+scenario "MetallicMiminTest.testMetallicMimicBramblewoodParagon" {
+  skip "unadjudicated: power/toughness of 'Metallic Mimic' is [(2, 1)], expected 3/2"
+  # from cards/continuous/MetallicMiminTest.java
+  battlefield A: 2 "Forest"
+  hand A: 2 "Metallic Mimic"
+  battlefield A: "Bramblewood Paragon"
+  turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
+  answer A: "Warrior"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Metallic Mimic"
+  assert pt any A "Metallic Mimic" 3 2
+}
+
+scenario "MetallicMiminTest.testMetallicLasts" {
+  # from cards/continuous/MetallicMiminTest.java
+  battlefield A: 2 "Forest"
+  hand A: 2 "Metallic Mimic"
+  battlefield A: "Howlpack Resurgence"
+  turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
+  answer A: "Wolf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Metallic Mimic"
+  assert pt any A "Metallic Mimic" 3 2
+}

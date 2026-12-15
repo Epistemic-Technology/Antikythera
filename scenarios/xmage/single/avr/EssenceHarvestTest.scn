@@ -1,0 +1,30 @@
+# Converted from XMage's cards/single/avr/EssenceHarvestTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EssenceHarvestTest.test_no_creature" {
+  # from cards/single/avr/EssenceHarvestTest.java
+  hand A: "Essence Harvest"
+  battlefield A: 3 "Swamp"
+  battlefield B: "Goblin Piker"
+  battlefield B: "Merfolk of the Pearl Trident"
+  turn 1 precombat_main A: cast "Essence Harvest" any_cost targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+
+scenario "EssenceHarvestTest.test_4_power" {
+  # from cards/single/avr/EssenceHarvestTest.java
+  hand A: "Essence Harvest"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Borderland Minotaur"
+  battlefield B: "Goblin Piker"
+  battlefield B: "Merfolk of the Pearl Trident"
+  turn 1 precombat_main A: cast "Essence Harvest" any_cost targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 16
+}

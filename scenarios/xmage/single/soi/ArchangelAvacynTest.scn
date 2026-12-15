@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/soi/ArchangelAvacynTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ArchangelAvacynTest.TransformOnlyOnceTest" {
+  skip "unadjudicated: copies of 'Wall of Roots' in A's Battlefield is 0, expected 1"
+  # from cards/single/soi/ArchangelAvacynTest.java
+  battlefield A: "Archangel Avacyn"
+  battlefield A: "Wall of Roots"
+  battlefield A: 2 "Mountain"
+  hand A: "Seismic Shudder"
+  battlefield A: 3 "Elite Vanguard"
+  turn 1 precombat_main A: cast "Seismic Shudder" any_cost targeting auto
+  run_to turn 2 draw
+  assert graveyard A contains 1 "Seismic Shudder"
+  assert graveyard A contains 3 "Elite Vanguard"
+  assert battlefield A contains 1 "Wall of Roots"
+  assert life A 20
+  assert life B 17
+}

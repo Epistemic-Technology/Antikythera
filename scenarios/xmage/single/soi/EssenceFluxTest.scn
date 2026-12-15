@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/soi/EssenceFluxTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EssenceFluxTest.test_ExileSpiritNonSpirit" {
+  # from cards/single/soi/EssenceFluxTest.java
+  battlefield A: 2 "Island"
+  battlefield A: "Memnite"
+  battlefield A: "Abuelo, Ancestral Echo"
+  hand A: 2 "Essence Flux"
+  turn 1 precombat_main A: cast "Essence Flux" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Memnite"
+  turn 1 precombat_main A: cast "Essence Flux" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Abuelo, Ancestral Echo"
+  run_to turn 1 begin_combat
+  assert counters any "Memnite" +1/+1 0
+  assert counters any "Abuelo, Ancestral Echo" +1/+1 1
+}

@@ -1,0 +1,16 @@
+# Converted from XMage's cards/triggers/AbattoirGhoulTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AbattoirGhoulTest.testAbattoirGhoulEffect" {
+  # from cards/triggers/AbattoirGhoulTest.java
+  battlefield A: "Abattoir Ghoul"
+  battlefield B: "Memnite"
+  battlefield B: "Shivan Dragon"
+  turn 1 A: attack "Abattoir Ghoul"
+  turn 1 B: block "Abattoir Ghoul" with "Memnite"
+  turn 1 B: block "Abattoir Ghoul" with "Shivan Dragon"
+  run_to turn 1 end
+  assert life A 21
+  assert life B 20
+}

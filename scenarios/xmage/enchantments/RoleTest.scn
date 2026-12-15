@@ -1,0 +1,126 @@
+# Converted from XMage's cards/enchantments/RoleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RoleTest.testRegular" {
+  # from cards/enchantments/RoleTest.java
+  battlefield A: 3 "Plains"
+  battlefield A: "Nexus Wardens"
+  hand A: "Cursed Courtier"
+  turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Cursed Courtier"
+  assert battlefield A contains 1 "Cursed"
+  assert pt any A "Cursed Courtier" 1 1
+  assert life A 22
+}
+
+scenario "RoleTest.testReplace" {
+  # from cards/enchantments/RoleTest.java
+  battlefield A: 4 "Plateau"
+  battlefield A: "Nexus Wardens"
+  hand A: "Cursed Courtier"
+  hand A: "Monstrous Rage"
+  turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Monstrous Rage" any_cost targeting any "Cursed Courtier"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Cursed Courtier"
+  assert graveyard A contains 1 "Monstrous Rage"
+  assert battlefield A lacks "Cursed"
+  assert battlefield A contains 1 "Monster"
+  assert pt any A "Cursed Courtier" 6 4
+  assert has any A "Cursed Courtier" trample
+  assert life A 24
+}
+
+scenario "RoleTest.testReplaceResponse" {
+  skip "unadjudicated: copies of 'Cursed' in A's Battlefield is 0, expected 1"
+  # from cards/enchantments/RoleTest.java
+  battlefield A: 4 "Plateau"
+  battlefield A: "Nexus Wardens"
+  hand A: "Cursed Courtier"
+  hand A: "Monstrous Rage"
+  turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Monstrous Rage" any_cost targeting any "Cursed Courtier"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Cursed Courtier"
+  assert graveyard A contains 1 "Monstrous Rage"
+  assert battlefield A contains 1 "Cursed"
+  assert battlefield A lacks "Monster"
+  assert pt any A "Cursed Courtier" 3 1
+  assert has not any A "Cursed Courtier" trample
+  assert life A 24
+}
+
+scenario "RoleTest.testSeparatePlayer" {
+  # from cards/enchantments/RoleTest.java
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  battlefield A: "Nexus Wardens"
+  battlefield B: "Nexus Wardens"
+  hand A: "Cursed Courtier"
+  hand B: "Monstrous Rage"
+  turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Monstrous Rage" any_cost targeting any "Cursed Courtier"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Cursed Courtier"
+  assert graveyard B contains 1 "Monstrous Rage"
+  assert battlefield A contains 1 "Cursed"
+  assert battlefield B contains 1 "Monster"
+  assert pt any A "Cursed Courtier" 4 2
+  assert has any A "Cursed Courtier" trample
+  assert life A 22
+  assert life B 22
+}
+
+scenario "RoleTest.testDoesntEnter" {
+  skip "unadjudicated: life of A is 22, expected 20"
+  # from cards/enchantments/RoleTest.java
+  battlefield A: 6 "Scrubland"
+  battlefield A: "Nexus Wardens"
+  hand A: "Cursed Courtier"
+  hand A: "Murder"
+  turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Cursed Courtier"
+  run_to turn 1 end
+  assert battlefield A lacks "Cursed Courtier"
+  assert battlefield A lacks "Cursed"
+  assert graveyard A contains 1 "Cursed Courtier"
+  assert graveyard A contains 1 "Murder"
+  assert life A 20
+}
+
+scenario "RoleTest.testProtectionNotCreated" {
+  skip "unadjudicated: life of A is 22, expected 20"
+  # from cards/enchantments/RoleTest.java
+  battlefield A: "Azorius First-Wing"
+  battlefield A: "Nexus Wardens"
+  hand A: "Monstrous Rage"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Monstrous Rage" any_cost targeting any "Azorius First-Wing"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Monstrous Rage"
+  assert pt any A "Azorius First-Wing" 4 2
+  assert life A 20
+}
+
+scenario "RoleTest.testBecomeBrutes" {
+  # from cards/enchantments/RoleTest.java
+  battlefield A: "Runeclaw Bear"
+  battlefield A: "Nexus Wardens"
+  hand A: "Become Brutes"
+  battlefield A: 2 "Mountain"
+  target A: "Runeclaw Bear"
+  target A: "Nexus Wardens"
+  turn 1 precombat_main A: cast "Become Brutes" any_cost targeting auto
+  answer A: "<i>Constellation</i>"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Become Brutes"
+  assert pt any A "Runeclaw Bear" 3 3
+  assert pt any A "Nexus Wardens" 2 5
+  assert life A 24
+}

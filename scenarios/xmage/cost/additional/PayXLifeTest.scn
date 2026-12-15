@@ -1,0 +1,15 @@
+# Converted from XMage's cards/cost/additional/PayXLifeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PayXLifeTest.testToxicDeluge" {
+  # from cards/cost/additional/PayXLifeTest.java
+  hand A: "Toxic Deluge"
+  battlefield A: 5 "Swamp"
+  battlefield B: "Serra Angel"
+  turn 1 precombat_main A: cast "Toxic Deluge" any_cost targeting auto
+  answer A: x 4
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert graveyard B contains 1 "Serra Angel"
+}

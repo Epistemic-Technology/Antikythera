@@ -1,0 +1,129 @@
+# Converted from XMage's cards/single/lrw/AshlingThePilgrimTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AshlingThePilgrimTest.testAshling" {
+  # from cards/single/lrw/AshlingThePilgrimTest.java
+  battlefield A: 6 "Mountain"
+  battlefield A: "Ashling the Pilgrim"
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Ashling the Pilgrim"
+  assert life A 17
+}
+
+scenario "AshlingThePilgrimTest.testAshlingMultipleTurns" {
+  # from cards/single/lrw/AshlingThePilgrimTest.java
+  battlefield A: 8 "Mountain"
+  battlefield A: "Ashling the Pilgrim"
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 2 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 2 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  run_to turn 2 end
+  assert battlefield A contains 1 "Ashling the Pilgrim"
+  assert counters any "Ashling the Pilgrim" +1/+1 4
+  assert life A 20
+}
+
+scenario "AshlingThePilgrimTest.testAshlingMultipleTurns2" {
+  # from cards/single/lrw/AshlingThePilgrimTest.java
+  battlefield A: 14 "Mountain"
+  battlefield A: "Ashling the Pilgrim"
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 2 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 2 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 3 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 3 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 3 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  run_to turn 3 end
+  assert battlefield A lacks "Ashling the Pilgrim"
+  assert life A 13
+}
+
+scenario "AshlingThePilgrimTest.testBlinkedAshling" {
+  # from cards/single/lrw/AshlingThePilgrimTest.java
+  battlefield A: 7 "Plateau"
+  battlefield A: "Ashling the Pilgrim"
+  hand A: "Cloudshift"
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Ashling the Pilgrim"
+  turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Ashling the Pilgrim"
+  assert counters any "Ashling the Pilgrim" +1/+1 2
+  assert life A 20
+}
+
+scenario "AshlingThePilgrimTest.testBlinkedAshling2" {
+  # from cards/single/lrw/AshlingThePilgrimTest.java
+  battlefield A: 9 "Plateau"
+  battlefield A: "Ashling the Pilgrim"
+  hand A: "Cloudshift"
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Ashling the Pilgrim"
+  turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Ashling the Pilgrim"
+  assert life A 17
+}
+
+scenario "AshlingThePilgrimTest.testAshlingExtraActivations" {
+  # from cards/single/lrw/AshlingThePilgrimTest.java
+  battlefield A: 10 "Mountain"
+  battlefield A: "Ashling the Pilgrim"
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Ashling the Pilgrim"
+  assert life A 17
+}
+
+scenario "AshlingThePilgrimTest.testAshlingSoulbright" {
+  # from cards/single/lrw/AshlingThePilgrimTest.java
+  battlefield A: 6 "Mountain"
+  battlefield A: "Ashling the Pilgrim"
+  battlefield A: "Soulbright Flamekin"
+  turn 1 precombat_main A: activate "Soulbright Flamekin" targeting any "Ashling the Pilgrim"
+  turn 1 precombat_main A: activate "Soulbright Flamekin" targeting any "Ashling the Pilgrim"
+  turn 1 precombat_main A: activate "Soulbright Flamekin" targeting any "Ashling the Pilgrim"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Ashling the Pilgrim"
+  assert battlefield A lacks "Soulbright Flamekin"
+  assert life A 17
+}
+
+scenario "AshlingThePilgrimTest.testAshlingStifle" {
+  # from cards/single/lrw/AshlingThePilgrimTest.java
+  battlefield A: 8 "Volcanic Island"
+  battlefield A: "Ashling the Pilgrim"
+  hand A: "Squelch"
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
+  turn 1 precombat_main A: cast "Squelch" any_cost targeting auto
+  turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Ashling the Pilgrim"
+  assert counters any "Ashling the Pilgrim" +1/+1 2
+  assert life A 20
+}

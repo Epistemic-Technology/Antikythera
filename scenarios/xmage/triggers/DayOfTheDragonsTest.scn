@@ -1,0 +1,25 @@
+# Converted from XMage's cards/triggers/DayOfTheDragonsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DayOfTheDragonsTest.TestTokensAreCreatedAndExiled" {
+  # from cards/triggers/DayOfTheDragonsTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Pillarfield Ox"
+  battlefield A: 7 "Island"
+  hand A: "Day of the Dragons"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Shivan Dragon"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  turn 1 precombat_main A: cast "Day of the Dragons" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Disenchant" any_cost targeting any "Day of the Dragons"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Day of the Dragons"
+  assert graveyard B contains 1 "Disenchant"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield A contains 1 "Pillarfield Ox"
+  assert battlefield A lacks "Dragon"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Shivan Dragon"
+}

@@ -1,0 +1,62 @@
+# Converted from XMage's cards/single/frf/MobRuleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MobRuleTest.testMobRuleSmall" {
+  # from cards/single/frf/MobRuleTest.java
+  hand A: "Mob Rule"
+  hand A: "Bond of Discipline"
+  battlefield A: 11 "Plateau"
+  battlefield A: "Smog Elemental"
+  battlefield B: "Merfolk Sovereign"
+  battlefield B: "Merfolk of the Pearl Trident"
+  battlefield B: "Coral Merfolk"
+  battlefield B: "Coral Commando"
+  battlefield B: "Serra Angel"
+  battlefield B: "Vizzerdrix"
+  turn 1 precombat_main A: cast "Bond of Discipline" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mob Rule" any_cost targeting auto
+  answer A: "2"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+  assert pt any A "Smog Elemental" 3 3
+  assert pt any A "Merfolk Sovereign" 2 2
+  assert pt any A "Merfolk of the Pearl Trident" 2 2
+  assert pt any A "Coral Merfolk" 3 2
+  assert pt any B "Coral Commando" 3 2
+  assert tapped all "Coral Commando"
+  assert pt any A "Serra Angel" 4 4
+  assert untapped all "Serra Angel"
+  assert pt any B "Vizzerdrix" 6 6
+}
+
+scenario "MobRuleTest.testMobRuleBig" {
+  # from cards/single/frf/MobRuleTest.java
+  hand A: "Mob Rule"
+  hand A: "Bond of Discipline"
+  battlefield A: 11 "Plateau"
+  battlefield A: "Smog Elemental"
+  battlefield B: "Merfolk Sovereign"
+  battlefield B: "Merfolk of the Pearl Trident"
+  battlefield B: "Coral Merfolk"
+  battlefield B: "Coral Commando"
+  battlefield B: "Serra Angel"
+  battlefield B: "Vizzerdrix"
+  turn 1 precombat_main A: cast "Bond of Discipline" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mob Rule" any_cost targeting auto
+  answer A: "1"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+  assert pt any A "Smog Elemental" 3 3
+  assert pt any B "Merfolk Sovereign" 2 2
+  assert pt any B "Merfolk of the Pearl Trident" 2 2
+  assert pt any B "Coral Merfolk" 3 2
+  assert pt any A "Coral Commando" 3 2
+  assert untapped all "Coral Commando"
+  assert pt any B "Serra Angel" 3 3
+  assert pt any A "Vizzerdrix" 6 6
+}

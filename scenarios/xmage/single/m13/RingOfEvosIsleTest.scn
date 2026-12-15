@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/m13/RingOfEvosIsleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RingOfEvosIsleTest.test_Hexproof" {
+  # from cards/single/m13/RingOfEvosIsleTest.java
+  battlefield A: "Ring of Evos Isle"
+  battlefield A: "Elite Vanguard"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: activate "Ring of Evos Isle" ability 2 targeting any "Elite Vanguard"
+  turn 1 begin_combat A: activate "Ring of Evos Isle" targeting auto
+  run_to turn 1 postcombat_main
+  assert has any A "Elite Vanguard" hexproof
+}

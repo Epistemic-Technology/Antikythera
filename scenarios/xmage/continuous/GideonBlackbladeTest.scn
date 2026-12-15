@@ -1,0 +1,23 @@
+# Converted from XMage's cards/continuous/GideonBlackbladeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GideonBlackbladeTest.test_PreventDamageToGideonOnYourTurn" {
+  # from cards/continuous/GideonBlackbladeTest.java
+  battlefield A: "Gideon Blackblade"
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  turn 1 precombat_main A: check power A "Gideon Blackblade" 4
+  turn 1 precombat_main A: check toughness A "Gideon Blackblade" 4
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting any "Gideon Blackblade"
+  turn 1 postcombat_main A: check power A "Gideon Blackblade" 4
+  turn 1 postcombat_main A: check toughness A "Gideon Blackblade" 4
+  turn 1 postcombat_main A: check counters A "Gideon Blackblade" loyalty 4
+  turn 2 precombat_main A: check power A "Gideon Blackblade" 0
+  turn 2 precombat_main A: check toughness A "Gideon Blackblade" 0
+  turn 2 begin_combat A: cast "Lightning Bolt" any_cost targeting any "Gideon Blackblade"
+  turn 2 postcombat_main A: check power A "Gideon Blackblade" 0
+  turn 2 postcombat_main A: check toughness A "Gideon Blackblade" 0
+  turn 2 postcombat_main A: check counters A "Gideon Blackblade" loyalty 1
+  run_to turn 2 end
+}

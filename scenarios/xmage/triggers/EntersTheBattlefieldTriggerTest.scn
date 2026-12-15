@@ -1,0 +1,147 @@
+# Converted from XMage's cards/triggers/EntersTheBattlefieldTriggerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EntersTheBattlefieldTriggerTest.testDrawCardsAddedCounters" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: "Plains"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Soul Warden"
+  hand B: "Clever Impersonator"
+  battlefield B: 4 "Island"
+  turn 1 precombat_main A: cast "Soul Warden" any_cost targeting auto
+  turn 2 precombat_main B: cast "Clever Impersonator" any_cost targeting auto
+  answer B: "Silvercoat Lion"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Soul Warden"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert life A 21
+  assert life B 20
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testScionOfVituGhaziConditionNotTrue" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: 4 "Swamp"
+  hand A: "Scion of Vitu-Ghazi"
+  hand A: "Reanimate"
+  battlefield B: 2 "Swamp"
+  hand B: "Terror"
+  turn 1 precombat_main A: cast "Scion of Vitu-Ghazi" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Terror" any_cost targeting any "Scion of Vitu-Ghazi"
+  turn 1 postcombat_main A: cast "Reanimate" any_cost targeting any "Scion of Vitu-Ghazi"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Terror"
+  assert graveyard A contains 1 "Reanimate"
+  assert battlefield A contains 1 "Scion of Vitu-Ghazi"
+  assert battlefield A contains 2 "Bird"
+  assert life A 15
+  assert life B 20
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testDreadCacodemonConditionTrue" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: 10 "Swamp"
+  hand A: "Dread Cacodemon"
+  battlefield B: 2 "Swamp"
+  battlefield A: 2 "Black Knight"
+  battlefield B: 2 "Typhoid Rats"
+  turn 1 precombat_main A: cast "Dread Cacodemon" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield B lacks "Typhoid Rats"
+  assert battlefield A contains 1 "Dread Cacodemon"
+  assert battlefield A contains 2 "Black Knight"
+  assert tapped_count "Black Knight" 2
+  assert untapped all "Dread Cacodemon"
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testDreadCacodemonConditionFalse" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: 10 "Swamp"
+  graveyard A: "Dread Cacodemon"
+  hand A: "Reanimate"
+  battlefield B: 2 "Swamp"
+  battlefield A: 2 "Black Knight"
+  battlefield B: 2 "Typhoid Rats"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Dread Cacodemon"
+  run_to turn 1 end
+  assert battlefield B contains 2 "Typhoid Rats"
+  assert graveyard A contains 1 "Reanimate"
+  assert battlefield A contains 1 "Dread Cacodemon"
+  assert battlefield A contains 2 "Black Knight"
+  assert untapped_count "Black Knight" 2
+  assert untapped all "Dread Cacodemon"
+  assert life A 10
+  assert life B 20
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testWildPair" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: "Wild Pair"
+  hand A: "Silvercoat Lion"
+  battlefield A: 2 "Plains"
+  library A: "Silvercoat Lion", 30 "Plains"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Silvercoat Lion"
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testNoxiousGhoul1" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Noxious Ghoul"
+  battlefield B: "Zephyr Falcon"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Scathe Zombies"
+  turn 1 precombat_main A: cast "Noxious Ghoul" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Noxious Ghoul"
+  assert pt any B "Silvercoat Lion" 1 1
+  assert pt any B "Scathe Zombies" 2 2
+  assert graveyard B contains 1 "Zephyr Falcon"
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testHearthcageGiant" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  hand A: "Hearthcage Giant"
+  battlefield A: 8 "Mountain"
+  turn 1 precombat_main A: cast "Hearthcage Giant" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Hearthcage Giant"
+  assert battlefield A contains 2 "Elemental Shaman"
+  assert pt any A "Elemental Shaman" 3 1
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testReanimateHarmonicSliver" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  graveyard A: "Harmonic Sliver"
+  hand A: "Reanimate"
+  battlefield A: "Swamp"
+  battlefield B: "Juggernaut"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Harmonic Sliver"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Harmonic Sliver"
+  assert graveyard A contains 1 "Reanimate"
+  assert graveyard B contains 1 "Juggernaut"
+  assert life A 17
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testReanimateHarmonicSliverOther" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: "Harmonic Sliver"
+  graveyard A: "Battle Sliver"
+  hand A: "Reanimate"
+  battlefield A: "Swamp"
+  battlefield B: "Juggernaut"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Battle Sliver"
+  run_to turn 1 begin_combat
+  assert pt any A "Harmonic Sliver" 3 1
+  assert pt any A "Battle Sliver" 5 3
+  assert graveyard A contains 1 "Reanimate"
+  assert graveyard B contains 1 "Juggernaut"
+  assert life A 15
+}

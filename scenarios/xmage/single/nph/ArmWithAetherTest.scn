@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/nph/ArmWithAetherTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ArmWithAetherTest.testNoncombatDamage" {
+  skip "unadjudicated: copies of 'Balduvian Bears' in B's Hand is 0, expected 1"
+  # from cards/single/nph/ArmWithAetherTest.java
+  battlefield A: "Chandra's Magmutt"
+  hand A: "Arm with Aether"
+  battlefield B: "Balduvian Bears"
+  battlefield A: 3 "Island"
+  turn 1 precombat_main A: cast "Arm with Aether" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Chandra's Magmutt" targeting auto
+  target A: player B
+  target A: "Balduvian Bears"
+  run_to turn 1 precombat_main
+  assert hand B contains 1 "Balduvian Bears"
+}

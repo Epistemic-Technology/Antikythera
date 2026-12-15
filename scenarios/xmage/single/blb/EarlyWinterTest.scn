@@ -1,0 +1,45 @@
+# Converted from XMage's cards/single/blb/EarlyWinterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EarlyWinterTest.test_ExileEnchantment" {
+  # from cards/single/blb/EarlyWinterTest.java
+  battlefield A: 5 "Swamp"
+  battlefield B: "Glorious Anthem"
+  hand A: "Early Winter"
+  turn 1 precombat_main A: cast "Early Winter" any_cost targeting auto
+  answer A: "2"
+  target A: player B
+  answer B: "Glorious Anthem"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Glorious Anthem"
+  assert exile B contains 1 "Glorious Anthem"
+  assert graveyard A contains 1 "Early Winter"
+}
+
+scenario "EarlyWinterTest.test_ExileEnchantment_WorksOnShroud" {
+  # from cards/single/blb/EarlyWinterTest.java
+  battlefield A: 5 "Swamp"
+  battlefield B: "Helix Pinnacle"
+  hand A: "Early Winter"
+  turn 1 precombat_main A: cast "Early Winter" any_cost targeting auto
+  answer A: "2"
+  target A: player B
+  answer B: "Helix Pinnacle"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Helix Pinnacle"
+  assert exile B contains 1 "Helix Pinnacle"
+  assert graveyard A contains 1 "Early Winter"
+}
+
+scenario "EarlyWinterTest.test_ExileEnchantment_CheckControlled" {
+  # from cards/single/blb/EarlyWinterTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Glorious Anthem"
+  hand A: "Early Winter"
+  turn 1 precombat_main A: cast "Early Winter" any_cost targeting auto
+  answer A: "2"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Glorious Anthem"
+  assert graveyard A contains 1 "Early Winter"
+}

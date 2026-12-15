@@ -1,0 +1,65 @@
+# Converted from XMage's cards/abilities/keywords/BolsterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BolsterTest.Basic1Test" {
+  # from cards/abilities/keywords/BolsterTest.java
+  hand A: "Elite Scaleguard"
+  battlefield A: 5 "Plains"
+  turn 1 precombat_main A: cast "Elite Scaleguard" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert counters any "Elite Scaleguard" +1/+1 2
+  assert pt any A "Elite Scaleguard" 4 5
+}
+
+scenario "BolsterTest.Basic2Test" {
+  # from cards/abilities/keywords/BolsterTest.java
+  hand A: "Elite Scaleguard"
+  battlefield A: 5 "Plains"
+  battlefield A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Elite Scaleguard" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Elite Scaleguard" 2 3
+  assert counters any "Silvercoat Lion" +1/+1 2
+  assert pt any A "Silvercoat Lion" 4 4
+}
+
+scenario "BolsterTest.EliteScaleguardTriggerTest" {
+  # from cards/abilities/keywords/BolsterTest.java
+  hand A: "Elite Scaleguard"
+  battlefield A: 5 "Plains"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Elite Scaleguard" any_cost targeting auto
+  turn 3 A: attack "Silvercoat Lion"
+  target A: "Pillarfield Ox"
+  run_to turn 3 postcombat_main
+  assert pt any A "Elite Scaleguard" 2 3
+  assert counters any "Silvercoat Lion" +1/+1 2
+  assert pt any A "Silvercoat Lion" 4 4
+  assert tapped all "Silvercoat Lion"
+  assert battlefield B contains 1 "Pillarfield Ox"
+  assert tapped all "Pillarfield Ox"
+  assert life B 16
+}
+
+scenario "BolsterTest.EliteScaleguardTriggerTwiceTest" {
+  # from cards/abilities/keywords/BolsterTest.java
+  hand A: "Elite Scaleguard"
+  battlefield A: 5 "Plains"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Elite Scaleguard" any_cost targeting auto
+  turn 3 A: attack "Silvercoat Lion"
+  target A: "Pillarfield Ox"
+  turn 5 A: attack "Silvercoat Lion"
+  target A: "Pillarfield Ox"
+  run_to turn 5 postcombat_main
+  assert pt any A "Elite Scaleguard" 2 3
+  assert counters any "Silvercoat Lion" +1/+1 2
+  assert pt any A "Silvercoat Lion" 4 4
+  assert tapped all "Silvercoat Lion"
+  assert battlefield B contains 1 "Pillarfield Ox"
+  assert tapped all "Pillarfield Ox"
+  assert life B 12
+}

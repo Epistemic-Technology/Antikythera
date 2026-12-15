@@ -1,0 +1,43 @@
+# Converted from XMage's cards/triggers/EnterLeaveBattlefieldExileTargetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EnterLeaveBattlefieldExileTargetTest.testAngelOfSerenityExileReturn" {
+  # from cards/triggers/EnterLeaveBattlefieldExileTargetTest.java
+  hand A: "Angel of Serenity"
+  battlefield A: 7 "Plains"
+  battlefield B: 2 "Swamp"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  hand B: "Ultimate Price"
+  turn 1 precombat_main A: cast "Angel of Serenity" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  target A: "Pillarfield Ox"
+  turn 2 precombat_main B: cast "Ultimate Price" any_cost targeting any "Angel of Serenity"
+  run_to turn 2 begin_combat
+  assert graveyard B contains 1 "Ultimate Price"
+  assert graveyard A contains 1 "Angel of Serenity"
+  assert hand B contains 1 "Silvercoat Lion"
+  assert hand B contains 1 "Pillarfield Ox"
+  assert exile B count 0
+}
+
+scenario "EnterLeaveBattlefieldExileTargetTest.testAngelOfSerenityTargets" {
+  # from cards/triggers/EnterLeaveBattlefieldExileTargetTest.java
+  hand A: "Angel of Serenity"
+  battlefield A: 7 "Plains"
+  hand A: "Allied Reinforcements"
+  battlefield A: 4 "Plains"
+  battlefield A: 2 "Silvercoat Lion"
+  battlefield B: 2 "Balduvian Bears"
+  graveyard A: 2 "Silvercoat Lion"
+  graveyard B: 2 "Balduvian Bears"
+  turn 1 precombat_main A: cast "Allied Reinforcements" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Angel of Serenity" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Knight Ally"
+  assert battlefield A contains 1 "Angel of Serenity"
+}

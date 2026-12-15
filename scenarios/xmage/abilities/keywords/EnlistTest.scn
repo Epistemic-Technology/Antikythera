@@ -1,0 +1,88 @@
+# Converted from XMage's cards/abilities/keywords/EnlistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EnlistTest.testRegularChooseYes" {
+  skip "unadjudicated: queued answer Text('Silvercoat Lion') was never used"
+  # from cards/abilities/keywords/EnlistTest.java
+  battlefield A: "Barkweave Crusher"
+  battlefield A: "Silvercoat Lion"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: yes
+  answer A: "Silvercoat Lion"
+  run_to turn 1 end
+  assert pt any A "Barkweave Crusher" 4 5
+  assert tapped all "Barkweave Crusher"
+  assert tapped all "Silvercoat Lion"
+  assert life B 16
+}
+
+scenario "EnlistTest.testRegularChooseNo" {
+  # from cards/abilities/keywords/EnlistTest.java
+  battlefield A: "Barkweave Crusher"
+  battlefield A: "Silvercoat Lion"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: no
+  run_to turn 1 end
+  assert pt any A "Barkweave Crusher" 2 5
+  assert tapped all "Barkweave Crusher"
+  assert untapped all "Silvercoat Lion"
+  assert life B 18
+}
+
+scenario "EnlistTest.testSummoningSick" {
+  # from cards/abilities/keywords/EnlistTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: "Barkweave Crusher"
+  hand A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 end
+  assert pt any A "Barkweave Crusher" 2 5
+  assert tapped all "Barkweave Crusher"
+  assert untapped all "Silvercoat Lion"
+  assert life B 18
+}
+
+scenario "EnlistTest.testAttackWithBoth" {
+  # from cards/abilities/keywords/EnlistTest.java
+  battlefield A: "Barkweave Crusher"
+  battlefield A: "Silvercoat Lion"
+  turn 1 A: attack "Barkweave Crusher"
+  turn 1 A: attack "Silvercoat Lion"
+  run_to turn 1 end
+  assert pt any A "Barkweave Crusher" 2 5
+  assert tapped all "Barkweave Crusher"
+  assert tapped all "Silvercoat Lion"
+  assert life B 16
+}
+
+scenario "EnlistTest.testHaste" {
+  skip "unadjudicated: queued answer Text('Raging Goblin') was never used"
+  # from cards/abilities/keywords/EnlistTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Barkweave Crusher"
+  hand A: "Raging Goblin"
+  turn 1 precombat_main A: cast "Raging Goblin" any_cost targeting auto
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: yes
+  answer A: "Raging Goblin"
+  run_to turn 1 end
+  assert pt any A "Barkweave Crusher" 3 5
+  assert tapped all "Barkweave Crusher"
+  assert tapped all "Raging Goblin"
+  assert life B 17
+}
+
+scenario "EnlistTest.testVigilance" {
+  # from cards/abilities/keywords/EnlistTest.java
+  battlefield A: "Barkweave Crusher"
+  battlefield A: "Serra Angel"
+  turn 1 A: attack "Barkweave Crusher"
+  turn 1 A: attack "Serra Angel"
+  run_to turn 1 end
+  assert pt any A "Barkweave Crusher" 2 5
+  assert tapped all "Barkweave Crusher"
+  assert untapped all "Serra Angel"
+  assert life B 14
+}

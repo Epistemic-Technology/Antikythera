@@ -1,0 +1,45 @@
+# Converted from XMage's cards/continuous/DependentEffectsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DependentEffectsTest.testLandsAreDestroyed" {
+  # from cards/continuous/DependentEffectsTest.java
+  hand A: "Opalescence"
+  battlefield A: 9 "Plains"
+  battlefield A: "War Horn"
+  hand A: "Enchanted Evening"
+  battlefield B: 2 "Plains"
+  turn 1 precombat_main A: cast "Opalescence" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Enchanted Evening" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Enchanted Evening" 5 5
+  assert pt any A "War Horn" 3 3
+  assert battlefield A lacks "Island"
+  assert battlefield B lacks "Plains"
+}
+
+scenario "DependentEffectsTest.testTokensAreDestroyed" {
+  # from cards/continuous/DependentEffectsTest.java
+  battlefield A: "Opalescence"
+  battlefield A: 9 "Island"
+  hand A: "Rite of Replication"
+  hand A: "Enchanted Evening"
+  battlefield B: "Cobblebrute"
+  battlefield B: 2 "Plains"
+  hand B: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Rite of Replication" any_cost targeting any "Cobblebrute"
+  answer A: no
+  turn 1 precombat_main B: cast "Raise the Alarm" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Enchanted Evening" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard A contains 1 "Rite of Replication"
+  assert graveyard B contains 1 "Raise the Alarm"
+  assert pt any A "Enchanted Evening" 5 5
+  assert pt any B "Cobblebrute" 4 4
+  assert pt any A "Cobblebrute" 4 4
+  assert battlefield B lacks "Soldier"
+  assert battlefield A lacks "Island"
+  assert battlefield B lacks "Plains"
+}

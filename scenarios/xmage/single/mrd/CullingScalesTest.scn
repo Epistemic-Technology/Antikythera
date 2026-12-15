@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/mrd/CullingScalesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CullingScalesTest.testCullingScalesBasic" {
+  # from cards/single/mrd/CullingScalesTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Culling Scales"
+  battlefield B: "Siege Rhino"
+  run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Mountain"
+  assert battlefield A lacks "Culling Scales"
+  assert battlefield B contains 1 "Siege Rhino"
+}
+
+scenario "CullingScalesTest.testCullingScalesPlusHexproof" {
+  # from cards/single/mrd/CullingScalesTest.java
+  battlefield B: "Bassara Tower Archer"
+  battlefield A: "Culling Scales"
+  battlefield B: "Siege Rhino"
+  run_to turn 1 precombat_main
+  assert battlefield B contains 1 "Bassara Tower Archer"
+  assert battlefield A contains 1 "Culling Scales"
+  assert battlefield B contains 1 "Siege Rhino"
+}

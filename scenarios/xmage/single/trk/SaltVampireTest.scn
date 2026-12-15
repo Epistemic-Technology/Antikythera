@@ -1,0 +1,57 @@
+# Converted from XMage's cards/single/trk/SaltVampireTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SaltVampireTest.test_ExileChosenNonlandCard_ThenDraw" {
+  skip "unadjudicated: copies of 'Plains' in B's Hand is 2, expected 1"
+  # from cards/single/trk/SaltVampireTest.java
+  hand A: "Salt Vampire"
+  battlefield A: 2 "Swamp"
+  hand B: "Grizzly Bears"
+  hand B: "Plains"
+  turn 1 precombat_main A: cast "Salt Vampire" any_cost targeting auto
+  target A: player B
+  answer A: "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains 1 "Grizzly Bears"
+  assert hand B contains 1 "Plains"
+  assert hand B count 2
+  assert hand A count 0
+}
+
+scenario "SaltVampireTest.test_MayChooseNothing_NoDraw" {
+  # from cards/single/trk/SaltVampireTest.java
+  hand A: "Salt Vampire"
+  battlefield A: 2 "Swamp"
+  hand B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Salt Vampire" any_cost targeting auto
+  target A: player B
+  answer A: done
+  run_to turn 1 end
+  assert exile B count 0
+  assert hand B count 1
+}
+
+scenario "SaltVampireTest.test_OnlyLandsInHand_NothingToChoose" {
+  # from cards/single/trk/SaltVampireTest.java
+  hand A: "Salt Vampire"
+  battlefield A: 2 "Swamp"
+  hand B: 2 "Plains"
+  turn 1 precombat_main A: cast "Salt Vampire" any_cost targeting auto
+  target A: player B
+  run_to turn 1 end
+  assert exile B count 0
+  assert hand B count 2
+}
+
+scenario "SaltVampireTest.test_EmptyHand_NothingToChoose" {
+  # from cards/single/trk/SaltVampireTest.java
+  hand A: "Salt Vampire"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Salt Vampire" any_cost targeting auto
+  target A: player B
+  run_to turn 1 end
+  assert battlefield A contains 1 "Salt Vampire"
+  assert exile B count 0
+  assert hand B count 0
+}

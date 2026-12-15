@@ -1,0 +1,63 @@
+# Converted from XMage's cards/single/m21/AnimalSanctuaryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AnimalSanctuaryTest.boostBird" {
+  # from cards/single/m21/AnimalSanctuaryTest.java
+  battlefield A: "Animal Sanctuary"
+  battlefield A: 2 "Plains"
+  battlefield A: "Birds of Paradise"
+  turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Birds of Paradise"
+  run_to turn 1 postcombat_main
+  assert counters any "Birds of Paradise" +1/+1 1
+}
+
+scenario "AnimalSanctuaryTest.boostCat" {
+  # from cards/single/m21/AnimalSanctuaryTest.java
+  battlefield A: "Animal Sanctuary"
+  battlefield A: 2 "Plains"
+  battlefield A: "Ajani's Pridemate"
+  turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Ajani's Pridemate"
+  run_to turn 1 postcombat_main
+  assert counters any "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "AnimalSanctuaryTest.boostDog" {
+  # from cards/single/m21/AnimalSanctuaryTest.java
+  battlefield A: "Animal Sanctuary"
+  battlefield A: 2 "Plains"
+  battlefield A: "Wild Mongrel"
+  turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Wild Mongrel"
+  run_to turn 1 postcombat_main
+  assert counters any "Wild Mongrel" +1/+1 1
+}
+
+scenario "AnimalSanctuaryTest.boostGoat" {
+  # from cards/single/m21/AnimalSanctuaryTest.java
+  battlefield A: "Animal Sanctuary"
+  battlefield A: 2 "Plains"
+  battlefield A: "Mountain Goat"
+  turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Mountain Goat"
+  run_to turn 1 postcombat_main
+  assert counters any "Mountain Goat" +1/+1 1
+}
+
+scenario "AnimalSanctuaryTest.boostOx" {
+  # from cards/single/m21/AnimalSanctuaryTest.java
+  battlefield A: "Animal Sanctuary"
+  battlefield A: 2 "Plains"
+  battlefield A: "Raging Bull"
+  turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Raging Bull"
+  run_to turn 1 postcombat_main
+  assert counters any "Raging Bull" +1/+1 1
+}
+
+scenario "AnimalSanctuaryTest.boostSnake" {
+  # from cards/single/m21/AnimalSanctuaryTest.java
+  battlefield A: "Animal Sanctuary"
+  battlefield A: 2 "Plains"
+  battlefield A: "Anaconda"
+  turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Anaconda"
+  run_to turn 1 postcombat_main
+  assert counters any "Anaconda" +1/+1 1
+}

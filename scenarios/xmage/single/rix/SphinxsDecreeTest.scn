@@ -1,0 +1,31 @@
+# Converted from XMage's cards/single/rix/SphinxsDecreeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SphinxsDecreeTest.test_CantCastDuringNextTurn" {
+  # from cards/single/rix/SphinxsDecreeTest.java
+  hand A: "Sphinx's Decree"
+  battlefield A: 2 "Plains"
+  hand B: "Lightning Bolt"
+  hand B: "Grizzly Bears"
+  battlefield B: "Mountain"
+  battlefield B: 2 "Forest"
+  turn 1 precombat_main A: cast "Sphinx's Decree" any_cost targeting auto
+  turn 2 precombat_main B: check cannot_cast "Lightning Bolt"
+  turn 2 precombat_main B: check can_cast "Grizzly Bears"
+  turn 4 precombat_main B: check can_cast "Lightning Bolt"
+  run_to turn 4 end
+}
+
+scenario "SphinxsDecreeTest.test_NothingCastDuringNextTurn_LaterTurnFree" {
+  # from cards/single/rix/SphinxsDecreeTest.java
+  hand A: "Sphinx's Decree"
+  battlefield A: 2 "Plains"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 precombat_main A: cast "Sphinx's Decree" any_cost targeting auto
+  turn 4 precombat_main B: check can_cast "Lightning Bolt"
+  turn 4 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 4 end
+  assert life A 17
+}

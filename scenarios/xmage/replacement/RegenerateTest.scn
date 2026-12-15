@@ -1,0 +1,109 @@
+# Converted from XMage's cards/replacement/RegenerateTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RegenerateTest.test_Source_Normal" {
+  # from cards/replacement/RegenerateTest.java
+  battlefield A: "Drudge Skeletons"
+  battlefield A: 2 "Swamp"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: activate "Drudge Skeletons" targeting auto
+  turn 1 precombat_main A: activate "Drudge Skeletons" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Drudge Skeletons"
+  answer A: "Drudge Skeletons"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Drudge Skeletons"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Drudge Skeletons"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Drudge Skeletons"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Drudge Skeletons"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Drudge Skeletons"
+  run_to turn 1 end
+}
+
+scenario "RegenerateTest.test_Source_Blinked" {
+  # from cards/replacement/RegenerateTest.java
+  battlefield A: "Drudge Skeletons"
+  battlefield A: 2 "Swamp"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: activate "Drudge Skeletons" targeting auto
+  turn 1 precombat_main A: activate "Drudge Skeletons" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Drudge Skeletons"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Drudge Skeletons"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Drudge Skeletons"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Drudge Skeletons"
+  run_to turn 1 end
+}
+
+scenario "RegenerateTest.test_Target_Normal" {
+  # from cards/replacement/RegenerateTest.java
+  battlefield A: 2 "Rushwood Herbalist"
+  battlefield A: 2 "Forest"
+  hand A: 2 "Forest"
+  battlefield A: "Grizzly Bears"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: activate "Rushwood Herbalist" targeting any "Grizzly Bears"
+  answer A: "Forest"
+  turn 1 precombat_main A: activate "Rushwood Herbalist" targeting any "Grizzly Bears"
+  answer A: "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  answer A: "Rushwood Herbalist"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Grizzly Bears"
+  run_to turn 1 end
+}
+
+scenario "RegenerateTest.test_Target_Blinked" {
+  # from cards/replacement/RegenerateTest.java
+  battlefield A: 2 "Rushwood Herbalist"
+  battlefield A: 2 "Forest"
+  hand A: 2 "Forest"
+  battlefield A: "Grizzly Bears"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: activate "Rushwood Herbalist" targeting any "Grizzly Bears"
+  answer A: "Forest"
+  turn 1 precombat_main A: activate "Rushwood Herbalist" targeting any "Grizzly Bears"
+  answer A: "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Grizzly Bears"
+  run_to turn 1 end
+}

@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/neo/KairiTheSwirlingSkyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KairiTheSwirlingSkyTest.test_Return_MV6" {
+  # from cards/single/neo/KairiTheSwirlingSkyTest.java
+  battlefield A: "Kairi, the Swirling Sky"
+  battlefield A: "Colossal Dreadmaw"
+  hand A: "Doom Blade"
+  battlefield A: 2 "Swamp"
+  answer A: "1"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Kairi, the Swirling Sky"
+  target A: "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert hand A contains 1 "Colossal Dreadmaw"
+}
+
+scenario "KairiTheSwirlingSkyTest.test_Return_MV4_MV0" {
+  # from cards/single/neo/KairiTheSwirlingSkyTest.java
+  battlefield A: "Kairi, the Swirling Sky"
+  battlefield A: "Memnite"
+  battlefield A: "Abbey Griffin"
+  hand A: "Doom Blade"
+  battlefield A: 2 "Swamp"
+  answer A: "1"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Kairi, the Swirling Sky"
+  target A: "Abbey Griffin"
+  target A: "Memnite"
+  run_to turn 1 end
+  assert hand A contains 1 "Abbey Griffin"
+  assert hand A contains 1 "Memnite"
+}

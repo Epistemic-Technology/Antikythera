@@ -1,0 +1,30 @@
+# Converted from XMage's serverside/cards/effects/TestActivatedContinuousEffect.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TestActivatedContinuousEffect.testCard" {
+  # from serverside/cards/effects/TestActivatedContinuousEffect.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Captive Flame"
+  battlefield A: "White Knight"
+  turn 1 precombat_main A: activate "Captive Flame" targeting any "White Knight"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "White Knight"
+  assert pt any A "White Knight" 3 2
+}
+
+scenario "TestActivatedContinuousEffect.testCard2" {
+  # from serverside/cards/effects/TestActivatedContinuousEffect.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Captive Flame"
+  battlefield A: "White Knight"
+  turn 1 precombat_main A: activate "Captive Flame" targeting any "White Knight"
+  turn 1 precombat_main A: activate "Captive Flame" targeting any "White Knight"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "White Knight"
+  assert pt any A "White Knight" 4 2
+}

@@ -1,0 +1,41 @@
+# Converted from XMage's cards/single/fdn/RiteOfPassageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RiteOfPassageTest.addCounterNonLethal" {
+  # from cards/single/fdn/RiteOfPassageTest.java
+  battlefield A: "Watchwolf"
+  battlefield A: "Rite of Passage"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Watchwolf"
+  run_to turn 1 postcombat_main
+  assert counters any "Watchwolf" +1/+1 1
+}
+
+scenario "RiteOfPassageTest.addCounterMultiDamage" {
+  skip "unadjudicated: +1/+1 counters on 'Watchwolf' is 2, expected 1"
+  # from cards/single/fdn/RiteOfPassageTest.java
+  battlefield A: "Watchwolf"
+  battlefield A: "Rite of Passage"
+  battlefield B: "Memnite"
+  battlefield B: "Agent of Stromgald"
+  turn 1 A: attack "Watchwolf" at player B
+  turn 1 B: block "Watchwolf" with "Memnite"
+  turn 1 B: block "Watchwolf" with "Agent of Stromgald"
+  answer A: done
+  run_to turn 1 end
+  assert counters any "Watchwolf" +1/+1 1
+}
+
+scenario "RiteOfPassageTest.addCounterNonLethalOppControlsVorinclex" {
+  # from cards/single/fdn/RiteOfPassageTest.java
+  battlefield A: "Watchwolf"
+  battlefield A: "Rite of Passage"
+  hand A: "Shock"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Watchwolf"
+  run_to turn 1 postcombat_main
+  assert counters any "Watchwolf" +1/+1 0
+}

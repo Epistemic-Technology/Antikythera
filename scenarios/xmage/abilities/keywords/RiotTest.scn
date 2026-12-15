@@ -1,0 +1,27 @@
+# Converted from XMage's cards/abilities/keywords/RiotTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RiotTest.RiotBoost" {
+  # from cards/abilities/keywords/RiotTest.java
+  battlefield A: 5 "Forest"
+  hand A: "Rampaging Rendhorn"
+  turn 1 precombat_main A: cast "Rampaging Rendhorn" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Rampaging Rendhorn"
+  assert pt any A "Rampaging Rendhorn" 5 5
+  assert has not any A "Rampaging Rendhorn" haste
+}
+
+scenario "RiotTest.RiotHaste" {
+  # from cards/abilities/keywords/RiotTest.java
+  battlefield A: 5 "Forest"
+  hand A: "Rampaging Rendhorn"
+  turn 1 precombat_main A: cast "Rampaging Rendhorn" any_cost targeting auto
+  answer A: no
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Rampaging Rendhorn"
+  assert pt any A "Rampaging Rendhorn" 4 4
+  assert has any A "Rampaging Rendhorn" haste
+}

@@ -1,0 +1,17 @@
+# Converted from XMage's cards/continuous/LayerTests.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LayerTests.testBloodMoon_UrborgTombOfYawgmothInteraction" {
+  # from cards/continuous/LayerTests.java
+  battlefield A: "Blood Moon"
+  battlefield A: "Urborg, Tomb of Yawgmoth"
+  battlefield A: "Plains"
+  run_to turn 1 postcombat_main
+  assert is any "Urborg, Tomb of Yawgmoth" land
+  assert is any "Urborg, Tomb of Yawgmoth" mountain
+  assert battlefield A lacks "Swamp"
+  assert battlefield A contains 1 "Plains"
+  assert is any "Plains" land
+  assert is any "Plains" plains
+}

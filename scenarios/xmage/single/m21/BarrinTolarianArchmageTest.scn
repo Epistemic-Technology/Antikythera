@@ -1,0 +1,41 @@
+# Converted from XMage's cards/single/m21/BarrinTolarianArchmageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BarrinTolarianArchmageTest.returnOwnCreature" {
+  skip "unadjudicated: cards in A's Hand is 1, expected 2"
+  # from cards/single/m21/BarrinTolarianArchmageTest.java
+  hand A: "Barrin, Tolarian Archmage"
+  battlefield A: 3 "Island"
+  battlefield A: "Grizzly Bears"
+  library A: "Forest", 30 "Plains"
+  turn 1 precombat_main A: cast "Barrin, Tolarian Archmage" any_cost targeting auto
+  target A: "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "BarrinTolarianArchmageTest.returnOwnPlanesWalker" {
+  skip "unadjudicated: cards in A's Hand is 1, expected 2"
+  # from cards/single/m21/BarrinTolarianArchmageTest.java
+  hand A: "Barrin, Tolarian Archmage"
+  battlefield A: 3 "Island"
+  battlefield A: "Basri Ket"
+  library A: "Forest", 30 "Plains"
+  turn 1 precombat_main A: cast "Barrin, Tolarian Archmage" any_cost targeting auto
+  target A: "Basri Ket"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "BarrinTolarianArchmageTest.returnOpponentsPlanesWalker" {
+  # from cards/single/m21/BarrinTolarianArchmageTest.java
+  hand A: "Barrin, Tolarian Archmage"
+  battlefield A: 3 "Island"
+  battlefield B: "Basri Ket"
+  library A: "Forest", 30 "Plains"
+  turn 1 precombat_main A: cast "Barrin, Tolarian Archmage" any_cost targeting auto
+  target A: "Basri Ket"
+  run_to turn 1 end
+  assert hand A count 0
+}

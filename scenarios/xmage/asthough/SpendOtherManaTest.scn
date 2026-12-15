@@ -1,0 +1,33 @@
+# Converted from XMage's cards/asthough/SpendOtherManaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpendOtherManaTest.testOathOfNissa" {
+  # from cards/asthough/SpendOtherManaTest.java
+  battlefield A: "Oath of Nissa"
+  battlefield A: "Urza's Mine"
+  battlefield A: "Urza's Tower"
+  battlefield A: "Urza's Power Plant"
+  hand A: "Chandra, Flamecaller"
+  turn 1 precombat_main A: cast "Chandra, Flamecaller" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Chandra, Flamecaller"
+}
+
+scenario "SpendOtherManaTest.testOathOfNissaWithDarkPetition" {
+  # from cards/asthough/SpendOtherManaTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Oath of Nissa"
+  graveyard A: 2 "Lightning Bolt"
+  hand A: "Dark Petition"
+  library A: "Nissa, Voice of Zendikar", 30 "Plains"
+  turn 1 precombat_main A: cast "Dark Petition" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Nissa, Voice of Zendikar"
+  turn 1 precombat_main A: cast "Nissa, Voice of Zendikar" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Dark Petition"
+  assert hand A lacks "Nissa, Voice of Zendikar"
+  assert battlefield A contains 1 "Nissa, Voice of Zendikar"
+}

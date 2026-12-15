@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/soi/NightSideCMCTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NightSideCMCTest.insectileAbberationRepealXis1Test" {
+  # from cards/single/soi/NightSideCMCTest.java
+  battlefield A: "Delver of Secrets"
+  hand B: "Repeal"
+  battlefield B: 2 "Island"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main B: cast "Repeal" any_cost targeting auto
+  answer B: x 1
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Repeal"
+  assert battlefield A lacks "Insectile Aberration"
+  assert hand A contains 1 "Delver of Secrets"
+}
+
+scenario "NightSideCMCTest.insectileAbberationEngeeredExplosivesSunburstIs1Test" {
+  # from cards/single/soi/NightSideCMCTest.java
+  battlefield A: "Delver of Secrets"
+  hand B: "Engineered Explosives"
+  battlefield B: 3 "Island"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 2 precombat_main B: cast "Engineered Explosives" any_cost targeting auto
+  answer B: x 1
+  turn 2 begin_combat B: activate "Engineered Explosives" targeting auto
+  run_to turn 2 end_combat
+  assert graveyard B contains 1 "Engineered Explosives"
+  assert battlefield A lacks "Insectile Aberration"
+  assert graveyard A contains 1 "Delver of Secrets"
+}

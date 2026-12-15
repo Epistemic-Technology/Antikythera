@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/eve/SoulReapTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SoulReapTest.testSpell" {
+  # from cards/single/eve/SoulReapTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Soul Reap"
+  hand A: "Muck Rats"
+  turn 1 precombat_main A: cast "Muck Rats" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Soul Reap" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield A contains 1 "Muck Rats"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Soul Reap"
+  assert life A 17
+}
+
+scenario "SoulReapTest.testNoSpell" {
+  # from cards/single/eve/SoulReapTest.java
+  battlefield A: 2 "Swamp"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Soul Reap"
+  turn 1 postcombat_main A: cast "Soul Reap" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert battlefield A lacks "Silvercoat Lion"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Soul Reap"
+  assert life A 20
+}

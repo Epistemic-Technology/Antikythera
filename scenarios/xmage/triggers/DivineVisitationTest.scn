@@ -1,0 +1,40 @@
+# Converted from XMage's cards/triggers/DivineVisitationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DivineVisitationTest.testDivineVisitationDoesNotReplaceNoncreatureTokens" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/triggers/DivineVisitationTest.java
+  battlefield A: "Divine Visitation"
+  battlefield A: "Smothering Tithe"
+  battlefield A: "Island"
+  hand A: "Ancestral Recall"
+  turn 1 precombat_main A: cast "Ancestral Recall" any_cost targeting player B
+  answer A: "Whenever an opponent draws a card"
+  answer A: "Whenever an opponent draws a card"
+  answer B: no
+  answer B: no
+  answer B: no
+  run_to turn 1 begin_combat
+  assert hand B count 3
+  assert battlefield A contains 3 "Treasure"
+  assert is any "Treasure" artifact
+  assert is any "Treasure" treasure
+  assert is not any "Treasure" creature
+  assert is not any "Treasure" angel
+  assert battlefield A lacks "Angel"
+  assert battlefield A count 6
+  assert graveyard A count 1
+}
+
+scenario "DivineVisitationTest.testSacrificeEOT" {
+  skip "unadjudicated: A's Battlefield contains 'Angel' but should not"
+  # from cards/triggers/DivineVisitationTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Divine Visitation"
+  hand A: "Thatcher Revolt"
+  turn 1 precombat_main A: cast "Thatcher Revolt" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Human"
+  assert battlefield A lacks "Angel"
+}

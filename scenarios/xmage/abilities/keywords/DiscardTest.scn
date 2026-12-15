@@ -1,4 +1,4 @@
-# Converted from XMage's cards/abilities/keywords/DiscardTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/abilities/keywords/DiscardTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
@@ -11,4 +11,24 @@ scenario "DiscardTest.testBazaarOfBaghdad" {
   assert life B 20
   assert hand A count 0
   assert graveyard A count 2
+}
+
+scenario "DiscardTest.testLilianasCaress" {
+  # from cards/abilities/keywords/DiscardTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Liliana's Caress"
+  hand A: "Coercion"
+  hand B: 2 "Island"
+  turn 1 precombat_main A: cast "Liliana's Caress" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Coercion" any_cost targeting player B
+  answer A: "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Liliana's Caress"
+  assert graveyard A contains 1 "Coercion"
+  assert graveyard B contains 1 "Island"
+  assert hand B contains 1 "Island"
+  assert life A 20
+  assert life B 18
 }

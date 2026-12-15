@@ -1,0 +1,119 @@
+# Converted from XMage's cards/single/hob/BolgOfTheNorthTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BolgOfTheNorthTest.sacrificeCreatesReflexiveTriggerAndAmassesExcess" {
+  skip "unadjudicated: queued answer Text('Fire Elemental') was never used"
+  # from cards/single/hob/BolgOfTheNorthTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Fire Elemental"
+  hand A: "Bolg of the North"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Bolg of the North" any_cost targeting auto
+  answer A: yes
+  answer A: "Fire Elemental"
+  target A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Bolg of the North"
+  assert graveyard A contains 1 "Fire Elemental"
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Goblin Army"
+  assert pt any A "Goblin Army" 3 3
+}
+
+scenario "BolgOfTheNorthTest.usesSacrificedCreaturesBoostedPower" {
+  skip "unadjudicated: queued answer Text('Fire Elemental') was never used"
+  # from cards/single/hob/BolgOfTheNorthTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Fire Elemental"
+  hand A: "Bolg of the North"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Forest"
+  hand A: "Giant Growth"
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Fire Elemental"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Bolg of the North" any_cost targeting auto
+  answer A: yes
+  answer A: "Fire Elemental"
+  target A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Fire Elemental"
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert pt any A "Goblin Army" 6 6
+}
+
+scenario "BolgOfTheNorthTest.dealsFullDamageToIndestructibleCreature" {
+  skip "unadjudicated: queued answer Text('Fire Elemental') was never used"
+  # from cards/single/hob/BolgOfTheNorthTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Fire Elemental"
+  hand A: "Bolg of the North"
+  battlefield B: "Darksteel Myr"
+  turn 1 precombat_main A: cast "Bolg of the North" any_cost targeting auto
+  answer A: yes
+  answer A: "Fire Elemental"
+  target A: "Darksteel Myr"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Fire Elemental"
+  assert battlefield B contains 1 "Darksteel Myr"
+  assert damage any B "Darksteel Myr" 5
+  assert pt any A "Goblin Army" 4 4
+}
+
+scenario "BolgOfTheNorthTest.preventedDamageDoesNotAmass" {
+  skip "unadjudicated: queued answer Text('Fire Elemental') was never used"
+  # from cards/single/hob/BolgOfTheNorthTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Fire Elemental"
+  hand A: "Bolg of the North"
+  battlefield B: "Cho-Manno, Revolutionary"
+  turn 1 precombat_main A: cast "Bolg of the North" any_cost targeting auto
+  answer A: yes
+  answer A: "Fire Elemental"
+  target A: "Cho-Manno, Revolutionary"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Fire Elemental"
+  assert battlefield B contains 1 "Cho-Manno, Revolutionary"
+  assert damage any B "Cho-Manno, Revolutionary" 0
+  assert battlefield A lacks "Goblin Army"
+}
+
+scenario "BolgOfTheNorthTest.lethalDamageWithoutExcessDoesNotAmass" {
+  skip "unadjudicated: queued answer Text('Silvercoat Lion') was never used"
+  # from cards/single/hob/BolgOfTheNorthTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Bolg of the North"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Bolg of the North" any_cost targeting auto
+  answer A: yes
+  answer A: "Silvercoat Lion"
+  target A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Goblin Army"
+}
+
+scenario "BolgOfTheNorthTest.decliningSacrificeDoesNotCreateReflexiveTrigger" {
+  # from cards/single/hob/BolgOfTheNorthTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Fire Elemental"
+  hand A: "Bolg of the North"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Bolg of the North" any_cost targeting auto
+  answer A: no
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Bolg of the North"
+  assert battlefield A contains 1 "Fire Elemental"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert damage any B "Grizzly Bears" 0
+  assert battlefield A lacks "Goblin Army"
+}

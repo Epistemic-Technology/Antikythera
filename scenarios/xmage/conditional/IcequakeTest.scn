@@ -1,0 +1,14 @@
+# Converted from XMage's cards/conditional/IcequakeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IcequakeTest.testIcequakeOnSnowLand" {
+  # from cards/conditional/IcequakeTest.java
+  battlefield B: "Snow-Covered Plains"
+  battlefield A: 10 "Swamp"
+  hand A: "Icequake"
+  turn 1 precombat_main A: cast "Icequake" any_cost targeting any "Snow-Covered Plains"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 19
+}

@@ -1,0 +1,17 @@
+# Converted from XMage's testapi/CastApiTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastApiTest.testTwoInstancesInARow" {
+  # from testapi/CastApiTest.java
+  battlefield A: "Grizzly Bears"
+  battlefield A: 3 "Mountain"
+  battlefield A: 2 "Plains"
+  hand A: "Last Breath"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Last Breath" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A lacks "Grizzly Bears"
+  assert life A 20
+}

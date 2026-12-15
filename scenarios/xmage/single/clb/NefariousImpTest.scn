@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/clb/NefariousImpTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NefariousImpTest.test_TwoPermanentsLeave_OneTrigger" {
+  # from cards/single/clb/NefariousImpTest.java
+  battlefield A: "Nefarious Imp"
+  hand A: "Echoing Truth"
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Echoing Truth" any_cost targeting any "Grizzly Bears"
+  target A: none
+  run_to turn 1 end
+  assert hand A contains 2 "Grizzly Bears"
+}
+
+scenario "NefariousImpTest.test_OpponentPermanentsLeave_NoTrigger" {
+  # from cards/single/clb/NefariousImpTest.java
+  battlefield A: "Nefarious Imp"
+  hand A: "Echoing Truth"
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Echoing Truth" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert hand B contains 2 "Grizzly Bears"
+}

@@ -1,0 +1,79 @@
+# Converted from XMage's cards/single/soi/TheGitrogMonsterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheGitrogMonsterTest.noLandsSacrificeGitrog" {
+  # from cards/single/soi/TheGitrogMonsterTest.java
+  hand A: "The Gitrog Monster"
+  battlefield A: 3 "Swamp"
+  battlefield A: 2 "Forest"
+  hand B: "Armageddon"
+  battlefield B: 4 "Plains"
+  turn 1 precombat_main A: cast "The Gitrog Monster" any_cost targeting auto
+  turn 2 precombat_main B: cast "Armageddon" any_cost targeting auto
+  run_to turn 3 draw
+  assert graveyard A contains 3 "Swamp"
+  assert graveyard A contains 2 "Forest"
+  assert graveyard A contains 1 "The Gitrog Monster"
+  assert graveyard B contains 4 "Plains"
+  assert graveyard B contains 1 "Armageddon"
+  assert battlefield A lacks "The Gitrog Monster"
+  assert hand A count 2
+}
+
+scenario "TheGitrogMonsterTest.hasLandsSacrificeLand" {
+  # from cards/single/soi/TheGitrogMonsterTest.java
+  hand A: "The Gitrog Monster"
+  battlefield A: 3 "Swamp"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "The Gitrog Monster" any_cost targeting auto
+  answer A: yes
+  answer A: "Swamp"
+  run_to turn 3 draw
+  assert graveyard A contains 1 "Swamp"
+  assert battlefield A contains 1 "The Gitrog Monster"
+  assert hand A count 2
+}
+
+scenario "TheGitrogMonsterTest.boardSweeperWithTokens" {
+  # from cards/single/soi/TheGitrogMonsterTest.java
+  hand A: "The Gitrog Monster"
+  battlefield A: 3 "Swamp"
+  battlefield A: 2 "Forest"
+  hand B: "Planar Outburst"
+  battlefield B: 7 "Plains"
+  battlefield B: "Archangel of Tithes"
+  turn 1 precombat_main A: cast "The Gitrog Monster" any_cost targeting auto
+  turn 2 precombat_main B: cast "Planar Outburst" any_cost targeting auto
+  run_to turn 3 draw
+  assert battlefield A lacks "The Gitrog Monster"
+  assert battlefield B lacks "Planar Outburst"
+}
+
+scenario "TheGitrogMonsterTest.controlChange" {
+  skip "unadjudicated: 'Riches' is not in B's graveyard (graveyard: 'Rags // Riches')"
+  # from cards/single/soi/TheGitrogMonsterTest.java
+  hand A: "The Gitrog Monster"
+  hand A: "Toxic Deluge"
+  hand A: "Dryad Arbor"
+  hand A: "Swamp"
+  battlefield A: 2 "Swamp"
+  battlefield A: 2 "Forest"
+  graveyard B: "Rags // Riches"
+  battlefield B: 7 "Island"
+  turn 1 precombat_main A: play "Swamp"
+  turn 1 precombat_main A: cast "The Gitrog Monster" any_cost targeting auto
+  turn 1 postcombat_main A: play "Dryad Arbor"
+  turn 2 precombat_main B: cast "Riches" from graveyard any_cost targeting auto
+  answer A: "The Gitrog Monster"
+  turn 3 precombat_main A: cast "Toxic Deluge" any_cost targeting auto
+  answer A: x 6
+  run_to turn 3 begin_combat
+  assert exile B contains 1 "Rags // Riches"
+  assert graveyard A contains 1 "Toxic Deluge"
+  assert life A 14
+  assert graveyard A contains 1 "The Gitrog Monster"
+  assert graveyard A contains 1 "Dryad Arbor"
+  assert hand B count 1
+  assert hand A count 1
+}

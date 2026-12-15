@@ -1,0 +1,27 @@
+# Converted from XMage's cards/control/WelcomeToTheFoldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WelcomeToTheFoldTest.regularCostVariousCreatures" {
+  # from cards/control/WelcomeToTheFoldTest.java
+  hand A: 3 "Welcome to the Fold"
+  battlefield A: 12 "Island"
+  battlefield B: "Arashin Cleric"
+  battlefield B: "Jace, Vryn's Prodigy"
+  battlefield B: "Elite Vanguard"
+  turn 1 precombat_main A: cast "Welcome to the Fold" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Arashin Cleric"
+  turn 1 precombat_main A: cast "Welcome to the Fold" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Jace, Vryn's Prodigy"
+  turn 1 precombat_main A: cast "Welcome to the Fold" any_cost targeting auto
+  target A: "Elite Vanguard"
+  run_to turn 1 end
+  assert graveyard A contains 3 "Welcome to the Fold"
+  assert battlefield A lacks "Arashin Cleric"
+  assert battlefield A contains 1 "Jace, Vryn's Prodigy"
+  assert battlefield A contains 1 "Elite Vanguard"
+}

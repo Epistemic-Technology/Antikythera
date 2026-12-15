@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/nem/DeathPitOfferingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeathPitOfferingTest.test_Trigger" {
+  # from cards/single/nem/DeathPitOfferingTest.java
+  hand A: "Death Pit Offering"
+  battlefield A: 4 "Swamp"
+  battlefield A: 2 "Grizzly Bears"
+  battlefield B: 2 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Death Pit Offering" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A count 5
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert battlefield B contains 2 "Grizzly Bears"
+}

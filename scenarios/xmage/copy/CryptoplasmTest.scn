@@ -1,4 +1,4 @@
-# Converted from XMage's cards/copy/CryptoplasmTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/copy/CryptoplasmTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
@@ -10,4 +10,21 @@ scenario "CryptoplasmTest.testTransform" {
   assert life A 20
   assert life B 20
   assert battlefield A contains 2 "Craw Wurm"
+}
+
+scenario "CryptoplasmTest.testTransformMultipleTime" {
+  # from cards/copy/CryptoplasmTest.java
+  battlefield A: "Cryptoplasm"
+  battlefield A: 3 "Island"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Craw Wurm"
+  answer A: yes
+  target A: "Silvercoat Lion"
+  answer A: yes
+  target A: "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield A contains 1 "Craw Wurm"
 }

@@ -1,0 +1,28 @@
+# Converted from XMage's cards/single/dst/DemonsHornTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DemonsHornTest.testWithBlackSpell" {
+  # from cards/single/dst/DemonsHornTest.java
+  hand A: "Abyssal Gatekeeper"
+  battlefield A: 2 "Swamp"
+  battlefield B: "Demon's Horn"
+  turn 1 precombat_main A: cast "Abyssal Gatekeeper" any_cost targeting auto
+  answer B: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Abyssal Gatekeeper"
+  assert life A 20
+  assert life B 21
+}
+
+scenario "DemonsHornTest.testSpellWithBlackManaOnlyInTriggeredOptionalCost" {
+  # from cards/single/dst/DemonsHornTest.java
+  hand A: "Alesha, Who Smiles at Death"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Demon's Horn"
+  turn 1 precombat_main A: cast "Alesha, Who Smiles at Death" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Alesha, Who Smiles at Death"
+  assert life A 20
+  assert life B 20
+}

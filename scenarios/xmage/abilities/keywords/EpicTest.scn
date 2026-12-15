@@ -1,0 +1,28 @@
+# Converted from XMage's cards/abilities/keywords/EpicTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EpicTest.testEndlessSwarm" {
+  # from cards/abilities/keywords/EpicTest.java
+  battlefield A: 8 "Forest"
+  hand A: 3 "Forest"
+  hand A: "Endless Swarm"
+  turn 1 precombat_main A: cast "Endless Swarm" any_cost targeting auto
+  run_to turn 7 end
+  assert battlefield A contains 15 "Snake"
+  assert battlefield A contains 8 "Forest"
+}
+
+scenario "EpicTest.testEndlessSwarmCopied" {
+  skip "unadjudicated: copies of 'Snake' in A's Battlefield is 18, expected 30"
+  # from cards/abilities/keywords/EpicTest.java
+  battlefield A: 10 "Tropical Island"
+  hand A: 3 "Forest"
+  hand A: "Endless Swarm"
+  hand A: "Twincast"
+  turn 1 precombat_main A: cast "Endless Swarm" any_cost targeting auto
+  turn 1 precombat_main A: cast "Twincast" any_cost targeting any "Endless Swarm"
+  run_to turn 7 end
+  assert battlefield A contains 30 "Snake"
+  assert battlefield A contains 10 "Tropical Island"
+}

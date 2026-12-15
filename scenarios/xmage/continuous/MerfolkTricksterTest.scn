@@ -1,0 +1,56 @@
+# Converted from XMage's cards/continuous/MerfolkTricksterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MerfolkTricksterTest.test_TricksterAndFlyerBlocked_FlyingRemovedAndBlocked" {
+  # from cards/continuous/MerfolkTricksterTest.java
+  battlefield A: "Flying Men"
+  battlefield B: 2 "Island"
+  hand B: "Merfolk Trickster"
+  turn 1 A: attack "Flying Men"
+  turn 1 declare_attackers B: cast "Merfolk Trickster" any_cost targeting auto
+  turn 1 B: block "Flying Men" with "Merfolk Trickster"
+  run_to turn 1 end_combat
+  assert life A 20
+  assert life B 20
+  assert tapped_count "Island" 2
+  assert graveyard A contains 1 "Flying Men"
+  assert battlefield B contains 1 "Merfolk Trickster"
+  assert damage any B "Merfolk Trickster" 1
+}
+
+scenario "MerfolkTricksterTest.test_TricksterBlocksFootlightFiend_Survives" {
+  # from cards/continuous/MerfolkTricksterTest.java
+  battlefield A: "Footlight Fiend"
+  battlefield B: 2 "Island"
+  hand B: "Merfolk Trickster"
+  turn 1 A: attack "Footlight Fiend"
+  turn 1 declare_attackers B: cast "Merfolk Trickster" any_cost targeting auto
+  target B: "Footlight Fiend"
+  turn 1 B: block "Footlight Fiend" with "Merfolk Trickster"
+  run_to turn 1 end_combat
+  assert life A 20
+  assert life B 20
+  assert tapped_count "Island" 2
+  assert battlefield B contains 1 "Merfolk Trickster"
+  assert damage any B "Merfolk Trickster" 1
+}
+
+scenario "MerfolkTricksterTest.test_TricksterBlocksTibaltToken_Survives" {
+  # from cards/continuous/MerfolkTricksterTest.java
+  battlefield A: "Tibalt, Rakish Instigator"
+  battlefield B: 2 "Island"
+  hand B: "Merfolk Trickster"
+  turn 1 precombat_main A: activate "Tibalt, Rakish Instigator" targeting auto
+  turn 3 A: attack "Devil"
+  turn 3 declare_attackers B: cast "Merfolk Trickster" any_cost targeting auto
+  target B: "Devil"
+  turn 3 B: block "Devil" with "Merfolk Trickster"
+  run_to turn 3 end_combat
+  assert life A 20
+  assert life B 20
+  assert counters any "Tibalt, Rakish Instigator" loyalty 3
+  assert tapped_count "Island" 2
+  assert battlefield B contains 1 "Merfolk Trickster"
+  assert damage any B "Merfolk Trickster" 1
+}

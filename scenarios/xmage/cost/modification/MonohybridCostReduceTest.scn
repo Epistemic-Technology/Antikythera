@@ -1,0 +1,13 @@
+# Converted from XMage's cards/cost/modification/MonohybridCostReduceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MonohybridCostReduceTest.test_CostReduction_First" {
+  skip "unadjudicated: cast 'Reaper King' is not legal for A at turn 1 precombat_main; legal options: [activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Bl"
+  # from cards/cost/modification/MonohybridCostReduceTest.java
+  battlefield A: "Etherium Sculptor"
+  hand A: "Reaper King"
+  battlefield A: 9 "Blinkmoth Nexus"
+  turn 1 precombat_main A: cast "Reaper King" any_cost targeting auto
+  run_to turn 1 begin_combat
+}

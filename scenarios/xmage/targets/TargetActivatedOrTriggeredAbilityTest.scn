@@ -1,0 +1,68 @@
+# Converted from XMage's cards/targets/TargetActivatedOrTriggeredAbilityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_LithoformEngine" {
+  # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
+  battlefield A: "Lithoform Engine"
+  battlefield A: 2 "Island"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Prodigal Pyromancer"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: check cannot_activate "Lithoform Engine"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  turn 1 precombat_main A: check can_activate "Lithoform Engine"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_VantressVisions" {
+  skip "unadjudicated: cast 'Vantress Visions' is not legal for A; legal options: [cast face 0 of 'Virtue of Knowledge'; pass]"
+  # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
+  hand A: "Virtue of Knowledge"
+  battlefield A: 2 "Island"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Prodigal Pyromancer"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: check cannot_cast "Vantress Visions"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  turn 1 precombat_main A: check can_cast "Vantress Visions"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_GogoMasterOfMimicry" {
+  # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
+  battlefield A: "Gogo, Master of Mimicry"
+  battlefield A: 2 "Island"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Prodigal Pyromancer"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: check cannot_activate "Gogo, Master of Mimicry"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  turn 1 precombat_main A: check can_activate "Gogo, Master of Mimicry"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "TargetActivatedOrTriggeredAbilityTest.test_CounterAbilityNotSpell_NimbleObstructionist" {
+  # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
+  hand A: "Nimble Obstructionist"
+  battlefield A: 3 "Island"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 precombat_main A: activate "Nimble Obstructionist" targeting auto
+  run_to turn 2 postcombat_main
+  assert graveyard A contains 1 "Nimble Obstructionist"
+  assert life A 17
+}

@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/dka/GrafdiggersCageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GrafdiggersCageTest.testBeingPutOnBattlefieldFromGraveyard" {
+  # from cards/single/dka/GrafdiggersCageTest.java
+  battlefield A: "Grafdigger's Cage"
+  battlefield A: 5 "Swamp"
+  hand A: "Rise from the Grave"
+  graveyard A: "Craw Wurm"
+  turn 1 precombat_main A: cast "Rise from the Grave" any_cost targeting any "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Craw Wurm"
+  assert graveyard A contains 1 "Craw Wurm"
+  assert graveyard A contains 1 "Rise from the Grave"
+}

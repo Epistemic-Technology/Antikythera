@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/lrw/AquitectsWillTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AquitectsWillTest.testProduceBlueDuringCast" {
+  # from cards/single/lrw/AquitectsWillTest.java
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  hand A: "Aquitect's Will"
+  hand A: "Ancestral Recall"
+  turn 1 precombat_main A: cast "Aquitect's Will" any_cost targeting any "Mountain"
+  turn 1 postcombat_main A: cast "Ancestral Recall" any_cost targeting player A
+  run_to turn 1 end
+  assert hand A count 3
+  assert graveyard A contains 1 "Aquitect's Will"
+  assert graveyard A contains 1 "Ancestral Recall"
+  assert counters any "Mountain" flood 1
+  assert is any "Mountain" mountain
+  assert is any "Mountain" island
+}
+
+scenario "AquitectsWillTest.testEffectTiedToCounter" {
+  # from cards/single/lrw/AquitectsWillTest.java
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  battlefield A: "Vampire Hexmage"
+  hand A: "Aquitect's Will"
+  turn 1 precombat_main A: cast "Aquitect's Will" any_cost targeting any "Mountain"
+  turn 1 postcombat_main A: activate "Vampire Hexmage" targeting any "Mountain"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Aquitect's Will"
+  assert graveyard A contains 1 "Vampire Hexmage"
+  assert counters any "Mountain" flood 0
+  assert is any "Mountain" mountain
+  assert is not any "Mountain" island
+}

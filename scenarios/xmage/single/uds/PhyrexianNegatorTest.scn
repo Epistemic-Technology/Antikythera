@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/uds/PhyrexianNegatorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PhyrexianNegatorTest.test_Trigger_Combat" {
+  skip "unadjudicated: damage on 'Phyrexian Negator' is 0, expected 3"
+  # from cards/single/uds/PhyrexianNegatorTest.java
+  battlefield A: "Phyrexian Negator"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Memnite"
+  battlefield A: 10 "Mountain"
+  turn 1 A: attack "Phyrexian Negator"
+  turn 1 B: block "Phyrexian Negator" with "Grizzly Bears"
+  turn 1 B: block "Phyrexian Negator" with "Memnite"
+  answer A: x 2
+  answer A: x 3
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  run_to turn 1 end
+  assert damage any A "Phyrexian Negator" 3
+  assert battlefield A contains 7 "Mountain"
+}
+
+scenario "PhyrexianNegatorTest.test_Trigger_NonCombat" {
+  # from cards/single/uds/PhyrexianNegatorTest.java
+  battlefield A: "Phyrexian Negator"
+  hand A: "Shock"
+  battlefield A: 10 "Mountain"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Phyrexian Negator"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  run_to turn 1 begin_combat
+  assert damage any A "Phyrexian Negator" 2
+  assert battlefield A contains 8 "Mountain"
+}

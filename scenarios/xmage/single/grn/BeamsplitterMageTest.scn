@@ -1,0 +1,41 @@
+# Converted from XMage's cards/single/grn/BeamsplitterMageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BeamsplitterMageTest.testLightningBolt" {
+  skip "unadjudicated: queued answer Text('Silvercoat Lion') was never used"
+  # from cards/single/grn/BeamsplitterMageTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Deft Duelist"
+  battlefield A: "Beamsplitter Mage"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Beamsplitter Mage"
+  answer A: "Silvercoat Lion"
+  run_to turn 1 end
+  assert battlefield A lacks "Beamsplitter Mage"
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield A contains 1 "Deft Duelist"
+  assert graveyard A contains 1 "Beamsplitter Mage"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A lacks "Deft Duelist"
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "BeamsplitterMageTest.testSeedsOfStrength" {
+  skip "unadjudicated: cast 'Seeds of Strength' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/single/grn/BeamsplitterMageTest.java
+  battlefield A: 2 "Savannah"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Deft Duelist"
+  battlefield A: "Beamsplitter Mage"
+  hand A: "Seeds of Strength"
+  turn 1 precombat_main A: cast "Seeds of Strength" any_cost targeting auto
+  target A: "Beamsplitter Mage"
+  target A: "Beamsplitter Mage"
+  target A: "Beamsplitter Mage"
+  answer A: "Silvercoat Lion"
+  run_to turn 1 postcombat_main
+  assert pt any A "Beamsplitter Mage" 5 5
+  assert pt any A "Silvercoat Lion" 5 5
+}

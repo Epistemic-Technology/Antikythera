@@ -1,0 +1,13 @@
+# Converted from XMage's cards/single/mid/OminousRoostTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OminousRoostTest.triggersOnOwnETB" {
+  # from cards/single/mid/OminousRoostTest.java
+  hand A: "Ominous Roost"
+  battlefield A: 3 "Island"
+  turn 1 precombat_main A: cast "Ominous Roost" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Ominous Roost"
+  assert battlefield A contains 1 "Bird"
+}

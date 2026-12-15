@@ -1,0 +1,233 @@
+# Converted from XMage's cards/triggers/dies/SacrificeDiesTriggerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SacrificeDiesTriggerTest.test_DiesTrigger_ResponseOfSacrifice" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Footlight Fiend"
+  battlefield A: "Phyrexian Vault"
+  answer A: "Footlight Fiend"
+  turn 1 precombat_main A: activate "Phyrexian Vault" targeting auto
+  target A: player B
+  run_to turn 1 end
+  assert life A 20
+  assert life B 19
+  assert hand A count 1
+  assert graveyard A contains 1 "Footlight Fiend"
+  assert tapped_count "Phyrexian Vault" 1
+}
+
+scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: "Su-Chi"
+  battlefield A: "Sage of Lat-Nam"
+  hand A: "Anvilwrought Raptor"
+  answer A: "Su-Chi"
+  turn 1 precombat_main A: activate "Sage of Lat-Nam" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Anvilwrought Raptor" any_cost targeting auto
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A contains 1 "Anvilwrought Raptor"
+  assert graveyard A contains 1 "Su-Chi"
+  assert tapped_count "Sage of Lat-Nam" 1
+}
+
+scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_BlinkBefore" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: "Su-Chi"
+  battlefield A: "Sage of Lat-Nam"
+  hand A: "Ephemerate"
+  battlefield A: "Plains"
+  hand A: "Anvilwrought Raptor"
+  turn 1 upkeep A: cast "Ephemerate" any_cost targeting any "Su-Chi"
+  answer A: "Su-Chi"
+  turn 1 precombat_main A: activate "Sage of Lat-Nam" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Anvilwrought Raptor" any_cost targeting auto
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A contains 1 "Anvilwrought Raptor"
+  assert graveyard A contains 1 "Su-Chi"
+  assert tapped_count "Sage of Lat-Nam" 1
+}
+
+scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_BlinkBefore_SameStep" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: "Su-Chi"
+  battlefield A: "Sage of Lat-Nam"
+  hand A: "Ephemerate"
+  battlefield A: "Plains"
+  hand A: "Anvilwrought Raptor"
+  turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Su-Chi"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Su-Chi"
+  turn 1 precombat_main A: activate "Sage of Lat-Nam" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Anvilwrought Raptor" any_cost targeting auto
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A contains 1 "Anvilwrought Raptor"
+  assert graveyard A contains 1 "Su-Chi"
+  assert tapped_count "Sage of Lat-Nam" 1
+}
+
+scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_Cast" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  hand A: "Su-Chi"
+  battlefield A: "Sage of Lat-Nam"
+  battlefield A: 4 "Plains"
+  hand A: "Anvilwrought Raptor"
+  turn 1 precombat_main A: cast "Su-Chi" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Su-Chi"
+  turn 1 precombat_main A: activate "Sage of Lat-Nam" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Anvilwrought Raptor" any_cost targeting auto
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A contains 1 "Anvilwrought Raptor"
+  assert graveyard A contains 1 "Su-Chi"
+  assert tapped_count "Sage of Lat-Nam" 1
+}
+
+scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_FlameSlash_SacInResponse" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  hand A: "Su-Chi"
+  battlefield A: "Sage of Lat-Nam"
+  hand A: "Flame Slash"
+  battlefield A: 5 "Mountain"
+  hand A: "Anvilwrought Raptor"
+  turn 1 precombat_main A: cast "Su-Chi" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Flame Slash" any_cost targeting any "Su-Chi"
+  answer A: "Su-Chi"
+  turn 1 precombat_main A: activate "Sage of Lat-Nam" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Anvilwrought Raptor" any_cost targeting auto
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A contains 1 "Anvilwrought Raptor"
+  assert graveyard A contains 1 "Su-Chi"
+  assert tapped_count "Sage of Lat-Nam" 1
+}
+
+scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_FlameSlashSage_SacInResponse" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  hand A: "Su-Chi"
+  battlefield A: "Sage of Lat-Nam"
+  hand A: "Flame Slash"
+  battlefield A: 5 "Mountain"
+  hand A: "Anvilwrought Raptor"
+  turn 1 precombat_main A: cast "Su-Chi" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Flame Slash" any_cost targeting any "Sage of Lat-Nam"
+  answer A: "Su-Chi"
+  turn 1 precombat_main A: activate "Sage of Lat-Nam" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Anvilwrought Raptor" any_cost targeting auto
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A contains 1 "Anvilwrought Raptor"
+  assert graveyard A contains 1 "Su-Chi"
+  assert graveyard A contains 1 "Sage of Lat-Nam"
+}
+
+scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_10OtherTriggers" {
+  skip "unadjudicated: queued answer Text('Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token.') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Golgari Germination'; trigger of 'Golgari Germination'; trigger of 'Golgari Germination'; trigger of 'Golgari Germination'; trigger  | OrderTriggers [[trigger of 'Golgari Germination'; trigger of 'Golgari Germin"
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: 10 "Golgari Germination"
+  battlefield A: "Su-Chi"
+  battlefield A: "Sage of Lat-Nam"
+  hand A: "Anvilwrought Raptor"
+  answer A: "Su-Chi"
+  turn 1 precombat_main A: activate "Sage of Lat-Nam" targeting auto
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  answer A: "Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token."
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Anvilwrought Raptor" any_cost targeting auto
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A contains 1 "Anvilwrought Raptor"
+  assert graveyard A contains 1 "Su-Chi"
+  assert tapped_count "Sage of Lat-Nam" 1
+}
+
+scenario "SacrificeDiesTriggerTest.test_DiesTriggerWhileMultiStepsEffect_ShortLKI" {
+  skip "unadjudicated: copies of 'Junji, the Midnight Sky' in A's Graveyard is 0, expected 1"
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: "Junji, the Midnight Sky"
+  graveyard A: "Grizzly Bears"
+  battlefield A: "Industrial Advancement"
+  library A: "Silvercoat Lion", "Augmenting Automaton", 30 "Plains"
+  answer A: "Junji, the Midnight Sky"
+  answer A: "Silvercoat Lion"
+  answer A: "2"
+  target A: "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Junji, the Midnight Sky"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}
+
+scenario "SacrificeDiesTriggerTest.test_IndustrialAdvancement" {
+  skip "unadjudicated: copies of 'Lone Missionary' in A's Battlefield is 0, expected 1"
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: "Industrial Advancement"
+  battlefield A: "Guardian Automaton"
+  library A: "Kraken Hatchling", "Maritime Guard", "Horned Turtle", "Lone Missionary", 30 "Plains"
+  answer A: "Guardian Automaton"
+  answer A: "Lone Missionary"
+  answer A: "When {this} dies"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Lone Missionary"
+  assert graveyard A contains 1 "Guardian Automaton"
+  assert life A 27
+}
+
+scenario "SacrificeDiesTriggerTest.test_SingleEvent_SavraQueenOfTheGolgari_SacrificeAnother" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: "Savra, Queen of the Golgari"
+  battlefield A: "Phyrexian Vault"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Phyrexian Vault" targeting auto
+  answer A: "Grizzly Bears"
+  answer A: yes
+  run_to turn 1 end
+  assert life A 22
+}
+
+scenario "SacrificeDiesTriggerTest.test_SingleEvent_SavraQueenOfTheGolgari_SacrificeItself" {
+  # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  battlefield A: "Savra, Queen of the Golgari"
+  battlefield A: "Phyrexian Vault"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: activate "Phyrexian Vault" targeting auto
+  answer A: "Savra, Queen of the Golgari"
+  answer A: "Whenever you sacrifice a black creature"
+  answer A: yes
+  answer A: no
+  run_to turn 1 end
+  assert life A 22
+}

@@ -1,0 +1,12 @@
+# Converted from XMage's cards/abilities/keywords/MayhemTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MayhemTest.testCastRegular" {
+  # from cards/abilities/keywords/MayhemTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Spider-Islanders"
+  turn 1 precombat_main A: cast "Spider-Islanders" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Spider-Islanders"
+}

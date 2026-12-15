@@ -1,0 +1,15 @@
+# Converted from XMage's cards/triggers/FathomMageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FathomMageTest.testDrawCardsAddedCounters" {
+  # from cards/triggers/FathomMageTest.java
+  hand A: "Blessings of Nature"
+  battlefield A: "Fathom Mage"
+  battlefield A: 5 "Forest"
+  turn 1 precombat_main A: cast "Blessings of Nature" any_cost targeting any "Fathom Mage"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Fathom Mage"
+  assert pt any A "Fathom Mage" 5 5
+  assert hand A count 4
+}

@@ -1,0 +1,14 @@
+# Converted from XMage's cards/abilities/other/StormTheVaultTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "StormTheVaultTest.testAttackOnePlayer" {
+  # from cards/abilities/other/StormTheVaultTest.java
+  battlefield A: "Storm the Vault"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Suntail Hawk"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 A: attack "Suntail Hawk" at player B
+  run_to turn 1 end
+  assert battlefield A contains 1 "Treasure"
+}

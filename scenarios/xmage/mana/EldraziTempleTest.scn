@@ -1,0 +1,24 @@
+# Converted from XMage's cards/mana/EldraziTempleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EldraziTempleTest.TestWithoutDampingSphere" {
+  skip "unadjudicated: cast 'Barrage Tyrant' is not legal for A at turn 1 precombat_main; legal options: [activate 'Eldrazi Temple'; pass]"
+  # from cards/mana/EldraziTempleTest.java
+  battlefield A: "Eldrazi Temple"
+  battlefield A: 3 "Mountain"
+  hand A: "Barrage Tyrant"
+  turn 1 precombat_main A: cast "Barrage Tyrant" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Barrage Tyrant"
+}
+
+scenario "EldraziTempleTest.TestUseOfUnconditionalMana" {
+  # from cards/mana/EldraziTempleTest.java
+  battlefield A: "Eldrazi Temple"
+  battlefield A: 2 "Mountain"
+  hand A: "Abzan Banner"
+  turn 1 precombat_main A: cast "Abzan Banner" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Abzan Banner"
+}

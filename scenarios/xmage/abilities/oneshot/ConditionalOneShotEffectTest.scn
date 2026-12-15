@@ -1,0 +1,33 @@
+# Converted from XMage's cards/abilities/oneshot/ConditionalOneShotEffectTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConditionalOneShotEffectTest.testDisintegrationWithoutArtifact" {
+  # from cards/abilities/oneshot/ConditionalOneShotEffectTest.java
+  battlefield A: 2 "Swamp"
+  battlefield A: "Mountain"
+  hand A: "Unlicensed Disintegration"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Unlicensed Disintegration" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Unlicensed Disintegration"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "ConditionalOneShotEffectTest.testDisintegrationWithArtifact" {
+  # from cards/abilities/oneshot/ConditionalOneShotEffectTest.java
+  battlefield A: 2 "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Dragon's Claw"
+  hand A: "Unlicensed Disintegration"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Unlicensed Disintegration" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Unlicensed Disintegration"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert life A 21
+  assert life B 17
+}

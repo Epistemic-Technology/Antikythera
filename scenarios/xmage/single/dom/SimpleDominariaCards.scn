@@ -1,0 +1,76 @@
+# Converted from XMage's cards/single/dom/SimpleDominariaCards.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SimpleDominariaCards.benalishMarshall" {
+  # from cards/single/dom/SimpleDominariaCards.java
+  battlefield A: "Benalish Marshal"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Wood Elves"
+  run_to turn 1 end
+  assert pt any A "Benalish Marshal" 3 3
+  assert pt any A "Grizzly Bears" 3 3
+  assert pt any B "Wood Elves" 1 1
+}
+
+scenario "SimpleDominariaCards.testCharge" {
+  # from cards/single/dom/SimpleDominariaCards.java
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Wood Elves"
+  battlefield A: 2 "Plains"
+  hand A: "Charge"
+  turn 1 precombat_main A: cast "Charge" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert pt any A "Grizzly Bears" 3 3
+  assert pt any B "Wood Elves" 1 1
+}
+
+scenario "SimpleDominariaCards.testKnightOfGraceRedSpell" {
+  # from cards/single/dom/SimpleDominariaCards.java
+  battlefield A: "Knight of Grace"
+  hand B: "Geistflame"
+  battlefield B: 3 "Mountain"
+  turn 1 precombat_main B: cast "Geistflame" any_cost targeting any "Knight of Grace"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Knight of Grace"
+  assert damage any A "Knight of Grace" 1
+  assert pt any A "Knight of Grace" 2 2
+}
+
+scenario "SimpleDominariaCards.testKnightOfGraceBlackAbility" {
+  # from cards/single/dom/SimpleDominariaCards.java
+  battlefield A: "Knight of Grace"
+  battlefield B: "Avatar of Woe"
+  turn 1 precombat_main B: activate "Avatar of Woe" targeting auto
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Knight of Grace"
+  assert graveyard B contains 1 "Avatar of Woe"
+}
+
+scenario "SimpleDominariaCards.testKnightOfGraceAnyPlayerControls" {
+  # from cards/single/dom/SimpleDominariaCards.java
+  battlefield A: "Knight of Grace"
+  battlefield B: "Royal Assassin"
+  run_to turn 1 postcombat_main
+  assert pt any A "Knight of Grace" 3 2
+}
+
+scenario "SimpleDominariaCards.jhoiraCastHistoric" {
+  # from cards/single/dom/SimpleDominariaCards.java
+  battlefield A: "Jhoira, Weatherlight Captain"
+  hand A: "Ornithopter"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", 30 "Plains"
+  turn 1 precombat_main A: cast "Ornithopter" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "SimpleDominariaCards.jhoiraCastNonHistoric" {
+  # from cards/single/dom/SimpleDominariaCards.java
+  battlefield A: "Jhoira, Weatherlight Captain"
+  hand A: "Giant Growth"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Jhoira, Weatherlight Captain"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

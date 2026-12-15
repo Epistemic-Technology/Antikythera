@@ -1,0 +1,45 @@
+# Converted from XMage's cards/continuous/VizierOfTheMenagerieTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VizierOfTheMenagerieTest.testCanCastFlashEffectCreaturesOffLibrary" {
+  # from cards/continuous/VizierOfTheMenagerieTest.java
+  battlefield A: "Vizier of the Menagerie"
+  battlefield A: "Yeva, Nature's Herald"
+  battlefield A: "Mountain"
+  library A: "Llanowar Elves"
+  turn 1 begin_combat A: cast "Llanowar Elves" any_cost targeting auto
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 1 "Llanowar Elves"
+}
+
+scenario "VizierOfTheMenagerieTest.testCanCastFlashCreatureOffLibrary" {
+  # from cards/continuous/VizierOfTheMenagerieTest.java
+  battlefield A: "Vizier of the Menagerie"
+  battlefield A: "Mountain"
+  battlefield A: "Mountain"
+  library A: "Skylasher"
+  turn 1 begin_combat A: cast "Skylasher" any_cost targeting auto
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 1 "Skylasher"
+}
+
+scenario "VizierOfTheMenagerieTest.testCanCastCreaturesWithAnyMana" {
+  # from cards/continuous/VizierOfTheMenagerieTest.java
+  battlefield A: "Vizier of the Menagerie"
+  battlefield A: "Forest"
+  hand A: "Bloodcrazed Goblin"
+  turn 1 precombat_main A: cast "Bloodcrazed Goblin" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Bloodcrazed Goblin"
+}
+
+scenario "VizierOfTheMenagerieTest.testCanCastNonCreatureWithCorrectMana" {
+  # from cards/continuous/VizierOfTheMenagerieTest.java
+  battlefield A: "Vizier of the Menagerie"
+  battlefield A: "Mountain"
+  hand A: "Banners Raised"
+  turn 1 precombat_main A: cast "Banners Raised" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Vizier of the Menagerie" 4 4
+}

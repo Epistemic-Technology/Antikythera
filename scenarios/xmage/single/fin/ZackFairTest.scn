@@ -1,0 +1,53 @@
+# Converted from XMage's cards/single/fin/ZackFairTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ZackFairTest.test_NoEquip" {
+  # from cards/single/fin/ZackFairTest.java
+  hand A: "Zack Fair"
+  battlefield A: "Squire"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Zack Fair" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Zack Fair" targeting any "Squire"
+  run_to turn 1 postcombat_main
+  assert counters any "Squire" +1/+1 1
+}
+
+scenario "ZackFairTest.test_OtherCountersToo" {
+  # from cards/single/fin/ZackFairTest.java
+  hand A: "Zack Fair"
+  battlefield A: "Squire"
+  hand A: "Splendor Mare"
+  battlefield A: 4 "Plains"
+  turn 1 precombat_main A: cast "Zack Fair" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Splendor Mare" targeting auto
+  target A: "Zack Fair"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Zack Fair" targeting any "Squire"
+  run_to turn 1 postcombat_main
+  assert counters any "Squire" +1/+1 1
+  assert counters any "Squire" lifelink 1
+}
+
+scenario "ZackFairTest.test_OneEquip" {
+  # from cards/single/fin/ZackFairTest.java
+  hand A: "Zack Fair"
+  battlefield A: "Squire"
+  battlefield A: "Short Sword"
+  battlefield A: 3 "Plains"
+  turn 1 precombat_main A: cast "Zack Fair" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Short Sword" targeting any "Zack Fair"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Zack Fair" targeting any "Squire"
+  run_to turn 1 postcombat_main
+  assert counters any "Squire" +1/+1 1
+  assert attached any "Short Sword" to any "Squire"
+}

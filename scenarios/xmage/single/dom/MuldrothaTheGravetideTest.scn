@@ -1,0 +1,100 @@
+# Converted from XMage's cards/single/dom/MuldrothaTheGravetideTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature" {
+  skip "unadjudicated: cast 'Mox Jet' is not legal for A; legal options: [cast 'Grizzly Bears'; pass]"
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: 2 "Forest"
+  graveyard A: "Ornithopter"
+  graveyard A: "Mox Jet"
+  graveyard A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Ornithopter" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Mox Jet"
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 1 precombat_main A: cast "Mox Jet" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Ornithopter"
+  assert battlefield A contains 1 "Mox Jet"
+  assert graveyard A contains 1 "Grizzly Bears"
+}
+
+scenario "MuldrothaTheGravetideTest.test_SameCardBackInGraveyard" {
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Grizzly Bears" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "MuldrothaTheGravetideTest.test_CastCardGainsType_MustNotFreeUsedType" {
+  skip "unadjudicated: queued answer Text('Silvercoat Lion') was never used"
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: 3 "Island"
+  battlefield A: "Silvercoat Lion"
+  graveyard A: "Smuggler's Copter"
+  graveyard A: "Sol Ring"
+  turn 1 precombat_main A: cast "Smuggler's Copter" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Sol Ring"
+  turn 1 precombat_main A: activate "Smuggler's Copter" targeting auto
+  answer A: "Silvercoat Lion"
+  answer A: done
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Sol Ring"
+  run_to turn 1 end
+  assert is any "Smuggler's Copter" creature
+  assert tapped all "Silvercoat Lion"
+  assert graveyard A contains 1 "Sol Ring"
+}
+
+scenario "MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType" {
+  skip "unadjudicated: cast 'Glorious Anthem' is not legal for A; legal options: [pass]"
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: 7 "Plains"
+  graveyard A: "Heliod, God of the Sun"
+  graveyard A: "Glorious Anthem"
+  turn 1 precombat_main A: cast "Heliod, God of the Sun" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Glorious Anthem"
+  turn 1 precombat_main A: cast "Glorious Anthem" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 end
+  assert is not any "Heliod, God of the Sun" creature
+  assert battlefield A contains 1 "Glorious Anthem"
+}
+
+scenario "MuldrothaTheGravetideTest.test_OpponentTurn_CantCast" {
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: 2 "Forest"
+  graveyard A: "Ambush Viper"
+  turn 2 precombat_main A: check cannot_cast "Ambush Viper"
+  turn 2 end A: check cannot_cast "Ambush Viper"
+  turn 3 precombat_main A: cast "Ambush Viper" from graveyard any_cost targeting auto
+  run_to turn 3 end
+  assert battlefield A contains 1 "Ambush Viper"
+}

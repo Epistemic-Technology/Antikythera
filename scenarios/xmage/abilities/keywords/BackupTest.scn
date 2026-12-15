@@ -1,0 +1,18 @@
+# Converted from XMage's cards/abilities/keywords/BackupTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BackupTest.StreetwiseNegotiatorTest" {
+  # from cards/abilities/keywords/BackupTest.java
+  battlefield A: "Air-Cult Elemental"
+  battlefield A: 2 "Forest"
+  hand A: "Streetwise Negotiator"
+  turn 1 precombat_main A: cast "Streetwise Negotiator" any_cost targeting auto
+  target A: "Air-Cult Elemental"
+  turn 1 A: attack "Air-Cult Elemental"
+  turn 1 postcombat_main B: check life B 14
+  turn 3 A: attack "Air-Cult Elemental"
+  turn 3 A: attack "Streetwise Negotiator"
+  run_to turn 3 postcombat_main
+  assert life B 9
+}

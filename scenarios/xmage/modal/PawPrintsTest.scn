@@ -1,0 +1,80 @@
+# Converted from XMage's cards/modal/PawPrintsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PawPrintsTest.test_Choose113" {
+  skip "unadjudicated: cards in A's Hand is 0, expected 3"
+  # from cards/modal/PawPrintsTest.java
+  battlefield A: 6 "Forest"
+  hand A: "Season of Gathering"
+  battlefield A: "Memnite"
+  turn 1 precombat_main A: cast "Season of Gathering" any_cost targeting auto
+  answer A: "1"
+  answer A: "1"
+  answer A: "3"
+  target A: "Memnite"
+  target A: "Memnite"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert pt any A "Memnite" 3 3
+  assert counters any "Memnite" +1/+1 2
+}
+
+scenario "PawPrintsTest.test_Choose2111" {
+  skip "unadjudicated: power/toughness of 'Memnite' is [(5, 5)], expected 7/7"
+  # from cards/modal/PawPrintsTest.java
+  battlefield A: 6 "Forest"
+  hand A: "Season of Gathering"
+  battlefield A: "Memnite"
+  battlefield A: "Hardened Scales"
+  turn 1 precombat_main A: cast "Season of Gathering" any_cost targeting auto
+  answer A: "2"
+  answer A: "1"
+  answer A: "1"
+  answer A: "1"
+  target A: "Memnite"
+  target A: "Memnite"
+  target A: "Memnite"
+  answer A: "Enchantment"
+  run_to turn 1 begin_combat
+  assert pt any A "Memnite" 7 7
+  assert counters any "Memnite" +1/+1 6
+  assert battlefield A lacks "Hardened Scales"
+  assert graveyard A contains 1 "Hardened Scales"
+}
+
+scenario "PawPrintsTest.test_Choose23" {
+  skip "unadjudicated: copies of 'Memnite' in A's Graveyard is 0, expected 1"
+  # from cards/modal/PawPrintsTest.java
+  battlefield A: 6 "Forest"
+  hand A: "Season of Gathering"
+  battlefield A: "Memnite"
+  battlefield A: "Hardened Scales"
+  turn 1 precombat_main A: cast "Season of Gathering" any_cost targeting auto
+  answer A: "3"
+  answer A: "2"
+  answer A: "Artifact"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Hardened Scales"
+  assert graveyard A contains 1 "Memnite"
+  assert hand A count 0
+}
+
+scenario "PawPrintsTest.test_Choose122" {
+  skip "unadjudicated: copies of 'Hardened Scales' in A's Graveyard is 0, expected 1"
+  # from cards/modal/PawPrintsTest.java
+  battlefield A: 6 "Forest"
+  hand A: "Season of Gathering"
+  battlefield A: "Memnite"
+  battlefield A: "Hardened Scales"
+  turn 1 precombat_main A: cast "Season of Gathering" any_cost targeting auto
+  answer A: "1"
+  answer A: "2"
+  answer A: "2"
+  target A: "Memnite"
+  answer A: "Artifact"
+  answer A: "Enchantment"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Hardened Scales"
+  assert graveyard A contains 1 "Memnite"
+}

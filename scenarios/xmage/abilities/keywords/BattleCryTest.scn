@@ -1,0 +1,29 @@
+# Converted from XMage's cards/abilities/keywords/BattleCryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BattleCryTest.testBoostDurationUntilEndTurn" {
+  # from cards/abilities/keywords/BattleCryTest.java
+  battlefield B: 3 "Signal Pest"
+  turn 2 B: attack "Signal Pest"
+  turn 2 B: attack "Signal Pest"
+  turn 2 B: attack "Signal Pest"
+  answer B: "Battle cry"
+  answer B: "Battle cry"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 3 "Signal Pest"
+  assert pt all B "Signal Pest" 2 1
+}
+
+scenario "BattleCryTest.testBoostDurationNotNextTurn" {
+  # from cards/abilities/keywords/BattleCryTest.java
+  battlefield B: 3 "Signal Pest"
+  turn 2 B: attack "Signal Pest"
+  turn 2 B: attack "Signal Pest"
+  turn 2 B: attack "Signal Pest"
+  answer B: "Battle cry"
+  answer B: "Battle cry"
+  run_to turn 3 upkeep
+  assert battlefield B contains 3 "Signal Pest"
+  assert pt any B "Signal Pest" 0 1
+}

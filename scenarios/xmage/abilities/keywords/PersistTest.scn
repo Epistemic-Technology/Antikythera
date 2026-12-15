@@ -1,0 +1,52 @@
+# Converted from XMage's cards/abilities/keywords/PersistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PersistTest.testInteractionWithLifelink" {
+  # from cards/abilities/keywords/PersistTest.java
+  battlefield A: "Kitchen Finks"
+  battlefield B: "Wurmcoil Engine"
+  turn 2 B: attack "Wurmcoil Engine"
+  turn 2 A: block "Wurmcoil Engine" with "Kitchen Finks"
+  run_to turn 2 end
+  assert battlefield B contains 1 "Wurmcoil Engine"
+  assert battlefield A contains 1 "Kitchen Finks"
+  assert pt any A "Kitchen Finks" 2 1
+  assert life A 22
+  assert life B 26
+}
+
+scenario "PersistTest.testCopiedCreatureWithPersists" {
+  # from cards/abilities/keywords/PersistTest.java
+  battlefield B: "Glen Elendra Archmage"
+  battlefield B: 2 "Plains"
+  battlefield B: 2 "Island"
+  hand B: "Supreme Verdict"
+  hand A: "Clever Impersonator"
+  battlefield A: 4 "Island"
+  turn 1 precombat_main A: cast "Clever Impersonator" any_cost targeting auto
+  answer A: "Glen Elendra Archmage"
+  turn 2 precombat_main B: cast "Supreme Verdict" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert battlefield B contains 1 "Glen Elendra Archmage"
+  assert pt any B "Glen Elendra Archmage" 1 1
+  assert graveyard A contains 1 "Clever Impersonator"
+}
+
+scenario "PersistTest.testMeliraSylvokOutcast" {
+  # from cards/abilities/keywords/PersistTest.java
+  battlefield A: "Melira, Sylvok Outcast"
+  hand A: "Murderous Redcap"
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  battlefield B: 2 "Silvercoat Lion"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Murderous Redcap" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Murderous Redcap"
+  target A: "Silvercoat Lion"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard B contains 2 "Silvercoat Lion"
+  assert pt any A "Murderous Redcap" 2 2
+}

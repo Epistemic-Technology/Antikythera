@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/ala/BanewaspAfflictionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BanewaspAfflictionTest.testController" {
+  # from cards/single/ala/BanewaspAfflictionTest.java
+  battlefield B: "Walking Corpse"
+  battlefield A: 5 "Swamp"
+  hand A: "Banewasp Affliction"
+  hand A: "Murder"
+  turn 1 precombat_main A: cast "Banewasp Affliction" any_cost targeting any "Walking Corpse"
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Walking Corpse"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Murder"
+  assert graveyard A contains 1 "Banewasp Affliction"
+  assert graveyard B contains 1 "Walking Corpse"
+  assert life A 20
+  assert life B 18
+}

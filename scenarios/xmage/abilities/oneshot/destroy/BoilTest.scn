@@ -1,0 +1,22 @@
+# Converted from XMage's cards/abilities/oneshot/destroy/BoilTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BoilTest.testDestroy" {
+  # from cards/abilities/oneshot/destroy/BoilTest.java
+  battlefield A: "Island"
+  battlefield A: "Breeding Pool"
+  battlefield A: 2 "Mountain"
+  hand A: "Boil"
+  battlefield B: "Island"
+  battlefield B: "Breeding Pool"
+  battlefield B: 2 "Mountain"
+  turn 1 precombat_main A: cast "Boil" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Island"
+  assert battlefield A lacks "Breeding Pool"
+  assert battlefield A contains 2 "Mountain"
+  assert battlefield B lacks "Island"
+  assert battlefield B lacks "Breeding Pool"
+  assert battlefield B contains 2 "Mountain"
+}

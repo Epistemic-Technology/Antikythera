@@ -1,0 +1,33 @@
+# Converted from XMage's cards/abilities/activated/ReturnToHandTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReturnToHandTest.SkarrganFirebirdTest" {
+  # from cards/abilities/activated/ReturnToHandTest.java
+  battlefield A: "Pillarfield Ox"
+  battlefield B: "Skarrgan Firebird"
+  battlefield B: 2 "Swamp"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: 3 "Mountain"
+  hand B: "Bone Splinters"
+  turn 2 precombat_main B: cast "Bone Splinters" any_cost targeting any "Pillarfield Ox"
+  answer B: "Skarrgan Firebird"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 postcombat_main B: activate "Skarrgan Firebird" targeting auto
+  run_to turn 2 end
+  assert battlefield A lacks "Skarrgan Firebird"
+  assert graveyard A contains 1 "Pillarfield Ox"
+  assert graveyard B contains 1 "Bone Splinters"
+  assert hand B contains 1 "Skarrgan Firebird"
+}
+
+scenario "ReturnToHandTest.VeilbornGhoulTest1" {
+  # from cards/abilities/activated/ReturnToHandTest.java
+  graveyard A: "Veilborn Ghoul"
+  hand A: "Swamp"
+  turn 1 precombat_main A: play "Swamp"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Swamp"
+  assert hand A contains 1 "Veilborn Ghoul"
+}

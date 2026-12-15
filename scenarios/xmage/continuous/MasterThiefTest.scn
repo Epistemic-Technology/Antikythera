@@ -1,0 +1,38 @@
+# Converted from XMage's cards/continuous/MasterThiefTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MasterThiefTest.testMasterThief_GetControlOnEnterBattlefield" {
+  # from cards/continuous/MasterThiefTest.java
+  battlefield A: 5 "Island"
+  hand A: 3 "Master Thief"
+  battlefield B: "Accorder's Shield"
+  turn 1 precombat_main A: cast "Master Thief" any_cost targeting auto
+  run_to turn 3 precombat_main
+  assert battlefield A contains 5 "Island"
+  assert battlefield A contains 1 "Master Thief"
+  assert battlefield A contains 1 "Accorder's Shield"
+  assert battlefield B count 0
+}
+
+scenario "MasterThiefTest.testMasterThief_LostControlOnSacrifice" {
+  # from cards/continuous/MasterThiefTest.java
+  battlefield A: 10 "Island"
+  hand A: 3 "Master Thief"
+  battlefield B: "Accorder's Shield"
+  battlefield A: "Bearer of the Heavens"
+  battlefield A: "Ashnod's Altar"
+  turn 1 precombat_main A: cast "Master Thief" any_cost targeting auto
+  target A: "Accorder's Shield"
+  turn 3 precombat_main A: activate "Ashnod's Altar" targeting auto
+  answer A: "Master Thief"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 10 "Island"
+  assert battlefield A lacks "Master Thief"
+  assert battlefield A lacks "Accorder's Shield"
+  assert battlefield A contains 1 "Ashnod's Altar"
+  assert battlefield A contains 1 "Bearer of the Heavens"
+  assert pt any A "Bearer of the Heavens" 10 10
+  assert battlefield B contains 1 "Accorder's Shield"
+  assert battlefield B count 1
+}

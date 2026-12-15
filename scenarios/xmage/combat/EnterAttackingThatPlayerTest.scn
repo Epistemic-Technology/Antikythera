@@ -1,0 +1,29 @@
+# Converted from XMage's combat/EnterAttackingThatPlayerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EnterAttackingThatPlayerTest.test_EnterAttackingThatPlayerOrPlaneswalker_AdelineResplendentCathar" {
+  skip "unadjudicated: loyalty counters on 'Jace Beleren' is 1, expected 2"
+  # from combat/EnterAttackingThatPlayerTest.java
+  battlefield A: "Adeline, Resplendent Cathar"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  turn 3 A: attack "Grizzly Bears" at player B
+  target A: "Jace Beleren"
+  run_to turn 3 end_combat
+  assert tapped all "Human"
+  assert counters any "Jace Beleren" loyalty 2
+  assert life B 18
+}
+
+scenario "EnterAttackingThatPlayerTest.test_EnterAttackingThatPlayerOrPlaneswalkerNotBattle_AdelineResplendentCathar" {
+  # from combat/EnterAttackingThatPlayerTest.java
+  battlefield A: "Adeline, Resplendent Cathar"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Invasion of Segovia"
+  turn 3 A: attack "Grizzly Bears" at player B
+  run_to turn 3 end_combat
+  assert tapped all "Human"
+  assert counters any "Invasion of Segovia" defense 4
+  assert life B 17
+}

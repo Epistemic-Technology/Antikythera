@@ -1,0 +1,95 @@
+# Converted from XMage's cards/single/dsk/ValgavothTerrorEaterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ValgavothTerrorEaterTest.testOwnBolts" {
+  # from cards/single/dsk/ValgavothTerrorEaterTest.java
+  battlefield A: "Valgavoth, Terror Eater"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Elite Vanguard"
+  battlefield A: "Goblin Piker"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Elite Vanguard"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Goblin Piker"
+  run_to turn 1 end
+  assert exile B contains 1 "Elite Vanguard"
+  assert graveyard A contains 3 "Lightning Bolt"
+  assert graveyard A contains 1 "Goblin Piker"
+  assert life B 17
+}
+
+scenario "ValgavothTerrorEaterTest.testOpponentBolts" {
+  # from cards/single/dsk/ValgavothTerrorEaterTest.java
+  battlefield A: "Valgavoth, Terror Eater"
+  hand B: 3 "Lightning Bolt"
+  battlefield B: 3 "Mountain"
+  battlefield B: "Elite Vanguard"
+  battlefield A: "Goblin Piker"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Elite Vanguard"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Goblin Piker"
+  run_to turn 1 end
+  assert exile B contains 1 "Elite Vanguard"
+  assert exile B contains 3 "Lightning Bolt"
+  assert graveyard A contains 1 "Goblin Piker"
+  assert life B 17
+}
+
+scenario "ValgavothTerrorEaterTest.testMillSelf" {
+  # from cards/single/dsk/ValgavothTerrorEaterTest.java
+  battlefield A: "Valgavoth, Terror Eater"
+  hand A: "Tome Scour"
+  battlefield A: "Island"
+  turn 1 precombat_main A: cast "Tome Scour" any_cost targeting player A
+  run_to turn 1 end
+  assert exile A count 0
+  assert exile B count 0
+  assert graveyard A count 6
+}
+
+scenario "ValgavothTerrorEaterTest.testMillOpponent" {
+  # from cards/single/dsk/ValgavothTerrorEaterTest.java
+  battlefield A: "Valgavoth, Terror Eater"
+  hand A: "Tome Scour"
+  battlefield A: "Island"
+  turn 1 precombat_main A: cast "Tome Scour" any_cost targeting player B
+  run_to turn 1 end
+  assert exile A count 0
+  assert exile B count 5
+  assert graveyard A count 1
+}
+
+scenario "ValgavothTerrorEaterTest.testCastMDFC" {
+  skip "unadjudicated: cast 'Akoum Teeth' is not legal for A; legal options: [cast 'Akoum Warrior'; cast 'Akoum Warrior'; cast 'Akoum Warrior'; cast 'Akoum Warrior'; cast 'Akoum Warrior'; pass]"
+  # from cards/single/dsk/ValgavothTerrorEaterTest.java
+  battlefield A: "Valgavoth, Terror Eater"
+  hand A: "Tome Scour"
+  battlefield A: "Island"
+  library B: "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", 30 "Plains"
+  turn 1 precombat_main A: cast "Tome Scour" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Akoum Warrior"
+  turn 1 precombat_main A: check can_cast "Akoum Teeth"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Akoum Warrior"
+  turn 1 precombat_main A: check can_cast "Akoum Teeth"
+  turn 1 precombat_main A: play "Akoum Teeth"
+  turn 1 precombat_main A: check cannot_cast "Akoum Warrior"
+  turn 1 precombat_main A: check cannot_cast "Akoum Teeth"
+  run_to turn 1 end
+  assert exile A count 0
+  assert exile B count 1
+  assert life A 2
+  assert battlefield A contains 3 "Akoum Warrior"
+  assert battlefield A contains 1 "Akoum Teeth"
+}

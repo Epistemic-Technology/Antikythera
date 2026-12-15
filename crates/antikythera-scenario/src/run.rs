@@ -15,8 +15,8 @@ use antikythera_core::state::{GameResult, GameState, ObjKind, Target, Zone};
 use antikythera_core::turn::Step;
 
 use crate::ast::{
-    Action, Assertion, ObjRef, Pick, Position, RunTarget, Scenario, ScriptedAction, Statement,
-    TargetRef, expand_auto, player_name, step_name,
+    Action, Assertion, ObjRef, Pick, Position, Queued, RunTarget, Scenario, ScriptedAction,
+    Statement, TargetRef, expand_auto, player_name, step_name,
 };
 
 /// Safety valve against scenarios that never end.
@@ -166,6 +166,13 @@ struct Runner {
     attack_targets: Vec<(ObjId, TargetRef, bool)>,
     /// Blocks still to be added in an incremental declaration.
     block_queue: Option<Vec<(ObjId, ObjId)>>,
+    /// Each player's queued answers (`answer A: ...`), with their lines.
+    answers: [std::collections::VecDeque<(usize, Queued)>; 2],
+    /// Each player's queued targets (`target A: ...`), with their lines.
+    queued: [std::collections::VecDeque<(usize, TargetRef)>; 2],
+    /// Decisions each player met that the front of a non-empty queue could
+    /// not answer, for the message when the queue is left over.
+    passed_over: [Vec<String>; 2],
 }
 
 /// An engine at the scenario's starting position, its scripted actions
@@ -263,7 +270,26 @@ impl Runner {
                 _ => None,
             })
             .collect();
+        let mut answers = [
+            std::collections::VecDeque::new(),
+            std::collections::VecDeque::new(),
+        ];
+        let mut queued = [
+            std::collections::VecDeque::new(),
+            std::collections::VecDeque::new(),
+        ];
+        for s in &sc.statements {
+            if let Statement::Queue { line, player, item } = s {
+                match item {
+                    Queued::Target(t) => queued[player.index()].push_back((*line, t.clone())),
+                    other => answers[player.index()].push_back((*line, other.clone())),
+                }
+            }
+        }
         Ok(Runner {
+            answers,
+            queued,
+            passed_over: [Vec::new(), Vec::new()],
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
             actions,
@@ -297,7 +323,7 @@ impl Runner {
     fn execute(&mut self, sc: &Scenario) -> Res<()> {
         for st in &sc.statements {
             match st {
-                Statement::Action(_) => {}
+                Statement::Action(_) | Statement::Queue { .. } => {}
                 Statement::RunTo { line, target } => self.run_until(*line, *target)?,
                 Statement::Assert { line, assertion } => self.check(*line, assertion)?,
             }
@@ -318,7 +344,204 @@ impl Runner {
                 ),
             );
         }
+        // A queued entry no decision took is a script that did not go as
+        // written (XMage's `assertAllCommandsUsed`).
+        for p in 0..2 {
+            let seen = if self.passed_over[p].is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "; decisions it could not answer: {}",
+                    self.passed_over[p].join(" | ")
+                )
+            };
+            if let Some((line, item)) = self.answers[p].front() {
+                return fail(
+                    *line,
+                    format!("queued answer {item:?} was never used{seen}"),
+                );
+            }
+            if let Some((line, t)) = self.queued[p].front() {
+                return fail(*line, format!("queued target {t:?} was never used{seen}"));
+            }
+        }
         Ok(())
+    }
+
+    /// The option the front of the deciding player's queues gives for this
+    /// decision, if it can answer it. A target decision takes the front of
+    /// the target queue, which must be legal; any other choice takes the
+    /// front answer (or, for a card or permanent picked without targeting,
+    /// the front target) when it names one of the options, and otherwise
+    /// leaves the queue alone.
+    #[allow(clippy::too_many_lines)] // one arm per kind of queue entry
+    fn queued_choice(&mut self, d: &Decision) -> Res<Option<ChoiceId>> {
+        let p = d.player.index();
+        match d.kind {
+            DecisionKind::Mulligan
+            | DecisionKind::PriorityAction
+            | DecisionKind::DeclareAttackers
+            | DecisionKind::DeclareBlockers
+            | DecisionKind::AssignCombatDamage { .. } => return Ok(None),
+            DecisionKind::ChooseTarget { index, .. } => {
+                // A target scripted on the cast itself comes first; one
+                // written `any "X"` is found among the legal targets here.
+                let own = self
+                    .pending_targets
+                    .as_ref()
+                    .and_then(|t| t.get(index))
+                    .filter(|t| !matches!(t, TargetRef::Auto))
+                    .cloned();
+                let from_queue = own.is_none();
+                let (line, tr) = match own {
+                    Some(TargetRef::Object(r)) if r.pick == Some(Pick::Any) => {
+                        (self.current_cast_line(), TargetRef::Object(r))
+                    }
+                    Some(_) => return Ok(None),
+                    None => match self.queued[p].front().cloned() {
+                        Some(front) => front,
+                        None => return Ok(None),
+                    },
+                };
+                let found = match &tr {
+                    TargetRef::None => index_of(d, &Choice::Done),
+                    TargetRef::Player(q) => index_of(d, &Choice::Target(Target::Player(*q))),
+                    // The first legal target of that name, as XMage takes it.
+                    TargetRef::Object(r) => d
+                        .options
+                        .iter()
+                        .position(|c| match c {
+                            Choice::Target(Target::Object(id)) => {
+                                let st = self.state();
+                                st.name_of(*id) == r.name
+                                    && r.player.is_none_or(|q| st.objects[*id].controller == q)
+                            }
+                            _ => false,
+                        })
+                        .map(idx_u32),
+                    TargetRef::Auto => None,
+                };
+                let Some(i) = found else {
+                    return fail(
+                        line,
+                        format!(
+                            "{tr:?} is not a legal target; legal targets: {}",
+                            self.describe_options(d)
+                        ),
+                    );
+                };
+                if from_queue {
+                    self.queued[p].pop_front();
+                }
+                if self
+                    .pending_targets
+                    .as_ref()
+                    .is_some_and(|t| index + 1 >= t.len())
+                {
+                    self.pending_targets = None;
+                }
+                return Ok(Some(i));
+            }
+            _ => {}
+        }
+        // Whether an option is the one a queued name means: its own name
+        // ("Grizzly Bears" for `sacrifice "Grizzly Bears"`, `copy B
+        // "Grizzly Bears"`, a card found by a search).
+        let named = |this: &Self, c: &Choice, want: &str| {
+            let text = this.describe_choice(c);
+            text.eq_ignore_ascii_case(want)
+                || this.choice_name(c).is_some_and(|n| n == want)
+                || text.ends_with(&format!("\"{want}\""))
+        };
+        // XMage asks whether a copy's targets change before asking for
+        // them: `no` keeps them (the first option), `yes` says a target
+        // follows.
+        if matches!(d.kind, DecisionKind::CopyTarget { .. })
+            && let Some((_, Queued::YesNo(yes))) = self.answers[p].front().cloned()
+        {
+            self.answers[p].pop_front();
+            if !yes {
+                return Ok(Some(0));
+            }
+        }
+        // A queued `none` at a scry or surveil: nothing goes down.
+        if matches!(
+            d.kind,
+            DecisionKind::Scry { .. } | DecisionKind::Surveil { .. }
+        ) && matches!(self.queued[p].front(), Some((_, TargetRef::None)))
+        {
+            self.queued[p].pop_front();
+            return Ok(Some(0));
+        }
+        if let Some((_, TargetRef::Player(q))) = self.queued[p].front().cloned()
+            && let Some(i) = index_of(d, &Choice::Target(Target::Player(q)))
+        {
+            self.queued[p].pop_front();
+            return Ok(Some(i));
+        }
+        while let Some((_, item)) = self.answers[p].front().cloned() {
+            let found = match &item {
+                Queued::YesNo(yes) if index_of(d, &Choice::Accept).is_some() => {
+                    let want = if *yes {
+                        Choice::Accept
+                    } else {
+                        Choice::Decline
+                    };
+                    index_of(d, &Choice::Decline).and(index_of(d, &want))
+                }
+                // "You may sacrifice a creature", "you may have it enter as
+                // a copy": the options are the things to pick and a
+                // refusal. `no` refuses; `yes` only says a pick follows.
+                Queued::YesNo(yes) => {
+                    let Some(refuse) =
+                        index_of(d, &Choice::Decline).or(index_of(d, &Choice::NoCopy))
+                    else {
+                        break;
+                    };
+                    self.answers[p].pop_front();
+                    if *yes {
+                        continue;
+                    }
+                    return Ok(Some(refuse));
+                }
+                Queued::Done => index_of(d, &Choice::Done),
+                Queued::X(n) => index_of(d, &Choice::X(*n)),
+                // Triggers of sources of one name: XMage's test names one
+                // by its rules text, and either order is the same here.
+                Queued::Text(_)
+                    if matches!(d.kind, DecisionKind::OrderTriggers)
+                        && d.options.iter().all(|c| {
+                            self.describe_choice(c) == self.describe_choice(&d.options[0])
+                        }) =>
+                {
+                    Some(0)
+                }
+                Queued::Text(want) => d
+                    .options
+                    .iter()
+                    .position(|c| named(self, c, want))
+                    .map(idx_u32),
+                Queued::Target(_) => None,
+            };
+            if let Some(i) = found {
+                self.answers[p].pop_front();
+                return Ok(Some(i));
+            }
+            break;
+        }
+        if let Some((_, TargetRef::Object(r))) = self.queued[p].front().cloned()
+            && let Some(i) = d.options.iter().position(|c| named(self, c, &r.name))
+        {
+            self.queued[p].pop_front();
+            return Ok(Some(idx_u32(i)));
+        }
+        if (!self.answers[p].is_empty() || !self.queued[p].is_empty())
+            && self.passed_over[p].len() < 4
+        {
+            let note = format!("{:?} [{}]", d.kind, self.describe_options(d));
+            self.passed_over[p].push(note.chars().take(160).collect());
+        }
+        Ok(None)
     }
 
     fn position(&self) -> Position {
@@ -432,6 +655,9 @@ impl Runner {
 
     #[allow(clippy::too_many_lines)] // one arm per decision kind
     fn decide(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        if let Some(c) = self.queued_choice(d)? {
+            return Ok(c);
+        }
         match d.kind {
             DecisionKind::Mulligan => Ok(index_of(d, &Choice::Keep).unwrap_or(0)),
             // Bottom nothing; keep everything on top; put nothing in the
@@ -1367,7 +1593,7 @@ impl Runner {
             }
         }
         let candidates = self.matching(d.player, pos, false, |a| match a {
-            Action::Play(_) | Action::Activate { .. } | Action::Wait => true,
+            Action::Play(_) | Action::Activate { .. } | Action::Wait | Action::Check(_) => true,
             // A card waiting in exile (suspend, rebound) is cast by its
             // trigger, not at priority.
             Action::Cast {
@@ -1395,6 +1621,38 @@ impl Runner {
         });
         for i in candidates {
             let a = self.actions[i].clone();
+            if let Action::Check(assertion) = &a.action {
+                match &**assertion {
+                    Assertion::CanCast(name, want) | Assertion::CanActivate(name, want) => {
+                        let verbs: &[&str] = if matches!(**assertion, Assertion::CanCast(..)) {
+                            &["cast", "play"]
+                        } else {
+                            &["activate"]
+                        };
+                        let can = d.options.iter().any(|c| {
+                            let text = self.describe_choice(c);
+                            verbs
+                                .iter()
+                                .any(|v| text.starts_with(&format!("{v} \"{name}\"")))
+                        });
+                        if can != *want {
+                            return fail(
+                                a.line,
+                                format!(
+                                    "{} \"{name}\" is {} for {}; legal options: {}",
+                                    verbs[0],
+                                    if can { "legal" } else { "not legal" },
+                                    player_name(d.player),
+                                    self.describe_options(d)
+                                ),
+                            );
+                        }
+                    }
+                    other => self.check(a.line, other)?,
+                }
+                self.fired[i] = true;
+                continue;
+            }
             if matches!(a.action, Action::Wait) {
                 if stack_names.is_empty() {
                     self.fired[i] = true;
@@ -1595,7 +1853,29 @@ impl Runner {
             else {
                 unreachable!()
             };
-            let found = index_of(d, &option);
+            // `any_cost`: not castable the way written, so whichever way
+            // the card is offered.
+            let any_cost = matches!(&a.action, Action::Cast { any_cost: true, .. });
+            let found = index_of(d, &option).or_else(|| {
+                any_cost
+                    .then(|| {
+                        d.options.iter().position(|c| {
+                            matches!(
+                                c,
+                                Choice::Cast(x)
+                                    | Choice::CastEvoke(x)
+                                    | Choice::CastDash(x)
+                                    | Choice::CastWarp(x)
+                                    | Choice::CastFree(x)
+                                    | Choice::CastImpending(x)
+                                    | Choice::CastAlt(x)
+                                    | Choice::CastFace { card: x, .. } if *x == id
+                            )
+                        })
+                    })
+                    .flatten()
+                    .map(idx_u32)
+            });
             // "illegal cast ... splicing X": the cast is made, and X must
             // not be offered for splicing onto it.
             let splice_refusal =
@@ -1898,6 +2178,50 @@ impl Runner {
         discard: Option<&str>,
         targets: &[TargetRef],
     ) -> Res<Option<ChoiceId>> {
+        // A cost's sacrifice or discard not written on the line may be at
+        // the front of the player's queues (`answer A: "Su-Chi"`).
+        let p = d.player.index();
+        let mut from_queue: Option<(bool, String, bool)> = None;
+        if sacrifice.is_none() && discard.is_none() && !a.illegal {
+            let st = self.state();
+            let mut fronts: Vec<(bool, String)> = Vec::new();
+            if let Some((_, Queued::Text(t))) = self.answers[p].front() {
+                fronts.push((true, t.clone()));
+            }
+            if let Some((_, TargetRef::Object(r))) = self.queued[p].front() {
+                fronts.push((false, r.name.clone()));
+            }
+            for (is_answer, name) in fronts {
+                let paid_with = |pick: fn(&Choice) -> Option<ObjId>| {
+                    d.options.iter().any(|c| {
+                        matches!(c, Choice::Activate { source: s, .. }
+                            if st.objects[*s].controller == of.unwrap_or(d.player)
+                                && st.name_of(*s) == source)
+                            && pick(c).is_some_and(|o| st.name_of(o) == name)
+                    })
+                };
+                let sac = paid_with(|c| match c {
+                    Choice::Activate { sacrifice, .. } => *sacrifice,
+                    _ => None,
+                });
+                let dis = paid_with(|c| match c {
+                    Choice::Activate { discard, .. } => *discard,
+                    _ => None,
+                });
+                if sac || dis {
+                    from_queue = Some((is_answer, name, sac));
+                    break;
+                }
+            }
+        }
+        let sacrifice = match &from_queue {
+            Some((_, name, true)) => Some(name.as_str()),
+            _ => sacrifice,
+        };
+        let discard = match &from_queue {
+            Some((_, name, false)) => Some(name.as_str()),
+            _ => discard,
+        };
         let found = {
             let st = self.state();
             let names_match = |want: Option<&str>, have: &Option<ObjId>| match (want, have) {
@@ -1945,6 +2269,13 @@ impl Runner {
                 .flatten()
                 .or_else(|| d.options.iter().position(fits))
         };
+        if let (Some(_), Some((is_answer, _, _))) = (found, &from_queue) {
+            if *is_answer {
+                self.answers[p].pop_front();
+            } else {
+                self.queued[p].pop_front();
+            }
+        }
         let stack_empty = self.state().stack.is_empty();
         let step = self.state().step;
         let i = self
@@ -2777,7 +3108,9 @@ impl Runner {
                 format!("{} controls no \"{}\"", player_name(p), r.name),
             ),
             (_, _, Some(Pick::Newest)) => Ok(matches[matches.len() - 1]),
-            (_, _, Some(Pick::Oldest)) | (1, _, None) | (_, Some(_), None) => Ok(matches[0]),
+            (_, _, Some(Pick::Oldest | Pick::Any | Pick::All))
+            | (1, _, None)
+            | (_, Some(_), None) => Ok(matches[0]),
             (n, None, None) => fail(
                 line,
                 format!(
@@ -3046,6 +3379,91 @@ impl Runner {
                     format!("damage on \"{}\"", r.name),
                     st.objects[id].damage,
                     *want,
+                )
+            }
+            // `assert tapped any "X"` / `all "X"`: some, or every,
+            // permanent of that name is.
+            Assertion::Tapped(r, want) if matches!(r.pick, Some(Pick::Any | Pick::All)) => {
+                let named: Vec<ObjId> = st
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|id| r.player.is_none_or(|p| st.objects[*id].controller == p))
+                    .filter(|id| st.name_of(*id) == r.name)
+                    .collect();
+                let right = named
+                    .iter()
+                    .filter(|id| st.objects[**id].tapped == *want)
+                    .count();
+                let ok = if r.pick == Some(Pick::All) {
+                    right == named.len() && right > 0
+                } else {
+                    right > 0
+                };
+                if ok {
+                    return Ok(());
+                }
+                let word = if *want { "tapped" } else { "untapped" };
+                fail(
+                    line,
+                    format!(
+                        "{right} of {} \"{}\" on the battlefield are {word}",
+                        named.len(),
+                        r.name
+                    ),
+                )
+            }
+            Assertion::Pt(r, power, toughness) => {
+                let have: Vec<(i32, i32)> = if matches!(r.pick, Some(Pick::Any | Pick::All)) {
+                    st.battlefield
+                        .iter()
+                        .copied()
+                        .filter(|id| r.player.is_none_or(|p| st.objects[*id].controller == p))
+                        .filter(|id| st.name_of(*id) == r.name)
+                        .filter_map(|id| st.characteristics(id))
+                        .map(|c| (c.power(), c.toughness()))
+                        .collect()
+                } else {
+                    let id = self.resolve_obj(line, r)?;
+                    st.characteristics(id)
+                        .map(|c| (c.power(), c.toughness()))
+                        .into_iter()
+                        .collect()
+                };
+                let want = (*power, *toughness);
+                let ok = if r.pick == Some(Pick::All) {
+                    !have.is_empty() && have.iter().all(|pt| *pt == want)
+                } else {
+                    have.contains(&want)
+                };
+                if ok {
+                    return Ok(());
+                }
+                fail(
+                    line,
+                    format!(
+                        "power/toughness of \"{}\" is {have:?}, expected {power}/{toughness}",
+                        r.name
+                    ),
+                )
+            }
+            Assertion::CanCast(..) | Assertion::CanActivate(..) => fail(
+                line,
+                "can_cast and can_activate belong in a `check` action, where a player has priority",
+            ),
+            Assertion::TappedCount(name, want_tapped, count) => {
+                let n = st
+                    .battlefield
+                    .iter()
+                    .filter(|id| st.name_of(**id) == name.as_str())
+                    .filter(|id| st.objects[**id].tapped == *want_tapped)
+                    .count();
+                let word = if *want_tapped { "tapped" } else { "untapped" };
+                expect(
+                    line,
+                    format!("{word} permanents named \"{name}\""),
+                    n,
+                    *count,
                 )
             }
             Assertion::Tapped(r, want) => {
@@ -3634,6 +4052,40 @@ mod tests {
         let f = r.failure.expect("missing target");
         assert_eq!(f.line, 4);
         assert!(f.message.contains("no \"Hill Giant\""), "{}", f.message);
+    }
+
+    #[test]
+    fn queued_targets_and_answers_are_taken_in_order() {
+        let r = run_text(
+            r#"scenario "queue" {
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Shock"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting auto
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting auto
+  target A: "Grizzly Bears"
+  target A: player B
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+}"#,
+        );
+        assert!(r.failure.is_none(), "{:?}", r.failure);
+    }
+
+    #[test]
+    fn an_unused_queue_entry_fails() {
+        let r = run_text(
+            r#"scenario "left over" {
+  answer A: yes
+  target B: player A
+  run_to turn 1 end
+}"#,
+        );
+        let f = r.failure.expect("must fail");
+        assert_eq!(f.line, 2);
+        assert!(f.message.contains("never used"), "{}", f.message);
     }
 
     #[test]

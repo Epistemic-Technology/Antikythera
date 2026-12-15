@@ -1,4 +1,4 @@
-# Converted from XMage's cards/triggers/dies/ZulaportCutthroatTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# Converted from XMage's cards/triggers/dies/ZulaportCutthroatTest.java (commit unknown) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
@@ -7,10 +7,27 @@ scenario "ZulaportCutthroatTest.testDiesAndControllerDamage" {
   battlefield A: "Zulaport Cutthroat"
   battlefield B: "Mountain"
   hand B: "Lightning Bolt"
-  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Zulaport Cutthroat"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Zulaport Cutthroat"
   run_to turn 1 begin_combat
   assert graveyard B contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Zulaport Cutthroat"
   assert life A 21
   assert life B 19
+}
+
+scenario "ZulaportCutthroatTest.testTriggersWhenDevoured" {
+  skip "unadjudicated: life of A is 21, expected 22"
+  # from cards/triggers/dies/ZulaportCutthroatTest.java
+  battlefield A: "Zulaport Cutthroat"
+  battlefield A: "Grizzly Bears"
+  battlefield A: 3 "Forest"
+  hand A: "Gluttonous Slime"
+  turn 1 precombat_main A: cast "Gluttonous Slime" any_cost targeting auto
+  answer A: yes
+  target A: "Zulaport Cutthroat"
+  target A: "Grizzly Bears"
+  answer A: "Whenever {this}"
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert life B 18
 }

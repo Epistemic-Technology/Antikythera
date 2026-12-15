@@ -1,0 +1,13 @@
+# Converted from XMage's cards/single/m21/DeathbloomThallidTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeathbloomThallidTest.diesTrigger" {
+  # from cards/single/m21/DeathbloomThallidTest.java
+  battlefield A: "Deathbloom Thallid"
+  battlefield A: 2 "Mountain"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Deathbloom Thallid"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Saproling"
+}

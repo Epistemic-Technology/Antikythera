@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/sir/BrainInAJarTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BrainInAJarTest.test_scry2" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Baleful Strix', pick: None }) was never used"
+  # from cards/single/sir/BrainInAJarTest.java
+  battlefield A: "Brain in a Jar"
+  battlefield A: "Dragon Appeasement"
+  battlefield A: 3 "Island"
+  library A: "Baleful Strix", "Ancient Amphitheater", 30 "Plains"
+  turn 1 precombat_main A: activate "Brain in a Jar" targeting auto
+  turn 3 precombat_main A: activate "Brain in a Jar" targeting auto
+  turn 5 precombat_main A: activate "Brain in a Jar" targeting auto
+  turn 7 precombat_main A: activate "Brain in a Jar" ability 2 targeting auto
+  answer A: x 2
+  target A: "Baleful Strix"
+  target A: "Ancient Amphitheater"
+  answer A: "Ancient Amphitheater"
+  run_to turn 7 postcombat_main
+  assert counters any "Brain in a Jar" charge 1
+}

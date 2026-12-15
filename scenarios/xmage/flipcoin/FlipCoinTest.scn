@@ -1,0 +1,19 @@
+# Converted from XMage's cards/flipcoin/FlipCoinTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FlipCoinTest.test_RandomResult" {
+  # from cards/flipcoin/FlipCoinTest.java
+  battlefield A: "Wirefly Hive"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: activate "Wirefly Hive" targeting auto
+  run_to turn 1 begin_combat
+}
+
+scenario "FlipCoinTest.test_StrictMode_MustFailWithoutResultSetup" {
+  # from cards/flipcoin/FlipCoinTest.java
+  battlefield A: "Wirefly Hive"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: activate "Wirefly Hive" targeting auto
+  run_to turn 1 begin_combat
+}

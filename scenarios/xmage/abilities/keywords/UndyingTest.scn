@@ -1,0 +1,126 @@
+# Converted from XMage's cards/abilities/keywords/UndyingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UndyingTest.testWithBoost" {
+  # from cards/abilities/keywords/UndyingTest.java
+  battlefield A: "Geralf's Messenger"
+  battlefield A: 3 "Swamp"
+  hand A: "Last Gasp"
+  turn 1 precombat_main A: cast "Last Gasp" any_cost targeting any "Geralf's Messenger"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Geralf's Messenger"
+  assert pt any A "Geralf's Messenger" 4 3
+}
+
+scenario "UndyingTest.testWithMassBoost" {
+  # from cards/abilities/keywords/UndyingTest.java
+  battlefield A: "Strangleroot Geist"
+  battlefield B: 3 "Swamp"
+  hand B: "Cower in Fear"
+  turn 2 precombat_main B: cast "Cower in Fear" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Strangleroot Geist"
+  assert pt any A "Strangleroot Geist" 3 2
+}
+
+scenario "UndyingTest.testUndyingEvil" {
+  # from cards/abilities/keywords/UndyingTest.java
+  battlefield A: "Elite Vanguard"
+  battlefield A: 3 "Swamp"
+  hand A: "Last Gasp"
+  hand A: "Undying Evil"
+  turn 1 precombat_main A: cast "Last Gasp" any_cost targeting any "Elite Vanguard"
+  turn 1 precombat_main A: cast "Undying Evil" any_cost targeting any "Elite Vanguard"
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Elite Vanguard"
+  assert counters any "Elite Vanguard" +1/+1 1
+  assert pt any A "Elite Vanguard" 3 2
+}
+
+scenario "UndyingTest.testUndyingControlledReturnsToOwner" {
+  # from cards/abilities/keywords/UndyingTest.java
+  battlefield A: "Mountain"
+  battlefield A: 2 "Forest"
+  hand A: "Strangleroot Geist"
+  hand A: "Lightning Bolt"
+  battlefield B: 3 "Island"
+  hand B: "Threads of Disloyalty"
+  turn 1 precombat_main A: cast "Strangleroot Geist" any_cost targeting auto
+  turn 2 precombat_main B: cast "Threads of Disloyalty" any_cost targeting any "Strangleroot Geist"
+  turn 2 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Strangleroot Geist"
+  run_to turn 2 end
+  assert graveyard B contains 1 "Threads of Disloyalty"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield B lacks "Strangleroot Geist"
+  assert battlefield A contains 1 "Strangleroot Geist"
+  assert counters any "Strangleroot Geist" +1/+1 1
+  assert pt any A "Strangleroot Geist" 3 2
+}
+
+scenario "UndyingTest.testUndyingMikaeusTheUnhallowed" {
+  # from cards/abilities/keywords/UndyingTest.java
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Mikaeus, the Unhallowed"
+  battlefield A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield A contains 1 "Mikaeus, the Unhallowed"
+  assert counters any "Silvercoat Lion" +1/+1 1
+  assert pt any A "Silvercoat Lion" 4 4
+}
+
+scenario "UndyingTest.testUndyingMikaeusAndTatterkite" {
+  skip "unadjudicated: +1/+1 counters on 'Tatterkite' is 1, expected 0"
+  # from cards/abilities/keywords/UndyingTest.java
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Mikaeus, the Unhallowed"
+  battlefield A: "Tatterkite"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Tatterkite"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield A contains 1 "Tatterkite"
+  assert battlefield A contains 1 "Mikaeus, the Unhallowed"
+  assert counters any "Tatterkite" +1/+1 0
+  assert pt any A "Tatterkite" 3 2
+}
+
+scenario "UndyingTest.testUndyingMikaeusAndTatterkiteSacrifice" {
+  skip "unadjudicated: +1/+1 counters on 'Tatterkite' is 1, expected 0"
+  # from cards/abilities/keywords/UndyingTest.java
+  battlefield A: "Ashnod's Altar"
+  battlefield A: "Mikaeus, the Unhallowed"
+  battlefield A: "Tatterkite"
+  turn 1 precombat_main A: activate "Ashnod's Altar" targeting auto
+  answer A: "Tatterkite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Tatterkite"
+  assert battlefield A contains 1 "Mikaeus, the Unhallowed"
+  assert counters any "Tatterkite" +1/+1 0
+  assert pt any A "Tatterkite" 3 2
+}
+
+scenario "UndyingTest.testUndyingCreatureReturnsUnderOwnersControl" {
+  # from cards/abilities/keywords/UndyingTest.java
+  battlefield B: "Vorapede"
+  hand B: "Doom Blade"
+  battlefield B: 2 "Swamp"
+  hand A: "Act of Treason"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Vorapede"
+  turn 1 A: attack "Vorapede"
+  turn 1 postcombat_main B: cast "Doom Blade" any_cost targeting any "Vorapede"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 15
+  assert graveyard A contains 1 "Act of Treason"
+  assert graveyard B contains 1 "Doom Blade"
+  assert battlefield B contains 1 "Vorapede"
+  assert battlefield A lacks "Vorapede"
+  assert counters any "Vorapede" +1/+1 1
+  assert pt any B "Vorapede" 6 5
+}

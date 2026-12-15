@@ -1,0 +1,54 @@
+# Converted from XMage's combat/CantAttackOrBlockAloneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CantAttackOrBlockAloneTest.testCantAttackAlone2" {
+  # from combat/CantAttackOrBlockAloneTest.java
+  battlefield B: "Mogg Flunkies"
+  battlefield B: "Elite Vanguard"
+  turn 2 B: attack "Mogg Flunkies"
+  turn 2 B: attack "Elite Vanguard"
+  run_to turn 2 end
+  assert life A 15
+}
+
+scenario "CantAttackOrBlockAloneTest.testCanAttackWithTwo" {
+  # from combat/CantAttackOrBlockAloneTest.java
+  battlefield B: 2 "Mogg Flunkies"
+  turn 2 B: attack "Mogg Flunkies"
+  turn 2 B: attack "Mogg Flunkies"
+  run_to turn 2 end
+  assert life A 14
+}
+
+scenario "CantAttackOrBlockAloneTest.testCantBlockAlone" {
+  # from combat/CantAttackOrBlockAloneTest.java
+  battlefield A: "Mogg Flunkies"
+  battlefield B: "Elite Vanguard"
+  turn 2 B: attack "Elite Vanguard"
+  turn 2 A: block "Elite Vanguard" with "Mogg Flunkies"
+  run_to turn 2 end
+  assert life A 18
+}
+
+scenario "CantAttackOrBlockAloneTest.testCantBlockAlone2" {
+  # from combat/CantAttackOrBlockAloneTest.java
+  battlefield A: "Mogg Flunkies"
+  battlefield A: "Ember Beast"
+  battlefield B: "Elite Vanguard"
+  turn 2 B: attack "Elite Vanguard"
+  turn 2 A: block "Elite Vanguard" with "Mogg Flunkies"
+  turn 2 A: block "Elite Vanguard" with "Ember Beast"
+  run_to turn 2 end
+  assert life A 20
+}
+
+scenario "CantAttackOrBlockAloneTest.testCanAttackWithThree" {
+  # from combat/CantAttackOrBlockAloneTest.java
+  battlefield A: 3 "Orcish Conscripts"
+  turn 1 A: attack "Orcish Conscripts"
+  turn 1 A: attack "Orcish Conscripts"
+  turn 1 A: attack "Orcish Conscripts"
+  run_to turn 1 end
+  assert life B 14
+}

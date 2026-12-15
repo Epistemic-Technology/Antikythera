@@ -1,0 +1,76 @@
+# Converted from XMage's cards/facedown/FaceDownDoubleFacedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FaceDownDoubleFacedTest.test_TransformingDoubleFaced_StaysFaceUp" {
+  # from cards/facedown/FaceDownDoubleFacedTest.java
+  battlefield A: "Kessig Prowler"
+  hand A: "Ixidron"
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Ixidron" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B contains 1 "face-down creature"
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains 1 "Kessig Prowler"
+  assert pt any A "Ixidron" 1 1
+  assert pt any A "Kessig Prowler" 2 1
+}
+
+scenario "FaceDownDoubleFacedTest.test_ModalDoubleFaced_StaysFaceUp" {
+  skip "unadjudicated: A's Battlefield contains 'face-down creature' but should not"
+  # from cards/facedown/FaceDownDoubleFacedTest.java
+  battlefield A: "Kazandu Mammoth"
+  hand A: "Ixidron"
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Ixidron" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B contains 1 "face-down creature"
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains 1 "Kazandu Mammoth"
+  assert pt any A "Ixidron" 1 1
+  assert pt any A "Kazandu Mammoth" 3 3
+}
+
+scenario "FaceDownDoubleFacedTest.test_Melded_StaysFaceUp" {
+  skip "unadjudicated: A's Battlefield contains 'face-down creature' but should not"
+  # from cards/facedown/FaceDownDoubleFacedTest.java
+  battlefield A: "Bruna, the Fading Light"
+  battlefield A: "Gisela, the Broken Blade"
+  hand A: "Ixidron"
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  answer A: "Bruna, the Fading Light"
+  turn 3 precombat_main A: cast "Ixidron" any_cost targeting auto
+  run_to turn 3 end
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B contains 1 "face-down creature"
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains 1 "Brisela, Voice of Nightmares"
+  assert pt any A "Ixidron" 1 1
+  assert pt any A "Brisela, Voice of Nightmares" 9 10
+}
+
+scenario "FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp" {
+  skip "unadjudicated: A's Battlefield contains 'face-down creature' but should not"
+  # from cards/facedown/FaceDownDoubleFacedTest.java
+  hand A: "Dreamtail Heron"
+  battlefield A: 4 "Island"
+  battlefield A: "Kazandu Mammoth"
+  hand A: "Ixidron"
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Kazandu Mammoth"
+  answer A: no
+  turn 3 precombat_main A: cast "Ixidron" any_cost targeting auto
+  run_to turn 3 end
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B contains 1 "face-down creature"
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert pt any A "Ixidron" 1 1
+  assert pt any A "Dreamtail Heron" 3 4
+}

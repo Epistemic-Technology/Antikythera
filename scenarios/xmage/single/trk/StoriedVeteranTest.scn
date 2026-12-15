@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/trk/StoriedVeteranTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "StoriedVeteranTest.test_CastFromGraveyard" {
+  # from cards/single/trk/StoriedVeteranTest.java
+  graveyard A: "Storied Veteran"
+  battlefield A: "Swamp"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Storied Veteran" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check counters A "Storied Veteran" finality 1
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Storied Veteran"
+  run_to turn 1 end
+  assert exile A contains 1 "Storied Veteran"
+  assert graveyard A lacks "Storied Veteran"
+}
+
+scenario "StoriedVeteranTest.test_CastFromHand" {
+  # from cards/single/trk/StoriedVeteranTest.java
+  hand A: "Storied Veteran"
+  battlefield A: "Swamp"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Storied Veteran" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check counters A "Storied Veteran" finality 0
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Storied Veteran"
+  run_to turn 1 end
+  assert exile A lacks "Storied Veteran"
+  assert graveyard A contains 1 "Storied Veteran"
+}

@@ -1,0 +1,31 @@
+# Converted from XMage's cards/flip/ReplayBeforeFlippedCardsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReplayBeforeFlippedCardsTest.testHanweirMilitiaCaptain" {
+  # from cards/flip/ReplayBeforeFlippedCardsTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Hanweir Militia Captain"
+  battlefield A: 4 "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Hanweir Militia Captain" any_cost targeting auto
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Hanweir Militia Captain"
+  assert battlefield A contains 1 "Westvale Cult Leader"
+  assert pt any A "Westvale Cult Leader" 5 5
+}
+
+scenario "ReplayBeforeFlippedCardsTest.testHanweirMilitiaCaptainReturned" {
+  # from cards/flip/ReplayBeforeFlippedCardsTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Hanweir Militia Captain"
+  battlefield A: 4 "Silvercoat Lion"
+  battlefield B: 2 "Island"
+  hand B: "Just the Wind"
+  turn 1 precombat_main A: cast "Hanweir Militia Captain" any_cost targeting auto
+  turn 3 draw B: cast "Just the Wind" any_cost targeting any "Westvale Cult Leader"
+  turn 3 precombat_main A: cast "Hanweir Militia Captain" any_cost targeting auto
+  run_to turn 3 begin_combat
+  assert graveyard B contains 1 "Just the Wind"
+  assert battlefield A contains 1 "Hanweir Militia Captain"
+  assert pt any A "Hanweir Militia Captain" 2 2
+}

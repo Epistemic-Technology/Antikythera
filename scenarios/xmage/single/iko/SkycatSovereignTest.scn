@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/iko/SkycatSovereignTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SkycatSovereignTest.test_BoostFromFlyers" {
+  # from cards/single/iko/SkycatSovereignTest.java
+  battlefield A: "Skycat Sovereign"
+  battlefield A: 2 "Abbey Griffin"
+  run_to turn 1 precombat_main
+  assert pt any A "Skycat Sovereign" 3 3
+}
+
+scenario "SkycatSovereignTest.test_NoBoostIfFlyingLost" {
+  # from cards/single/iko/SkycatSovereignTest.java
+  battlefield A: "Skycat Sovereign"
+  battlefield A: 2 "Abbey Griffin"
+  battlefield B: "Archetype of Imagination"
+  run_to turn 1 precombat_main
+  assert pt any A "Skycat Sovereign" 1 1
+}

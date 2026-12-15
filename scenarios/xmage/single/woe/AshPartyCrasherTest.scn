@@ -1,0 +1,92 @@
+# Converted from XMage's cards/single/woe/AshPartyCrasherTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AshPartyCrasherTest.noCelebration" {
+  # from cards/single/woe/AshPartyCrasherTest.java
+  battlefield A: "Ash, Party Crasher"
+  turn 1 A: attack "Ash, Party Crasher"
+  run_to turn 1 end_combat
+  assert life B 18
+}
+
+scenario "AshPartyCrasherTest.celebrationItselfAndBear" {
+  # from cards/single/woe/AshPartyCrasherTest.java
+  hand A: "Ash, Party Crasher"
+  hand A: "Grizzly Bears"
+  battlefield A: 2 "Plateau"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "Ash, Party Crasher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 A: attack "Ash, Party Crasher"
+  run_to turn 1 end_combat
+  assert life B 17
+}
+
+scenario "AshPartyCrasherTest.noCelebrationOnLand" {
+  # from cards/single/woe/AshPartyCrasherTest.java
+  hand A: "Ash, Party Crasher"
+  hand A: "Forest"
+  battlefield A: 2 "Plateau"
+  turn 1 precombat_main A: cast "Ash, Party Crasher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: play "Forest"
+  turn 1 A: attack "Ash, Party Crasher"
+  run_to turn 1 end_combat
+  assert life B 18
+}
+
+scenario "AshPartyCrasherTest.celebrationBearThenItself" {
+  skip "unadjudicated: cast 'Ash, Party Crasher' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/single/woe/AshPartyCrasherTest.java
+  hand A: "Ash, Party Crasher"
+  hand A: "Grizzly Bears"
+  battlefield A: 2 "Plateau"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Ash, Party Crasher" any_cost targeting auto
+  turn 1 A: attack "Ash, Party Crasher"
+  run_to turn 1 end_combat
+  assert life B 17
+}
+
+scenario "AshPartyCrasherTest.celebrationDoubleBear" {
+  # from cards/single/woe/AshPartyCrasherTest.java
+  battlefield A: "Ash, Party Crasher"
+  hand A: 2 "Grizzly Bears"
+  battlefield A: 4 "Forest"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 A: attack "Ash, Party Crasher"
+  run_to turn 1 end_combat
+  assert life B 17
+}
+
+scenario "AshPartyCrasherTest.celebrationRaiseTheAlarm" {
+  # from cards/single/woe/AshPartyCrasherTest.java
+  battlefield A: "Ash, Party Crasher"
+  hand A: "Raise the Alarm"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  turn 1 A: attack "Ash, Party Crasher"
+  run_to turn 1 end_combat
+  assert life B 17
+}
+
+scenario "AshPartyCrasherTest.noCelebrationOpponentRaiseTheAlarm" {
+  # from cards/single/woe/AshPartyCrasherTest.java
+  battlefield A: "Ash, Party Crasher"
+  hand B: "Raise the Alarm"
+  battlefield B: 2 "Plains"
+  turn 1 precombat_main B: cast "Raise the Alarm" any_cost targeting auto
+  turn 1 A: attack "Ash, Party Crasher"
+  run_to turn 1 end_combat
+  assert life B 18
+}

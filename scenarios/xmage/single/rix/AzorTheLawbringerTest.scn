@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/rix/AzorTheLawbringerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AzorTheLawbringerTest.test_EntersOnYourTurn_CantCastDuringOpponentsNextTurn" {
+  # from cards/single/rix/AzorTheLawbringerTest.java
+  hand A: "Azor, the Lawbringer"
+  battlefield A: 4 "Plains"
+  battlefield A: 2 "Island"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 precombat_main A: cast "Azor, the Lawbringer" any_cost targeting auto
+  turn 2 precombat_main B: check cannot_cast "Lightning Bolt"
+  turn 4 precombat_main B: check can_cast "Lightning Bolt"
+  run_to turn 4 end
+}

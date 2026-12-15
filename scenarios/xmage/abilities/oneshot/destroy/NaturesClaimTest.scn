@@ -1,0 +1,29 @@
+# Converted from XMage's cards/abilities/oneshot/destroy/NaturesClaimTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NaturesClaimTest.testTargetDestroyable" {
+  # from cards/abilities/oneshot/destroy/NaturesClaimTest.java
+  battlefield A: "Forest"
+  hand A: "Nature's Claim"
+  battlefield A: "Gold-Forged Sentinel"
+  turn 1 precombat_main A: cast "Nature's Claim" any_cost targeting any "Gold-Forged Sentinel"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Nature's Claim"
+  assert graveyard A contains 1 "Gold-Forged Sentinel"
+  assert life A 24
+  assert life B 20
+}
+
+scenario "NaturesClaimTest.testTargetUndestroyable" {
+  # from cards/abilities/oneshot/destroy/NaturesClaimTest.java
+  battlefield A: "Forest"
+  hand A: "Nature's Claim"
+  battlefield A: "Darksteel Gargoyle"
+  turn 1 precombat_main A: cast "Nature's Claim" any_cost targeting any "Darksteel Gargoyle"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Nature's Claim"
+  assert battlefield A contains 1 "Darksteel Gargoyle"
+  assert life A 24
+  assert life B 20
+}

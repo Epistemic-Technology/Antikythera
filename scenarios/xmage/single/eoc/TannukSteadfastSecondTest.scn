@@ -1,0 +1,65 @@
+# Converted from XMage's cards/single/eoc/TannukSteadfastSecondTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TannukSteadfastSecondTest.testWarpSingleFaced" {
+  # from cards/single/eoc/TannukSteadfastSecondTest.java
+  battlefield A: "Tannuk, Steadfast Second"
+  battlefield A: 3 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 precombat_main A: cast "Hill Giant" warped targeting auto
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Hill Giant"
+  assert exile A contains 1 "Hill Giant"
+}
+
+scenario "TannukSteadfastSecondTest.testWarpTransformingDoubleFaced" {
+  # from cards/single/eoc/TannukSteadfastSecondTest.java
+  battlefield A: "Tannuk, Steadfast Second"
+  battlefield A: 3 "Mountain"
+  hand A: "Clive, Ifrit's Dominant"
+  turn 1 precombat_main A: cast "Clive, Ifrit's Dominant" warped targeting auto
+  answer A: no
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Clive, Ifrit's Dominant"
+  assert exile A contains 1 "Clive, Ifrit's Dominant"
+}
+
+scenario "TannukSteadfastSecondTest.testWarpTransformingDoubleFacedCastFromExile" {
+  # from cards/single/eoc/TannukSteadfastSecondTest.java
+  battlefield A: "Tannuk, Steadfast Second"
+  battlefield A: 6 "Mountain"
+  hand A: "Clive, Ifrit's Dominant"
+  turn 1 precombat_main A: cast "Clive, Ifrit's Dominant" warped targeting auto
+  answer A: no
+  turn 3 precombat_main A: cast "Clive, Ifrit's Dominant" any_cost targeting auto
+  answer A: no
+  run_to turn 3 end
+  assert battlefield A contains 1 "Clive, Ifrit's Dominant"
+  assert exile A lacks "Clive, Ifrit's Dominant"
+}
+
+scenario "TannukSteadfastSecondTest.testWarpThenTransformIsNewObject" {
+  # from cards/single/eoc/TannukSteadfastSecondTest.java
+  battlefield A: "Tannuk, Steadfast Second"
+  battlefield A: 9 "Mountain"
+  hand A: "Clive, Ifrit's Dominant"
+  turn 1 precombat_main A: cast "Clive, Ifrit's Dominant" warped targeting auto
+  answer A: no
+  turn 1 postcombat_main A: activate "Clive, Ifrit's Dominant" targeting auto
+  target A: none
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Ifrit, Warden of Inferno"
+  assert exile A lacks "Clive, Ifrit's Dominant"
+}
+
+scenario "TannukSteadfastSecondTest.testWarpTransformingDoubleFacedOther" {
+  # from cards/single/eoc/TannukSteadfastSecondTest.java
+  battlefield A: "Tannuk, Steadfast Second"
+  battlefield A: 3 "Mountain"
+  hand A: "Afflicted Deserter"
+  turn 1 precombat_main A: cast "Afflicted Deserter" warped targeting auto
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Afflicted Deserter"
+  assert exile A contains 1 "Afflicted Deserter"
+}

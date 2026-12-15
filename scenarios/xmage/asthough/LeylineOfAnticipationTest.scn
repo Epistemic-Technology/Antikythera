@@ -1,0 +1,18 @@
+# Converted from XMage's cards/asthough/LeylineOfAnticipationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LeylineOfAnticipationTest.testCastAsThoughHasFlashDuringCombat" {
+  skip "unadjudicated: cast 'Silvercoat Lion' is not legal for A at turn 2 draw; legal options: [pass]"
+  # from cards/asthough/LeylineOfAnticipationTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Leyline of Anticipation"
+  hand A: "Silvercoat Lion"
+  answer A: yes
+  turn 2 draw A: cast "Silvercoat Lion" any_cost targeting auto
+  run_to turn 2 end_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Leyline of Anticipation"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}

@@ -1,0 +1,37 @@
+# Converted from XMage's cards/single/dka/HinterlandScourgeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HinterlandScourgeTest.testCard" {
+  # from cards/single/dka/HinterlandScourgeTest.java
+  battlefield A: "Hinterland Hermit"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Hinterland Hermit"
+  assert battlefield A contains 1 "Hinterland Scourge"
+}
+
+scenario "HinterlandScourgeTest.testCard1" {
+  # from cards/single/dka/HinterlandScourgeTest.java
+  battlefield A: "Hinterland Hermit"
+  battlefield B: "Ornithopter"
+  turn 3 A: attack "Hinterland Scourge"
+  run_to turn 3 end_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Hinterland Hermit"
+  assert battlefield A contains 1 "Hinterland Scourge"
+  assert battlefield B lacks "Ornithopter"
+}
+
+scenario "HinterlandScourgeTest.testCard2" {
+  # from cards/single/dka/HinterlandScourgeTest.java
+  battlefield A: "Hinterland Hermit"
+  turn 3 A: attack "Hinterland Scourge"
+  run_to turn 3 end_combat
+  assert life A 20
+  assert life B 17
+  assert battlefield A lacks "Hinterland Hermit"
+  assert battlefield A contains 1 "Hinterland Scourge"
+}

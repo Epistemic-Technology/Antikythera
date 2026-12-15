@@ -1,0 +1,27 @@
+# Converted from XMage's cards/mana/RiverOfTearsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RiverOfTearsTest.testBlackAfterPlayed" {
+  # from cards/mana/RiverOfTearsTest.java
+  hand A: "River of Tears"
+  hand A: "Nightshade Stinger"
+  turn 1 precombat_main A: play "River of Tears"
+  turn 1 postcombat_main A: cast "Nightshade Stinger" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "River of Tears"
+  assert tapped all "River of Tears"
+  assert battlefield A contains 1 "Nightshade Stinger"
+}
+
+scenario "RiverOfTearsTest.testBlueInSecondTurn" {
+  # from cards/mana/RiverOfTearsTest.java
+  hand A: "River of Tears"
+  hand A: "Aven Envoy"
+  turn 1 precombat_main A: play "River of Tears"
+  turn 3 precombat_main A: cast "Aven Envoy" any_cost targeting auto
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "River of Tears"
+  assert tapped all "River of Tears"
+  assert battlefield A contains 1 "Aven Envoy"
+}

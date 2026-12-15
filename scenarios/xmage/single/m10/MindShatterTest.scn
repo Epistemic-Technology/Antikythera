@@ -1,0 +1,31 @@
+# Converted from XMage's cards/single/m10/MindShatterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MindShatterTest.testMindShatterXZeroOneCardInOpponentHand" {
+  # from cards/single/m10/MindShatterTest.java
+  hand A: "Mind Shatter"
+  battlefield A: 2 "Swamp"
+  hand B: "Wooded Foothills"
+  turn 1 precombat_main A: cast "Mind Shatter" any_cost targeting auto
+  target A: player B
+  answer A: x 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Mind Shatter"
+  assert graveyard B lacks "Wooded Foothills"
+  assert hand B contains 1 "Wooded Foothills"
+}
+
+scenario "MindShatterTest.testMindShatterXZeroTwoCardsInOpponentHand" {
+  # from cards/single/m10/MindShatterTest.java
+  hand A: "Mind Shatter"
+  battlefield A: 2 "Swamp"
+  hand B: 2 "Wooded Foothills"
+  turn 1 precombat_main A: cast "Mind Shatter" any_cost targeting auto
+  target A: player B
+  answer A: x 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Mind Shatter"
+  assert graveyard B lacks "Wooded Foothills"
+  assert hand B contains 2 "Wooded Foothills"
+}

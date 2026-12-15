@@ -1,0 +1,40 @@
+# Converted from XMage's cards/abilities/other/PaupersCageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PaupersCageTest.test_TooManyCards" {
+  # from cards/abilities/other/PaupersCageTest.java
+  battlefield A: "Paupers' Cage"
+  hand A: 5 "Island"
+  hand B: 5 "Island"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 20
+}
+
+scenario "PaupersCageTest.test_YouHaveFewCards" {
+  # from cards/abilities/other/PaupersCageTest.java
+  battlefield A: "Paupers' Cage"
+  hand B: 5 "Island"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 20
+}
+
+scenario "PaupersCageTest.test_OpponentHaveFewCards" {
+  # from cards/abilities/other/PaupersCageTest.java
+  battlefield A: "Paupers' Cage"
+  hand A: 5 "Island"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 18
+}
+
+scenario "PaupersCageTest.test_OpponentHaveFewCardsMultipleTurns" {
+  # from cards/abilities/other/PaupersCageTest.java
+  battlefield A: "Paupers' Cage"
+  hand A: 5 "Island"
+  run_to turn 4 end
+  assert life A 20
+  assert life B 16
+}

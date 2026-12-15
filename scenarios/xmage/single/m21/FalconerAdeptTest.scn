@@ -1,0 +1,11 @@
+# Converted from XMage's cards/single/m21/FalconerAdeptTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FalconerAdeptTest.createTokenTriger" {
+  # from cards/single/m21/FalconerAdeptTest.java
+  battlefield A: "Falconer Adept"
+  turn 3 A: attack "Falconer Adept"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}

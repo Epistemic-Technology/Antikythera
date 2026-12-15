@@ -1,0 +1,41 @@
+# Converted from XMage's cards/single/acr/ScreamingNemesisTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ScreamingNemesisTest.test_Trigger_PreventGainLife" {
+  # from cards/single/acr/ScreamingNemesisTest.java
+  battlefield A: "Screaming Nemesis"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  battlefield B: 4 "Plains"
+  hand B: "Angel's Mercy"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Screaming Nemesis"
+  target A: player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Angel's Mercy" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard B contains 1 "Angel's Mercy"
+  assert damage any A "Screaming Nemesis" 2
+}
+
+scenario "ScreamingNemesisTest.test_Trigger_Permanent_NoPreventGainLife" {
+  # from cards/single/acr/ScreamingNemesisTest.java
+  battlefield A: "Screaming Nemesis"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  battlefield B: "Centaur Courser"
+  battlefield B: 4 "Plains"
+  hand B: "Angel's Mercy"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Screaming Nemesis"
+  target A: "Centaur Courser"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Angel's Mercy" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life B 27
+  assert graveyard B contains 1 "Angel's Mercy"
+  assert damage any A "Screaming Nemesis" 2
+  assert damage any B "Centaur Courser" 2
+}

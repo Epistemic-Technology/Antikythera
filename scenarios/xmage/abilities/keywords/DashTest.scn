@@ -1,0 +1,68 @@
+# Converted from XMage's cards/abilities/keywords/DashTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DashTest.testDash" {
+  # from cards/abilities/keywords/DashTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Screamreach Brawler"
+  turn 1 precombat_main A: cast "Screamreach Brawler" dashed targeting auto
+  turn 1 A: attack "Screamreach Brawler"
+  run_to turn 2 untap
+  assert life B 18
+  assert battlefield A lacks "Screamreach Brawler"
+  assert hand A contains 1 "Screamreach Brawler"
+}
+
+scenario "DashTest.testDashedCreatureDiesInCombat" {
+  # from cards/abilities/keywords/DashTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Screamreach Brawler"
+  battlefield B: "Geist of the Moors"
+  turn 1 precombat_main A: cast "Screamreach Brawler" dashed targeting auto
+  turn 1 A: attack "Screamreach Brawler"
+  turn 1 B: block "Screamreach Brawler" with "Geist of the Moors"
+  run_to turn 2 untap
+  assert life B 20
+  assert battlefield A lacks "Screamreach Brawler"
+  assert hand A lacks "Screamreach Brawler"
+  assert graveyard A contains 1 "Screamreach Brawler"
+  assert graveyard B contains 1 "Geist of the Moors"
+}
+
+scenario "DashTest.testDashedCreatureDiesInCombatAndIsLaterRecast" {
+  # from cards/abilities/keywords/DashTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Screamreach Brawler"
+  turn 1 precombat_main A: cast "Screamreach Brawler" dashed targeting auto
+  turn 1 A: attack "Screamreach Brawler"
+  turn 3 precombat_main A: cast "Screamreach Brawler" dashed targeting auto
+  run_to turn 3 begin_combat
+  assert life B 18
+  assert battlefield A contains 1 "Screamreach Brawler"
+  assert hand A lacks "Screamreach Brawler"
+  assert has any A "Screamreach Brawler" haste
+}
+
+scenario "DashTest.testWarbringerCostReduction" {
+  # from cards/abilities/keywords/DashTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Warbringer"
+  hand A: "Warbringer"
+  turn 1 precombat_main A: cast "Warbringer" dashed targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Warbringer"
+  assert hand A lacks "Warbringer"
+}
+
+scenario "DashTest.testRegularCostReduction" {
+  # from cards/abilities/keywords/DashTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Ruby Medallion"
+  hand A: "Screamreach Brawler"
+  turn 1 precombat_main A: cast "Screamreach Brawler" dashed targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Ruby Medallion"
+  assert battlefield A contains 1 "Screamreach Brawler"
+  assert hand A lacks "Screamreach Brawler"
+}

@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/iko/ZilorthaStrengthIncarnateTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ZilorthaStrengthIncarnateTest.testNotPresent_combatDamageResolvesLethalityAsNormal" {
+  # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
+  battlefield A: "Savai Sabertooth"
+  battlefield B: "Drannith Healer"
+  turn 1 A: attack "Savai Sabertooth"
+  turn 1 B: block "Savai Sabertooth" with "Drannith Healer"
+  run_to turn 1 end_combat
+  assert graveyard A contains 1 "Savai Sabertooth"
+  assert graveyard B contains 1 "Drannith Healer"
+}
+
+scenario "ZilorthaStrengthIncarnateTest.testNotPresent_flameSpillResolvesAsNormal" {
+  # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
+  battlefield A: "Savai Sabertooth"
+  battlefield B: 3 "Mountain"
+  hand B: "Flame Spill"
+  turn 1 precombat_main B: cast "Flame Spill" any_cost targeting any "Savai Sabertooth"
+  run_to turn 1 end_combat
+  assert graveyard A contains 1 "Savai Sabertooth"
+  assert graveyard B contains 1 "Flame Spill"
+  assert life A 17
+}

@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/thb/DevourerOfMemoryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DevourerOfMemoryTest.test_CardsMilled_OneTrigger" {
+  # from cards/single/thb/DevourerOfMemoryTest.java
+  battlefield A: "Devourer of Memory"
+  hand A: "Glimpse the Unthinkable"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  library A: "Forest", "Grizzly Bears", "Grizzly Bears"
+  turn 1 precombat_main A: cast "Glimpse the Unthinkable" any_cost targeting player A
+  run_to turn 1 end
+  assert graveyard A count 4
+  assert pt any A "Devourer of Memory" 3 2
+}
+
+scenario "DevourerOfMemoryTest.test_OpponentCardsMilled_NoTrigger" {
+  # from cards/single/thb/DevourerOfMemoryTest.java
+  battlefield A: "Devourer of Memory"
+  hand A: "Glimpse the Unthinkable"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  library B: "Grizzly Bears", "Grizzly Bears"
+  turn 1 precombat_main A: cast "Glimpse the Unthinkable" any_cost targeting player B
+  run_to turn 1 end
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert pt any A "Devourer of Memory" 2 1
+}

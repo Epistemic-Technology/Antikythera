@@ -1,0 +1,52 @@
+# Converted from XMage's cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JayaBallardTaskMageTest.testDamageNormal" {
+  # from cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java
+  battlefield A: "Jaya Ballard, Task Mage"
+  battlefield A: 7 "Mountain"
+  hand A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: activate "Jaya Ballard, Task Mage" ability 3 targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Jaya Ballard, Task Mage"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Pillarfield Ox"
+  assert life A 14
+  assert life B 14
+}
+
+scenario "JayaBallardTaskMageTest.testDamageWithDeathPitsOfRath" {
+  # from cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java
+  battlefield A: "Jaya Ballard, Task Mage"
+  battlefield A: "Death Pits of Rath"
+  battlefield A: 7 "Mountain"
+  hand A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  turn 1 precombat_main A: activate "Jaya Ballard, Task Mage" ability 3 targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Jaya Ballard, Task Mage"
+  assert battlefield A contains 1 "Death Pits of Rath"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Pillarfield Ox"
+  assert life A 14
+  assert life B 14
+}
+
+scenario "JayaBallardTaskMageTest.testDamageWithRepercussion" {
+  # from cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java
+  battlefield A: "Jaya Ballard, Task Mage"
+  battlefield A: "Repercussion"
+  battlefield A: 7 "Mountain"
+  hand A: "Silvercoat Lion"
+  battlefield B: 2 "Pillarfield Ox"
+  turn 1 precombat_main A: activate "Jaya Ballard, Task Mage" ability 3 targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Jaya Ballard, Task Mage"
+  assert battlefield A contains 1 "Repercussion"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 2 "Pillarfield Ox"
+  assert life A 8
+  assert life B 2
+}

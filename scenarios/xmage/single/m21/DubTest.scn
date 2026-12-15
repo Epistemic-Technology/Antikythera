@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/m21/DubTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DubTest.testBoostAndAbilities" {
+  # from cards/single/m21/DubTest.java
+  hand A: "Dub"
+  battlefield A: 3 "Plains"
+  battlefield A: "Scryb Sprites"
+  turn 1 precombat_main A: cast "Dub" any_cost targeting any "Scryb Sprites"
+  run_to turn 1 postcombat_main
+  assert has any A "Scryb Sprites" first_strike
+  assert has any A "Scryb Sprites" flying
+  assert pt any A "Scryb Sprites" 3 3
+  assert is any "Scryb Sprites" knight
+  assert is any "Scryb Sprites" faerie
+}

@@ -1,0 +1,51 @@
+# Converted from XMage's cards/single/sos/SlumberingTrudgeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SlumberingTrudgeTest.test_X_0" {
+  # from cards/single/sos/SlumberingTrudgeTest.java
+  hand A: "Slumbering Trudge"
+  battlefield A: 4 "Forest"
+  turn 1 precombat_main A: cast "Slumbering Trudge" any_cost targeting auto
+  answer A: x 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Slumbering Trudge"
+  assert tapped all "Slumbering Trudge"
+  assert counters any "Slumbering Trudge" stun 3
+}
+
+scenario "SlumberingTrudgeTest.test_X_1" {
+  # from cards/single/sos/SlumberingTrudgeTest.java
+  hand A: "Slumbering Trudge"
+  battlefield A: 4 "Forest"
+  turn 1 precombat_main A: cast "Slumbering Trudge" any_cost targeting auto
+  answer A: x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Slumbering Trudge"
+  assert tapped all "Slumbering Trudge"
+  assert counters any "Slumbering Trudge" stun 2
+}
+
+scenario "SlumberingTrudgeTest.test_X_2" {
+  # from cards/single/sos/SlumberingTrudgeTest.java
+  hand A: "Slumbering Trudge"
+  battlefield A: 4 "Forest"
+  turn 1 precombat_main A: cast "Slumbering Trudge" any_cost targeting auto
+  answer A: x 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Slumbering Trudge"
+  assert tapped all "Slumbering Trudge"
+  assert counters any "Slumbering Trudge" stun 1
+}
+
+scenario "SlumberingTrudgeTest.test_X_3" {
+  # from cards/single/sos/SlumberingTrudgeTest.java
+  hand A: "Slumbering Trudge"
+  battlefield A: 4 "Forest"
+  turn 1 precombat_main A: cast "Slumbering Trudge" any_cost targeting auto
+  answer A: x 3
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Slumbering Trudge"
+  assert untapped all "Slumbering Trudge"
+  assert counters any "Slumbering Trudge" stun 0
+}

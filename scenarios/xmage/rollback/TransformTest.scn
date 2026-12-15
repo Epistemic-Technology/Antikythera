@@ -1,0 +1,18 @@
+# Converted from XMage's rollback/TransformTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TransformTest.testTransform" {
+  # from rollback/TransformTest.java
+  battlefield A: 5 "Plains"
+  hand A: "Lone Rider"
+  hand A: "Venerable Monk"
+  turn 1 precombat_main A: cast "Lone Rider" any_cost targeting auto
+  turn 3 postcombat_main A: cast "Venerable Monk" any_cost targeting auto
+  turn 3 A: attack "Lone Rider"
+  run_to turn 4 precombat_main
+  assert life A 23
+  assert life B 19
+  assert battlefield A contains 1 "Venerable Monk"
+  assert battlefield A contains 1 "It That Rides as One"
+}

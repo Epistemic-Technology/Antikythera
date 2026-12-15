@@ -1,0 +1,29 @@
+# Converted from XMage's cards/replacement/prevent/DolmenGateTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DolmenGateTest.testPreventForAttackingCreature" {
+  # from cards/replacement/prevent/DolmenGateTest.java
+  battlefield A: "Pillarfield Ox"
+  battlefield B: "Dolmen Gate"
+  battlefield B: "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 A: block "Silvercoat Lion" with "Pillarfield Ox"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert graveyard A lacks "Silvercoat Lion"
+}
+
+scenario "DolmenGateTest.testDontPreventForBlockingCreature" {
+  # from cards/replacement/prevent/DolmenGateTest.java
+  battlefield A: "Dolmen Gate"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  turn 2 B: attack "Pillarfield Ox"
+  turn 2 A: block "Pillarfield Ox" with "Silvercoat Lion"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 1 "Silvercoat Lion"
+}

@@ -1,0 +1,50 @@
+# Converted from XMage's cards/conditional/JacesPhantasmTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JacesPhantasmTest.testNoBoost" {
+  # from cards/conditional/JacesPhantasmTest.java
+  battlefield A: "Island"
+  hand A: "Jace's Phantasm"
+  turn 1 precombat_main A: cast "Jace's Phantasm" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Jace's Phantasm" 1 1
+}
+
+scenario "JacesPhantasmTest.testWithBoost" {
+  # from cards/conditional/JacesPhantasmTest.java
+  battlefield A: 7 "Island"
+  hand A: "Jace's Phantasm"
+  hand A: 3 "Mind Sculpt"
+  turn 1 precombat_main A: cast "Mind Sculpt" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mind Sculpt" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mind Sculpt" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: cast "Jace's Phantasm" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard B count 21
+  assert pt any A "Jace's Phantasm" 5 5
+}
+
+scenario "JacesPhantasmTest.testWithBoost2" {
+  # from cards/conditional/JacesPhantasmTest.java
+  battlefield A: 7 "Island"
+  hand A: "Jace's Phantasm"
+  hand A: 3 "Mind Sculpt"
+  turn 1 precombat_main A: cast "Jace's Phantasm" any_cost targeting auto
+  turn 3 postcombat_main A: cast "Mind Sculpt" any_cost targeting auto
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  turn 3 postcombat_main A: cast "Mind Sculpt" any_cost targeting auto
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  turn 3 postcombat_main A: cast "Mind Sculpt" any_cost targeting auto
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  run_to turn 3 end
+}

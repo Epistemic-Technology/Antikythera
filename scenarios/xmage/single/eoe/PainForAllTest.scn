@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/eoe/PainForAllTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PainForAllTest.test_CreatureSurvivesTheDamage" {
+  # from cards/single/eoe/PainForAllTest.java
+  battlefield A: "Hill Giant"
+  battlefield A: 4 "Mountain"
+  hand A: "Pain for All"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Pain for All" any_cost targeting any "Hill Giant"
+  target A: player A
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Hill Giant"
+  assert life B 18
+}
+
+scenario "PainForAllTest.test_CreatureDiesFromTheDamage" {
+  # from cards/single/eoe/PainForAllTest.java
+  battlefield A: "Grizzly Bears"
+  battlefield A: 4 "Mountain"
+  hand A: "Pain for All"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Pain for All" any_cost targeting any "Grizzly Bears"
+  target A: player A
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Pain for All"
+  assert life B 18
+}

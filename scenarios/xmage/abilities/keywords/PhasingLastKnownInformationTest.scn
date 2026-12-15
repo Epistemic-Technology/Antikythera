@@ -1,0 +1,117 @@
+# Converted from XMage's cards/abilities/keywords/PhasingLastKnownInformationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_DeathtouchAndLifelinkFromEquipment" {
+  skip "unadjudicated: copies of 'Hill Giant' in B's Graveyard is 0, expected 1"
+  # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
+  battlefield A: "Basilisk Collar"
+  battlefield A: "Prodigal Pyromancer"
+  battlefield A: 4 "Island"
+  hand A: "Reality Ripple"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: activate "Basilisk Collar" targeting any "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting any "Hill Giant"
+  turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Prodigal Pyromancer"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Hill Giant"
+  assert life A 21
+}
+
+scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFromEquipmentToCreature" {
+  skip "unadjudicated: -1/-1 counters on 'Hill Giant' is 0, expected 1"
+  # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
+  battlefield A: "Grafted Exoskeleton"
+  battlefield A: "Prodigal Pyromancer"
+  battlefield A: 4 "Island"
+  hand A: "Reality Ripple"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: activate "Grafted Exoskeleton" targeting any "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting any "Hill Giant"
+  turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Prodigal Pyromancer"
+  run_to turn 1 end
+  assert counters any "Hill Giant" -1/-1 1
+  assert pt any B "Hill Giant" 2 2
+}
+
+scenario "PhasingLastKnownInformationTest.test_Explore_PhasedOutBeforeExploring" {
+  skip "unadjudicated: +1/+1 counters on 'Merfolk Branchwalker' is 1, expected 0"
+  # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
+  hand A: "Merfolk Branchwalker"
+  battlefield A: "Wildgrowth Walker"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Island"
+  hand A: "Reality Ripple"
+  library A: "Grizzly Bears", 30 "Plains"
+  turn 1 precombat_main A: cast "Merfolk Branchwalker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Merfolk Branchwalker"
+  answer A: yes
+  run_to turn 3 precombat_main
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert counters any "Wildgrowth Walker" +1/+1 1
+  assert life A 23
+  assert counters any "Merfolk Branchwalker" +1/+1 0
+  assert pt any A "Merfolk Branchwalker" 2 1
+}
+
+scenario "PhasingLastKnownInformationTest.test_Connive_PhasedOutBeforeConniving" {
+  skip "unadjudicated: +1/+1 counters on 'Psychic Pickpocket' is 1, expected 0"
+  # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
+  hand A: "Psychic Pickpocket"
+  battlefield A: 7 "Island"
+  hand A: "Reality Ripple"
+  hand A: "Grizzly Bears"
+  battlefield B: "Sol Ring"
+  turn 1 precombat_main A: cast "Psychic Pickpocket" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Psychic Pickpocket"
+  answer A: "Grizzly Bears"
+  target A: "Sol Ring"
+  run_to turn 3 precombat_main
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert hand B contains 1 "Sol Ring"
+  assert counters any "Psychic Pickpocket" +1/+1 0
+  assert pt any A "Psychic Pickpocket" 3 2
+}
+
+scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutSource_CardOwnLookup" {
+  skip "unadjudicated: life of B is 20, expected 17"
+  # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
+  battlefield A: "Spikeshot Elder"
+  battlefield A: "Bonesplitter"
+  battlefield A: 3 "Mountain"
+  battlefield A: 4 "Island"
+  hand A: "Reality Ripple"
+  turn 1 precombat_main A: activate "Bonesplitter" targeting any "Spikeshot Elder"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Spikeshot Elder" targeting player B
+  turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Spikeshot Elder"
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutTarget_FixedTarget" {
+  # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
+  battlefield A: "Hamletback Goliath"
+  battlefield A: "Glorious Anthem"
+  hand A: "Grizzly Bears"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Island"
+  hand A: "Reality Ripple"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Grizzly Bears"
+  answer A: yes
+  run_to turn 1 end
+  assert counters any "Hamletback Goliath" +1/+1 3
+  assert pt any A "Hamletback Goliath" 10 10
+}

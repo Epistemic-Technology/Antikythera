@@ -1,0 +1,127 @@
+# Converted from XMage's cards/single/dom/CorrosiveOozeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CorrosiveOozeTest.testTradeAttacking" {
+  skip "unadjudicated: copies of 'Short Sword' in B's Graveyard is 0, expected 1"
+  # from cards/single/dom/CorrosiveOozeTest.java
+  battlefield A: "Corrosive Ooze"
+  battlefield B: "Fugitive Wizard"
+  battlefield B: "Short Sword"
+  battlefield B: "Wastes"
+  turn 2 precombat_main B: activate "Short Sword" targeting any "Fugitive Wizard"
+  turn 3 A: attack "Corrosive Ooze" at player B
+  turn 3 B: block "Corrosive Ooze" with "Fugitive Wizard"
+  run_to turn 3 end
+  assert graveyard A contains 1 "Corrosive Ooze"
+  assert graveyard B contains 1 "Fugitive Wizard"
+  assert graveyard B contains 1 "Short Sword"
+}
+
+scenario "CorrosiveOozeTest.testTradeBlocking" {
+  skip "unadjudicated: copies of 'Short Sword' in B's Graveyard is 0, expected 1"
+  # from cards/single/dom/CorrosiveOozeTest.java
+  battlefield A: "Corrosive Ooze"
+  battlefield B: "Fugitive Wizard"
+  battlefield B: "Short Sword"
+  battlefield B: "Wastes"
+  turn 2 precombat_main B: activate "Short Sword" targeting any "Fugitive Wizard"
+  turn 2 B: attack "Fugitive Wizard" at player A
+  turn 2 A: block "Fugitive Wizard" with "Corrosive Ooze"
+  run_to turn 2 end
+  assert graveyard A contains 1 "Corrosive Ooze"
+  assert graveyard B contains 1 "Fugitive Wizard"
+  assert graveyard B contains 1 "Short Sword"
+}
+
+scenario "CorrosiveOozeTest.testBounceAttacking" {
+  # from cards/single/dom/CorrosiveOozeTest.java
+  battlefield A: "Corrosive Ooze"
+  battlefield B: "Kraken Hatchling"
+  battlefield B: "Short Sword"
+  battlefield B: "Wastes"
+  turn 2 precombat_main B: activate "Short Sword" targeting any "Kraken Hatchling"
+  turn 3 A: attack "Corrosive Ooze" at player B
+  turn 3 B: block "Corrosive Ooze" with "Kraken Hatchling"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Corrosive Ooze"
+  assert battlefield B contains 1 "Kraken Hatchling"
+  assert graveyard B contains 1 "Short Sword"
+}
+
+scenario "CorrosiveOozeTest.testBounceBlocking" {
+  # from cards/single/dom/CorrosiveOozeTest.java
+  battlefield A: "Corrosive Ooze"
+  battlefield B: "Kraken Hatchling"
+  battlefield B: "Short Sword"
+  battlefield B: "Wastes"
+  turn 2 precombat_main B: activate "Short Sword" targeting any "Kraken Hatchling"
+  turn 2 B: attack "Kraken Hatchling" at player A
+  turn 2 A: block "Kraken Hatchling" with "Corrosive Ooze"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Corrosive Ooze"
+  assert battlefield B contains 1 "Kraken Hatchling"
+  assert graveyard B contains 1 "Short Sword"
+}
+
+scenario "CorrosiveOozeTest.testEatenAttacking" {
+  # from cards/single/dom/CorrosiveOozeTest.java
+  battlefield A: "Corrosive Ooze"
+  battlefield B: "Centaur Courser"
+  battlefield B: "Short Sword"
+  battlefield B: "Wastes"
+  turn 2 precombat_main B: activate "Short Sword" targeting any "Centaur Courser"
+  turn 3 A: attack "Corrosive Ooze" at player B
+  turn 3 B: block "Corrosive Ooze" with "Centaur Courser"
+  run_to turn 3 end
+  assert graveyard A contains 1 "Corrosive Ooze"
+  assert battlefield B contains 1 "Centaur Courser"
+  assert graveyard B contains 1 "Short Sword"
+}
+
+scenario "CorrosiveOozeTest.testEatenBlocking" {
+  # from cards/single/dom/CorrosiveOozeTest.java
+  battlefield A: "Corrosive Ooze"
+  battlefield B: "Centaur Courser"
+  battlefield B: "Short Sword"
+  battlefield B: "Wastes"
+  turn 2 precombat_main B: activate "Short Sword" targeting any "Centaur Courser"
+  turn 2 B: attack "Centaur Courser" at player A
+  turn 2 A: block "Centaur Courser" with "Corrosive Ooze"
+  run_to turn 2 end
+  assert graveyard A contains 1 "Corrosive Ooze"
+  assert battlefield B contains 1 "Centaur Courser"
+  assert graveyard B contains 1 "Short Sword"
+}
+
+scenario "CorrosiveOozeTest.testEatAttacking" {
+  skip "unadjudicated: copies of 'Short Sword' in B's Graveyard is 0, expected 1"
+  # from cards/single/dom/CorrosiveOozeTest.java
+  battlefield A: "Corrosive Ooze"
+  battlefield B: "Acolyte of Xathrid"
+  battlefield B: "Short Sword"
+  battlefield B: "Wastes"
+  turn 2 precombat_main B: activate "Short Sword" targeting any "Acolyte of Xathrid"
+  turn 3 A: attack "Corrosive Ooze" at player B
+  turn 3 B: block "Corrosive Ooze" with "Acolyte of Xathrid"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Corrosive Ooze"
+  assert graveyard B contains 1 "Acolyte of Xathrid"
+  assert graveyard B contains 1 "Short Sword"
+}
+
+scenario "CorrosiveOozeTest.testEatBlocking" {
+  skip "unadjudicated: copies of 'Short Sword' in B's Graveyard is 0, expected 1"
+  # from cards/single/dom/CorrosiveOozeTest.java
+  battlefield A: "Corrosive Ooze"
+  battlefield B: "Acolyte of Xathrid"
+  battlefield B: "Short Sword"
+  battlefield B: "Wastes"
+  turn 2 precombat_main B: activate "Short Sword" targeting any "Acolyte of Xathrid"
+  turn 2 B: attack "Acolyte of Xathrid" at player A
+  turn 2 A: block "Acolyte of Xathrid" with "Corrosive Ooze"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Corrosive Ooze"
+  assert graveyard B contains 1 "Acolyte of Xathrid"
+  assert graveyard B contains 1 "Short Sword"
+}

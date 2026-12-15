@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/eoe/DepressurizeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DepressurizeTest.test_Destroy" {
+  # from cards/single/eoe/DepressurizeTest.java
+  battlefield A: "Centaur Courser"
+  hand A: "Depressurize"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Depressurize" any_cost targeting any "Centaur Courser"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Centaur Courser"
+}
+
+scenario "DepressurizeTest.test_NoDestroy" {
+  # from cards/single/eoe/DepressurizeTest.java
+  battlefield A: "Alpine Grizzly"
+  hand A: "Depressurize"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Depressurize" any_cost targeting any "Alpine Grizzly"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Alpine Grizzly"
+  assert pt any A "Alpine Grizzly" 1 2
+}

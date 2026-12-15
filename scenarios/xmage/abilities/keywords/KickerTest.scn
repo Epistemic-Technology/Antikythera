@@ -1,0 +1,220 @@
+# Converted from XMage's cards/abilities/keywords/KickerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KickerTest.test_Use_Manual" {
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 5 "Island"
+  hand A: "Aether Figment"
+  turn 1 precombat_main A: cast "Aether Figment" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Aether Figment"
+  assert counters any "Aether Figment" +1/+1 2
+  assert pt any A "Aether Figment" 3 3
+}
+
+scenario "KickerTest.test_DontUse_Manual" {
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 5 "Island"
+  hand A: "Aether Figment"
+  turn 1 precombat_main A: cast "Aether Figment" any_cost targeting auto
+  answer A: no
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Aether Figment"
+  assert counters any "Aether Figment" +1/+1 0
+  assert pt any A "Aether Figment" 1 1
+}
+
+scenario "KickerTest.test_Multikicker_UseOnce" {
+  skip "unadjudicated: +1/+1 counters on 'Apex Hawks' is 0, expected 1"
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 5 "Plains"
+  hand A: "Apex Hawks"
+  turn 1 precombat_main A: cast "Apex Hawks" any_cost targeting auto
+  answer A: yes
+  answer A: no
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Apex Hawks"
+  assert counters any "Apex Hawks" +1/+1 1
+  assert pt any A "Apex Hawks" 3 3
+}
+
+scenario "KickerTest.test_Multikicker_UseTwice" {
+  skip "unadjudicated: +1/+1 counters on 'Apex Hawks' is 0, expected 2"
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 7 "Plains"
+  hand A: "Apex Hawks"
+  turn 1 precombat_main A: cast "Apex Hawks" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: no
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Apex Hawks"
+  assert counters any "Apex Hawks" +1/+1 2
+  assert pt any A "Apex Hawks" 4 4
+}
+
+scenario "KickerTest.test_Multikicker_DontUse" {
+  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: Multikicker { spell: ObjId(41v3) } [[X = 0; X = 1; X = 2]]"
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 7 "Plains"
+  hand A: "Apex Hawks"
+  turn 1 precombat_main A: cast "Apex Hawks" any_cost targeting auto
+  answer A: no
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Apex Hawks"
+  assert counters any "Apex Hawks" +1/+1 0
+  assert pt any A "Apex Hawks" 2 2
+}
+
+scenario "KickerTest.test_Conditional_TriggeredAbilityMustSeeMultikickedStatus" {
+  skip "unadjudicated: +1/+1 counters on 'Hallar, the Firefletcher' is 0, expected 1"
+  # from cards/abilities/keywords/KickerTest.java
+  hand A: "Thornscape Battlemage"
+  battlefield A: 3 "Forest"
+  battlefield A: "Mountain"
+  battlefield A: "Hallar, the Firefletcher"
+  turn 1 precombat_main A: cast "Thornscape Battlemage" any_cost targeting auto
+  answer A: yes
+  answer A: no
+  target A: player B
+  run_to turn 1 begin_combat
+  assert counters any "Hallar, the Firefletcher" +1/+1 1
+  assert life B 17
+}
+
+scenario "KickerTest.test_ZCC_ReturnedPermanentMustNotBeKicked" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Gatekeeper of Malakir"
+  battlefield B: 2 "Birds of Paradise"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  turn 1 precombat_main A: cast "Gatekeeper of Malakir" any_cost targeting auto
+  answer A: yes
+  target A: player B
+  answer B: "Birds of Paradise"
+  turn 1 begin_combat B: cast "Boomerang" any_cost targeting any "Gatekeeper of Malakir"
+  turn 1 postcombat_main A: cast "Gatekeeper of Malakir" any_cost targeting auto
+  answer A: no
+  run_to turn 1 end
+  assert graveyard B contains 1 "Boomerang"
+  assert graveyard B contains 1 "Birds of Paradise"
+  assert battlefield B contains 1 "Birds of Paradise"
+  assert battlefield A contains 1 "Gatekeeper of Malakir"
+}
+
+scenario "KickerTest.test_Single_MarshCasualties" {
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Marsh Casualties"
+  battlefield B: "Centaur Courser"
+  turn 1 precombat_main A: cast "Marsh Casualties" any_cost targeting player B
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert tapped_count "Swamp" 5
+  assert graveyard A contains 1 "Marsh Casualties"
+  assert pt any B "Centaur Courser" 1 1
+}
+
+scenario "KickerTest.test_FreeCast_Normal" {
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 2 "Swamp"
+  battlefield A: "Etali, Primal Storm"
+  library A: "Ardent Soldier", 30 "Plains"
+  turn 1 precombat_main A: check cannot_cast "Ardent Soldier"
+  turn 1 A: attack "Etali, Primal Storm" at player B
+  answer A: yes
+  answer A: yes
+  run_to turn 1 end
+  assert counters any "Ardent Soldier" +1/+1 1
+}
+
+scenario "KickerTest.test_ConditionOnStackNotKicked" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 2 "Swamp"
+  hand A: "Scourge of the Skyclaves"
+  turn 1 precombat_main A: cast "Scourge of the Skyclaves" any_cost targeting auto
+  answer A: no
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 1 "Scourge of the Skyclaves"
+}
+
+scenario "KickerTest.test_ConditionOnStackKicked" {
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 7 "Swamp"
+  hand A: "Scourge of the Skyclaves"
+  turn 1 precombat_main A: cast "Scourge of the Skyclaves" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 end
+  assert life A 10
+  assert life B 10
+  assert pt any A "Scourge of the Skyclaves" 10 10
+}
+
+scenario "KickerTest.testSkizzikNotKicked" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Skizzik"
+  turn 1 precombat_main A: cast "Skizzik" any_cost targeting auto
+  answer A: no
+  turn 1 A: attack "Skizzik" at player B
+  run_to turn 2 upkeep
+  assert life A 20
+  assert life B 15
+  assert battlefield A lacks "Skizzik"
+  assert graveyard A contains 1 "Skizzik"
+}
+
+scenario "KickerTest.testSkizzikKicked" {
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Skizzik"
+  turn 1 precombat_main A: cast "Skizzik" any_cost targeting auto
+  answer A: yes
+  turn 1 A: attack "Skizzik" at player B
+  run_to turn 2 upkeep
+  assert life A 20
+  assert life B 15
+  assert battlefield A contains 1 "Skizzik"
+  assert graveyard A lacks "Skizzik"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "KickerTest.testWastescapeBattlemage" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Darksteel Relic', pick: None }) is not a legal target; legal targets: ['Squire'; 'Squire']"
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 5 "Wastes"
+  battlefield A: 3 "Tropical Island"
+  hand A: 2 "Wastescape Battlemage"
+  battlefield B: 2 "Darksteel Relic"
+  battlefield B: 2 "Squire"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 precombat_main A: cast "Wastescape Battlemage" any_cost targeting auto
+  answer A: yes
+  answer A: no
+  target A: "Darksteel Relic"
+  turn 1 postcombat_main A: cast "Wastescape Battlemage" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: "When you cast this spell, if it was kicked with its {G} kicker, exile"
+  target A: "Darksteel Relic"
+  target A: "Squire"
+  turn 1 postcombat_main A: check stack count 3
+  turn 1 postcombat_main B: check battlefield B contains 1 "Darksteel Relic"
+  turn 1 postcombat_main B: check battlefield B contains 2 "Squire"
+  turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Wastescape Battlemage"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Wastescape Battlemage"
+  assert battlefield B lacks "Darksteel Relic"
+  assert battlefield B contains 1 "Squire"
+  assert exile B count 2
+  assert hand B contains 1 "Squire"
+}

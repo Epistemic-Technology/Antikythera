@@ -1,0 +1,28 @@
+# Converted from XMage's cards/single/msh/BeastEruditeAerialistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BeastEruditeAerialistTest.test_CounterOnBeast_GainsFlyingThisTurnOnly" {
+  # from cards/single/msh/BeastEruditeAerialistTest.java
+  battlefield A: "Beast, Erudite Aerialist"
+  hand A: "Battlegrowth"
+  battlefield A: "Forest"
+  turn 1 precombat_main A: cast "Battlegrowth" any_cost targeting any "Beast, Erudite Aerialist"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check has A "Beast, Erudite Aerialist" flying
+  turn 3 precombat_main A: check has not A "Beast, Erudite Aerialist" flying
+  run_to turn 3 end
+  assert counters any "Beast, Erudite Aerialist" +1/+1 1
+}
+
+scenario "BeastEruditeAerialistTest.test_CounterOnAnotherCreature_NoFlying" {
+  # from cards/single/msh/BeastEruditeAerialistTest.java
+  battlefield A: "Beast, Erudite Aerialist"
+  battlefield A: "Grizzly Bears"
+  hand A: "Battlegrowth"
+  battlefield A: "Forest"
+  turn 1 precombat_main A: cast "Battlegrowth" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert has not any A "Beast, Erudite Aerialist" flying
+}

@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/dsk/UnidentifiedHovershipTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnidentifiedHovershipTest.testUnidentifiedHovership" {
+  skip "unadjudicated: queued answer Text('Mountain') was never used; decisions it could not answer: ChooseCard [['Plains'; 'Plains']]"
+  # from cards/single/dsk/UnidentifiedHovershipTest.java
+  hand A: "Unidentified Hovership"
+  hand B: "Naturalize"
+  battlefield B: "Bear Cub"
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Forest"
+  turn 1 precombat_main A: cast "Unidentified Hovership" any_cost targeting auto
+  target A: "Bear Cub"
+  turn 1 postcombat_main B: cast "Naturalize" any_cost targeting any "Unidentified Hovership"
+  answer B: "Mountain"
+  run_to turn 1 end
+  assert battlefield B count 3
+  assert graveyard A contains 1 "Unidentified Hovership"
+  assert graveyard B count 2
+  assert exile B contains 1 "Bear Cub"
+}

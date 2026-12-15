@@ -1,0 +1,83 @@
+# Converted from XMage's cards/cost/alternate/BolassCitadelTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BolassCitadelTest.testCastEagerCadet" {
+  # from cards/cost/alternate/BolassCitadelTest.java
+  battlefield A: "Forest"
+  battlefield A: "Bolas's Citadel"
+  library A: "Eager Cadet"
+  turn 1 precombat_main A: cast "Eager Cadet" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert battlefield A contains 1 "Eager Cadet"
+  assert graveyard A count 0
+  assert life A 19
+}
+
+scenario "BolassCitadelTest.testCastAdventure" {
+  skip "unadjudicated: 'Treats to Share' is not in A's hand (hand: nothing)"
+  # from cards/cost/alternate/BolassCitadelTest.java
+  battlefield A: "Bolas's Citadel"
+  library A: "Curious Pair"
+  turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert battlefield A contains 1 "Food"
+  assert exile A contains 1 "Curious Pair"
+  assert graveyard A count 0
+  assert life A 19
+}
+
+scenario "BolassCitadelTest.testArtifactCast" {
+  # from cards/cost/alternate/BolassCitadelTest.java
+  battlefield A: "Bolas's Citadel"
+  library A: "Fellwar Stone"
+  turn 1 precombat_main A: cast "Fellwar Stone" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Fellwar Stone"
+  assert life A 18
+}
+
+scenario "BolassCitadelTest.testCardWithCycling" {
+  # from cards/cost/alternate/BolassCitadelTest.java
+  battlefield A: "Bolas's Citadel"
+  library A: "Archfiend of Ifnir"
+  turn 1 precombat_main A: cast "Archfiend of Ifnir" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Archfiend of Ifnir"
+  assert life A 15
+}
+
+scenario "BolassCitadelTest.testCardWithAdventure" {
+  skip "unadjudicated: 'Chop Down' is not in A's hand (hand: nothing)"
+  # from cards/cost/alternate/BolassCitadelTest.java
+  battlefield A: "Bolas's Citadel"
+  battlefield A: "Ferocious Zheng"
+  battlefield A: "Plains"
+  library A: "Giant Killer"
+  turn 1 precombat_main A: cast "Chop Down" any_cost targeting any "Ferocious Zheng"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: check battlefield A lacks "Ferocious Zheng"
+  turn 1 postcombat_main A: check exile A contains 1 "Giant Killer"
+  turn 1 postcombat_main A: cast "Giant Killer" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Giant Killer"
+  assert graveyard A contains 1 "Ferocious Zheng"
+  assert life A 17
+}
+
+scenario "BolassCitadelTest.testOpponentCantUseMyBolas" {
+  # from cards/cost/alternate/BolassCitadelTest.java
+  battlefield A: "Bolas's Citadel"
+  library A: "Balduvian Bears", "Balduvian Bears"
+  library B: "Grizzly Bears", "Grizzly Bears"
+  turn 1 precombat_main A: check can_cast "Balduvian Bears"
+  turn 1 precombat_main B: check cannot_cast "Grizzly Bears"
+  turn 2 precombat_main A: check cannot_cast "Balduvian Bears"
+  turn 2 precombat_main B: check cannot_cast "Grizzly Bears"
+  turn 1 precombat_main A: check can_cast "Balduvian Bears"
+  turn 1 precombat_main B: check cannot_cast "Grizzly Bears"
+  run_to turn 3 end
+}

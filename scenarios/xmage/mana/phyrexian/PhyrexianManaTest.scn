@@ -1,0 +1,109 @@
+# Converted from XMage's cards/mana/phyrexian/PhyrexianManaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PhyrexianManaTest.testKrrikOnlyUsableByController" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/mana/phyrexian/PhyrexianManaTest.java
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  hand A: "Banehound"
+  hand B: "Banehound"
+  turn 1 precombat_main A: check can_cast "Banehound"
+  answer A: yes
+  turn 1 precombat_main A: cast "Banehound" any_cost targeting auto
+  turn 2 precombat_main B: check cannot_cast "Banehound"
+  run_to turn 2 end
+  assert life A 18
+  assert life B 20
+  assert battlefield A contains 1 "Banehound"
+  assert battlefield B lacks "Banehound"
+}
+
+scenario "PhyrexianManaTest.testKrrikTriggeredAbility" {
+  skip "unadjudicated: life of A is 18, expected 15"
+  # from cards/mana/phyrexian/PhyrexianManaTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  hand A: "Banehound"
+  hand A: "Crypt Ghast"
+  battlefield B: "Swamp"
+  answer A: yes
+  turn 1 precombat_main A: cast "Crypt Ghast" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  turn 1 precombat_main A: cast "Banehound" any_cost targeting auto
+  run_to turn 1 end
+  assert life A 15
+  assert life B 19
+  assert battlefield A contains 1 "Banehound"
+  assert battlefield A contains 1 "Crypt Ghast"
+}
+
+scenario "PhyrexianManaTest.testKrrikActivatedAbility" {
+  skip "unadjudicated: life of A is 20, expected 18"
+  # from cards/mana/phyrexian/PhyrexianManaTest.java
+  battlefield A: "Swamp"
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  battlefield A: "Frozen Shade"
+  battlefield B: "Swamp"
+  answer A: yes
+  turn 1 precombat_main A: activate "Frozen Shade" targeting auto
+  run_to turn 1 end
+  assert life A 18
+  assert life B 20
+  assert pt any A "Frozen Shade" 1 2
+}
+
+scenario "PhyrexianManaTest.testKrrikTrinispherePostPay" {
+  skip "unadjudicated: life of A is 20, expected 16"
+  # from cards/mana/phyrexian/PhyrexianManaTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  battlefield A: "Trinisphere"
+  hand A: "Dismember"
+  battlefield B: "Swamp"
+  battlefield B: "Banehound"
+  turn 1 precombat_main A: cast "Dismember" any_cost targeting any "Banehound"
+  answer A: no
+  answer A: no
+  answer A: yes
+  answer A: yes
+  run_to turn 1 end
+  assert life A 16
+  assert life B 20
+  assert tapped_count "Swamp" 1
+  assert graveyard A contains 1 "Dismember"
+  assert graveyard B contains 1 "Banehound"
+}
+
+scenario "PhyrexianManaTest.testPlayerCanCastBanehoundWithoutAvailableBlackMana" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/mana/phyrexian/PhyrexianManaTest.java
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  hand A: "Banehound"
+  turn 1 precombat_main A: cast "Banehound" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert life B 20
+  assert battlefield A contains 1 "Banehound"
+}
+
+scenario "PhyrexianManaTest.testPlayerEffectNotUsableIfKrrikNotOnBattlefield" {
+  # from cards/mana/phyrexian/PhyrexianManaTest.java
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  hand A: "Banehound"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 upkeep B: cast "Lightning Bolt" any_cost targeting any "K'rrik, Son of Yawgmoth"
+  turn 1 precombat_main A: check cannot_cast "Banehound"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "K'rrik, Son of Yawgmoth"
+  assert hand A contains 1 "Banehound"
+  assert life A 20
+  assert life B 20
+}

@@ -1,0 +1,46 @@
+# Converted from XMage's cards/single/plc/WildPairTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WildPairTest.testSerpentShimmerer" {
+  # from cards/single/plc/WildPairTest.java
+  battlefield A: "Wild Pair"
+  hand A: "Stonecoil Serpent"
+  library A: "Adaptive Shimmerer", 30 "Plains"
+  turn 1 precombat_main A: cast "Stonecoil Serpent" any_cost targeting auto
+  answer A: x 0
+  answer A: yes
+  target A: "Adaptive Shimmerer"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Stonecoil Serpent"
+  assert battlefield A contains 1 "Adaptive Shimmerer"
+}
+
+scenario "WildPairTest.testShimmererCourser" {
+  # from cards/single/plc/WildPairTest.java
+  battlefield A: 5 "Wastes"
+  battlefield A: "Wild Pair"
+  hand A: "Adaptive Shimmerer"
+  library A: "Dross Crocodile", 30 "Plains"
+  turn 1 precombat_main A: cast "Adaptive Shimmerer" any_cost targeting auto
+  answer A: yes
+  target A: "Dross Crocodile"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Adaptive Shimmerer"
+  assert battlefield A contains 1 "Dross Crocodile"
+}
+
+scenario "WildPairTest.testMemniteMaro" {
+  skip "unadjudicated: copies of 'Maro' in A's Battlefield is 0, expected 1"
+  # from cards/single/plc/WildPairTest.java
+  battlefield A: "Wild Pair"
+  hand A: "Wastes"
+  hand A: "Memnite"
+  library A: "Maro", 30 "Plains"
+  turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
+  answer A: yes
+  target A: "Maro"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Memnite"
+  assert battlefield A contains 1 "Maro"
+}

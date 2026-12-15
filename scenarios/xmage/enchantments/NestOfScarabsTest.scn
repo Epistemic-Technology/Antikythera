@@ -1,0 +1,129 @@
+# Converted from XMage's cards/enchantments/NestOfScarabsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NestOfScarabsTest.scarabs_SoulStinger_TwoCountersTwoTokens" {
+  # from cards/enchantments/NestOfScarabsTest.java
+  battlefield A: "Nest of Scarabs"
+  hand A: "Soulstinger"
+  battlefield A: 4 "Swamp"
+  turn 1 precombat_main A: cast "Soulstinger" any_cost targeting auto
+  target A: "Soulstinger"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Nest of Scarabs"
+  assert battlefield A contains 1 "Soulstinger"
+  assert counters any "Soulstinger" -1/-1 2
+  assert pt any A "Soulstinger" 2 3
+  assert battlefield A contains 2 "Insect"
+}
+
+scenario "NestOfScarabsTest.scarabs_BlackSunsZenithTargettingSelfAndOpponent_4Counters4Tokens" {
+  # from cards/enchantments/NestOfScarabsTest.java
+  battlefield A: "Nest of Scarabs"
+  hand A: "Black Sun's Zenith"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Fugitive Wizard"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Memnite"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Black Sun's Zenith" any_cost targeting auto
+  answer A: x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Nest of Scarabs"
+  assert hand A lacks "Black Sun's Zenith"
+  assert library A contains 1 "Black Sun's Zenith"
+  assert graveyard A contains 1 "Fugitive Wizard"
+  assert graveyard B contains 1 "Memnite"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Hill Giant"
+  assert counters any "Grizzly Bears" -1/-1 1
+  assert counters any "Hill Giant" -1/-1 1
+  assert pt any B "Grizzly Bears" 1 1
+  assert pt any B "Hill Giant" 2 2
+  assert battlefield A contains 4 "Insect"
+}
+
+scenario "NestOfScarabsTest.scarabsForBothPlayers_BlackSunsZenithTargettingSelfAndOpponent_4Counters4Tokens" {
+  # from cards/enchantments/NestOfScarabsTest.java
+  battlefield A: "Nest of Scarabs"
+  hand A: "Black Sun's Zenith"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Fugitive Wizard"
+  battlefield B: "Nest of Scarabs"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Memnite"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Black Sun's Zenith" any_cost targeting auto
+  answer A: x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Nest of Scarabs"
+  assert battlefield B contains 1 "Nest of Scarabs"
+  assert hand A lacks "Black Sun's Zenith"
+  assert library A contains 1 "Black Sun's Zenith"
+  assert graveyard A contains 1 "Fugitive Wizard"
+  assert graveyard B contains 1 "Memnite"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Hill Giant"
+  assert counters any "Grizzly Bears" -1/-1 1
+  assert counters any "Hill Giant" -1/-1 1
+  assert pt any B "Grizzly Bears" 1 1
+  assert pt any B "Hill Giant" 2 2
+  assert battlefield B lacks "Insect"
+  assert battlefield A contains 4 "Insect"
+}
+
+scenario "NestOfScarabsTest.scarab_witherDamageTriggers" {
+  skip "unadjudicated: copies of 'Insect' in A's Battlefield is 0, expected 2"
+  # from cards/enchantments/NestOfScarabsTest.java
+  battlefield A: "Nest of Scarabs"
+  battlefield A: "Sickle Ripper"
+  battlefield B: "Wall of Omens"
+  turn 3 A: attack "Sickle Ripper"
+  turn 3 B: block "Sickle Ripper" with "Wall of Omens"
+  run_to turn 3 end_combat
+  assert life B 20
+  assert pt any B "Wall of Omens" -2 2
+  assert counters any "Wall of Omens" -1/-1 2
+  assert battlefield A contains 2 "Insect"
+}
+
+scenario "NestOfScarabsTest.scarabs_ETBWithCountersTriggers" {
+  # from cards/enchantments/NestOfScarabsTest.java
+  battlefield A: "Nest of Scarabs"
+  battlefield A: 4 "Swamp"
+  hand A: "Noxious Hatchling"
+  turn 1 precombat_main A: cast "Noxious Hatchling" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Nest of Scarabs"
+  assert battlefield A contains 1 "Noxious Hatchling"
+  assert battlefield A contains 4 "Insect"
+}
+
+scenario "NestOfScarabsTest.scarabs_OpponentETBWithCountersNoTriggers" {
+  # from cards/enchantments/NestOfScarabsTest.java
+  battlefield B: "Nest of Scarabs"
+  battlefield A: 4 "Swamp"
+  hand A: "Noxious Hatchling"
+  turn 1 precombat_main A: cast "Noxious Hatchling" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield B contains 1 "Nest of Scarabs"
+  assert battlefield A contains 1 "Noxious Hatchling"
+  assert battlefield A lacks "Insect"
+  assert battlefield B lacks "Insect"
+}
+
+scenario "NestOfScarabsTest.noTriggerOpponentBlight" {
+  skip "unadjudicated: copies of 'Memnite' in B's Graveyard is 0, expected 1"
+  # from cards/enchantments/NestOfScarabsTest.java
+  hand A: "High Perfect Morcant"
+  battlefield A: "Nest of Scarabs"
+  battlefield B: "Memnite"
+  battlefield A: "Swamp"
+  battlefield A: "Forest"
+  battlefield A: 2 "Wastes"
+  turn 1 precombat_main A: cast "High Perfect Morcant" any_cost targeting auto
+  answer B: "Memnite"
+  run_to turn 1 precombat_main
+  assert graveyard B contains 1 "Memnite"
+  assert battlefield A lacks "Insect"
+}

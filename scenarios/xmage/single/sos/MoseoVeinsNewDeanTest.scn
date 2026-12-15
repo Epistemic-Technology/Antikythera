@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/sos/MoseoVeinsNewDeanTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MoseoVeinsNewDeanTest.test_NoTrigger" {
+  # from cards/single/sos/MoseoVeinsNewDeanTest.java
+  battlefield A: "Moseo, Vein's New Dean"
+  graveyard A: "Memnite"
+  run_to turn 2 begin_combat
+  assert battlefield A count 1
+}
+
+scenario "MoseoVeinsNewDeanTest.test_Gain5_NoValidTarget" {
+  skip "unadjudicated: queued target None was never used"
+  # from cards/single/sos/MoseoVeinsNewDeanTest.java
+  battlefield A: "Moseo, Vein's New Dean"
+  graveyard A: "Craw Wurm"
+  hand A: "Chaplain's Blessing"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: cast "Chaplain's Blessing" any_cost targeting auto
+  target A: none
+  run_to turn 2 begin_combat
+  assert life A 25
+  assert battlefield A lacks "Craw Wurm"
+}
+
+scenario "MoseoVeinsNewDeanTest.test_Gain5_ValidTarget" {
+  # from cards/single/sos/MoseoVeinsNewDeanTest.java
+  battlefield A: "Moseo, Vein's New Dean"
+  graveyard A: "Craw Wurm"
+  graveyard A: "Centaur Courser"
+  graveyard A: "Armored Cancrix"
+  hand A: "Chaplain's Blessing"
+  battlefield A: "Plains"
+  turn 1 precombat_main A: cast "Chaplain's Blessing" any_cost targeting auto
+  target A: "Armored Cancrix"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Craw Wurm"
+}

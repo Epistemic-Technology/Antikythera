@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/hob/TheEaglesAreComingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheEaglesAreComingTest.testKicked" {
+  # from cards/single/hob/TheEaglesAreComingTest.java
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Grizzly Bears"
+  hand A: "The Eagles Are Coming!"
+  battlefield A: 6 "Plains"
+  turn 1 precombat_main A: cast "The Eagles Are Coming!" any_cost targeting auto
+  answer A: yes
+  target A: "Balduvian Bears"
+  target A: "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 2 "Bird Soldier"
+  assert hand A contains 1 "Balduvian Bears"
+  assert hand A contains 1 "Grizzly Bears"
+}

@@ -1,0 +1,12 @@
+# Converted from XMage's cards/targets/attacking/CondemnTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CondemnTest.testIllegalTarget" {
+  # from cards/targets/attacking/CondemnTest.java
+  battlefield A: "Plains"
+  hand A: "Condemn"
+  battlefield B: "Sejiri Merfolk"
+  turn 1 precombat_main A: check cannot_cast "Condemn"
+  run_to turn 1 begin_combat
+}

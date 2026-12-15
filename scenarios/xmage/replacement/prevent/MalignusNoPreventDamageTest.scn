@@ -1,0 +1,33 @@
+# Converted from XMage's cards/replacement/prevent/MalignusNoPreventDamageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MalignusNoPreventDamageTest.testBlockByCreatureWithProRed" {
+  # from cards/replacement/prevent/MalignusNoPreventDamageTest.java
+  battlefield A: "Vedalken Outlander"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield B: "Malignus"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 B: attack "Malignus"
+  turn 2 A: block "Malignus" with "Vedalken Outlander"
+  run_to turn 2 end
+  assert life A 17
+  assert life B 20
+  assert battlefield B contains 1 "Malignus"
+  assert pt any B "Malignus" 9 9
+  assert battlefield A lacks "Vedalken Outlander"
+}
+
+scenario "MalignusNoPreventDamageTest.testBlockAnotherWithProRed" {
+  # from cards/replacement/prevent/MalignusNoPreventDamageTest.java
+  battlefield A: "Vedalken Outlander"
+  battlefield B: "Ogre Resister"
+  turn 2 B: attack "Ogre Resister"
+  turn 2 A: block "Ogre Resister" with "Vedalken Outlander"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 20
+  assert battlefield B contains 1 "Ogre Resister"
+  assert battlefield A contains 1 "Vedalken Outlander"
+}

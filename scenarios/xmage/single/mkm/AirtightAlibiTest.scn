@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/mkm/AirtightAlibiTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AirtightAlibiTest.test_GivesHexproofTemporary" {
+  # from cards/single/mkm/AirtightAlibiTest.java
+  battlefield A: "Memnite"
+  battlefield A: 3 "Forest"
+  hand A: "Airtight Alibi"
+  turn 1 precombat_main A: cast "Airtight Alibi" any_cost targeting any "Memnite"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Memnite" 3
+  turn 1 precombat_main A: check toughness A "Memnite" 3
+  turn 1 precombat_main A: check has A "Memnite" hexproof
+  turn 2 precombat_main A: check power A "Memnite" 3
+  turn 2 precombat_main A: check toughness A "Memnite" 3
+  turn 2 precombat_main A: check has not A "Memnite" hexproof
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Airtight Alibi"
+}

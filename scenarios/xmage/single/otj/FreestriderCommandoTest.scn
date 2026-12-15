@@ -1,0 +1,59 @@
+# Converted from XMage's cards/single/otj/FreestriderCommandoTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FreestriderCommandoTest.test_RegularCast" {
+  # from cards/single/otj/FreestriderCommandoTest.java
+  battlefield A: 3 "Forest"
+  hand A: "Freestrider Commando"
+  turn 1 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert pt any A "Freestrider Commando" 3 3
+}
+
+scenario "FreestriderCommandoTest.test_PlotCast" {
+  # from cards/single/otj/FreestriderCommandoTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Freestrider Commando"
+  turn 1 precombat_main A: plot "Freestrider Commando"
+  turn 3 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
+  run_to turn 3 begin_combat
+  assert pt any A "Freestrider Commando" 5 5
+}
+
+scenario "FreestriderCommandoTest.test_OmniscienceCast" {
+  # from cards/single/otj/FreestriderCommandoTest.java
+  battlefield A: "Omniscience"
+  hand A: "Freestrider Commando"
+  turn 3 precombat_main A: cast "Freestrider Commando" free targeting auto
+  run_to turn 3 begin_combat
+  assert pt any A "Freestrider Commando" 5 5
+}
+
+scenario "FreestriderCommandoTest.test_Blink" {
+  # from cards/single/otj/FreestriderCommandoTest.java
+  battlefield A: 4 "Savannah"
+  hand A: "Freestrider Commando"
+  hand A: "Ephemerate"
+  turn 1 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Freestrider Commando"
+  run_to turn 1 begin_combat
+  assert pt any A "Freestrider Commando" 5 5
+}
+
+scenario "FreestriderCommandoTest.test_DoubleMajor" {
+  # from cards/single/otj/FreestriderCommandoTest.java
+  battlefield A: 6 "Tropical Island"
+  hand A: "Freestrider Commando"
+  hand A: "Double Major"
+  turn 1 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Freestrider Commando"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Freestrider Commando" 5
+  turn 1 precombat_main A: check toughness A "Freestrider Commando" 5
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Freestrider Commando"
+}

@@ -1,0 +1,15 @@
+# Converted from XMage's cards/replacement/ScorchingLavaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ScorchingLavaTest.testTargetGetExiled" {
+  # from cards/replacement/ScorchingLavaTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Scorching Lava"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Scorching Lava" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Scorching Lava"
+  assert exile B contains 1 "Silvercoat Lion"
+}

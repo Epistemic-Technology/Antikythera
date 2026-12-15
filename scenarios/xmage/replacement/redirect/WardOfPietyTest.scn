@@ -1,0 +1,22 @@
+# Converted from XMage's cards/replacement/redirect/WardOfPietyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WardOfPietyTest.testNonCombatDamageToPlayer" {
+  # from cards/replacement/redirect/WardOfPietyTest.java
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  hand A: "Ward of Piety"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 6 "Plains"
+  turn 1 precombat_main A: cast "Ward of Piety" any_cost targeting any "Silvercoat Lion"
+  turn 1 begin_combat A: activate "Ward of Piety" targeting player B
+  turn 1 begin_combat A: activate "Ward of Piety" targeting player B
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A contains 1 "Ward of Piety"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert life A 20
+  assert life B 18
+}

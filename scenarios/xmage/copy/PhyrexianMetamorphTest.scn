@@ -1,0 +1,84 @@
+# Converted from XMage's cards/copy/PhyrexianMetamorphTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PhyrexianMetamorphTest.testCopyCreature" {
+  skip "unadjudicated: life of A is 24, expected 22"
+  # from cards/copy/PhyrexianMetamorphTest.java
+  battlefield A: "Island"
+  battlefield A: 5 "Plains"
+  hand A: "Phyrexian Metamorph"
+  hand A: "Cloudshift"
+  battlefield B: "Aven Riftwatcher"
+  battlefield B: "Ponyback Brigade"
+  turn 1 precombat_main A: cast "Phyrexian Metamorph" any_cost targeting auto
+  answer A: "Aven Riftwatcher"
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Aven Riftwatcher"
+  answer A: "Ponyback Brigade"
+  run_to turn 1 end
+  assert life A 22
+  assert life B 20
+  assert graveyard A contains 1 "Cloudshift"
+  assert battlefield A contains 1 "Ponyback Brigade"
+  assert battlefield A contains 3 "Goblin"
+}
+
+scenario "PhyrexianMetamorphTest.testHarmonicSliver" {
+  # from cards/copy/PhyrexianMetamorphTest.java
+  battlefield A: 4 "Island"
+  hand A: "Phyrexian Metamorph"
+  battlefield B: "Alloy Myr"
+  battlefield B: "Kitesail"
+  battlefield B: "Harmonic Sliver"
+  turn 1 precombat_main A: cast "Phyrexian Metamorph" any_cost targeting auto
+  answer A: "Harmonic Sliver"
+  target A: "Alloy Myr"
+  target A: "Kitesail"
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Harmonic Sliver"
+  assert graveyard B contains 1 "Alloy Myr"
+  assert graveyard B contains 1 "Kitesail"
+}
+
+scenario "PhyrexianMetamorphTest.testHarmonicSliverNative1" {
+  # from cards/copy/PhyrexianMetamorphTest.java
+  battlefield A: "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Harmonic Sliver"
+  battlefield B: 2 "Alloy Myr"
+  turn 1 precombat_main A: cast "Harmonic Sliver" any_cost targeting auto
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Harmonic Sliver"
+  assert graveyard B contains 1 "Alloy Myr"
+}
+
+scenario "PhyrexianMetamorphTest.testHarmonicSliverNative2" {
+  # from cards/copy/PhyrexianMetamorphTest.java
+  battlefield A: "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Harmonic Sliver"
+  battlefield B: "Alloy Myr"
+  battlefield B: "Kitesail"
+  battlefield B: "Harmonic Sliver"
+  turn 1 precombat_main A: cast "Harmonic Sliver" any_cost targeting auto
+  target A: "Alloy Myr"
+  target A: "Kitesail"
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Harmonic Sliver"
+  assert graveyard B contains 1 "Alloy Myr"
+  assert graveyard B contains 1 "Kitesail"
+}
+
+scenario "PhyrexianMetamorphTest.testShowAndTell" {
+  skip "unadjudicated: B's Battlefield contains 'Sheoldred, Whispering One' but should not"
+  # from cards/copy/PhyrexianMetamorphTest.java
+  battlefield A: 3 "Island"
+  hand A: "Show and Tell"
+  hand A: "Sheoldred, Whispering One"
+  hand B: "Phyrexian Metamorph"
+  turn 1 precombat_main A: cast "Show and Tell" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Sheoldred, Whispering One"
+  assert battlefield B lacks "Sheoldred, Whispering One"
+  assert graveyard B contains 1 "Phyrexian Metamorph"
+}

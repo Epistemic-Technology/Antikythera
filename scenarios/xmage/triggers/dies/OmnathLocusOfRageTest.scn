@@ -1,0 +1,38 @@
+# Converted from XMage's cards/triggers/dies/OmnathLocusOfRageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OmnathLocusOfRageTest.testDiesTriggeredAbility" {
+  # from cards/triggers/dies/OmnathLocusOfRageTest.java
+  battlefield A: "Omnath, Locus of Rage"
+  hand B: "Diabolic Edict"
+  battlefield B: 2 "Swamp"
+  turn 1 precombat_main B: cast "Diabolic Edict" any_cost targeting auto
+  target B: player A
+  answer A: "Omnath, Locus of Rage"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Diabolic Edict"
+  assert graveyard A contains 1 "Omnath, Locus of Rage"
+  assert life A 20
+  assert life B 17
+}
+
+scenario "OmnathLocusOfRageTest.testDiesTriggeredAbilityOnlyIfPresent" {
+  # from cards/triggers/dies/OmnathLocusOfRageTest.java
+  battlefield A: "Omnath, Locus of Rage"
+  battlefield A: "Lightning Elemental"
+  hand B: "Blastfire Bolt"
+  hand B: "Lightning Bolt"
+  battlefield B: 7 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Lightning Elemental"
+  turn 1 precombat_main B: cast "Blastfire Bolt" any_cost targeting any "Omnath, Locus of Rage"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard B contains 1 "Blastfire Bolt"
+  assert graveyard A contains 1 "Omnath, Locus of Rage"
+  assert graveyard A contains 1 "Lightning Elemental"
+  assert life A 20
+  assert life B 17
+}

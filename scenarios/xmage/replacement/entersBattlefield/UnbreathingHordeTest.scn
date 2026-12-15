@@ -1,0 +1,17 @@
+# Converted from XMage's cards/replacement/entersBattlefield/UnbreathingHordeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnbreathingHordeTest.testCountersAdded" {
+  # from cards/replacement/entersBattlefield/UnbreathingHordeTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Unbreathing Horde"
+  battlefield A: 2 "Dross Crocodile"
+  battlefield B: 2 "Dross Crocodile"
+  graveyard A: 2 "Dross Crocodile"
+  graveyard B: 2 "Dross Crocodile"
+  turn 1 precombat_main A: cast "Unbreathing Horde" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Unbreathing Horde"
+  assert pt any A "Unbreathing Horde" 4 4
+}

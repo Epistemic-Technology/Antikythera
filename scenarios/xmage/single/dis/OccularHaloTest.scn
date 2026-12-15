@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/dis/OccularHaloTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OccularHaloTest.test_Vigilance" {
+  # from cards/single/dis/OccularHaloTest.java
+  hand A: "Ocular Halo"
+  battlefield A: "Elite Vanguard"
+  battlefield A: 5 "Tundra"
+  turn 1 precombat_main A: cast "Ocular Halo" any_cost targeting any "Elite Vanguard"
+  turn 1 begin_combat A: activate "Ocular Halo" targeting auto
+  run_to turn 1 postcombat_main
+  assert has any A "Elite Vanguard" vigilance
+}

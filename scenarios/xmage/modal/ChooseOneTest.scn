@@ -1,0 +1,27 @@
+# Converted from XMage's cards/modal/ChooseOneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChooseOneTest.testFirstMode" {
+  # from cards/modal/ChooseOneTest.java
+  battlefield A: "Swamp"
+  hand A: "Funeral Charm"
+  hand B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Funeral Charm" any_cost targeting player B
+  answer A: "1"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Funeral Charm"
+  assert graveyard B contains 1 "Silvercoat Lion"
+}
+
+scenario "ChooseOneTest.testSecondMode" {
+  # from cards/modal/ChooseOneTest.java
+  battlefield A: "Swamp"
+  hand A: "Funeral Charm"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Funeral Charm" any_cost targeting any "Silvercoat Lion"
+  answer A: "2"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Funeral Charm"
+  assert pt any B "Silvercoat Lion" 4 1
+}

@@ -1,0 +1,24 @@
+# Converted from XMage's cards/abilities/other/MultipleAsThoughEffectsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod" {
+  skip "unadjudicated: cast 'Abzan Beastmaster' is not legal for A at turn 3 precombat_main; legal options: [cast 'Grizzly Bears'; activate 'Vivien, Monsters' Advocate'; activate 'Vivien, Monsters' Advocate'; pass]"
+  # from cards/abilities/other/MultipleAsThoughEffectsTest.java
+  hand A: "Vivien, Monsters' Advocate"
+  battlefield A: "Bolas's Citadel"
+  battlefield A: 5 "Forest"
+  library A: "Grizzly Bears", "Abzan Beastmaster", "Abzan Beastmaster", 30 "Plains"
+  turn 1 precombat_main A: cast "Vivien, Monsters' Advocate" any_cost targeting auto
+  turn 3 precombat_main A: cast "Abzan Beastmaster" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  answer A: "Vivien"
+  turn 1 precombat_main A: check life A 20
+  turn 3 precombat_main A: cast "Abzan Beastmaster" any_cost targeting auto
+  answer A: "Bolas's"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Abzan Beastmaster"
+  assert tapped_count "Forest" 3
+  assert life A 17
+}

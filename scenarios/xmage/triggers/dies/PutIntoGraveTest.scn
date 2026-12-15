@@ -1,0 +1,16 @@
+# Converted from XMage's cards/triggers/dies/PutIntoGraveTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PutIntoGraveTest.testDiesTriggeredAbility" {
+  # from cards/triggers/dies/PutIntoGraveTest.java
+  battlefield A: "Forest"
+  hand A: "Nature's Claim"
+  battlefield A: "Chromatic Star"
+  turn 1 precombat_main A: cast "Nature's Claim" any_cost targeting any "Chromatic Star"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert graveyard A contains 1 "Nature's Claim"
+  assert graveyard A contains 1 "Chromatic Star"
+  assert hand A count 1
+}

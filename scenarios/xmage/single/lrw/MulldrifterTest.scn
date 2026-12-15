@@ -1,0 +1,31 @@
+# Converted from XMage's cards/single/lrw/MulldrifterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MulldrifterTest.testMulldrifterEvoked" {
+  # from cards/single/lrw/MulldrifterTest.java
+  hand A: "Mulldrifter"
+  battlefield A: 3 "Island"
+  turn 1 precombat_main A: cast "Mulldrifter" evoked targeting auto
+  answer A: "When this permanent enters, if its evoke cost was paid, its controller sacrifices it"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Mulldrifter"
+  assert graveyard A contains 1 "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "MulldrifterTest.testMulldrifterFlickered" {
+  # from cards/single/lrw/MulldrifterTest.java
+  battlefield A: "Mulldrifter"
+  battlefield A: "Merfolk Looter"
+  battlefield A: 5 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 precombat_main A: cast "Ghostly Flicker" any_cost targeting auto
+  target A: "Mulldrifter"
+  target A: "Merfolk Looter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Mulldrifter"
+  assert battlefield A contains 1 "Merfolk Looter"
+  assert graveyard A contains 1 "Ghostly Flicker"
+  assert hand A count 2
+}

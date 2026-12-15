@@ -1,0 +1,24 @@
+# Converted from XMage's cards/conditional/MirrorSigilSergeantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MirrorSigilSergeantTest.testTokenEffect" {
+  # from cards/conditional/MirrorSigilSergeantTest.java
+  battlefield A: "Mirror-Sigil Sergeant"
+  battlefield A: "Merfolk Spy"
+  battlefield A: 10 "Plains"
+  battlefield B: "Memnite"
+  library B: "Plains", 30 "Plains"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Mirror-Sigil Sergeant"
+}
+
+scenario "MirrorSigilSergeantTest.testTokenEffect2" {
+  # from cards/conditional/MirrorSigilSergeantTest.java
+  battlefield A: "Mirror-Sigil Sergeant"
+  battlefield A: 10 "Plains"
+  battlefield B: "Memnite"
+  library B: "Plains", 30 "Plains"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Mirror-Sigil Sergeant"
+}

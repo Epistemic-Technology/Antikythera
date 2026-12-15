@@ -1,0 +1,19 @@
+# Converted from XMage's cards/cost/kicker/GatekeeperOfMalakirTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GatekeeperOfMalakirTest.testCard" {
+  skip "unadjudicated: copies of 'Gatekeeper of Malakir' in A's Battlefield is 0, expected 1"
+  # from cards/cost/kicker/GatekeeperOfMalakirTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Gatekeeper of Malakir"
+  battlefield B: "Llanowar Elves"
+  turn 1 precombat_main A: cast "Gatekeeper of Malakir" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Gatekeeper of Malakir"
+  assert battlefield B lacks "Llanowar Elves"
+  assert graveyard B count 1
+}

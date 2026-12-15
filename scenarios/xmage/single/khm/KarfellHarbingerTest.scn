@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/khm/KarfellHarbingerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KarfellHarbingerTest.testForetellMana" {
+  # from cards/single/khm/KarfellHarbingerTest.java
+  battlefield A: "Island"
+  battlefield A: "Karfell Harbinger"
+  hand A: "Augury Raven"
+  turn 1 postcombat_main A: foretell "Augury Raven"
+  run_to turn 1 end
+  assert hand A lacks "Augury Raven"
+}
+
+scenario "KarfellHarbingerTest.testSpellMana" {
+  # from cards/single/khm/KarfellHarbingerTest.java
+  battlefield A: "Karfell Harbinger"
+  hand A: "Obsessive Search"
+  turn 1 postcombat_main A: cast "Obsessive Search" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard A contains 1 "Obsessive Search"
+}

@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/c13/JelevaNephaliasScourgeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JelevaNephaliasScourgeTest.etbWorksIfShesRemoved" {
+  skip "unadjudicated: copies of 'Jeleva, Nephalia's Scourge' in A's Graveyard is 0, expected 1"
+  # from cards/single/c13/JelevaNephaliasScourgeTest.java
+  hand A: "Jeleva, Nephalia's Scourge"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  battlefield A: 2 "Mountain"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  turn 1 precombat_main A: cast "Jeleva, Nephalia's Scourge" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Murder" any_cost targeting any "Jeleva, Nephalia's Scourge"
+  run_to turn 1 precombat_main
+  assert graveyard A contains 1 "Jeleva, Nephalia's Scourge"
+  assert exile A count 4
+  assert exile B count 4
+}

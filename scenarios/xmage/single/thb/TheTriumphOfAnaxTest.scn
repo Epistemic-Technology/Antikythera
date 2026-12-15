@@ -1,0 +1,31 @@
+# Converted from XMage's cards/single/thb/TheTriumphOfAnaxTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheTriumphOfAnaxTest.test_SimplePlay" {
+  # from cards/single/thb/TheTriumphOfAnaxTest.java
+  hand A: "The Triumph of Anax"
+  battlefield A: "Memnite"
+  battlefield B: "Ornithopter"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "The Triumph of Anax" any_cost targeting auto
+  target A: "Memnite"
+  turn 1 postcombat_main A: check power A "Memnite" 2
+  turn 1 postcombat_main A: check toughness A "Memnite" 1
+  turn 1 postcombat_main A: check has A "Memnite" trample
+  target A: "Memnite"
+  turn 3 postcombat_main A: check power A "Memnite" 3
+  turn 3 postcombat_main A: check toughness A "Memnite" 1
+  turn 3 postcombat_main A: check has A "Memnite" trample
+  target A: "Memnite"
+  turn 5 postcombat_main A: check power A "Memnite" 4
+  turn 5 postcombat_main A: check toughness A "Memnite" 1
+  turn 5 postcombat_main A: check has A "Memnite" trample
+  target A: "Memnite"
+  target A: "Ornithopter"
+  run_to turn 7 postcombat_main
+  assert graveyard A contains 1 "The Triumph of Anax"
+  assert damage any B "Ornithopter" 1
+  assert pt any A "Memnite" 1 1
+  assert has not any A "Memnite" trample
+}

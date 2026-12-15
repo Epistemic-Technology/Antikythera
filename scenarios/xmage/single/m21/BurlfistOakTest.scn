@@ -1,0 +1,10 @@
+# Converted from XMage's cards/single/m21/BurlfistOakTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BurlfistOakTest.boostOnCardDraw" {
+  # from cards/single/m21/BurlfistOakTest.java
+  battlefield A: "Burlfist Oak"
+  run_to turn 3 precombat_main
+  assert pt any A "Burlfist Oak" 4 5
+}

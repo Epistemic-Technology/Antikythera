@@ -1,0 +1,18 @@
+# Converted from XMage's cards/copy/AbsorbingManTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AbsorbingManTest.testAbsorbingManCopiesEnchantment" {
+  skip "unadjudicated: 'Absorbing Man' is enchantment is false, expected true"
+  # from cards/copy/AbsorbingManTest.java
+  battlefield A: "Absorbing Man"
+  battlefield A: "Impostor Syndrome"
+  target A: "Impostor Syndrome"
+  run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Absorbing Man"
+  assert is any "Absorbing Man" creature
+  assert is any "Absorbing Man" enchantment
+  assert is any "Absorbing Man" human
+  assert is any "Absorbing Man" villain
+  assert pt any A "Absorbing Man" 4 4
+}

@@ -1,0 +1,54 @@
+# Converted from XMage's cards/abilities/oneshot/destroy/DestroyTheEvidanceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DestroyTheEvidanceTest.testLandIsDestroyed" {
+  # from cards/abilities/oneshot/destroy/DestroyTheEvidanceTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Destroy the Evidence"
+  battlefield B: 2 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Plains"
+  turn 1 precombat_main A: cast "Destroy the Evidence" any_cost targeting any "Mountain"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Destroy the Evidence"
+  assert graveyard B contains 1 "Mountain"
+  assert graveyard B contains 1 "Forest"
+  assert graveyard B contains 2 "Silvercoat Lion"
+  assert battlefield B contains 1 "Mountain"
+  assert life B 20
+}
+
+scenario "DestroyTheEvidanceTest.testLandIsIndestructible" {
+  # from cards/abilities/oneshot/destroy/DestroyTheEvidanceTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Destroy the Evidence"
+  battlefield B: 2 "Darksteel Citadel"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Plains"
+  turn 1 precombat_main A: cast "Destroy the Evidence" any_cost targeting any "Darksteel Citadel"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Destroy the Evidence"
+  assert graveyard B lacks "Darksteel Citadel"
+  assert graveyard B contains 1 "Forest"
+  assert graveyard B contains 2 "Silvercoat Lion"
+  assert battlefield B contains 2 "Darksteel Citadel"
+  assert life B 20
+}
+
+scenario "DestroyTheEvidanceTest.testLandIsExiled" {
+  # from cards/abilities/oneshot/destroy/DestroyTheEvidanceTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Destroy the Evidence"
+  battlefield B: 2 "Mountain"
+  battlefield B: "Island"
+  hand B: "Ghostly Flicker"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Plains"
+  turn 1 precombat_main A: cast "Destroy the Evidence" any_cost targeting any "Mountain"
+  turn 1 precombat_main B: cast "Ghostly Flicker" any_cost targeting any "Mountain", any "Island"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Destroy the Evidence"
+  assert graveyard B contains 1 "Ghostly Flicker"
+  assert battlefield B contains 2 "Mountain"
+  assert battlefield B contains 1 "Island"
+  assert graveyard B count 1
+  assert life B 20
+}

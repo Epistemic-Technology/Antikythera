@@ -1,0 +1,53 @@
+# Converted from XMage's cards/single/lci/IntrepidPaleontologistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IntrepidPaleontologistTest.test_recast" {
+  skip "unadjudicated: 'Frenzied Raptor' is not in A's graveyard (graveyard: nothing)"
+  # from cards/single/lci/IntrepidPaleontologistTest.java
+  battlefield A: "Intrepid Paleontologist"
+  battlefield A: 9 "Volcanic Island"
+  hand A: "Unsummon"
+  graveyard A: "Frenzied Raptor"
+  turn 1 precombat_main A: activate "Intrepid Paleontologist" targeting any "Frenzied Raptor"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Frenzied Raptor" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 begin_combat A: cast "Unsummon" any_cost targeting any "Frenzied Raptor"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat B: wait
+  turn 1 postcombat_main A: cast "Frenzied Raptor" from graveyard any_cost targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  run_to turn 1 end
+  assert battlefield A contains 1 "Frenzied Raptor"
+  assert counters any "Frenzied Raptor" finality 0
+}
+
+scenario "IntrepidPaleontologistTest.test_double" {
+  skip "unadjudicated: 'Frenzied Raptor' is not in A's graveyard (graveyard: nothing)"
+  # from cards/single/lci/IntrepidPaleontologistTest.java
+  battlefield A: 2 "Intrepid Paleontologist"
+  battlefield A: 10 "Mountain"
+  graveyard A: "Frenzied Raptor"
+  graveyard A: "Scytheclaw Raptor"
+  turn 1 precombat_main A: activate "Intrepid Paleontologist" targeting any "Frenzied Raptor"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Intrepid Paleontologist" targeting any "Scytheclaw Raptor"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Frenzied Raptor" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Scytheclaw Raptor" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Frenzied Raptor"
+  assert battlefield A contains 1 "Scytheclaw Raptor"
+  assert counters any "Frenzied Raptor" finality 1
+  assert counters any "Scytheclaw Raptor" finality 1
+}

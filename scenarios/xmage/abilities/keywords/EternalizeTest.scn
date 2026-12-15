@@ -1,0 +1,14 @@
+# Converted from XMage's cards/abilities/keywords/EternalizeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EternalizeTest.testEternalize" {
+  # from cards/abilities/keywords/EternalizeTest.java
+  graveyard A: "Steadfast Sentinel"
+  battlefield A: 10 "Plains"
+  turn 1 precombat_main A: activate "Steadfast Sentinel" targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Steadfast Sentinel"
+  assert pt any A "Steadfast Sentinel" 4 4
+  assert has any A "Steadfast Sentinel" vigilance
+}

@@ -1,0 +1,47 @@
+# Converted from XMage's cards/abilities/enters/BanisherPriestTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BanisherPriestTest.testDoNotExileIfBanisherPriestLeavesBattlefieldBeforeResolve" {
+  skip "unadjudicated: power/toughness of 'Rockslide Elemental' is [(1, 1)], expected 2/2"
+  # from cards/abilities/enters/BanisherPriestTest.java
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Incinerate"
+  battlefield B: "Rockslide Elemental"
+  turn 1 precombat_main A: cast "Banisher Priest" any_cost targeting auto
+  target A: "Rockslide Elemental"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Incinerate" any_cost targeting any "Banisher Priest"
+  answer B: yes
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield B contains 1 "Rockslide Elemental"
+  assert battlefield A lacks "Banisher Priest"
+  assert pt any B "Rockslide Elemental" 2 2
+}
+
+scenario "BanisherPriestTest.testReturningTargetDoesNotTriggerDieEventOfBanisherPriest" {
+  # from cards/abilities/enters/BanisherPriestTest.java
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Incinerate"
+  battlefield B: "Rockslide Elemental"
+  turn 1 precombat_main A: cast "Banisher Priest" any_cost targeting auto
+  target A: "Rockslide Elemental"
+  turn 1 postcombat_main B: cast "Incinerate" any_cost targeting any "Banisher Priest"
+  turn 1 postcombat_main B: check stack count 1
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: check stack count 0
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield B contains 1 "Rockslide Elemental"
+  assert battlefield A lacks "Banisher Priest"
+  assert pt any B "Rockslide Elemental" 1 1
+}

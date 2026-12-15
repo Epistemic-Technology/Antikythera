@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/fin/CloudMidgarMercenaryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CloudMidgarMercenaryTest.test_EquipmentCombatDamageTrigger_TriggersAdditionalTime" {
+  # from cards/single/fin/CloudMidgarMercenaryTest.java
+  battlefield A: "Cloud, Midgar Mercenary"
+  battlefield A: "Umezawa's Jitte"
+  battlefield A: 2 "Wastes"
+  turn 1 precombat_main A: activate "Umezawa's Jitte" ability 2 targeting any "Cloud, Midgar Mercenary"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 A: attack "Cloud, Midgar Mercenary"
+  answer A: "Whenever equipped creature deals combat damage"
+  run_to turn 1 end
+  assert life B 18
+  assert counters any "Umezawa's Jitte" charge 4
+}

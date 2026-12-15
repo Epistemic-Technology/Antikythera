@@ -1,0 +1,114 @@
+# Converted from XMage's cards/enchantments/AuraPutOntoBattlefieldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefield_JourneyToEternity" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Open the Vaults"
+  battlefield A: 6 "Plains"
+  graveyard A: "Journey to Eternity"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Open the Vaults" any_cost targeting auto
+  answer A: "Grizzly Bears"
+  run_to turn 1 end
+  assert attached any "Journey to Eternity" to any "Grizzly Bears"
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_BoonweaverGiant" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Boonweaver Giant"
+  battlefield A: 7 "Plains"
+  graveyard A: "Glasswing Grace"
+  turn 1 precombat_main A: cast "Boonweaver Giant" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: "Glasswing Grace"
+  run_to turn 1 end
+  assert attached any "Glasswing Grace" to any "Boonweaver Giant"
+  assert pt any A "Boonweaver Giant" 6 6
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ForumFilibuster" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  battlefield A: "Forum Filibuster"
+  graveyard A: "Glasswing Grace"
+  target A: "Glasswing Grace"
+  run_to turn 1 precombat_main
+  assert attached any "Glasswing Grace" to any "Inkling"
+  assert pt any A "Inkling" 4 3
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_NomadMythmaker" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  battlefield A: "Nomad Mythmaker"
+  battlefield A: "Plains"
+  graveyard A: "Glasswing Grace"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Nomad Mythmaker" targeting any "Glasswing Grace"
+  answer A: "Grizzly Bears"
+  run_to turn 1 end
+  assert attached any "Glasswing Grace" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 4 4
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ArachnusSpinner" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  battlefield A: "Arachnus Spinner"
+  graveyard A: "Arachnus Web"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Arachnus Spinner" targeting any "Grizzly Bears"
+  answer A: "Arachnus Spinner"
+  answer A: yes
+  answer A: "Arachnus Web"
+  run_to turn 1 end
+  assert attached any "Arachnus Web" to any "Grizzly Bears"
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_DragonShadow" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  graveyard A: "Dragon Shadow"
+  hand A: "Craw Wurm"
+  battlefield A: 6 "Forest"
+  turn 1 precombat_main A: cast "Craw Wurm" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 end
+  assert attached any "Dragon Shadow" to any "Craw Wurm"
+  assert pt any A "Craw Wurm" 7 4
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_EaglesRescue" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  graveyard A: "Eagle's Rescue"
+  battlefield A: 4 "Plains"
+  battlefield A: "Memnite"
+  turn 1 precombat_main A: activate "Eagle's Rescue" targeting any "Memnite"
+  run_to turn 1 end
+  assert attached any "Eagle's Rescue" to any "Memnite"
+  assert pt any A "Memnite" 3 3
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_GryffsBoon" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  graveyard A: "Gryff's Boon"
+  battlefield A: 4 "Plains"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Gryff's Boon" targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert attached any "Gryff's Boon" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 3 2
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttachedToEquipment_RunedCrown" {
+  skip "unadjudicated: no 'Rune of Might' on the battlefield"
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Runed Crown"
+  battlefield A: 3 "Wastes"
+  hand A: "Rune of Might"
+  turn 1 precombat_main A: cast "Runed Crown" any_cost targeting auto
+  answer A: no
+  answer A: yes
+  answer A: "Rune of Might"
+  run_to turn 1 end
+  assert attached any "Rune of Might" to any "Runed Crown"
+  assert hand A count 1
+}

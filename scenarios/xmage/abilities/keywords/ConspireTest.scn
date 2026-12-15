@@ -1,0 +1,189 @@
+# Converted from XMage's cards/abilities/keywords/ConspireTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConspireTest.testConspireNotUsed" {
+  # from cards/abilities/keywords/ConspireTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Goblin Roughrider"
+  battlefield A: "Raging Goblin"
+  hand A: "Burn Trail"
+  turn 1 precombat_main A: cast "Burn Trail" any_cost targeting player B
+  answer A: no
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains 1 "Burn Trail"
+  assert untapped all "Goblin Roughrider"
+  assert untapped all "Raging Goblin"
+}
+
+scenario "ConspireTest.testWortTheRaidmother" {
+  skip "unadjudicated: life of B is 17, expected 14"
+  # from cards/abilities/keywords/ConspireTest.java
+  battlefield A: 7 "Mountain"
+  hand A: "Wort, the Raidmother"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: yes
+  answer A: "Goblin Warrior"
+  answer A: "Goblin Warrior"
+  answer A: no
+  run_to turn 1 end
+  assert battlefield A contains 1 "Wort, the Raidmother"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert life B 14
+}
+
+scenario "ConspireTest.testWortTheRaidmotherTwoSpells" {
+  skip "unadjudicated: 0 of 2 'Raging Goblin' on the battlefield are untapped"
+  # from cards/abilities/keywords/ConspireTest.java
+  battlefield A: 8 "Mountain"
+  battlefield A: 2 "Raging Goblin"
+  hand A: "Wort, the Raidmother"
+  hand A: "Lightning Bolt"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: yes
+  answer A: "Goblin Warrior"
+  answer A: "Goblin Warrior"
+  answer A: no
+  turn 1 postcombat_main A: cast "Shock" any_cost targeting player B
+  answer A: no
+  run_to turn 1 end
+  assert battlefield A contains 1 "Wort, the Raidmother"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert untapped all "Raging Goblin"
+  assert life B 12
+}
+
+scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellOnce" {
+  skip "unadjudicated: queued answer Text('Goblin Warrior') was never used"
+  # from cards/abilities/keywords/ConspireTest.java
+  battlefield A: 10 "Mountain"
+  hand A: "Wort, the Raidmother"
+  hand A: "Burn Trail"
+  turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Burn Trail" any_cost targeting player B
+  answer A: yes
+  answer A: no
+  answer A: "Goblin Warrior"
+  answer A: "Goblin Warrior"
+  answer A: no
+  run_to turn 1 end
+  assert battlefield A contains 1 "Wort, the Raidmother"
+  assert life B 14
+  assert life A 20
+  assert graveyard A contains 1 "Burn Trail"
+}
+
+scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellTwice" {
+  skip "unadjudicated: life of B is 17, expected 11"
+  # from cards/abilities/keywords/ConspireTest.java
+  battlefield A: 10 "Mountain"
+  battlefield A: 2 "Raging Goblin"
+  hand A: "Wort, the Raidmother"
+  hand A: "Burn Trail"
+  turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Burn Trail" any_cost targeting player B
+  answer A: yes
+  answer A: yes
+  answer A: "Goblin Warrior"
+  answer A: "Goblin Warrior"
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  answer A: "When you pay the conspire"
+  answer A: no
+  answer A: no
+  run_to turn 1 end
+  assert battlefield A contains 1 "Wort, the Raidmother"
+  assert life B 11
+  assert life A 20
+  assert graveyard A contains 1 "Burn Trail"
+}
+
+scenario "ConspireTest.testWortTheRaidmotherWithSakashimaOnce" {
+  skip "unadjudicated: queued answer Text('Goblin Warrior') was never used"
+  # from cards/abilities/keywords/ConspireTest.java
+  battlefield A: 11 "Volcanic Island"
+  hand A: "Wort, the Raidmother"
+  hand A: "Sakashima the Impostor"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Sakashima the Impostor" any_cost targeting auto
+  answer A: yes
+  answer A: "Wort, the Raidmother"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: yes
+  answer A: no
+  answer A: "Goblin Warrior"
+  answer A: "Goblin Warrior"
+  answer A: no
+  run_to turn 1 end
+  assert battlefield A contains 1 "Wort, the Raidmother"
+  assert battlefield A contains 1 "Sakashima the Impostor"
+  assert life B 14
+  assert life A 20
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "ConspireTest.testWortTheRaidmotherWithSakashimaTwice" {
+  skip "unadjudicated: life of B is 17, expected 11"
+  # from cards/abilities/keywords/ConspireTest.java
+  battlefield A: 11 "Volcanic Island"
+  hand A: "Wort, the Raidmother"
+  hand A: "Sakashima the Impostor"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Sakashima the Impostor" any_cost targeting auto
+  answer A: yes
+  answer A: "Wort, the Raidmother"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: yes
+  answer A: yes
+  answer A: "Goblin Warrior"
+  answer A: "Goblin Warrior"
+  answer A: "Goblin Warrior"
+  answer A: "Goblin Warrior"
+  answer A: "When you pay the conspire"
+  answer A: no
+  answer A: no
+  run_to turn 1 end
+  assert battlefield A contains 1 "Wort, the Raidmother"
+  assert battlefield A contains 1 "Sakashima the Impostor"
+  assert life B 11
+  assert life A 20
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "ConspireTest.testConspire_AI_can" {
+  skip "unadjudicated: life of B is 17, expected 14"
+  # from cards/abilities/keywords/ConspireTest.java
+  hand A: "Burn Trail"
+  battlefield A: 4 "Mountain"
+  battlefield A: 2 "Goblin Assailant"
+  turn 1 precombat_main A: cast "Burn Trail" any_cost targeting auto
+  target A: player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Burn Trail"
+  assert life B 14
+  assert tapped all "Goblin Assailant"
+}
+
+scenario "ConspireTest.testConspire_AI_cannot" {
+  # from cards/abilities/keywords/ConspireTest.java
+  hand A: "Burn Trail"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Goblin Assailant"
+  turn 1 precombat_main A: cast "Burn Trail" any_cost targeting auto
+  target A: player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Burn Trail"
+  assert life B 17
+  assert untapped all "Goblin Assailant"
+}

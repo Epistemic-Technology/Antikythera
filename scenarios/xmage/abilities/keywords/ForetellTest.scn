@@ -1,0 +1,36 @@
+# Converted from XMage's cards/abilities/keywords/ForetellTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ForetellTest.testForetellWatcherPlayerB" {
+  skip "unadjudicated: scripted foretell for B at turn 4 precombat_main was never offered a decision there (now at turn 4 begin_combat)"
+  # from cards/abilities/keywords/ForetellTest.java
+  battlefield A: 5 "Swamp"
+  battlefield B: 5 "Swamp"
+  battlefield A: "Flamespeaker Adept"
+  battlefield B: "Chance-Met Elves"
+  hand A: "Scorn Effigy"
+  hand B: "Poison the Cup"
+  library A: "Alaborn Trooper", "Barbtooth Wurm", "Canopy Gorger", "Devilthorn Fox", "Elite Vanguard"
+  library B: "Alaborn Trooper", "Barbtooth Wurm", "Canopy Gorger", "Devilthorn Fox", "Elite Vanguard"
+  turn 1 precombat_main A: cast "Scorn Effigy" any_cost targeting auto
+  turn 2 precombat_main B: foretell "Poison the Cup"
+  turn 2 precombat_main B: check exile B contains 1 "Poison the Cup"
+  turn 4 precombat_main B: foretell "Poison the Cup"
+  target B: "Devilthorn Fox"
+  run_to turn 4 end
+  assert pt any A "Scorn Effigy" 2 3
+  assert graveyard B contains 1 "Poison the Cup"
+  assert graveyard A contains 1 "Flamespeaker Adept"
+  assert pt any B "Chance-Met Elves" 4 3
+}
+
+scenario "ForetellTest.testCosmosCharger" {
+  # from cards/abilities/keywords/ForetellTest.java
+  battlefield A: "Cosmos Charger"
+  hand A: "Scorn Effigy"
+  battlefield A: "Wastes"
+  turn 2 upkeep A: foretell "Scorn Effigy"
+  run_to turn 2 end
+  assert exile A contains 1 "Scorn Effigy"
+}

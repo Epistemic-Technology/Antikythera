@@ -1,0 +1,54 @@
+# Converted from XMage's cards/single/akh/DuskDawnTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DuskDawnTest.testCastDusk" {
+  # from cards/single/akh/DuskDawnTest.java
+  battlefield B: "Watchwolf"
+  battlefield A: 5 "Plains"
+  hand A: "Dusk // Dawn"
+  turn 1 precombat_main A: cast "Dusk" any_cost targeting auto
+  run_to turn 1 end
+  assert tapped_count "Plains" 4
+  assert battlefield B lacks "Watchwolf"
+  assert graveyard B contains 1 "Watchwolf"
+  assert graveyard A contains 1 "Dusk // Dawn"
+}
+
+scenario "DuskDawnTest.testCastDuskFromGraveyardFail" {
+  # from cards/single/akh/DuskDawnTest.java
+  battlefield B: "Watchwolf"
+  battlefield A: 4 "Plains"
+  graveyard A: "Dusk // Dawn"
+  turn 1 precombat_main A: check cannot_cast "Dusk"
+  run_to turn 1 end
+  assert battlefield B contains 1 "Watchwolf"
+  assert graveyard B lacks "Watchwolf"
+  assert graveyard A contains 1 "Dusk // Dawn"
+}
+
+scenario "DuskDawnTest.testCastDawnFromGraveyard" {
+  skip "unadjudicated: 'Dawn' is not in A's graveyard (graveyard: 'Dusk // Dawn', 'Devoted Hero', 'Watchwolf')"
+  # from cards/single/akh/DuskDawnTest.java
+  graveyard A: "Dusk // Dawn"
+  battlefield A: 5 "Plains"
+  graveyard A: "Devoted Hero"
+  graveyard A: "Watchwolf"
+  turn 1 precombat_main A: cast "Dawn" from graveyard any_cost targeting auto
+  run_to turn 1 end
+  assert exile A contains 1 "Dusk // Dawn"
+  assert graveyard A lacks "Dusk // Dawn"
+  assert hand A contains 1 "Devoted Hero"
+  assert graveyard A lacks "Devoted Hero"
+  assert graveyard A contains 1 "Watchwolf"
+}
+
+scenario "DuskDawnTest.testCastDawnFail" {
+  # from cards/single/akh/DuskDawnTest.java
+  hand A: "Dusk // Dawn"
+  battlefield A: 5 "Plains"
+  graveyard A: "Devoted Hero"
+  turn 1 precombat_main A: check cannot_cast "Dawn"
+  run_to turn 1 end
+  assert hand A contains 1 "Dusk // Dawn"
+}

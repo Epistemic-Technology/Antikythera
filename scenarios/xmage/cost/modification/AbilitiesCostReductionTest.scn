@@ -1,0 +1,84 @@
+# Converted from XMage's cards/cost/modification/AbilitiesCostReductionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AbilitiesCostReductionTest.test_EquipCostLess_AuriokSteelshaper" {
+  # from cards/cost/modification/AbilitiesCostReductionTest.java
+  battlefield A: "Auriok Steelshaper"
+  battlefield A: "Dagger of the Worthy"
+  battlefield A: "Mountain"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
+  run_to turn 1 postcombat_main
+  assert attached any "Dagger of the Worthy" to any "Balduvian Bears"
+}
+
+scenario "AbilitiesCostReductionTest.test_OtherAbilityNotLess_AuriokSteelshaper" {
+  # from cards/cost/modification/AbilitiesCostReductionTest.java
+  battlefield A: "Auriok Steelshaper"
+  battlefield A: "Origin Spellbomb"
+  turn 1 precombat_main A: check cannot_activate "Origin Spellbomb"
+  run_to turn 1 postcombat_main
+}
+
+scenario "AbilitiesCostReductionTest.test_EquipCostLess_BureauHeadmaster" {
+  # from cards/cost/modification/AbilitiesCostReductionTest.java
+  battlefield A: "Bureau Headmaster"
+  battlefield A: "Dagger of the Worthy"
+  battlefield A: "Mountain"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
+  run_to turn 1 postcombat_main
+  assert attached any "Dagger of the Worthy" to any "Balduvian Bears"
+}
+
+scenario "AbilitiesCostReductionTest.test_EquipCostLessOnLevel2_FighterClass" {
+  # from cards/cost/modification/AbilitiesCostReductionTest.java
+  battlefield A: "Fighter Class"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Plains"
+  battlefield A: "Dagger of the Worthy"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: activate "Fighter Class" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
+  run_to turn 1 postcombat_main
+  assert attached any "Dagger of the Worthy" to any "Balduvian Bears"
+}
+
+scenario "AbilitiesCostReductionTest.test_EquipOfOtherEquipmentCostLess_BladeholdWarWhip" {
+  # from cards/cost/modification/AbilitiesCostReductionTest.java
+  battlefield A: "Bladehold War-Whip"
+  battlefield A: "Dagger of the Worthy"
+  battlefield A: "Mountain"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
+  run_to turn 1 postcombat_main
+  assert attached any "Dagger of the Worthy" to any "Balduvian Bears"
+}
+
+scenario "AbilitiesCostReductionTest.test_EquipOfItselfNotLess_BladeholdWarWhip" {
+  # from cards/cost/modification/AbilitiesCostReductionTest.java
+  battlefield A: "Bladehold War-Whip"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Plains"
+  battlefield A: "Balduvian Bears"
+  turn 1 precombat_main A: check cannot_activate "Bladehold War-Whip"
+  run_to turn 1 postcombat_main
+}
+
+scenario "AbilitiesCostReductionTest.test_NinjutsuCostLess_SilverFurMaster" {
+  skip "unadjudicated: activating 'Silver-Fur Master' is not legal for A at turn 1 declare_blockers; legal options: [activate 'Moonblade Shinobi' sacrificing 'Grizzly Bears'; pass]"
+  # from cards/cost/modification/AbilitiesCostReductionTest.java
+  battlefield A: "Silver-Fur Master"
+  hand A: "Moonblade Shinobi"
+  battlefield A: 2 "Island"
+  battlefield A: "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_blockers A: activate "Silver-Fur Master" targeting auto
+  answer A: "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert life B 16
+}

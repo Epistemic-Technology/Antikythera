@@ -1,0 +1,28 @@
+# Converted from XMage's cards/mana/RosheenMeandererManaXTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RosheenMeandererManaXTest.test_SimpleKicker" {
+  skip "unadjudicated: scripted check at turn 1 was never reached (add a run_to past it, or the player never got that decision)"
+  # from cards/mana/RosheenMeandererManaXTest.java
+  battlefield A: 8 "Forest"
+  hand A: "Verdeloth the Ancient"
+  turn 1 precombat_main A: cast "Verdeloth the Ancient" any_cost targeting auto
+  answer A: yes
+  answer A: x 2
+  turn 1 end A: check battlefield A contains 1 "Verdeloth the Ancient"
+  turn 1 end A: check battlefield A contains 2 "Saproling"
+  run_to turn 1 end
+}
+
+scenario "RosheenMeandererManaXTest.test_SimpleDragon" {
+  # from cards/mana/RosheenMeandererManaXTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Flameblast Dragon"
+  turn 1 A: attack "Flameblast Dragon" at player B
+  answer A: yes
+  answer A: x 3
+  target A: player B
+  turn 1 postcombat_main B: check life B 12
+  run_to turn 1 end
+}

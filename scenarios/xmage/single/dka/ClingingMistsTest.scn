@@ -1,0 +1,47 @@
+# Converted from XMage's cards/single/dka/ClingingMistsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ClingingMistsTest.testCard" {
+  # from cards/single/dka/ClingingMistsTest.java
+  battlefield A: "White Knight"
+  battlefield A: 3 "Forest"
+  hand A: "Clinging Mists"
+  turn 1 precombat_main A: cast "Clinging Mists" any_cost targeting auto
+  turn 1 A: attack "White Knight"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+}
+
+scenario "ClingingMistsTest.testCardExile1" {
+  # from cards/single/dka/ClingingMistsTest.java
+  life A 5
+  battlefield A: "Abbey Griffin"
+  battlefield A: 3 "Forest"
+  hand A: "Clinging Mists"
+  turn 1 A: attack "Abbey Griffin"
+  turn 1 declare_blockers A: cast "Clinging Mists" any_cost targeting auto
+  run_to turn 3 end
+  assert life A 5
+  assert life B 20
+  assert tapped all "Abbey Griffin"
+}
+
+scenario "ClingingMistsTest.testCardExile2" {
+  # from cards/single/dka/ClingingMistsTest.java
+  life A 5
+  battlefield A: 3 "Forest"
+  hand A: "Clinging Mists"
+  battlefield B: "Mountain"
+  battlefield B: "Abbey Griffin"
+  hand B: "Lightning Bolt"
+  turn 2 B: attack "Abbey Griffin"
+  turn 2 declare_blockers A: cast "Clinging Mists" any_cost targeting auto
+  turn 2 postcombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 6 draw
+  assert life A 2
+  assert life B 20
+  assert untapped all "Abbey Griffin"
+  assert graveyard B contains 1 "Lightning Bolt"
+}

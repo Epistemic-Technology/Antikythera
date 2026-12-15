@@ -1,0 +1,76 @@
+# Converted from XMage's cards/single/dka/DungeonGeistsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DungeonGeistsTest.testCard" {
+  # from cards/single/dka/DungeonGeistsTest.java
+  battlefield A: 4 "Island"
+  hand A: "Dungeon Geists"
+  battlefield B: "Craw Wurm"
+  turn 1 precombat_main A: cast "Dungeon Geists" any_cost targeting auto
+  run_to turn 2 draw
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Dungeon Geists"
+  assert battlefield B contains 1 "Craw Wurm"
+  assert untapped all "Dungeon Geists"
+  assert tapped all "Craw Wurm"
+}
+
+scenario "DungeonGeistsTest.testCard1" {
+  # from cards/single/dka/DungeonGeistsTest.java
+  battlefield A: 4 "Island"
+  hand A: "Dungeon Geists"
+  battlefield B: "Craw Wurm"
+  hand B: "Act of Treason"
+  battlefield B: 3 "Mountain"
+  turn 1 precombat_main A: cast "Dungeon Geists" any_cost targeting auto
+  turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Dungeon Geists"
+  run_to turn 4 draw
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Dungeon Geists"
+  assert battlefield B contains 1 "Craw Wurm"
+  assert untapped all "Dungeon Geists"
+  assert untapped all "Craw Wurm"
+}
+
+scenario "DungeonGeistsTest.testCard2" {
+  # from cards/single/dka/DungeonGeistsTest.java
+  battlefield A: 9 "Island"
+  hand A: "Dungeon Geists"
+  hand A: "Mind Control"
+  battlefield B: "Craw Wurm"
+  turn 1 precombat_main A: cast "Dungeon Geists" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Mind Control" any_cost targeting any "Craw Wurm"
+  run_to turn 3 draw
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Dungeon Geists"
+  assert battlefield A contains 1 "Craw Wurm"
+  assert untapped all "Dungeon Geists"
+  assert tapped all "Craw Wurm"
+}
+
+scenario "DungeonGeistsTest.testWithBlink" {
+  # from cards/single/dka/DungeonGeistsTest.java
+  battlefield A: 4 "Island"
+  battlefield A: 4 "Plains"
+  hand A: "Dungeon Geists"
+  hand A: "Cloudshift"
+  battlefield B: "Craw Wurm"
+  battlefield B: "Elite Vanguard"
+  turn 1 precombat_main A: cast "Dungeon Geists" any_cost targeting auto
+  target A: "Craw Wurm"
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Dungeon Geists"
+  target A: "Elite Vanguard"
+  run_to turn 2 draw
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Dungeon Geists"
+  assert battlefield B contains 1 "Craw Wurm"
+  assert battlefield B contains 1 "Elite Vanguard"
+  assert untapped all "Dungeon Geists"
+  assert tapped all "Elite Vanguard"
+  assert untapped all "Craw Wurm"
+}

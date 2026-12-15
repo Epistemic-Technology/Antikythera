@@ -1,0 +1,30 @@
+# Converted from XMage's cards/cost/sacrifice/MomentousFallTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MomentousFallTest.testSacrificeCostAndLKI" {
+  # from cards/cost/sacrifice/MomentousFallTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Momentous Fall"
+  battlefield A: "Geralf's Messenger"
+  battlefield A: "Glorious Anthem"
+  turn 1 precombat_main A: cast "Momentous Fall" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Geralf's Messenger"
+  assert counters any "Geralf's Messenger" +1/+1 1
+  assert pt any A "Geralf's Messenger" 5 4
+  assert hand A count 4
+  assert life A 23
+}
+
+scenario "MomentousFallTest.testSacrificeCostForProGreen" {
+  # from cards/cost/sacrifice/MomentousFallTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Momentous Fall"
+  battlefield A: "Mirran Crusader"
+  turn 1 precombat_main A: cast "Momentous Fall" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Mirran Crusader"
+  assert hand A count 2
+  assert life A 22
+}

@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/spm/SandmansQuicksandTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SandmansQuicksandTest.testSandmansQuicksand" {
+  # from cards/single/spm/SandmansQuicksandTest.java
+  hand A: "Sandman's Quicksand"
+  battlefield A: "Bear Cub"
+  battlefield B: "Bear Cub"
+  battlefield A: 3 "Swamp"
+  turn 1 precombat_main A: cast "Sandman's Quicksand" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard A contains 1 "Bear Cub"
+  assert graveyard B contains 1 "Bear Cub"
+}

@@ -1,0 +1,106 @@
+# Converted from XMage's cards/single/trk/SarekFederationAmbassadorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SarekFederationAmbassadorTest.test_FourTypes_NoDraw" {
+  # from cards/single/trk/SarekFederationAmbassadorTest.java
+  battlefield A: "Sarek, Federation Ambassador"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Craw Wurm"
+  battlefield B: "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "SarekFederationAmbassadorTest.test_FiveTypes_DrawOne_NoCounters" {
+  # from cards/single/trk/SarekFederationAmbassadorTest.java
+  battlefield A: "Sarek, Federation Ambassador"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Craw Wurm"
+  battlefield A: "Memnite"
+  run_to turn 2 end
+  assert hand A count 1
+  assert counters any "Sarek, Federation Ambassador" +1/+1 0
+}
+
+scenario "SarekFederationAmbassadorTest.test_FourteenTypes_DrawTwo_NoCounters" {
+  # from cards/single/trk/SarekFederationAmbassadorTest.java
+  battlefield A: "Sarek, Federation Ambassador"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Craw Wurm"
+  battlefield A: "Savannah Lions"
+  battlefield A: "Copper Myr"
+  battlefield A: "Memnite"
+  battlefield A: "Hill Giant"
+  battlefield A: "Ornithopter"
+  battlefield A: "Drudge Skeletons"
+  battlefield A: "Llanowar Elves"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert counters any "Sarek, Federation Ambassador" +1/+1 0
+}
+
+scenario "SarekFederationAmbassadorTest.test_FifteenTypes_DrawThree_CountersOnEachCreature" {
+  # from cards/single/trk/SarekFederationAmbassadorTest.java
+  battlefield A: "Sarek, Federation Ambassador"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Craw Wurm"
+  battlefield A: "Savannah Lions"
+  battlefield A: "Copper Myr"
+  battlefield A: "Memnite"
+  battlefield A: "Hill Giant"
+  battlefield A: "Ornithopter"
+  battlefield A: "Drudge Skeletons"
+  battlefield A: "Llanowar Elves"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Ambush Viper"
+  battlefield B: "Kraken Hatchling"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert pt any A "Sarek, Federation Ambassador" 2 7
+  assert pt any A "Grizzly Bears" 4 4
+  assert pt any A "Ambush Viper" 4 3
+  assert pt any B "Kraken Hatchling" 0 4
+}
+
+scenario "SarekFederationAmbassadorTest.test_BorgAndChangelingTypesNotCounted" {
+  # from cards/single/trk/SarekFederationAmbassadorTest.java
+  battlefield A: "Sarek, Federation Ambassador"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Craw Wurm"
+  battlefield A: "Savannah Lions"
+  battlefield A: "Copper Myr"
+  battlefield A: "Memnite"
+  battlefield A: "Hill Giant"
+  battlefield A: "Ornithopter"
+  battlefield A: "Drudge Skeletons"
+  battlefield A: "Llanowar Elves"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Free Borg Revolutionaries"
+  battlefield A: "Changeling Outcast"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert counters any "Sarek, Federation Ambassador" +1/+1 0
+}
+
+scenario "SarekFederationAmbassadorTest.test_DrawnLessThanThree_NoCounters" {
+  # from cards/single/trk/SarekFederationAmbassadorTest.java
+  battlefield A: "Sarek, Federation Ambassador"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Craw Wurm"
+  battlefield A: "Savannah Lions"
+  battlefield A: "Copper Myr"
+  battlefield A: "Memnite"
+  battlefield A: "Hill Giant"
+  battlefield A: "Ornithopter"
+  battlefield A: "Drudge Skeletons"
+  battlefield A: "Llanowar Elves"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Ambush Viper"
+  battlefield B: "Spirit of the Labyrinth"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert counters any "Sarek, Federation Ambassador" +1/+1 0
+}

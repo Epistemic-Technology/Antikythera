@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/ecl/MorningtidesLightTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MorningtidesLightTest.test_ReturnsTappedUnderOwners" {
+  skip "unadjudicated: 0 of 1 'Hill Giant' on the battlefield are tapped"
+  # from cards/single/ecl/MorningtidesLightTest.java
+  hand A: "Morningtide's Light"
+  battlefield A: 4 "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 precombat_main A: cast "Morningtide's Light" any_cost targeting any "Grizzly Bears", any "Hill Giant"
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Hill Giant"
+  assert tapped all "Grizzly Bears"
+  assert tapped all "Hill Giant"
+  assert life A 20
+  assert exile A contains 1 "Morningtide's Light"
+}

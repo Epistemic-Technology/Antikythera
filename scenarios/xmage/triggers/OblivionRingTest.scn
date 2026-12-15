@@ -1,0 +1,66 @@
+# Converted from XMage's cards/triggers/OblivionRingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OblivionRingTest.testFirstTriggeredAbility" {
+  # from cards/triggers/OblivionRingTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Oblivion Ring"
+  battlefield B: "Craw Wurm"
+  turn 1 precombat_main A: cast "Oblivion Ring" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Oblivion Ring"
+  assert battlefield B lacks "Craw Wurm"
+}
+
+scenario "OblivionRingTest.testSecondTriggeredAbility" {
+  # from cards/triggers/OblivionRingTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Oblivion Ring"
+  battlefield B: "Craw Wurm"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  turn 1 precombat_main A: cast "Oblivion Ring" any_cost targeting auto
+  turn 2 precombat_main B: cast "Naturalize" any_cost targeting any "Oblivion Ring"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Oblivion Ring"
+  assert battlefield B contains 1 "Craw Wurm"
+}
+
+scenario "OblivionRingTest.testWithOblivionRingExile" {
+  # from cards/triggers/OblivionRingTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Oblivion Ring"
+  battlefield B: "Craw Wurm"
+  battlefield B: 3 "Plains"
+  hand B: "Revoke Existence"
+  turn 1 precombat_main A: cast "Oblivion Ring" any_cost targeting auto
+  turn 2 precombat_main B: cast "Revoke Existence" any_cost targeting any "Oblivion Ring"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Oblivion Ring"
+  assert battlefield B contains 1 "Craw Wurm"
+}
+
+scenario "OblivionRingTest.testReturningHangarbackWalker" {
+  # from cards/triggers/OblivionRingTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Hangarback Walker"
+  hand A: "Naturalize"
+  battlefield B: 3 "Plains"
+  hand B: "Oblivion Ring"
+  turn 1 precombat_main A: cast "Hangarback Walker" any_cost targeting auto
+  answer A: x 2
+  turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
+  turn 3 precombat_main A: cast "Naturalize" any_cost targeting any "Oblivion Ring"
+  run_to turn 3 begin_combat
+  assert battlefield B lacks "Oblivion Ring"
+  assert graveyard B contains 1 "Oblivion Ring"
+  assert battlefield A lacks "Hangarback Walker"
+  assert graveyard A contains 1 "Hangarback Walker"
+}

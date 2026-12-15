@@ -1,0 +1,19 @@
+# Converted from XMage's cards/triggers/dies/SeerOfStolenSightTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SeerOfStolenSightTest.test_TokenDies" {
+  # from cards/triggers/dies/SeerOfStolenSightTest.java
+  battlefield A: "Seer of Stolen Sight"
+  hand A: "Raise the Alarm"
+  battlefield A: 2 "Plains"
+  hand A: "Shock"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Soldier"
+  target A: none
+  run_to turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}

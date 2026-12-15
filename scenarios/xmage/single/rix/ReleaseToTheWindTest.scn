@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/rix/ReleaseToTheWindTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReleaseToTheWindTest.test_Exile_PermanentCard" {
+  # from cards/single/rix/ReleaseToTheWindTest.java
+  hand A: "Release to the Wind"
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Release to the Wind" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check exile B contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: check cannot_cast "Grizzly Bears"
+  turn 2 precombat_main A: check cannot_cast "Grizzly Bears"
+  turn 2 precombat_main B: check can_cast "Grizzly Bears"
+  turn 2 precombat_main B: cast "Grizzly Bears" any_cost targeting auto
+  run_to turn 2 end
+  assert battlefield B contains 1 "Grizzly Bears"
+}

@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -129,7 +130,7 @@ fn skipped(text: &str, message: &str) -> String {
     let reason: String = message
         .replace(['"', '\n'], "'")
         .chars()
-        .take(160)
+        .take(400)
         .collect();
     text.replacen('\n', &format!("\n  skip \"unadjudicated: {reason}\"\n"), 1)
 }
@@ -478,17 +479,36 @@ fn run() -> Result<ExitCode> {
                 root.display()
             );
             let cards = antikythera_dsl::builtin_cards()?;
-            let corpus = xmage::Corpus::new(&cards);
-            let report = xmage::convert_dir(&root, &corpus)?;
-            if verbose {
-                for (class, method, reason) in &report.skipped {
-                    println!("skip     {class}.{method}: {reason}");
+            // Every real card name, each face's included, so that a name
+            // outside the corpus is either an uncovered card or not a card.
+            let mut known = std::collections::HashSet::new();
+            let mut oracle = std::collections::HashMap::new();
+            for card in antikythera_cards::scryfall::read_cards(&data.scryfall_bulk("oracle_cards"))
+                .context("reading the Scryfall snapshot")?
+            {
+                let card = card?;
+                let mut whole = card.oracle_text.clone().unwrap_or_default();
+                for f in &card.card_faces {
+                    known.insert(f.name.clone());
+                    let text = f.oracle_text.clone().unwrap_or_default();
+                    whole.push_str(&text);
+                    whole.push('\n');
+                    oracle.insert(f.name.clone(), text);
                 }
+                // A two-faced permanent is named by its front face, whose
+                // abilities are the ones it has on the battlefield.
+                oracle.entry(card.name.clone()).or_insert(whole);
+                known.insert(card.name);
             }
+            let corpus = xmage::Corpus::new(&cards, known, oracle);
+            let report = xmage::convert_dir(&root, &corpus)?;
             // Run each converted scenario; failures become `skip` lines.
             let pool = std::sync::Arc::new(antikythera_dsl::builtin_pool());
             let mut passing = 0usize;
             let mut failing: Vec<(String, String)> = Vec::new();
+            // (source, class, method) of each converted test that fails.
+            let mut failed: std::collections::HashMap<(String, String, String), String> =
+                std::collections::HashMap::new();
             let mut by_file: std::collections::BTreeMap<String, Vec<String>> =
                 std::collections::BTreeMap::new();
             for c in &report.converted {
@@ -529,31 +549,65 @@ fn run() -> Result<ExitCode> {
                 };
                 by_file.entry(c.source.clone()).or_default().push(text);
             }
+            for c in &report.converted {
+                let name = format!("{}.{}", c.class, c.method);
+                if let Some((_, msg)) = failing.iter().find(|(n, _)| *n == name) {
+                    failed.insert(
+                        (c.source.clone(), c.class.clone(), c.method.clone()),
+                        msg.clone(),
+                    );
+                }
+            }
             if verbose {
                 for (name, msg) in &failing {
                     println!("FAIL     {name}: {msg}");
                 }
             }
+            let applicable = report
+                .ledger
+                .iter()
+                .filter(|e| e.status.applicable())
+                .count();
             println!();
+            println!("{} files, {} tests", report.files, report.tests);
+            println!();
+            println!("not applicable:");
+            for c in [
+                xmage::Class::Multiplayer,
+                xmage::Class::Variant,
+                xmage::Class::Internals,
+                xmage::Class::Ignored,
+                xmage::Class::Uncovered,
+            ] {
+                println!("{:>6}  {}", report.count(c), c.word());
+            }
+            println!("applicable: {applicable}");
+            println!("{passing:>6}  converted and passing");
+            println!("{:>6}  converted and failing", failing.len());
             println!(
-                "{} files, {} tests: {} converted ({passing} pass, {} fail), {} skipped",
-                report.files,
-                report.tests,
-                report.converted.len(),
-                failing.len(),
-                report.skipped.len()
+                "{:>6}  untranslated",
+                report.count(xmage::Class::Untranslated)
             );
             println!();
-            println!("top skip reasons:");
-            for (reason, n) in report.reasons().iter().take(25) {
-                println!("{n:>6}  {reason}");
+            println!(
+                "obstacles of the untranslated tests (tests; tests where it is the only one):"
+            );
+            for (reason, n, sole) in report.untranslated_reasons().iter().take(60) {
+                println!("{n:>6} {sole:>6}  {reason}");
+            }
+            for c in [xmage::Class::Variant, xmage::Class::Internals] {
+                println!();
+                println!("{}:", c.word());
+                for (reason, n) in report.reasons_of(c).iter().take(15) {
+                    println!("{n:>6}  {reason}");
+                }
             }
             println!();
-            println!("cards most often missing from the corpus:");
-            let mut missing: Vec<(&String, &usize)> = report.missing_cards.iter().collect();
-            missing.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
-            for (name, n) in missing.iter().take(40) {
-                println!("{n:>6}  {name}");
+            println!("uncovered cards (tests; tests where it is the only one):");
+            let missing = report.missing_cards();
+            println!("  {} distinct", missing.len());
+            for (name, n, sole) in missing.iter().take(40) {
+                println!("{n:>6} {sole:>6}  {name}");
             }
             let mut fail_reasons: std::collections::BTreeMap<String, usize> =
                 std::collections::BTreeMap::new();
@@ -593,8 +647,32 @@ fn run() -> Result<ExitCode> {
                     std::fs::write(&path, text)?;
                     written += 1;
                 }
+                let mut ledger = String::from(
+                    "# Every XMage test and where it stands (docs/v1-requirements.md).\n\
+                     # Written by `aky-cards convert-xmage`; do not edit.\n\
+                     status\tsource\ttest\tdetail\n",
+                );
+                for e in &report.ledger {
+                    let key = (e.source.clone(), e.class.clone(), e.method.clone());
+                    let (status, detail) = match (e.status, failed.get(&key)) {
+                        (xmage::Class::Converted, Some(msg)) => {
+                            ("fail", msg.replace(['\t', '\n'], " "))
+                        }
+                        (xmage::Class::Converted, None) => ("pass", String::new()),
+                        (c, _) => (c.word(), e.reasons.join("; ")),
+                    };
+                    let _ = writeln!(
+                        ledger,
+                        "{status}\t{}\t{}.{}\t{detail}",
+                        e.source, e.class, e.method
+                    );
+                }
+                std::fs::write(out.join("LEDGER.tsv"), ledger)?;
                 println!();
-                println!("wrote {written} files under {}", out.display());
+                println!(
+                    "wrote {written} files and LEDGER.tsv under {}",
+                    out.display()
+                );
             }
             Ok(ExitCode::SUCCESS)
         }

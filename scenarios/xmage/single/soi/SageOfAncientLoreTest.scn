@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/soi/SageOfAncientLoreTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SageOfAncientLoreTest.testFrontFacePowerToughness" {
+  skip "unadjudicated: copies of 'Sage of Ancient Lore' in A's Battlefield is 0, expected 1"
+  # from cards/single/soi/SageOfAncientLoreTest.java
+  battlefield A: "Sage of Ancient Lore"
+  hand A: 3 "Island"
+  hand B: 2 "Island"
+  run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Sage of Ancient Lore"
+  assert pt any A "Sage of Ancient Lore" 3 3
+}
+
+scenario "SageOfAncientLoreTest.testBackFacePowerToughness" {
+  # from cards/single/soi/SageOfAncientLoreTest.java
+  battlefield A: "Sage of Ancient Lore"
+  hand A: 3 "Island"
+  hand B: 2 "Island"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Sage of Ancient Lore"
+  assert battlefield A contains 1 "Werewolf of Ancient Hunger"
+  assert pt any A "Werewolf of Ancient Hunger" 6 6
+}

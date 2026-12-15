@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/woe/GracefulTakedownTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GracefulTakedownTest.oneCreatureDealingDamage" {
+  skip "unadjudicated: None is not a legal target; legal targets: ['Indomitable Ancients']"
+  # from cards/single/woe/GracefulTakedownTest.java
+  battlefield A: 2 "Forest"
+  battlefield A: "Bear Cub"
+  battlefield A: "Goblin Piker"
+  battlefield B: "Indomitable Ancients"
+  hand A: "Graceful Takedown"
+  turn 1 precombat_main A: cast "Graceful Takedown" any_cost targeting auto
+  target A: none
+  target A: "Bear Cub"
+  target A: "Indomitable Ancients"
+  run_to turn 1 end_combat
+  assert damage any B "Indomitable Ancients" 2
+}
+
+scenario "GracefulTakedownTest.twoCreaturesDealingDamage" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Goblin Piker', pick: None }) is not a legal target; legal targets: ['Indomitable Ancients']"
+  # from cards/single/woe/GracefulTakedownTest.java
+  battlefield A: 3 "Bayou"
+  battlefield A: "Bear Cub"
+  battlefield A: "Goblin Piker"
+  battlefield B: "Indomitable Ancients"
+  hand A: "Graceful Takedown"
+  hand A: "Unholy Strength"
+  turn 1 precombat_main A: cast "Unholy Strength" any_cost targeting any "Goblin Piker"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Graceful Takedown" any_cost targeting auto
+  target A: "Goblin Piker"
+  target A: "Bear Cub"
+  target A: "Indomitable Ancients"
+  run_to turn 1 end_combat
+  assert damage any B "Indomitable Ancients" 6
+}

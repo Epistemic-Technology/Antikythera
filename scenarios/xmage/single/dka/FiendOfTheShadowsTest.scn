@@ -1,0 +1,51 @@
+# Converted from XMage's cards/single/dka/FiendOfTheShadowsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FiendOfTheShadowsTest.testCard" {
+  # from cards/single/dka/FiendOfTheShadowsTest.java
+  battlefield A: "White Knight"
+  battlefield A: "Fiend of the Shadows"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main A: activate "Fiend of the Shadows" targeting auto
+  answer A: "White Knight"
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Fiend of the Shadows"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "White Knight"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A contains 1 "Fiend of the Shadows"
+}
+
+scenario "FiendOfTheShadowsTest.testCardExile1" {
+  # from cards/single/dka/FiendOfTheShadowsTest.java
+  battlefield A: "Fiend of the Shadows"
+  hand B: "Swamp"
+  turn 1 A: attack "Fiend of the Shadows"
+  answer B: "Swamp"
+  turn 1 postcombat_main A: play "Swamp"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 17
+  assert battlefield A contains 1 "Fiend of the Shadows"
+  assert battlefield A contains 1 "Swamp"
+  assert hand B count 0
+}
+
+scenario "FiendOfTheShadowsTest.testCardExile2" {
+  # from cards/single/dka/FiendOfTheShadowsTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Fiend of the Shadows"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Fiend of the Shadows"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 1 end
+  assert life A 20
+  assert life B 14
+  assert battlefield A contains 1 "Fiend of the Shadows"
+  assert graveyard A lacks "Lightning Bolt"
+  assert hand B count 0
+  assert graveyard B contains 1 "Lightning Bolt"
+}

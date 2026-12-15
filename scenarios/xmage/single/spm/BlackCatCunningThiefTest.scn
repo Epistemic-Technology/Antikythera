@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/spm/BlackCatCunningThiefTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BlackCatCunningThiefTest.testBlackCatCunningThief" {
+  # from cards/single/spm/BlackCatCunningThiefTest.java
+  hand A: "Black Cat, Cunning Thief"
+  battlefield A: 8 "Swamp"
+  library B: "Fugitive Wizard", "Bear Cub", 30 "Plains"
+  turn 1 precombat_main A: cast "Black Cat, Cunning Thief" any_cost targeting auto
+  target A: player B
+  answer A: "Bear Cub"
+  answer A: "Fugitive Wizard"
+  turn 1 postcombat_main A: cast "Bear Cub" any_cost targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Fugitive Wizard" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Bear Cub"
+  assert battlefield A contains 1 "Fugitive Wizard"
+}

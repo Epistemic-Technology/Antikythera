@@ -1,0 +1,44 @@
+# Converted from XMage's cards/enchantments/SpreadingSeasTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpreadingSeasTest.testUtopiaSprawlWithSpreadingSeas" {
+  # from cards/enchantments/SpreadingSeasTest.java
+  hand A: "Spreading Seas"
+  battlefield A: "Forest"
+  battlefield A: 10 "Island"
+  hand A: "Utopia Sprawl"
+  turn 1 precombat_main A: cast "Utopia Sprawl" any_cost targeting any "Forest"
+  answer A: "Green"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Spreading Seas" any_cost targeting any "Forest"
+  run_to turn 1 postcombat_main
+  assert is not any "Forest" forest
+}
+
+scenario "SpreadingSeasTest.testSpreadingSeasWithUrzaLand" {
+  skip "unadjudicated: unknown type, subtype, or color `urzas`"
+  # from cards/enchantments/SpreadingSeasTest.java
+  hand A: "Spreading Seas"
+  battlefield A: "Urza's Tower"
+  battlefield A: 10 "Island"
+  turn 1 precombat_main A: cast "Spreading Seas" any_cost targeting any "Urza's Tower"
+  run_to turn 1 postcombat_main
+  assert is not any "Urza's Tower" urzas
+  assert is not any "Urza's Tower" tower
+}
+
+scenario "SpreadingSeasTest.testSpreadingRemovesOtherAbilities" {
+  # from cards/enchantments/SpreadingSeasTest.java
+  hand A: "Spreading Seas"
+  battlefield A: 2 "Island"
+  battlefield B: "Kher Keep"
+  battlefield B: 2 "Mountain"
+  turn 1 precombat_main A: cast "Spreading Seas" any_cost targeting any "Kher Keep"
+  turn 1 postcombat_main B: check cannot_activate "Kher Keep"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Spreading Seas"
+  assert battlefield B lacks "Kobolds of Kher Keep"
+  assert untapped all "Kher Keep"
+}

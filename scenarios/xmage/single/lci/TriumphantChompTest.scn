@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/lci/TriumphantChompTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TriumphantChompTest.test_chomp_nodinosaur" {
+  # from cards/single/lci/TriumphantChompTest.java
+  hand A: "Triumphant Chomp"
+  battlefield A: "Mountain"
+  battlefield A: "Enormous Baloth"
+  battlefield B: "Colossadactyl"
+  turn 1 precombat_main A: cast "Triumphant Chomp" any_cost targeting any "Colossadactyl"
+  run_to turn 1 postcombat_main
+  assert damage any B "Colossadactyl" 2
+}
+
+scenario "TriumphantChompTest.test_chomp_dinosaur" {
+  # from cards/single/lci/TriumphantChompTest.java
+  hand A: "Triumphant Chomp"
+  battlefield A: "Mountain"
+  battlefield A: "Bellowing Aegisaur"
+  battlefield A: "Raging Regisaur"
+  battlefield B: "Colossadactyl"
+  turn 1 precombat_main A: cast "Triumphant Chomp" any_cost targeting any "Colossadactyl"
+  run_to turn 1 postcombat_main
+  assert damage any B "Colossadactyl" 4
+}

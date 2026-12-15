@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/tdm/DragonfireBladeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DragonfireBladeTest.colorsTest" {
+  # from cards/single/tdm/DragonfireBladeTest.java
+  battlefield A: "Dragonfire Blade"
+  battlefield A: 10 "Forest"
+  battlefield A: "Ornithopter"
+  battlefield A: "Aegis Turtle"
+  battlefield A: "Grizzled Leotau"
+  battlefield A: "Mantis Rider"
+  battlefield A: "Glint-Eye Nephilim"
+  turn 1 precombat_main A: activate "Dragonfire Blade" targeting any "Ornithopter"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Dragonfire Blade" targeting any "Aegis Turtle"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Dragonfire Blade" targeting any "Grizzled Leotau"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Dragonfire Blade" targeting any "Mantis Rider"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Dragonfire Blade" targeting any "Glint-Eye Nephilim"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 end
+  assert attached any "Dragonfire Blade" to any "Glint-Eye Nephilim"
+  assert pt any A "Glint-Eye Nephilim" 4 4
+}

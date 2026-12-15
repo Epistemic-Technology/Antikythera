@@ -1,0 +1,76 @@
+# Converted from XMage's cards/abilities/keywords/StormTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "StormTest.testStorm1x" {
+  # from cards/abilities/keywords/StormTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Grapeshot"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
+  run_to turn 1 end
+  assert life B 15
+}
+
+scenario "StormTest.testStorm2x" {
+  # from cards/abilities/keywords/StormTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Grapeshot"
+  hand A: 2 "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "StormTest.testStorm3x" {
+  # from cards/abilities/keywords/StormTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Grapeshot"
+  hand A: 3 "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
+  run_to turn 1 end
+  assert life B 7
+}
+
+scenario "StormTest.testStorm4x" {
+  # from cards/abilities/keywords/StormTest.java
+  battlefield A: 6 "Mountain"
+  hand A: "Grapeshot"
+  hand A: 4 "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
+  run_to turn 1 end
+  assert life B 3
+}
+
+scenario "StormTest.testNoStorm" {
+  # from cards/abilities/keywords/StormTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Grapeshot"
+  turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "StormTest.testStormSpellCountered" {
+  # from cards/abilities/keywords/StormTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Grapeshot"
+  hand A: "Lightning Bolt"
+  hand B: "Counterspell"
+  battlefield B: 2 "Island"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
+  turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Grapeshot"
+  run_to turn 1 end
+  assert life B 16
+}

@@ -1,0 +1,19 @@
+# Converted from XMage's cards/copy/ProgenitorMimicTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ProgenitorMimicTest.testDeadbridgeChant" {
+  # from cards/copy/ProgenitorMimicTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: 3 "Forest"
+  hand A: "Deadbridge Chant"
+  battlefield A: "Silvercoat Lion"
+  library A: "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", 30 "Plains"
+  turn 1 precombat_main A: cast "Deadbridge Chant" any_cost targeting auto
+  answer A: "Silvercoat Lion"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Deadbridge Chant"
+  assert battlefield A contains 2 "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 2 2
+  assert graveyard A contains 9 "Progenitor Mimic"
+}

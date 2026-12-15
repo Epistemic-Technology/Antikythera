@@ -1,0 +1,183 @@
+# Converted from XMage's cards/cost/additional/RevealedOrControlledDragonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RevealedOrControlledDragonTest.noDragon" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Draconic Roar"
+  battlefield B: "Fortress Crab"
+  turn 1 precombat_main A: cast "Draconic Roar" any_cost targeting auto
+  target A: "Fortress Crab"
+  run_to turn 1 begin_combat
+  assert damage any B "Fortress Crab" 3
+  assert life B 20
+}
+
+scenario "RevealedOrControlledDragonTest.chooseNotToReveal" {
+  skip "unadjudicated: life of B is 17, expected 20"
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Draconic Roar"
+  battlefield B: "Fortress Crab"
+  hand A: "Dragon Hatchling"
+  turn 1 precombat_main A: cast "Draconic Roar" any_cost targeting auto
+  answer A: done
+  target A: "Fortress Crab"
+  run_to turn 1 begin_combat
+  assert damage any B "Fortress Crab" 3
+  assert life B 20
+}
+
+scenario "RevealedOrControlledDragonTest.revealDragon" {
+  skip "unadjudicated: queued answer Text('Dragon Hatchling') was never used; decisions it could not answer: ChooseAdditionalCost { spell: ObjId(41v3) } [[mode 1; mode 2]]"
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Draconic Roar"
+  battlefield B: "Fortress Crab"
+  hand A: "Dragon Hatchling"
+  turn 1 precombat_main A: cast "Draconic Roar" any_cost targeting auto
+  answer A: "Dragon Hatchling"
+  target A: "Fortress Crab"
+  run_to turn 1 begin_combat
+  assert damage any B "Fortress Crab" 3
+  assert life B 17
+}
+
+scenario "RevealedOrControlledDragonTest.controlDragon" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Draconic Roar"
+  battlefield B: "Fortress Crab"
+  battlefield A: "Dragon Whelp"
+  turn 1 precombat_main A: cast "Draconic Roar" any_cost targeting auto
+  target A: "Fortress Crab"
+  run_to turn 1 begin_combat
+  assert damage any B "Fortress Crab" 3
+  assert life B 17
+}
+
+scenario "RevealedOrControlledDragonTest.controlDragonSacBeforeResolve" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Draconic Roar"
+  battlefield B: "Fortress Crab"
+  battlefield A: "Dragon Whelp"
+  battlefield A: "Bloodthrone Vampire"
+  turn 1 precombat_main A: cast "Draconic Roar" any_cost targeting auto
+  target A: "Fortress Crab"
+  turn 1 precombat_main A: activate "Bloodthrone Vampire" targeting auto
+  answer A: "Dragon Whelp"
+  run_to turn 1 begin_combat
+  assert damage any B "Fortress Crab" 3
+  assert life B 17
+  assert pt any A "Bloodthrone Vampire" 3 3
+}
+
+scenario "RevealedOrControlledDragonTest.testRoarHand" {
+  skip "unadjudicated: queued answer Text('Shivan Dragon') was never used; decisions it could not answer: ChooseAdditionalCost { spell: ObjId(42v3) } [[mode 1; mode 2]]"
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  hand A: "Shivan Dragon"
+  hand A: "Draconic Roar"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Draconic Roar" any_cost targeting any "Silvercoat Lion"
+  answer A: "Shivan Dragon"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Draconic Roar"
+  assert life A 17
+}
+
+scenario "RevealedOrControlledDragonTest.testRoarBattlefield" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  battlefield A: "Shivan Dragon"
+  hand A: "Draconic Roar"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Draconic Roar" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Draconic Roar"
+  assert life A 17
+}
+
+scenario "RevealedOrControlledDragonTest.testRoarFalse" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  hand A: "Draconic Roar"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Draconic Roar" any_cost targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Draconic Roar"
+  assert life A 20
+}
+
+scenario "RevealedOrControlledDragonTest.testOratorHand" {
+  skip "unadjudicated: queued answer Text('Shivan Dragon') was never used; decisions it could not answer: ChooseAdditionalCost { spell: ObjId(42v3) } [[mode 1; mode 2]]"
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  hand A: "Shivan Dragon"
+  hand A: "Orator of Ojutai"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Orator of Ojutai" any_cost targeting auto
+  answer A: "Shivan Dragon"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Orator of Ojutai"
+  assert hand A count 2
+}
+
+scenario "RevealedOrControlledDragonTest.testOratorBattlefield" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  battlefield A: "Shivan Dragon"
+  hand A: "Orator of Ojutai"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Orator of Ojutai" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Orator of Ojutai"
+  assert hand A count 1
+}
+
+scenario "RevealedOrControlledDragonTest.testOratorFalse" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  hand A: "Orator of Ojutai"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Orator of Ojutai" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Orator of Ojutai"
+  assert hand A count 0
+}
+
+scenario "RevealedOrControlledDragonTest.testSentinelsHand" {
+  skip "unadjudicated: queued answer Text('Shivan Dragon') was never used; decisions it could not answer: ChooseAdditionalCost { spell: ObjId(42v3) } [[mode 1; mode 2]]"
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  hand A: "Shivan Dragon"
+  hand A: "Scaleguard Sentinels"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "Scaleguard Sentinels" any_cost targeting auto
+  answer A: "Shivan Dragon"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Scaleguard Sentinels"
+  assert counters any "Scaleguard Sentinels" +1/+1 1
+}
+
+scenario "RevealedOrControlledDragonTest.testSentinelsBattlefield" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  battlefield A: "Shivan Dragon"
+  hand A: "Scaleguard Sentinels"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "Scaleguard Sentinels" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Scaleguard Sentinels"
+  assert counters any "Scaleguard Sentinels" +1/+1 1
+}
+
+scenario "RevealedOrControlledDragonTest.testSentinelsFalse" {
+  # from cards/cost/additional/RevealedOrControlledDragonTest.java
+  hand A: "Scaleguard Sentinels"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: cast "Scaleguard Sentinels" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Scaleguard Sentinels"
+  assert counters any "Scaleguard Sentinels" +1/+1 0
+}

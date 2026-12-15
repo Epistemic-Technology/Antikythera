@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/woe/AshiokWickedManipulatorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AshiokWickedManipulatorTest.ReplacementPoet" {
+  # from cards/single/woe/AshiokWickedManipulatorTest.java
+  battlefield A: "Ashiok, Wicked Manipulator"
+  battlefield A: "Arrogant Poet"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion"
+  turn 1 A: attack "Arrogant Poet"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert exile A count 2
+}

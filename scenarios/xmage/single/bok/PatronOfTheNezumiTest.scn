@@ -1,0 +1,51 @@
+# Converted from XMage's cards/single/bok/PatronOfTheNezumiTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PatronOfTheNezumiTest.testEffectWithTokens" {
+  # from cards/single/bok/PatronOfTheNezumiTest.java
+  battlefield A: "Patron of the Nezumi"
+  battlefield A: 5 "Swamp"
+  battlefield A: 5 "Plains"
+  hand A: "Sinkhole"
+  hand A: "Elesh Norn, Grand Cenobite"
+  battlefield B: "Elspeth, Sun's Champion"
+  turn 2 precombat_main B: activate "Elspeth, Sun's Champion" targeting auto
+  turn 4 precombat_main B: activate "Elspeth, Sun's Champion" targeting auto
+  turn 5 precombat_main A: cast "Elesh Norn, Grand Cenobite" any_cost targeting auto
+  run_to turn 5 postcombat_main
+  assert battlefield B count 1
+  assert life A 20
+  assert life B 14
+}
+
+scenario "PatronOfTheNezumiTest.testEffectWithRIP" {
+  # from cards/single/bok/PatronOfTheNezumiTest.java
+  battlefield A: "Patron of the Nezumi"
+  battlefield A: 5 "Swamp"
+  battlefield A: 5 "Plains"
+  hand A: "Sinkhole"
+  hand A: "Elesh Norn, Grand Cenobite"
+  battlefield A: "Rest in Peace"
+  battlefield B: 5 "Ornithopter"
+  turn 1 precombat_main A: cast "Elesh Norn, Grand Cenobite" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert exile B count 5
+  assert life A 20
+  assert life B 20
+}
+
+scenario "PatronOfTheNezumiTest.testEffectWithCreatures" {
+  # from cards/single/bok/PatronOfTheNezumiTest.java
+  battlefield A: "Patron of the Nezumi"
+  battlefield A: 5 "Swamp"
+  battlefield A: 5 "Plains"
+  hand A: "Sinkhole"
+  hand A: "Elesh Norn, Grand Cenobite"
+  battlefield B: 5 "Ornithopter"
+  turn 1 precombat_main A: cast "Elesh Norn, Grand Cenobite" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+  assert life A 20
+  assert life B 15
+}

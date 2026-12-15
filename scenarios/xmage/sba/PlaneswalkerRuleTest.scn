@@ -1,0 +1,35 @@
+# Converted from XMage's sba/PlaneswalkerRuleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PlaneswalkerRuleTest.testDontDestroySamePlaneswalkers" {
+  # from sba/PlaneswalkerRuleTest.java
+  hand A: "Jace, Memory Adept"
+  battlefield A: 5 "Island"
+  battlefield B: "Jace, Memory Adept"
+  turn 1 precombat_main A: cast "Jace, Memory Adept" any_cost targeting auto
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Jace, Memory Adept"
+  assert battlefield B contains 1 "Jace, Memory Adept"
+}
+
+scenario "PlaneswalkerRuleTest.testDontDestroySameSubtype" {
+  # from sba/PlaneswalkerRuleTest.java
+  hand A: "Jace Beleren"
+  battlefield A: 3 "Island"
+  battlefield B: "Jace, Memory Adept"
+  turn 1 precombat_main A: cast "Jace Beleren" any_cost targeting auto
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Jace Beleren"
+  assert battlefield B contains 1 "Jace, Memory Adept"
+}
+
+scenario "PlaneswalkerRuleTest.testDestroySamePlaneswalkers" {
+  # from sba/PlaneswalkerRuleTest.java
+  hand A: "Jace, Memory Adept"
+  battlefield A: 5 "Island"
+  battlefield A: "Jace, Memory Adept"
+  turn 1 precombat_main A: cast "Jace, Memory Adept" any_cost targeting auto
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Jace, Memory Adept"
+}

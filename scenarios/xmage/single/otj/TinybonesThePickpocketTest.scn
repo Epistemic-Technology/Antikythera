@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/otj/TinybonesThePickpocketTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TinybonesThePickpocketTest.test_CastPermanent_WithOtherType" {
+  # from cards/single/otj/TinybonesThePickpocketTest.java
+  battlefield A: "Tinybones, the Pickpocket"
+  graveyard B: "Raging Goblin"
+  battlefield A: "Swamp"
+  turn 1 A: attack "Tinybones, the Pickpocket" at player B
+  target A: "Raging Goblin"
+  answer A: yes
+  run_to turn 1 end_combat
+  assert battlefield A contains 1 "Raging Goblin"
+  assert tapped all "Swamp"
+}
+
+scenario "TinybonesThePickpocketTest.test_NoToCast" {
+  # from cards/single/otj/TinybonesThePickpocketTest.java
+  battlefield A: "Tinybones, the Pickpocket"
+  graveyard B: "Raging Goblin"
+  battlefield A: "Swamp"
+  turn 1 A: attack "Tinybones, the Pickpocket" at player B
+  target A: "Raging Goblin"
+  answer A: no
+  run_to turn 1 end_combat
+  assert graveyard B contains 1 "Raging Goblin"
+  assert untapped all "Swamp"
+}

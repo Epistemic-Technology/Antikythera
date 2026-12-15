@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/stx/EliteSpellbinderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EliteSpellbinderTest.testCostIncreaseDoesntAffectCascade" {
+  # from cards/single/stx/EliteSpellbinderTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Elite Spellbinder"
+  battlefield B: 10 "Wastes"
+  hand B: "Maelstrom Colossus"
+  library B: "Shock", "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: cast "Elite Spellbinder" any_cost targeting auto
+  target A: player B
+  answer A: "Maelstrom Colossus"
+  turn 1 postcombat_main B: check exile B contains 1 "Maelstrom Colossus"
+  turn 2 precombat_main B: cast "Maelstrom Colossus" any_cost targeting auto
+  answer B: yes
+  target B: player A
+  run_to turn 2 end
+  assert tapped_count "Wastes" 10
+  assert life A 17
+}

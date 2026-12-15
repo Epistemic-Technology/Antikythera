@@ -1,0 +1,50 @@
+# Converted from XMage's cards/abilities/activated/ReconfigureTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReconfigureTest.testAttach" {
+  skip "unadjudicated: activating 'Bronzeplate Boar' is not legal for A at turn 1 precombat_main; legal options: [activate 'Bronzeplate Boar'; pass]"
+  # from cards/abilities/activated/ReconfigureTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Bronzeplate Boar"
+  turn 1 precombat_main A: activate "Bronzeplate Boar" ability 2 targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert is not any "Bronzeplate Boar" creature
+  assert is any "Bronzeplate Boar" equipment
+  assert attached any "Bronzeplate Boar" to any "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 5 4
+  assert has any A "Silvercoat Lion" trample
+}
+
+scenario "ReconfigureTest.testSigardasAid" {
+  # from cards/abilities/activated/ReconfigureTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Sigarda's Aid"
+  hand A: "Bronzeplate Boar"
+  turn 1 precombat_main A: cast "Bronzeplate Boar" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  answer A: yes
+  run_to turn 1 end
+  assert is not any "Bronzeplate Boar" creature
+  assert is any "Bronzeplate Boar" equipment
+  assert attached any "Bronzeplate Boar" to any "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 5 4
+  assert has any A "Silvercoat Lion" trample
+}
+
+scenario "ReconfigureTest.testPuresteelPaladin" {
+  # from cards/abilities/activated/ReconfigureTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Bronzeplate Boar"
+  battlefield A: "Puresteel Paladin"
+  battlefield A: 2 "Darksteel Relic"
+  turn 1 precombat_main A: activate "Bronzeplate Boar" targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert is not any "Bronzeplate Boar" creature
+  assert is any "Bronzeplate Boar" equipment
+  assert attached any "Bronzeplate Boar" to any "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 5 4
+  assert has any A "Silvercoat Lion" trample
+}

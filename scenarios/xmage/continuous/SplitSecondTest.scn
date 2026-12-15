@@ -1,0 +1,43 @@
+# Converted from XMage's cards/continuous/SplitSecondTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SplitSecondTest.testCopiedSpell" {
+  # from cards/continuous/SplitSecondTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Doublecast"
+  hand A: "Sudden Shock"
+  hand A: "Raging Goblin"
+  turn 1 precombat_main A: cast "Doublecast" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Sudden Shock" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Raging Goblin" any_cost targeting auto
+  run_to turn 1 end
+  assert life B 16
+  assert battlefield A contains 1 "Raging Goblin"
+}
+
+scenario "SplitSecondTest.testMoltenDisasterUnkicked" {
+  # from cards/continuous/SplitSecondTest.java
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Molten Disaster"
+  hand B: "Shock"
+  battlefield A: "Fortress Crab"
+  battlefield A: "Bottle Gnomes"
+  battlefield B: "Runeclaw Bear"
+  battlefield B: "Seacoast Drake"
+  turn 1 precombat_main A: cast "Molten Disaster" any_cost targeting auto
+  answer A: no
+  answer A: x 1
+  turn 1 precombat_main B: cast "Shock" any_cost targeting any "Fortress Crab"
+  turn 1 precombat_main A: activate "Bottle Gnomes" targeting auto
+  run_to turn 1 end
+  assert life A 22
+  assert life B 19
+  assert damage any A "Fortress Crab" 3
+  assert graveyard A contains 1 "Bottle Gnomes"
+  assert damage any B "Runeclaw Bear" 1
+  assert damage any B "Seacoast Drake" 0
+}

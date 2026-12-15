@@ -1,0 +1,23 @@
+# Converted from XMage's cards/triggers/SoulWardenTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SoulWardenTest.testDisabledEffectOnChangeZone" {
+  # from cards/triggers/SoulWardenTest.java
+  battlefield A: 6 "Plateau"
+  battlefield A: "Soul Warden"
+  hand A: "Lightning Bolt"
+  hand A: 2 "Elite Vanguard"
+  hand A: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  turn 1 declare_attackers A: cast "Lightning Bolt" any_cost targeting any "Soul Warden"
+  turn 1 postcombat_main A: cast "Elite Vanguard" any_cost targeting auto
+  run_to turn 1 end
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Soul Warden"
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 2 "Elite Vanguard"
+  assert life A 23
+  assert life B 20
+}

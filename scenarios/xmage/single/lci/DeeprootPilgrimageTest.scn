@@ -1,0 +1,49 @@
+# Converted from XMage's cards/single/lci/DeeprootPilgrimageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeeprootPilgrimageTest.test_batch_tapped" {
+  # from cards/single/lci/DeeprootPilgrimageTest.java
+  battlefield A: "Deeproot Pilgrimage"
+  battlefield A: 4 "Coral Commando"
+  hand A: "Sleep"
+  battlefield A: 4 "Island"
+  turn 1 precombat_main A: cast "Sleep" any_cost targeting player A
+  run_to turn 1 begin_combat
+  assert tapped_count "Coral Commando" 4
+  assert battlefield A contains 1 "Merfolk"
+}
+
+scenario "DeeprootPilgrimageTest.test_triggering_on_attack" {
+  # from cards/single/lci/DeeprootPilgrimageTest.java
+  battlefield A: "Deeproot Pilgrimage"
+  battlefield A: "Coral Commando"
+  turn 1 A: attack "Coral Commando" at player B
+  run_to turn 1 declare_blockers
+  assert tapped_count "Coral Commando" 1
+  assert battlefield A contains 1 "Merfolk"
+}
+
+scenario "DeeprootPilgrimageTest.test_not_triggering_on_non_merfolk" {
+  # from cards/single/lci/DeeprootPilgrimageTest.java
+  battlefield A: "Deeproot Pilgrimage"
+  battlefield A: "Grizzly Bears"
+  hand A: "Sleep"
+  battlefield A: 4 "Island"
+  turn 1 precombat_main A: cast "Sleep" any_cost targeting player A
+  run_to turn 1 begin_combat
+  assert tapped_count "Grizzly Bears" 1
+  assert battlefield A lacks "Merfolk"
+}
+
+scenario "DeeprootPilgrimageTest.test_not_triggering_on_opp_merfolks" {
+  # from cards/single/lci/DeeprootPilgrimageTest.java
+  battlefield A: "Deeproot Pilgrimage"
+  battlefield B: "Coral Commando"
+  hand A: "Sleep"
+  battlefield A: 4 "Island"
+  turn 1 precombat_main A: cast "Sleep" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert tapped_count "Coral Commando" 1
+  assert battlefield A lacks "Merfolk"
+}

@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/bfz/HalimarTidecallerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HalimarTidecallerTest.testMe" {
+  # from cards/single/bfz/HalimarTidecallerTest.java
+  battlefield A: "Halimar Tidecaller"
+  battlefield A: "Treetop Village"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: activate "Treetop Village" targeting auto
+  turn 1 A: attack "Treetop Village"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert has any A "Treetop Village" flying
+  assert has any A "Treetop Village" trample
+}

@@ -1,0 +1,107 @@
+# Converted from XMage's cards/watchers/KiraGreatGlassSpinnerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KiraGreatGlassSpinnerTest.counterFirst" {
+  # from cards/watchers/KiraGreatGlassSpinnerTest.java
+  battlefield A: "Ugin, the Spirit Dragon"
+  battlefield A: "Kira, Great Glass-Spinner"
+  turn 1 precombat_main A: activate "Ugin, the Spirit Dragon" targeting any "Kira, Great Glass-Spinner"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Kira, Great Glass-Spinner"
+  assert counters any "Ugin, the Spirit Dragon" loyalty 9
+}
+
+scenario "KiraGreatGlassSpinnerTest.counterFirstResolveSecond" {
+  # from cards/watchers/KiraGreatGlassSpinnerTest.java
+  battlefield A: "Ugin, the Spirit Dragon"
+  battlefield A: 4 "Island"
+  hand A: "Unsummon"
+  battlefield A: "Kira, Great Glass-Spinner"
+  turn 1 precombat_main A: activate "Ugin, the Spirit Dragon" targeting any "Kira, Great Glass-Spinner"
+  turn 1 precombat_main A: cast "Unsummon" any_cost targeting any "Kira, Great Glass-Spinner"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Kira, Great Glass-Spinner"
+  assert counters any "Ugin, the Spirit Dragon" loyalty 9
+  assert graveyard A contains 1 "Unsummon"
+}
+
+scenario "KiraGreatGlassSpinnerTest.counterFirstThisTurn_counterFirstOnNextTurn" {
+  # from cards/watchers/KiraGreatGlassSpinnerTest.java
+  battlefield A: "Ugin, the Spirit Dragon"
+  battlefield A: "Kira, Great Glass-Spinner"
+  turn 1 precombat_main A: activate "Ugin, the Spirit Dragon" targeting any "Kira, Great Glass-Spinner"
+  turn 3 precombat_main A: activate "Ugin, the Spirit Dragon" targeting any "Kira, Great Glass-Spinner"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Kira, Great Glass-Spinner"
+  assert counters any "Ugin, the Spirit Dragon" loyalty 11
+}
+
+scenario "KiraGreatGlassSpinnerTest.testKiraGreatGlassSpinnerFirstSpellTurn" {
+  # from cards/watchers/KiraGreatGlassSpinnerTest.java
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Kira, Great Glass-Spinner"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Kira, Great Glass-Spinner"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield B contains 1 "Kira, Great Glass-Spinner"
+}
+
+scenario "KiraGreatGlassSpinnerTest.testKiraGreatGlassSpinnerRightAbility" {
+  # from cards/watchers/KiraGreatGlassSpinnerTest.java
+  battlefield A: "Steadfast Guard"
+  battlefield A: "Angelic Benediction"
+  battlefield B: "Kira, Great Glass-Spinner"
+  turn 1 A: attack "Steadfast Guard" at player B
+  answer A: "Whenever"
+  target A: "Kira, Great Glass-Spinner"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped all "Kira, Great Glass-Spinner"
+}
+
+scenario "KiraGreatGlassSpinnerTest.testKiraGreatGlassSpinnerRightAbilityOtherOrder" {
+  # from cards/watchers/KiraGreatGlassSpinnerTest.java
+  battlefield A: "Steadfast Guard"
+  battlefield A: "Angelic Benediction"
+  battlefield B: "Kira, Great Glass-Spinner"
+  turn 1 A: attack "Steadfast Guard" at player B
+  answer A: "exalted"
+  target A: "Kira, Great Glass-Spinner"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped all "Kira, Great Glass-Spinner"
+}
+
+scenario "KiraGreatGlassSpinnerTest.counterFirstBlinkCounterNext" {
+  # from cards/watchers/KiraGreatGlassSpinnerTest.java
+  battlefield A: "Ugin, the Spirit Dragon"
+  battlefield A: 2 "Plateau"
+  hand A: "Shock"
+  hand A: "Cloudshift"
+  battlefield A: "Kira, Great Glass-Spinner"
+  turn 1 precombat_main A: activate "Ugin, the Spirit Dragon" targeting any "Kira, Great Glass-Spinner"
+  turn 1 begin_combat A: cast "Cloudshift" any_cost targeting any "Kira, Great Glass-Spinner"
+  turn 1 postcombat_main A: cast "Shock" any_cost targeting any "Kira, Great Glass-Spinner"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Kira, Great Glass-Spinner"
+  assert counters any "Ugin, the Spirit Dragon" loyalty 9
+  assert graveyard A contains 1 "Shock"
+  assert graveyard A contains 1 "Cloudshift"
+}
+
+scenario "KiraGreatGlassSpinnerTest.counterCorrectlyMultipleOnStack" {
+  # from cards/watchers/KiraGreatGlassSpinnerTest.java
+  battlefield A: 5 "Forest"
+  hand A: "Battlegrowth"
+  hand A: "Dragonscale Boon"
+  battlefield A: "Kira, Great Glass-Spinner"
+  turn 1 precombat_main A: cast "Battlegrowth" any_cost targeting any "Kira, Great Glass-Spinner"
+  turn 1 precombat_main A: cast "Dragonscale Boon" any_cost targeting any "Kira, Great Glass-Spinner"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Kira, Great Glass-Spinner"
+  assert graveyard A contains 1 "Battlegrowth"
+  assert graveyard A contains 1 "Dragonscale Boon"
+  assert pt any A "Kira, Great Glass-Spinner" 4 4
+}

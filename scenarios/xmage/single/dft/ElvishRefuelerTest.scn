@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/dft/ElvishRefuelerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ElvishRefuelerTest.testExhaustPrevention" {
+  # from cards/single/dft/ElvishRefuelerTest.java
+  battlefield A: "Elvish Refueler"
+  hand A: "Elvish Refueler"
+  battlefield A: 7 "Forest"
+  turn 1 precombat_main A: check can_activate "Elvish Refueler"
+  turn 1 precombat_main A: activate "Elvish Refueler" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: check cannot_activate "Elvish Refueler"
+  turn 1 postcombat_main A: cast "Elvish Refueler" any_cost targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate "Elvish Refueler" targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 end A: check cannot_activate "Elvish Refueler"
+  turn 2 end A: check cannot_activate "Elvish Refueler"
+  turn 3 precombat_main A: check can_activate "Elvish Refueler"
+  turn 3 precombat_main A: activate "Elvish Refueler" targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: check cannot_activate "Elvish Refueler"
+  run_to turn 3 end
+}

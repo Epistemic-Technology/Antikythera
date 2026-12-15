@@ -1,0 +1,35 @@
+# Converted from XMage's cards/abilities/oneshot/destroy/HideousEndTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HideousEndTest.testWithValidTarget" {
+  # from cards/abilities/oneshot/destroy/HideousEndTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Swamp"
+  battlefield A: "Swamp"
+  hand A: "Hideous End"
+  battlefield B: "Copper Myr"
+  turn 1 precombat_main A: cast "Hideous End" any_cost targeting any "Copper Myr"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Copper Myr"
+  assert life B 18
+}
+
+scenario "HideousEndTest.testWithPossibleProtection" {
+  # from cards/abilities/oneshot/destroy/HideousEndTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Swamp"
+  battlefield A: "Swamp"
+  hand A: "Hideous End"
+  battlefield B: "Plains"
+  battlefield B: "Plains"
+  battlefield B: "Copper Myr"
+  hand B: "Blessed Breath"
+  turn 1 precombat_main A: cast "Hideous End" any_cost targeting any "Copper Myr"
+  turn 1 precombat_main B: cast "Blessed Breath" any_cost targeting any "Copper Myr"
+  answer B: "Black"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Hideous End"
+  assert battlefield B contains 1 "Copper Myr"
+  assert life B 20
+}

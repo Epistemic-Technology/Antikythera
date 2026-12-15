@@ -1,0 +1,49 @@
+# Converted from XMage's cards/single/dka/HollowhengeSpiritTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HollowhengeSpiritTest.testCard" {
+  # from cards/single/dka/HollowhengeSpiritTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Hollowhenge Spirit"
+  battlefield B: "Craw Wurm"
+  turn 2 declare_blockers A: cast "Hollowhenge Spirit" any_cost targeting auto
+  turn 2 B: attack "Craw Wurm"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Hollowhenge Spirit"
+  assert battlefield B contains 1 "Craw Wurm"
+  assert untapped all "Hollowhenge Spirit"
+  assert tapped all "Craw Wurm"
+}
+
+scenario "HollowhengeSpiritTest.testCard1" {
+  # from cards/single/dka/HollowhengeSpiritTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Hollowhenge Spirit"
+  battlefield A: "Craw Wurm"
+  turn 1 declare_blockers A: cast "Hollowhenge Spirit" any_cost targeting auto
+  turn 1 A: attack "Craw Wurm"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Hollowhenge Spirit"
+  assert battlefield A contains 1 "Craw Wurm"
+  assert untapped all "Hollowhenge Spirit"
+  assert tapped all "Craw Wurm"
+}
+
+scenario "HollowhengeSpiritTest.testCard2" {
+  # from cards/single/dka/HollowhengeSpiritTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Hollowhenge Spirit"
+  battlefield A: "Craw Wurm"
+  turn 1 precombat_main A: cast "Hollowhenge Spirit" any_cost targeting auto
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Hollowhenge Spirit"
+  assert battlefield A contains 1 "Craw Wurm"
+  assert untapped all "Craw Wurm"
+}

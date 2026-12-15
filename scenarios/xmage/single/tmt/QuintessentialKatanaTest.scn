@@ -1,0 +1,37 @@
+# Converted from XMage's cards/single/tmt/QuintessentialKatanaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "QuintessentialKatanaTest.test_CombatDamageToPlayer_UntapAndGainLife" {
+  # from cards/single/tmt/QuintessentialKatanaTest.java
+  battlefield A: "Quintessential Katana"
+  battlefield A: 2 "Plains"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Quintessential Katana" targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 end_combat
+  assert pt any A "Grizzly Bears" 3 3
+  assert untapped all "Grizzly Bears"
+  assert life B 17
+  assert life A 22
+}
+
+scenario "QuintessentialKatanaTest.test_CombatDamageToCreature_UntapAndGainLife" {
+  # from cards/single/tmt/QuintessentialKatanaTest.java
+  battlefield A: "Quintessential Katana"
+  battlefield A: 2 "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Wall of Wood"
+  turn 1 precombat_main A: activate "Quintessential Katana" targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 B: block "Grizzly Bears" with "Wall of Wood"
+  run_to turn 1 end_combat
+  assert graveyard B contains 1 "Wall of Wood"
+  assert untapped all "Grizzly Bears"
+  assert life B 20
+  assert life A 22
+}

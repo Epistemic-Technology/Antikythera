@@ -1,0 +1,16 @@
+# Converted from XMage's cards/copy/HiveMindTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HiveMindTest.testTransform" {
+  # from cards/copy/HiveMindTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Hive Mind"
+  hand A: "Lightning Bolt"
+  answer B: yes
+  target B: player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert life A 17
+}

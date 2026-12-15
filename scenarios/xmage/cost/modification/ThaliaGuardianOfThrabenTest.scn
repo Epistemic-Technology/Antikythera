@@ -1,0 +1,15 @@
+# Converted from XMage's cards/cost/modification/ThaliaGuardianOfThrabenTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThaliaGuardianOfThrabenTest.testShouldHaveEnoughMana" {
+  # from cards/cost/modification/ThaliaGuardianOfThrabenTest.java
+  battlefield A: "Thalia, Guardian of Thraben"
+  battlefield A: 2 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 17
+  assert graveyard A count 1
+}

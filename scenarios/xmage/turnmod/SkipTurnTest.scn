@@ -1,0 +1,18 @@
+# Converted from XMage's turnmod/SkipTurnTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SkipTurnTest.testEaterOfDays" {
+  # from turnmod/SkipTurnTest.java
+  hand A: "Shrine of Boundless Growth"
+  battlefield A: 7 "Island"
+  hand A: "Eater of Days"
+  turn 1 precombat_main A: cast "Eater of Days" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shrine of Boundless Growth" any_cost targeting auto
+  run_to turn 5 precombat_main
+  assert battlefield A contains 1 "Eater of Days"
+  assert battlefield A contains 1 "Shrine of Boundless Growth"
+  assert counters any "Shrine of Boundless Growth" charge 1
+}

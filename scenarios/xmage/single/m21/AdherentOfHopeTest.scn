@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/m21/AdherentOfHopeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AdherentOfHopeTest.test_basri_in_play_controllerturn" {
+  # from cards/single/m21/AdherentOfHopeTest.java
+  battlefield A: "Adherent of Hope"
+  battlefield A: "Basri Ket"
+  run_to turn 1 postcombat_main
+  assert counters any "Adherent of Hope" +1/+1 1
+}
+
+scenario "AdherentOfHopeTest.test_basri_in_play_opponentturn" {
+  # from cards/single/m21/AdherentOfHopeTest.java
+  battlefield A: "Adherent of Hope"
+  battlefield A: "Basri Ket"
+  run_to turn 2 postcombat_main
+  assert counters any "Adherent of Hope" +1/+1 1
+}
+
+scenario "AdherentOfHopeTest.test_no_basri_in_play_controllerturn" {
+  # from cards/single/m21/AdherentOfHopeTest.java
+  battlefield A: "Adherent of Hope"
+  run_to turn 1 postcombat_main
+  assert counters any "Adherent of Hope" +1/+1 0
+}

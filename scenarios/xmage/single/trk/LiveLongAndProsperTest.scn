@@ -1,0 +1,92 @@
+# Converted from XMage's cards/single/trk/LiveLongAndProsperTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_IsLifeGain" {
+  # from cards/single/trk/LiveLongAndProsperTest.java
+  hand A: "Live Long and Prosper"
+  battlefield A: 5 "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: "Ajani's Pridemate"
+  turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
+  run_to turn 1 end
+  assert life A 40
+  assert counters any "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_LifeGainReplaced" {
+  # from cards/single/trk/LiveLongAndProsperTest.java
+  hand A: "Live Long and Prosper"
+  battlefield A: 5 "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: "Boon Reflection"
+  turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
+  run_to turn 1 end
+  assert life A 60
+}
+
+scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_CantGainLife" {
+  # from cards/single/trk/LiveLongAndProsperTest.java
+  hand A: "Live Long and Prosper"
+  battlefield A: 5 "Plains"
+  battlefield A: 2 "Island"
+  hand A: 2 "Mountain"
+  battlefield B: "Leyline of Punishment"
+  turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
+  run_to turn 1 end
+  assert life A 20
+  assert hand A count 4
+}
+
+scenario "LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss" {
+  skip "unadjudicated: life of B is 20, expected 25"
+  # from cards/single/trk/LiveLongAndProsperTest.java
+  hand A: "Live Long and Prosper"
+  battlefield A: 5 "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: "Platinum Angel"
+  life A -5
+  battlefield B: "Exquisite Blood"
+  turn 1 precombat_main B: check life B 25
+  turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
+  run_to turn 1 end
+  assert life A -10
+  assert life B 30
+}
+
+scenario "LiveLongAndProsperTest.test_DrawEqualToCardsInHand" {
+  # from cards/single/trk/LiveLongAndProsperTest.java
+  hand A: "Live Long and Prosper"
+  battlefield A: 5 "Plains"
+  battlefield A: 2 "Island"
+  hand A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
+  run_to turn 1 end
+  assert hand A count 6
+}
+
+scenario "LiveLongAndProsperTest.test_CantBeCountered" {
+  # from cards/single/trk/LiveLongAndProsperTest.java
+  hand A: "Live Long and Prosper"
+  battlefield A: 5 "Plains"
+  battlefield A: 2 "Island"
+  hand B: "Cancel"
+  battlefield B: 3 "Island"
+  turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
+  turn 1 precombat_main B: cast "Cancel" any_cost targeting any "Live Long and Prosper" in response to "Live Long and Prosper"
+  run_to turn 1 end
+  assert life A 40
+  assert graveyard A contains 1 "Live Long and Prosper"
+  assert graveyard B contains 1 "Cancel"
+}
+
+scenario "LiveLongAndProsperTest.test_NoMaximumHandSizeUntilYourNextTurn" {
+  # from cards/single/trk/LiveLongAndProsperTest.java
+  hand A: "Live Long and Prosper"
+  battlefield A: 5 "Plains"
+  battlefield A: 2 "Island"
+  hand A: 5 "Mountain"
+  turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
+  run_to turn 2 upkeep
+  assert hand A count 10
+}

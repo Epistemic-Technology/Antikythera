@@ -1,0 +1,50 @@
+# Converted from XMage's cards/abilities/keywords/FightTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FightTest.testSimpleFight" {
+  # from cards/abilities/keywords/FightTest.java
+  battlefield A: "Forest"
+  hand A: "Prey Upon"
+  battlefield A: "Sunhome Enforcer"
+  battlefield B: "Mammoth Spider"
+  turn 1 precombat_main A: cast "Prey Upon" any_cost targeting auto
+  target A: "Sunhome Enforcer"
+  target A: "Mammoth Spider"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert damage any A "Sunhome Enforcer" 3
+  assert damage any B "Mammoth Spider" 2
+}
+
+scenario "FightTest.testPumpFight" {
+  # from cards/abilities/keywords/FightTest.java
+  battlefield A: "Forest"
+  hand A: "Savage Swipe"
+  battlefield A: "Sunhome Enforcer"
+  battlefield B: "Caravan Hurda"
+  turn 1 precombat_main A: cast "Savage Swipe" any_cost targeting auto
+  target A: "Sunhome Enforcer"
+  target A: "Caravan Hurda"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 21
+  assert damage any A "Sunhome Enforcer" 1
+  assert damage any B "Caravan Hurda" 4
+}
+
+scenario "FightTest.testFightEvent" {
+  # from cards/abilities/keywords/FightTest.java
+  battlefield A: 7 "Forest"
+  hand A: "Foe-Razer Regent"
+  battlefield B: "Mammoth Spider"
+  turn 1 precombat_main A: cast "Foe-Razer Regent" any_cost targeting auto
+  answer A: yes
+  target A: "Mammoth Spider"
+  run_to turn 2 upkeep
+  assert life A 20
+  assert life B 20
+  assert counters any "Foe-Razer Regent" +1/+1 2
+  assert counters any "Mammoth Spider" +1/+1 0
+}

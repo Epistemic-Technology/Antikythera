@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/soi/KindlyStrangerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KindlyStrangerTest.transformDestroyCreature" {
+  # from cards/single/soi/KindlyStrangerTest.java
+  battlefield A: "Kindly Stranger"
+  battlefield A: 3 "Swamp"
+  graveyard A: "Bronze Sable"
+  graveyard A: "Bitterblossom"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: activate "Kindly Stranger" targeting auto
+  target A: "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Demon-Possessed Witch"
+  assert battlefield A lacks "Kindly Stranger"
+  assert graveyard B contains 1 "Hill Giant"
+}

@@ -1,0 +1,17 @@
+# Converted from XMage's cards/asthough/CastFromLibraryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastFromLibraryTest.testVizierOfTheMenagerieWithGenericCreatures" {
+  # from cards/asthough/CastFromLibraryTest.java
+  battlefield A: 8 "Forest"
+  hand A: "Vizier of the Menagerie"
+  library A: "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  turn 1 precombat_main A: cast "Vizier of the Menagerie" any_cost targeting auto
+  turn 1 begin_combat A: check cannot_cast "Silvercoat Lion"
+  turn 1 postcombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Vizier of the Menagerie"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert library A contains 1 "Silvercoat Lion"
+}

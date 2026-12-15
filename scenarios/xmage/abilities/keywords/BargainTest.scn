@@ -1,0 +1,147 @@
+# Converted from XMage's cards/abilities/keywords/BargainTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BargainTest.testBargainNotPaidOuphe" {
+  # from cards/abilities/keywords/BargainTest.java
+  hand A: "Troublemaker Ouphe"
+  battlefield A: 2 "Forest"
+  battlefield A: "Aesthir Glider"
+  battlefield B: "Aesthir Glider"
+  turn 1 precombat_main A: cast "Troublemaker Ouphe" any_cost targeting auto
+  answer A: no
+  run_to turn 1 end
+  assert battlefield B contains 1 "Aesthir Glider"
+}
+
+scenario "BargainTest.testBargainNothingToBargain" {
+  # from cards/abilities/keywords/BargainTest.java
+  hand A: "Troublemaker Ouphe"
+  battlefield A: 2 "Forest"
+  battlefield B: "Aesthir Glider"
+  turn 1 precombat_main A: cast "Troublemaker Ouphe" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield B contains 1 "Aesthir Glider"
+}
+
+scenario "BargainTest.testBargainPaidOupheNothingToTarget" {
+  # from cards/abilities/keywords/BargainTest.java
+  hand A: "Troublemaker Ouphe"
+  battlefield A: 2 "Forest"
+  battlefield A: "Aesthir Glider"
+  turn 1 precombat_main A: cast "Troublemaker Ouphe" any_cost targeting auto
+  answer A: yes
+  answer A: "Aesthir Glider"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Aesthir Glider"
+}
+
+scenario "BargainTest.testBargainPaidOuphe" {
+  # from cards/abilities/keywords/BargainTest.java
+  hand A: "Troublemaker Ouphe"
+  battlefield A: 2 "Forest"
+  battlefield A: "Aesthir Glider"
+  battlefield B: "Aesthir Glider"
+  turn 1 precombat_main A: cast "Troublemaker Ouphe" any_cost targeting auto
+  answer A: yes
+  answer A: "Aesthir Glider"
+  target A: "Aesthir Glider"
+  run_to turn 1 end
+  assert battlefield B lacks "Aesthir Glider"
+  assert exile B contains 1 "Aesthir Glider"
+  assert graveyard A contains 1 "Aesthir Glider"
+}
+
+scenario "BargainTest.testBargainPaidOupheThenFlicker" {
+  # from cards/abilities/keywords/BargainTest.java
+  hand A: "Troublemaker Ouphe"
+  hand A: "Cloudshift"
+  battlefield A: 3 "Savannah"
+  battlefield A: "Aesthir Glider"
+  battlefield B: "Aesthir Glider"
+  battlefield B: "Stone Golem"
+  turn 1 precombat_main A: cast "Troublemaker Ouphe" any_cost targeting auto
+  answer A: yes
+  answer A: "Aesthir Glider"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Aesthir Glider"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Troublemaker Ouphe"
+  run_to turn 1 end
+  assert battlefield B lacks "Aesthir Glider"
+  assert exile B contains 1 "Aesthir Glider"
+  assert battlefield B contains 1 "Stone Golem"
+  assert exile B lacks "Stone Golem"
+  assert graveyard A contains 1 "Aesthir Glider"
+}
+
+scenario "BargainTest.testBargainOn5ManaGlutton" {
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: Bargain { spell: ObjId(41v3) } [[sacrifice 'Darksteel Relic']]"
+  # from cards/abilities/keywords/BargainTest.java
+  battlefield A: 5 "Forest"
+  hand A: "Hamlet Glutton"
+  hand A: "Darksteel Relic"
+  turn 1 precombat_main A: check cannot_cast "Hamlet Glutton"
+  turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Hamlet Glutton"
+  turn 1 precombat_main A: cast "Hamlet Glutton" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: yes
+  answer A: "Darksteel Relic"
+  run_to turn 1 begin_combat
+  assert life A 23
+}
+
+scenario "BargainTest.testBargainOn7ManaGlutton" {
+  # from cards/abilities/keywords/BargainTest.java
+  battlefield A: 7 "Forest"
+  hand A: "Hamlet Glutton"
+  hand A: "Darksteel Relic"
+  turn 1 precombat_main A: check can_cast "Hamlet Glutton"
+  turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Hamlet Glutton"
+  turn 1 precombat_main A: cast "Hamlet Glutton" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: yes
+  answer A: "Darksteel Relic"
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert tapped_count "Forest" 5
+}
+
+scenario "BargainTest.testNoBargainOn7ManaGlutton" {
+  # from cards/abilities/keywords/BargainTest.java
+  battlefield A: 7 "Forest"
+  hand A: "Hamlet Glutton"
+  hand A: "Darksteel Relic"
+  turn 1 precombat_main A: check can_cast "Hamlet Glutton"
+  turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Hamlet Glutton"
+  turn 1 precombat_main A: cast "Hamlet Glutton" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: no
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert tapped_count "Forest" 7
+}
+
+scenario "BargainTest.testCantBargainOn7ManaGlutton" {
+  # from cards/abilities/keywords/BargainTest.java
+  battlefield A: 7 "Forest"
+  hand A: "Hamlet Glutton"
+  turn 1 precombat_main A: cast "Hamlet Glutton" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert tapped_count "Forest" 7
+}

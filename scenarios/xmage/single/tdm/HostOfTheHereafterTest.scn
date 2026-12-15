@@ -1,0 +1,44 @@
+# Converted from XMage's cards/single/tdm/HostOfTheHereafterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HostOfTheHereafterTest.testEntersWithCounters" {
+  # from cards/single/tdm/HostOfTheHereafterTest.java
+  hand A: "Host of the Hereafter"
+  battlefield A: 4 "Bayou"
+  turn 1 precombat_main A: cast "Host of the Hereafter" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Host of the Hereafter"
+  assert counters any "Host of the Hereafter" +1/+1 2
+}
+
+scenario "HostOfTheHereafterTest.testDiesMoveCounters" {
+  # from cards/single/tdm/HostOfTheHereafterTest.java
+  hand A: "Host of the Hereafter"
+  hand A: "Hero's Downfall"
+  battlefield A: 7 "Bayou"
+  battlefield A: "Bear Cub"
+  turn 1 precombat_main A: cast "Host of the Hereafter" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Hero's Downfall" any_cost targeting any "Host of the Hereafter"
+  target A: "Bear Cub"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Bear Cub"
+  assert counters any "Bear Cub" +1/+1 2
+}
+
+scenario "HostOfTheHereafterTest.exileNoCounters" {
+  # from cards/single/tdm/HostOfTheHereafterTest.java
+  hand A: "Host of the Hereafter"
+  hand A: "Feed the Serpent"
+  battlefield A: 8 "Bayou"
+  battlefield A: "Bear Cub"
+  turn 1 precombat_main A: cast "Host of the Hereafter" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Feed the Serpent" any_cost targeting any "Host of the Hereafter"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Bear Cub"
+  assert counters any "Bear Cub" +1/+1 0
+}

@@ -1,0 +1,19 @@
+# Converted from XMage's cards/copy/VesuvaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VesuvaTest.testGlimmerpost" {
+  # from cards/copy/VesuvaTest.java
+  hand A: "Glimmerpost"
+  hand A: "Vesuva"
+  hand B: "Glimmerpost"
+  turn 1 precombat_main A: play "Glimmerpost"
+  turn 2 precombat_main B: play "Glimmerpost"
+  turn 3 precombat_main A: play "Vesuva"
+  answer A: "Glimmerpost"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Glimmerpost"
+  assert battlefield B contains 1 "Glimmerpost"
+  assert life A 24
+  assert life B 22
+}

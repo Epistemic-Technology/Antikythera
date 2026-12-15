@@ -1,0 +1,206 @@
+# Converted from XMage's cards/triggers/BecomesTargetTriggerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BecomesTargetTriggerTest.testAshenmoorLiege" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: 3 "Island"
+  hand A: "Claustrophobia"
+  battlefield B: "Ashenmoor Liege"
+  turn 1 precombat_main A: cast "Claustrophobia" any_cost targeting any "Ashenmoor Liege"
+  run_to turn 1 begin_combat
+  assert life A 16
+  assert battlefield A contains 1 "Claustrophobia"
+  assert pt any B "Ashenmoor Liege" 4 1
+}
+
+scenario "BecomesTargetTriggerTest.testGlyphKeeperCountersFirstSpell" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Glyph Keeper"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Glyph Keeper"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield B contains 1 "Glyph Keeper"
+}
+
+scenario "BecomesTargetTriggerTest.testGlyphKeeperCountersFirstSpellEachTurn" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  battlefield B: "Glyph Keeper"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Glyph Keeper"
+  turn 2 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Glyph Keeper"
+  run_to turn 2 begin_combat
+  assert graveyard A contains 2 "Lightning Bolt"
+  assert battlefield B contains 1 "Glyph Keeper"
+}
+
+scenario "BecomesTargetTriggerTest.testGlyphKeeperCountersFirstSpellButNotSecondSpell" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  battlefield B: "Glyph Keeper"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Glyph Keeper"
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting any "Glyph Keeper"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains 2 "Lightning Bolt"
+  assert battlefield B lacks "Glyph Keeper"
+}
+
+scenario "BecomesTargetTriggerTest.testGlyphKeeperCountersFirstAbilityButNotSecondOne" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Glyph Keeper"
+  hand A: "Soulstinger"
+  hand A: "Cartouche of Strength"
+  battlefield A: 6 "Swamp"
+  battlefield A: 6 "Forest"
+  battlefield B: "Memnite"
+  turn 1 precombat_main A: cast "Soulstinger" any_cost targeting auto
+  target A: "Glyph Keeper"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cartouche of Strength" any_cost targeting any "Glyph Keeper"
+  answer A: yes
+  target A: "Memnite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Glyph Keeper"
+  assert graveyard A lacks "Soulstinger"
+  assert graveyard A lacks "Cartouche of Strength"
+  assert battlefield A contains 1 "Cartouche of Strength"
+  assert graveyard B contains 1 "Memnite"
+  assert pt all A "Glyph Keeper" 6 4
+  assert counters any "Glyph Keeper" -1/-1 0
+}
+
+scenario "BecomesTargetTriggerTest.testThunderbreakRegent" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield B: "Mountain"
+  battlefield A: "Thunderbreak Regent"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Thunderbreak Regent"
+  run_to turn 1 begin_combat
+  assert damage any A "Thunderbreak Regent" 3
+  assert life B 17
+}
+
+scenario "BecomesTargetTriggerTest.testIllusionaryArmor" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Axebane Beast"
+  battlefield A: 5 "Island"
+  hand A: "Illusionary Armor"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Illusionary Armor" any_cost targeting any "Axebane Beast"
+  turn 1 begin_combat A: check power A "Axebane Beast" 7
+  turn 1 begin_combat A: check toughness A "Axebane Beast" 8
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Axebane Beast"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Illusionary Armor"
+  assert pt any A "Axebane Beast" 3 4
+  assert damage any A "Axebane Beast" 3
+}
+
+scenario "BecomesTargetTriggerTest.testFracturedLoyalty" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Kraken Hatchling"
+  battlefield A: 2 "Mountain"
+  hand A: "Fractured Loyalty"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Fractured Loyalty" any_cost targeting any "Kraken Hatchling"
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Kraken Hatchling"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A lacks "Kraken Hatchling"
+  assert damage any B "Kraken Hatchling" 3
+}
+
+scenario "BecomesTargetTriggerTest.testBattleMammothSeparateTargets" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Battle Mammoth"
+  battlefield A: "Runeclaw Bear"
+  battlefield B: 3 "Savannah"
+  hand B: "Common Bond"
+  turn 1 precombat_main B: cast "Common Bond" any_cost targeting any "Battle Mammoth", any "Runeclaw Bear"
+  answer A: "Whenever"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Common Bond"
+  assert pt any A "Battle Mammoth" 7 6
+  assert pt any A "Runeclaw Bear" 3 3
+  assert hand A count 2
+}
+
+scenario "BecomesTargetTriggerTest.testBattleMammothSameTarget" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Runeclaw Bear', pick: Some(Any) }) is not a legal target; legal targets: ['Battle Mammoth']"
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Battle Mammoth"
+  battlefield A: "Runeclaw Bear"
+  battlefield B: 3 "Savannah"
+  hand B: "Common Bond"
+  turn 1 precombat_main B: cast "Common Bond" any_cost targeting any "Runeclaw Bear", any "Runeclaw Bear"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Common Bond"
+  assert pt any A "Runeclaw Bear" 4 4
+  assert hand A count 1
+}
+
+scenario "BecomesTargetTriggerTest.testBattleMammothRepeatAbility" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Battle Mammoth"
+  battlefield A: "Runeclaw Bear"
+  battlefield B: 8 "Forest"
+  battlefield B: "Shapers of Nature"
+  turn 1 precombat_main B: activate "Shapers of Nature" targeting any "Runeclaw Bear"
+  answer A: yes
+  turn 1 precombat_main B: activate "Shapers of Nature" targeting any "Runeclaw Bear"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert pt any A "Runeclaw Bear" 4 4
+  assert hand A count 2
+}
+
+scenario "BecomesTargetTriggerTest.testAngelicCubDoubleTarget" {
+  skip "unadjudicated: cast 'Common Bond' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Angelic Cub"
+  battlefield A: 3 "Savannah"
+  hand A: "Common Bond"
+  turn 1 precombat_main A: cast "Common Bond" any_cost targeting any "Angelic Cub", any "Angelic Cub"
+  run_to turn 1 begin_combat
+  assert pt any A "Angelic Cub" 4 4
+  assert has any A "Angelic Cub" flying
+}
+
+scenario "BecomesTargetTriggerTest.testUnsettledMarinerFieldOfRuin" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Unsettled Mariner"
+  battlefield A: "Evolving Wilds"
+  battlefield B: "Field of Ruin"
+  battlefield B: 2 "Wastes"
+  turn 1 precombat_main B: activate "Field of Ruin" targeting auto
+  target B: "Evolving Wilds"
+  answer B: no
+  run_to turn 1 begin_combat
+  assert graveyard A count 0
+  assert graveyard B contains 1 "Field of Ruin"
+}
+
+scenario "BecomesTargetTriggerTest.testCounterAbilitySacrificedSource" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Unsettled Mariner"
+  battlefield A: "Glorious Anthem"
+  battlefield B: "Felidar Cub"
+  turn 1 precombat_main B: activate "Felidar Cub" targeting auto
+  target B: "Glorious Anthem"
+  answer B: no
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Felidar Cub"
+  assert pt any A "Unsettled Mariner" 3 3
+}

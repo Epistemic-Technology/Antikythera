@@ -1,0 +1,14 @@
+# Converted from XMage's cards/continuous/UnboundFlourishingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnboundFlourishingTest.test_MultipleXInstances" {
+  skip "unadjudicated: scripted check at turn 1 was never reached (add a run_to past it, or the player never got that decision)"
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: 2 "Swamp"
+  hand A: "Chalice of the Void"
+  turn 1 precombat_main A: cast "Chalice of the Void" any_cost targeting auto
+  answer A: x 1
+  turn 1 begin_combat A: check counters A "Chalice of the Void" charge 1
+  run_to turn 1 begin_combat
+}

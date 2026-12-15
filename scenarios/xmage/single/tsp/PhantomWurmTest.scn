@@ -1,0 +1,160 @@
+# Converted from XMage's cards/single/tsp/PhantomWurmTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PhantomWurmTest.test_DoubleBlocked" {
+  skip "unadjudicated: scripted attack for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: "Memnite"
+  battlefield B: "Eager Cadet"
+  turn 1 A: attack "Phantom Wurm" at player B
+  turn 1 B: block "Phantom Wurm" with "Memnite"
+  turn 1 B: block "Phantom Wurm" with "Eager Cadet"
+  answer A: done
+  run_to turn 1 end
+  assert graveyard B contains 1 "Memnite"
+  assert graveyard B contains 1 "Eager Cadet"
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 3
+}
+
+scenario "PhantomWurmTest.test_BlockedByAnotherPhantom" {
+  skip "unadjudicated: scripted attack for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: "Phantom Nomad"
+  turn 1 A: attack "Phantom Wurm" at player B
+  turn 1 B: block "Phantom Wurm" with "Phantom Nomad"
+  run_to turn 1 end
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 3
+  assert damage any B "Phantom Nomad" 0
+  assert counters any "Phantom Nomad" +1/+1 1
+}
+
+scenario "PhantomWurmTest.test_BlockedByAnotherPhantom_ThenBolt" {
+  skip "unadjudicated: scripted attack for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: "Phantom Nomad"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Phantom Wurm" at player B
+  turn 1 B: block "Phantom Wurm" with "Phantom Nomad"
+  turn 1 combat_damage B: cast "Lightning Bolt" any_cost targeting any "Phantom Wurm"
+  run_to turn 1 end
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 2
+  assert damage any B "Phantom Nomad" 0
+  assert counters any "Phantom Nomad" +1/+1 1
+}
+
+scenario "PhantomWurmTest.test_DoubleStrike" {
+  skip "unadjudicated: scripted attack for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: "Adorned Pouncer"
+  turn 1 A: attack "Phantom Wurm" at player B
+  turn 1 B: block "Phantom Wurm" with "Adorned Pouncer"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Adorned Pouncer"
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 2
+}
+
+scenario "PhantomWurmTest.test_DoubleBlocked_OneFirstStrikeOneNormal" {
+  skip "unadjudicated: scripted attack for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: "Memnite"
+  battlefield B: "Goblin Striker"
+  turn 1 A: attack "Phantom Wurm" at player B
+  turn 1 B: block "Phantom Wurm" with "Memnite"
+  turn 1 B: block "Phantom Wurm" with "Goblin Striker"
+  answer A: done
+  run_to turn 1 end
+  assert graveyard B contains 1 "Memnite"
+  assert graveyard B contains 1 "Goblin Striker"
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 2
+}
+
+scenario "PhantomWurmTest.test_DoubleBlocked_TwoFirstStrike" {
+  skip "unadjudicated: scripted attack for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: "Boros Recruit"
+  battlefield B: "Goblin Striker"
+  turn 1 A: attack "Phantom Wurm" at player B
+  turn 1 B: block "Phantom Wurm" with "Boros Recruit"
+  turn 1 B: block "Phantom Wurm" with "Goblin Striker"
+  answer A: done
+  run_to turn 1 end
+  assert graveyard B contains 1 "Boros Recruit"
+  assert graveyard B contains 1 "Goblin Striker"
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 3
+}
+
+scenario "PhantomWurmTest.test_Blocked_ThenBolt" {
+  skip "unadjudicated: scripted attack for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: "Memnite"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Phantom Wurm" at player B
+  turn 1 B: block "Phantom Wurm" with "Memnite"
+  turn 1 combat_damage B: cast "Lightning Bolt" any_cost targeting any "Phantom Wurm"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Memnite"
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 2
+}
+
+scenario "PhantomWurmTest.test_Blocked_FirstStrike_ThenBolt" {
+  skip "unadjudicated: scripted attack for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: "Boros Recruit"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Phantom Wurm" at player B
+  turn 1 B: block "Phantom Wurm" with "Boros Recruit"
+  turn 1 first_strike_damage B: cast "Lightning Bolt" any_cost targeting any "Phantom Wurm"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Boros Recruit"
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 2
+}
+
+scenario "PhantomWurmTest.test_Simultanous_NonCombat" {
+  skip "unadjudicated: +1/+1 counters on 'Phantom Wurm' is 0, expected 3"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield A: "Memnite"
+  battlefield A: "Boros Recruit"
+  battlefield A: 3 "Forest"
+  hand A: "Band Together"
+  turn 1 precombat_main A: cast "Band Together" any_cost targeting auto
+  target A: "Memnite"
+  target A: "Boros Recruit"
+  target A: "Phantom Wurm"
+  run_to turn 1 begin_combat
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 3
+}
+
+scenario "PhantomWurmTest.test_Bolt_ThenBolt" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Phantom Wurm', pick: Some(Any) }) is not a legal target; legal targets: [player A; player B]"
+  # from cards/single/tsp/PhantomWurmTest.java
+  battlefield A: "Phantom Wurm"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Lightning Bolt"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Phantom Wurm"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Phantom Wurm"
+  run_to turn 1 begin_combat
+  assert damage any A "Phantom Wurm" 0
+  assert counters any "Phantom Wurm" +1/+1 2
+}

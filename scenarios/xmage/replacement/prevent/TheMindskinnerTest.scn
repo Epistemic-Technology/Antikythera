@@ -1,0 +1,18 @@
+# Converted from XMage's cards/replacement/prevent/TheMindskinnerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheMindskinnerTest.testPreventionAndMill" {
+  # from cards/replacement/prevent/TheMindskinnerTest.java
+  battlefield A: "The Mindskinner"
+  battlefield A: "Goblin Piker"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 A: attack "Goblin Piker" at player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert graveyard A count 1
+  assert graveyard B count 5
+}

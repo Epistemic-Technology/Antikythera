@@ -1,0 +1,73 @@
+# Converted from XMage's cards/abilities/keywords/ModularTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ModularTest.testModularEnters" {
+  # from cards/abilities/keywords/ModularTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: 4 "Swamp"
+  hand A: "Arcbound Bruiser"
+  hand A: "Arcbound Hybrid"
+  turn 1 precombat_main A: cast "Arcbound Bruiser" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Arcbound Hybrid" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Arcbound Bruiser"
+  assert battlefield A contains 1 "Arcbound Hybrid"
+  assert pt any A "Arcbound Bruiser" 3 3
+  assert pt any A "Arcbound Hybrid" 2 2
+}
+
+scenario "ModularTest.testModularLeaves" {
+  # from cards/abilities/keywords/ModularTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: 5 "Mountain"
+  hand A: "Arcbound Bruiser"
+  hand A: "Arcbound Hybrid"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Arcbound Bruiser" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Arcbound Hybrid" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Arcbound Bruiser"
+  answer A: yes
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Arcbound Bruiser"
+  assert battlefield A contains 1 "Arcbound Hybrid"
+  assert graveyard A contains 1 "Arcbound Bruiser"
+  assert pt any A "Arcbound Hybrid" 5 5
+}
+
+scenario "ModularTest.testInkmothNexus" {
+  # from cards/abilities/keywords/ModularTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Inkmoth Nexus"
+  hand A: "Arcbound Ravager"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Ravager" any_cost targeting auto
+  turn 1 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Arcbound Ravager"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Arcbound Ravager"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert counters any "Inkmoth Nexus" +1/+1 1
+}
+
+scenario "ModularTest.testMinusCounters" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Arcbound Bruiser', pick: Some(Any) }) is not a legal target; legal targets: ['Memnite'; player A; player B]"
+  # from cards/abilities/keywords/ModularTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Arcbound Bruiser"
+  battlefield A: "Memnite"
+  hand A: "Puncture Blast"
+  turn 1 precombat_main A: cast "Puncture Blast" any_cost targeting any "Arcbound Bruiser"
+  answer A: yes
+  run_to turn 1 end
+  assert graveyard A contains 1 "Arcbound Bruiser"
+  assert graveyard A contains 1 "Puncture Blast"
+  assert counters any "Memnite" +1/+1 3
+}

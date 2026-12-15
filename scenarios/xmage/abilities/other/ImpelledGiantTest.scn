@@ -1,0 +1,14 @@
+# Converted from XMage's cards/abilities/other/ImpelledGiantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ImpelledGiantTest.testGainsPower" {
+  # from cards/abilities/other/ImpelledGiantTest.java
+  battlefield A: "Impelled Giant"
+  battlefield A: "Hurloon Minotaur"
+  turn 1 precombat_main A: activate "Impelled Giant" targeting auto
+  answer A: "Hurloon Minotaur"
+  run_to turn 1 begin_combat
+  assert tapped all "Hurloon Minotaur"
+  assert pt any A "Impelled Giant" 5 3
+}

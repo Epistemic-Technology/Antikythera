@@ -1,0 +1,17 @@
+# Converted from XMage's cards/abilities/equipped/BatterskullTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BatterskullTest.testEquippedToGerm" {
+  # from cards/abilities/equipped/BatterskullTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Batterskull"
+  turn 1 precombat_main A: cast "Batterskull" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert hand A count 0
+  assert battlefield A contains 1 "Batterskull"
+  assert battlefield A contains 1 "Phyrexian Germ"
+  assert pt any A "Phyrexian Germ" 4 4
+}

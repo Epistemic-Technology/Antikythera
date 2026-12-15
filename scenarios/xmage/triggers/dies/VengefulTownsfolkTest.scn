@@ -1,0 +1,95 @@
+# Converted from XMage's cards/triggers/dies/VengefulTownsfolkTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VengefulTownsfolkTest.testOnTokens" {
+  # from cards/triggers/dies/VengefulTownsfolkTest.java
+  battlefield A: "Vengeful Townsfolk"
+  hand A: "Raise the Alarm"
+  hand B: "Duneblast"
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Plains"
+  battlefield B: 2 "Forest"
+  battlefield B: 2 "Swamp"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  answer B: "Vengeful Townsfolk"
+  turn 2 precombat_main B: cast "Duneblast" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert graveyard B contains 1 "Duneblast"
+  assert battlefield A count 3
+  assert battlefield A contains 1 "Vengeful Townsfolk"
+  assert pt any A "Vengeful Townsfolk" 4 4
+}
+
+scenario "VengefulTownsfolkTest.testOnNonToken" {
+  # from cards/triggers/dies/VengefulTownsfolkTest.java
+  battlefield A: "Vengeful Townsfolk"
+  battlefield A: 3 "Grizzly Bears"
+  hand B: "Duneblast"
+  battlefield B: 3 "Plains"
+  battlefield B: 2 "Forest"
+  battlefield B: 2 "Swamp"
+  answer B: "Vengeful Townsfolk"
+  turn 2 precombat_main B: cast "Duneblast" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert graveyard B contains 1 "Duneblast"
+  assert graveyard A contains 3 "Grizzly Bears"
+  assert battlefield A count 1
+  assert battlefield A contains 1 "Vengeful Townsfolk"
+  assert pt any A "Vengeful Townsfolk" 4 4
+}
+
+scenario "VengefulTownsfolkTest.testTwoSeparateDestroy" {
+  # from cards/triggers/dies/VengefulTownsfolkTest.java
+  battlefield A: "Vengeful Townsfolk"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Elite Vanguard"
+  hand B: 2 "Doom Blade"
+  battlefield B: 4 "Swamp"
+  turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Elite Vanguard"
+  turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 2 "Doom Blade"
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Elite Vanguard"
+  assert battlefield A count 1
+  assert battlefield A contains 1 "Vengeful Townsfolk"
+  assert pt any A "Vengeful Townsfolk" 5 5
+}
+
+scenario "VengefulTownsfolkTest.testControllerMatters" {
+  # from cards/triggers/dies/VengefulTownsfolkTest.java
+  battlefield A: "Vengeful Townsfolk"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Elite Vanguard"
+  hand B: 2 "Doom Blade"
+  battlefield B: 4 "Swamp"
+  turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Elite Vanguard"
+  turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 2 "Doom Blade"
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Elite Vanguard"
+  assert battlefield A count 1
+  assert battlefield A contains 1 "Vengeful Townsfolk"
+  assert pt any A "Vengeful Townsfolk" 4 4
+}
+
+scenario "VengefulTownsfolkTest.testDoubleSacrifice" {
+  # from cards/triggers/dies/VengefulTownsfolkTest.java
+  battlefield A: "Vengeful Townsfolk"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Elite Vanguard"
+  hand B: "Barter in Blood"
+  battlefield B: 4 "Swamp"
+  turn 2 precombat_main B: cast "Barter in Blood" any_cost targeting auto
+  answer A: "Grizzly Bears"
+  answer A: "Elite Vanguard"
+  run_to turn 2 begin_combat
+  assert graveyard B contains 1 "Barter in Blood"
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Elite Vanguard"
+  assert battlefield A count 1
+  assert battlefield A contains 1 "Vengeful Townsfolk"
+  assert pt any A "Vengeful Townsfolk" 4 4
+}

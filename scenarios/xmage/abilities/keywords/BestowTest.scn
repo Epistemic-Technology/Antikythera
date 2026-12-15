@@ -1,0 +1,225 @@
+# Converted from XMage's cards/abilities/keywords/BestowTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BestowTest.bestowEnchantmentToCreature" {
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Silent Artisan"
+  hand A: "Hopeful Eidolon"
+  hand A: "Gods Willing"
+  turn 1 precombat_main A: cast "Hopeful Eidolon" bestowed targeting any "Silent Artisan"
+  turn 1 postcombat_main A: cast "Gods Willing" any_cost targeting any "Silent Artisan"
+  answer A: "White"
+  target A: none
+  run_to turn 1 end
+  assert battlefield A contains 1 "Silent Artisan"
+  assert pt any A "Silent Artisan" 3 5
+  assert battlefield A contains 1 "Hopeful Eidolon"
+  assert pt any A "Hopeful Eidolon" 1 1
+}
+
+scenario "BestowTest.bestowStaysEnchantment" {
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Silent Artisan"
+  hand A: "Hopeful Eidolon"
+  turn 1 precombat_main A: cast "Hopeful Eidolon" bestowed targeting any "Silent Artisan"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Silent Artisan"
+  assert pt any A "Silent Artisan" 4 6
+  assert has any A "Silent Artisan" lifelink
+  assert battlefield A contains 1 "Hopeful Eidolon"
+  assert is any "Hopeful Eidolon" aura
+  assert is any "Hopeful Eidolon" enchantment
+  assert is not any "Hopeful Eidolon" creature
+  assert is not any "Hopeful Eidolon" spirit
+}
+
+scenario "BestowTest.bestowEnchantmentBecomesCreature" {
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 4 "Plains"
+  battlefield A: "Safehold Elite"
+  hand A: "Hopeful Eidolon"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Hopeful Eidolon" bestowed targeting any "Safehold Elite"
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Safehold Elite"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Safehold Elite"
+  assert pt any A "Safehold Elite" 1 1
+  assert battlefield A contains 1 "Hopeful Eidolon"
+  assert pt any A "Hopeful Eidolon" 1 1
+  assert is any "Hopeful Eidolon" creature
+  assert is any "Hopeful Eidolon" spirit
+  assert is any "Hopeful Eidolon" enchantment
+  assert is not any "Hopeful Eidolon" aura
+}
+
+scenario "BestowTest.bestowCheckForCorrectCMC" {
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 7 "Island"
+  hand A: "Hypnotic Siren"
+  hand B: "Disdainful Stroke"
+  battlefield B: 2 "Island"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Hypnotic Siren" bestowed targeting any "Silvercoat Lion"
+  turn 1 precombat_main B: check stack count 1
+  turn 1 precombat_main B: check cannot_cast "Disdainful Stroke"
+  run_to turn 1 begin_combat
+  assert hand A lacks "Hypnotic Siren"
+  assert graveyard A lacks "Hypnotic Siren"
+  assert hand B contains 1 "Disdainful Stroke"
+  assert battlefield A contains 1 "Hypnotic Siren"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 3 3
+}
+
+scenario "BestowTest.bestowMogissWarhound" {
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Mogis's Warhound"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: 4 "Mountain"
+  hand B: "Chandra's Outrage"
+  turn 1 postcombat_main A: cast "Mogis's Warhound" bestowed targeting any "Silvercoat Lion"
+  turn 1 end B: cast "Chandra's Outrage" any_cost targeting any "Silvercoat Lion"
+  run_to turn 3 postcombat_main
+  assert life A 18
+  assert life B 18
+  assert hand A lacks "Mogis's Warhound"
+  assert battlefield A contains 1 "Mogis's Warhound"
+  assert graveyard A contains 1 "Silvercoat Lion"
+}
+
+scenario "BestowTest.testSightlessBrawlerCantAttackAloneEnforced" {
+  skip "unadjudicated: attacking with 'Sightless Brawler' is not legal; legal declarations: [attack with nothing]"
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Sightless Brawler"
+  turn 1 A: attack "Sightless Brawler"
+  run_to turn 1 end_combat
+  assert life B 20
+  assert untapped all "Sightless Brawler"
+}
+
+scenario "BestowTest.testSightlessBrawlerAttacksWithOthers" {
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Sightless Brawler"
+  battlefield A: "Elite Vanguard"
+  turn 1 A: attack "Sightless Brawler"
+  turn 1 A: attack "Elite Vanguard"
+  run_to turn 1 end_combat
+  assert life B 15
+  assert tapped all "Sightless Brawler"
+}
+
+scenario "BestowTest.testSightlessBrawlerBestowedCantAttackAloneEnforced" {
+  skip "unadjudicated: attacking with 'Elite Vanguard' is not legal; legal declarations: [attack with nothing]"
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 5 "Plains"
+  hand A: "Sightless Brawler"
+  battlefield A: "Elite Vanguard"
+  turn 1 precombat_main A: cast "Sightless Brawler" bestowed targeting any "Elite Vanguard"
+  turn 1 A: attack "Elite Vanguard"
+  run_to turn 1 end_combat
+  assert hand A lacks "Sightless Brawler"
+  assert life B 20
+  assert untapped all "Elite Vanguard"
+  assert pt any A "Elite Vanguard" 5 3
+}
+
+scenario "BestowTest.testSightlessBrawlerBestowedAttacksWithOthers" {
+  # from cards/abilities/keywords/BestowTest.java
+  battlefield A: 5 "Plains"
+  hand A: "Sightless Brawler"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Memnite"
+  turn 1 precombat_main A: cast "Sightless Brawler" bestowed targeting any "Elite Vanguard"
+  turn 1 A: attack "Elite Vanguard"
+  turn 1 A: attack "Memnite"
+  run_to turn 1 end_combat
+  assert hand A lacks "Sightless Brawler"
+  assert life B 14
+  assert tapped all "Elite Vanguard"
+  assert pt any A "Elite Vanguard" 5 3
+}
+
+scenario "BestowTest.testCastBestowWithCostReduction" {
+  # from cards/abilities/keywords/BestowTest.java
+  hand A: "Nylea's Emissary"
+  battlefield A: 4 "Forest"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 2 "Transcendent Envoy"
+  turn 1 precombat_main A: cast "Nylea's Emissary" bestowed targeting any "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Nylea's Emissary"
+  assert pt any A "Silvercoat Lion" 5 5
+  assert is not any "Nylea's Emissary" creature
+  assert is any "Nylea's Emissary" enchantment
+  assert is any "Nylea's Emissary" aura
+}
+
+scenario "BestowTest.testCastBestowFlash" {
+  skip "unadjudicated: cast 'Nylea's Emissary' is not legal for A at turn 1 begin_combat; legal options: [pass]"
+  # from cards/abilities/keywords/BestowTest.java
+  hand A: "Nylea's Emissary"
+  battlefield A: 6 "Forest"
+  battlefield A: "Sigarda's Aid"
+  battlefield A: "Memnite"
+  turn 1 begin_combat A: cast "Nylea's Emissary" bestowed targeting any "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Nylea's Emissary"
+  assert pt any A "Memnite" 4 4
+  assert is not any "Nylea's Emissary" creature
+  assert is any "Nylea's Emissary" enchantment
+  assert is any "Nylea's Emissary" aura
+}
+
+scenario "BestowTest.testBestowSubtype" {
+  # from cards/abilities/keywords/BestowTest.java
+  hand A: 2 "Hopeful Eidolon"
+  battlefield A: 5 "Plains"
+  battlefield A: "Waxmane Baku"
+  battlefield A: "Drogskol Cavalry"
+  turn 1 precombat_main A: cast "Hopeful Eidolon" bestowed targeting any "Waxmane Baku"
+  turn 1 begin_combat A: check counters A "Waxmane Baku" ki 0
+  turn 1 begin_combat A: check life A 20
+  turn 1 postcombat_main A: cast "Hopeful Eidolon" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hopeful Eidolon"
+  assert pt any A "Waxmane Baku" 3 3
+  assert counters any "Waxmane Baku" ki 1
+  assert life A 22
+}
+
+scenario "BestowTest.testBestowSBATiming" {
+  skip "unadjudicated: copies of 'Crusader of Odric' in A's Battlefield is 0, expected 1"
+  # from cards/abilities/keywords/BestowTest.java
+  hand A: 2 "Hopeful Eidolon"
+  hand A: 2 "Pyroclasm"
+  battlefield A: 10 "Plateau"
+  battlefield A: "Crusader of Odric"
+  battlefield A: "Memnite"
+  battlefield A: "Eager Cadet"
+  turn 1 precombat_main A: cast "Hopeful Eidolon" bestowed targeting any "Memnite"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Hopeful Eidolon" bestowed targeting any "Eager Cadet"
+  turn 1 begin_combat A: check power A "Memnite" 2
+  turn 1 begin_combat A: check toughness A "Memnite" 2
+  turn 1 begin_combat A: check power A "Eager Cadet" 2
+  turn 1 begin_combat A: check toughness A "Eager Cadet" 2
+  turn 1 begin_combat A: check power A "Crusader of Odric" 3
+  turn 1 begin_combat A: check toughness A "Crusader of Odric" 3
+  turn 1 postcombat_main A: cast "Pyroclasm" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hopeful Eidolon"
+  assert battlefield A contains 1 "Crusader of Odric"
+  assert damage any A "Crusader of Odric" 2
+  assert graveyard A count 3
+}

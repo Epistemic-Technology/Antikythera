@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/dka/ZombieApocalypseTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ZombieApocalypseTest.testCard" {
+  # from cards/single/dka/ZombieApocalypseTest.java
+  battlefield A: 6 "Swamp"
+  hand A: "Zombie Apocalypse"
+  graveyard A: 2 "Bog Raiders"
+  graveyard A: "Toxic Nim"
+  battlefield A: "White Knight"
+  battlefield B: 2 "Black Knight"
+  turn 1 precombat_main A: cast "Zombie Apocalypse" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A count 2
+  assert graveyard B count 2
+  assert battlefield A contains 2 "Bog Raiders"
+  assert battlefield A contains 1 "Toxic Nim"
+  assert battlefield A lacks "White Knight"
+  assert battlefield A lacks "Black Knight"
+}

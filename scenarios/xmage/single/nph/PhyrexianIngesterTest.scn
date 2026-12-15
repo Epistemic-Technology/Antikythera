@@ -1,0 +1,72 @@
+# Converted from XMage's cards/single/nph/PhyrexianIngesterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PhyrexianIngesterTest.test_Ingest" {
+  # from cards/single/nph/PhyrexianIngesterTest.java
+  hand A: "Phyrexian Ingester"
+  battlefield A: 7 "Island"
+  battlefield A: "Elite Vanguard"
+  turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
+  target A: "Elite Vanguard"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Elite Vanguard"
+  assert pt any A "Phyrexian Ingester" 5 4
+}
+
+scenario "PhyrexianIngesterTest.test_Panharmonicon" {
+  # from cards/single/nph/PhyrexianIngesterTest.java
+  hand A: "Phyrexian Ingester"
+  battlefield A: 7 "Island"
+  battlefield A: "Panharmonicon"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
+  answer A: "<i>Imprint</i>"
+  target A: "Elite Vanguard"
+  answer A: yes
+  target A: "Grizzly Bears"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Elite Vanguard"
+  assert exile A contains 1 "Grizzly Bears"
+  assert pt any A "Phyrexian Ingester" 7 6
+}
+
+scenario "PhyrexianIngesterTest.test_DestroyInResponse" {
+  # from cards/single/nph/PhyrexianIngesterTest.java
+  hand A: "Phyrexian Ingester"
+  battlefield A: 9 "Underground Sea"
+  battlefield A: "Elite Vanguard"
+  hand A: "Doom Blade"
+  turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Elite Vanguard"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Phyrexian Ingester"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Elite Vanguard"
+  assert graveyard A contains 1 "Phyrexian Ingester"
+}
+
+scenario "PhyrexianIngesterTest.test_BlinkInResponse" {
+  skip "unadjudicated: power/toughness of 'Phyrexian Ingester' is [(5, 4)], expected 3/3"
+  # from cards/single/nph/PhyrexianIngesterTest.java
+  hand A: "Phyrexian Ingester"
+  battlefield A: 8 "Tundra"
+  battlefield A: "Elite Vanguard"
+  hand A: "Ephemerate"
+  turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Elite Vanguard"
+  turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Phyrexian Ingester"
+  target A: "Elite Vanguard"
+  answer A: no
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Elite Vanguard"
+  assert pt any A "Phyrexian Ingester" 3 3
+}

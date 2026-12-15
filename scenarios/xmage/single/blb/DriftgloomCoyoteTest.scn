@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/blb/DriftgloomCoyoteTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DriftgloomCoyoteTest.test_ExiledCreatureHadPowerTwo" {
+  # from cards/single/blb/DriftgloomCoyoteTest.java
+  hand A: "Driftgloom Coyote"
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Driftgloom Coyote" any_cost targeting auto
+  target A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains 1 "Grizzly Bears"
+  assert counters any "Driftgloom Coyote" +1/+1 1
+  assert pt any A "Driftgloom Coyote" 4 5
+}
+
+scenario "DriftgloomCoyoteTest.test_ExiledCreatureHadPowerThree" {
+  # from cards/single/blb/DriftgloomCoyoteTest.java
+  hand A: "Driftgloom Coyote"
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Driftgloom Coyote" any_cost targeting auto
+  target A: "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile B contains 1 "Hill Giant"
+  assert counters any "Driftgloom Coyote" +1/+1 0
+  assert pt any A "Driftgloom Coyote" 3 4
+}

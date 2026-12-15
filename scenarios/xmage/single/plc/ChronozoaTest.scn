@@ -1,0 +1,12 @@
+# Converted from XMage's cards/single/plc/ChronozoaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChronozoaTest.testVanishing" {
+  # from cards/single/plc/ChronozoaTest.java
+  battlefield A: 4 "Island"
+  hand A: "Chronozoa"
+  turn 1 precombat_main A: cast "Chronozoa" any_cost targeting auto
+  run_to turn 5 draw
+  assert counters any "Chronozoa" time 1
+}

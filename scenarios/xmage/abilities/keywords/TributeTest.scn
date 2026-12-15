@@ -1,0 +1,17 @@
+# Converted from XMage's cards/abilities/keywords/TributeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TributeTest.testPharagaxGiant" {
+  # from cards/abilities/keywords/TributeTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Ink-Eyes, Servant of Oni"
+  graveyard B: "Pharagax Giant"
+  turn 1 A: attack "Ink-Eyes, Servant of Oni"
+  answer B: yes
+  run_to turn 1 postcombat_main
+  assert tapped all "Ink-Eyes, Servant of Oni"
+  assert life B 15
+  assert battlefield A contains 1 "Pharagax Giant"
+  assert pt any A "Pharagax Giant" 5 5
+}

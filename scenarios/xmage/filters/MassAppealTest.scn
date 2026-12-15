@@ -1,0 +1,30 @@
+# Converted from XMage's cards/filters/MassAppealTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MassAppealTest.testNoDraw" {
+  # from cards/filters/MassAppealTest.java
+  battlefield A: 3 "Island"
+  hand A: "Mass Appeal"
+  turn 1 precombat_main A: cast "Mass Appeal" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert hand A count 0
+  assert hand B count 0
+}
+
+scenario "MassAppealTest.testDrawingCards" {
+  # from cards/filters/MassAppealTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 2 "Ana Disciple"
+  battlefield A: 3 "Alabaster Mage"
+  hand A: "Mass Appeal"
+  battlefield B: 6 "Ana Disciple"
+  turn 1 precombat_main A: cast "Mass Appeal" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert hand A count 5
+  assert hand B count 0
+}

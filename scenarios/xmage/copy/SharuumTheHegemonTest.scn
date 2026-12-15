@@ -1,0 +1,34 @@
+# Converted from XMage's cards/copy/SharuumTheHegemonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SharuumTheHegemonTest.testCloneTriggered" {
+  skip "unadjudicated: life of A is 21, expected 24"
+  # from cards/copy/SharuumTheHegemonTest.java
+  battlefield A: "Sharuum the Hegemon"
+  hand A: "Clone"
+  battlefield A: 4 "Island"
+  battlefield A: "Blood Artist"
+  turn 1 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: yes
+  answer A: "Sharuum the Hegemon"
+  answer A: "Sharuum the Hegemon[only copy]"
+  answer A: "Whenever {this} or another creature dies"
+  target A: player B
+  answer A: yes
+  answer A: "Sharuum the Hegemon[only copy]"
+  answer A: "Whenever {this} or another creature dies"
+  target A: player B
+  answer A: yes
+  answer A: "Sharuum the Hegemon[only copy]"
+  answer A: "Whenever {this} or another creature dies"
+  target A: player B
+  answer A: yes
+  answer A: "Sharuum the Hegemon[only copy]"
+  answer A: "Whenever {this} or another creature dies"
+  target A: player B
+  answer A: no
+  run_to turn 1 end
+  assert life A 24
+  assert life B 16
+}

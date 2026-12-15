@@ -1,0 +1,19 @@
+# Converted from XMage's cards/triggers/GolemsHeartTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GolemsHeartTest.testFirstTriggeredAbility" {
+  # from cards/triggers/GolemsHeartTest.java
+  battlefield A: "Golem's Heart"
+  hand A: "Expedition Map"
+  battlefield A: "Swamp"
+  hand B: "Darksteel Axe"
+  battlefield B: "Swamp"
+  turn 1 precombat_main A: cast "Expedition Map" any_cost targeting auto
+  turn 2 precombat_main B: cast "Darksteel Axe" any_cost targeting auto
+  run_to turn 2 begin_combat
+  assert life A 22
+  assert life B 20
+  assert battlefield A contains 1 "Expedition Map"
+  assert battlefield B contains 1 "Darksteel Axe"
+}

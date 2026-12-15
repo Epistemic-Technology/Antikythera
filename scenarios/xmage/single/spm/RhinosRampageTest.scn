@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/spm/RhinosRampageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RhinosRampageTest.testRhinosRampageExcess" {
+  # from cards/single/spm/RhinosRampageTest.java
+  hand A: "Rhino's Rampage"
+  battlefield A: "Forest"
+  battlefield A: "Bear Cub"
+  battlefield B: "Fugitive Wizard"
+  battlefield B: "Tormod's Crypt"
+  turn 1 precombat_main A: cast "Rhino's Rampage" any_cost targeting auto
+  target A: "Bear Cub"
+  target A: "Fugitive Wizard"
+  target A: "Tormod's Crypt"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Fugitive Wizard"
+  assert graveyard B contains 1 "Tormod's Crypt"
+}
+
+scenario "RhinosRampageTest.testRhinosRampageNoExcess" {
+  # from cards/single/spm/RhinosRampageTest.java
+  hand A: "Rhino's Rampage"
+  battlefield A: "Forest"
+  battlefield A: "Fugitive Wizard"
+  battlefield B: "Bear Cub"
+  battlefield B: "Tormod's Crypt"
+  turn 1 precombat_main A: cast "Rhino's Rampage" any_cost targeting auto
+  target A: "Fugitive Wizard"
+  target A: "Bear Cub"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Fugitive Wizard"
+  assert graveyard B contains 1 "Bear Cub"
+  assert battlefield B contains 1 "Tormod's Crypt"
+}

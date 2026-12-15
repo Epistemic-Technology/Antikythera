@@ -1,0 +1,74 @@
+# Converted from XMage's cards/single/m21/AlpineHoundmasterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AlpineHoundmasterTest.searchDog" {
+  skip "unadjudicated: cards in A's Hand is 2, expected 1"
+  # from cards/single/m21/AlpineHoundmasterTest.java
+  hand A: "Alpine Houndmaster"
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  library A: "Igneous Cur", "Alpine Watchdog", 30 "Plains"
+  turn 1 precombat_main A: cast "Alpine Houndmaster" any_cost targeting auto
+  answer A: yes
+  target A: "Alpine Watchdog"
+  target A: none
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "AlpineHoundmasterTest.searchCur" {
+  skip "unadjudicated: cards in A's Hand is 2, expected 1"
+  # from cards/single/m21/AlpineHoundmasterTest.java
+  hand A: "Alpine Houndmaster"
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  library A: "Igneous Cur", "Alpine Watchdog", 30 "Plains"
+  turn 1 precombat_main A: cast "Alpine Houndmaster" any_cost targeting auto
+  answer A: yes
+  target A: "Igneous Cur"
+  target A: none
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "AlpineHoundmasterTest.searchBoth_TestFramework_AddTargetsAsSingle" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Alpine Watchdog', pick: None }) was never used; decisions it could not answer: SearchLibrary [['Alpine Watchdog'; decline]]"
+  # from cards/single/m21/AlpineHoundmasterTest.java
+  hand A: "Alpine Houndmaster"
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  library A: "Igneous Cur", "Alpine Watchdog", 30 "Plains"
+  turn 1 precombat_main A: cast "Alpine Houndmaster" any_cost targeting auto
+  answer A: yes
+  target A: "Igneous Cur"
+  target A: "Alpine Watchdog"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "AlpineHoundmasterTest.searchBoth_TestFramework_AddTargetsAsMultiple" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Alpine Watchdog', pick: None }) was never used; decisions it could not answer: SearchLibrary [['Alpine Watchdog'; decline]]"
+  # from cards/single/m21/AlpineHoundmasterTest.java
+  hand A: "Alpine Houndmaster"
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  library A: "Igneous Cur", "Alpine Watchdog", 30 "Plains"
+  turn 1 precombat_main A: cast "Alpine Houndmaster" any_cost targeting auto
+  answer A: yes
+  target A: "Igneous Cur"
+  target A: "Alpine Watchdog"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "AlpineHoundmasterTest.attack" {
+  # from cards/single/m21/AlpineHoundmasterTest.java
+  battlefield A: "Alpine Houndmaster"
+  battlefield A: "Alpine Watchdog"
+  battlefield A: "Igneous Cur"
+  turn 3 A: attack "Alpine Houndmaster"
+  turn 3 A: attack "Alpine Watchdog"
+  run_to turn 3 postcombat_main
+  assert pt any A "Alpine Houndmaster" 3 2
+}

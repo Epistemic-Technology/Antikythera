@@ -1,0 +1,33 @@
+# Converted from XMage's cards/mana/ChandrasEmbercatTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChandrasEmbercatTest.testCanCastElementalWithMana" {
+  # from cards/mana/ChandrasEmbercatTest.java
+  battlefield A: "Plains"
+  battlefield A: "Chandra's Embercat"
+  hand A: "Chandra's Embercat"
+  turn 1 precombat_main A: cast "Chandra's Embercat" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Chandra's Embercat"
+}
+
+scenario "ChandrasEmbercatTest.testCanCastChandraPlaneswalkerWithMana" {
+  # from cards/mana/ChandrasEmbercatTest.java
+  battlefield A: 3 "Plains"
+  battlefield A: "Chandra's Embercat"
+  hand A: "Chandra, Novice Pyromancer"
+  turn 1 precombat_main A: cast "Chandra, Novice Pyromancer" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Chandra, Novice Pyromancer"
+}
+
+scenario "ChandrasEmbercatTest.testCantCastNonChandraPlaneswalkerWithMana" {
+  # from cards/mana/ChandrasEmbercatTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Chandra's Embercat"
+  hand A: "Jace, the Mind Sculptor"
+  turn 1 precombat_main A: check cannot_cast "Jace"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Jace, the Mind Sculptor"
+}

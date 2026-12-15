@@ -1,0 +1,82 @@
+# Converted from XMage's cards/abilities/keywords/ClashEffectTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ClashEffectTest.testClashYouWin" {
+  skip "unadjudicated: queued answer Text('PlayerB') was never used; decisions it could not answer: TopOrBottom { def: CardRef(6492) } [[accept; decline]]"
+  # from cards/abilities/keywords/ClashEffectTest.java
+  hand A: "Paperfin Rascal"
+  battlefield A: 3 "Island"
+  battlefield B: "Sylvan Echoes"
+  library A: "Divination", "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Paperfin Rascal" any_cost targeting auto
+  answer A: "PlayerB"
+  answer A: no
+  answer B: yes
+  run_to turn 1 begin_combat
+  assert pt any A "Paperfin Rascal" 3 3
+}
+
+scenario "ClashEffectTest.testClashOppWin" {
+  skip "unadjudicated: queued answer Text('PlayerB') was never used; decisions it could not answer: TopOrBottom { def: CardRef(12368) } [[accept; decline]]"
+  # from cards/abilities/keywords/ClashEffectTest.java
+  hand A: "Paperfin Rascal"
+  battlefield A: 3 "Island"
+  battlefield B: "Sylvan Echoes"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Divination", "Island", "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Paperfin Rascal" any_cost targeting auto
+  answer A: "PlayerB"
+  answer A: no
+  answer B: yes
+  answer B: yes
+  run_to turn 1 begin_combat
+  assert pt any A "Paperfin Rascal" 2 2
+  assert hand B contains 1 "Divination"
+}
+
+scenario "ClashEffectTest.testClashNoWin" {
+  skip "unadjudicated: queued answer Text('PlayerB') was never used; decisions it could not answer: TopOrBottom { def: CardRef(12368) } [[accept; decline]]"
+  # from cards/abilities/keywords/ClashEffectTest.java
+  hand A: "Paperfin Rascal"
+  battlefield A: 3 "Island"
+  battlefield B: "Sylvan Echoes"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Paperfin Rascal" any_cost targeting auto
+  answer A: "PlayerB"
+  answer A: no
+  answer B: yes
+  run_to turn 1 begin_combat
+  assert pt any A "Paperfin Rascal" 2 2
+}
+
+scenario "ClashEffectTest.testHoardersGreed" {
+  skip "unadjudicated: life of A is 12, expected 14"
+  # from cards/abilities/keywords/ClashEffectTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Hoarder's Greed"
+  library A: "Memnite", "Metallic Sliver", "Field Creeper", "Stonework Puma", "Gilded Sentinel", "Stone Golem", "Phyrexian Hulk", "Razorfield Thresher", "Wastes", "Island", "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Hoarder's Greed" any_cost targeting auto
+  answer A: "PlayerB"
+  answer A: no
+  answer B: yes
+  answer A: "PlayerB"
+  answer A: no
+  answer B: yes
+  answer A: "PlayerB"
+  answer A: yes
+  answer B: yes
+  run_to turn 1 begin_combat
+  assert life A 14
+  assert hand A contains 1 "Memnite"
+  assert hand A contains 1 "Metallic Sliver"
+  assert hand A lacks "Field Creeper"
+  assert hand A contains 1 "Stonework Puma"
+  assert hand A contains 1 "Gilded Sentinel"
+  assert hand A lacks "Stone Golem"
+  assert hand A contains 1 "Phyrexian Hulk"
+  assert hand A contains 1 "Razorfield Thresher"
+}

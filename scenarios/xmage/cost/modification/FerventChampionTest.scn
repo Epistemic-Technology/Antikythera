@@ -1,0 +1,13 @@
+# Converted from XMage's cards/cost/modification/FerventChampionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FerventChampionTest.testFerventChampion" {
+  # from cards/cost/modification/FerventChampionTest.java
+  battlefield A: "Fervent Champion"
+  battlefield A: "Sword of Fire and Ice"
+  turn 1 precombat_main A: activate "Sword of Fire and Ice" targeting auto
+  target A: "Fervent Champion"
+  run_to turn 1 begin_combat
+  assert pt any A "Fervent Champion" 3 3
+}

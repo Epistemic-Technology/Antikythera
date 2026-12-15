@@ -1,0 +1,15 @@
+# Converted from XMage's cards/mana/ForbiddenOrchardTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ForbiddenOrchardTest.testSpiritCreation" {
+  # from cards/mana/ForbiddenOrchardTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Forbidden Orchard"
+  hand A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Spirit"
+  assert battlefield A lacks "Spirit"
+}

@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/akh/InsultInjuryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "InsultInjuryTest.testCastInsult" {
+  # from cards/single/akh/InsultInjuryTest.java
+  battlefield A: "Grizzly Bears"
+  battlefield A: 5 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  hand A: "Insult // Injury"
+  turn 3 precombat_main A: cast "Insult" any_cost targeting auto
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 4 postcombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  run_to turn 4 end
+  assert life A 17
+  assert life B 10
+}
+
+scenario "InsultInjuryTest.testCastInjury" {
+  skip "unadjudicated: 'Injury' is not in A's graveyard (graveyard: 'Insult // Injury')"
+  # from cards/single/akh/InsultInjuryTest.java
+  battlefield B: "Squire"
+  battlefield A: 3 "Mountain"
+  graveyard A: "Insult // Injury"
+  turn 1 precombat_main A: cast "Injury" from graveyard any_cost targeting any "Squire"
+  target A: player B
+  run_to turn 1 end
+  assert exile A contains 1 "Insult // Injury"
+  assert graveyard B contains 1 "Squire"
+  assert life B 18
+}

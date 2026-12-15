@@ -1,0 +1,28 @@
+# Converted from XMage's cards/triggers/ReturnToHandEffectsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReturnToHandEffectsTest.testStormfrontRidersTriggerForToken" {
+  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: ChooseCard [[sacrifice 'Silvercoat Lion'; sacrifice 'Silvercoat Lion'; sacrifice 'Stormfront Riders']] | ChooseCard [[sacrifice 'Silvercoat Lion'; sacrifice 'Stormfront Riders']] | OrderTriggers [[trigger of 'Stormfront Riders'; trigger of 'Stormfront Riders']]"
+  # from cards/triggers/ReturnToHandEffectsTest.java
+  battlefield A: 2 "Silvercoat Lion"
+  battlefield A: 5 "Swamp"
+  battlefield A: "Plains"
+  hand A: "Stormfront Riders"
+  hand A: "Lab Rats"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  turn 1 precombat_main A: cast "Stormfront Riders" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lab Rats" any_cost targeting auto
+  answer A: no
+  turn 1 postcombat_main B: cast "Boomerang" any_cost targeting any "Rat"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Stormfront Riders"
+  assert hand A contains 2 "Silvercoat Lion"
+  assert graveyard A contains 1 "Lab Rats"
+  assert graveyard B contains 1 "Boomerang"
+  assert battlefield A contains 3 "Soldier"
+  assert battlefield A lacks "Rat"
+}

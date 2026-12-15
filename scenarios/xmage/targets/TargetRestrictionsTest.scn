@@ -1,0 +1,44 @@
+# Converted from XMage's cards/targets/TargetRestrictionsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TargetRestrictionsTest.testDreamLeashWorks" {
+  # from cards/targets/TargetRestrictionsTest.java
+  battlefield A: 6 "Island"
+  hand A: "Dream Leash"
+  hand A: "Take into Custody"
+  battlefield B: "Sejiri Merfolk"
+  turn 1 precombat_main A: cast "Take into Custody" any_cost targeting any "Sejiri Merfolk"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Dream Leash" any_cost targeting any "Sejiri Merfolk"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Dream Leash"
+  assert battlefield A contains 1 "Sejiri Merfolk"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "TargetRestrictionsTest.testDreamLeashUntappingAsResponseToCast" {
+  skip "unadjudicated: scripted cast for B at turn 1 precombat_main was never offered a decision there (now at turn 1 begin_combat)"
+  # from cards/targets/TargetRestrictionsTest.java
+  battlefield A: 6 "Island"
+  hand A: "Dream Leash"
+  hand A: "Take into Custody"
+  hand B: "Ornamental Courage"
+  battlefield B: "Forest"
+  battlefield B: "Sejiri Merfolk"
+  turn 1 precombat_main A: cast "Take into Custody" any_cost targeting any "Sejiri Merfolk"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Dream Leash" any_cost targeting any "Sejiri Merfolk"
+  turn 1 precombat_main B: cast "Ornamental Courage" any_cost targeting any "Sejiri Merfolk" in response to "Dream Leash"
+  run_to turn 3 begin_combat
+  assert graveyard A contains 1 "Take into Custody"
+  assert graveyard B contains 1 "Ornamental Courage"
+  assert battlefield A contains 1 "Dream Leash"
+  assert battlefield A contains 1 "Sejiri Merfolk"
+  assert pt any A "Sejiri Merfolk" 2 1
+  assert life A 20
+  assert life B 20
+}

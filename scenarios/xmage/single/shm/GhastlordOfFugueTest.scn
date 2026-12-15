@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/shm/GhastlordOfFugueTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GhastlordOfFugueTest.test_ExileChosenCard" {
+  # from cards/single/shm/GhastlordOfFugueTest.java
+  battlefield A: "Ghastlord of Fugue"
+  hand B: "Grizzly Bears"
+  hand B: "Plains"
+  turn 1 A: attack "Ghastlord of Fugue"
+  answer A: "Plains"
+  run_to turn 1 end
+  assert life B 16
+  assert exile B contains 1 "Plains"
+  assert hand B contains 1 "Grizzly Bears"
+  assert hand B count 1
+}
+
+scenario "GhastlordOfFugueTest.test_EmptyHand_NothingToChoose" {
+  # from cards/single/shm/GhastlordOfFugueTest.java
+  battlefield A: "Ghastlord of Fugue"
+  turn 1 A: attack "Ghastlord of Fugue"
+  run_to turn 1 end
+  assert life B 16
+  assert exile B count 0
+}

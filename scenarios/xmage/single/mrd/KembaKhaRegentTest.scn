@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/mrd/KembaKhaRegentTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KembaKhaRegentTest.testKembaRemovedInResponse" {
+  skip "unadjudicated: copies of 'Cat' in A's Battlefield is 0, expected 2"
+  # from cards/single/mrd/KembaKhaRegentTest.java
+  battlefield A: 3 "Scrubland"
+  battlefield A: "Kemba, Kha Regent"
+  battlefield A: "Bonesplitter"
+  battlefield A: "Vulshok Morningstar"
+  hand A: "Doom Blade"
+  turn 1 precombat_main A: activate "Bonesplitter" targeting any "Kemba, Kha Regent"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Vulshok Morningstar" targeting any "Kemba, Kha Regent"
+  turn 3 upkeep A: cast "Doom Blade" any_cost targeting any "Kemba, Kha Regent"
+  run_to turn 3 draw
+  assert graveyard A contains 1 "Kemba, Kha Regent"
+  assert battlefield A contains 2 "Cat"
+}

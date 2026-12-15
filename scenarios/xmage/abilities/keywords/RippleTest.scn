@@ -1,0 +1,55 @@
+# Converted from XMage's cards/abilities/keywords/RippleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RippleTest.testRippleWhenSameCardNotFound" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/abilities/keywords/RippleTest.java
+  battlefield A: 4 "Swamp"
+  hand A: 2 "Surging Dementia"
+  hand B: 3 "Island"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", 30 "Plains"
+  library B: "Island", "Island", "Island", 30 "Plains"
+  turn 1 precombat_main A: cast "Surging Dementia" any_cost targeting player B
+  answer A: yes
+  run_to turn 2 end
+  assert hand B count 3
+  assert hand A count 1
+  assert graveyard A contains 1 "Surging Dementia"
+  assert graveyard B contains 1 "Island"
+}
+
+scenario "RippleTest.testRippleWhenSameCardFoundOnce" {
+  # from cards/abilities/keywords/RippleTest.java
+  battlefield A: 4 "Swamp"
+  hand A: 2 "Surging Dementia"
+  hand B: 3 "Island"
+  library A: "Swamp", "Swamp", "Swamp", "Surging Dementia"
+  library B: "Island", "Island", "Island", 30 "Plains"
+  turn 1 precombat_main A: cast "Surging Dementia" any_cost targeting player B
+  answer A: yes
+  target A: player B
+  run_to turn 2 end
+  assert hand B count 2
+  assert hand A count 1
+  assert graveyard A contains 2 "Surging Dementia"
+  assert graveyard B contains 2 "Island"
+}
+
+scenario "RippleTest.testRippleWhenSameCardFoundMoreThanOnce" {
+  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
+  # from cards/abilities/keywords/RippleTest.java
+  battlefield A: 4 "Swamp"
+  hand A: 2 "Surging Dementia"
+  hand B: 3 "Island"
+  library A: "Swamp", "Swamp", "Surging Dementia", "Swamp", "Swamp", "Surging Dementia"
+  library B: "Island", "Island", "Island", 30 "Plains"
+  turn 1 precombat_main A: cast "Surging Dementia" any_cost targeting player B
+  answer A: yes
+  target A: player B
+  run_to turn 2 end
+  assert hand B count 1
+  assert hand A count 1
+  assert graveyard A contains 3 "Surging Dementia"
+  assert graveyard B contains 3 "Island"
+}

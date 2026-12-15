@@ -1,0 +1,129 @@
+# Converted from XMage's cards/single/grn/ThousandYearStormTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThousandYearStormTest.test_CalcBeforeStorm" {
+  # from cards/single/grn/ThousandYearStormTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Lightning Bolt"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  hand A: "Thousand-Year Storm"
+  battlefield B: "Augmenting Automaton"
+  turn 1 upkeep A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main B: check life B 17
+  turn 1 precombat_main A: cast "Thousand-Year Storm" any_cost targeting auto
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: no
+  turn 1 end_combat B: check life B 11
+  run_to turn 1 end
+}
+
+scenario "ThousandYearStormTest.test_CalcStackBefore" {
+  # from cards/single/grn/ThousandYearStormTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Lightning Bolt"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  hand A: "Thousand-Year Storm"
+  battlefield B: "Augmenting Automaton"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Thousand-Year Storm" any_cost targeting auto
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: no
+  turn 1 end_combat B: check life B 11
+  run_to turn 1 end
+}
+
+scenario "ThousandYearStormTest.test_CalcStackAfter" {
+  # from cards/single/grn/ThousandYearStormTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Lightning Bolt"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  hand A: "Thousand-Year Storm"
+  battlefield B: "Augmenting Automaton"
+  turn 1 precombat_main A: cast "Thousand-Year Storm" any_cost targeting auto
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: no
+  turn 1 end_combat B: check life B 11
+  run_to turn 1 end
+}
+
+scenario "ThousandYearStormTest.test_CalcAfterStormOnSameStep" {
+  # from cards/single/grn/ThousandYearStormTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Lightning Bolt"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  hand A: "Thousand-Year Storm"
+  battlefield B: "Augmenting Automaton"
+  turn 1 precombat_main A: cast "Thousand-Year Storm" any_cost targeting auto
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: no
+  turn 1 end_combat B: check life B 11
+  run_to turn 1 end
+}
+
+scenario "ThousandYearStormTest.test_CalcAfterStormOnDiffStep" {
+  skip "unadjudicated: scripted check at turn 1 was never reached (add a run_to past it, or the player never got that decision)"
+  # from cards/single/grn/ThousandYearStormTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Lightning Bolt"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  hand A: "Thousand-Year Storm"
+  battlefield B: "Augmenting Automaton"
+  turn 1 precombat_main A: cast "Thousand-Year Storm" any_cost targeting auto
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: no
+  turn 1 end B: check life B 11
+  run_to turn 1 end
+}
+
+scenario "ThousandYearStormTest.test_OpponentDontCounts" {
+  skip "unadjudicated: scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
+  # from cards/single/grn/ThousandYearStormTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 10 "Lightning Bolt"
+  battlefield B: 5 "Mountain"
+  hand B: 10 "Lightning Bolt"
+  battlefield A: "Thousand-Year Storm"
+  battlefield B: "Augmenting Automaton"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 begin_combat B: check life B 17
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 begin_combat A: check life A 17
+  turn 1 declare_attackers A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: no
+  turn 1 end_combat B: check life B 11
+  turn 1 declare_attackers B: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 end_combat A: check life A 14
+  run_to turn 1 end
+}
+
+scenario "ThousandYearStormTest.test_WaitStackResolvedWithBolts" {
+  # from cards/single/grn/ThousandYearStormTest.java
+  battlefield B: 5 "Mountain"
+  hand B: 3 "Lightning Bolt"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  turn 2 end B: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 end B: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 end A: cast "Lightning Bolt" any_cost targeting player B
+  turn 2 end A: wait
+  turn 2 end B: wait
+  turn 2 end A: check life A 14
+  turn 2 end B: check life B 17
+  run_to turn 4 end
+}

@@ -1,0 +1,14 @@
+# Converted from XMage's cards/abilities/keywords/BloodthirstTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BloodthirstTest.testNormal" {
+  # from cards/abilities/keywords/BloodthirstTest.java
+  battlefield A: "Elite Vanguard"
+  battlefield B: "Isao, Enlightened Bushi"
+  turn 2 B: attack "Isao, Enlightened Bushi"
+  turn 2 A: block "Isao, Enlightened Bushi" with "Elite Vanguard"
+  run_to turn 2 end_combat
+  assert pt any B "Isao, Enlightened Bushi" 4 3
+  assert battlefield A lacks "Elite Vanguard"
+}

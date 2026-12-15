@@ -1,0 +1,84 @@
+# Converted from XMage's cards/single/zen/GomazoaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GomazoaTest.testSimple" {
+  # from cards/single/zen/GomazoaTest.java
+  battlefield A: "Fortress Crab"
+  battlefield B: "Gomazoa"
+  turn 1 A: attack "Fortress Crab" at player B
+  turn 1 B: block "Fortress Crab" with "Gomazoa"
+  turn 1 declare_blockers B: activate "Gomazoa" targeting auto
+  run_to turn 1 end
+  assert library B contains 1 "Gomazoa"
+  assert library A contains 1 "Fortress Crab"
+}
+
+scenario "GomazoaTest.testRemoveAttackerFromCombat" {
+  # from cards/single/zen/GomazoaTest.java
+  battlefield A: "Fortress Crab"
+  battlefield B: "Gomazoa"
+  battlefield A: "Labyrinth of Skophos"
+  battlefield A: 4 "Wastes"
+  turn 1 A: attack "Fortress Crab" at player B
+  turn 1 B: block "Fortress Crab" with "Gomazoa"
+  turn 1 declare_blockers A: activate "Labyrinth of Skophos" targeting any "Fortress Crab"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: activate "Gomazoa" targeting auto
+  run_to turn 1 end
+  assert library B contains 1 "Gomazoa"
+  assert battlefield A contains 1 "Fortress Crab"
+}
+
+scenario "GomazoaTest.testRemoveGomazoaFromCombat" {
+  # from cards/single/zen/GomazoaTest.java
+  battlefield A: "Fortress Crab"
+  battlefield B: "Gomazoa"
+  battlefield A: "Labyrinth of Skophos"
+  battlefield A: 4 "Wastes"
+  turn 1 A: attack "Fortress Crab" at player B
+  turn 1 B: block "Fortress Crab" with "Gomazoa"
+  turn 1 declare_blockers A: activate "Labyrinth of Skophos" targeting any "Gomazoa"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: activate "Gomazoa" targeting auto
+  run_to turn 1 end
+  assert library B contains 1 "Gomazoa"
+  assert battlefield A contains 1 "Fortress Crab"
+}
+
+scenario "GomazoaTest.testRemoveGomazoaInResponse" {
+  # from cards/single/zen/GomazoaTest.java
+  battlefield A: "Fortress Crab"
+  battlefield B: "Gomazoa"
+  battlefield B: "Blood Bairn"
+  turn 1 A: attack "Fortress Crab" at player B
+  turn 1 B: block "Fortress Crab" with "Gomazoa"
+  turn 1 declare_blockers B: activate "Gomazoa" targeting auto
+  turn 1 declare_blockers B: activate "Blood Bairn" targeting auto
+  answer B: "Gomazoa"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Gomazoa"
+  assert library A contains 1 "Fortress Crab"
+}
+
+scenario "GomazoaTest.testWithAetherplasm" {
+  # from cards/single/zen/GomazoaTest.java
+  battlefield A: "Fortress Crab"
+  battlefield B: "Aetherplasm"
+  hand B: "Gomazoa"
+  battlefield B: "Fervor"
+  turn 1 A: attack "Fortress Crab" at player B
+  turn 1 B: block "Fortress Crab" with "Aetherplasm"
+  answer B: yes
+  answer B: yes
+  answer B: "Gomazoa"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: activate "Gomazoa" targeting auto
+  run_to turn 1 end
+  assert library B contains 1 "Gomazoa"
+  assert library A contains 1 "Fortress Crab"
+  assert hand B contains 1 "Aetherplasm"
+}

@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/mh3/RipplesOfUndeathTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RipplesOfUndeathTest.test_CantPay" {
+  # from cards/single/mh3/RipplesOfUndeathTest.java
+  battlefield A: "Ripples of Undeath"
+  library A: "Taiga", "Taiga", "Taiga", 30 "Plains"
+  answer A: no
+  run_to turn 1 begin_combat
+  assert graveyard A contains 3 "Taiga"
+}
+
+scenario "RipplesOfUndeathTest.test_Pay" {
+  # from cards/single/mh3/RipplesOfUndeathTest.java
+  battlefield A: "Ripples of Undeath"
+  battlefield A: "Plains"
+  library A: "Savannah", "Taiga", "Taiga", 30 "Plains"
+  answer A: yes
+  answer A: "Savannah"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 2 "Taiga"
+  assert hand A contains 1 "Savannah"
+  assert tapped_count "Plains" 1
+  assert life A 17
+}

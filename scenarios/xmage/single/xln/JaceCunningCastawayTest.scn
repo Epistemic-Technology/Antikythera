@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/xln/JaceCunningCastawayTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JaceCunningCastawayTest.test_PlusOne_Trigger" {
+  # from cards/single/xln/JaceCunningCastawayTest.java
+  battlefield A: "Jace, Cunning Castaway"
+  battlefield A: "Savannah Lions"
+  battlefield A: "Alaborn Trooper"
+  library A: "Taiga", 30 "Plains"
+  turn 1 precombat_main A: activate "Jace, Cunning Castaway" targeting auto
+  turn 1 A: attack "Savannah Lions" at player B
+  turn 1 A: attack "Alaborn Trooper" at player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains 1 "Taiga"
+}

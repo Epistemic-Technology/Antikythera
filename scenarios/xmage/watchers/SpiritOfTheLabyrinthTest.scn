@@ -1,0 +1,27 @@
+# Converted from XMage's cards/watchers/SpiritOfTheLabyrinthTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpiritOfTheLabyrinthTest.testDrawCard" {
+  # from cards/watchers/SpiritOfTheLabyrinthTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Spirit of the Labyrinth"
+  hand A: "Brilliant Plan"
+  turn 1 precombat_main A: cast "Brilliant Plan" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "SpiritOfTheLabyrinthTest.testDrawCardHondenOfSeeingWinds" {
+  # from cards/watchers/SpiritOfTheLabyrinthTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Spirit of the Labyrinth"
+  hand A: "Brilliant Plan"
+  battlefield B: "Honden of Seeing Winds"
+  battlefield B: "Honden of Life's Web"
+  turn 1 precombat_main A: cast "Brilliant Plan" any_cost targeting auto
+  run_to turn 2 precombat_main
+  assert battlefield B contains 2 "Spirit"
+  assert hand A count 1
+  assert hand B count 1
+}

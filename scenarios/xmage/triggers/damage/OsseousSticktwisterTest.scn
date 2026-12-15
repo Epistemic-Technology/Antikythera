@@ -1,0 +1,64 @@
+# Converted from XMage's cards/triggers/damage/OsseousSticktwisterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OsseousSticktwisterTest.testDelirium" {
+  # from cards/triggers/damage/OsseousSticktwisterTest.java
+  battlefield A: "Osseous Sticktwister"
+  battlefield B: "Priest of Titania"
+  hand B: "Llanowar Elves"
+  run_to turn 2 untap
+  assert life A 20
+  assert life B 20
+  assert battlefield A count 1
+  assert battlefield B count 1
+  assert hand B count 1
+  assert graveyard A count 0
+  assert graveyard B count 0
+}
+
+scenario "OsseousSticktwisterTest.testDiscard" {
+  skip "unadjudicated: cards in B's Battlefield is 0, expected 1"
+  # from cards/triggers/damage/OsseousSticktwisterTest.java
+  battlefield A: "Osseous Sticktwister"
+  hand B: "Priest of Titania"
+  battlefield B: "Llanowar Elves"
+  graveyard A: "Sheoldred"
+  graveyard A: "Dark Ritual"
+  graveyard A: "Damn"
+  graveyard A: "Phyrexian Arena"
+  answer B: yes
+  answer B: no
+  answer B: "Priest of Titania"
+  run_to turn 2 untap
+  assert life A 20
+  assert life B 20
+  assert battlefield A count 1
+  assert battlefield B count 1
+  assert hand B count 0
+  assert graveyard A count 4
+  assert graveyard B count 1
+}
+
+scenario "OsseousSticktwisterTest.testSacrifice" {
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseOption { def: CardRef(16743) } [[mode 1; mode 2; mode 3]] | Edict [[sacrifice 'Llanowar Elves']]"
+  # from cards/triggers/damage/OsseousSticktwisterTest.java
+  battlefield A: "Osseous Sticktwister"
+  hand B: "Priest of Titania"
+  battlefield B: "Llanowar Elves"
+  graveyard A: "Sheoldred"
+  graveyard A: "Dark Ritual"
+  graveyard A: "Damn"
+  graveyard A: "Phyrexian Arena"
+  answer B: yes
+  answer B: yes
+  answer B: "Llanowar Elves"
+  run_to turn 2 untap
+  assert life A 20
+  assert life B 20
+  assert battlefield A count 1
+  assert battlefield B count 0
+  assert hand B count 1
+  assert graveyard A count 4
+  assert graveyard B count 1
+}

@@ -1,0 +1,56 @@
+# Converted from XMage's cards/single/sok/MichikoKondaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MichikoKondaTest.testOppDealsToYou" {
+  # from cards/single/sok/MichikoKondaTest.java
+  battlefield A: "Michiko Konda, Truth Seeker"
+  battlefield A: "Mayhem Devil"
+  battlefield A: "Walking Corpse"
+  battlefield B: "Barony Vampire"
+  battlefield B: "Cunning Sparkmage"
+  turn 1 precombat_main B: activate "Cunning Sparkmage" targeting player A
+  answer B: "Barony Vampire"
+  target A: "Mayhem Devil"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 20
+  assert battlefield A count 3
+  assert battlefield B count 1
+  assert graveyard B count 1
+  assert battlefield A contains 1 "Michiko Konda, Truth Seeker"
+  assert damage any A "Mayhem Devil" 1
+  assert graveyard B contains 1 "Barony Vampire"
+}
+
+scenario "MichikoKondaTest.testOppDealsToYours" {
+  # from cards/single/sok/MichikoKondaTest.java
+  battlefield A: "Michiko Konda, Truth Seeker"
+  battlefield A: "Mayhem Devil"
+  battlefield A: "Walking Corpse"
+  battlefield B: "Barony Vampire"
+  battlefield B: "Cunning Sparkmage"
+  turn 1 precombat_main B: activate "Cunning Sparkmage" targeting any "Walking Corpse"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A count 3
+  assert battlefield B count 2
+  assert battlefield A contains 1 "Michiko Konda, Truth Seeker"
+  assert damage any A "Walking Corpse" 1
+}
+
+scenario "MichikoKondaTest.testYouDealToYourself" {
+  # from cards/single/sok/MichikoKondaTest.java
+  battlefield A: "Michiko Konda, Truth Seeker"
+  battlefield A: "Mayhem Devil"
+  battlefield A: "Walking Corpse"
+  battlefield B: "Barony Vampire"
+  battlefield A: "Elves of Deep Shadow"
+  turn 1 precombat_main A: activate "Elves of Deep Shadow" targeting auto
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 20
+  assert battlefield A count 4
+  assert battlefield B count 1
+}

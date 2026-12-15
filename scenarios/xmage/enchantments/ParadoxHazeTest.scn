@@ -1,0 +1,41 @@
+# Converted from XMage's cards/enchantments/ParadoxHazeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ParadoxHazeTest.testNormal" {
+  # from cards/enchantments/ParadoxHazeTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 8 "Forest"
+  hand A: "Paradox Haze"
+  hand A: "Verdant Force"
+  turn 1 precombat_main A: cast "Paradox Haze" any_cost targeting player A
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Verdant Force" any_cost targeting auto
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Paradox Haze"
+  assert battlefield A contains 1 "Verdant Force"
+  assert battlefield A contains 3 "Saproling"
+}
+
+scenario "ParadoxHazeTest.testCopied" {
+  skip "unadjudicated: copies of 'Paradox Haze' in A's Battlefield is 1, expected 2"
+  # from cards/enchantments/ParadoxHazeTest.java
+  battlefield A: 6 "Island"
+  battlefield A: 8 "Forest"
+  hand A: "Paradox Haze"
+  hand A: "Copy Enchantment"
+  hand A: "Verdant Force"
+  turn 1 precombat_main A: cast "Paradox Haze" any_cost targeting player A
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Copy Enchantment" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Paradox Haze"
+  turn 1 precombat_main A: cast "Verdant Force" any_cost targeting auto
+  run_to turn 3 precombat_main
+  assert battlefield A contains 2 "Paradox Haze"
+  assert battlefield A contains 1 "Verdant Force"
+  assert battlefield A contains 4 "Saproling"
+}

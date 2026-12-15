@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/dtk/CommuneWithLavaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CommuneWithLavaTest.test_MayPlayUntilEndOfYourNextTurn" {
+  # from cards/single/dtk/CommuneWithLavaTest.java
+  hand A: "Commune with Lava"
+  battlefield A: 4 "Mountain"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: cast "Commune with Lava" any_cost targeting auto
+  answer A: x 1
+  turn 1 postcombat_main A: check can_cast "Lightning Bolt"
+  turn 2 postcombat_main A: check can_cast "Lightning Bolt"
+  turn 3 end A: check can_cast "Lightning Bolt"
+  turn 5 precombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 5 end
+  assert exile A contains 1 "Lightning Bolt"
+}

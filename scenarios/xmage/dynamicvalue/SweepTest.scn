@@ -1,0 +1,65 @@
+# Converted from XMage's cards/dynamicvalue/SweepTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SweepTest.testSweep1x" {
+  skip "unadjudicated: copies of 'Plains' in A's Battlefield is 0, expected 4"
+  # from cards/dynamicvalue/SweepTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Raging Goblin"
+  hand A: "Plow Through Reito"
+  turn 1 precombat_main A: cast "Plow Through Reito" any_cost targeting auto
+  target A: "Raging Goblin"
+  target A: "Plains"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Raging Goblin"
+  assert battlefield A contains 4 "Plains"
+  assert pt any A "Raging Goblin" 2 2
+}
+
+scenario "SweepTest.testSweep2x" {
+  skip "unadjudicated: copies of 'Plains' in A's Battlefield is 0, expected 3"
+  # from cards/dynamicvalue/SweepTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Raging Goblin"
+  hand A: "Plow Through Reito"
+  turn 1 precombat_main A: cast "Plow Through Reito" any_cost targeting auto
+  target A: "Raging Goblin"
+  target A: "Plains"
+  target A: "Plains"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Raging Goblin"
+  assert battlefield A contains 3 "Plains"
+  assert pt any A "Raging Goblin" 3 3
+}
+
+scenario "SweepTest.testSweep3x" {
+  skip "unadjudicated: copies of 'Plains' in A's Battlefield is 0, expected 2"
+  # from cards/dynamicvalue/SweepTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Raging Goblin"
+  hand A: "Plow Through Reito"
+  turn 1 precombat_main A: cast "Plow Through Reito" any_cost targeting auto
+  target A: "Raging Goblin"
+  target A: "Plains"
+  target A: "Plains"
+  target A: "Plains"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Raging Goblin"
+  assert battlefield A contains 2 "Plains"
+  assert pt any A "Raging Goblin" 4 4
+}
+
+scenario "SweepTest.testSweep0x" {
+  skip "unadjudicated: None is not a legal target; legal targets: ['Raging Goblin']"
+  # from cards/dynamicvalue/SweepTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Raging Goblin"
+  hand A: "Plow Through Reito"
+  turn 1 precombat_main A: cast "Plow Through Reito" any_cost targeting auto
+  target A: none
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Raging Goblin"
+  assert battlefield A contains 5 "Plains"
+  assert pt any A "Raging Goblin" 1 1
+}

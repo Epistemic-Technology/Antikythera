@@ -1,0 +1,35 @@
+# Converted from XMage's cards/conditional/twofaced/TwoFacedLandAllowedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TwoFacedLandAllowedTest.testTransformingNotAllowed" {
+  # from cards/conditional/twofaced/TwoFacedLandAllowedTest.java
+  hand A: "Ojer Taq, Deepest Foundation"
+  turn 1 precombat_main A: check cannot_cast "Temple of Civilization"
+  run_to turn 1 end
+}
+
+scenario "TwoFacedLandAllowedTest.testModalAllowed" {
+  skip "unadjudicated: cast 'Soporific Springs' is not legal for A; legal options: [cast face 0 of 'Sink into Stupor'; pass]"
+  # from cards/conditional/twofaced/TwoFacedLandAllowedTest.java
+  hand A: "Sink into Stupor"
+  turn 1 precombat_main A: check can_cast "Soporific Springs"
+  run_to turn 1 end
+}
+
+scenario "TwoFacedLandAllowedTest.testTransformingFront" {
+  # from cards/conditional/twofaced/TwoFacedLandAllowedTest.java
+  hand A: "Balamb Garden, SeeD Academy"
+  turn 1 precombat_main A: check can_cast "Balamb Garden, SeeD Academy"
+  run_to turn 1 end
+}
+
+scenario "TwoFacedLandAllowedTest.testActivateTransformationAllowed" {
+  skip "unadjudicated: copies of 'The Tomb of Aclazotz' in A's Battlefield is 0, expected 1"
+  # from cards/conditional/twofaced/TwoFacedLandAllowedTest.java
+  battlefield A: "Tarrian's Journal"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: activate "Tarrian's Journal" ability 2 targeting auto
+  turn 1 precombat_main A: check battlefield A contains 1 "The Tomb of Aclazotz"
+  run_to turn 1 end
+}

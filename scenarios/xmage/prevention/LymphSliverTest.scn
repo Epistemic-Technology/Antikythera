@@ -1,0 +1,21 @@
+# Converted from XMage's cards/prevention/LymphSliverTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LymphSliverTest.testLymphSliverEffect" {
+  # from cards/prevention/LymphSliverTest.java
+  battlefield A: "Mountain"
+  hand A: "Tremor"
+  battlefield A: "Lymph Sliver"
+  battlefield A: "Metallic Sliver"
+  battlefield A: "Dross Crocodile"
+  battlefield B: "Metallic Sliver"
+  battlefield B: "Dross Crocodile"
+  turn 1 precombat_main A: cast "Tremor" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Tremor"
+  assert battlefield A contains 1 "Metallic Sliver"
+  assert graveyard A contains 1 "Dross Crocodile"
+  assert battlefield B contains 1 "Metallic Sliver"
+  assert graveyard B contains 1 "Dross Crocodile"
+}

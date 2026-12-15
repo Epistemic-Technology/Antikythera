@@ -1,0 +1,13 @@
+# Converted from XMage's cards/single/ala/DeathBaronTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeathBaronTest.testBecomeSkeleton" {
+  # from cards/single/ala/DeathBaronTest.java
+  battlefield A: "Death Baron"
+  battlefield A: "Amoeboid Changeling"
+  turn 1 precombat_main A: activate "Amoeboid Changeling" targeting any "Death Baron"
+  run_to turn 1 postcombat_main
+  assert pt any A "Death Baron" 3 3
+  assert has any A "Death Baron" deathtouch
+}

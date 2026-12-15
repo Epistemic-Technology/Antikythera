@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/hob/BolgsCompanyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BolgsCompanyTest.test_PaysWhileCastingASpell" {
+  skip "unadjudicated: copies of 'Goblin Piker' in A's Graveyard is 0, expected 1"
+  # from cards/single/hob/BolgsCompanyTest.java
+  battlefield A: "Bolg's Company"
+  battlefield A: "Goblin Piker"
+  battlefield B: "Grizzly Bears"
+  hand A: "Terminate"
+  turn 1 precombat_main A: cast "Terminate" any_cost targeting any "Grizzly Bears"
+  answer A: "Goblin Piker"
+  run_to turn 1 precombat_main
+  assert graveyard A contains 1 "Goblin Piker"
+  assert graveyard A contains 1 "Terminate"
+  assert graveyard B contains 1 "Grizzly Bears"
+}

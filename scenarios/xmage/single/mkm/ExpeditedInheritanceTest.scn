@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/mkm/ExpeditedInheritanceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ExpeditedInheritanceTest.test_OpponentsCreature_MayPlayUntilEndOfThatPlayersNextTurn" {
+  # from cards/single/mkm/ExpeditedInheritanceTest.java
+  battlefield A: "Expedited Inheritance"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  battlefield B: "Mountain"
+  library B: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Hill Giant"
+  answer B: yes
+  turn 2 end B: check can_cast "Lightning Bolt"
+  turn 3 precombat_main B: check cannot_cast "Lightning Bolt"
+  run_to turn 3 end
+  assert exile B count 2
+}

@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/m21/CelestialEnforcerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CelestialEnforcerTest.controlFlyingCreature" {
+  # from cards/single/m21/CelestialEnforcerTest.java
+  battlefield A: "Celestial Enforcer"
+  battlefield A: "Serra Angel"
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 3 precombat_main A: activate "Celestial Enforcer" targeting any "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert tapped all "Grizzly Bears"
+}

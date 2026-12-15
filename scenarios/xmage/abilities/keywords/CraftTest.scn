@@ -1,0 +1,101 @@
+# Converted from XMage's cards/abilities/keywords/CraftTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CraftTest.testExilePermanent" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Darksteel Relic', pick: None }) was never used"
+  # from cards/abilities/keywords/CraftTest.java
+  battlefield A: 4 "Plains"
+  battlefield A: "Spring-Loaded Sawblades"
+  battlefield A: "Darksteel Relic"
+  target A: "Darksteel Relic"
+  turn 1 precombat_main A: activate "Spring-Loaded Sawblades" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Spring-Loaded Sawblades"
+  assert battlefield A contains 1 "Bladewheel Chariot"
+  assert battlefield A lacks "Darksteel Relic"
+  assert exile A contains 1 "Darksteel Relic"
+}
+
+scenario "CraftTest.testExileCard" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Darksteel Relic', pick: None }) was never used"
+  # from cards/abilities/keywords/CraftTest.java
+  battlefield A: 4 "Plains"
+  battlefield A: "Spring-Loaded Sawblades"
+  graveyard A: "Darksteel Relic"
+  target A: "Darksteel Relic"
+  turn 1 precombat_main A: activate "Spring-Loaded Sawblades" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Spring-Loaded Sawblades"
+  assert battlefield A contains 1 "Bladewheel Chariot"
+  assert graveyard A lacks "Darksteel Relic"
+  assert exile A contains 1 "Darksteel Relic"
+}
+
+scenario "CraftTest.testEffigy" {
+  skip "unadjudicated: activating 'Sunbird Standard' is not legal for A at turn 3 precombat_main; legal options: [cast 'Woolly Thoctar'; play 'Plains'; activate 'Sunbird Effigy'; pass]"
+  # from cards/abilities/keywords/CraftTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: "Sunbird Standard"
+  battlefield A: "Woolly Thoctar"
+  hand A: "Woolly Thoctar"
+  target A: "Woolly Thoctar"
+  turn 1 precombat_main A: activate "Sunbird Standard" ability 2 targeting auto
+  turn 3 precombat_main A: activate "Sunbird Standard" targeting auto
+  turn 3 precombat_main A: cast "Woolly Thoctar" any_cost targeting auto
+  run_to turn 3 end
+  assert battlefield A lacks "Sunbird Standard"
+  assert battlefield A contains 1 "Woolly Thoctar"
+  assert pt any A "Sunbird Effigy" 3 3
+}
+
+scenario "CraftTest.testMarketGnomeExilePermanent" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Market Gnome', pick: None }) was never used"
+  # from cards/abilities/keywords/CraftTest.java
+  battlefield A: 4 "Plains"
+  battlefield A: "Spring-Loaded Sawblades"
+  battlefield A: "Market Gnome"
+  target A: "Market Gnome"
+  turn 1 precombat_main A: activate "Spring-Loaded Sawblades" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Spring-Loaded Sawblades"
+  assert battlefield A contains 1 "Bladewheel Chariot"
+  assert battlefield A lacks "Market Gnome"
+  assert exile A contains 1 "Market Gnome"
+  assert life A 21
+  assert hand A count 1
+}
+
+scenario "CraftTest.testMarketGnomeExileCard" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Market Gnome', pick: None }) was never used"
+  # from cards/abilities/keywords/CraftTest.java
+  battlefield A: 4 "Plains"
+  battlefield A: "Spring-Loaded Sawblades"
+  graveyard A: "Market Gnome"
+  target A: "Market Gnome"
+  turn 1 precombat_main A: activate "Spring-Loaded Sawblades" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Spring-Loaded Sawblades"
+  assert battlefield A contains 1 "Bladewheel Chariot"
+  assert graveyard A lacks "Market Gnome"
+  assert exile A contains 1 "Market Gnome"
+  assert life A 20
+  assert hand A count 0
+}
+
+scenario "CraftTest.testMarketGnomeBattlefieldExileOther" {
+  # from cards/abilities/keywords/CraftTest.java
+  battlefield A: 4 "Plains"
+  battlefield A: "Spring-Loaded Sawblades"
+  battlefield A: "Darksteel Relic"
+  battlefield A: "Market Gnome"
+  target A: "Darksteel Relic"
+  turn 1 precombat_main A: activate "Spring-Loaded Sawblades" targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Spring-Loaded Sawblades"
+  assert battlefield A contains 1 "Bladewheel Chariot"
+  assert battlefield A lacks "Darksteel Relic"
+  assert exile A contains 1 "Darksteel Relic"
+  assert life A 20
+  assert hand A count 0
+}

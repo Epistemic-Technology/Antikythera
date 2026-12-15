@@ -1,0 +1,12 @@
+# Converted from XMage's cards/abilities/keywords/PoisonousTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PoisonousTest.testNormalCombatDamageIsDealt" {
+  # from cards/abilities/keywords/PoisonousTest.java
+  battlefield A: "Virulent Sliver"
+  turn 3 A: attack "Virulent Sliver"
+  run_to turn 3 end_combat
+  assert life A 20
+  assert life B 19
+}

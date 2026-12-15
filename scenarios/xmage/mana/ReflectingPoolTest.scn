@@ -1,0 +1,33 @@
+# Converted from XMage's cards/mana/ReflectingPoolTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReflectingPoolTest.testTriggeredManaAbility" {
+  # from cards/mana/ReflectingPoolTest.java
+  hand A: "Lightning Bolt"
+  battlefield A: "Reflecting Pool"
+  hand A: "Crumbling Vestige"
+  turn 1 precombat_main A: play "Crumbling Vestige"
+  answer A: "Red"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Crumbling Vestige"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert life A 20
+  assert life B 17
+}
+
+scenario "ReflectingPoolTest.testReflectingPoolAnyManaNeedWithoutCondition" {
+  skip "unadjudicated: copies of 'Razorclaw Bear' in A's Battlefield is 0, expected 1"
+  # from cards/mana/ReflectingPoolTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: "City of Brass"
+  hand A: "Razorclaw Bear"
+  battlefield A: "Reflecting Pool"
+  battlefield A: "Upwelling"
+  turn 1 precombat_main A: cast "Razorclaw Bear" any_cost targeting auto
+  run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Razorclaw Bear"
+}

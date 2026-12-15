@@ -1,0 +1,38 @@
+# Converted from XMage's cards/single/scg/FinalPunishmentTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FinalPunishmentTest.lifelossBecauseOfDirectDamage" {
+  # from cards/single/scg/FinalPunishmentTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Mountain"
+  hand A: "Final Punishment"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Final Punishment" any_cost targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "FinalPunishmentTest.lifelossBecauseOfCombat" {
+  # from cards/single/scg/FinalPunishmentTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Final Punishment"
+  battlefield A: "Dark Confidant"
+  turn 1 A: attack "Dark Confidant" at player B
+  turn 1 postcombat_main A: cast "Final Punishment" any_cost targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "FinalPunishmentTest.nolifelossInNextTurn" {
+  # from cards/single/scg/FinalPunishmentTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Mountain"
+  hand A: "Final Punishment"
+  hand A: "Shock"
+  turn 2 precombat_main A: cast "Shock" any_cost targeting player B
+  turn 3 postcombat_main A: cast "Final Punishment" any_cost targeting player B
+  run_to turn 3 end
+  assert life B 18
+}

@@ -1,0 +1,21 @@
+# Converted from XMage's cards/conditional/RazorvergeThicketTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RazorvergeThicketTest.testEntersTappedForThreeLands" {
+  # from cards/conditional/RazorvergeThicketTest.java
+  battlefield A: 3 "Island"
+  hand A: "Razorverge Thicket"
+  turn 1 precombat_main A: play "Razorverge Thicket"
+  run_to turn 1 begin_combat
+  assert tapped all "Razorverge Thicket"
+}
+
+scenario "RazorvergeThicketTest.testEntersUntappedForTwoLands" {
+  # from cards/conditional/RazorvergeThicketTest.java
+  battlefield A: 2 "Island"
+  hand A: "Razorverge Thicket"
+  turn 1 precombat_main A: play "Razorverge Thicket"
+  run_to turn 1 begin_combat
+  assert untapped all "Razorverge Thicket"
+}

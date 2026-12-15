@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/tsp/HivestoneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HivestoneTest.abilityCheckTest" {
+  # from cards/single/tsp/HivestoneTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Grizzly Bears"
+  hand A: "Hivestone"
+  battlefield A: "Muscle Sliver"
+  battlefield B: "Runeclaw Bear"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Hivestone" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Hivestone"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 3 3
+  assert pt any B "Runeclaw Bear" 2 2
+}

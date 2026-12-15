@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/sos/JoinedResearchersTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JoinedResearchersTest.test_BecomesPrepared_OpponentsEndStep" {
+  skip "unadjudicated: copies of 'Secret Rendezvous' in A's Exile is 0, expected 1"
+  # from cards/single/sos/JoinedResearchersTest.java
+  battlefield A: "Joined Researchers"
+  hand A: 2 "Plains"
+  hand B: 2 "Island"
+  turn 2 precombat_main A: check exile A lacks "Secret Rendezvous"
+  run_to turn 3 upkeep
+  assert exile A contains 1 "Secret Rendezvous"
+}
+
+scenario "JoinedResearchersTest.test_NotPrepared_OpponentHasNotMoreCards" {
+  # from cards/single/sos/JoinedResearchersTest.java
+  battlefield A: "Joined Researchers"
+  hand A: 3 "Plains"
+  hand B: 2 "Island"
+  run_to turn 3 upkeep
+  assert exile A lacks "Secret Rendezvous"
+}

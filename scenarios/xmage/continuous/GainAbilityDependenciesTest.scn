@@ -1,0 +1,22 @@
+# Converted from XMage's cards/continuous/GainAbilityDependenciesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GainAbilityDependenciesTest.test_SliverGain" {
+  # from cards/continuous/GainAbilityDependenciesTest.java
+  battlefield A: "Amorphous Axe"
+  battlefield A: 3 "Plains"
+  hand A: "Elephant Ambush"
+  battlefield A: 4 "Forest"
+  battlefield A: "Tempered Sliver"
+  turn 1 precombat_main A: cast "Elephant Ambush" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Elephant"
+  turn 1 precombat_main A: activate "Amorphous Axe" targeting any "Elephant"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 3 A: attack "Elephant" at player B
+  turn 3 postcombat_main A: check counters A "Elephant" +1/+1 1
+  run_to turn 3 end
+}

@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/cmd/FlusterstormTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FlusterstormTest.testThatFlusterstormGoesToGraveyard" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/single/cmd/FlusterstormTest.java
+  battlefield A: "Mountain"
+  hand A: "Spark Spray"
+  battlefield B: "Island"
+  hand B: "Flusterstorm"
+  turn 1 precombat_main A: cast "Spark Spray" any_cost targeting player B
+  turn 1 precombat_main B: cast "Flusterstorm" any_cost targeting any "Spark Spray" in response to "Spark Spray"
+  answer A: no
+  answer B: no
+  run_to turn 1 begin_combat
+  assert graveyard A count 1
+  assert graveyard B count 1
+  assert life A 20
+  assert life B 20
+}

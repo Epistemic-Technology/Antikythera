@@ -1,0 +1,16 @@
+# Converted from XMage's cards/replacement/DryadMilitantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DryadMilitantTest.test_DiesByDestroy_MustNotWork" {
+  # from cards/replacement/DryadMilitantTest.java
+  battlefield B: "Dryad Militant"
+  hand A: "Terminate"
+  battlefield A: "Mountain"
+  battlefield A: "Swamp"
+  turn 1 precombat_main A: cast "Terminate" any_cost targeting any "Dryad Militant"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert hand A lacks "Terminate"
+  assert graveyard A contains 1 "Terminate"
+}

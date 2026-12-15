@@ -1,0 +1,18 @@
+# Converted from XMage's cards/abilities/keywords/FlashbackTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FlashbackTest.battleScreechFlashback" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  graveyard A: "Battle Screech"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Yoked Ox"
+  battlefield A: "White Knight"
+  turn 1 precombat_main A: cast "Battle Screech" from graveyard targeting auto
+  run_to turn 1 begin_combat
+  assert tapped all "Elite Vanguard"
+  assert tapped all "Yoked Ox"
+  assert tapped all "White Knight"
+  assert exile A contains 1 "Battle Screech"
+  assert battlefield A contains 2 "Bird"
+}

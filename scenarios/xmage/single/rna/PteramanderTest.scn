@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/rna/PteramanderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PteramanderTest.testNoReduction" {
+  # from cards/single/rna/PteramanderTest.java
+  battlefield A: 8 "Island"
+  battlefield A: "Pteramander"
+  turn 1 precombat_main A: activate "Pteramander" targeting auto
+  run_to turn 1 end
+  assert pt any A "Pteramander" 5 5
+}
+
+scenario "PteramanderTest.testReduction" {
+  # from cards/single/rna/PteramanderTest.java
+  battlefield A: "Island"
+  battlefield A: "Pteramander"
+  graveyard A: 7 "Ancestral Recall"
+  turn 1 precombat_main A: activate "Pteramander" targeting auto
+  run_to turn 1 end
+  assert pt any A "Pteramander" 5 5
+}

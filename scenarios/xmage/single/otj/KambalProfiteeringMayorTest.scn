@@ -1,0 +1,50 @@
+# Converted from XMage's cards/single/otj/KambalProfiteeringMayorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KambalProfiteeringMayorTest.Test_KrenkosCommand" {
+  # from cards/single/otj/KambalProfiteeringMayorTest.java
+  battlefield B: "Kambal, Profiteering Mayor"
+  hand A: "Krenko's Command"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Krenko's Command" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 21
+  assert battlefield A contains 2 "Goblin"
+  assert battlefield B contains 2 "Goblin"
+}
+
+scenario "KambalProfiteeringMayorTest.Test_BestialMenace" {
+  skip "unadjudicated: copies of 'Wolf' in B's Battlefield is 0, expected 1"
+  # from cards/single/otj/KambalProfiteeringMayorTest.java
+  battlefield B: "Kambal, Profiteering Mayor"
+  hand A: "Bestial Menace"
+  battlefield A: 5 "Forest"
+  turn 1 precombat_main A: cast "Bestial Menace" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 21
+  assert battlefield A contains 1 "Snake"
+  assert battlefield A contains 1 "Wolf"
+  assert battlefield A contains 1 "Elephant"
+  assert battlefield B contains 1 "Snake"
+  assert battlefield B contains 1 "Wolf"
+  assert battlefield B contains 1 "Elephant"
+}
+
+scenario "KambalProfiteeringMayorTest.Test_Chatterfang" {
+  # from cards/single/otj/KambalProfiteeringMayorTest.java
+  battlefield B: "Kambal, Profiteering Mayor"
+  hand A: "Krenko's Command"
+  battlefield A: "Chatterfang, Squirrel General"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Krenko's Command" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 21
+  assert battlefield A contains 2 "Goblin"
+  assert battlefield A contains 2 "Squirrel"
+  assert battlefield B contains 2 "Goblin"
+  assert battlefield B contains 2 "Squirrel"
+}

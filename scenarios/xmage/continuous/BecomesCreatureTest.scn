@@ -1,0 +1,19 @@
+# Converted from XMage's cards/continuous/BecomesCreatureTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BecomesCreatureTest.testChimericMass" {
+  # from cards/continuous/BecomesCreatureTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Chimeric Mass"
+  turn 1 precombat_main A: cast "Chimeric Mass" any_cost targeting auto
+  answer A: x 3
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Chimeric Mass" targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Chimeric Mass"
+  assert pt any A "Chimeric Mass" 3 3
+  assert is any "Chimeric Mass" creature
+  assert is any "Chimeric Mass" construct
+}

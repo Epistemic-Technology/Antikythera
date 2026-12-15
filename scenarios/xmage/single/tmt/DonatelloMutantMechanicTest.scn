@@ -1,0 +1,28 @@
+# Converted from XMage's cards/single/tmt/DonatelloMutantMechanicTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DonatelloMutantMechanicTest.test_ArtifactCreature_KeepsPowerToughness" {
+  # from cards/single/tmt/DonatelloMutantMechanicTest.java
+  battlefield A: "Donatello, Mutant Mechanic"
+  battlefield A: "Ornithopter"
+  turn 1 precombat_main A: activate "Donatello, Mutant Mechanic" targeting any "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert is any "Ornithopter" artifact
+  assert is any "Ornithopter" creature
+  assert is any "Ornithopter" thopter
+  assert is not any "Ornithopter" robot
+  assert pt any A "Ornithopter" 3 5
+}
+
+scenario "DonatelloMutantMechanicTest.test_NonCreatureArtifact_BecomesRobotCreature" {
+  # from cards/single/tmt/DonatelloMutantMechanicTest.java
+  battlefield A: "Donatello, Mutant Mechanic"
+  battlefield A: "Sol Ring"
+  turn 1 precombat_main A: activate "Donatello, Mutant Mechanic" targeting any "Sol Ring"
+  run_to turn 3 postcombat_main
+  assert is any "Sol Ring" artifact
+  assert is any "Sol Ring" creature
+  assert is any "Sol Ring" robot
+  assert pt any A "Sol Ring" 3 3
+}

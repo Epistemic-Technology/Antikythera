@@ -1,0 +1,30 @@
+# Converted from XMage's cards/copy/EstridsInvocationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EstridsInvocationTest.testCopyAura" {
+  skip "unadjudicated: power/toughness of 'Grizzly Bears' is [(2, 2)], expected 3/2"
+  # from cards/copy/EstridsInvocationTest.java
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Bear Cub"
+  hand A: "Estrid's Invocation"
+  hand A: "Feather of Flight"
+  battlefield A: 2 "Plains"
+  battlefield A: 3 "Island"
+  battlefield A: "Impact Tremors"
+  turn 1 precombat_main A: cast "Feather of Flight" any_cost targeting auto
+  target A: "Balduvian Bears"
+  turn 3 precombat_main A: cast "Estrid's Invocation" any_cost targeting auto
+  answer A: yes
+  answer A: "Feather of Flight"
+  answer A: "Bear Cub"
+  answer A: yes
+  answer A: yes
+  answer A: "Feather of Flight"
+  answer A: "Grizzly Bears"
+  run_to turn 5 precombat_main
+  assert pt any A "Balduvian Bears" 3 2
+  assert pt any A "Grizzly Bears" 3 2
+  assert pt any A "Bear Cub" 2 2
+}

@@ -1,0 +1,34 @@
+# Converted from XMage's cards/triggers/ObstinateBalothTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ObstinateBalothTest.TestLifeGainIfForcedToDiscard" {
+  # from cards/triggers/ObstinateBalothTest.java
+  battlefield A: "Swamp"
+  hand A: "Raven's Crime"
+  hand B: "Obstinate Baloth"
+  turn 1 precombat_main A: cast "Raven's Crime" any_cost targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Raven's Crime"
+  assert battlefield B contains 1 "Obstinate Baloth"
+  assert life A 20
+  assert life B 24
+}
+
+scenario "ObstinateBalothTest.TestWithSmallpox" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Obstinate Baloth', pick: None }) was never used; decisions it could not answer: Edict [[sacrifice '?']]"
+  # from cards/triggers/ObstinateBalothTest.java
+  battlefield A: 2 "Swamp"
+  hand A: "Smallpox"
+  hand B: "Obstinate Baloth"
+  turn 1 precombat_main A: cast "Smallpox" any_cost targeting auto
+  target B: "Obstinate Baloth"
+  answer B: "Obstinate Baloth"
+  answer A: "Swamp"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Smallpox"
+  assert battlefield B lacks "Obstinate Baloth"
+  assert graveyard B contains 1 "Obstinate Baloth"
+  assert life A 19
+  assert life B 23
+}

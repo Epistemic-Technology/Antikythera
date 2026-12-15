@@ -1,0 +1,27 @@
+# Converted from XMage's cards/single/xln/DeadeyeTormentorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeadeyeTormentorTest.testConditionFalse" {
+  # from cards/single/xln/DeadeyeTormentorTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Deadeye Tormentor"
+  hand B: "Ornithopter"
+  turn 1 postcombat_main A: cast "Deadeye Tormentor" any_cost targeting auto
+  run_to turn 1 end
+  assert hand B contains 1 "Ornithopter"
+}
+
+scenario "DeadeyeTormentorTest.testConditionTrue" {
+  # from cards/single/xln/DeadeyeTormentorTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Deadeye Tormentor"
+  hand B: "Ornithopter"
+  battlefield A: "Raging Goblin"
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 postcombat_main A: cast "Deadeye Tormentor" any_cost targeting auto
+  target A: player B
+  run_to turn 1 end
+  assert hand B lacks "Ornithopter"
+  assert graveyard B contains 1 "Ornithopter"
+}

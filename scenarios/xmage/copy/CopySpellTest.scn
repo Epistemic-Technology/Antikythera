@@ -1,0 +1,54 @@
+# Converted from XMage's cards/copy/CopySpellTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CopySpellTest.ZadaHedronGrinderBoost" {
+  # from cards/copy/CopySpellTest.java
+  hand A: "Angelic Blessing"
+  battlefield A: 3 "Plains"
+  battlefield A: "Zada, Hedron Grinder"
+  battlefield A: "Pillarfield Ox"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Angelic Blessing" any_cost targeting any "Zada, Hedron Grinder"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Angelic Blessing"
+  assert pt any A "Zada, Hedron Grinder" 6 6
+  assert has any A "Zada, Hedron Grinder" flying
+  assert pt any A "Pillarfield Ox" 5 7
+  assert has any A "Pillarfield Ox" flying
+  assert pt any B "Silvercoat Lion" 2 2
+  assert has not any B "Silvercoat Lion" flying
+}
+
+scenario "CopySpellTest.ZadaHedronGrinderAndSplicedSpell" {
+  skip "unadjudicated: cards in A's Hand is 1, expected 3"
+  # from cards/copy/CopySpellTest.java
+  hand A: "Evermind"
+  hand A: "Into the Fray"
+  battlefield A: "Mountain"
+  battlefield A: 2 "Island"
+  battlefield A: "Zada, Hedron Grinder"
+  battlefield A: "Pillarfield Ox"
+  turn 1 precombat_main A: cast "Into the Fray" any_cost targeting any "Zada, Hedron Grinder"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Into the Fray"
+  assert hand A contains 1 "Evermind"
+  assert hand A count 3
+}
+
+scenario "CopySpellTest.testSevinnesReclamation" {
+  # from cards/copy/CopySpellTest.java
+  battlefield A: 5 "Plains"
+  graveyard A: "Sevinne's Reclamation"
+  graveyard A: "Mountain"
+  graveyard A: "Island"
+  turn 1 precombat_main A: cast "Sevinne's Reclamation" from graveyard targeting auto
+  target A: "Mountain"
+  answer A: yes
+  answer A: yes
+  target A: "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Mountain"
+  assert battlefield A contains 1 "Island"
+}

@@ -1,0 +1,48 @@
+# Converted from XMage's cards/copy/CostTagCopyCloneTests.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CostTagCopyCloneTests.KickerETBCountersClone" {
+  # from cards/copy/CostTagCopyCloneTests.java
+  battlefield A: 11 "Underground Sea"
+  hand A: "Aether Figment"
+  hand A: "Clone"
+  hand A: "Shrivel"
+  turn 1 precombat_main A: cast "Aether Figment" any_cost targeting auto
+  answer A: yes
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: yes
+  answer A: "Aether Figment"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shrivel" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Aether Figment"
+  assert graveyard A contains 1 "Clone"
+}
+
+scenario "CostTagCopyCloneTests.XCountersCopyClone" {
+  # from cards/copy/CostTagCopyCloneTests.java
+  battlefield A: 7 "Tropical Island"
+  hand A: "Endless One"
+  hand A: "Clone"
+  hand A: "Double Major"
+  turn 1 precombat_main A: cast "Endless One" any_cost targeting auto
+  answer A: x 1
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting auto
+  target A: "Endless One"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: yes
+  answer A: "Endless One"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Endless One"
+  assert graveyard A contains 1 "Clone"
+}

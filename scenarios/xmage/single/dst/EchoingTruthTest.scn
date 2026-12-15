@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/dst/EchoingTruthTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EchoingTruthTest.testReturnTokens" {
+  # from cards/single/dst/EchoingTruthTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Spectral Procession"
+  battlefield B: 2 "Island"
+  hand B: "Echoing Truth"
+  turn 1 precombat_main A: cast "Spectral Procession" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Echoing Truth" any_cost targeting any "Spirit"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 1 "Spectral Procession"
+  assert graveyard B contains 1 "Echoing Truth"
+  assert battlefield A lacks "Spirit"
+}

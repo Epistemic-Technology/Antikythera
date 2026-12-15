@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/woe/CurseOfTheWerefoxTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CurseOfTheWerefoxTest.noTokenCreated" {
+  skip "unadjudicated: life of A is 22, expected 20"
+  # from cards/single/woe/CurseOfTheWerefoxTest.java
+  hand A: "Curse of the Werefox"
+  battlefield A: 3 "Forest"
+  battlefield A: "Nexus Wardens"
+  battlefield A: "Azorius First-Wing"
+  battlefield B: "Nexus Wardens"
+  turn 1 precombat_main A: cast "Curse of the Werefox" any_cost targeting any "Azorius First-Wing"
+  run_to turn 1 end_combat
+  assert life A 20
+  assert damage any A "Nexus Wardens" 0
+  assert damage any A "Azorius First-Wing" 0
+  assert damage any B "Nexus Wardens" 0
+  assert battlefield A lacks "Monster"
+}
+
+scenario "CurseOfTheWerefoxTest.usualBehavior" {
+  skip "unadjudicated: damage on 'Nexus Wardens' is 0, expected 1"
+  # from cards/single/woe/CurseOfTheWerefoxTest.java
+  hand A: "Curse of the Werefox"
+  battlefield A: 3 "Forest"
+  battlefield A: "Nexus Wardens"
+  battlefield B: "Nexus Wardens"
+  turn 1 precombat_main A: cast "Curse of the Werefox" any_cost targeting any "Nexus Wardens"
+  answer A: "<i>Constellation</i>"
+  target A: "Nexus Wardens"
+  run_to turn 1 end_combat
+  assert life A 22
+  assert battlefield A contains 1 "Nexus Wardens"
+  assert battlefield B contains 1 "Nexus Wardens"
+  assert damage any A "Nexus Wardens" 1
+  assert damage any B "Nexus Wardens" 2
+  assert battlefield A contains 1 "Monster"
+}

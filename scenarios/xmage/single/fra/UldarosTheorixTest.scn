@@ -1,0 +1,117 @@
+# Converted from XMage's cards/single/fra/UldarosTheorixTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UldarosTheorixTest.test_ExileOneCardOfEachCardType" {
+  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
+  # from cards/single/fra/UldarosTheorixTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Swamp"
+  hand A: "Uldaros Theorix"
+  graveyard A: "Gray Ogre"
+  graveyard A: "Shock"
+  graveyard A: "Propaganda"
+  turn 1 precombat_main A: cast "Uldaros Theorix" any_cost targeting auto
+  target A: "Gray Ogre"
+  target A: "Shock"
+  target A: "Propaganda"
+  answer A: done
+  answer A: no
+  run_to turn 1 end
+  assert battlefield A contains 1 "Uldaros Theorix"
+  assert exile A contains 1 "Gray Ogre"
+  assert exile A contains 1 "Shock"
+  assert exile A contains 1 "Propaganda"
+  assert graveyard A count 0
+}
+
+scenario "UldarosTheorixTest.test_CanNotExileTwoCardsOfTheSameCardType" {
+  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Grizzly Bears', pick: None }) was never used"
+  # from cards/single/fra/UldarosTheorixTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Swamp"
+  hand A: "Uldaros Theorix"
+  graveyard A: "Gray Ogre"
+  graveyard A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Uldaros Theorix" any_cost targeting auto
+  target A: "Gray Ogre"
+  target A: "Grizzly Bears"
+  answer A: yes
+  run_to turn 1 end
+  assert exile A contains 1 "Gray Ogre"
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Gray Ogre"
+}
+
+scenario "UldarosTheorixTest.test_FreeCastsAreLimitedToTotalManaValueOfSix" {
+  skip "unadjudicated: queued answer Text('Divination') was never used; decisions it could not answer: CastFromExile { card: ObjId(42v1) } [[accept; decline]] | CastFromExile { card: ObjId(43v1) } [[accept; decline]]"
+  # from cards/single/fra/UldarosTheorixTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Swamp"
+  hand A: "Uldaros Theorix"
+  graveyard A: "Divination"
+  graveyard A: "Gray Ogre"
+  graveyard A: "Shock"
+  turn 1 precombat_main A: cast "Uldaros Theorix" any_cost targeting auto
+  target A: "Divination"
+  target A: "Gray Ogre"
+  target A: "Shock"
+  answer A: "Divination"
+  answer A: yes
+  answer A: "Gray Ogre"
+  answer A: yes
+  run_to turn 1 end
+  assert hand A count 2
+  assert battlefield A contains 1 "Gray Ogre"
+  assert life B 20
+  assert exile A contains 1 "Shock"
+}
+
+scenario "UldarosTheorixTest.test_PermanentCastThisWayIsAToken" {
+  # from cards/single/fra/UldarosTheorixTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Swamp"
+  hand A: "Mountain"
+  hand A: "Uldaros Theorix"
+  hand A: "Lightning Bolt"
+  graveyard A: "Gray Ogre"
+  turn 1 precombat_main A: cast "Uldaros Theorix" any_cost targeting auto
+  target A: "Gray Ogre"
+  answer A: yes
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting auto
+  target A: "Gray Ogre"
+  run_to turn 1 end
+  assert battlefield A lacks "Gray Ogre"
+  assert graveyard A lacks "Gray Ogre"
+  assert exile A contains 1 "Gray Ogre"
+}
+
+scenario "UldarosTheorixTest.test_NoLegalTargetsDoesNothing" {
+  skip "unadjudicated: queued target None was never used"
+  # from cards/single/fra/UldarosTheorixTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Swamp"
+  hand A: "Uldaros Theorix"
+  graveyard A: "Forest"
+  turn 1 precombat_main A: cast "Uldaros Theorix" any_cost targeting auto
+  target A: none
+  run_to turn 1 end
+  assert battlefield A contains 1 "Uldaros Theorix"
+  assert graveyard A contains 1 "Forest"
+  assert exile A count 0
+}
+
+scenario "UldarosTheorixTest.test_DoesNotTriggerWhenPutOntoBattlefieldWithoutBeingCast" {
+  # from cards/single/fra/UldarosTheorixTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Zombify"
+  graveyard A: "Uldaros Theorix"
+  graveyard A: "Gray Ogre"
+  turn 1 precombat_main A: cast "Zombify" any_cost targeting auto
+  target A: "Uldaros Theorix"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Uldaros Theorix"
+  assert graveyard A contains 1 "Gray Ogre"
+  assert exile A count 0
+}

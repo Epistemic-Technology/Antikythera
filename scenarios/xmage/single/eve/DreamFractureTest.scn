@@ -1,0 +1,42 @@
+# Converted from XMage's cards/single/eve/DreamFractureTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DreamFractureTest.testSpellOpponent" {
+  # from cards/single/eve/DreamFractureTest.java
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Dream Fracture"
+  hand B: "Shock"
+  battlefield A: "Lorescale Coatl"
+  battlefield B: "Lorescale Coatl"
+  turn 1 precombat_main B: cast "Shock" any_cost targeting player A
+  turn 1 precombat_main A: cast "Dream Fracture" any_cost targeting any "Shock" in response to "Shock"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Dream Fracture"
+  assert graveyard B contains 1 "Shock"
+  assert counters any "Lorescale Coatl" +1/+1 1
+  assert counters any "Lorescale Coatl" +1/+1 1
+  assert life A 20
+  assert life B 20
+}
+
+scenario "DreamFractureTest.testSpellOwn" {
+  skip "unadjudicated: +1/+1 counters on 'Lorescale Coatl' is 2, expected 0"
+  # from cards/single/eve/DreamFractureTest.java
+  battlefield A: 4 "Volcanic Island"
+  hand A: "Dream Fracture"
+  hand A: "Shock"
+  battlefield A: "Lorescale Coatl"
+  battlefield B: "Lorescale Coatl"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B
+  turn 1 precombat_main A: cast "Dream Fracture" any_cost targeting any "Shock" in response to "Shock"
+  answer A: "Whenever you draw"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Dream Fracture"
+  assert graveyard A contains 1 "Shock"
+  assert counters any "Lorescale Coatl" +1/+1 2
+  assert counters any "Lorescale Coatl" +1/+1 0
+  assert life A 20
+  assert life B 20
+}

@@ -1,0 +1,38 @@
+# Converted from XMage's cards/single/soi/EngulfTheShoreTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EngulfTheShoreTest.testBasicCreatures" {
+  # from cards/single/soi/EngulfTheShoreTest.java
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Plains"
+  battlefield A: 2 "Grizzly Bears"
+  battlefield B: 2 "Bronze Sable"
+  battlefield B: "Hill Giant"
+  hand A: "Engulf the Shore"
+  turn 1 precombat_main A: cast "Engulf the Shore" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert hand A contains 2 "Grizzly Bears"
+  assert hand B contains 2 "Bronze Sable"
+  assert battlefield B contains 1 "Hill Giant"
+  assert graveyard A contains 1 "Engulf the Shore"
+}
+
+scenario "EngulfTheShoreTest.testTokenCreatures" {
+  # from cards/single/soi/EngulfTheShoreTest.java
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Plains"
+  battlefield A: 2 "Bronze Sable"
+  hand A: "Engulf the Shore"
+  hand B: "Hordeling Outburst"
+  battlefield B: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 2 precombat_main B: cast "Hordeling Outburst" any_cost targeting auto
+  turn 2 postcombat_main A: cast "Engulf the Shore" any_cost targeting auto
+  run_to turn 2 end
+  assert hand A contains 2 "Bronze Sable"
+  assert battlefield B contains 1 "Hill Giant"
+  assert battlefield B lacks "Goblin"
+  assert graveyard A contains 1 "Engulf the Shore"
+  assert graveyard B contains 1 "Hordeling Outburst"
+}

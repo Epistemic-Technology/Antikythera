@@ -1,0 +1,38 @@
+# Converted from XMage's cards/abilities/keywords/TransmuteTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TransmuteTest.searchSimpleOneManaCmcSpell" {
+  # from cards/abilities/keywords/TransmuteTest.java
+  battlefield A: 3 "Island"
+  hand A: "Dizzy Spell"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: activate "Dizzy Spell" targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Dizzy Spell"
+  assert hand A contains 1 "Lightning Bolt"
+}
+
+scenario "TransmuteTest.searchSplittedCardOneManaCmcSpell" {
+  # from cards/abilities/keywords/TransmuteTest.java
+  battlefield A: 3 "Island"
+  hand A: "Dizzy Spell"
+  library A: "Wear // Tear", 30 "Plains"
+  turn 1 precombat_main A: activate "Dizzy Spell" targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Dizzy Spell"
+  assert hand A lacks "Wear // Tear"
+}
+
+scenario "TransmuteTest.searchSplittedCardThreeManaCmcSpell" {
+  # from cards/abilities/keywords/TransmuteTest.java
+  battlefield A: 2 "Island"
+  battlefield A: "Swamp"
+  hand A: "Perplex"
+  library A: "Wear // Tear", 30 "Plains"
+  turn 1 precombat_main A: activate "Perplex" targeting auto
+  target A: "Wear // Tear"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Perplex"
+  assert hand A contains 1 "Wear // Tear"
+}

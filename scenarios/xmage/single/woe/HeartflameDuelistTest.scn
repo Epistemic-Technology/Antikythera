@@ -1,0 +1,30 @@
+# Converted from XMage's cards/single/woe/HeartflameDuelistTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HeartflameDuelistTest.lifelinkOnPlayer" {
+  # from cards/single/woe/HeartflameDuelistTest.java
+  battlefield A: "Heartflame Duelist"
+  hand A: "Heartflame Duelist"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Heartflame Slash" any_cost targeting player B
+  run_to turn 2 begin_combat
+  assert life A 23
+  assert life B 17
+  assert battlefield A contains 1 "Heartflame Duelist"
+  assert exile A contains 1 "Heartflame Duelist"
+}
+
+scenario "HeartflameDuelistTest.lifelinkOnPermanent" {
+  # from cards/single/woe/HeartflameDuelistTest.java
+  battlefield A: "Heartflame Duelist"
+  hand A: "Heartflame Duelist"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Heartflame Slash" any_cost targeting any "Heartflame Duelist"
+  run_to turn 2 begin_combat
+  assert life A 23
+  assert life B 20
+  assert battlefield A lacks "Heartflame Duelist"
+  assert exile A contains 1 "Heartflame Duelist"
+  assert graveyard A contains 1 "Heartflame Duelist"
+}

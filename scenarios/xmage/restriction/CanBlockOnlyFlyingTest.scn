@@ -1,0 +1,60 @@
+# Converted from XMage's cards/restriction/CanBlockOnlyFlyingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CanBlockOnlyFlyingTest.testCannotBlockCreatureWithoutFlying" {
+  skip "unadjudicated: blocking 'Silvercoat Lion' with 'Vaporkin' is not legal; legal declarations: [block nothing]"
+  # from cards/restriction/CanBlockOnlyFlyingTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Vaporkin"
+  turn 3 A: attack "Silvercoat Lion"
+  turn 3 B: block "Silvercoat Lion" with "Vaporkin"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Vaporkin"
+  assert life A 20
+  assert life B 18
+}
+
+scenario "CanBlockOnlyFlyingTest.testCanBlockCreatureWithFlying" {
+  # from cards/restriction/CanBlockOnlyFlyingTest.java
+  battlefield A: "Wingsteed Rider"
+  battlefield B: "Vaporkin"
+  turn 3 A: attack "Wingsteed Rider"
+  turn 3 B: block "Wingsteed Rider" with "Vaporkin"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Wingsteed Rider"
+  assert battlefield B lacks "Vaporkin"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "CanBlockOnlyFlyingTest.testCantBlockFlyerAfterLosingFlying" {
+  skip "unadjudicated: blocking 'Archetype of Imagination' with 'Vaporkin' is not legal; legal declarations: [block nothing]"
+  # from cards/restriction/CanBlockOnlyFlyingTest.java
+  battlefield A: "Archetype of Imagination"
+  battlefield B: "Vaporkin"
+  turn 3 A: attack "Archetype of Imagination"
+  turn 3 B: block "Archetype of Imagination" with "Vaporkin"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Archetype of Imagination"
+  assert battlefield B contains 1 "Vaporkin"
+  assert life A 20
+  assert life B 17
+}
+
+scenario "CanBlockOnlyFlyingTest.testCanBlockCreatureWhichGainedFlying" {
+  # from cards/restriction/CanBlockOnlyFlyingTest.java
+  battlefield A: "Silvercoat Lion"
+  hand B: "Jump"
+  battlefield B: "Vaporkin"
+  battlefield B: "Island"
+  turn 3 precombat_main B: cast "Jump" any_cost targeting any "Silvercoat Lion"
+  turn 3 A: attack "Silvercoat Lion"
+  turn 3 B: block "Silvercoat Lion" with "Vaporkin"
+  run_to turn 3 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield B lacks "Vaporkin"
+}

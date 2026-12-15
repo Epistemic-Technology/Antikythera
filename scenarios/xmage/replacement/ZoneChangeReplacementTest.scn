@@ -1,0 +1,40 @@
+# Converted from XMage's cards/replacement/ZoneChangeReplacementTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ZoneChangeReplacementTest.testFromLibraryZoneChange" {
+  # from cards/replacement/ZoneChangeReplacementTest.java
+  hand A: "Tome Scour"
+  battlefield A: "Island"
+  library A: "Darksteel Colossus", 30 "Plains"
+  turn 1 precombat_main A: cast "Tome Scour" any_cost targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard A lacks "Darksteel Colossus"
+  assert graveyard A count 5
+}
+
+scenario "ZoneChangeReplacementTest.testFromHandZoneChange" {
+  # from cards/replacement/ZoneChangeReplacementTest.java
+  hand A: "Progenitus"
+  hand A: "Distress"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Distress" any_cost targeting player A
+  answer A: "Progenitus"
+  run_to turn 1 begin_combat
+  assert graveyard A lacks "Progenitus"
+  assert graveyard A count 1
+  assert hand A lacks "Progenitus"
+}
+
+scenario "ZoneChangeReplacementTest.testHumilityDeactivatesReplacementEffectAbilities" {
+  # from cards/replacement/ZoneChangeReplacementTest.java
+  battlefield A: "Progenitus"
+  battlefield A: "Humility"
+  hand A: "Diabolic Edict"
+  battlefield A: 2 "Swamp"
+  turn 1 precombat_main A: cast "Diabolic Edict" any_cost targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Progenitus"
+  assert graveyard A contains 1 "Progenitus"
+  assert graveyard A count 2
+}

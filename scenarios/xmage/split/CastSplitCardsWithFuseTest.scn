@@ -1,0 +1,25 @@
+# Converted from XMage's cards/split/CastSplitCardsWithFuseTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastSplitCardsWithFuseTest.testCastWear" {
+  # from cards/split/CastSplitCardsWithFuseTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Wear // Tear"
+  battlefield B: "Juggernaut"
+  turn 1 precombat_main A: cast "Wear" any_cost targeting any "Juggernaut"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Wear // Tear"
+  assert graveyard B contains 1 "Juggernaut"
+}
+
+scenario "CastSplitCardsWithFuseTest.testCastTear" {
+  # from cards/split/CastSplitCardsWithFuseTest.java
+  battlefield A: "Plains"
+  hand A: "Wear // Tear"
+  battlefield B: "Absolute Grace"
+  turn 1 precombat_main A: cast "Tear" any_cost targeting any "Absolute Grace"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Wear // Tear"
+  assert graveyard B contains 1 "Absolute Grace"
+}

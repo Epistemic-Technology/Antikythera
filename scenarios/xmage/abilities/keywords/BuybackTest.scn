@@ -1,0 +1,49 @@
+# Converted from XMage's cards/abilities/keywords/BuybackTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BuybackTest.testNormal_User" {
+  # from cards/abilities/keywords/BuybackTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Elvish Fury"
+  turn 1 precombat_main A: cast "Elvish Fury" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert pt any A "Silvercoat Lion" 4 4
+  assert hand A contains 1 "Elvish Fury"
+}
+
+scenario "BuybackTest.testBuybackSpellFizzles" {
+  # from cards/abilities/keywords/BuybackTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Elvish Fury"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  turn 1 precombat_main A: cast "Elvish Fury" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  turn 1 precombat_main B: cast "Boomerang" any_cost targeting any "Silvercoat Lion" in response to "Elvish Fury"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Boomerang"
+  assert hand A contains 1 "Silvercoat Lion"
+  assert hand A lacks "Elvish Fury"
+  assert graveyard A contains 1 "Elvish Fury"
+}
+
+scenario "BuybackTest.testBuybackSpellWasCountered" {
+  # from cards/abilities/keywords/BuybackTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Elvish Fury"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 precombat_main A: cast "Elvish Fury" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Elvish Fury" in response to "Elvish Fury"
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Counterspell"
+  assert pt any A "Silvercoat Lion" 2 2
+  assert hand A lacks "Elvish Fury"
+  assert graveyard A contains 1 "Elvish Fury"
+}

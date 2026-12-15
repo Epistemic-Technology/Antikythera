@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/ecl/MaralenFaeAscendantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MaralenFaeAscendantTest.test_CastDoubleFacedCard" {
+  # from cards/single/ecl/MaralenFaeAscendantTest.java
+  battlefield A: "Maralen, Fae Ascendant"
+  battlefield A: "Elvish Visionary"
+  hand A: "Fyndhorn Elves"
+  battlefield A: "Forest"
+  library B: "Kazandu Mammoth", 30 "Plains"
+  turn 1 precombat_main A: cast "Fyndhorn Elves" any_cost targeting auto
+  target A: player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Kazandu Mammoth" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Kazandu Mammoth"
+}

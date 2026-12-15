@@ -1,0 +1,80 @@
+# Converted from XMage's cards/abilities/keywords/BlitzTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BlitzTest.testBlitzSacrificed" {
+  skip "unadjudicated: A's Battlefield contains 'Riveteers Decoy' but should not"
+  # from cards/abilities/keywords/BlitzTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Riveteers Decoy"
+  turn 1 precombat_main A: cast "Riveteers Decoy" blitzed targeting auto
+  run_to turn 1 end
+  assert battlefield A lacks "Riveteers Decoy"
+  assert graveyard A contains 1 "Riveteers Decoy"
+  assert hand A count 1
+}
+
+scenario "BlitzTest.testBlitzCopy" {
+  skip "unadjudicated: A's Battlefield contains 'Riveteers Decoy' but should not"
+  # from cards/abilities/keywords/BlitzTest.java
+  battlefield A: 6 "Tropical Island"
+  hand A: "Riveteers Decoy"
+  hand A: "Double Major"
+  turn 1 precombat_main A: cast "Riveteers Decoy" blitzed targeting auto
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Riveteers Decoy"
+  answer A: "At the beginning of the next end step"
+  run_to turn 1 end
+  assert battlefield A lacks "Riveteers Decoy"
+  assert graveyard A contains 1 "Riveteers Decoy"
+  assert graveyard A contains 1 "Double Major"
+  assert hand A count 2
+}
+
+scenario "BlitzTest.testBlitzClone" {
+  skip "unadjudicated: copies of 'Riveteers Decoy' in A's Battlefield is 2, expected 1"
+  # from cards/abilities/keywords/BlitzTest.java
+  battlefield A: 8 "Tropical Island"
+  hand A: "Riveteers Decoy"
+  hand A: "Clone"
+  turn 1 precombat_main A: cast "Riveteers Decoy" blitzed targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: yes
+  answer A: "Riveteers Decoy"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Riveteers Decoy"
+  assert graveyard A contains 1 "Riveteers Decoy"
+  assert hand A count 1
+}
+
+scenario "BlitzTest.testTenaciousUnderdogTwice" {
+  # from cards/abilities/keywords/BlitzTest.java
+  battlefield A: 10 "Swamp"
+  graveyard A: "Tenacious Underdog"
+  hand A: "Go for the Throat"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains", 30 "Plains"
+  turn 1 precombat_main A: cast "Tenacious Underdog" from graveyard any_cost targeting auto
+  turn 1 begin_combat A: cast "Go for the Throat" any_cost targeting any "Tenacious Underdog"
+  turn 1 postcombat_main A: cast "Tenacious Underdog" from graveyard any_cost targeting auto
+  answer A: "At the beginning of the"
+  run_to turn 2 upkeep
+  assert hand A contains 2 "Plains"
+  assert life A 16
+  assert graveyard A contains 1 "Tenacious Underdog"
+}
+
+scenario "BlitzTest.testTenaciousUnderdogSTP" {
+  # from cards/abilities/keywords/BlitzTest.java
+  battlefield A: 4 "Swamp"
+  graveyard A: "Tenacious Underdog"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains", 30 "Plains"
+  turn 1 precombat_main A: cast "Tenacious Underdog" from graveyard any_cost targeting auto
+  turn 1 begin_combat B: cast "Swords to Plowshares" any_cost targeting any "Tenacious Underdog"
+  run_to turn 2 upkeep
+  assert hand A lacks "Plains"
+  assert life A 21
+  assert graveyard A lacks "Tenacious Underdog"
+}

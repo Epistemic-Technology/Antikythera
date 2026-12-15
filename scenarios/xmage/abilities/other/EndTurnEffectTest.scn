@@ -1,0 +1,41 @@
+# Converted from XMage's cards/abilities/other/EndTurnEffectTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EndTurnEffectTest.testSpellSplitCard" {
+  # from cards/abilities/other/EndTurnEffectTest.java
+  battlefield A: 6 "Island"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Time Stop"
+  battlefield B: 2 "Island"
+  hand B: "Fire // Ice"
+  turn 1 precombat_main B: cast "Ice" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Time Stop" any_cost targeting auto in response to "Ice"
+  run_to turn 2 upkeep
+  assert hand B lacks "Fire // Ice"
+  assert exile A contains 1 "Time Stop"
+  assert exile B contains 1 "Fire // Ice"
+  assert untapped all "Silvercoat Lion"
+  assert hand A count 0
+  assert hand B count 0
+}
+
+scenario "EndTurnEffectTest.testSpellAftermath" {
+  skip "unadjudicated: 'Injury' is not in A's graveyard (graveyard: 'Insult // Injury')"
+  # from cards/abilities/other/EndTurnEffectTest.java
+  battlefield A: 3 "Mountain"
+  graveyard A: "Insult // Injury"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: 3 "Mountain"
+  hand B: "Glorious End"
+  turn 1 precombat_main A: cast "Injury" from graveyard any_cost targeting any "Silvercoat Lion"
+  target A: player B
+  turn 1 precombat_main B: cast "Glorious End" any_cost targeting auto in response to "Injury"
+  run_to turn 1 begin_combat
+  assert exile B contains 1 "Glorious End"
+  assert graveyard A lacks "Insult // Injury"
+  assert exile A contains 1 "Insult // Injury"
+  assert graveyard B lacks "Glorious End"
+  assert hand A count 0
+  assert hand B count 1
+}

@@ -1,0 +1,87 @@
+# Converted from XMage's cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_TwoCardsReturnToHand_OneTrigger" {
+  skip "unadjudicated: +1/+1 counters on 'Willow Geist' is 2, expected 1"
+  # from cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java
+  battlefield A: "Willow Geist"
+  hand A: "Morbid Plunder"
+  battlefield A: 3 "Swamp"
+  graveyard A: 2 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Morbid Plunder" any_cost targeting auto
+  target A: "Grizzly Bears"
+  target A: "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains 2 "Grizzly Bears"
+  assert counters any "Willow Geist" +1/+1 1
+}
+
+scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_CastFromGraveyard" {
+  # from cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java
+  battlefield A: "Willow Geist"
+  graveyard A: "Think Twice"
+  battlefield A: 3 "Island"
+  turn 1 precombat_main A: cast "Think Twice" from graveyard targeting auto
+  run_to turn 1 end
+  assert exile A contains 1 "Think Twice"
+  assert counters any "Willow Geist" +1/+1 1
+}
+
+scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_OpponentGraveyard_NoTrigger" {
+  # from cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java
+  battlefield A: "Willow Geist"
+  hand A: "Bojuka Bog"
+  graveyard B: 2 "Grizzly Bears"
+  turn 1 precombat_main A: play "Bojuka Bog"
+  target A: player B
+  run_to turn 1 end
+  assert exile B count 2
+  assert counters any "Willow Geist" +1/+1 0
+}
+
+scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_Filter_CreatureCards" {
+  # from cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java
+  battlefield A: "Desecrated Tomb"
+  hand A: 2 "Bojuka Bog"
+  graveyard A: 2 "Forest"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: play "Bojuka Bog"
+  target A: player A
+  turn 1 begin_combat A: check exile A contains 2 "Forest"
+  turn 1 begin_combat A: check battlefield A lacks "Bat"
+  turn 3 precombat_main A: cast "Shock" any_cost targeting any "Grizzly Bears"
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: play "Bojuka Bog"
+  target A: player A
+  run_to turn 3 end
+  assert exile A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Bat"
+}
+
+scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_DuringYourTurn" {
+  # from cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java
+  battlefield A: "Kheru Goldkeeper"
+  graveyard A: "Grizzly Bears"
+  graveyard A: "Forest"
+  hand A: "Bojuka Bog"
+  hand B: "Bojuka Bog"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  battlefield A: "Ornithopter"
+  turn 2 precombat_main B: play "Bojuka Bog"
+  target B: player A
+  turn 2 begin_combat A: check exile A contains 1 "Grizzly Bears"
+  turn 2 begin_combat A: check battlefield A lacks "Treasure"
+  turn 3 precombat_main A: cast "Shock" any_cost targeting any "Ornithopter"
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: play "Bojuka Bog"
+  target A: player A
+  run_to turn 3 end
+  assert exile A contains 1 "Ornithopter"
+  assert battlefield A contains 1 "Treasure"
+}

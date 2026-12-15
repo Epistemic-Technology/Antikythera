@@ -1,0 +1,87 @@
+# Converted from XMage's cards/abilities/keywords/LandfallTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LandfallTest.testNormalUse" {
+  # from cards/abilities/keywords/LandfallTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Plains"
+  hand A: 2 "Rest for the Weary"
+  turn 1 precombat_main A: play "Plains"
+  turn 1 precombat_main A: cast "Rest for the Weary" any_cost targeting auto
+  target A: player A
+  turn 2 precombat_main A: cast "Rest for the Weary" any_cost targeting auto
+  target A: player A
+  run_to turn 2 begin_combat
+  assert battlefield A contains 4 "Plains"
+  assert graveyard A contains 2 "Rest for the Weary"
+  assert life A 32
+  assert life B 20
+}
+
+scenario "LandfallTest.testHiveMind" {
+  # from cards/abilities/keywords/LandfallTest.java
+  battlefield A: 2 "Plains"
+  battlefield B: "Hive Mind"
+  hand A: "Rest for the Weary"
+  turn 1 precombat_main A: cast "Rest for the Weary" any_cost targeting player A
+  answer B: yes
+  target B: player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Rest for the Weary"
+  assert life A 24
+  assert life B 24
+}
+
+scenario "LandfallTest.testSearingBlaze" {
+  # from cards/abilities/keywords/LandfallTest.java
+  hand A: "Searing Blaze"
+  battlefield A: "Mountain"
+  hand A: "Mountain"
+  battlefield B: "Silvercoat Lion"
+  turn 1 precombat_main A: play "Mountain"
+  turn 1 precombat_main A: cast "Searing Blaze" any_cost targeting auto
+  target A: player B
+  target A: "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Mountain"
+  assert graveyard A contains 1 "Searing Blaze"
+  assert life A 20
+  assert life B 17
+  assert graveyard B contains 1 "Silvercoat Lion"
+}
+
+scenario "LandfallTest.testGroundswellWithoutLandfall" {
+  # from cards/abilities/keywords/LandfallTest.java
+  hand B: "Groundswell"
+  battlefield B: "Forest"
+  battlefield B: "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 declare_attackers B: cast "Groundswell" any_cost targeting any "Silvercoat Lion"
+  run_to turn 2 end_combat
+  assert battlefield B contains 1 "Forest"
+  assert graveyard B contains 1 "Groundswell"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert pt any B "Silvercoat Lion" 4 4
+  assert life A 16
+  assert life B 20
+}
+
+scenario "LandfallTest.testGroundswellWithLandfall" {
+  # from cards/abilities/keywords/LandfallTest.java
+  hand B: "Groundswell"
+  battlefield B: "Forest"
+  hand B: "Twilight Mire"
+  battlefield B: "Wild Defiance"
+  battlefield B: "Silvercoat Lion"
+  turn 2 precombat_main B: play "Twilight Mire"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 declare_attackers B: cast "Groundswell" any_cost targeting any "Silvercoat Lion"
+  run_to turn 2 end_combat
+  assert battlefield B contains 1 "Twilight Mire"
+  assert graveyard B contains 1 "Groundswell"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert pt any B "Silvercoat Lion" 9 9
+  assert life A 11
+  assert life B 20
+}

@@ -1,0 +1,53 @@
+# Converted from XMage's cards/single/mh3/OcelotPrideTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OcelotPrideTest.test_No_Trigger" {
+  # from cards/single/mh3/OcelotPrideTest.java
+  battlefield A: "Ocelot Pride"
+  run_to turn 2 upkeep
+  assert battlefield A count 1
+}
+
+scenario "OcelotPrideTest.test_Trigger_NoCitysBlessing" {
+  # from cards/single/mh3/OcelotPrideTest.java
+  battlefield A: "Ocelot Pride"
+  hand A: "Hard Evidence"
+  battlefield A: "Island"
+  turn 1 precombat_main A: cast "Hard Evidence" any_cost targeting auto
+  turn 1 A: attack "Ocelot Pride" at player B
+  turn 1 postcombat_main A: check battlefield A contains 1 "Crab"
+  turn 1 postcombat_main A: check battlefield A lacks "Cat"
+  turn 1 postcombat_main A: check battlefield A contains 1 "Clue"
+  turn 3 A: attack "Ocelot Pride" at player B
+  turn 3 postcombat_main A: check battlefield A contains 1 "Crab"
+  turn 3 postcombat_main A: check battlefield A contains 1 "Cat"
+  turn 3 postcombat_main A: check battlefield A contains 1 "Clue"
+  run_to turn 4 upkeep
+  assert battlefield A count 6
+  assert battlefield A contains 1 "Crab"
+  assert battlefield A contains 2 "Cat"
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "OcelotPrideTest.test_Trigger_CitysBlessing" {
+  skip "unadjudicated: copies of 'Crab' in A's Battlefield is 1, expected 2"
+  # from cards/single/mh3/OcelotPrideTest.java
+  battlefield A: "Ocelot Pride"
+  hand A: "Hard Evidence"
+  battlefield A: 6 "Island"
+  turn 1 precombat_main A: cast "Hard Evidence" any_cost targeting auto
+  turn 1 A: attack "Ocelot Pride" at player B
+  turn 1 postcombat_main A: check battlefield A contains 1 "Crab"
+  turn 1 postcombat_main A: check battlefield A lacks "Cat"
+  turn 1 postcombat_main A: check battlefield A contains 1 "Clue"
+  turn 3 A: attack "Ocelot Pride" at player B
+  turn 3 postcombat_main A: check battlefield A contains 2 "Crab"
+  turn 3 postcombat_main A: check battlefield A contains 2 "Cat"
+  turn 3 postcombat_main A: check battlefield A contains 2 "Clue"
+  run_to turn 4 upkeep
+  assert battlefield A count 15
+  assert battlefield A contains 2 "Crab"
+  assert battlefield A contains 4 "Cat"
+  assert battlefield A contains 2 "Clue"
+}

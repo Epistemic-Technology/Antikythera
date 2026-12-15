@@ -1,0 +1,38 @@
+# Converted from XMage's cards/continuous/WonderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WonderTest.testNoIsland" {
+  # from cards/continuous/WonderTest.java
+  graveyard A: "Wonder"
+  battlefield A: "Forest"
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  battlefield A: "Swamp"
+  battlefield A: "Elite Vanguard"
+  run_to turn 1 begin_combat
+  assert has not any A "Elite Vanguard" flying
+}
+
+scenario "WonderTest.testOtherZones" {
+  # from cards/continuous/WonderTest.java
+  battlefield A: "Wonder"
+  hand A: "Wonder"
+  battlefield A: "Island"
+  battlefield A: "Elite Vanguard"
+  library A: "Wonder", 30 "Plains"
+  run_to turn 1 begin_combat
+  assert has not any A "Elite Vanguard" flying
+}
+
+scenario "WonderTest.testDestroyIsland" {
+  # from cards/continuous/WonderTest.java
+  graveyard A: "Wonder"
+  battlefield A: "Island"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Elite Vanguard"
+  hand A: "Demolish"
+  turn 1 precombat_main A: cast "Demolish" any_cost targeting any "Island"
+  run_to turn 1 begin_combat
+  assert has not any A "Elite Vanguard" flying
+}

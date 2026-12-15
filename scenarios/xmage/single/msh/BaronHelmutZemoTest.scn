@@ -1,0 +1,53 @@
+# Converted from XMage's cards/single/msh/BaronHelmutZemoTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BaronHelmutZemoTest.test_Connivies" {
+  # from cards/single/msh/BaronHelmutZemoTest.java
+  battlefield A: "Baron Helmut Zemo"
+  hand A: "Taste of Blood"
+  battlefield A: "Swamp"
+  library A: "Grizzly Bears", 30 "Plains"
+  turn 1 precombat_main A: cast "Taste of Blood" any_cost targeting auto
+  target A: player B
+  run_to turn 1 end
+  assert life A 21
+  assert life B 19
+  assert counters any "Baron Helmut Zemo" +1/+1 1
+}
+
+scenario "BaronHelmutZemoTest.test_Boast_FirstTime" {
+  skip "unadjudicated: life of A is 20, expected 23"
+  # from cards/single/msh/BaronHelmutZemoTest.java
+  battlefield A: "Baron Helmut Zemo"
+  graveyard A: 10 "Abomination"
+  graveyard A: 3 "Taste of Blood"
+  turn 1 precombat_main A: check cannot_activate "Baron Helmut Zemo"
+  turn 1 A: attack "Baron Helmut Zemo"
+  turn 1 postcombat_main A: check can_activate "Baron Helmut Zemo"
+  turn 1 postcombat_main A: activate "Baron Helmut Zemo" targeting auto
+  answer A: "Abomination"
+  answer A: "Abomination"
+  answer A: "Abomination"
+  answer A: "Abomination"
+  answer A: "Abomination"
+  answer A: "Abomination"
+  answer A: "Abomination"
+  answer A: "Abomination"
+  answer A: "Taste of Blood"
+  answer A: "Taste of Blood"
+  answer A: "Taste of Blood"
+  answer A: done
+  answer A: "Taste of Blood"
+  answer A: yes
+  target A: player B
+  answer A: "Taste of Blood"
+  answer A: yes
+  target A: player B
+  answer A: "Taste of Blood"
+  answer A: yes
+  target A: player B
+  run_to turn 1 end
+  assert life A 23
+  assert life B 14
+}

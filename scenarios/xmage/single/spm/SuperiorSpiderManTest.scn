@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/spm/SuperiorSpiderManTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SuperiorSpiderManTest.testSuperiorSpiderMan" {
+  skip "unadjudicated: cards in A's Exile is 0, expected 1"
+  # from cards/single/spm/SuperiorSpiderManTest.java
+  hand A: "Superior Spider-Man"
+  graveyard A: "Adelbert Steiner"
+  battlefield A: 4 "Underground Sea"
+  turn 1 precombat_main A: cast "Superior Spider-Man" any_cost targeting auto
+  answer A: yes
+  answer A: "Adelbert Steiner"
+  run_to turn 1 precombat_main
+  assert exile A count 1
+  assert is any "Superior Spider-Man" knight
+  assert is any "Superior Spider-Man" spider
+  assert is any "Superior Spider-Man" hero
+  assert is any "Superior Spider-Man" human
+  assert has any A "Superior Spider-Man" lifelink
+}

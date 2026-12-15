@@ -1,0 +1,16 @@
+# Converted from XMage's combat/AttackLimitTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AttackLimitTest.test_LimitAndEnterAttacking_SilentArbiter" {
+  # from combat/AttackLimitTest.java
+  battlefield A: "Kaalia of the Vast"
+  hand A: "Serra Angel"
+  battlefield B: "Silent Arbiter"
+  turn 1 A: attack "Kaalia of the Vast" at player B
+  answer A: yes
+  answer A: "Serra Angel"
+  run_to turn 1 end_combat
+  assert tapped all "Serra Angel"
+  assert life B 14
+}

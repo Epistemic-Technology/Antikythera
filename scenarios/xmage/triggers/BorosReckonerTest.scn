@@ -1,0 +1,17 @@
+# Converted from XMage's cards/triggers/BorosReckonerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BorosReckonerTest.testDamageAmountLikeDamageDealt" {
+  # from cards/triggers/BorosReckonerTest.java
+  battlefield A: "Phytotitan"
+  battlefield B: "Boros Reckoner"
+  turn 2 B: attack "Boros Reckoner"
+  turn 2 A: block "Boros Reckoner" with "Phytotitan"
+  target B: player A
+  run_to turn 3 precombat_main
+  assert life A 13
+  assert life B 20
+  assert battlefield A contains 1 "Phytotitan"
+  assert tapped all "Phytotitan"
+}

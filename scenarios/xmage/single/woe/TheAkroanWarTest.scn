@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/woe/TheAkroanWarTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheAkroanWarTest.test_SimplePlay" {
+  # from cards/single/woe/TheAkroanWarTest.java
+  hand A: "The Akroan War"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Memnite"
+  battlefield A: 4 "Mountain"
+  turn 1 precombat_main A: cast "The Akroan War" any_cost targeting auto
+  target A: "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 2 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 3 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 4 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 5 upkeep A: check battlefield A contains 1 "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert life A 19
+  assert graveyard A contains 1 "The Akroan War"
+  assert graveyard B contains 1 "Memnite"
+  assert battlefield B contains 1 "Grizzly Bears"
+}

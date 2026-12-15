@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/m21/ContainmentPriestTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ContainmentPriestTest.replacementEffect" {
+  # from cards/single/m21/ContainmentPriestTest.java
+  battlefield A: "Containment Priest"
+  battlefield A: 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Scryb Sprites"
+  hand A: "Exhume"
+  turn 1 precombat_main A: cast "Exhume" any_cost targeting auto
+  target A: "Grizzly Bears"
+  target B: "Scryb Sprites"
+  run_to turn 1 postcombat_main
+  assert exile A contains 1 "Grizzly Bears"
+  assert exile B contains 1 "Scryb Sprites"
+}

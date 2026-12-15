@@ -1,0 +1,43 @@
+# Converted from XMage's cards/enchantments/NowhereToRunTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NowhereToRunTest.testWardPreventingOnOpponentsCreatures" {
+  # from cards/enchantments/NowhereToRunTest.java
+  battlefield B: "Waterfall Aerialist"
+  battlefield A: "Plains"
+  battlefield A: "Swamp"
+  hand A: "Nowhere to Run"
+  turn 1 precombat_main A: cast "Nowhere to Run" any_cost targeting auto
+  target A: "Waterfall Aerialist"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Waterfall Aerialist"
+}
+
+scenario "NowhereToRunTest.testWardOnOwnCreatures" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/enchantments/NowhereToRunTest.java
+  battlefield A: "Waterfall Aerialist"
+  battlefield A: "Nowhere to Run"
+  hand B: "Swords to Plowshares"
+  battlefield B: "Plains"
+  turn 1 precombat_main B: cast "Swords to Plowshares" any_cost targeting auto
+  target B: "Waterfall Aerialist"
+  answer B: no
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Waterfall Aerialist"
+  assert graveyard B contains 1 "Swords to Plowshares"
+}
+
+scenario "NowhereToRunTest.testHexproofOnCreatures" {
+  # from cards/enchantments/NowhereToRunTest.java
+  battlefield B: "Gladecover Scout"
+  battlefield A: "Plains"
+  battlefield A: "Swamp"
+  battlefield A: "Nowhere to Run"
+  hand A: "Go for the Throat"
+  turn 1 precombat_main A: cast "Go for the Throat" any_cost targeting auto
+  target A: "Gladecover Scout"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Gladecover Scout"
+}

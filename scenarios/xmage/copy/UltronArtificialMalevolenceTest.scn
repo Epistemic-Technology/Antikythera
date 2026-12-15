@@ -1,0 +1,15 @@
+# Converted from XMage's cards/copy/UltronArtificialMalevolenceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UltronArtificialMalevolenceTest.testCopyArtifactCreature" {
+  # from cards/copy/UltronArtificialMalevolenceTest.java
+  battlefield A: "Ultron, Artificial Malevolence"
+  battlefield A: 5 "Island"
+  hand A: "Ultron Drone"
+  turn 1 precombat_main A: cast "Ultron Drone" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Ultron Drone"
+  assert pt any A "Ultron Drone" 2 3
+}

@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/shm/MemoryPlunderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MemoryPlunderTest.test_Divination_Cast" {
+  # from cards/single/shm/MemoryPlunderTest.java
+  graveyard B: "Divination"
+  hand A: "Memory Plunder"
+  battlefield A: 4 "Island"
+  turn 1 upkeep A: cast "Memory Plunder" any_cost targeting any "Divination"
+  answer A: yes
+  run_to turn 1 precombat_main
+  assert graveyard A contains 1 "Memory Plunder"
+  assert graveyard B contains 1 "Divination"
+  assert hand A count 2
+}
+
+scenario "MemoryPlunderTest.test_Divination_No_Cast" {
+  # from cards/single/shm/MemoryPlunderTest.java
+  graveyard B: "Divination"
+  hand A: "Memory Plunder"
+  battlefield A: 4 "Island"
+  turn 1 upkeep A: cast "Memory Plunder" any_cost targeting any "Divination"
+  answer A: no
+  run_to turn 1 precombat_main
+  assert graveyard A contains 1 "Memory Plunder"
+  assert graveyard B contains 1 "Divination"
+  assert hand A count 0
+}

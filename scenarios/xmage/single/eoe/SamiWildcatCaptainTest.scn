@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/eoe/SamiWildcatCaptainTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SamiWildcatCaptainTest.test_Simple" {
+  # from cards/single/eoe/SamiWildcatCaptainTest.java
+  battlefield A: "Sami, Wildcat Captain"
+  battlefield A: "Chrome Steed"
+  battlefield A: 2 "Mountain"
+  hand A: "Mountain"
+  hand A: "Arcane Encyclopedia"
+  hand A: "Fearless Halberdier"
+  turn 1 precombat_main A: cast "Arcane Encyclopedia" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: play "Mountain"
+  turn 1 precombat_main A: cast "Fearless Halberdier" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert tapped_count "Mountain" 3
+  assert battlefield A contains 1 "Arcane Encyclopedia"
+  assert battlefield A contains 1 "Fearless Halberdier"
+}

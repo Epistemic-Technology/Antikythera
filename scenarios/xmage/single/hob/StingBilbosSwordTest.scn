@@ -1,0 +1,28 @@
+# Converted from XMage's cards/single/hob/StingBilbosSwordTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "StingBilbosSwordTest.testEtbAddsHoneByOppCreaturesAndAttaches" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Silvercoat Lion', pick: None }) is not a legal target; legal targets: [player B]"
+  # from cards/single/hob/StingBilbosSwordTest.java
+  hand A: "Sting, Bilbo's Sword"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Sting, Bilbo's Sword" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert counters any "Sting, Bilbo's Sword" hone 2
+  assert attached any "Sting, Bilbo's Sword" to any "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 4 2
+}
+
+scenario "StingBilbosSwordTest.testEtbAddsHoneEvenIfNoAttachTarget" {
+  # from cards/single/hob/StingBilbosSwordTest.java
+  hand A: "Sting, Bilbo's Sword"
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Sting, Bilbo's Sword" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert counters any "Sting, Bilbo's Sword" hone 3
+}

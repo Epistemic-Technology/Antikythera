@@ -1,0 +1,46 @@
+# Converted from XMage's serverside/cards/abilities/ProtectionFromColorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ProtectionFromColorTest.testAgainstAbilityInTheStack" {
+  # from serverside/cards/abilities/ProtectionFromColorTest.java
+  battlefield A: "Royal Assassin"
+  battlefield B: "White Knight" tapped
+  turn 1 precombat_main A: check cannot_activate "Royal Assassin"
+  run_to turn 1 begin_combat
+}
+
+scenario "ProtectionFromColorTest.testAgainstAbilityInTheStackNoProtection" {
+  # from serverside/cards/abilities/ProtectionFromColorTest.java
+  battlefield A: "Royal Assassin"
+  battlefield B: "Runeclaw Bear" tapped
+  turn 1 precombat_main A: activate "Royal Assassin" targeting any "Runeclaw Bear"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Runeclaw Bear"
+}
+
+scenario "ProtectionFromColorTest.testProtectionChosenColor" {
+  # from serverside/cards/abilities/ProtectionFromColorTest.java
+  battlefield A: "Plains"
+  battlefield A: "Swamp"
+  hand A: "Order of the Stars"
+  hand A: "Reanimate"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Seismic Shudder"
+  turn 1 precombat_main A: cast "Order of the Stars" any_cost targeting auto
+  answer A: "White"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 A: block "Silvercoat Lion" with "Order of the Stars"
+  turn 2 postcombat_main B: cast "Seismic Shudder" any_cost targeting auto
+  turn 3 precombat_main A: cast "Reanimate" any_cost targeting any "Order of the Stars"
+  answer A: "Red"
+  turn 3 postcombat_main B: cast "Seismic Shudder" any_cost targeting auto
+  run_to turn 3 end
+  assert graveyard B contains 2 "Seismic Shudder"
+  assert graveyard A contains 1 "Reanimate"
+  assert battlefield A contains 1 "Order of the Stars"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert life A 19
+  assert life B 20
+}

@@ -1,0 +1,114 @@
+# Converted from XMage's cards/abilities/other/LimitedCountedActivationsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedThreeTimes" {
+  # from cards/abilities/other/LimitedCountedActivationsTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Dragon Whelp"
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 A: attack "Dragon Whelp"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Dragon Whelp"
+  assert life A 20
+  assert life B 15
+}
+
+scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedFourTimes" {
+  # from cards/abilities/other/LimitedCountedActivationsTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Dragon Whelp"
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 A: attack "Dragon Whelp"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Dragon Whelp"
+  assert graveyard A contains 1 "Dragon Whelp"
+  assert life A 20
+  assert life B 14
+}
+
+scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedFiveTimes" {
+  # from cards/abilities/other/LimitedCountedActivationsTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Dragon Whelp"
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
+  turn 1 A: attack "Dragon Whelp"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Dragon Whelp"
+  assert graveyard A contains 1 "Dragon Whelp"
+  assert life A 20
+  assert life B 13
+}
+
+scenario "LimitedCountedActivationsTest.testDragonWhelpTwoObjects" {
+  # from cards/abilities/other/LimitedCountedActivationsTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Swamp"
+  battlefield A: "Dragon Whelp"
+  hand A: "Reanimate"
+  hand A: "Unnatural Speed"
+  battlefield B: 2 "Swamp"
+  hand B: "Terror"
+  turn 1 upkeep A: activate "Dragon Whelp" targeting auto
+  turn 1 upkeep B: cast "Terror" any_cost targeting any "Dragon Whelp"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Dragon Whelp"
+  turn 1 begin_combat A: cast "Unnatural Speed" any_cost targeting any "Dragon Whelp"
+  turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
+  turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
+  turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
+  turn 1 A: attack "Dragon Whelp"
+  run_to turn 2 upkeep
+  assert graveyard A contains 1 "Unnatural Speed"
+  assert graveyard A contains 1 "Reanimate"
+  assert graveyard B contains 1 "Terror"
+  assert battlefield A contains 1 "Dragon Whelp"
+  assert pt any A "Dragon Whelp" 2 3
+  assert graveyard A lacks "Dragon Whelp"
+  assert life A 16
+  assert life B 15
+}
+
+scenario "LimitedCountedActivationsTest.testDragonWhelpDontSacrificeNewObject" {
+  skip "unadjudicated: A's Graveyard contains 'Dragon Whelp' but should not"
+  # from cards/abilities/other/LimitedCountedActivationsTest.java
+  battlefield A: 8 "Mountain"
+  battlefield A: "Swamp"
+  battlefield A: "Dragon Whelp"
+  hand A: "Reanimate"
+  hand A: "Unnatural Speed"
+  battlefield B: 2 "Swamp"
+  hand B: "Terror"
+  turn 1 upkeep A: activate "Dragon Whelp" targeting auto
+  turn 1 upkeep A: activate "Dragon Whelp" targeting auto
+  turn 1 upkeep A: activate "Dragon Whelp" targeting auto
+  turn 1 upkeep A: activate "Dragon Whelp" targeting auto
+  turn 1 upkeep A: wait
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Terror" any_cost targeting any "Dragon Whelp"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Dragon Whelp"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 begin_combat A: cast "Unnatural Speed" any_cost targeting any "Dragon Whelp"
+  turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
+  turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
+  turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
+  turn 1 A: attack "Dragon Whelp"
+  run_to turn 2 upkeep
+  assert graveyard A contains 1 "Unnatural Speed"
+  assert graveyard A contains 1 "Reanimate"
+  assert graveyard B contains 1 "Terror"
+  assert life A 16
+  assert life B 15
+  assert graveyard A lacks "Dragon Whelp"
+  assert battlefield A contains 1 "Dragon Whelp"
+  assert pt any A "Dragon Whelp" 2 3
+}

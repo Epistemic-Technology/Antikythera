@@ -1,0 +1,16 @@
+# Converted from XMage's cards/abilities/enters/SearchEntersBattlefieldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SearchEntersBattlefieldTest.testLandAfterFetchUntapped" {
+  # from cards/abilities/enters/SearchEntersBattlefieldTest.java
+  hand A: "Verdant Catacombs"
+  library A: "Forest", 30 "Plains"
+  turn 1 precombat_main A: play "Verdant Catacombs"
+  turn 1 precombat_main A: activate "Verdant Catacombs" targeting auto
+  target A: "Forest"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Verdant Catacombs"
+  assert battlefield A contains 1 "Forest"
+  assert untapped all "Forest"
+}

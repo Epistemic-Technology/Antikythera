@@ -1,0 +1,35 @@
+# Converted from XMage's cards/abilities/keywords/EarthbendTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EarthbendTest.testMultipleEarthbend" {
+  skip "unadjudicated: 'Swamp' is creature is false, expected true"
+  # from cards/abilities/keywords/EarthbendTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Forest"
+  battlefield A: 3 "Wastes"
+  hand A: "Dai Li Agents"
+  turn 1 precombat_main A: cast "Dai Li Agents" any_cost targeting auto
+  target A: "Swamp"
+  target A: "Forest"
+  run_to turn 1 precombat_main
+  assert is any "Swamp" creature
+  assert is any "Forest" creature
+}
+
+scenario "EarthbendTest.testEarthbendTDFC" {
+  skip "unadjudicated: copies of 'Azusa's Many Journeys' in A's Battlefield is 0, expected 1"
+  # from cards/abilities/keywords/EarthbendTest.java
+  battlefield A: "Azusa's Many Journeys"
+  battlefield A: "Ashaya, Soul of the Wild"
+  hand A: "Earthbending Lesson"
+  battlefield A: 4 "Forest"
+  hand A: "Fell"
+  battlefield A: 4 "Swamp"
+  turn 7 precombat_main A: cast "Earthbending Lesson" any_cost targeting auto
+  target A: "Likeness of the Seeker"
+  turn 7 postcombat_main A: cast "Fell" any_cost targeting auto
+  target A: "Likeness of the Seeker"
+  run_to turn 7 postcombat_main
+  assert battlefield A contains 1 "Azusa's Many Journeys"
+}

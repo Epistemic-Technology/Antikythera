@@ -1,0 +1,33 @@
+# Converted from XMage's cards/continuous/EnsoulArtifactTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EnsoulArtifactTest.test_Boost" {
+  # from cards/continuous/EnsoulArtifactTest.java
+  battlefield A: "Darksteel Citadel"
+  battlefield A: 2 "Island"
+  hand A: "Ensoul Artifact"
+  turn 1 precombat_main A: cast "Ensoul Artifact" any_cost targeting any "Darksteel Citadel"
+  run_to turn 1 begin_combat
+  assert has any A "Darksteel Citadel" indestructible
+  assert is any "Darksteel Citadel" creature
+  assert pt any A "Darksteel Citadel" 5 5
+}
+
+scenario "EnsoulArtifactTest.test_BoostDisappearedOnBlink" {
+  # from cards/continuous/EnsoulArtifactTest.java
+  battlefield A: "Darksteel Citadel"
+  hand A: "Momentary Blink"
+  battlefield A: 2 "Plains"
+  hand A: "Ensoul Artifact"
+  battlefield A: 2 "Island"
+  turn 1 precombat_main A: cast "Ensoul Artifact" any_cost targeting any "Darksteel Citadel"
+  turn 1 begin_combat A: cast "Momentary Blink" any_cost targeting any "Darksteel Citadel"
+  run_to turn 1 end
+  assert battlefield A lacks "Momentary Blink"
+  assert battlefield A contains 1 "Darksteel Citadel"
+  assert pt any A "Darksteel Citadel" 0 0
+  assert is not any "Darksteel Citadel" creature
+  assert has any A "Darksteel Citadel" indestructible
+  assert battlefield A lacks "Ensoul Artifact"
+}

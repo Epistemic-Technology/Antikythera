@@ -1,0 +1,29 @@
+# Converted from XMage's cards/enchantments/SagaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SagaTest.testLoreCounterCount" {
+  # from cards/enchantments/SagaTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "The Triumph of Anax"
+  battlefield A: "Memnite"
+  battlefield B: "Kraken Hatchling"
+  turn 1 precombat_main A: cast "The Triumph of Anax" any_cost targeting auto
+  target A: "Memnite"
+  turn 1 begin_combat A: check power A "Memnite" 2
+  turn 1 begin_combat A: check toughness A "Memnite" 1
+  turn 2 begin_combat A: check power A "Memnite" 1
+  turn 2 begin_combat A: check toughness A "Memnite" 1
+  target A: "Memnite"
+  turn 3 begin_combat A: check power A "Memnite" 3
+  turn 3 begin_combat A: check toughness A "Memnite" 1
+  target A: "Memnite"
+  turn 5 begin_combat A: check power A "Memnite" 4
+  turn 5 begin_combat A: check toughness A "Memnite" 1
+  target A: "Memnite"
+  target A: "Kraken Hatchling"
+  run_to turn 7 begin_combat
+  assert graveyard A contains 1 "The Triumph of Anax"
+  assert damage any B "Kraken Hatchling" 1
+  assert damage any A "Memnite" 0
+}

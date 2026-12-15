@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/all/ScarabOfTheUnseenTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ScarabOfTheUnseenTest.test_ReturnAllAuras" {
+  # from cards/single/all/ScarabOfTheUnseenTest.java
+  battlefield A: "Scarab of the Unseen"
+  hand A: "Holy Strength"
+  battlefield A: "Plains"
+  hand B: "Unholy Strength"
+  battlefield B: "Swamp"
+  battlefield A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Grizzly Bears"
+  turn 2 precombat_main B: cast "Unholy Strength" any_cost targeting any "Grizzly Bears"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 3 precombat_main A: activate "Scarab of the Unseen" targeting any "Grizzly Bears"
+  run_to turn 3 end
+  assert hand A contains 1 "Holy Strength"
+  assert hand B contains 1 "Unholy Strength"
+  assert pt any A "Grizzly Bears" 2 2
+}

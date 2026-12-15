@@ -1,0 +1,19 @@
+# Converted from XMage's cards/cost/modification/BattlefieldThaumaturgeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BattlefieldThaumaturgeTest.testSingleTargetReduction" {
+  # from cards/cost/modification/BattlefieldThaumaturgeTest.java
+  battlefield A: "Battlefield Thaumaturge"
+  battlefield A: "Mountain"
+  battlefield A: "Island"
+  hand A: "Lightning Strike"
+  battlefield B: "Akroan Skyguard"
+  turn 2 postcombat_main A: cast "Lightning Strike" any_cost targeting any "Akroan Skyguard"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Battlefield Thaumaturge"
+  assert battlefield B lacks "Akroan Skyguard"
+  assert graveyard B contains 1 "Akroan Skyguard"
+  assert tapped_count "Mountain" 1
+  assert untapped_count "Island" 1
+}

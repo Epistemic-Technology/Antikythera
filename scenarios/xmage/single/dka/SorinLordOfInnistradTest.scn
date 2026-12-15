@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/dka/SorinLordOfInnistradTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SorinLordOfInnistradTest.testCard" {
+  # from cards/single/dka/SorinLordOfInnistradTest.java
+  battlefield A: "Sorin, Lord of Innistrad"
+  turn 1 precombat_main A: activate "Sorin, Lord of Innistrad" targeting auto
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Sorin, Lord of Innistrad"
+  assert battlefield A contains 1 "Vampire"
+}

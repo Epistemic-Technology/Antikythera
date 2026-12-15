@@ -1,0 +1,69 @@
+# Converted from XMage's cards/abilities/flicker/TokenCopyFlickerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TokenCopyFlickerTest.testNonCopyTokenFlicker" {
+  skip "unadjudicated: A's Battlefield contains 'Zombie' but should not"
+  # from cards/abilities/flicker/TokenCopyFlickerTest.java
+  battlefield A: "Champion of the Perished"
+  battlefield A: 3 "Swamp"
+  battlefield A: 3 "Plains"
+  hand A: "Reap the Seagraf"
+  hand A: "Cloudshift"
+  turn 1 precombat_main A: cast "Reap the Seagraf" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Zombie"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Zombie"
+  assert counters any "Champion of the Perished" +1/+1 1
+}
+
+scenario "TokenCopyFlickerTest.testCopyTokenFlicker" {
+  skip "unadjudicated: A's Battlefield contains 'Gilded Goose' but should not"
+  # from cards/abilities/flicker/TokenCopyFlickerTest.java
+  battlefield A: "Gilded Goose"
+  battlefield A: 5 "Plains"
+  battlefield A: 5 "Island"
+  battlefield A: 5 "Swamp"
+  battlefield A: 5 "Mountain"
+  battlefield A: 5 "Forest"
+  hand A: "Cackling Counterpart"
+  hand A: "Incandescent Aria"
+  hand A: "Cloudshift"
+  turn 1 precombat_main A: cast "Cackling Counterpart" any_cost targeting any "Gilded Goose"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Incandescent Aria" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Gilded Goose"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Gilded Goose"
+  assert graveyard A contains 1 "Gilded Goose"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "TokenCopyFlickerTest.testCopyTokenSlowFlicker" {
+  # from cards/abilities/flicker/TokenCopyFlickerTest.java
+  battlefield A: "Gilded Goose"
+  battlefield A: 5 "Plains"
+  battlefield A: 5 "Island"
+  battlefield A: 5 "Swamp"
+  battlefield A: 5 "Mountain"
+  battlefield A: 5 "Forest"
+  hand A: "Cackling Counterpart"
+  hand A: "Incandescent Aria"
+  hand A: "Turn to Mist"
+  turn 1 precombat_main A: cast "Cackling Counterpart" any_cost targeting any "Gilded Goose"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Incandescent Aria" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Turn to Mist" any_cost targeting any "Gilded Goose"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Gilded Goose"
+  assert graveyard A contains 1 "Gilded Goose"
+  assert battlefield A contains 1 "Food"
+}

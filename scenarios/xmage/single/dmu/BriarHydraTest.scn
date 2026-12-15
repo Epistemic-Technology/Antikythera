@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/dmu/BriarHydraTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BriarHydraTest.test_NoDomain" {
+  # from cards/single/dmu/BriarHydraTest.java
+  battlefield A: "Briar Hydra"
+  turn 1 A: attack "Briar Hydra" at player B
+  target A: "Briar Hydra"
+  run_to turn 1 end
+  assert pt any A "Briar Hydra" 6 6
+}
+
+scenario "BriarHydraTest.test_Domain_2" {
+  # from cards/single/dmu/BriarHydraTest.java
+  battlefield A: "Briar Hydra"
+  battlefield A: "Bayou"
+  turn 1 A: attack "Briar Hydra" at player B
+  target A: "Briar Hydra"
+  run_to turn 1 end
+  assert pt any A "Briar Hydra" 8 8
+}

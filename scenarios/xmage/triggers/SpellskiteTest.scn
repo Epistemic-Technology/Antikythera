@@ -1,0 +1,48 @@
+# Converted from XMage's cards/triggers/SpellskiteTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpellskiteTest.testDisabledEffectOnChangeZone" {
+  skip "unadjudicated: life of A is 20, expected 18"
+  # from cards/triggers/SpellskiteTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Island"
+  battlefield A: "Wild Defiance"
+  battlefield A: "Spellskite"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: activate "Spellskite" targeting any "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield A contains 1 "Spellskite"
+  assert life A 18
+  assert life B 20
+  assert pt any A "Spellskite" 3 7
+}
+
+scenario "SpellskiteTest.testRedirectBolt" {
+  skip "unadjudicated: life of B is 20, expected 18"
+  # from cards/triggers/SpellskiteTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Spellskite"
+  battlefield B: "Island"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main B: activate "Spellskite" targeting any "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert life A 20
+  assert life B 18
+}
+
+scenario "SpellskiteTest.testWildDefiance" {
+  # from cards/triggers/SpellskiteTest.java
+  battlefield A: "Mountain"
+  hand A: "Flame Slash"
+  battlefield B: "Wild Defiance"
+  battlefield B: "Spellskite"
+  turn 1 precombat_main A: cast "Flame Slash" any_cost targeting any "Spellskite"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Flame Slash"
+  assert pt any B "Spellskite" 3 7
+}

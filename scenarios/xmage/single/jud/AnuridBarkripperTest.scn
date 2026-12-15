@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/jud/AnuridBarkripperTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AnuridBarkripperTest.test_Threshold_Simple" {
+  # from cards/single/jud/AnuridBarkripperTest.java
+  battlefield A: "Anurid Barkripper"
+  battlefield B: "Anurid Barkripper"
+  graveyard A: 6 "Forest"
+  graveyard B: 7 "Forest"
+  run_to turn 1 begin_combat
+  assert pt any A "Anurid Barkripper" 2 2
+  assert pt any B "Anurid Barkripper" 4 4
+}

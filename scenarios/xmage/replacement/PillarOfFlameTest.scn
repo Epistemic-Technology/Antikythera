@@ -1,0 +1,47 @@
+# Converted from XMage's cards/replacement/PillarOfFlameTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PillarOfFlameTest.testNotTriggeringExileItInstead" {
+  skip "unadjudicated: life of B is 17, expected 16"
+  # from cards/replacement/PillarOfFlameTest.java
+  battlefield A: "Lightning Mauler"
+  battlefield A: "Rakdos Cackler"
+  hand A: "Pillar of Flame"
+  hand A: "Stonewright"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Dutiful Thrull"
+  turn 3 precombat_main A: cast "Pillar of Flame" any_cost targeting player B
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: cast "Stonewright" any_cost targeting auto
+  turn 3 A: attack "Rakdos Cackler"
+  turn 3 A: attack "Lightning Mauler"
+  turn 3 B: block "Lightning Mauler" with "Dutiful Thrull"
+  run_to turn 3 end
+  assert life A 20
+  assert life B 16
+  assert battlefield A contains 1 "Rakdos Cackler"
+  assert battlefield A lacks "Lightning Mauler"
+  assert battlefield A contains 1 "Stonewright"
+  assert graveyard A count 2
+  assert graveyard B count 1
+}
+
+scenario "PillarOfFlameTest.testTriggeringExileItInstead" {
+  # from cards/replacement/PillarOfFlameTest.java
+  battlefield A: "Lightning Mauler"
+  hand A: "Pillar of Flame"
+  battlefield A: "Mountain"
+  battlefield B: "Warmind Infantry"
+  turn 3 precombat_main A: cast "Pillar of Flame" any_cost targeting any "Warmind Infantry"
+  turn 3 A: attack "Lightning Mauler"
+  turn 3 B: block "Lightning Mauler" with "Warmind Infantry"
+  run_to turn 3 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Lightning Mauler"
+  assert graveyard A count 2
+  assert battlefield B lacks "Warmind Infantry"
+  assert graveyard B count 0
+}

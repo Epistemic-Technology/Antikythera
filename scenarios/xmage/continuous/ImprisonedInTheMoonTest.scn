@@ -1,0 +1,22 @@
+# Converted from XMage's cards/continuous/ImprisonedInTheMoonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ImprisonedInTheMoonTest.testEnchantUrzaLand" {
+  # from cards/continuous/ImprisonedInTheMoonTest.java
+  hand A: "Imprisoned in the Moon"
+  battlefield A: 3 "Island"
+  battlefield B: "Urza's Mine"
+  battlefield B: "Urza's Tower"
+  battlefield B: "Urza's Power Plant"
+  hand B: "Wurmcoil Engine"
+  hand B: "Bonesplitter"
+  turn 1 precombat_main A: cast "Imprisoned in the Moon" any_cost targeting auto
+  target A: "Urza's Mine"
+  turn 2 precombat_main B: cast "Wurmcoil Engine" any_cost targeting auto
+  turn 2 precombat_main B: check cannot_cast "Bonesplitter"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Imprisoned in the Moon"
+  assert battlefield B contains 1 "Wurmcoil Engine"
+  assert hand B lacks "Wurmcoil Engine"
+}

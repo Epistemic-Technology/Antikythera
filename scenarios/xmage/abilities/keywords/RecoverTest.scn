@@ -1,0 +1,21 @@
+# Converted from XMage's cards/abilities/keywords/RecoverTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RecoverTest.test_Normal_ToHand" {
+  # from cards/abilities/keywords/RecoverTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Sun's Bounty"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Sun's Bounty" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  run_to turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert hand A contains 1 "Sun's Bounty"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert life A 24
+  assert tapped_count "Plains" 4
+}

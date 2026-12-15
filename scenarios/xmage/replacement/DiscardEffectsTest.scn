@@ -1,0 +1,31 @@
+# Converted from XMage's cards/replacement/DiscardEffectsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DiscardEffectsTest.testOpponentDiscardsLoxodonSmiter" {
+  # from cards/replacement/DiscardEffectsTest.java
+  hand A: "Thoughtseize"
+  battlefield A: "Swamp"
+  hand B: "Loxodon Smiter"
+  turn 1 precombat_main A: cast "Thoughtseize" any_cost targeting auto
+  target A: player B
+  answer A: "Loxodon Smiter"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert graveyard A contains 1 "Thoughtseize"
+  assert graveyard B lacks "Loxodon Smiter"
+  assert battlefield B contains 1 "Loxodon Smiter"
+}
+
+scenario "DiscardEffectsTest.testOwnerDiscardsOwnLoxodonSmiter" {
+  # from cards/replacement/DiscardEffectsTest.java
+  hand A: "Loxodon Smiter"
+  hand A: "Sift"
+  battlefield A: 4 "Island"
+  turn 1 precombat_main A: cast "Sift" any_cost targeting auto
+  answer A: "Loxodon Smiter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Sift"
+  assert graveyard A contains 1 "Loxodon Smiter"
+  assert battlefield A lacks "Loxodon Smiter"
+}

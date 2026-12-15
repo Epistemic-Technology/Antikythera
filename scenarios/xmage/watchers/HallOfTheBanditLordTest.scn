@@ -1,0 +1,45 @@
+# Converted from XMage's cards/watchers/HallOfTheBanditLordTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HallOfTheBanditLordTest.testGainsHaste" {
+  skip "unadjudicated: cast 'Goblin Roughrider' is not legal for A at turn 1 precombat_main; legal options: [activate 'Hall of the Bandit Lord'; pass]"
+  # from cards/watchers/HallOfTheBanditLordTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Hall of the Bandit Lord"
+  hand A: "Goblin Roughrider"
+  turn 1 precombat_main A: cast "Goblin Roughrider" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert has any A "Goblin Roughrider" haste
+}
+
+scenario "HallOfTheBanditLordTest.testNotGainsHaste" {
+  # from cards/watchers/HallOfTheBanditLordTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Hall of the Bandit Lord"
+  hand A: "Ember Hauler"
+  turn 1 precombat_main A: cast "Ember Hauler" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert has not any A "Ember Hauler" haste
+}
+
+scenario "HallOfTheBanditLordTest.testGainsHasteCopied" {
+  skip "unadjudicated: cast 'Goblin Piker' is not legal for A at turn 3 precombat_main; legal options: [play 'Mountain'; play 'Plains'; activate 'Hall of the Bandit Lord'; activate 'Hall of the Bandit Lord'; pass]"
+  # from cards/watchers/HallOfTheBanditLordTest.java
+  battlefield A: "Mountain"
+  hand A: "Mountain"
+  battlefield A: "Hall of the Bandit Lord"
+  battlefield A: "Mirror Gallery"
+  hand A: "Vesuva"
+  hand A: "Goblin Piker"
+  hand A: "Feral Maaka"
+  turn 1 precombat_main A: play "Vesuva"
+  answer A: yes
+  answer A: "Hall of the Bandit Lord"
+  turn 3 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 3 postcombat_main A: play "Mountain"
+  turn 3 postcombat_main A: cast "Feral Maaka" any_cost targeting auto
+  run_to turn 3 end
+  assert has any A "Goblin Piker" haste
+  assert has any A "Feral Maaka" haste
+}

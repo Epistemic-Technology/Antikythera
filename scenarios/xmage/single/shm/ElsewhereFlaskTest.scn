@@ -1,0 +1,31 @@
+# Converted from XMage's cards/single/shm/ElsewhereFlaskTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ElsewhereFlaskTest.testElsewhereFlask" {
+  # from cards/single/shm/ElsewhereFlaskTest.java
+  battlefield A: "Elsewhere Flask"
+  battlefield A: "Island"
+  battlefield A: "Forest"
+  turn 1 precombat_main A: activate "Elsewhere Flask" targeting auto
+  answer A: "Swamp"
+  run_to turn 1 postcombat_main
+  assert is any "Island" land
+  assert is any "Island" swamp
+  assert is any "Forest" land
+  assert is any "Forest" swamp
+}
+
+scenario "ElsewhereFlaskTest.testElsewhereFlask2" {
+  # from cards/single/shm/ElsewhereFlaskTest.java
+  battlefield A: "Elsewhere Flask"
+  battlefield A: "Island"
+  battlefield A: "Forest"
+  turn 1 precombat_main A: activate "Elsewhere Flask" targeting auto
+  answer A: "Swamp"
+  run_to turn 2 postcombat_main
+  assert is any "Island" land
+  assert is any "Island" island
+  assert is any "Forest" land
+  assert is any "Forest" forest
+}

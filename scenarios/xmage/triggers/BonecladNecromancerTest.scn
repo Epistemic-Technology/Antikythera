@@ -1,0 +1,46 @@
+# Converted from XMage's cards/triggers/BonecladNecromancerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BonecladNecromancerTest.testBonecladNecromancerCanExileCreaturesFromOwnGraveyard" {
+  # from cards/triggers/BonecladNecromancerTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Boneclad Necromancer"
+  graveyard A: "Raptor Hatchling"
+  turn 1 precombat_main A: cast "Boneclad Necromancer" any_cost targeting auto
+  target A: "Raptor Hatchling"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Boneclad Necromancer"
+  assert battlefield A contains 1 "Zombie"
+  assert exile A contains 1 "Raptor Hatchling"
+  assert graveyard A lacks "Raptor Hatchling"
+}
+
+scenario "BonecladNecromancerTest.testBonecladNecromancerCanExileCreaturesFromOtherGraveyard" {
+  # from cards/triggers/BonecladNecromancerTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Boneclad Necromancer"
+  graveyard B: "Raptor Hatchling"
+  turn 1 precombat_main A: cast "Boneclad Necromancer" any_cost targeting auto
+  target A: "Raptor Hatchling"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Boneclad Necromancer"
+  assert battlefield A contains 1 "Zombie"
+  assert exile B contains 1 "Raptor Hatchling"
+  assert graveyard B lacks "Raptor Hatchling"
+}
+
+scenario "BonecladNecromancerTest.testBonecladNecromancerCantExileNonCreatures" {
+  # from cards/triggers/BonecladNecromancerTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Boneclad Necromancer"
+  graveyard A: "Feral Invocation"
+  turn 1 precombat_main A: cast "Boneclad Necromancer" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Boneclad Necromancer"
+  assert battlefield A lacks "Zombie"
+  assert exile A lacks "Feral Invocation"
+  assert graveyard A contains 1 "Feral Invocation"
+}

@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/khm/FireGiantsFuryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FireGiantsFuryTest.test_CombatDamage_MayPlayUntilEndOfYourNextTurn" {
+  # from cards/single/khm/FireGiantsFuryTest.java
+  hand A: "Fire Giant's Fury"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Hill Giant"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: cast "Fire Giant's Fury" any_cost targeting any "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 2 postcombat_main A: check can_cast "Lightning Bolt"
+  turn 3 end A: check can_cast "Lightning Bolt"
+  turn 5 precombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 5 end
+  assert life B 15
+  assert exile A count 5
+}

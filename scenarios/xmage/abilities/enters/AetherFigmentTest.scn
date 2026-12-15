@@ -1,0 +1,16 @@
+# Converted from XMage's cards/abilities/enters/AetherFigmentTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AetherFigmentTest.testEnteringWithCounters" {
+  # from cards/abilities/enters/AetherFigmentTest.java
+  battlefield A: 5 "Island"
+  hand A: "Aether Figment"
+  turn 1 precombat_main A: cast "Aether Figment" any_cost targeting auto
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Aether Figment"
+  assert pt any A "Aether Figment" 3 3
+}

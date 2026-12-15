@@ -1,0 +1,22 @@
+# Converted from XMage's cards/abilities/activated/EquipAbilityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EquipAbilityTest.testEquipRequirements" {
+  skip "unadjudicated: activate 'Blackblade Reforged' is legal for A; legal options: [cast 'On Serra's Wings'; activate 'Blackblade Reforged'; pass]"
+  # from cards/abilities/activated/EquipAbilityTest.java
+  battlefield A: "Blackblade Reforged"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 7 "Plains"
+  hand A: "On Serra's Wings"
+  turn 1 precombat_main A: check cannot_activate "Blackblade Reforged"
+  turn 1 precombat_main A: check can_activate "Blackblade Reforged"
+  turn 1 precombat_main A: cast "On Serra's Wings" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_activate "Blackblade Reforged"
+  turn 1 precombat_main A: check cannot_activate "Blackblade Reforged"
+  turn 1 precombat_main A: activate "Blackblade Reforged" targeting any "Silvercoat Lion"
+  run_to turn 1 end
+  assert pt any A "Silvercoat Lion" 10 10
+}

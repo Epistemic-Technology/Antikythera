@@ -1,0 +1,47 @@
+# Converted from XMage's cards/conditional/LifeCompareConditionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LifeCompareConditionTest.test10OrLess" {
+  # from cards/conditional/LifeCompareConditionTest.java
+  battlefield A: 7 "Swamp"
+  hand A: 2 "Vampire Lacerator"
+  battlefield A: "Ruthless Cullblade"
+  hand A: "Sorin's Vengeance"
+  turn 1 precombat_main A: cast "Vampire Lacerator" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Vampire Lacerator" any_cost targeting auto
+  turn 1 postcombat_main A: check power A "Ruthless Cullblade" 2
+  turn 1 postcombat_main A: check toughness A "Ruthless Cullblade" 1
+  answer A: "At the beginning"
+  turn 3 precombat_main A: check power A "Ruthless Cullblade" 2
+  turn 3 precombat_main A: check toughness A "Ruthless Cullblade" 1
+  turn 3 precombat_main A: check life A 18
+  turn 3 precombat_main B: check life B 20
+  answer A: "At the beginning"
+  turn 5 precombat_main A: cast "Sorin's Vengeance" any_cost targeting player B
+  turn 5 postcombat_main A: check power A "Ruthless Cullblade" 4
+  turn 5 postcombat_main A: check toughness A "Ruthless Cullblade" 2
+  turn 5 postcombat_main A: check life A 26
+  turn 5 postcombat_main B: check life B 10
+  answer A: "At the beginning"
+  run_to turn 7 end
+  assert life A 26
+  assert life B 10
+}
+
+scenario "LifeCompareConditionTest.test25orMore" {
+  # from cards/conditional/LifeCompareConditionTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Lone Missionary"
+  battlefield A: "Angel of Vitality"
+  turn 1 postcombat_main A: check power A "Angel of Vitality" 2
+  turn 1 postcombat_main A: check toughness A "Angel of Vitality" 2
+  turn 3 precombat_main A: cast "Lone Missionary" any_cost targeting auto
+  run_to turn 3 end
+  assert life A 25
+  assert life B 20
+  assert pt any A "Angel of Vitality" 4 4
+  assert pt any A "Lone Missionary" 2 1
+}

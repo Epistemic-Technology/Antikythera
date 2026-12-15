@@ -1,0 +1,31 @@
+# Converted from XMage's cards/replacement/ChatterfangSquirrelGeneralTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChatterfangSquirrelGeneralTest.testChatterfang" {
+  # from cards/replacement/ChatterfangSquirrelGeneralTest.java
+  battlefield A: "Chatterfang, Squirrel General"
+  battlefield A: 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 2 "Plains"
+  assert battlefield A contains 1 "Chatterfang, Squirrel General"
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 2 "Squirrel"
+}
+
+scenario "ChatterfangSquirrelGeneralTest.testChatterfangOpponent" {
+  # from cards/replacement/ChatterfangSquirrelGeneralTest.java
+  battlefield B: "Chatterfang, Squirrel General"
+  battlefield A: 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 2 "Plains"
+  assert battlefield B contains 1 "Chatterfang, Squirrel General"
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A lacks "Squirrel"
+  assert battlefield B lacks "Soldier"
+  assert battlefield B lacks "Squirrel"
+}

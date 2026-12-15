@@ -1,0 +1,21 @@
+# Converted from XMage's combat/LifelinkInCombatTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LifelinkInCombatTest.testTwoBlockers" {
+  skip "unadjudicated: queued answer Done was never used"
+  # from combat/LifelinkInCombatTest.java
+  battlefield A: "Brion Stoutarm"
+  battlefield A: "Heliod, Sun-Crowned"
+  battlefield B: 2 "Boros Recruit"
+  battlefield B: "Suntail Hawk"
+  turn 1 A: attack "Brion Stoutarm"
+  turn 1 B: block "Brion Stoutarm" with "Boros Recruit"
+  turn 1 B: block "Brion Stoutarm" with "Suntail Hawk"
+  answer A: done
+  target A: "Brion Stoutarm"
+  run_to turn 1 postcombat_main
+  assert pt any A "Brion Stoutarm" 5 5
+  assert life A 24
+  assert life B 20
+}

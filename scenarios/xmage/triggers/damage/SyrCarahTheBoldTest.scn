@@ -1,0 +1,45 @@
+# Converted from XMage's cards/triggers/damage/SyrCarahTheBoldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SyrCarahTheBoldTest.test_Damage" {
+  # from cards/triggers/damage/SyrCarahTheBoldTest.java
+  battlefield A: "Syr Carah, the Bold"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield B: "Aeolipile"
+  battlefield B: "Island"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  turn 1 precombat_main A: activate "Syr Carah, the Bold" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check life B 19
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: check life B 16
+  turn 2 precombat_main B: activate "Aeolipile" targeting player A
+  turn 2 begin_combat A: check life A 18
+  turn 3 A: attack "Syr Carah, the Bold" at player B
+  turn 3 postcombat_main B: check life B 13
+  run_to turn 3 end
+}
+
+scenario "SyrCarahTheBoldTest.test_DamageWithCopyAbility" {
+  # from cards/triggers/damage/SyrCarahTheBoldTest.java
+  battlefield A: "Syr Carah, the Bold"
+  battlefield A: "Illusionist's Bracers"
+  battlefield A: 3 "Island"
+  library A: "Balduvian Bears", "Balduvian Bears"
+  turn 1 precombat_main A: activate "Illusionist's Bracers" targeting any "Syr Carah, the Bold"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A lacks "Balduvian Bears"
+  turn 1 precombat_main A: activate "Syr Carah, the Bold" targeting player B
+  answer A: no
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check life B 18
+  turn 1 precombat_main A: check exile A contains 2 "Balduvian Bears"
+  run_to turn 1 end
+}

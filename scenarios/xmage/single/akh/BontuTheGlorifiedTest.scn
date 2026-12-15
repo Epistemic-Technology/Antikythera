@@ -1,0 +1,40 @@
+# Converted from XMage's cards/single/akh/BontuTheGlorifiedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BontuTheGlorifiedTest.testBontuAttack" {
+  # from cards/single/akh/BontuTheGlorifiedTest.java
+  battlefield A: "Bontu the Glorified"
+  battlefield A: 10 "Swamp"
+  battlefield A: "Grizzly Bears"
+  hand A: "Terror"
+  turn 1 precombat_main A: cast "Terror" any_cost targeting any "Grizzly Bears"
+  turn 1 A: attack "Bontu the Glorified"
+  run_to turn 4 postcombat_main
+  assert life B 16
+}
+
+scenario "BontuTheGlorifiedTest.testBontuSacAbility" {
+  # from cards/single/akh/BontuTheGlorifiedTest.java
+  battlefield A: "Bontu the Glorified"
+  battlefield A: 10 "Swamp"
+  battlefield A: "Grizzly Bears"
+  hand A: "Terror"
+  turn 1 precombat_main A: activate "Bontu the Glorified" targeting auto
+  run_to turn 4 postcombat_main
+  assert life B 19
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "BontuTheGlorifiedTest.testBontuSacAbilityTriggersAttack" {
+  # from cards/single/akh/BontuTheGlorifiedTest.java
+  battlefield A: "Bontu the Glorified"
+  battlefield A: 10 "Swamp"
+  battlefield A: "Grizzly Bears"
+  hand A: "Terror"
+  turn 1 precombat_main A: activate "Bontu the Glorified" targeting auto
+  turn 1 A: attack "Bontu the Glorified"
+  run_to turn 4 postcombat_main
+  assert life B 15
+  assert battlefield A lacks "Grizzly Bears"
+}

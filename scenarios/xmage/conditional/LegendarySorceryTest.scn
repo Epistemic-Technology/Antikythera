@@ -1,0 +1,48 @@
+# Converted from XMage's cards/conditional/LegendarySorceryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LegendarySorceryTest.testCastSuccessful" {
+  # from cards/conditional/LegendarySorceryTest.java
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Akroma, Angel of Wrath"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Akroma, Angel of Wrath"
+  turn 1 precombat_main A: cast "Urza's Ruinous Blast" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Urza's Ruinous Blast"
+  assert battlefield A contains 5 "Plains"
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield B lacks "Silvercoat Lion"
+  assert battlefield A contains 1 "Akroma, Angel of Wrath"
+  assert battlefield B contains 1 "Akroma, Angel of Wrath"
+}
+
+scenario "LegendarySorceryTest.testCastSuccessfulFromExile" {
+  # from cards/conditional/LegendarySorceryTest.java
+  hand A: "Dire Fleet Daredevil"
+  battlefield A: 2 "Mountain"
+  battlefield A: 5 "Plains"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Akroma, Angel of Wrath"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Akroma, Angel of Wrath"
+  graveyard B: "Urza's Ruinous Blast"
+  turn 1 precombat_main A: cast "Dire Fleet Daredevil" any_cost targeting auto
+  target A: "Urza's Ruinous Blast"
+  turn 1 postcombat_main A: cast "Urza's Ruinous Blast" any_cost targeting auto
+  run_to turn 1 end
+  assert exile B contains 1 "Urza's Ruinous Blast"
+  assert hand A lacks "Dire Fleet Daredevil"
+  assert battlefield A lacks "Dire Fleet Daredevil"
+  assert exile A contains 1 "Dire Fleet Daredevil"
+  assert exile A contains 1 "Silvercoat Lion"
+  assert exile B contains 1 "Silvercoat Lion"
+  assert battlefield A contains 5 "Plains"
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield B lacks "Silvercoat Lion"
+  assert battlefield A contains 1 "Akroma, Angel of Wrath"
+  assert battlefield B contains 1 "Akroma, Angel of Wrath"
+}

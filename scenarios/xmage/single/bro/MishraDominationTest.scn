@@ -1,0 +1,54 @@
+# Converted from XMage's cards/single/bro/MishraDominationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MishraDominationTest.test_Boost" {
+  # from cards/single/bro/MishraDominationTest.java
+  battlefield A: "Memnite"
+  battlefield B: "Grizzly Bears"
+  hand A: "Mishra's Domination"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Mishra's Domination" any_cost targeting any "Memnite"
+  turn 2 B: attack "Grizzly Bears" at player A
+  turn 2 A: block "Grizzly Bears" with "Memnite"
+  run_to turn 2 postcombat_main
+  assert pt any A "Memnite" 3 3
+  assert graveyard B contains 1 "Grizzly Bears"
+}
+
+scenario "MishraDominationTest.test_Threaten_Boosted" {
+  # from cards/single/bro/MishraDominationTest.java
+  battlefield B: "Grizzly Bears"
+  hand A: "Mishra's Domination"
+  battlefield A: 5 "Mountain"
+  hand A: "Threaten"
+  turn 1 precombat_main A: cast "Mishra's Domination" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 begin_combat B: check power B "Grizzly Bears" 2
+  turn 1 begin_combat B: check toughness B "Grizzly Bears" 2
+  turn 1 postcombat_main A: cast "Threaten" any_cost targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check power A "Grizzly Bears" 4
+  turn 1 postcombat_main A: check toughness A "Grizzly Bears" 4
+  run_to turn 1 end
+}
+
+scenario "MishraDominationTest.test_CantBlock" {
+  skip "unadjudicated: scripted block for B at turn 1 declare_blockers was never offered a decision there (now at turn 1 combat_damage)"
+  # from cards/single/bro/MishraDominationTest.java
+  battlefield A: "Memnite"
+  battlefield B: "Grizzly Bears"
+  hand A: "Mishra's Domination"
+  battlefield A: 2 "Mountain"
+  turn 1 precombat_main A: cast "Mishra's Domination" any_cost targeting any "Grizzly Bears"
+  turn 1 begin_combat B: check power B "Grizzly Bears" 2
+  turn 1 begin_combat B: check toughness B "Grizzly Bears" 2
+  turn 1 A: attack "Memnite" at player B
+  turn 1 B: block "Memnite" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert pt any A "Memnite" 1 1
+  assert pt any B "Grizzly Bears" 2 2
+}

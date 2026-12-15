@@ -1,0 +1,24 @@
+# Converted from XMage's cards/watchers/CardsPutIntoGraveyardWatcherTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CardsPutIntoGraveyardWatcherTest.test_FromBattlefield_FaithsReward" {
+  # from cards/watchers/CardsPutIntoGraveyardWatcherTest.java
+  hand A: "Faith's Reward"
+  battlefield A: 4 "Plains"
+  hand A: 2 "Lightning Bolt"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Delver of Secrets"
+  battlefield A: "Kazandu Mammoth"
+  answer A: no
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Delver of Secrets"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Kazandu Mammoth"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Delver of Secrets"
+  turn 1 precombat_main A: check graveyard A contains 1 "Kazandu Mammoth"
+  turn 1 precombat_main A: cast "Faith's Reward" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Delver of Secrets"
+  assert battlefield A contains 1 "Kazandu Mammoth"
+}

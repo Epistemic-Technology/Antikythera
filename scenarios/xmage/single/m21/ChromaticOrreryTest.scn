@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/m21/ChromaticOrreryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChromaticOrreryTest.testSpendManyAsThoughAnyColor" {
+  # from cards/single/m21/ChromaticOrreryTest.java
+  battlefield A: "Chromatic Orrery"
+  hand A: "Sliver Overlord"
+  turn 1 precombat_main A: activate "Chromatic Orrery" targeting auto
+  turn 1 precombat_main A: cast "Sliver Overlord" any_cost targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Sliver Overlord"
+}
+
+scenario "ChromaticOrreryTest.testDrawCards" {
+  # from cards/single/m21/ChromaticOrreryTest.java
+  battlefield A: "Chromatic Orrery"
+  battlefield A: "Sliver Overlord"
+  battlefield A: 5 "Forest"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Plains"
+  turn 1 precombat_main A: activate "Chromatic Orrery" ability 2 targeting auto
+  run_to turn 1 postcombat_main
+  assert hand A count 5
+}

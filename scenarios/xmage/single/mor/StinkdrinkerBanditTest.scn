@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/mor/StinkdrinkerBanditTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "StinkdrinkerBanditTest.unblockedRoguesTest" {
+  # from cards/single/mor/StinkdrinkerBanditTest.java
+  battlefield A: "Agent of Horizons"
+  battlefield A: "Amphin Cutthroat"
+  battlefield A: "Bronze Sable"
+  battlefield A: "Stinkdrinker Bandit"
+  battlefield B: "Wall of Omens"
+  turn 1 A: attack "Agent of Horizons"
+  turn 1 A: attack "Amphin Cutthroat"
+  turn 1 A: attack "Stinkdrinker Bandit"
+  turn 1 A: attack "Bronze Sable"
+  turn 1 B: block "Stinkdrinker Bandit" with "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert pt any A "Stinkdrinker Bandit" 2 1
+  assert pt any A "Agent of Horizons" 5 3
+  assert pt any A "Amphin Cutthroat" 4 5
+  assert pt any A "Bronze Sable" 2 1
+  assert battlefield B contains 1 "Wall of Omens"
+  assert pt any B "Wall of Omens" 0 4
+  assert life A 20
+  assert life B 9
+}
+
+scenario "StinkdrinkerBanditTest.stinkDrinkerPesterMite" {
+  # from cards/single/mor/StinkdrinkerBanditTest.java
+  battlefield A: "Stinkdrinker Bandit"
+  battlefield A: "Pestermite"
+  turn 1 A: attack "Pestermite"
+  run_to turn 1 postcombat_main
+  assert pt any A "Pestermite" 4 2
+  assert pt any A "Stinkdrinker Bandit" 2 1
+}

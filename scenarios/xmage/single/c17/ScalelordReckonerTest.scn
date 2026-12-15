@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/c17/ScalelordReckonerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ScalelordReckonerTest.testScalelordReckoner" {
+  # from cards/single/c17/ScalelordReckonerTest.java
+  battlefield A: "Scalelord Reckoner"
+  battlefield B: "Mountain"
+  battlefield B: "Trusty Machete"
+  hand B: "Shock"
+  turn 1 precombat_main B: cast "Shock" any_cost targeting any "Scalelord Reckoner"
+  target A: "Trusty Machete"
+  run_to turn 1 end_combat
+  assert damage any A "Scalelord Reckoner" 2
+  assert graveyard B contains 1 "Trusty Machete"
+}

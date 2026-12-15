@@ -1,0 +1,31 @@
+# Converted from XMage's cards/control/TargetOpponentGainsControlTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TargetOpponentGainsControlTest.testPermanentControlEffect" {
+  # from cards/control/TargetOpponentGainsControlTest.java
+  hand A: 3 "Lightning Bolt"
+  battlefield A: "Treacherous Pit-Dweller"
+  battlefield A: 3 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Treacherous Pit-Dweller"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 1 "Treacherous Pit-Dweller"
+}
+
+scenario "TargetOpponentGainsControlTest.testChangeControlEffectFromTwoCards" {
+  # from cards/control/TargetOpponentGainsControlTest.java
+  hand A: 3 "Lightning Bolt"
+  hand A: "Unhallowed Pact"
+  battlefield A: "Treacherous Pit-Dweller"
+  battlefield A: 5 "Mountain"
+  battlefield A: "Swamp"
+  turn 1 upkeep A: cast "Lightning Bolt" any_cost targeting any "Treacherous Pit-Dweller"
+  turn 1 precombat_main A: cast "Unhallowed Pact" any_cost targeting any "Treacherous Pit-Dweller"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Treacherous Pit-Dweller"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Treacherous Pit-Dweller"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Unhallowed Pact"
+  assert graveyard A contains 3 "Lightning Bolt"
+  assert graveyard A lacks "Treacherous Pit-Dweller"
+  assert battlefield B contains 1 "Treacherous Pit-Dweller"
+}

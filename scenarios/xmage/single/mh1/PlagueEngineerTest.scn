@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/mh1/PlagueEngineerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PlagueEngineerTest.test_Standard" {
+  # from cards/single/mh1/PlagueEngineerTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Plague Engineer"
+  battlefield A: 2 "Defiant Elf"
+  battlefield B: 2 "Defiant Elf"
+  turn 1 precombat_main A: cast "Plague Engineer" any_cost targeting auto
+  answer A: "Elf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Plague Engineer"
+  assert battlefield A contains 2 "Defiant Elf"
+  assert graveyard B contains 2 "Defiant Elf"
+  assert life A 20
+  assert life B 20
+}

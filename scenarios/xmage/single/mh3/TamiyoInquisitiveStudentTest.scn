@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/mh3/TamiyoInquisitiveStudentTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TamiyoInquisitiveStudentTest.test_Trigger_Attack" {
+  # from cards/single/mh3/TamiyoInquisitiveStudentTest.java
+  battlefield A: "Tamiyo, Inquisitive Student"
+  turn 1 A: attack "Tamiyo, Inquisitive Student" at player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Tamiyo, Inquisitive Student"
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "TamiyoInquisitiveStudentTest.test_Trigger_Transform" {
+  # from cards/single/mh3/TamiyoInquisitiveStudentTest.java
+  battlefield A: "Tamiyo, Inquisitive Student"
+  battlefield A: 3 "Island"
+  hand A: 2 "Divination"
+  turn 1 precombat_main A: cast "Divination" any_cost targeting auto
+  turn 1 precombat_main A: check battlefield A contains 1 "Tamiyo, Inquisitive Student"
+  turn 3 precombat_main A: cast "Divination" any_cost targeting auto
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Tamiyo, Inquisitive Student"
+  assert battlefield A contains 1 "Tamiyo, Seasoned Scholar"
+}

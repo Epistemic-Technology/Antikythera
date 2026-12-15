@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/blb/PawpatchRecruitTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PawpatchRecruitTest.testCopiedTriggerAbility" {
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Pawpatch Recruit', pick: None }) is not a legal target; legal targets: ['Bear Cub']"
+  # from cards/single/blb/PawpatchRecruitTest.java
+  battlefield B: "Pawpatch Recruit"
+  battlefield B: "Bear Cub"
+  battlefield A: "Panharmonicon"
+  battlefield A: 3 "Island"
+  hand A: "Chrome Prowler"
+  turn 1 precombat_main A: cast "Chrome Prowler" any_cost targeting auto
+  answer A: "When {this} enters"
+  target A: "Pawpatch Recruit"
+  target A: "Bear Cub"
+  answer B: "Whenever a creature"
+  target B: "Pawpatch Recruit"
+  target B: "Bear Cub"
+  run_to turn 1 begin_combat
+  assert tapped all "Pawpatch Recruit"
+  assert tapped all "Bear Cub"
+  assert counters any "Pawpatch Recruit" +1/+1 1
+  assert counters any "Bear Cub" +1/+1 1
+}

@@ -1,0 +1,36 @@
+# Converted from XMage's cards/abilities/keywords/DredgeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DredgeTest.testSultaiSoothsayerWithSidisiBroodTyrant" {
+  # from cards/abilities/keywords/DredgeTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Sidisi, Brood Tyrant"
+  hand A: "Sultai Soothsayer"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  turn 1 precombat_main A: cast "Sultai Soothsayer" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert hand A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 3 "Silvercoat Lion"
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "DredgeTest.testDredgeWithSidisiBroodTyrant" {
+  skip "unadjudicated: copies of 'Stinkweed Imp' in B's Hand is 0, expected 1"
+  # from cards/abilities/keywords/DredgeTest.java
+  battlefield B: "Sidisi, Brood Tyrant"
+  graveyard B: "Stinkweed Imp"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  answer B: yes
+  run_to turn 2 precombat_main
+  assert life A 20
+  assert life B 20
+  assert hand B contains 1 "Stinkweed Imp"
+  assert graveyard B contains 5 "Silvercoat Lion"
+  assert battlefield B contains 1 "Zombie"
+}

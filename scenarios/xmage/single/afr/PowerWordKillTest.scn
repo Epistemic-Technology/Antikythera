@@ -1,0 +1,13 @@
+# Converted from XMage's cards/single/afr/PowerWordKillTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PowerWordKillTest.killGrizzlyBears" {
+  # from cards/single/afr/PowerWordKillTest.java
+  hand A: "Power Word Kill"
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Power Word Kill" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 1 "Grizzly Bears"
+}

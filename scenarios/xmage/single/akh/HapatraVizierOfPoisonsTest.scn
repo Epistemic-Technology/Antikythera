@@ -1,0 +1,51 @@
+# Converted from XMage's cards/single/akh/HapatraVizierOfPoisonsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HapatraVizierOfPoisonsTest.hapatraCombatDamageToPlayer" {
+  # from cards/single/akh/HapatraVizierOfPoisonsTest.java
+  battlefield A: "Hapatra, Vizier of Poisons"
+  battlefield B: "Grizzly Bears"
+  turn 3 A: attack "Hapatra, Vizier of Poisons"
+  answer A: yes
+  target A: "Grizzly Bears"
+  run_to turn 3 end_combat
+  assert life B 18
+  assert counters any "Grizzly Bears" -1/-1 1
+  assert pt any B "Grizzly Bears" 1 1
+  assert battlefield A contains 1 "Snake"
+  assert has any A "Snake" deathtouch
+}
+
+scenario "HapatraVizierOfPoisonsTest.devotedDruidTriggersHapatra" {
+  # from cards/single/akh/HapatraVizierOfPoisonsTest.java
+  battlefield A: "Hapatra, Vizier of Poisons"
+  battlefield A: "Devoted Druid"
+  turn 1 precombat_main A: activate "Devoted Druid" targeting auto
+  run_to turn 1 begin_combat
+  assert counters any "Devoted Druid" -1/-1 1
+  assert pt any A "Devoted Druid" -1 1
+  assert battlefield A contains 1 "Snake"
+  assert has any A "Snake" deathtouch
+}
+
+scenario "HapatraVizierOfPoisonsTest.testTokensWithInfectTriggerHapatra" {
+  skip "unadjudicated: copies of 'Snake' in A's Battlefield is 0, expected 1"
+  # from cards/single/akh/HapatraVizierOfPoisonsTest.java
+  hand A: "Sprout"
+  hand A: "Triumph of the Hordes"
+  battlefield A: 6 "Forest"
+  battlefield A: "Hapatra, Vizier of Poisons"
+  battlefield A: "Concordant Crossroads"
+  battlefield B: "Kraken Hatchling"
+  turn 1 precombat_main A: cast "Sprout" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Triumph of the Hordes" any_cost targeting auto
+  turn 1 A: attack "Saproling"
+  turn 1 B: block "Saproling" with "Kraken Hatchling"
+  run_to turn 1 end_combat
+  assert pt any B "Kraken Hatchling" -2 2
+  assert counters any "Kraken Hatchling" -1/-1 2
+  assert battlefield A contains 1 "Snake"
+}

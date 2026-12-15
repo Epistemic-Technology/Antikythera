@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/aer/HopeOfGhirapurTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HopeOfGhirapurTest.testWhenHopeOfGhirapurWasRemovedAndReturnedBack" {
+  # from cards/single/aer/HopeOfGhirapurTest.java
+  battlefield A: "Hope of Ghirapur"
+  battlefield A: "Plains"
+  hand A: "Cloudshift"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Hope of Ghirapur"
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Hope of Ghirapur"
+  turn 1 end A: check cannot_activate "Hope of Ghirapur"
+  turn 2 precombat_main B: cast "Shock" any_cost targeting player A
+  run_to turn 2 begin_combat
+  assert life A 18
+  assert life B 19
+  assert battlefield A contains 1 "Hope of Ghirapur"
+}

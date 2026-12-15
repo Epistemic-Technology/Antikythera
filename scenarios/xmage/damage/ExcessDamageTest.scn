@@ -1,0 +1,67 @@
+# Converted from XMage's cards/damage/ExcessDamageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ExcessDamageTest.testExcessDamageRegular" {
+  # from cards/damage/ExcessDamageTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Grizzly Bears"
+  hand A: "Flame Spill"
+  turn 1 precombat_main A: cast "Flame Spill" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert life A 18
+}
+
+scenario "ExcessDamageTest.testExcessDamageAlreadyDamaged" {
+  # from cards/damage/ExcessDamageTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Grizzly Bears"
+  hand A: "Flame Spill"
+  hand A: "Flame Jab"
+  turn 1 precombat_main A: cast "Flame Jab" any_cost targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Flame Spill" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert life A 17
+}
+
+scenario "ExcessDamageTest.testExcessDamageDeathtouch" {
+  skip "unadjudicated: life of A is 18, expected 17"
+  # from cards/damage/ExcessDamageTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Pestilent Spirit"
+  hand A: "Flame Spill"
+  turn 1 postcombat_main A: cast "Flame Spill" any_cost targeting any "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert life A 17
+}
+
+scenario "ExcessDamageTest.testExcessDamageIndestructible" {
+  # from cards/damage/ExcessDamageTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Darksteel Myr"
+  hand A: "Flame Spill"
+  turn 1 precombat_main A: cast "Flame Spill" any_cost targeting any "Darksteel Myr"
+  run_to turn 1 end
+  assert graveyard A lacks "Darksteel Myr"
+  assert battlefield A contains 1 "Darksteel Myr"
+  assert life A 17
+}
+
+scenario "ExcessDamageTest.testMagmaticGalleon" {
+  # from cards/damage/ExcessDamageTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Magmatic Galleon"
+  hand A: "Storm's Wrath"
+  battlefield B: 2 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Storm's Wrath" any_cost targeting auto
+  run_to turn 1 end
+  assert battlefield A contains 1 "Treasure"
+  assert graveyard B contains 2 "Grizzly Bears"
+}

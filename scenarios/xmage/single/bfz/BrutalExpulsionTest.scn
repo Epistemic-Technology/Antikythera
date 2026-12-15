@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/bfz/BrutalExpulsionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BrutalExpulsionTest.test_useSpellOnPlaneswalker" {
+  # from cards/single/bfz/BrutalExpulsionTest.java
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  battlefield B: "Augmenting Automaton"
+  battlefield B: "Balduvian Bears"
+  battlefield B: "Razorclaw Bear"
+  battlefield B: "Kiora, the Crashing Wave"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Kiora, the Crashing Wave"
+  run_to turn 1 end_combat
+  assert hand A count 0
+  assert battlefield A lacks "Shock"
+  assert battlefield B contains 1 "Augmenting Automaton"
+  assert battlefield B contains 1 "Balduvian Bears"
+  assert battlefield B contains 1 "Razorclaw Bear"
+  assert battlefield B lacks "Kiora, the Crashing Wave"
+}

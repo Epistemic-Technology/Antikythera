@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/khm/ShowdownOfTheSkaldsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ShowdownOfTheSkaldsTest.test_ChapterI_MayPlayUntilEndOfYourNextTurn" {
+  # from cards/single/khm/ShowdownOfTheSkaldsTest.java
+  hand A: "Showdown of the Skalds"
+  battlefield A: 5 "Plateau"
+  library A: "Lightning Bolt", 30 "Plains"
+  turn 1 precombat_main A: cast "Showdown of the Skalds" any_cost targeting auto
+  turn 2 postcombat_main A: check can_cast "Lightning Bolt"
+  turn 3 end A: check can_cast "Lightning Bolt"
+  turn 5 precombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 5 end
+  assert exile A count 4
+}

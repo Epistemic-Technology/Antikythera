@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/dst/AgelessEntityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AgelessEntityTest.test_Simple" {
+  # from cards/single/dst/AgelessEntityTest.java
+  battlefield A: "Ageless Entity"
+  battlefield A: 5 "Forest"
+  hand A: "Dosan's Oldest Chant"
+  turn 1 precombat_main A: cast "Dosan's Oldest Chant" any_cost targeting auto
+  run_to turn 1 begin_combat
+  assert life A 26
+  assert counters any "Ageless Entity" +1/+1 6
+}
+
+scenario "AgelessEntityTest.test_Lifelink" {
+  # from cards/single/dst/AgelessEntityTest.java
+  battlefield A: "Ageless Entity"
+  battlefield A: "Child of Night"
+  turn 1 A: attack "Child of Night" at player B
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert counters any "Ageless Entity" +1/+1 2
+}

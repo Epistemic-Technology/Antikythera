@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/ktk/GhostfireBladeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GhostfireBladeTest.test_CanPlayWithCostReduce" {
+  # from cards/single/ktk/GhostfireBladeTest.java
+  battlefield A: "Ghostfire Blade"
+  hand A: "Alpha Myr"
+  battlefield A: 2 "Forest"
+  turn 1 precombat_main A: check cannot_activate "Ghostfire Blade"
+  turn 1 precombat_main A: cast "Alpha Myr" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_activate "Ghostfire Blade"
+  turn 3 precombat_main A: check can_activate "Ghostfire Blade"
+  turn 3 precombat_main A: activate "Ghostfire Blade" targeting any "Alpha Myr"
+  run_to turn 3 end
+  assert pt any A "Alpha Myr" 4 3
+}

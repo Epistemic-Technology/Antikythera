@@ -1,0 +1,22 @@
+# Converted from XMage's cards/prevention/PreventDamageToTargetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PreventDamageToTargetTest.testDamagePreventedBothTargets" {
+  # from cards/prevention/PreventDamageToTargetTest.java
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Plains"
+  battlefield A: "Kraken Hatchling"
+  battlefield A: "Aegis Turtle"
+  battlefield B: "Fortress Crab"
+  battlefield B: "Hexplate Golem"
+  hand A: "Pyroclasm"
+  hand B: "Redeem"
+  turn 1 precombat_main A: cast "Pyroclasm" any_cost targeting auto
+  turn 1 precombat_main B: cast "Redeem" any_cost targeting any "Aegis Turtle", any "Fortress Crab"
+  run_to turn 1 end
+  assert damage any A "Kraken Hatchling" 2
+  assert damage any A "Aegis Turtle" 0
+  assert damage any B "Fortress Crab" 0
+  assert damage any B "Hexplate Golem" 2
+}

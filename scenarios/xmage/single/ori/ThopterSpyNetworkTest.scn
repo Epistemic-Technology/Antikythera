@@ -1,0 +1,68 @@
+# Converted from XMage's cards/single/ori/ThopterSpyNetworkTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThopterSpyNetworkTest.Simple" {
+  # from cards/single/ori/ThopterSpyNetworkTest.java
+  battlefield A: "Thopter Spy Network"
+  battlefield A: "Memnite"
+  turn 1 A: attack "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 19
+}
+
+scenario "ThopterSpyNetworkTest.NotArtifactNoTrigger" {
+  # from cards/single/ori/ThopterSpyNetworkTest.java
+  battlefield A: "Thopter Spy Network"
+  battlefield A: "Squire"
+  turn 1 A: attack "Squire"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 19
+}
+
+scenario "ThopterSpyNetworkTest.TwoAttackOneTrigger" {
+  # from cards/single/ori/ThopterSpyNetworkTest.java
+  battlefield A: "Thopter Spy Network"
+  battlefield A: 2 "Memnite"
+  turn 1 A: attack "Memnite"
+  turn 1 A: attack "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 18
+}
+
+scenario "ThopterSpyNetworkTest.BlockedNoTrigger" {
+  # from cards/single/ori/ThopterSpyNetworkTest.java
+  battlefield A: "Thopter Spy Network"
+  battlefield A: "Memnite"
+  battlefield B: "Ornithopter"
+  turn 1 A: attack "Memnite"
+  turn 1 B: block "Memnite" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 20
+}
+
+scenario "ThopterSpyNetworkTest.BeingDamageNoTrigger" {
+  # from cards/single/ori/ThopterSpyNetworkTest.java
+  battlefield A: "Thopter Spy Network"
+  battlefield B: "Memnite"
+  turn 2 B: attack "Memnite"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert life A 19
+}
+
+scenario "ThopterSpyNetworkTest.BlockedDamageNoTrigger" {
+  # from cards/single/ori/ThopterSpyNetworkTest.java
+  battlefield A: "Thopter Spy Network"
+  battlefield B: "Memnite"
+  battlefield A: "Memnite"
+  turn 2 B: attack "Memnite"
+  turn 2 A: block "Memnite" with "Memnite"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}

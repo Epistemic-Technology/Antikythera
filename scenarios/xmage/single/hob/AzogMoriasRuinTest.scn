@@ -1,0 +1,88 @@
+# Converted from XMage's cards/single/hob/AzogMoriasRuinTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AzogMoriasRuinTest.test_OpponentCreature_OpponentAmasses" {
+  # from cards/single/hob/AzogMoriasRuinTest.java
+  hand A: "Azog, Moria's Ruin"
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Hill Giant"
+  assert battlefield A lacks "Goblin Army"
+  assert battlefield B contains 1 "Goblin Army"
+  assert pt any B "Goblin Army" 3 3
+  assert hand A count 0
+}
+
+scenario "AzogMoriasRuinTest.test_OwnCreature_YouAmassAndDraw" {
+  # from cards/single/hob/AzogMoriasRuinTest.java
+  hand A: "Azog, Moria's Ruin"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Hill Giant"
+  turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains 1 "Hill Giant"
+  assert battlefield A contains 1 "Goblin Army"
+  assert pt any A "Goblin Army" 3 3
+  assert hand A count 1
+}
+
+scenario "AzogMoriasRuinTest.test_BothHaveArmies_CountersOnArmyOfThatPlayer" {
+  # from cards/single/hob/AzogMoriasRuinTest.java
+  hand A: "Azog, Moria's Ruin"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Chameleon Colossus"
+  battlefield B: "Changeling Outcast"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A lacks "Goblin Army"
+  assert battlefield B lacks "Goblin Army"
+  assert pt any A "Chameleon Colossus" 4 4
+  assert pt any B "Changeling Outcast" 4 4
+}
+
+scenario "AzogMoriasRuinTest.test_OnlyYouHaveArmy_OpponentCreatesToken" {
+  # from cards/single/hob/AzogMoriasRuinTest.java
+  hand A: "Azog, Moria's Ruin"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Chameleon Colossus"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert pt any A "Chameleon Colossus" 4 4
+  assert battlefield B contains 1 "Goblin Army"
+  assert pt any B "Goblin Army" 3 3
+}
+
+scenario "AzogMoriasRuinTest.test_IndestructibleCreature_StillAmasses" {
+  # from cards/single/hob/AzogMoriasRuinTest.java
+  hand A: "Azog, Moria's Ruin"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Darksteel Sentinel"
+  turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
+  target A: "Darksteel Sentinel"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Darksteel Sentinel"
+  assert pt any A "Goblin Army" 3 3
+  assert hand A count 1
+}
+
+scenario "AzogMoriasRuinTest.test_NoTarget_NothingHappens" {
+  # from cards/single/hob/AzogMoriasRuinTest.java
+  hand A: "Azog, Moria's Ruin"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Hill Giant"
+  turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
+  target A: none
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A lacks "Goblin Army"
+  assert hand A count 0
+}

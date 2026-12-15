@@ -1,0 +1,14 @@
+# Converted from XMage's cards/conditional/ConditionalContinuousEffectTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConditionalContinuousEffectTest.testManorGargoyle" {
+  # from cards/conditional/ConditionalContinuousEffectTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Manor Gargoyle"
+  turn 1 precombat_main A: activate "Manor Gargoyle" targeting auto
+  run_to turn 1 begin_combat
+  assert tapped all "Mountain"
+  assert has not any A "Manor Gargoyle" defender
+  assert has not any A "Manor Gargoyle" indestructible
+}
