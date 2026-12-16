@@ -33,7 +33,7 @@ scenario "ExcessDamageTest.testExcessDamageAlreadyDamaged" {
 }
 
 scenario "ExcessDamageTest.testExcessDamageDeathtouch" {
-  skip "unadjudicated: life of A is 18, expected 17"
+  skip "known issue: Excess damage ignores deathtouch (ran: life of A is 18, expected 17)"
   # from cards/damage/ExcessDamageTest.java
   battlefield A: 3 "Mountain"
   battlefield A: "Grizzly Bears"

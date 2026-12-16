@@ -1,0 +1,64 @@
+# Converted from XMage's cards/abilities/keywords/SpreeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpreeTest.testFirstMode" {
+  # from cards/abilities/keywords/SpreeTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Grizzly Bears"
+  hand A: "Unfortunate Accident"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unfortunate Accident" any_cost targeting any "Grizzly Bears"
+  answer A: "1"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Mercenary"
+  assert tapped_count "Swamp" 4
+}
+
+scenario "SpreeTest.testSecondMode" {
+  # from cards/abilities/keywords/SpreeTest.java
+  battlefield A: 2 "Swamp"
+  hand A: "Unfortunate Accident"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unfortunate Accident" any_cost targeting auto
+  answer A: "2"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Mercenary"
+  assert tapped_count "Swamp" 2
+}
+
+scenario "SpreeTest.testBothModes" {
+  # from cards/abilities/keywords/SpreeTest.java
+  battlefield A: 5 "Swamp"
+  battlefield A: "Grizzly Bears"
+  hand A: "Unfortunate Accident"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unfortunate Accident" any_cost targeting any "Grizzly Bears"
+  answer A: "1"
+  answer A: "2"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Mercenary"
+  assert tapped_count "Swamp" 5
+}
+
+scenario "SpreeTest.testReduction" {
+  # from cards/abilities/keywords/SpreeTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Goblin Electromancer"
+  hand A: "Unfortunate Accident"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unfortunate Accident" any_cost targeting any "Grizzly Bears"
+  answer A: "1"
+  answer A: "2"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Mercenary"
+  assert tapped_count "Swamp" 4
+}

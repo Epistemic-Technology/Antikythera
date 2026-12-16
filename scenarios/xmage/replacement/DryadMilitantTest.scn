@@ -2,6 +2,32 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "DryadMilitantTest.test_OnResolve_MustWork" {
+  # from cards/replacement/DryadMilitantTest.java
+  battlefield B: "Dryad Militant"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert life B 17
+  assert exile A contains 1 "Lightning Bolt"
+}
+
+scenario "DryadMilitantTest.test_DiesByDamage_MustWork" {
+  # from cards/replacement/DryadMilitantTest.java
+  battlefield B: "Dryad Militant"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Dryad Militant"
+  run_through turn 1 begin_combat
+  assert life B 20
+  assert exile A contains 1 "Lightning Bolt"
+}
+
 scenario "DryadMilitantTest.test_DiesByDestroy_MustNotWork" {
   # from cards/replacement/DryadMilitantTest.java
   battlefield B: "Dryad Militant"

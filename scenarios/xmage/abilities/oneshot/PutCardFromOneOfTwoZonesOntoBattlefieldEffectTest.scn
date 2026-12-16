@@ -1,0 +1,20 @@
+# Converted from XMage's cards/abilities/oneshot/PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.testSwiftWarkite" {
+  # from cards/abilities/oneshot/PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Swamp"
+  hand A: "Swift Warkite"
+  hand A: "Metallic Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Swift Warkite" any_cost targeting auto
+  answer A: "Metallic Sliver"
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Metallic Sliver"
+  assert has any A "Metallic Sliver" haste
+  run_through turn 2 precombat_main
+  assert hand A contains 1 "Metallic Sliver"
+}

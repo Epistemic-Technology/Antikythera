@@ -115,3 +115,95 @@ scenario "RegenerateTest.test_Target_Blinked" {
   turn 1 precombat_main A: check graveyard A contains 1 "Grizzly Bears"
   run_through turn 1 end
 }
+
+scenario "RegenerateTest.test_Attached_Normal" {
+  # from cards/replacement/RegenerateTest.java
+  hand A: "Regeneration"
+  battlefield A: 4 "Forest"
+  battlefield A: "Grizzly Bears"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Regeneration" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Regeneration" targeting auto
+  turn 1 precombat_main A: activate "Regeneration" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  answer A: "Regeneration"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Grizzly Bears"
+  run_through turn 1 end
+}
+
+scenario "RegenerateTest.test_Attached_Blinked" {
+  # from cards/replacement/RegenerateTest.java
+  hand A: "Regeneration"
+  battlefield A: 4 "Forest"
+  battlefield A: "Grizzly Bears"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Regeneration" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Regeneration" targeting auto
+  turn 1 precombat_main A: activate "Regeneration" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Grizzly Bears"
+  run_through turn 1 end
+}
+
+scenario "RegenerateTest.test_Attached_Moved" {
+  # from cards/replacement/RegenerateTest.java
+  hand A: "Regeneration"
+  battlefield A: 4 "Forest"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Kitesail Corsair"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  hand A: "Aura Finesse"
+  battlefield A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Regeneration" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Regeneration" targeting auto
+  turn 1 precombat_main A: activate "Regeneration" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Aura Finesse" any_cost targeting auto
+  target A: "Regeneration"
+  target A: "Kitesail Corsair"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  answer A: "Regeneration"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Kitesail Corsair"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Kitesail Corsair"
+  run_through turn 1 end
+}

@@ -2,6 +2,19 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "SenuKeenEyedProtectorTest.test_Trigger" {
+  # from cards/single/acr/SenuKeenEyedProtectorTest.java
+  lenient combat
+  exile A: "Senu, Keen-Eyed Protector"
+  battlefield A: "Isamaru, Hound of Konda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  run_through turn 1 end_combat
+  assert life B 16
+  assert battlefield A contains 1 "Senu, Keen-Eyed Protector"
+}
+
 scenario "SenuKeenEyedProtectorTest.test_NoTrigger_FromGraveyard" {
   # from cards/single/acr/SenuKeenEyedProtectorTest.java
   lenient combat
@@ -26,4 +39,31 @@ scenario "SenuKeenEyedProtectorTest.test_NoTrigger_FromHand" {
   run_through turn 1 end_combat
   assert life B 18
   assert battlefield A lacks "Senu, Keen-Eyed Protector"
+}
+
+scenario "SenuKeenEyedProtectorTest.test_NoTrigger_NonLegendaryAttack" {
+  # from cards/single/acr/SenuKeenEyedProtectorTest.java
+  lenient combat
+  exile A: "Senu, Keen-Eyed Protector"
+  battlefield A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Elite Vanguard"
+  run_through turn 1 end_combat
+  assert life B 18
+  assert battlefield A lacks "Senu, Keen-Eyed Protector"
+}
+
+scenario "SenuKeenEyedProtectorTest.test_NoTrigger_OpponentAttack" {
+  # from cards/single/acr/SenuKeenEyedProtectorTest.java
+  lenient combat
+  exile B: "Senu, Keen-Eyed Protector"
+  battlefield A: "Isamaru, Hound of Konda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  run_through turn 1 end_combat
+  assert life B 18
+  assert battlefield A lacks "Senu, Keen-Eyed Protector"
+  assert battlefield B lacks "Senu, Keen-Eyed Protector"
 }

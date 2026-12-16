@@ -1,0 +1,61 @@
+# Converted from XMage's cards/triggers/dies/BrainMaggotTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BrainMaggotTest.testCardFromHandWillBeExiled" {
+  # from cards/triggers/dies/BrainMaggotTest.java
+  battlefield A: 2 "Swamp"
+  hand A: 2 "Brain Maggot"
+  hand B: "Bloodflow Connoisseur"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Brain Maggot" any_cost targeting auto
+  answer A: "Bloodflow Connoisseur"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Brain Maggot"
+  assert exile B contains 1 "Bloodflow Connoisseur"
+}
+
+scenario "BrainMaggotTest.testCardFromHandWillBeExiledAndReturn" {
+  # from cards/triggers/dies/BrainMaggotTest.java
+  battlefield A: 2 "Swamp"
+  hand A: 2 "Brain Maggot"
+  hand B: "Bloodflow Connoisseur"
+  hand B: "Lightning Bolt"
+  battlefield B: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Brain Maggot" any_cost targeting auto
+  answer A: "Bloodflow Connoisseur"
+  turn 1 begin_combat B: check exile B contains 1 "Bloodflow Connoisseur"
+  turn 1 end_combat B: cast "Lightning Bolt" any_cost targeting any "Brain Maggot"
+  turn 1 postcombat_main A: check battlefield A lacks "Brain Maggot"
+  turn 1 postcombat_main B: check exile B lacks "Bloodflow Connoisseur"
+  turn 1 postcombat_main B: check hand B contains 1 "Bloodflow Connoisseur"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Brain Maggot"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert hand B contains 1 "Bloodflow Connoisseur"
+  assert exile A lacks "Bloodflow Connoisseur"
+  assert exile B lacks "Bloodflow Connoisseur"
+}
+
+scenario "BrainMaggotTest.testCardFromHandWillBeExiledAndReturnMesmericFiend" {
+  # from cards/triggers/dies/BrainMaggotTest.java
+  battlefield A: 2 "Swamp"
+  hand A: 2 "Mesmeric Fiend"
+  hand B: "Bloodflow Connoisseur"
+  hand B: "Lightning Bolt"
+  battlefield B: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mesmeric Fiend" any_cost targeting auto
+  answer A: "Bloodflow Connoisseur"
+  turn 1 begin_combat B: cast "Lightning Bolt" any_cost targeting any "Mesmeric Fiend"
+  run_through turn 1 declare_attackers
+  assert graveyard A contains 1 "Mesmeric Fiend"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert hand B contains 1 "Bloodflow Connoisseur"
+  assert exile A lacks "Bloodflow Connoisseur"
+  assert exile B lacks "Bloodflow Connoisseur"
+}

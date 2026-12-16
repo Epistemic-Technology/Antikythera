@@ -29,3 +29,18 @@ scenario "PlatinumEmperionTest.testLifeLoose" {
   assert hand A count 2
   assert life A 20
 }
+
+scenario "PlatinumEmperionTest.testSwordsToPlowshares" {
+  # from cards/continuous/PlatinumEmperionTest.java
+  battlefield A: "Platinum Emperion"
+  battlefield A: "Silvercoat Lion"
+  hand B: "Swords to Plowshares"
+  battlefield B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Swords to Plowshares" any_cost targeting any "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Swords to Plowshares"
+  assert exile A contains 1 "Silvercoat Lion"
+  assert life A 20
+}

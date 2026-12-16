@@ -1,0 +1,24 @@
+# Converted from XMage's cards/cost/modification/DefenseGridTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DefenseGridTest.testCostIncrease" {
+  # from cards/cost/modification/DefenseGridTest.java
+  battlefield A: 3 "Mountain"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: "Defense Grid"
+  battlefield B: 3 "Island"
+  hand B: "Mindbreak Trap"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main B: cast "Mindbreak Trap" alternative targeting any "Lightning Bolt", any "Lightning Bolt", any "Lightning Bolt"
+  run_through turn 1 begin_combat
+  assert exile A contains 3 "Lightning Bolt"
+  assert graveyard B contains 1 "Mindbreak Trap"
+  assert tapped_count "Island" 3
+  assert life A 20
+  assert life B 20
+}

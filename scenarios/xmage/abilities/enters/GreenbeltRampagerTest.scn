@@ -1,0 +1,69 @@
+# Converted from XMage's cards/abilities/enters/GreenbeltRampagerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GreenbeltRampagerTest.testFirstCast" {
+  # from cards/abilities/enters/GreenbeltRampagerTest.java
+  hand A: "Greenbelt Rampager"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Greenbelt Rampager" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert hand A contains 1 "Greenbelt Rampager"
+  assert battlefield A lacks "Greenbelt Rampager"
+  assert energy A 1
+}
+
+scenario "GreenbeltRampagerTest.testScondCast" {
+  # from cards/abilities/enters/GreenbeltRampagerTest.java
+  hand A: "Greenbelt Rampager"
+  battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Greenbelt Rampager" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Greenbelt Rampager" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert hand A contains 1 "Greenbelt Rampager"
+  assert battlefield A lacks "Greenbelt Rampager"
+  assert energy A 2
+}
+
+scenario "GreenbeltRampagerTest.testThirdCast" {
+  # from cards/abilities/enters/GreenbeltRampagerTest.java
+  hand A: "Greenbelt Rampager"
+  battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Greenbelt Rampager" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Greenbelt Rampager" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Greenbelt Rampager" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert hand A lacks "Greenbelt Rampager"
+  assert battlefield A contains 1 "Greenbelt Rampager"
+  assert energy A 0
+}
+
+scenario "GreenbeltRampagerTest.testCastNotOwned" {
+  # from cards/abilities/enters/GreenbeltRampagerTest.java
+  battlefield A: 10 "Swamp"
+  hand A: "Gonti, Lord of Luxury"
+  library A: 30 "Mountain"
+  library B: "Greenbelt Rampager", 30 "Mountain"
+  turn 1 precombat_main A: cast "Gonti, Lord of Luxury" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Greenbelt Rampager"
+  turn 1 precombat_main A: cast "Greenbelt Rampager" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert energy A 1
+  assert battlefield A lacks "Greenbelt Rampager"
+  assert hand A lacks "Greenbelt Rampager"
+  assert hand B contains 1 "Greenbelt Rampager"
+}

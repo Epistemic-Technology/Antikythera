@@ -2,6 +2,24 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "HERBIELovableRobotTest.test_NoncreatureSpell_Surveil" {
+  # from cards/single/msc/HERBIELovableRobotTest.java
+  battlefield A: "H.E.R.B.I.E., Lovable Robot"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: "Grizzly Bears"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 begin_combat A: check stack count 1
+  target A: "Grizzly Bears"
+  run_through turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert library A count 0
+}
+
 scenario "HERBIELovableRobotTest.test_CreatureSpell_NoTrigger" {
   # from cards/single/msc/HERBIELovableRobotTest.java
   battlefield A: "H.E.R.B.I.E., Lovable Robot"

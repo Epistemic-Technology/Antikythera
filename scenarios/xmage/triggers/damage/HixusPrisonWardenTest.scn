@@ -1,0 +1,20 @@
+# Converted from XMage's cards/triggers/damage/HixusPrisonWardenTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HixusPrisonWardenTest.testCreatureIsExiled" {
+  # from cards/triggers/damage/HixusPrisonWardenTest.java
+  lenient combat
+  battlefield A: 5 "Plains"
+  hand A: "Hixus, Prison Warden"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 declare_blockers A: cast "Hixus, Prison Warden" any_cost targeting auto
+  run_through turn 2 postcombat_main
+  assert life A 18
+  assert life B 20
+  assert battlefield A contains 1 "Hixus, Prison Warden"
+  assert exile B contains 1 "Silvercoat Lion"
+}

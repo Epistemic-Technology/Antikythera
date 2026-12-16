@@ -213,3 +213,47 @@ scenario "CollectEvidenceTest.testMonitorTrigger" {
   run_through turn 1 end
   assert battlefield A contains 1 "Thopter"
 }
+
+scenario "CollectEvidenceTest.testMonitorTriggerTwice" {
+  skip "unadjudicated: copies of 'Thopter' in A's Battlefield is 1, expected 2"
+  # from cards/cost/additional/CollectEvidenceTest.java
+  battlefield A: 7 "Island"
+  hand A: "Surveillance Monitor"
+  hand A: "Crimestopper Sprite"
+  graveyard A: "Hill Giant"
+  graveyard A: 2 "Gray Ogre"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Surveillance Monitor" any_cost targeting auto
+  answer A: yes
+  answer A: "Hill Giant"
+  answer A: done
+  turn 1 postcombat_main A: cast "Crimestopper Sprite" any_cost targeting auto
+  answer A: yes
+  answer A: "Gray Ogre"
+  answer A: "Gray Ogre"
+  target A: "Crimestopper Sprite"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Thopter"
+  run_through turn 1 end
+  assert battlefield A contains 2 "Thopter"
+  assert tapped all "Crimestopper Sprite"
+  assert counters any "Crimestopper Sprite" stun 1
+}
+
+scenario "CollectEvidenceTest.testConspiracyUnraveler" {
+  # from cards/cost/additional/CollectEvidenceTest.java
+  battlefield A: "Conspiracy Unraveler"
+  hand A: "Colossal Dreadmaw"
+  graveyard A: 4 "Gray Ogre"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Colossal Dreadmaw" alternative targeting auto
+  answer A: "Gray Ogre"
+  answer A: "Gray Ogre"
+  answer A: "Gray Ogre"
+  answer A: "Gray Ogre"
+  run_through turn 1 end
+  assert exile A contains 4 "Gray Ogre"
+  assert battlefield A contains 1 "Colossal Dreadmaw"
+}

@@ -140,3 +140,31 @@ scenario "ThousandYearStormTest.test_WaitStackResolvedWithBolts" {
   turn 2 end B: check life B 17
   run_through turn 4 end
 }
+
+scenario "ThousandYearStormTest.test_GetControlNotCounts" {
+  skip "unadjudicated: scripted cast for A at turn 2 declare_attackers was never offered a decision there (now at turn 2 end_combat)"
+  # from cards/single/grn/ThousandYearStormTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  battlefield B: 5 "Mountain"
+  hand B: 3 "Lightning Bolt"
+  battlefield A: "Thousand-Year Storm"
+  battlefield B: 7 "Island"
+  hand B: "Lay Claim"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 2 begin_combat B: check life B 17
+  turn 2 declare_attackers A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: no
+  turn 2 end_combat B: check life B 11
+  turn 2 postcombat_main B: cast "Lay Claim" any_cost targeting any "Thousand-Year Storm"
+  turn 2 end B: cast "Lightning Bolt" any_cost targeting player A
+  turn 3 upkeep A: check life A 17
+  turn 4 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 4 begin_combat A: check life A 14
+  turn 4 declare_attackers B: cast "Lightning Bolt" any_cost targeting player A
+  answer B: no
+  turn 4 end_combat A: check life A 8
+  run_through turn 4 end
+}

@@ -98,3 +98,37 @@ scenario "ValgavothTerrorEaterTest.testCastMDFC" {
   assert battlefield A contains 3 "Akoum Warrior"
   assert battlefield A contains 1 "Akoum Teeth"
 }
+
+scenario "ValgavothTerrorEaterTest.testWardAndBlink" {
+  # from cards/single/dsk/ValgavothTerrorEaterTest.java
+  battlefield A: "Valgavoth, Terror Eater"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Elite Vanguard"
+  battlefield B: "Goblin Piker"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Valgavoth, Terror Eater"
+  answer B: yes
+  answer B: "Grizzly Bears"
+  answer B: "Elite Vanguard"
+  answer B: "Goblin Piker"
+  turn 1 postcombat_main A: check can_cast "Grizzly Bears"
+  turn 1 postcombat_main A: check can_cast "Elite Vanguard"
+  turn 1 postcombat_main A: check can_cast "Goblin Piker"
+  turn 1 postcombat_main A: check can_cast "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Valgavoth, Terror Eater"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check cannot_cast "Grizzly Bears"
+  turn 1 postcombat_main A: check cannot_cast "Elite Vanguard"
+  turn 1 postcombat_main A: check cannot_cast "Goblin Piker"
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_through turn 1 end
+  assert exile A count 0
+  assert exile B count 4
+  assert graveyard A count 1
+}

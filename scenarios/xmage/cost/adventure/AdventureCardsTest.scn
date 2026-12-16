@@ -256,6 +256,19 @@ scenario "AdventureCardsTest.testCastCuriousPairWithGarruksHorde" {
   assert graveyard A count 0
 }
 
+scenario "AdventureCardsTest.testCantCastTreatsToShareWithGarruksHorde" {
+  # from cards/cost/adventure/AdventureCardsTest.java
+  battlefield A: "Garruk's Horde"
+  battlefield A: 2 "Forest"
+  library A: "Curious Pair"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Curious Pair"
+  turn 1 precombat_main A: check cannot_cast "Treats to Share"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Food"
+  assert library A count 1
+}
+
 scenario "AdventureCardsTest.testCastTreatsToShareWithTeferiTimeRaveler" {
   # from cards/cost/adventure/AdventureCardsTest.java
   battlefield A: "Teferi, Time Raveler"
@@ -320,6 +333,43 @@ scenario "AdventureCardsTest.test_PlayableAbiities_All" {
   turn 1 precombat_main A: check can_cast "Brazen Borrower"
   turn 1 precombat_main A: check can_cast "Petty Theft"
   run_through turn 1 postcombat_main
+}
+
+scenario "AdventureCardsTest.test_HostageTaker_CastFromExileAllParts" {
+  skip "unadjudicated: 'Treats to Share' is not in A's hand (hand: 'Mountain')"
+  # from cards/cost/adventure/AdventureCardsTest.java
+  hand A: "Curious Pair"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Swamp"
+  hand A: 2 "Hostage Taker"
+  battlefield A: 3 "Island"
+  battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Curious Pair"
+  turn 1 precombat_main A: cast "Hostage Taker" any_cost targeting auto
+  target A: "Curious Pair"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Curious Pair"
+  turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Curious Pair"
+  turn 3 postcombat_main A: cast "Hostage Taker" any_cost targeting auto
+  target A: "Curious Pair"
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  turn 3 postcombat_main A: check exile A contains 1 "Curious Pair"
+  turn 3 postcombat_main A: cast "Treats to Share" any_cost targeting auto
+  answer A: "Hostage Taker"
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  turn 3 postcombat_main A: check battlefield A contains 1 "Food"
+  run_through turn 3 end
 }
 
 scenario "AdventureCardsTest.test_Cascade_CuriousPair" {

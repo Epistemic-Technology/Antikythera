@@ -19,6 +19,31 @@ scenario "ShadowOfTheGoblinTest.testShadowOfTheGoblinFromHand" {
   assert life B 20
 }
 
+scenario "ShadowOfTheGoblinTest.testShadowOfTheGoblinFromExile" {
+  skip "unadjudicated: queued answer Text('<i>Unreliable Visions</i>') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Shadow of the Goblin'; trigger of 'Party Thrasher']] | YouMay { def: CardRef(16993) } [[accept; decline]] | Discard [[discard Mountain]] | ChooseCard [['Mountain'; 'Mountain']]"
+  # from cards/single/spm/ShadowOfTheGoblinTest.java
+  battlefield A: "Shadow of the Goblin"
+  battlefield A: "Mountain"
+  battlefield A: 3 "Island"
+  battlefield A: "Party Thrasher"
+  hand A: "Mountain"
+  exile A: "Misthollow Griffin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "<i>Unreliable Visions</i>"
+  answer A: yes
+  answer A: "Mountain"
+  answer A: "Mountain"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: play "Mountain"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Misthollow Griffin" any_cost targeting auto
+  run_through turn 1 precombat_main
+  assert life B 18
+}
+
 scenario "ShadowOfTheGoblinTest.testShadowOfTheGoblinFromLibrary" {
   # from cards/single/spm/ShadowOfTheGoblinTest.java
   battlefield A: "Shadow of the Goblin"

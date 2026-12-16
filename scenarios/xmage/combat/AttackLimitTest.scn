@@ -17,3 +17,32 @@ scenario "AttackLimitTest.test_LimitAndEnterAttacking_SilentArbiter" {
   assert tapped all "Serra Angel"
   assert life B 14
 }
+
+scenario "AttackLimitTest.test_LimitAndEnterAttacking_TheEternalWanderer" {
+  # from combat/AttackLimitTest.java
+  lenient combat
+  battlefield A: "Dragonback Lancer"
+  battlefield B: "The Eternal Wanderer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Dragonback Lancer" at "The Eternal Wanderer"
+  target A: "The Eternal Wanderer"
+  run_through turn 1 end_combat
+  assert tapped all "Warrior"
+  assert counters any "The Eternal Wanderer" loyalty 1
+}
+
+scenario "AttackLimitTest.test_LimitAndEnterAttacking_TomikOrzhovLawmage" {
+  # from combat/AttackLimitTest.java
+  lenient combat
+  battlefield A: "Dragonback Lancer"
+  battlefield B: "Tomik, Orzhov Lawmage"
+  battlefield B: "Ajani Goldmane"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Dragonback Lancer" at "Ajani Goldmane"
+  target A: "Ajani Goldmane"
+  run_through turn 1 end_combat
+  assert tapped all "Warrior"
+  assert graveyard B contains 1 "Ajani Goldmane"
+}

@@ -1,0 +1,31 @@
+# Converted from XMage's cards/single/ecl/DawnhandDissidentTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DawnhandDissidentTest.testBasic" {
+  skip "unadjudicated: 'Ageless Guardian' is not in A's graveyard (graveyard: nothing)"
+  # from cards/single/ecl/DawnhandDissidentTest.java
+  battlefield A: "Dawnhand Dissident"
+  battlefield A: "Barbarian Horde"
+  graveyard A: "Ageless Guardian"
+  hand A: "Adaptive Shimmerer"
+  hand A: "Burdened Stoneback"
+  hand A: "Belligerent Hatchling"
+  battlefield A: 5 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Adaptive Shimmerer" any_cost targeting auto
+  turn 3 precombat_main A: cast "Burdened Stoneback" any_cost targeting auto
+  turn 5 precombat_main A: cast "Belligerent Hatchling" any_cost targeting auto
+  turn 7 precombat_main A: activate "Dawnhand Dissident" ability 2 targeting auto
+  answer A: "Barbarian Horde"
+  target A: "Ageless Guardian"
+  turn 7 postcombat_main A: cast "Ageless Guardian" from graveyard any_cost targeting auto
+  answer A: "Adaptive Shimmerer"
+  answer A: "Burdened Stoneback"
+  answer A: "Belligerent Hatchling"
+  answer A: x 1
+  answer A: x 1
+  run_through turn 7 postcombat_main
+  assert battlefield A contains 1 "Ageless Guardian"
+}

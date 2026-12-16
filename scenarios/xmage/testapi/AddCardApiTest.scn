@@ -12,3 +12,19 @@ scenario "AddCardApiTest.test_CardName_Normal" {
   assert battlefield A contains 3 "Plains"
   assert battlefield A contains 1 "Memorial to Glory"
 }
+
+scenario "AddCardApiTest.test_AddCardExiled" {
+  # from testapi/AddCardApiTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Mind Raker"
+  exile B: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check exile B contains 1 "Llanowar Elves"
+  turn 1 precombat_main A: cast "Mind Raker" any_cost targeting auto
+  answer A: yes
+  target A: "Llanowar Elves"
+  run_through turn 1 end
+  assert exile B lacks "Llanowar Elves"
+  assert graveyard B contains 1 "Llanowar Elves"
+}

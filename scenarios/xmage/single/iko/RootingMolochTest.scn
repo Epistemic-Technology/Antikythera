@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/iko/RootingMolochTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RootingMolochTest.test_MayPlayUntilEndOfYourNextTurn" {
+  # from cards/single/iko/RootingMolochTest.java
+  hand A: "Rooting Moloch"
+  battlefield A: 5 "Mountain"
+  graveyard A: "Renewed Faith"
+  battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Rooting Moloch" any_cost targeting auto
+  target A: "Renewed Faith"
+  turn 2 postcombat_main A: check can_cast "Renewed Faith"
+  turn 3 end A: check can_cast "Renewed Faith"
+  turn 5 precombat_main A: check cannot_cast "Renewed Faith"
+  run_through turn 5 end
+  assert exile A contains 1 "Renewed Faith"
+}

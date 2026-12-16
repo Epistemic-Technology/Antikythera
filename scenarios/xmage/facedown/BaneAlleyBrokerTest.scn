@@ -1,0 +1,24 @@
+# Converted from XMage's cards/facedown/BaneAlleyBrokerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BaneAlleyBrokerTest.testBaneAlleyBrokerReturn" {
+  # from cards/facedown/BaneAlleyBrokerTest.java
+  battlefield A: "Bane Alley Broker"
+  hand A: "Goblin Roughrider"
+  hand A: "Sejiri Merfolk"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Bane Alley Broker" targeting auto
+  target A: "Goblin Roughrider"
+  turn 3 precombat_main A: activate "Bane Alley Broker" ability 2 targeting auto
+  target A: "Goblin Roughrider"
+  run_through turn 3 begin_combat
+  assert hand A count 4
+  assert hand A contains 1 "Sejiri Merfolk"
+  assert hand A contains 1 "Goblin Roughrider"
+  assert exile A lacks "Goblin Roughrider"
+  assert exile B lacks "Goblin Roughrider"
+}

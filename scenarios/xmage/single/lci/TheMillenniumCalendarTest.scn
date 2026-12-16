@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/lci/TheMillenniumCalendarTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheMillenniumCalendarTest.test_untap_trigger" {
+  # from cards/single/lci/TheMillenniumCalendarTest.java
+  lenient combat
+  battlefield A: "The Millennium Calendar"
+  battlefield A: 10 "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  turn 1 A: attack "Raging Goblin" at player B
+  run_through turn 3 draw
+  assert counters any "The Millennium Calendar" time 10
+  assert life B 10
+}

@@ -59,6 +59,28 @@ scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_GogoMas
   assert life B 16
 }
 
+scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_PeterParkersCamera" {
+  # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
+  hand A: "Peter Parker's Camera"
+  battlefield A: 3 "Island"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Peter Parker's Camera" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: check cannot_activate "Peter Parker's Camera"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  turn 1 precombat_main A: check can_activate "Peter Parker's Camera"
+  run_through turn 1 postcombat_main
+  assert life B 16
+}
+
 scenario "TargetActivatedOrTriggeredAbilityTest.test_CounterAbilityNotSpell_NimbleObstructionist" {
   # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
   hand A: "Nimble Obstructionist"

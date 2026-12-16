@@ -224,7 +224,7 @@ scenario "BestowTest.testBestowSubtype" {
 }
 
 scenario "BestowTest.testBestowSBATiming" {
-  skip "unadjudicated: copies of 'Crusader of Odric' in A's Battlefield is 0, expected 1"
+  skip "known issue: A bestowed Aura is still an Aura when its host's death is judged (ran: copies of 'Crusader of Odric' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/BestowTest.java
   hand A: 2 "Hopeful Eidolon"
   hand A: 2 "Pyroclasm"

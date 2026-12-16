@@ -1,0 +1,61 @@
+# Converted from XMage's cards/abilities/oneshot/damage/SpitefulShadowsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpitefulShadowsTest.SpitefulShadowsPoisonTest" {
+  # from cards/abilities/oneshot/damage/SpitefulShadowsTest.java
+  battlefield A: "Glistener Elf"
+  battlefield A: 2 "Swamp"
+  battlefield A: 2 "Mountain"
+  hand A: "Spiteful Shadows"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spiteful Shadows" any_cost targeting any "Glistener Elf"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Glistener Elf"
+  run_through turn 1 end
+  assert life A 20
+  assert life B 20
+  assert poison A 3
+}
+
+scenario "SpitefulShadowsTest.SpitefulShadowsRegularTest" {
+  # from cards/abilities/oneshot/damage/SpitefulShadowsTest.java
+  battlefield A: "Craw Wurm"
+  battlefield A: 2 "Swamp"
+  battlefield A: 2 "Mountain"
+  hand A: "Spiteful Shadows"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spiteful Shadows" any_cost targeting any "Craw Wurm"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Craw Wurm"
+  run_through turn 1 end
+  assert life A 17
+  assert life B 20
+  assert poison A 0
+}
+
+scenario "SpitefulShadowsTest.SpitefulShadowsMultiDamageTest" {
+  skip "unadjudicated: power/toughness of 'Chandra's Spitfire' is [(7, 3)], expected 4/3"
+  # from cards/abilities/oneshot/damage/SpitefulShadowsTest.java
+  lenient combat
+  battlefield A: "Craw Wurm"
+  battlefield A: 2 "Swamp"
+  battlefield A: 2 "Mountain"
+  battlefield B: "Memnite"
+  battlefield B: "Agent of Stromgald"
+  battlefield B: "Chandra's Spitfire"
+  hand A: "Spiteful Shadows"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spiteful Shadows" any_cost targeting any "Craw Wurm"
+  turn 1 A: attack "Craw Wurm" at player B
+  turn 1 B: block "Craw Wurm" with "Memnite"
+  turn 1 B: block "Craw Wurm" with "Agent of Stromgald"
+  run_through turn 1 end
+  assert life A 18
+  assert life B 20
+  assert poison A 0
+  assert pt any B "Chandra's Spitfire" 4 3
+}

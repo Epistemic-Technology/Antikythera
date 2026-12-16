@@ -13,3 +13,73 @@ scenario "PoisonousTest.testNormalCombatDamageIsDealt" {
   assert life A 20
   assert life B 19
 }
+
+scenario "PoisonousTest.testCombatDamageAddsPoisonCounters" {
+  # from cards/abilities/keywords/PoisonousTest.java
+  lenient combat
+  battlefield A: "Virulent Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Virulent Sliver"
+  run_through turn 3 end_combat
+  assert poison A 0
+  assert poison B 1
+}
+
+scenario "PoisonousTest.testNumberOfCountersNotTiedToDamageDealt" {
+  # from cards/abilities/keywords/PoisonousTest.java
+  lenient combat
+  battlefield A: "Virulent Sliver"
+  battlefield A: 2 "Battle Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Virulent Sliver"
+  run_through turn 3 end_combat
+  assert poison B 1
+  assert life B 15
+}
+
+scenario "PoisonousTest.testBlockedDamageDoesntAddPoisonCounters" {
+  # from cards/abilities/keywords/PoisonousTest.java
+  lenient combat
+  battlefield A: "Virulent Sliver"
+  battlefield B: "Wall of Frost"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Virulent Sliver"
+  turn 3 B: block "Virulent Sliver" with "Wall of Frost"
+  run_through turn 3 end_combat
+  assert poison B 0
+  assert life B 20
+}
+
+scenario "PoisonousTest.testPreventedCombatDamageDoesntAddPoisonCounters" {
+  # from cards/abilities/keywords/PoisonousTest.java
+  lenient combat
+  battlefield A: "Virulent Sliver"
+  hand B: "Fog"
+  battlefield B: 10 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Virulent Sliver"
+  turn 3 declare_blockers B: cast "Fog" any_cost targeting auto
+  run_through turn 3 end_combat
+  assert poison B 0
+  assert life B 20
+}
+
+scenario "PoisonousTest.testZeroCombatDamageDoesntAddPoisonCounters" {
+  # from cards/abilities/keywords/PoisonousTest.java
+  lenient combat
+  battlefield A: "Virulent Sliver"
+  hand B: "Hydrosurge"
+  battlefield B: 10 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Virulent Sliver"
+  turn 3 declare_blockers B: cast "Hydrosurge" any_cost targeting any "Virulent Sliver"
+  run_through turn 3 end_combat
+  assert pt any A "Virulent Sliver" -4 1
+  assert poison B 0
+  assert life B 20
+}

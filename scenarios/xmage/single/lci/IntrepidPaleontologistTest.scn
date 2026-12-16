@@ -2,6 +2,30 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "IntrepidPaleontologistTest.test_basic" {
+  skip "unadjudicated: 'Frenzied Raptor' is not in A's graveyard (graveyard: nothing)"
+  # from cards/single/lci/IntrepidPaleontologistTest.java
+  battlefield A: "Intrepid Paleontologist"
+  battlefield A: 7 "Mountain"
+  graveyard A: "Frenzied Raptor"
+  graveyard B: "Scytheclaw Raptor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Intrepid Paleontologist" targeting any "Frenzied Raptor"
+  turn 1 precombat_main A: activate "Intrepid Paleontologist" targeting any "Scytheclaw Raptor"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Scytheclaw Raptor"
+  turn 1 precombat_main A: check can_cast "Frenzied Raptor"
+  turn 1 precombat_main A: cast "Frenzied Raptor" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Frenzied Raptor"
+  assert counters any "Frenzied Raptor" finality 1
+  assert exile B contains 1 "Scytheclaw Raptor"
+}
+
 scenario "IntrepidPaleontologistTest.test_recast" {
   skip "unadjudicated: 'Frenzied Raptor' is not in A's graveyard (graveyard: nothing)"
   # from cards/single/lci/IntrepidPaleontologistTest.java

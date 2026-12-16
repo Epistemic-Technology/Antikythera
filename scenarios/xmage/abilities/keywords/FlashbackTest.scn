@@ -2,6 +2,86 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "FlashbackTest.testNormalWildHunger" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 4 "Mountain"
+  graveyard A: "Wild Hunger"
+  battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wild Hunger" from graveyard targeting any "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert pt any A "Silvercoat Lion" 5 3
+  assert has any A "Silvercoat Lion" trample
+  assert exile A contains 1 "Wild Hunger"
+}
+
+scenario "FlashbackTest.testUnburialRites" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: "Swamp"
+  battlefield A: 8 "Plains"
+  hand A: "Unburial Rites"
+  graveyard A: "Iona, Shield of Emeria"
+  graveyard A: "Lurebound Scarecrow"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unburial Rites" any_cost targeting any "Iona, Shield of Emeria"
+  answer A: "Red"
+  turn 1 postcombat_main A: cast "Unburial Rites" from graveyard targeting auto
+  target A: "Lurebound Scarecrow"
+  answer A: "White"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Iona, Shield of Emeria"
+  assert battlefield A contains 1 "Lurebound Scarecrow"
+  assert hand B contains 1 "Lightning Bolt"
+  assert exile A contains 1 "Unburial Rites"
+}
+
+scenario "FlashbackTest.testConflagrate" {
+  skip "unadjudicated: life of A is 14, expected 20"
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 7 "Mountain"
+  hand A: "Conflagrate"
+  hand A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Conflagrate" any_cost targeting auto
+  answer A: x 2
+  turn 1 postcombat_main A: cast "Conflagrate" from graveyard targeting auto
+  answer A: x 4
+  run_through turn 1 end
+  assert life A 20
+  assert life B 14
+  assert exile A contains 1 "Conflagrate"
+}
+
+scenario "FlashbackTest.testFlashbackReturnToHandAndCastAgain" {
+  skip "unadjudicated: 'Silent Departure' is not in A's graveyard (graveyard: 'Runic Repetition')"
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 2 "Silvercoat Lion"
+  battlefield A: 9 "Island"
+  graveyard A: "Silent Departure"
+  hand A: "Runic Repetition"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Silent Departure" from graveyard targeting auto
+  target A: "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Runic Repetition" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Silent Departure" from graveyard any_cost targeting any "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert hand A contains 2 "Silvercoat Lion"
+  assert exile A lacks "Silent Departure"
+  assert exile B lacks "Silent Departure"
+  assert graveyard A contains 1 "Silent Departure"
+  assert graveyard A contains 1 "Runic Repetition"
+}
+
 scenario "FlashbackTest.battleScreechFlashback" {
   # from cards/abilities/keywords/FlashbackTest.java
   graveyard A: "Battle Screech"

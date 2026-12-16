@@ -21,6 +21,25 @@ scenario "AquitectsWillTest.testProduceBlueDuringCast" {
   assert is any "Mountain" island
 }
 
+scenario "AquitectsWillTest.testProduceBlueOutsideCast" {
+  # from cards/single/lrw/AquitectsWillTest.java
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  hand A: "Aquitect's Will"
+  hand A: "Ancestral Recall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Aquitect's Will" any_cost targeting any "Mountain"
+  turn 1 postcombat_main A: cast "Ancestral Recall" any_cost targeting player A
+  run_through turn 1 end
+  assert hand A count 3
+  assert graveyard A contains 1 "Aquitect's Will"
+  assert graveyard A contains 1 "Ancestral Recall"
+  assert counters any "Mountain" flood 1
+  assert is any "Mountain" mountain
+  assert is any "Mountain" island
+}
+
 scenario "AquitectsWillTest.testEffectTiedToCounter" {
   # from cards/single/lrw/AquitectsWillTest.java
   battlefield A: "Island"

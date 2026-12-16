@@ -1,0 +1,28 @@
+# Converted from XMage's cards/cost/modification/HeartstoneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HeartstoneTest.testSigilTracer" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/cost/modification/HeartstoneTest.java
+  battlefield A: 2 "Island"
+  battlefield A: "Sigil Tracer"
+  battlefield A: "Heartstone"
+  battlefield A: "Fugitive Wizard"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: activate "Sigil Tracer" targeting any "Lightning Bolt" in response to "Lightning Bolt"
+  answer A: "Fugitive Wizard"
+  answer A: "Sigil Tracer"
+  answer A: yes
+  target A: player B
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert tapped all "Fugitive Wizard"
+  assert life A 17
+  assert life B 17
+  assert tapped_count "Island" 1
+}

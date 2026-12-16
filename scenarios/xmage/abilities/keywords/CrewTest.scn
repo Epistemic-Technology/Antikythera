@@ -2,6 +2,23 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "CrewTest.crewBasicTest" {
+  skip "unadjudicated: activating 'Cultivator's Caravan' is not legal for A at turn 1 precombat_main; legal options: [activate 'Cultivator's Caravan'; pass]"
+  # from cards/abilities/keywords/CrewTest.java
+  battlefield A: "Cultivator's Caravan"
+  battlefield A: 2 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Cultivator's Caravan" ability 2 targeting auto
+  answer A: "Silvercoat Lion"
+  answer A: "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert tapped_count "Silvercoat Lion" 2
+  assert pt any A "Cultivator's Caravan" 5 5
+  assert is any "Cultivator's Caravan" creature
+  assert is any "Cultivator's Caravan" vehicle
+}
+
 scenario "CrewTest.crewTriggerPilotTest" {
   # from cards/abilities/keywords/CrewTest.java
   battlefield A: "Smuggler's Copter"

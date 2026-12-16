@@ -1,0 +1,21 @@
+# Converted from XMage's cards/triggers/SilkwrapTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SilkwrapTest.testHangarback" {
+  # from cards/triggers/SilkwrapTest.java
+  hand A: "Hangarback Walker"
+  battlefield A: 8 "Wastes"
+  hand B: "Silkwrap"
+  battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hangarback Walker" any_cost targeting auto
+  answer A: x 4
+  turn 2 precombat_main B: cast "Silkwrap" any_cost targeting auto
+  target B: "Hangarback Walker"
+  run_through turn 2 begin_combat
+  assert battlefield B contains 1 "Silkwrap"
+  assert battlefield A lacks "Hangarback Walker"
+  assert exile A contains 1 "Hangarback Walker"
+}

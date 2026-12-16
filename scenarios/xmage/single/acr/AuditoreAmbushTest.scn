@@ -23,3 +23,43 @@ scenario "AuditoreAmbushTest.test_BothModes_OpponentSearchesLibrary" {
   assert hand A count 0
   assert graveyard A contains 1 "Auditore Ambush"
 }
+
+scenario "AuditoreAmbushTest.test_SearchOnly_OpponentSearchesGraveyard" {
+  skip "unadjudicated: copies of 'Ezio, Blade of Vengeance' in B's Hand is 0, expected 1"
+  # from cards/single/acr/AuditoreAmbushTest.java
+  hand A: "Auditore Ambush"
+  battlefield A: 4 "Underground Sea"
+  graveyard B: "Ezio, Blade of Vengeance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Auditore Ambush" any_cost targeting auto
+  answer A: "2"
+  target A: player B
+  answer B: no
+  answer B: yes
+  answer B: "Ezio, Blade of Vengeance"
+  run_through turn 1 end
+  assert hand B contains 1 "Ezio, Blade of Vengeance"
+  assert graveyard B lacks "Ezio, Blade of Vengeance"
+  assert hand A count 0
+}
+
+scenario "AuditoreAmbushTest.test_SearchOnly_NotInLibrary_ThenGraveyard" {
+  skip "unadjudicated: queued target None was never used"
+  # from cards/single/acr/AuditoreAmbushTest.java
+  hand A: "Auditore Ambush"
+  battlefield A: 4 "Underground Sea"
+  graveyard B: "Ezio, Blade of Vengeance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Auditore Ambush" any_cost targeting auto
+  answer A: "2"
+  target A: player B
+  answer B: yes
+  target B: none
+  answer B: yes
+  answer B: "Ezio, Blade of Vengeance"
+  run_through turn 1 end
+  assert hand B contains 1 "Ezio, Blade of Vengeance"
+  assert graveyard B lacks "Ezio, Blade of Vengeance"
+}

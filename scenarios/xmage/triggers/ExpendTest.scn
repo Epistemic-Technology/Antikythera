@@ -95,6 +95,16 @@ scenario "ExpendTest.test_ActivatedAbility_NoTrigger" {
   assert counters any "Wandertale Mentor" +1/+1 0
 }
 
+scenario "ExpendTest.test_JustTappingForMana_NoTrigger" {
+  # from cards/triggers/ExpendTest.java
+  battlefield A: "Wandertale Mentor"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
+  assert counters any "Wandertale Mentor" +1/+1 0
+}
+
 scenario "ExpendTest.test_CastAdventure_Trigger" {
   # from cards/triggers/ExpendTest.java
   battlefield A: "Wandertale Mentor"

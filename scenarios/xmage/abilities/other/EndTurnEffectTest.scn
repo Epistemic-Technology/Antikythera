@@ -2,6 +2,21 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "EndTurnEffectTest.testSpellsAffinity" {
+  # from cards/abilities/other/EndTurnEffectTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Sphinx's Tutelage"
+  hand A: "Day's Undoing"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Day's Undoing" any_cost targeting auto
+  run_through turn 2 upkeep
+  assert exile A contains 1 "Day's Undoing"
+  assert hand A count 7
+  assert hand B count 7
+  assert graveyard B count 0
+}
+
 scenario "EndTurnEffectTest.testSpellSplitCard" {
   # from cards/abilities/other/EndTurnEffectTest.java
   battlefield A: 6 "Island"
@@ -41,5 +56,26 @@ scenario "EndTurnEffectTest.testSpellAftermath" {
   assert exile A contains 1 "Insult // Injury"
   assert graveyard B lacks "Glorious End"
   assert hand A count 0
+  assert hand B count 1
+}
+
+scenario "EndTurnEffectTest.testSundialOfTheInfinite" {
+  # from cards/abilities/other/EndTurnEffectTest.java
+  battlefield A: 3 "Mountain"
+  hand A: 10 "Mountain"
+  hand A: "Sundial of the Infinite"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sundial of the Infinite" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Disenchant" any_cost targeting any "Sundial of the Infinite"
+  turn 1 precombat_main A: activate "Sundial of the Infinite" targeting auto in response to "Disenchant"
+  run_through turn 2 precombat_main
+  assert exile B contains 1 "Disenchant"
+  assert battlefield A contains 1 "Sundial of the Infinite"
+  assert hand A count 7
   assert hand B count 1
 }

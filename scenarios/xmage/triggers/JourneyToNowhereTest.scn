@@ -2,6 +2,19 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "JourneyToNowhereTest.testTargetGetsExiled" {
+  # from cards/triggers/JourneyToNowhereTest.java
+  hand A: "Journey to Nowhere"
+  battlefield A: 2 "Plains"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Journey to Nowhere" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Journey to Nowhere"
+  assert exile B contains 1 "Silvercoat Lion"
+}
+
 scenario "JourneyToNowhereTest.testTargetGetsExiledAndReturns" {
   # from cards/triggers/JourneyToNowhereTest.java
   hand A: "Journey to Nowhere"

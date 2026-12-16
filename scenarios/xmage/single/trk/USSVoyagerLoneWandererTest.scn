@@ -1,0 +1,81 @@
+# Converted from XMage's cards/single/trk/USSVoyagerLoneWandererTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "USSVoyagerLoneWandererTest.test_Enters_TwoLandsTappedRestOnBottom" {
+  # from cards/single/trk/USSVoyagerLoneWandererTest.java
+  hand A: "U.S.S. Voyager, Lone Wanderer"
+  battlefield A: 4 "Forest"
+  library A: "Memnite", "Swamp", "Grizzly Bears", "Island", "Plains"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "U.S.S. Voyager, Lone Wanderer" any_cost targeting auto
+  run_through turn 3 precombat_main
+  assert battlefield A contains 1 "U.S.S. Voyager, Lone Wanderer"
+  assert is not any "U.S.S. Voyager, Lone Wanderer" creature
+  assert battlefield A contains 1 "Swamp"
+  assert battlefield A contains 1 "Island"
+  assert untapped all "Swamp"
+  assert untapped all "Island"
+  assert hand A contains 1 "Plains"
+  assert hand A count 1
+  assert library A contains 1 "Memnite"
+  assert library A contains 1 "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "USSVoyagerLoneWandererTest.test_Enters_LandsEnterTapped" {
+  # from cards/single/trk/USSVoyagerLoneWandererTest.java
+  hand A: "U.S.S. Voyager, Lone Wanderer"
+  battlefield A: 4 "Forest"
+  library A: "Swamp", "Island"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "U.S.S. Voyager, Lone Wanderer" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert tapped all "Swamp"
+  assert tapped all "Island"
+  assert library A count 0
+}
+
+scenario "USSVoyagerLoneWandererTest.test_Enters_OnlyOneLandInLibrary" {
+  # from cards/single/trk/USSVoyagerLoneWandererTest.java
+  hand A: "U.S.S. Voyager, Lone Wanderer"
+  battlefield A: 4 "Forest"
+  library A: "Memnite", "Island", "Grizzly Bears"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "U.S.S. Voyager, Lone Wanderer" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Island"
+  assert tapped all "Island"
+  assert library A contains 1 "Memnite"
+  assert library A contains 1 "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "USSVoyagerLoneWandererTest.test_Enters_NoLandsInLibrary" {
+  # from cards/single/trk/USSVoyagerLoneWandererTest.java
+  hand A: "U.S.S. Voyager, Lone Wanderer"
+  battlefield A: 4 "Forest"
+  library A: "Memnite", "Grizzly Bears"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "U.S.S. Voyager, Lone Wanderer" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "U.S.S. Voyager, Lone Wanderer"
+  assert battlefield A count 5
+  assert library A contains 1 "Memnite"
+  assert library A contains 1 "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "USSVoyagerLoneWandererTest.test_Enters_MdfcWithLandBackIsNotALand" {
+  # from cards/single/trk/USSVoyagerLoneWandererTest.java
+  hand A: "U.S.S. Voyager, Lone Wanderer"
+  battlefield A: 4 "Forest"
+  library A: "Turntimber Symbiosis", "Island", "Swamp"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "U.S.S. Voyager, Lone Wanderer" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Island"
+  assert battlefield A contains 1 "Swamp"
+  assert library A contains 1 "Turntimber Symbiosis"
+  assert library A count 1
+}

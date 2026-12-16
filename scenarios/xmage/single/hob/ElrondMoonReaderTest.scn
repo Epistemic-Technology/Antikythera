@@ -14,6 +14,47 @@ scenario "ElrondMoonReaderTest.test_ActivateAbilityOfCreature_Draw" {
   assert hand A contains 1 "Island"
 }
 
+scenario "ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw" {
+  skip "unadjudicated: 0 of 1 'Llanowar Elves' on the battlefield are tapped"
+  # from cards/single/hob/ElrondMoonReaderTest.java
+  battlefield A: "Elrond, Moon-Reader"
+  battlefield A: "Llanowar Elves"
+  library A: "Island", 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 end
+  assert tapped all "Llanowar Elves"
+  assert hand A contains 1 "Island"
+}
+
+scenario "ElrondMoonReaderTest.test_OnlyOnceEachTurn" {
+  # from cards/single/hob/ElrondMoonReaderTest.java
+  battlefield A: "Elrond, Moon-Reader"
+  battlefield A: "Llanowar Elves"
+  battlefield A: "Prodigal Pyromancer"
+  library A: "Island", "Island", "Island", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  turn 1 end A: check hand A contains 1 "Island"
+  turn 3 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  run_through turn 3 end
+  assert life B 18
+  assert hand A contains 3 "Island"
+}
+
+scenario "ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger" {
+  skip "unadjudicated: 0 of 1 'Forest' on the battlefield are tapped"
+  # from cards/single/hob/ElrondMoonReaderTest.java
+  battlefield A: "Elrond, Moon-Reader"
+  battlefield A: "Forest"
+  battlefield A: "Mind Stone"
+  library A: "Island", 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 end
+  assert tapped all "Forest"
+  assert tapped all "Mind Stone"
+  assert hand A lacks "Island"
+}
+
 scenario "ElrondMoonReaderTest.test_OpponentActivates_NoTrigger" {
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"

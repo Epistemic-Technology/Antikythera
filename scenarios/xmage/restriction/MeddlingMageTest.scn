@@ -23,6 +23,37 @@ scenario "MeddlingMageTest.testMeddlingMageDefaultScenario" {
   assert hand A contains 1 "Savannah Lions"
 }
 
+scenario "MeddlingMageTest.testMeddlingMageIsochronScepterScenario" {
+  skip "unadjudicated: copies of 'Meddling Mage' in A's Battlefield is 0, expected 1"
+  # from cards/restriction/MeddlingMageTest.java
+  hand A: "Meddling Mage"
+  hand A: "Isochron Scepter"
+  hand A: "Lightning Bolt"
+  battlefield A: "Island"
+  battlefield A: 5 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Meddling Mage" any_cost targeting auto
+  answer A: "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: yes
+  answer A: "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: activate "Isochron Scepter" targeting auto
+  answer A: yes
+  answer A: yes
+  target A: "Meddling Mage"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Meddling Mage"
+  assert battlefield A contains 1 "Isochron Scepter"
+  assert exile A contains 1 "Lightning Bolt"
+  assert life A 20
+  assert life B 20
+}
+
 scenario "MeddlingMageTest.testMeddlingMageFaceDownCreature" {
   # from cards/restriction/MeddlingMageTest.java
   hand A: "Meddling Mage"

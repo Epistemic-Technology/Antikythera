@@ -40,6 +40,70 @@ scenario "HideawayTest.testCannotPlayLandIfNotOwnTurn" {
   assert battlefield A lacks "Ghost Quarter"
 }
 
+scenario "HideawayTest.testShelldockIsleHideawayConditionOwnLibrary" {
+  # from cards/abilities/keywords/HideawayTest.java
+  battlefield A: "Island"
+  hand A: "Shelldock Isle"
+  library A: "Ulamog's Crusher", "Ulamog's Crusher", "Ulamog's Crusher", "Ulamog's Crusher"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Shelldock Isle"
+  answer A: "Ulamog's Crusher"
+  turn 3 precombat_main A: activate "Shelldock Isle" targeting auto
+  answer A: "Ulamog's Crusher"
+  run_through turn 3 begin_combat
+  assert tapped_count "Island" 1
+  assert battlefield A contains 1 "Shelldock Isle"
+  assert library A count 2
+  assert battlefield A contains 1 "Ulamog's Crusher"
+}
+
+scenario "HideawayTest.testShelldockIsleHideawayConditionOpponentsLibrary" {
+  # from cards/abilities/keywords/HideawayTest.java
+  battlefield A: "Island"
+  hand A: "Shelldock Isle"
+  library A: "Ulamog's Crusher", "Ulamog's Crusher", "Ulamog's Crusher", "Ulamog's Crusher", 30 "Mountain"
+  library B: "Bronze Sable", "Bronze Sable", "Bronze Sable", "Bronze Sable"
+  turn 1 precombat_main A: play "Shelldock Isle"
+  answer A: "Ulamog's Crusher"
+  turn 3 precombat_main A: activate "Shelldock Isle" targeting auto
+  answer A: "Ulamog's Crusher"
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Shelldock Isle"
+  assert library B count 3
+  assert tapped_count "Island" 1
+  assert battlefield A contains 1 "Ulamog's Crusher"
+}
+
+scenario "HideawayTest.testMultipleHideawayTriggers" {
+  skip "unadjudicated: queued answer Text('Whenever') was never used; decisions it could not answer: CastFromExile { card: ObjId(38v3) } [[accept; decline]] | CastFromExile { card: ObjId(34v3) } [[accept; decline]] | YouMay { def: CardRef(1981) } [[accept; decline]] | YouMay { def: CardRef(1981) } [[accept; decline]]"
+  # from cards/abilities/keywords/HideawayTest.java
+  lenient combat
+  hand A: "Windbrisk Heights"
+  battlefield A: "Plains"
+  battlefield A: 2 "Auriok Glaivemaster"
+  battlefield A: "Elesh Norn, Mother of Machines"
+  library A: "Auriok Champion", "Auriok Champion", "Auriok Champion", "Auriok Champion", "Llanowar Elves", "Llanowar Elves", "Llanowar Elves", "Llanowar Elves", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Windbrisk Heights"
+  answer A: "Hideaway 4"
+  answer A: "Auriok Champion"
+  answer A: "Llanowar Elves"
+  turn 3 A: attack "Auriok Glaivemaster"
+  turn 3 A: attack "Auriok Glaivemaster"
+  turn 3 A: attack "Elesh Norn, Mother of Machines"
+  turn 3 declare_blockers A: activate "Windbrisk Heights" targeting auto
+  answer A: "Llanowar Elves"
+  answer A: "Auriok Champion"
+  answer A: "Whenever"
+  answer A: yes
+  answer A: yes
+  run_through turn 3 end_combat
+  assert battlefield A contains 1 "Llanowar Elves"
+  assert battlefield A contains 1 "Auriok Champion"
+  assert life A 22
+  assert tapped all "Windbrisk Heights"
+}
+
 scenario "HideawayTest.testBlinkWatcherForTomorrow" {
   # from cards/abilities/keywords/HideawayTest.java
   hand A: "Watcher for Tomorrow"

@@ -56,3 +56,21 @@ scenario "EntwineTest.test_CastEntwine_FreeFromHand" {
   assert battlefield A lacks "Balduvian Bears"
   assert tapped_count "Plains" 2
 }
+
+scenario "EntwineTest.test_ToothAndNail" {
+  skip "unadjudicated: copies of 'Silvercoat Lion' in A's Battlefield is 0, expected 1"
+  # from cards/abilities/keywords/EntwineTest.java
+  battlefield A: 9 "Forest"
+  hand A: "Tooth and Nail"
+  library A: "Pillarfield Ox", "Silvercoat Lion", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tooth and Nail" any_cost targeting auto
+  answer A: yes
+  target A: "Silvercoat Lion"
+  target A: "Pillarfield Ox"
+  answer A: "Silvercoat Lion"
+  answer A: "Pillarfield Ox"
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield A contains 1 "Pillarfield Ox"
+}

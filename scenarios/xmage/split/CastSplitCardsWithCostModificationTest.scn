@@ -1,0 +1,22 @@
+# Converted from XMage's cards/split/CastSplitCardsWithCostModificationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastSplitCardsWithCostModificationTest.test_CostReduction_Simple" {
+  # from cards/split/CastSplitCardsWithCostModificationTest.java
+  hand A: "Council of the Absolute"
+  battlefield A: 3 "Plains"
+  battlefield A: "Island"
+  hand A: "Blastfire Bolt"
+  battlefield A: 4 "Mountain"
+  battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Council of the Absolute" any_cost targeting auto
+  answer A: "Blastfire Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Blastfire Bolt" any_cost targeting any "Balduvian Bears"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Balduvian Bears"
+}

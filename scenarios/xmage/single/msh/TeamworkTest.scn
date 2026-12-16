@@ -2,6 +2,70 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers" {
+  skip "unadjudicated: 0 of 1 'Agent Maria Hill' on the battlefield are tapped"
+  # from cards/single/msh/TeamworkTest.java
+  hand A: "Go Nuts!"
+  battlefield A: "Forest"
+  battlefield A: "Agent Maria Hill"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Elite Vanguard"
+  library A: "Island"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Go Nuts!" any_cost targeting auto
+  answer A: yes
+  answer A: "1"
+  answer A: "2"
+  target A: "Grizzly Bears"
+  target A: "Grizzly Bears"
+  target A: "Elite Vanguard"
+  answer A: "Agent Maria Hill"
+  answer A: "Silvercoat Lion"
+  answer A: done
+  run_through turn 1 begin_combat
+  assert tapped all "Agent Maria Hill"
+  assert tapped all "Silvercoat Lion"
+  assert counters any "Agent Maria Hill" +1/+1 1
+  assert hand A count 1
+  assert counters any "Grizzly Bears" +1/+1 1
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Elite Vanguard"
+  assert graveyard A contains 1 "Go Nuts!"
+}
+
+scenario "TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer" {
+  skip "unadjudicated: 0 of 1 'Silvercoat Lion' on the battlefield are tapped"
+  # from cards/single/msh/TeamworkTest.java
+  hand A: "Go Nuts!"
+  battlefield A: "Forest"
+  battlefield A: "Agent Maria Hill"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Elite Vanguard"
+  library A: "Island"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Go Nuts!" any_cost targeting auto
+  answer A: yes
+  answer A: "1"
+  answer A: "2"
+  target A: "Silvercoat Lion"
+  target A: "Silvercoat Lion"
+  target A: "Elite Vanguard"
+  answer A: "Silvercoat Lion"
+  answer A: "Grizzly Bears"
+  answer A: done
+  run_through turn 1 begin_combat
+  assert untapped all "Agent Maria Hill"
+  assert tapped all "Silvercoat Lion"
+  assert tapped all "Grizzly Bears"
+  assert counters any "Agent Maria Hill" +1/+1 0
+  assert hand A count 0
+  assert counters any "Silvercoat Lion" +1/+1 1
+  assert graveyard B contains 1 "Elite Vanguard"
+  assert graveyard A contains 1 "Go Nuts!"
+}
+
 scenario "TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill" {
   skip "unadjudicated: queued answer Text('1') was never used; decisions it could not answer: ChooseMode { spell: ObjId(31v3) } [[mode 1; mode 2; mode 3]]"
   # from cards/single/msh/TeamworkTest.java

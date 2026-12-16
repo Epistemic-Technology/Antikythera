@@ -1064,6 +1064,14 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     }
                 }
             }
+            let respond_to = if line.peek_ident("in") {
+                line.pos += 1;
+                line.keyword("response")?;
+                line.keyword("to")?;
+                Some(line.string()?)
+            } else {
+                None
+            };
             (
                 Action::Activate {
                     of,
@@ -1075,6 +1083,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     sacrifice,
                     discard,
                     targets,
+                    respond_to,
                 },
                 Some(Step::PrecombatMain),
             )

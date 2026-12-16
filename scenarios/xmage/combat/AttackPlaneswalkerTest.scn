@@ -1,0 +1,98 @@
+# Converted from XMage's combat/AttackPlaneswalkerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AttackPlaneswalkerTest.testAttackPlaneswalker" {
+  # from combat/AttackPlaneswalkerTest.java
+  lenient combat
+  battlefield A: "Kiora, the Crashing Wave"
+  battlefield B: "Giant Tortoise"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Giant Tortoise" at "Kiora, the Crashing Wave"
+  run_through turn 2 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Kiora, the Crashing Wave"
+  assert battlefield B contains 1 "Giant Tortoise"
+  assert counters any "Kiora, the Crashing Wave" loyalty 1
+}
+
+scenario "AttackPlaneswalkerTest.testAttackPlaneswalkerWithHexproof" {
+  # from combat/AttackPlaneswalkerTest.java
+  lenient combat
+  hand A: "Simic Charm"
+  battlefield A: "Island"
+  battlefield A: "Forest"
+  battlefield A: "Kiora, the Crashing Wave"
+  battlefield B: "Giant Tortoise"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: cast "Simic Charm" any_cost targeting auto
+  answer A: "2"
+  turn 2 B: attack "Giant Tortoise" at "Kiora, the Crashing Wave"
+  run_through turn 2 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Kiora, the Crashing Wave"
+  assert battlefield B contains 1 "Giant Tortoise"
+  assert counters any "Kiora, the Crashing Wave" loyalty 1
+}
+
+scenario "AttackPlaneswalkerTest.testAttackPlaneswalkerWithHexproofPrivilegedPosition" {
+  # from combat/AttackPlaneswalkerTest.java
+  lenient combat
+  battlefield B: "Privileged Position"
+  battlefield B: "Sorin, Solemn Visitor"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Memnite" at "Sorin, Solemn Visitor"
+  run_through turn 3 end_combat
+  assert battlefield B contains 1 "Privileged Position"
+  assert battlefield B contains 1 "Sorin, Solemn Visitor"
+  assert tapped all "Memnite"
+  assert life B 20
+  assert counters any "Sorin, Solemn Visitor" loyalty 3
+  assert has any B "Sorin, Solemn Visitor" hexproof
+}
+
+scenario "AttackPlaneswalkerTest.testAttackPlaneswalkerTriggers" {
+  skip "unadjudicated: life of A is 20, expected 18"
+  # from combat/AttackPlaneswalkerTest.java
+  lenient combat
+  battlefield A: "Kiora, the Crashing Wave"
+  battlefield B: "Silent Skimmer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Silent Skimmer" at "Kiora, the Crashing Wave"
+  run_through turn 2 end
+  assert life A 18
+  assert life B 20
+  assert battlefield A contains 1 "Kiora, the Crashing Wave"
+  assert battlefield B contains 1 "Silent Skimmer"
+  assert counters any "Kiora, the Crashing Wave" loyalty 2
+}
+
+scenario "AttackPlaneswalkerTest.testAttackedPlaneswalkerDestroyed" {
+  # from combat/AttackPlaneswalkerTest.java
+  lenient combat
+  battlefield A: "Kiora, the Crashing Wave"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Plains"
+  battlefield B: "Swamp"
+  hand B: "Despark"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Grizzly Bears" at "Kiora, the Crashing Wave"
+  turn 2 declare_attackers B: cast "Despark" any_cost targeting auto
+  target B: "Kiora, the Crashing Wave"
+  turn 2 A: block "Grizzly Bears" with "Grizzly Bears"
+  run_through turn 2 end
+  assert life A 20
+  assert life B 20
+  assert exile A contains 1 "Kiora, the Crashing Wave"
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Grizzly Bears"
+}

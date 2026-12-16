@@ -2,6 +2,20 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "DrawTriggeredTest.DaysUndoingTriggeredDrewEventAreRemovedTest" {
+  # from cards/triggers/DrawTriggeredTest.java
+  hand A: "Day's Undoing"
+  battlefield A: 3 "Island"
+  battlefield B: "Chasm Skulker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Day's Undoing" any_cost targeting auto
+  run_through turn 2 untap
+  assert exile A contains 1 "Day's Undoing"
+  assert battlefield B contains 1 "Chasm Skulker"
+  assert pt any B "Chasm Skulker" 1 1
+}
+
 scenario "DrawTriggeredTest.EdricSpymasterOfTrestTest" {
   # from cards/triggers/DrawTriggeredTest.java
   lenient combat

@@ -23,3 +23,25 @@ scenario "CleverImpersonatorTest.testCopyCreatureOfFlipPlaneswalker" {
   assert battlefield A lacks "Pillarfield Ox"
   assert exile A contains 1 "Clever Impersonator"
 }
+
+scenario "CleverImpersonatorTest.dawnsReflectionCopiedByImpersonator" {
+  skip "unadjudicated: copies of 'Dawn's Reflection' in A's Battlefield is 1, expected 2"
+  # from cards/copy/CleverImpersonatorTest.java
+  hand A: "Dawn's Reflection"
+  battlefield A: 4 "Forest"
+  hand A: "Clever Impersonator"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dawn's Reflection" any_cost targeting any "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Clever Impersonator" any_cost targeting auto
+  answer A: "Dawn's Reflection"
+  run_through turn 1 end
+  assert hand A lacks "Dawn's Reflection"
+  assert hand A lacks "Clever Impersonator"
+  assert battlefield A contains 2 "Dawn's Reflection"
+  assert battlefield A lacks "Clever Impersonator"
+  assert is any "Dawn's Reflection" enchantment
+}

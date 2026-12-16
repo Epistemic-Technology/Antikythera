@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MurderousRiderTest.testAlreadyMoved" {
-  skip "unadjudicated: copies of 'Murderous Rider' in A's Battlefield is 0, expected 1"
+  skip "known issue: A dies trigger that moves 'it' follows the card back onto the battlefield (ran: copies of 'Murderous Rider' in A's Battlefield is 0, expected 1)"
   # from cards/triggers/dies/MurderousRiderTest.java
   battlefield A: "Murderous Rider"
   battlefield A: 2 "Plains"

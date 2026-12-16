@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ClashEffectTest.testClashYouWin" {
-  skip "unadjudicated: queued answer Text('PlayerB') was never used; decisions it could not answer: TopOrBottom { def: CardRef(6492) } [[accept; decline]]"
   # from cards/abilities/keywords/ClashEffectTest.java
   hand A: "Paperfin Rascal"
   battlefield A: 3 "Island"
@@ -19,7 +18,6 @@ scenario "ClashEffectTest.testClashYouWin" {
 }
 
 scenario "ClashEffectTest.testClashOppWin" {
-  skip "unadjudicated: queued answer Text('PlayerB') was never used; decisions it could not answer: TopOrBottom { def: CardRef(12368) } [[accept; decline]]"
   # from cards/abilities/keywords/ClashEffectTest.java
   hand A: "Paperfin Rascal"
   battlefield A: 3 "Island"
@@ -37,7 +35,6 @@ scenario "ClashEffectTest.testClashOppWin" {
 }
 
 scenario "ClashEffectTest.testClashNoWin" {
-  skip "unadjudicated: queued answer Text('PlayerB') was never used; decisions it could not answer: TopOrBottom { def: CardRef(12368) } [[accept; decline]]"
   # from cards/abilities/keywords/ClashEffectTest.java
   hand A: "Paperfin Rascal"
   battlefield A: 3 "Island"
@@ -53,7 +50,6 @@ scenario "ClashEffectTest.testClashNoWin" {
 }
 
 scenario "ClashEffectTest.testHoardersGreed" {
-  skip "unadjudicated: life of A is 12, expected 14"
   # from cards/abilities/keywords/ClashEffectTest.java
   battlefield A: 4 "Swamp"
   hand A: "Hoarder's Greed"

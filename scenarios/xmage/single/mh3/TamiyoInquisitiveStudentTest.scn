@@ -28,3 +28,23 @@ scenario "TamiyoInquisitiveStudentTest.test_Trigger_Transform" {
   assert battlefield A lacks "Tamiyo, Inquisitive Student"
   assert battlefield A contains 1 "Tamiyo, Seasoned Scholar"
 }
+
+scenario "TamiyoInquisitiveStudentTest.test_PlusTwo" {
+  # from cards/single/mh3/TamiyoInquisitiveStudentTest.java
+  lenient combat
+  battlefield A: "Tamiyo, Seasoned Scholar"
+  battlefield A: "Memnite"
+  battlefield B: "Elite Vanguard"
+  battlefield B: "Centaur Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Tamiyo, Seasoned Scholar" targeting auto
+  turn 1 A: attack "Memnite" at player B
+  turn 2 B: attack "Elite Vanguard" at "Tamiyo, Seasoned Scholar"
+  turn 2 B: attack "Centaur Courser" at player A
+  answer A: "Until"
+  run_through turn 2 end_combat
+  assert life B 19
+  assert life A 18
+  assert counters any "Tamiyo, Seasoned Scholar" loyalty 3
+}

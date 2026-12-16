@@ -1,0 +1,15 @@
+# Converted from XMage's cards/cost/splitcards/SplitCardCmcTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SplitCardCmcTest.testSplitCardCmcInHand" {
+  # from cards/cost/splitcards/SplitCardCmcTest.java
+  battlefield A: 2 "Swamp"
+  hand A: "Transgress the Mind"
+  hand B: "Failure // Comply"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Transgress the Mind" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert exile B contains 1 "Failure // Comply"
+}

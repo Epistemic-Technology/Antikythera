@@ -1,0 +1,37 @@
+# Converted from XMage's cards/single/som/ContagionEngineTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ContagionEngineTest.testCountersDoubledByProliferate" {
+  # from cards/single/som/ContagionEngineTest.java
+  battlefield A: 6 "Mountain"
+  hand A: "Contagion Engine"
+  battlefield A: "Ajani Goldmane"
+  battlefield B: "Wall of Frost"
+  battlefield B: "Kalonian Behemoth"
+  battlefield B: "Plated Slagwurm"
+  battlefield B: "Teysa, Envoy of Ghosts"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Contagion Engine" any_cost targeting auto
+  target A: player B
+  turn 3 precombat_main A: activate "Contagion Engine" targeting auto
+  answer A: "Wall of Frost"
+  answer A: "Kalonian Behemoth"
+  answer A: "Plated Slagwurm"
+  answer A: "Teysa, Envoy of Ghosts"
+  answer A: "Ajani Goldmane"
+  answer A: "Wall of Frost"
+  answer A: "Kalonian Behemoth"
+  answer A: "Plated Slagwurm"
+  answer A: "Teysa, Envoy of Ghosts"
+  answer A: "Ajani Goldmane"
+  run_through turn 3 begin_combat
+  assert life A 20
+  assert life B 20
+  assert counters any "Ajani Goldmane" loyalty 6
+  assert pt any B "Kalonian Behemoth" 6 6
+  assert pt any B "Plated Slagwurm" 5 5
+  assert pt any B "Teysa, Envoy of Ghosts" 1 1
+  assert pt any B "Wall of Frost" -3 4
+}

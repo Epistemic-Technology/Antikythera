@@ -17,3 +17,23 @@ scenario "BoostEnchantedTest.testFirebreathingNormal" {
   assert battlefield A contains 1 "Firebreathing"
   assert pt any A "Silvercoat Lion" 3 2
 }
+
+scenario "BoostEnchantedTest.testFirebreathingReturnToHand" {
+  # from cards/continuous/BoostEnchantedTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Firebreathing"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Firebreathing" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Boomerang" any_cost targeting any "Firebreathing"
+  turn 1 precombat_main A: activate "Firebreathing" targeting auto in response to "Boomerang"
+  run_through turn 1 end_combat
+  assert hand A contains 1 "Firebreathing"
+  assert graveyard B contains 1 "Boomerang"
+  assert pt any A "Silvercoat Lion" 3 2
+}

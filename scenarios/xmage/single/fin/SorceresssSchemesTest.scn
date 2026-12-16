@@ -2,6 +2,32 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "SorceresssSchemesTest.test_target_in_graveyard" {
+  # from cards/single/fin/SorceresssSchemesTest.java
+  hand A: "Sorceress's Schemes"
+  battlefield A: 4 "Mountain"
+  graveyard A: "Lightning Bolt"
+  exile A: "Deep Analysis"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sorceress's Schemes" any_cost targeting any "Lightning Bolt"
+  run_through turn 1 postcombat_main
+  assert hand A contains 1 "Lightning Bolt"
+}
+
+scenario "SorceresssSchemesTest.test_target_in_exile" {
+  # from cards/single/fin/SorceresssSchemesTest.java
+  hand A: "Sorceress's Schemes"
+  battlefield A: 4 "Mountain"
+  graveyard A: "Lightning Bolt"
+  exile A: "Deep Analysis"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sorceress's Schemes" any_cost targeting any "Deep Analysis"
+  run_through turn 1 postcombat_main
+  assert hand A contains 1 "Deep Analysis"
+}
+
 scenario "SorceresssSchemesTest.test_auto_target_in_graveyard" {
   # from cards/single/fin/SorceresssSchemesTest.java
   hand A: "Sorceress's Schemes"
@@ -12,4 +38,31 @@ scenario "SorceresssSchemesTest.test_auto_target_in_graveyard" {
   turn 1 precombat_main A: cast "Sorceress's Schemes" any_cost targeting auto
   run_through turn 1 postcombat_main
   assert hand A contains 1 "Lightning Bolt"
+}
+
+scenario "SorceresssSchemesTest.test_auto_target_in_exile" {
+  # from cards/single/fin/SorceresssSchemesTest.java
+  hand A: "Sorceress's Schemes"
+  battlefield A: 4 "Mountain"
+  exile A: "Deep Analysis"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sorceress's Schemes" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert hand A contains 1 "Deep Analysis"
+}
+
+scenario "SorceresssSchemesTest.test_various_nontarget" {
+  # from cards/single/fin/SorceresssSchemesTest.java
+  hand A: "Sorceress's Schemes"
+  battlefield A: 4 "Mountain"
+  graveyard A: "Goblin Piker"
+  graveyard A: "Bloomvine Regent"
+  exile A: "Lightning Bolt"
+  graveyard B: "Lightning Bolt"
+  exile B: "Deep Analysis"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Sorceress's Schemes"
+  run_through turn 1 postcombat_main
 }

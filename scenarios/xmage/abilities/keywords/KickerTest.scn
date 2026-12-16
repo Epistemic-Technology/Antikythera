@@ -116,6 +116,35 @@ scenario "KickerTest.test_ZCC_ReturnedPermanentMustNotBeKicked" {
   assert battlefield A contains 1 "Gatekeeper of Malakir"
 }
 
+scenario "KickerTest.test_ZCC_CopiedCreaturesSpellMustWork" {
+  # from cards/abilities/keywords/KickerTest.java
+  hand A: "Verazol, the Split Current"
+  battlefield A: 3 "Forest"
+  battlefield A: "Island"
+  hand A: "Deathforge Shaman"
+  battlefield A: 9 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Verazol, the Split Current" any_cost targeting auto
+  answer A: x 2
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Verazol, the Split Current"
+  turn 1 precombat_main A: check counters A "Verazol, the Split Current" +1/+1 4
+  turn 1 precombat_main A: cast "Deathforge Shaman" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: no
+  answer A: yes
+  target A: player A
+  target A: player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check life A 16
+  turn 1 precombat_main B: check life B 16
+  run_through turn 1 postcombat_main
+}
+
 scenario "KickerTest.test_Single_MarshCasualties" {
   # from cards/abilities/keywords/KickerTest.java
   battlefield A: 5 "Swamp"

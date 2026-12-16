@@ -1,0 +1,40 @@
+# Converted from XMage's cards/single/aer/GontisMachinationsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GontisMachinationsTest.machinations_ThreeCreaturesCombatDamage_OneTrigger" {
+  # from cards/single/aer/GontisMachinationsTest.java
+  lenient combat
+  battlefield B: "Gonti's Machinations"
+  battlefield A: "Memnite"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Memnite"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 A: attack "Hill Giant"
+  run_through turn 3 postcombat_main
+  assert tapped all "Memnite"
+  assert tapped all "Grizzly Bears"
+  assert tapped all "Hill Giant"
+  assert life B 14
+  assert energy B 1
+}
+
+scenario "GontisMachinationsTest.machinations_NonCombatDamageThreeTimes_OneTrigger" {
+  # from cards/single/aer/GontisMachinationsTest.java
+  battlefield B: "Gonti's Machinations"
+  hand A: 3 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert tapped_count "Mountain" 3
+  assert graveyard A contains 3 "Lightning Bolt"
+  assert life B 11
+  assert energy B 1
+}

@@ -86,3 +86,24 @@ scenario "StormTest.testStormSpellCountered" {
   run_through turn 1 end
   assert life B 16
 }
+
+scenario "StormTest.testStormAndFlashback" {
+  # from cards/abilities/keywords/StormTest.java
+  battlefield A: 8 "Mountain"
+  battlefield A: "Island"
+  hand A: 2 "Geistflame"
+  hand A: "Sleight of Hand"
+  library A: "Grapeshot", "Grapeshot", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sleight of Hand" any_cost targeting auto
+  turn 1 precombat_main A: cast "Geistflame" any_cost targeting player B
+  turn 1 begin_combat A: cast "Geistflame" from graveyard targeting auto
+  target A: player B
+  turn 1 end_combat A: cast "Geistflame" any_cost targeting player B
+  turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
+  run_through turn 1 end
+  assert exile A contains 1 "Geistflame"
+  assert graveyard A contains 1 "Geistflame"
+  assert graveyard A contains 1 "Grapeshot"
+  assert life B 12
+}

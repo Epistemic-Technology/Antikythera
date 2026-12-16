@@ -34,3 +34,21 @@ scenario "SpendOtherManaTest.testOathOfNissaWithDarkPetition" {
   assert hand A lacks "Nissa, Voice of Zendikar"
   assert battlefield A contains 1 "Nissa, Voice of Zendikar"
 }
+
+scenario "SpendOtherManaTest.testUseSpendManaAsThoughWithManaFromPool" {
+  # from cards/asthough/SpendOtherManaTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Island"
+  battlefield A: 4 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Hostage Taker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hostage Taker" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  turn 1 postcombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Hostage Taker"
+  assert tapped_count "Mountain" 4
+  assert battlefield A contains 1 "Silvercoat Lion"
+}

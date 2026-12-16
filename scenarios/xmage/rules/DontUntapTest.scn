@@ -56,7 +56,6 @@ scenario "DontUntapTest.testMisstepEffect" {
 }
 
 scenario "DontUntapTest.testPollenLullabyEffect" {
-  skip "unadjudicated: queued answer Text('PlayerA') was never used; decisions it could not answer: TopOrBottom { def: CardRef(21108) } [[accept; decline]]"
   # from cards/rules/DontUntapTest.java
   lenient combat
   battlefield A: "Silvercoat Lion"

@@ -1,0 +1,49 @@
+# Converted from XMage's cards/copy/SpelltwineTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpelltwineTest.testCopyCards" {
+  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
+  # from cards/copy/SpelltwineTest.java
+  battlefield A: 6 "Island"
+  hand A: "Spelltwine"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spelltwine" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert exile A contains 1 "Spelltwine"
+  assert exile A contains 1 "Lightning Bolt"
+  assert exile B contains 1 "Shock"
+  assert life B 15
+}
+
+scenario "SpelltwineTest.testCopyCardsMirari" {
+  # from cards/copy/SpelltwineTest.java
+  battlefield A: 9 "Island"
+  hand A: "Spelltwine"
+  graveyard A: "Impulse"
+  graveyard A: "Night's Whisper"
+  graveyard B: "Blasphemous Act"
+  graveyard B: "Divination"
+  battlefield A: "Mirari"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spelltwine" any_cost targeting auto
+  target A: "Impulse"
+  target A: "Blasphemous Act"
+  answer A: yes
+  answer A: yes
+  target A: "Night's Whisper"
+  target A: "Divination"
+  run_through turn 1 begin_combat
+  assert exile A contains 1 "Impulse"
+  assert exile B contains 1 "Blasphemous Act"
+  assert exile A contains 1 "Spelltwine"
+  assert exile A contains 1 "Night's Whisper"
+  assert exile B contains 1 "Divination"
+  assert hand A count 5
+  assert life A 18
+  assert life B 20
+}

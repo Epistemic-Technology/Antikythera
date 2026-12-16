@@ -1,0 +1,48 @@
+# Converted from XMage's cards/single/dka/SuddenDisappearanceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SuddenDisappearanceTest.testCard" {
+  # from cards/single/dka/SuddenDisappearanceTest.java
+  battlefield A: 6 "Plains"
+  hand A: "Sudden Disappearance"
+  battlefield B: "Air Elemental"
+  battlefield B: 4 "Horned Turtle"
+  battlefield B: "Altar of the Lost" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sudden Disappearance" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Air Elemental"
+  assert battlefield B lacks "Horned Turtle"
+  assert battlefield B lacks "Altar of the Lost"
+  assert exile B contains 1 "Air Elemental"
+  assert exile B contains 4 "Horned Turtle"
+  assert exile B contains 1 "Altar of the Lost"
+}
+
+scenario "SuddenDisappearanceTest.testCard1" {
+  # from cards/single/dka/SuddenDisappearanceTest.java
+  battlefield A: 6 "Plains"
+  hand A: "Sudden Disappearance"
+  battlefield B: "Air Elemental"
+  battlefield B: 4 "Horned Turtle"
+  battlefield B: "Altar of the Lost" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sudden Disappearance" any_cost targeting player B
+  run_through turn 2 upkeep
+  assert life A 20
+  assert life B 20
+  assert battlefield B contains 1 "Air Elemental"
+  assert battlefield B contains 4 "Horned Turtle"
+  assert battlefield B contains 1 "Altar of the Lost"
+  assert exile A lacks "Air Elemental"
+  assert exile B lacks "Air Elemental"
+  assert exile A lacks "Horned Turtle"
+  assert exile B lacks "Horned Turtle"
+  assert exile A lacks "Altar of the Lost"
+  assert exile B lacks "Altar of the Lost"
+}

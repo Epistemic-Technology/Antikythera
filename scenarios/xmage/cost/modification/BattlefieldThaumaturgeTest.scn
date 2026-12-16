@@ -19,3 +19,43 @@ scenario "BattlefieldThaumaturgeTest.testSingleTargetReduction" {
   assert tapped_count "Mountain" 1
   assert untapped_count "Island" 1
 }
+
+scenario "BattlefieldThaumaturgeTest.testStriveTargetingReduction1" {
+  # from cards/cost/modification/BattlefieldThaumaturgeTest.java
+  battlefield A: "Battlefield Thaumaturge"
+  battlefield A: 3 "Swamp"
+  battlefield A: 4 "Forest"
+  battlefield A: "Pharika's Chosen"
+  hand A: "Silence the Believers"
+  battlefield B: "Battlewise Hoplite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: cast "Silence the Believers" any_cost targeting any "Pharika's Chosen", any "Battlewise Hoplite"
+  run_through turn 2 end
+  assert exile A contains 1 "Pharika's Chosen"
+  assert exile B contains 1 "Battlewise Hoplite"
+  assert battlefield A lacks "Pharika's Chosen"
+  assert battlefield B lacks "Battlewise Hoplite"
+  assert graveyard A lacks "Pharika's Chosen"
+  assert graveyard B lacks "Battlewise Hoplite"
+  assert tapped_count "Swamp" 3
+  assert tapped_count "Forest" 2
+  assert untapped_count "Forest" 2
+}
+
+scenario "BattlefieldThaumaturgeTest.testTargetNonCreature" {
+  # from cards/cost/modification/BattlefieldThaumaturgeTest.java
+  battlefield A: "Battlefield Thaumaturge"
+  battlefield A: 3 "Forest"
+  hand A: "Fade into Antiquity"
+  battlefield B: "Heliod, God of the Sun"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Fade into Antiquity" any_cost targeting any "Heliod, God of the Sun"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Battlefield Thaumaturge"
+  assert battlefield B lacks "Heliod, God of the Sun"
+  assert graveyard B lacks "Heliod, God of the Sun"
+  assert exile B contains 1 "Heliod, God of the Sun"
+  assert tapped_count "Forest" 3
+}

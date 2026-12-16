@@ -1,0 +1,52 @@
+# Converted from XMage's cards/replacement/HallowedMoonlightTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HallowedMoonlightTest.testGrindstoneProgenius" {
+  # from cards/replacement/HallowedMoonlightTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Hallowed Moonlight"
+  battlefield B: 3 "Plains"
+  battlefield B: "Swamp"
+  hand B: "Silvercoat Lion"
+  graveyard B: "Pillarfield Ox"
+  hand B: "Spiritual Visit"
+  hand B: "Reanimate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 draw A: cast "Hallowed Moonlight" any_cost targeting auto
+  turn 2 precombat_main B: cast "Spiritual Visit" any_cost targeting auto
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Reanimate" any_cost targeting any "Pillarfield Ox"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 2 end
+  assert graveyard A contains 1 "Hallowed Moonlight"
+  assert graveyard B contains 1 "Spiritual Visit"
+  assert battlefield B lacks "Spirit"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert exile B count 1
+  assert exile B contains 1 "Pillarfield Ox"
+}
+
+scenario "HallowedMoonlightTest.testRallyTheAncestors" {
+  # from cards/replacement/HallowedMoonlightTest.java
+  battlefield A: 2 "Plains"
+  hand A: "Hallowed Moonlight"
+  battlefield B: 6 "Plains"
+  hand B: "Rally the Ancestors"
+  graveyard B: "Pillarfield Ox"
+  graveyard B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Rally the Ancestors" any_cost targeting auto
+  answer B: x 4
+  turn 2 precombat_main A: cast "Hallowed Moonlight" any_cost targeting auto in response to "Rally the Ancestors"
+  run_through turn 2 end
+  assert graveyard A contains 1 "Hallowed Moonlight"
+  assert exile B contains 1 "Rally the Ancestors"
+  assert exile B contains 1 "Pillarfield Ox"
+  assert exile B contains 1 "Silvercoat Lion"
+}

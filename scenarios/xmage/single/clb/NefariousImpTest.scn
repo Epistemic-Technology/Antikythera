@@ -28,3 +28,24 @@ scenario "NefariousImpTest.test_OpponentPermanentsLeave_NoTrigger" {
   run_through turn 1 end
   assert hand B contains 2 "Grizzly Bears"
 }
+
+scenario "NefariousImpTest.test_PermanentsLeaveToDifferentZones_OneTrigger" {
+  # from cards/single/clb/NefariousImpTest.java
+  battlefield A: "Nefarious Imp"
+  graveyard A: "Dregscape Zombie"
+  battlefield A: "Grizzly Bears"
+  hand A: "Barter in Blood"
+  battlefield A: 5 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Dregscape Zombie" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Barter in Blood" any_cost targeting auto
+  answer A: "Dregscape Zombie"
+  answer A: "Grizzly Bears"
+  target A: none
+  run_through turn 1 end
+  assert exile A contains 1 "Dregscape Zombie"
+  assert graveyard A contains 1 "Grizzly Bears"
+}

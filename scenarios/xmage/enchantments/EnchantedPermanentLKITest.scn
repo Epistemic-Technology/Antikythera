@@ -40,3 +40,49 @@ scenario "EnchantedPermanentLKITest.testAuraRemovedDamaging" {
   assert hand A contains 1 "Bind the Monster"
   assert life A 17
 }
+
+scenario "EnchantedPermanentLKITest.testAuraFlickered" {
+  skip "unadjudicated: 'Thran Golem' has trample is false, expected true"
+  # from cards/enchantments/EnchantedPermanentLKITest.java
+  battlefield A: 8 "Tundra"
+  battlefield A: "Skyrider Trainee"
+  battlefield A: "Thran Golem"
+  hand A: "Dreadful Apathy"
+  hand A: "Flicker of Fate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dreadful Apathy" any_cost targeting any "Skyrider Trainee"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check has A "Skyrider Trainee" flying
+  turn 1 begin_combat A: activate "Dreadful Apathy" targeting auto
+  turn 1 begin_combat A: cast "Flicker of Fate" any_cost targeting any "Dreadful Apathy"
+  answer A: "Thran Golem"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Flicker of Fate"
+  assert exile A contains 1 "Skyrider Trainee"
+  assert has any A "Thran Golem" trample
+}
+
+scenario "EnchantedPermanentLKITest.testAuraMoved" {
+  skip "unadjudicated: 'Aura Finesse' takes 2 target(s) but 1 were scripted"
+  # from cards/enchantments/EnchantedPermanentLKITest.java
+  battlefield A: 7 "Tundra"
+  battlefield A: "Skyrider Trainee"
+  battlefield A: "Thran Golem"
+  hand A: "Dreadful Apathy"
+  hand A: "Aura Finesse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dreadful Apathy" any_cost targeting any "Skyrider Trainee"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check has A "Skyrider Trainee" flying
+  turn 1 begin_combat A: activate "Dreadful Apathy" targeting auto
+  turn 1 begin_combat A: cast "Aura Finesse" any_cost targeting any "Dreadful Apathy"
+  target A: "Thran Golem"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Aura Finesse"
+  assert exile A contains 1 "Thran Golem"
+  assert has not any A "Skyrider Trainee" flying
+}

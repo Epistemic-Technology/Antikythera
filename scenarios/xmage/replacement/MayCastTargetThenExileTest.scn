@@ -1,0 +1,84 @@
+# Converted from XMage's cards/replacement/MayCastTargetThenExileTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MayCastTargetThenExileTest.testWrexial" {
+  # from cards/replacement/MayCastTargetThenExileTest.java
+  lenient combat
+  battlefield A: "Wrexial, the Risen Deep"
+  graveyard B: "Lava Spike"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Wrexial, the Risen Deep" at player B
+  answer A: yes
+  target A: "Lava Spike"
+  target A: player B
+  run_through turn 1 end
+  assert life B 12
+  assert exile B contains 1 "Lava Spike"
+}
+
+scenario "MayCastTargetThenExileTest.testForager" {
+  # from cards/replacement/MayCastTargetThenExileTest.java
+  hand A: "Halo Forager"
+  graveyard B: "Lava Spike"
+  battlefield A: 4 "Underground Sea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Halo Forager" any_cost targeting auto
+  answer A: yes
+  answer A: x 1
+  target A: "Lava Spike"
+  answer A: yes
+  target A: player B
+  run_through turn 1 end
+  assert life B 17
+  assert exile B contains 1 "Lava Spike"
+}
+
+scenario "MayCastTargetThenExileTest.testVohar" {
+  # from cards/replacement/MayCastTargetThenExileTest.java
+  battlefield A: "Vohar, Vodalian Desecrator"
+  graveyard A: "Lava Spike"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Vohar, Vodalian Desecrator" ability 2 targeting auto
+  target A: "Lava Spike"
+  turn 1 postcombat_main A: cast "Lava Spike" from graveyard any_cost targeting player B
+  run_through turn 1 end
+  assert life B 17
+  assert exile A contains 1 "Lava Spike"
+}
+
+scenario "MayCastTargetThenExileTest.testDreadhordeArcanist" {
+  # from cards/replacement/MayCastTargetThenExileTest.java
+  lenient combat
+  battlefield A: "Dreadhorde Arcanist"
+  graveyard A: "Lava Spike"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Dreadhorde Arcanist" at player B
+  answer A: yes
+  target A: "Lava Spike"
+  target A: player B
+  run_through turn 1 end
+  assert life B 16
+  assert exile A contains 1 "Lava Spike"
+}
+
+scenario "MayCastTargetThenExileTest.testChandra" {
+  # from cards/replacement/MayCastTargetThenExileTest.java
+  battlefield A: "Chandra, Acolyte of Flame"
+  graveyard A: "Lava Spike"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Chandra, Acolyte of Flame" ability 3 targeting auto
+  target A: "Lava Spike"
+  answer A: yes
+  target A: player B
+  run_through turn 1 end
+  assert life B 17
+  assert exile A contains 1 "Lava Spike"
+}

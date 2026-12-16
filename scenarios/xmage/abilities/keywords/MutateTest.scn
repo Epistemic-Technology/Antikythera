@@ -404,6 +404,160 @@ scenario "MutateTest.testMutateCardOverTokenToLibrary" {
   assert library A contains 1 "Dreamtail Heron"
 }
 
+scenario "MutateTest.testMutateCardUnderCardToExileAndBack" {
+  skip "unadjudicated: copies of 'Beastcaller Savant' in A's Battlefield is 0, expected 1"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield B: 10 "Island"
+  battlefield B: 10 "Plains"
+  battlefield B: 10 "Forest"
+  battlefield B: 10 "Mountain"
+  battlefield B: 10 "Swamp"
+  hand B: "Oblivion Ring"
+  hand B: "Regress"
+  hand A: "Dreamtail Heron"
+  battlefield A: "Beastcaller Savant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
+  answer A: yes
+  turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
+  target B: "Beastcaller Savant"
+  turn 2 postcombat_main B: cast "Regress" any_cost targeting auto
+  target B: "Oblivion Ring"
+  run_through turn 2 begin_combat
+  assert battlefield A lacks "Beastcaller Savant"
+  assert battlefield A lacks "Dreamtail Heron"
+  assert exile A contains 1 "Beastcaller Savant"
+  assert exile A contains 1 "Dreamtail Heron"
+  run_through turn 2 end
+  assert battlefield A contains 1 "Beastcaller Savant"
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert exile A lacks "Beastcaller Savant"
+  assert exile A lacks "Dreamtail Heron"
+}
+
+scenario "MutateTest.testMutateCardOverCardToExileAndBack" {
+  skip "unadjudicated: copies of 'Beastcaller Savant' in A's Battlefield is 0, expected 1"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield B: 10 "Island"
+  battlefield B: 10 "Plains"
+  battlefield B: 10 "Forest"
+  battlefield B: 10 "Mountain"
+  battlefield B: 10 "Swamp"
+  hand B: "Oblivion Ring"
+  hand B: "Regress"
+  hand A: "Dreamtail Heron"
+  battlefield A: "Beastcaller Savant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
+  answer A: no
+  turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
+  target B: "Dreamtail Heron"
+  turn 2 postcombat_main B: cast "Regress" any_cost targeting auto
+  target B: "Oblivion Ring"
+  run_through turn 2 begin_combat
+  assert battlefield A lacks "Beastcaller Savant"
+  assert battlefield A lacks "Dreamtail Heron"
+  assert exile A contains 1 "Beastcaller Savant"
+  assert exile A contains 1 "Dreamtail Heron"
+  run_through turn 2 end
+  assert battlefield A contains 1 "Beastcaller Savant"
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert exile A lacks "Beastcaller Savant"
+  assert exile A lacks "Dreamtail Heron"
+}
+
+scenario "MutateTest.testMutateCardUnderTokenToExileAndBack" {
+  skip "unadjudicated: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield B: 10 "Island"
+  battlefield B: 10 "Plains"
+  battlefield B: 10 "Forest"
+  battlefield B: 10 "Mountain"
+  battlefield B: 10 "Swamp"
+  hand B: "Oblivion Ring"
+  hand B: "Regress"
+  hand A: "Dreamtail Heron"
+  hand A: "Advent of the Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Advent of the Wurm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
+  answer A: no
+  turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
+  target B: "Dreamtail Heron"
+  turn 2 postcombat_main B: cast "Regress" any_cost targeting auto
+  target B: "Oblivion Ring"
+  run_through turn 2 begin_combat
+  assert battlefield A lacks "Wurm"
+  assert battlefield A lacks "Dreamtail Heron"
+  assert exile A lacks "Wurm"
+  assert exile A contains 1 "Dreamtail Heron"
+  run_through turn 2 end
+  assert battlefield A lacks "Wurm"
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert exile A lacks "Wurm"
+  assert exile A lacks "Dreamtail Heron"
+}
+
+scenario "MutateTest.testMutateCardOverTokenToExileAndBack" {
+  skip "unadjudicated: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield B: 10 "Island"
+  battlefield B: 10 "Plains"
+  battlefield B: 10 "Forest"
+  battlefield B: 10 "Mountain"
+  battlefield B: 10 "Swamp"
+  hand B: "Oblivion Ring"
+  hand B: "Regress"
+  hand A: "Dreamtail Heron"
+  hand A: "Advent of the Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Advent of the Wurm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
+  answer A: yes
+  turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
+  target B: "Wurm"
+  turn 2 postcombat_main B: cast "Regress" any_cost targeting auto
+  target B: "Oblivion Ring"
+  run_through turn 2 begin_combat
+  assert battlefield A lacks "Wurm"
+  assert battlefield A lacks "Dreamtail Heron"
+  assert exile A lacks "Wurm"
+  assert exile A contains 1 "Dreamtail Heron"
+  run_through turn 2 end
+  assert battlefield A lacks "Wurm"
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert exile A lacks "Wurm"
+  assert exile A lacks "Dreamtail Heron"
+}
+
 scenario "MutateTest.testMutateCountCardUnderCard" {
   skip "unadjudicated: Object(ObjRef { player: None, name: 'Beastcaller Savant', pick: Some(Any) }) is not a legal target; legal targets: ['Dreamtail Heron']"
   # from cards/abilities/keywords/MutateTest.java

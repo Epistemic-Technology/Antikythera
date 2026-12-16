@@ -1,0 +1,37 @@
+# Converted from XMage's cards/planeswalker/JaceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JaceTest.TelepathUnboundSecondAbility" {
+  # from cards/planeswalker/JaceTest.java
+  battlefield A: "Jace, Telepath Unbound"
+  graveyard A: "Magmatic Insight"
+  hand A: "Plains"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Jace, Telepath Unbound" ability 2 targeting any "Magmatic Insight"
+  turn 1 postcombat_main A: cast "Magmatic Insight" from graveyard any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Jace, Telepath Unbound"
+  assert counters any "Jace, Telepath Unbound" loyalty 2
+  assert exile A contains 1 "Magmatic Insight"
+  assert hand A count 2
+}
+
+scenario "JaceTest.testContainmentPriestWithFlipPlaneswalker" {
+  # from cards/planeswalker/JaceTest.java
+  battlefield A: 4 "Island"
+  graveyard A: 4 "Mountain"
+  battlefield A: "Jace, Vryn's Prodigy"
+  hand A: "Pillarfield Ox"
+  battlefield B: "Containment Priest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 precombat_main A: activate "Jace, Vryn's Prodigy" targeting auto
+  run_through turn 3 begin_combat
+  assert graveyard A contains 1 "Pillarfield Ox"
+  assert exile A lacks "Jace, Vryn's Prodigy"
+  assert exile B lacks "Jace, Vryn's Prodigy"
+  assert battlefield A contains 1 "Jace, Telepath Unbound"
+}

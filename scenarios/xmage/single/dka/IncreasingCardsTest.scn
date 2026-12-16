@@ -1,0 +1,87 @@
+# Converted from XMage's cards/single/dka/IncreasingCardsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IncreasingCardsTest.testIncreasingAmbition" {
+  # from cards/single/dka/IncreasingCardsTest.java
+  battlefield A: 8 "Swamp"
+  hand A: "Increasing Ambition"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Increasing Ambition" any_cost targeting auto
+  turn 3 precombat_main A: cast "Increasing Ambition" from graveyard targeting auto
+  run_through turn 3 begin_combat
+  assert life A 20
+  assert life B 20
+  assert graveyard A count 0
+  assert hand A count 4
+  assert exile A contains 1 "Increasing Ambition"
+}
+
+scenario "IncreasingCardsTest.testIncreasingConfusion" {
+  skip "unadjudicated: cards in B's Graveyard is 0, expected 9"
+  # from cards/single/dka/IncreasingCardsTest.java
+  battlefield A: 4 "Island"
+  hand A: "Increasing Confusion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Increasing Confusion" any_cost targeting auto
+  turn 3 precombat_main A: cast "Increasing Confusion" from graveyard targeting auto
+  run_through turn 3 begin_combat
+  assert life A 20
+  assert life B 20
+  assert graveyard A count 0
+  assert exile A contains 1 "Increasing Confusion"
+  assert graveyard B count 9
+}
+
+scenario "IncreasingCardsTest.testIncreasingDevotion" {
+  # from cards/single/dka/IncreasingCardsTest.java
+  battlefield A: 9 "Plains"
+  hand A: "Increasing Devotion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Increasing Devotion" any_cost targeting auto
+  turn 3 precombat_main A: cast "Increasing Devotion" from graveyard targeting auto
+  run_through turn 3 begin_combat
+  assert life A 20
+  assert life B 20
+  assert graveyard A count 0
+  assert battlefield A contains 15 "Human"
+  assert exile A contains 1 "Increasing Devotion"
+}
+
+scenario "IncreasingCardsTest.testIncreasingSavagery" {
+  # from cards/single/dka/IncreasingCardsTest.java
+  battlefield A: 7 "Forest"
+  hand A: "Increasing Savagery"
+  battlefield A: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Increasing Savagery" any_cost targeting auto
+  turn 3 precombat_main A: cast "Increasing Savagery" from graveyard targeting auto
+  run_through turn 3 begin_combat
+  assert life A 20
+  assert life B 20
+  assert graveyard A count 0
+  assert pt any A "Ornithopter" 15 17
+  assert exile A contains 1 "Increasing Savagery"
+}
+
+scenario "IncreasingCardsTest.testIncreasingVengeance" {
+  # from cards/single/dka/IncreasingCardsTest.java
+  battlefield A: 6 "Mountain"
+  hand A: "Increasing Vengeance"
+  hand A: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Increasing Vengeance" any_cost targeting any "Lightning Bolt"
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 3 precombat_main A: cast "Increasing Vengeance" from graveyard targeting auto
+  run_through turn 3 begin_combat
+  assert life A 20
+  assert life B 5
+  assert graveyard A count 2
+  assert exile A contains 1 "Increasing Vengeance"
+}

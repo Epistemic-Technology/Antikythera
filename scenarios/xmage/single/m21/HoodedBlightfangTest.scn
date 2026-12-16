@@ -15,3 +15,18 @@ scenario "HoodedBlightfangTest.testBowOfNylea" {
   assert life A 21
   assert life B 18
 }
+
+scenario "HoodedBlightfangTest.testDeathtouchPlaneswalker" {
+  # from cards/single/m21/HoodedBlightfangTest.java
+  lenient combat
+  battlefield A: "Hooded Blightfang"
+  battlefield A: "Raging Goblin"
+  battlefield A: "Bow of Nylea"
+  battlefield B: "Jace Beleren"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Raging Goblin" at "Jace Beleren"
+  run_through turn 2 end
+  assert battlefield B lacks "Jace Beleren"
+  assert graveyard B contains 1 "Jace Beleren"
+}

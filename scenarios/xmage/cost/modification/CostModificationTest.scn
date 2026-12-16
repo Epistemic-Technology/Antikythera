@@ -78,6 +78,29 @@ scenario "CostModificationTest.test_ThatTargetSourceEffect_AccursedWitch_CantPla
   run_through turn 3 end
 }
 
+scenario "CostModificationTest.test_ThatTargetSourceEffect_BorealElemental" {
+  skip "unadjudicated: cast 'Engulfing Flames' is not legal for A; legal options: [pass]"
+  # from cards/cost/modification/CostModificationTest.java
+  battlefield B: "Boreal Elemental"
+  hand A: "Engulfing Flames"
+  battlefield A: "Mountain"
+  hand A: "Grizzly Bears"
+  hand A: "Forest"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Engulfing Flames"
+  turn 1 precombat_main A: play "Forest"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Engulfing Flames"
+  turn 1 precombat_main A: cast "Engulfing Flames" any_cost targeting auto
+  target A: "Grizzly Bears"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Engulfing Flames"
+}
+
 scenario "CostModificationTest.test_ThatTargetEnchantedPlayer_InfectiousCurse" {
   # from cards/cost/modification/CostModificationTest.java
   battlefield A: "Accursed Witch"

@@ -1,0 +1,45 @@
+# Converted from XMage's cards/single/rtr/VraskaTheUnseenTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VraskaTheUnseenTest.test_SingleOpponentMustAttack" {
+  # from cards/single/rtr/VraskaTheUnseenTest.java
+  lenient combat
+  battlefield A: "Vraska the Unseen"
+  battlefield B: 3 "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Vraska the Unseen" targeting auto
+  turn 1 postcombat_main A: check counters A "Vraska the Unseen" loyalty 6
+  turn 1 postcombat_main B: check battlefield B contains 3 "Balduvian Bears"
+  turn 2 B: attack "Balduvian Bears" at "Vraska the Unseen"
+  turn 2 postcombat_main A: check counters A "Vraska the Unseen" loyalty 4
+  turn 2 postcombat_main B: check battlefield B contains 2 "Balduvian Bears"
+  turn 3 postcombat_main A: check counters A "Vraska the Unseen" loyalty 4
+  turn 3 postcombat_main B: check battlefield B contains 2 "Balduvian Bears"
+  turn 4 postcombat_main A: check counters A "Vraska the Unseen" loyalty 2
+  turn 4 B: attack "Balduvian Bears" at "Vraska the Unseen"
+  turn 4 postcombat_main B: check battlefield B contains 2 "Balduvian Bears"
+  run_through turn 4 end
+}
+
+scenario "VraskaTheUnseenTest.test_OnlyCombat" {
+  # from cards/single/rtr/VraskaTheUnseenTest.java
+  lenient combat
+  battlefield A: "Vraska the Unseen"
+  battlefield B: "Balduvian Bears"
+  battlefield B: "Cinder Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Vraska the Unseen" targeting auto
+  turn 1 postcombat_main A: check counters A "Vraska the Unseen" loyalty 6
+  turn 1 postcombat_main B: check battlefield B contains 1 "Balduvian Bears"
+  turn 1 postcombat_main B: check battlefield B contains 1 "Cinder Pyromancer"
+  turn 2 B: attack "Balduvian Bears" at "Vraska the Unseen"
+  turn 2 postcombat_main A: check counters A "Vraska the Unseen" loyalty 4
+  turn 2 postcombat_main B: check battlefield B lacks "Balduvian Bears"
+  turn 2 postcombat_main B: activate "Cinder Pyromancer" targeting any "Vraska the Unseen"
+  turn 2 end A: check counters A "Vraska the Unseen" loyalty 3
+  turn 2 end B: check battlefield B contains 1 "Cinder Pyromancer"
+  run_through turn 3 upkeep
+}

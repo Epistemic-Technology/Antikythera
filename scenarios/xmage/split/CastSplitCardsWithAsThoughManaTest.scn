@@ -1,0 +1,41 @@
+# Converted from XMage's cards/split/CastSplitCardsWithAsThoughManaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Simple" {
+  # from cards/split/CastSplitCardsWithAsThoughManaTest.java
+  hand A: "Dire Fleet Daredevil"
+  battlefield A: 2 "Mountain"
+  graveyard B: "Lightning Bolt"
+  battlefield A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dire Fleet Daredevil" any_cost targeting auto
+  target A: "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_WearTear" {
+  skip "unadjudicated: 'Wear' is not in A's hand (hand: nothing)"
+  # from cards/split/CastSplitCardsWithAsThoughManaTest.java
+  hand A: "Dire Fleet Daredevil"
+  battlefield A: 2 "Mountain"
+  graveyard B: "Wear // Tear"
+  battlefield A: 3 "Swamp"
+  battlefield B: "Bident of Thassa"
+  battlefield B: "Bow of Nylea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dire Fleet Daredevil" any_cost targeting auto
+  target A: "Wear // Tear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Wear" any_cost targeting any "Bident of Thassa"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Bident of Thassa"
+  assert battlefield B contains 1 "Bow of Nylea"
+}

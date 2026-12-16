@@ -24,3 +24,19 @@ scenario "BruenorBattlehammerTest.testModifyOnce" {
   assert battlefield A contains 1 "Vulshok Morningstar"
   assert pt any A "Silvercoat Lion" 10 4
 }
+
+scenario "BruenorBattlehammerTest.testHauberk" {
+  skip "unadjudicated: power/toughness of 'Silvercoat Lion' is [], expected 8/4"
+  # from cards/single/afr/BruenorBattlehammerTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Bruenor Battlehammer"
+  battlefield A: "Demonmail Hauberk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  turn 1 precombat_main A: activate "Demonmail Hauberk" targeting any "Silvercoat Lion"
+  run_through turn 1 end
+  run_through turn 1 end
+  assert battlefield A contains 1 "Bruenor Battlehammer"
+  assert pt any A "Silvercoat Lion" 8 4
+}

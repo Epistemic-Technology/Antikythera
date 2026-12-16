@@ -153,7 +153,7 @@ scenario "FirstStrikeTest.doubleStrikeGainedMidCombat" {
 }
 
 scenario "FirstStrikeTest.doubleStrikeLostMidCombat" {
-  skip "unadjudicated: life of B is 14, expected 17"
+  skip "known issue: Double strike lost during the first combat damage step still deals damage in the second (ran: life of B is 14, expected 17)"
   # from combat/FirstStrikeTest.java
   lenient combat
   battlefield A: "Spelleater Wolverine"

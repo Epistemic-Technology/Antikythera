@@ -191,6 +191,30 @@ scenario "ModalDoubleFacedCardsTest.test_Single_GlasspoolMimic_PutToHand" {
   assert battlefield A contains 2 "Balduvian Bears"
 }
 
+scenario "ModalDoubleFacedCardsTest.test_Single_HostageTaker_CastFromExile" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  battlefield A: 6 "Swamp"
+  hand A: "Hostage Taker"
+  battlefield A: 3 "Island"
+  battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: cast "Hostage Taker" any_cost targeting auto
+  target A: "Akoum Warrior"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Akoum Warrior"
+}
+
 scenario "ModalDoubleFacedCardsTest.test_ETB_OnlySideCardsCanAddAbilitiesToGame" {
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   hand A: "Skyclave Cleric"
@@ -209,6 +233,47 @@ scenario "ModalDoubleFacedCardsTest.test_ETB_OnlyActualSideCardCanRaiseTriggers"
   library B: 30 "Mountain"
   turn 1 precombat_main A: play "Kazandu Valley"
   turn 1 precombat_main A: check stack count 0
+  run_through turn 1 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_Copy_AsSpell" {
+  skip "unadjudicated: objects on the stack is 1, expected 2"
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  hand A: "Double Major"
+  battlefield A: "Island"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Akoum Warrior" in response to "Akoum Warrior"
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 2 "Akoum Warrior"
+  run_through turn 1 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_Copy_AsCloneFromPermanent" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  hand A: "Clone"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: yes
+  answer A: "Akoum Warrior"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 2 "Akoum Warrior"
   run_through turn 1 end
 }
 

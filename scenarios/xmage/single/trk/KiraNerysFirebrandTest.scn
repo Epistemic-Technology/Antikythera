@@ -72,6 +72,27 @@ scenario "KiraNerysFirebrandTest.test_EnterAttacking_CacklingCounterpart" {
   assert life B 15
 }
 
+scenario "KiraNerysFirebrandTest.test_EnterAttacking_DoubleMajor" {
+  # from cards/single/trk/KiraNerysFirebrandTest.java
+  lenient combat
+  battlefield A: "Kira Nerys, Firebrand"
+  battlefield A: "Grizzly Bears"
+  hand A: "Ambush Viper"
+  battlefield A: 2 "Forest"
+  hand A: "Double Major"
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Grizzly Bears" at player B
+  turn 3 declare_attackers A: cast "Ambush Viper" any_cost targeting auto
+  turn 3 declare_attackers A: cast "Double Major" any_cost targeting any "Ambush Viper" in response to "Ambush Viper"
+  run_through turn 3 end_combat
+  assert battlefield A contains 2 "Ambush Viper"
+  assert tapped_count "Ambush Viper" 2
+  assert life B 12
+}
+
 scenario "KiraNerysFirebrandTest.test_EnterAttacking_HanweirGarrison" {
   skip "unadjudicated: life of B is 10, expected 14"
   # from cards/single/trk/KiraNerysFirebrandTest.java

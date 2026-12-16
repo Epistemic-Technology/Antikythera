@@ -1,0 +1,52 @@
+# Converted from XMage's cards/abilities/oneshot/exile/SearchNameExileTests.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SearchNameExileTests.testSearchAndExileSplitCards" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/abilities/oneshot/exile/SearchNameExileTests.java
+  hand A: "Surgical Extraction"
+  graveyard B: 2 "Breaking // Entering"
+  hand B: "Breaking // Entering"
+  library A: 30 "Mountain"
+  library B: "Breaking // Entering", 30 "Mountain"
+  turn 1 precombat_main A: cast "Surgical Extraction" any_cost targeting any "Breaking // Entering"
+  answer A: yes
+  answer A: "Breaking // Entering"
+  answer A: "Breaking // Entering"
+  answer A: "Breaking // Entering"
+  answer A: "Breaking // Entering"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Surgical Extraction"
+  assert graveyard B lacks "Breaking // Entering"
+  assert library B lacks "Breaking // Entering"
+  assert hand B lacks "Breaking // Entering"
+  assert hand B count 0
+  assert exile B contains 4 "Breaking // Entering"
+}
+
+scenario "SearchNameExileTests.testSearchAndExileSplitSpell" {
+  skip "unadjudicated: B's Graveyard contains 'Ready // Willing' but should not"
+  # from cards/abilities/oneshot/exile/SearchNameExileTests.java
+  hand A: "Test of Talents"
+  battlefield A: 2 "Island"
+  graveyard B: "Ready // Willing"
+  hand B: 2 "Ready // Willing"
+  battlefield B: "Plains"
+  battlefield B: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: "Ready // Willing", 30 "Mountain"
+  turn 1 precombat_main B: cast "Ready" any_cost targeting auto
+  turn 1 precombat_main A: cast "Test of Talents" any_cost targeting any "Ready" in response to "Ready"
+  answer A: "Ready // Willing"
+  answer A: "Ready // Willing"
+  answer A: "Ready // Willing"
+  answer A: "Ready // Willing"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Test of Talents"
+  assert graveyard B lacks "Ready // Willing"
+  assert library B lacks "Ready // Willing"
+  assert hand B lacks "Ready // Willing"
+  assert hand B count 1
+  assert exile B contains 4 "Ready // Willing"
+}

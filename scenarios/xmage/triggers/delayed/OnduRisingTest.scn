@@ -1,0 +1,49 @@
+# Converted from XMage's cards/triggers/delayed/OnduRisingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OnduRisingTest.testLifelinkGained" {
+  # from cards/triggers/delayed/OnduRisingTest.java
+  lenient combat
+  battlefield B: 5 "Plains"
+  battlefield B: "Mountain"
+  battlefield B: "Silvercoat Lion"
+  hand B: "Ondu Rising"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Ondu Rising" awakened targeting auto
+  target B: "Mountain"
+  turn 2 B: attack "Silvercoat Lion" at player A
+  turn 2 B: attack "Mountain" at player A
+  answer B: "Whenever "
+  run_through turn 2 postcombat_main
+  assert graveyard B contains 1 "Ondu Rising"
+  assert pt any B "Mountain" 4 4
+  assert life A 14
+  assert life B 26
+}
+
+scenario "OnduRisingTest.testNoFizzle" {
+  # from cards/triggers/delayed/OnduRisingTest.java
+  lenient combat
+  battlefield A: 2 "Swamp"
+  battlefield B: 5 "Plains"
+  battlefield B: "Mountain"
+  battlefield B: "Silvercoat Lion"
+  hand B: "Ondu Rising"
+  hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Ondu Rising" awakened targeting auto
+  target B: "Mountain"
+  turn 2 B: attack "Silvercoat Lion" at player A
+  turn 2 B: attack "Mountain" at player A
+  answer B: "Whenever "
+  turn 2 declare_attackers A: cast "Doom Blade" any_cost targeting any "Mountain"
+  run_through turn 2 postcombat_main
+  assert graveyard B contains 1 "Ondu Rising"
+  assert graveyard B contains 1 "Mountain"
+  assert graveyard A contains 1 "Doom Blade"
+  assert life A 18
+  assert life B 22
+}

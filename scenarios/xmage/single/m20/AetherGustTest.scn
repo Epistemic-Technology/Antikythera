@@ -1,0 +1,37 @@
+# Converted from XMage's cards/single/m20/AetherGustTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AetherGustTest.testAetherGustWorksWithSpells" {
+  # from cards/single/m20/AetherGustTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Forest"
+  hand A: "Barkhide Troll"
+  hand A: "Aether Gust"
+  library A: 
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Barkhide Troll" any_cost targeting auto
+  turn 1 precombat_main A: cast "Aether Gust" any_cost targeting any "Barkhide Troll"
+  answer A: yes
+  run_through turn 1 end
+  assert graveyard A contains 1 "Aether Gust"
+  assert battlefield A lacks "Barkhide Troll"
+  assert library A count 1
+}
+
+scenario "AetherGustTest.testAetherGustWorksWithPermanents" {
+  # from cards/single/m20/AetherGustTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Forest"
+  hand A: "Barkhide Troll"
+  hand A: "Aether Gust"
+  library A: 
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Barkhide Troll" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Aether Gust" any_cost targeting any "Barkhide Troll"
+  answer A: yes
+  run_through turn 1 end
+  assert graveyard A contains 1 "Aether Gust"
+  assert battlefield A lacks "Barkhide Troll"
+  assert library A count 1
+}

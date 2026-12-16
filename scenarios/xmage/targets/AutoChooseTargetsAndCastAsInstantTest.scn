@@ -1,0 +1,88 @@
+# Converted from XMage's cards/targets/AutoChooseTargetsAndCastAsInstantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AutoChooseTargetsAndCastAsInstantTest.test_AutoChoose_0_of_0" {
+  # from cards/targets/AutoChooseTargetsAndCastAsInstantTest.java
+  battlefield B: "Island"
+  battlefield B: 4 "Swamp"
+  hand B: "Quicken"
+  hand B: "Witness the End"
+  hand A: 0 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep B: cast "Quicken" any_cost targeting auto
+  turn 1 upkeep A: wait
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Witness the End" any_cost targeting player A
+  run_through turn 1 precombat_main
+  assert graveyard B contains 1 "Quicken"
+  assert graveyard B contains 1 "Witness the End"
+  assert exile A lacks "Silvercoat Lion"
+  assert exile B lacks "Silvercoat Lion"
+  assert life A 18
+  assert life B 20
+}
+
+scenario "AutoChooseTargetsAndCastAsInstantTest.test_AutoChoose_1_of_1" {
+  # from cards/targets/AutoChooseTargetsAndCastAsInstantTest.java
+  battlefield B: "Island"
+  battlefield B: 4 "Swamp"
+  hand B: "Quicken"
+  hand B: "Witness the End"
+  hand A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep B: cast "Quicken" any_cost targeting auto
+  turn 1 upkeep A: wait
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Witness the End" any_cost targeting player A
+  run_through turn 1 precombat_main
+  assert graveyard B contains 1 "Quicken"
+  assert graveyard B contains 1 "Witness the End"
+  assert exile A contains 1 "Silvercoat Lion"
+  assert life A 18
+  assert life B 20
+}
+
+scenario "AutoChooseTargetsAndCastAsInstantTest.test_AutoChoose_2_of_2" {
+  # from cards/targets/AutoChooseTargetsAndCastAsInstantTest.java
+  battlefield B: "Island"
+  battlefield B: 4 "Swamp"
+  hand B: "Quicken"
+  hand B: "Witness the End"
+  hand A: 2 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep B: cast "Quicken" any_cost targeting auto
+  turn 1 upkeep A: wait
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Witness the End" any_cost targeting player A
+  run_through turn 1 precombat_main
+  assert graveyard B contains 1 "Quicken"
+  assert graveyard B contains 1 "Witness the End"
+  assert exile A contains 2 "Silvercoat Lion"
+  assert life A 18
+  assert life B 20
+}
+
+scenario "AutoChooseTargetsAndCastAsInstantTest.test_AutoChoose_2_of_5" {
+  # from cards/targets/AutoChooseTargetsAndCastAsInstantTest.java
+  battlefield B: "Island"
+  battlefield B: 4 "Swamp"
+  hand B: "Quicken"
+  hand B: "Witness the End"
+  hand A: 5 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep B: cast "Quicken" any_cost targeting auto
+  turn 1 upkeep A: wait
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Witness the End" any_cost targeting player A
+  run_through turn 1 precombat_main
+  assert graveyard B contains 1 "Quicken"
+  assert graveyard B contains 1 "Witness the End"
+  assert exile A contains 2 "Silvercoat Lion"
+  assert life A 18
+  assert life B 20
+}

@@ -1,0 +1,30 @@
+# Converted from XMage's cards/abilities/keywords/EchoTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EchoTest.testEchoTriggerChecksIdentity" {
+  skip "unadjudicated: tapped permanents named 'Plains' is 1, expected 4"
+  # from cards/abilities/keywords/EchoTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Avalanche Riders"
+  battlefield A: 4 "Plains"
+  hand A: "Restoration Angel"
+  battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Avalanche Riders" any_cost targeting auto
+  target A: "Forest"
+  turn 3 upkeep A: cast "Restoration Angel" any_cost targeting auto
+  target A: "Avalanche Riders"
+  answer A: yes
+  target A: "Forest"
+  run_through turn 3 precombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Avalanche Riders"
+  assert battlefield A contains 1 "Restoration Angel"
+  assert battlefield A lacks "Forest"
+  assert graveyard A contains 2 "Forest"
+  assert tapped_count "Plains" 4
+  assert tapped_count "Mountain" 0
+}

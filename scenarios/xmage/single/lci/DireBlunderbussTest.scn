@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/lci/DireBlunderbussTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DireBlunderbussTest.DireBlunderbussTest" {
+  skip "unadjudicated: copies of 'Balduvian Bears' in B's Graveyard is 0, expected 1"
+  # from cards/single/lci/DireBlunderbussTest.java
+  lenient combat
+  battlefield A: "Forest"
+  battlefield A: "Dire Blunderbuss"
+  battlefield A: "Balduvian Bears"
+  battlefield B: "Balduvian Bears"
+  battlefield A: "Tormod's Crypt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Dire Blunderbuss" targeting any "Balduvian Bears"
+  turn 1 A: attack "Balduvian Bears"
+  answer A: yes
+  answer A: "Tormod's Crypt"
+  target A: "Balduvian Bears"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Balduvian Bears"
+  assert life B 15
+}

@@ -1,0 +1,96 @@
+# Converted from XMage's cards/abilities/keywords/InfectTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "InfectTest.testNormalUse" {
+  # from cards/abilities/keywords/InfectTest.java
+  lenient combat
+  battlefield B: "Tine Shrike"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Tine Shrike"
+  run_through turn 2 postcombat_main
+  assert poison A 2
+  assert life A 20
+  assert life B 20
+}
+
+scenario "InfectTest.testLoseInfectUse" {
+  # from cards/abilities/keywords/InfectTest.java
+  lenient combat
+  battlefield A: "Melira, Sylvok Outcast"
+  battlefield B: "Tine Shrike"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Tine Shrike"
+  run_through turn 2 postcombat_main
+  assert poison A 0
+  assert life A 18
+  assert life B 20
+}
+
+scenario "InfectTest.testInkmothNexusLoseInfect" {
+  # from cards/abilities/keywords/InfectTest.java
+  lenient combat
+  battlefield A: "Melira, Sylvok Outcast"
+  hand A: "Virulent Wound"
+  battlefield A: "Swamp"
+  battlefield B: "Plains"
+  battlefield B: "Inkmoth Nexus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Virulent Wound" any_cost targeting any "Melira, Sylvok Outcast"
+  turn 2 precombat_main B: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 2 B: attack "Inkmoth Nexus"
+  run_through turn 2 postcombat_main
+  assert graveyard A contains 1 "Virulent Wound"
+  assert pt any A "Melira, Sylvok Outcast" 2 2
+  assert tapped all "Plains"
+  assert tapped all "Inkmoth Nexus"
+  assert poison A 0
+  assert life A 20
+  assert life B 20
+}
+
+scenario "InfectTest.testInkmothPumpedByBecomeImmense1" {
+  # from cards/abilities/keywords/InfectTest.java
+  lenient combat
+  battlefield A: 7 "Forest"
+  battlefield A: "Inkmoth Nexus"
+  hand A: "Become Immense"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 1 A: attack "Inkmoth Nexus"
+  turn 1 declare_attackers A: cast "Become Immense" any_cost targeting auto
+  target A: "Inkmoth Nexus"
+  run_through turn 1 end_combat
+  assert tapped all "Inkmoth Nexus"
+  assert graveyard A contains 1 "Become Immense"
+  assert poison B 7
+}
+
+scenario "InfectTest.testInkmothPumpedByBecomeImmense2" {
+  # from cards/abilities/keywords/InfectTest.java
+  lenient combat
+  battlefield A: 7 "Forest"
+  battlefield A: "Inkmoth Nexus"
+  hand A: "Become Immense"
+  hand A: "Mutagenic Growth"
+  hand A: "Might of Old Krosa"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 1 A: attack "Inkmoth Nexus"
+  turn 1 declare_attackers A: cast "Mutagenic Growth" any_cost targeting auto
+  turn 1 declare_attackers A: cast "Might of Old Krosa" any_cost targeting auto
+  turn 3 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 3 declare_attackers A: cast "Become Immense" any_cost targeting auto
+  run_through turn 3 end_combat
+  assert tapped all "Inkmoth Nexus"
+  assert graveyard A contains 1 "Become Immense"
+  assert graveyard A contains 1 "Mutagenic Growth"
+  assert graveyard A contains 1 "Might of Old Krosa"
+  assert poison B 12
+}

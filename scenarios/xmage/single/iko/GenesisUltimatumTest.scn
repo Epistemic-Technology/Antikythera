@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/iko/GenesisUltimatumTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GenesisUltimatumTest.test_Playable" {
+  skip "unadjudicated: copies of 'Alpha Tyrranax' in A's Hand is 0, expected 1"
+  # from cards/single/iko/GenesisUltimatumTest.java
+  hand A: "Genesis Ultimatum"
+  battlefield A: 2 "Forest"
+  battlefield A: 3 "Island"
+  battlefield A: 2 "Mountain"
+  library A: "Riverglide Pathway", "Kitesail Corsair", "Alpha Tyrranax", "Grizzly Bears"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Genesis Ultimatum" any_cost targeting auto
+  target A: "Grizzly Bears"
+  target A: "Kitesail Corsair"
+  target A: "Riverglide Pathway"
+  run_through turn 1 end
+  assert exile A contains 1 "Genesis Ultimatum"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Kitesail Corsair"
+  assert battlefield A contains 1 "Riverglide Pathway"
+  assert hand A contains 1 "Alpha Tyrranax"
+  assert library A count 0
+}

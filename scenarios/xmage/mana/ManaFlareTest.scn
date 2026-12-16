@@ -1,0 +1,27 @@
+# Converted from XMage's cards/mana/ManaFlareTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ManaFlareTest.testIsland" {
+  # from cards/mana/ManaFlareTest.java
+  battlefield A: "Mana Flare"
+  battlefield A: "Island"
+  hand A: "Vedalken Mastermind"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Vedalken Mastermind" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Vedalken Mastermind"
+}
+
+scenario "ManaFlareTest.testWateryGrave" {
+  # from cards/mana/ManaFlareTest.java
+  battlefield B: "Mana Flare"
+  battlefield B: "Watery Grave"
+  hand B: "Nantuko Shade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Nantuko Shade" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert battlefield B contains 1 "Nantuko Shade"
+}

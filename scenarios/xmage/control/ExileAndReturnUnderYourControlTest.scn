@@ -17,6 +17,31 @@ scenario "ExileAndReturnUnderYourControlTest.testPermanentControlEffect" {
   assert battlefield A contains 1 "Elite Vanguard"
 }
 
+scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthExilesBoost" {
+  # from cards/control/ExileAndReturnUnderYourControlTest.java
+  hand A: "Villainous Wealth"
+  hand A: "Master of Pearls"
+  battlefield A: 4 "Swamp"
+  battlefield A: 4 "Forest"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: "Secret Plans", 30 "Mountain"
+  turn 1 precombat_main A: cast "Master of Pearls" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Villainous Wealth" any_cost targeting player B
+  answer A: x 3
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Villainous Wealth"
+  assert exile B count 2
+  assert exile A lacks "Secret Plans"
+  assert exile B lacks "Secret Plans"
+  assert battlefield A contains 1 "Secret Plans"
+  assert battlefield A contains 1 "face-down creature"
+  assert pt any A "face-down creature" 2 3
+}
+
 scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
   skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: CastFromExile { card: ObjId(70v1) } [[accept; decline]] | CastFromExile { card: ObjId(69v1) } [[accept; decline]] | CastFromExile { card: ObjId(68v1) } [[accept; decline]]"
   # from cards/control/ExileAndReturnUnderYourControlTest.java

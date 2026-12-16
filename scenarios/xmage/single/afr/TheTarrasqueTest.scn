@@ -1,0 +1,69 @@
+# Converted from XMage's cards/single/afr/TheTarrasqueTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheTarrasqueTest.testCast" {
+  # from cards/single/afr/TheTarrasqueTest.java
+  battlefield A: 9 "Forest"
+  hand A: "The Tarrasque"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Tarrasque" any_cost targeting auto
+  run_through turn 1 end
+  assert has any A "The Tarrasque" haste
+  run_through turn 2 end
+  assert has any A "The Tarrasque" haste
+  run_through turn 3 end
+  assert has any A "The Tarrasque" haste
+  run_through turn 4 end
+  assert has any A "The Tarrasque" haste
+}
+
+scenario "TheTarrasqueTest.testNotCast" {
+  # from cards/single/afr/TheTarrasqueTest.java
+  battlefield A: "Forest"
+  battlefield A: "Elvish Piper"
+  hand A: "The Tarrasque"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Elvish Piper" targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert has not any A "The Tarrasque" haste
+  run_through turn 2 end
+  assert has not any A "The Tarrasque" haste
+  run_through turn 3 end
+  assert has not any A "The Tarrasque" haste
+  run_through turn 4 end
+  assert has not any A "The Tarrasque" haste
+}
+
+scenario "TheTarrasqueTest.testSakashima" {
+  skip "unadjudicated: power/toughness of 'Sakashima the Impostor' is [(1, 1)], expected 10/10"
+  # from cards/single/afr/TheTarrasqueTest.java
+  battlefield A: "Forest"
+  battlefield A: 4 "Island"
+  battlefield A: "Elvish Piper"
+  hand A: "The Tarrasque"
+  hand A: "Sakashima the Impostor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Elvish Piper" targeting auto
+  answer A: yes
+  answer A: "The Tarrasque"
+  turn 1 postcombat_main A: cast "Sakashima the Impostor" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert pt any A "Sakashima the Impostor" 10 10
+  assert has not any A "The Tarrasque" haste
+  assert has any A "Sakashima the Impostor" haste
+  run_through turn 2 end
+  assert has not any A "The Tarrasque" haste
+  assert has any A "Sakashima the Impostor" haste
+  run_through turn 3 end
+  assert has not any A "The Tarrasque" haste
+  assert has any A "Sakashima the Impostor" haste
+  run_through turn 4 end
+  assert has not any A "The Tarrasque" haste
+  assert has any A "Sakashima the Impostor" haste
+}

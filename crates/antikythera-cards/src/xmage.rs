@@ -733,10 +733,12 @@ struct Conv<'a> {
     actions: Vec<String>,
     asserts: Vec<String>,
     run_to: Option<String>,
+    executed: bool,
     /// Where each named card was set up, to qualify ambiguous names.
     owners: HashMap<String, HashSet<char>>,
     /// Each card set up outside the library: player, zone, name.
     zones: Vec<(char, &'static str, String)>,
+    aliases: HashMap<String, String>,
     /// The player each battlefield/hand card was given to, with its name.
     placed: Vec<(char, String)>,
     library_cleared: HashSet<char>,
@@ -764,6 +766,24 @@ impl Conv<'_> {
             } else {
                 return Err(format!("expression: {e}"));
             }
+        }
+        // `Name@alias` names one card for later; `@alias` is that card.
+        if out.contains('@') {
+            let mut parts = Vec::new();
+            for part in out.split('^') {
+                match part.split_once('@') {
+                    Some(("", alias)) => match self.aliases.get(alias) {
+                        Some(name) => parts.push(name.clone()),
+                        None => return Err(format!("alias: @{alias}")),
+                    },
+                    Some((name, alias)) => {
+                        self.aliases.insert(alias.to_string(), name.to_string());
+                        parts.push(name.to_string());
+                    }
+                    None => parts.push(part.to_string()),
+                }
+            }
+            out = parts.join("^");
         }
         self.names_used.push(out.clone());
         Ok(out)
@@ -1141,6 +1161,11 @@ impl Conv<'_> {
             }
             return Ok(());
         }
+        let preinc = Regex::new(r"^(for \(int \w+ = [^;]+; [^;]+; )\+\+(\w+)\)")
+            .unwrap()
+            .replace(st, "$1$2++)")
+            .into_owned();
+        let st = preinc.as_str();
         if let Some(c) =
             Regex::new(r"^for \(int (\w+) = ([^;]+); (\w+) (<=?) ([^;]+); (\w+)\+\+\) \{")
                 .unwrap()
@@ -1164,6 +1189,10 @@ impl Conv<'_> {
             }
             return Ok(());
         }
+        // Any other loop walks the game's own objects.
+        if st.starts_with("for (") || st.starts_with("for(") {
+            return Self::fail("internals: raw Java");
+        }
         let call = st.split('(').next().unwrap_or("").trim();
         if st.contains("playerC") || st.contains("playerD") {
             return Self::fail("multiplayer");
@@ -1183,11 +1212,18 @@ impl Conv<'_> {
                 if self.run_to.is_none() {
                     return Self::fail("execute before setStopAt");
                 }
+                self.executed = true;
                 Ok(())
             }
             "setStopAt" => {
-                if self.run_to.is_some() {
-                    return Self::fail("second setStopAt");
+                // A test that runs on after its first assertions: that
+                // stop and what it asserted there stay in place.
+                if self.executed
+                    && let Some(run) = self.run_to.take()
+                {
+                    self.actions.push(run);
+                    self.actions.append(&mut self.asserts);
+                    self.executed = false;
                 }
                 let turn = self.int(&a[0])?;
                 let step = Self::step(&a[1])?;
@@ -1206,7 +1242,7 @@ impl Conv<'_> {
                     "BATTLEFIELD" => "battlefield",
                     "HAND" => "hand",
                     "GRAVEYARD" => "graveyard",
-                    "EXILE" => "exile",
+                    "EXILE" | "EXILED" => "exile",
                     "LIBRARY" => {
                         for _ in 0..count {
                             self.library_added.entry(p).or_default().push(name.clone());
@@ -1334,6 +1370,23 @@ impl Conv<'_> {
                 Ok(())
             }
             "activateAbility" => {
+                // (turn, step, player, ability[, target[, spell on the
+                // stack[, WHILE_ON_STACK]]]).
+                let mut a = a;
+                if a.len() == 7 && a[6].trim() == "StackClause.WHILE_ON_STACK" {
+                    a.pop();
+                }
+                let respond = if a.len() == 6 {
+                    let on_stack = self.string(&a[5])?;
+                    let on_stack = self.require_card(&on_stack)?;
+                    a.pop();
+                    format!(" in response to \"{on_stack}\"")
+                } else {
+                    String::new()
+                };
+                if a.len() == 5 && matches!(a[4].trim(), "null" | "TestPlayer.NO_TARGET") {
+                    a.pop();
+                }
                 if a.len() > 5 {
                     return Self::fail("activateAbility form");
                 }
@@ -1373,6 +1426,22 @@ impl Conv<'_> {
                         .map(|(_, _, n)| n)
                         .collect();
                     cards.dedup();
+                    // Not there at the start: a card the test puts there
+                    // by casting or discarding it first.
+                    if cards.is_empty() {
+                        cards = self
+                            .zones
+                            .iter()
+                            .filter(|(q, _, n)| {
+                                *q == p
+                                    && self.corpus.oracle.get(n).is_some_and(|t| {
+                                        t.to_lowercase().lines().any(|l| l.starts_with(keyword))
+                                    })
+                            })
+                            .map(|(_, _, n)| n)
+                            .collect();
+                        cards.dedup();
+                    }
                     if let [card] = cards.as_slice() {
                         let front = card.split(" // ").next().unwrap_or(card);
                         self.actions.push(match keyword {
@@ -1392,12 +1461,12 @@ impl Conv<'_> {
                 if index > 1 {
                     let _ = write!(line, " ability {index}");
                 }
-                let _ = write!(line, " targeting {targets}");
+                let _ = write!(line, " targeting {targets}{respond}");
                 self.actions.push(line);
                 Ok(())
             }
             "attack" => {
-                if a.len() != 3 && !(a.len() == 4 && Self::player(&a[3]).is_ok()) {
+                if a.len() != 3 && a.len() != 4 {
                     return Self::fail("attack form");
                 }
                 let turn = self.int(&a[0])?;
@@ -1408,8 +1477,14 @@ impl Conv<'_> {
                 // attacker and then the blocker's own: no qualifier.
                 let mut line = format!("turn {turn} {p}: attack \"{name}\"");
                 if a.len() == 4 {
-                    let t = Self::player(&a[3])?;
-                    let _ = write!(line, " at player {t}");
+                    if let Ok(t) = Self::player(&a[3]) {
+                        let _ = write!(line, " at player {t}");
+                    } else {
+                        // A planeswalker or battle, by name.
+                        let at = self.string(&a[3])?;
+                        let at = self.require_card(&at)?;
+                        let _ = write!(line, " at \"{at}\"");
+                    }
                 }
                 self.actions.push(line);
                 Ok(())
@@ -1489,8 +1564,18 @@ impl Conv<'_> {
                             {
                                 return Self::fail(format!("uncovered card: {text}"));
                             }
-                            if text.contains('"') || text.contains('^') || text.contains('@') {
+                            if text.contains('"') || text.contains('@') {
                                 return Self::fail("setChoice text");
+                            }
+                            // Several picks at once: one answer each.
+                            if text.contains('^') {
+                                for _ in 0..times {
+                                    for part in text.split('^') {
+                                        let part = part.strip_suffix(" Token").unwrap_or(part);
+                                        self.actions.push(format!("answer {p}: \"{part}\""));
+                                    }
+                                }
+                                return Ok(());
                             }
                             let text = text.strip_suffix(" Token").unwrap_or(&text);
                             format!("\"{text}\"")
@@ -1502,9 +1587,34 @@ impl Conv<'_> {
                 }
                 Ok(())
             }
+            // The engine taps for mana as it pays; a land tapped by hand
+            // for one mana of its own colour says nothing more.
+            "activateManaAbility" if a.len() >= 4 => {
+                Self::player(&a[2])?;
+                let text = self.string(&a[3])?;
+                let plain = text
+                    .strip_prefix("{T}: Add ")
+                    .map(|m| m.trim_end_matches('.'))
+                    .is_some_and(|m| {
+                        !m.is_empty()
+                            && m.split_inclusive('}').all(|s| {
+                                matches!(s, "{W}" | "{U}" | "{B}" | "{R}" | "{G}" | "{C}")
+                            })
+                    });
+                if plain {
+                    Ok(())
+                } else {
+                    Self::fail("unsupported: activateManaAbility")
+                }
+            }
             "setModeChoice" => {
                 if a.len() != 2 {
                     return Self::fail("setModeChoice form");
+                }
+                // Ends a run of modes, which the runner finds by itself.
+                if matches!(a[1].trim(), "TestPlayer.MODE_SKIP" | "MODE_SKIP") {
+                    Self::player(&a[0])?;
+                    return Ok(());
                 }
                 let p = Self::player(&a[0])?;
                 let mode = self.string(&a[1])?;
@@ -1736,10 +1846,36 @@ impl Conv<'_> {
                     "assertHandCount" => "hand",
                     _ => "library",
                 };
+                // `assertExileCount("Name", n)`: whoever's card it is.
+                if a.len() == 2 && Self::player(&a[0]).is_err() && zone == "exile" {
+                    let name = self.string(&a[0])?;
+                    let name = self.require_card(&name)?;
+                    let n = self.int(&a[1])?;
+                    let mut owners: Vec<char> = self
+                        .zones
+                        .iter()
+                        .filter(|(_, _, c)| *c == name)
+                        .map(|(q, _, _)| *q)
+                        .collect();
+                    owners.sort_unstable();
+                    owners.dedup();
+                    if n == 0 {
+                        for p in ['A', 'B'] {
+                            self.asserts
+                                .push(format!("assert exile {p} lacks \"{name}\""));
+                        }
+                    } else if let [p] = owners.as_slice() {
+                        self.asserts
+                            .push(format!("assert exile {p} contains {n} \"{name}\""));
+                    } else {
+                        return Self::fail("assertExileCount form");
+                    }
+                    return Ok(());
+                }
                 if a.len() == 2 {
                     let p = Self::player(&a[0])?;
                     let n = self.int(&a[1])?;
-                    if zone == "library" {
+                    if zone == "library" && !self.library_cleared.contains(&p) {
                         return Self::fail("assertLibraryCount (libraries differ)");
                     }
                     self.asserts.push(format!("assert {zone} {p} count {n}"));
@@ -1811,6 +1947,18 @@ impl Conv<'_> {
                     4 => (&a[1], &a[2], &a[3]),
                     _ => return Self::fail("assertCounterCount form"),
                 };
+                if a.len() == 3
+                    && let Ok(p) = Self::player(&a[0])
+                {
+                    let word = match a[1].trim() {
+                        "CounterType.POISON" => "poison",
+                        "CounterType.ENERGY" => "energy",
+                        other => return Self::fail(format!("player counter: {other}")),
+                    };
+                    let n = self.int(&a[2])?;
+                    self.asserts.push(format!("assert {word} {p} {n}"));
+                    return Ok(());
+                }
                 let name = self.string(name_expr)?;
                 let name = self.require_card(&name)?;
                 let kind = counter_kind(kind)?;
@@ -1998,8 +2146,10 @@ fn convert_file(
             actions: Vec::new(),
             asserts: Vec::new(),
             run_to: None,
+            executed: false,
             owners: HashMap::new(),
             zones: Vec::new(),
+            aliases: HashMap::new(),
             placed: Vec::new(),
             library_cleared: HashSet::new(),
             library_added: HashMap::new(),

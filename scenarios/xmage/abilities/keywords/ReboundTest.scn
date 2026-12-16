@@ -2,6 +2,55 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "ReboundTest.testCastFromHandMovedToExile" {
+  # from cards/abilities/keywords/ReboundTest.java
+  battlefield A: "Island"
+  hand A: "Distortion Strike"
+  battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Distortion Strike" any_cost targeting any "Memnite"
+  run_through turn 1 begin_combat
+  assert exile A contains 1 "Distortion Strike"
+  assert graveyard A count 0
+}
+
+scenario "ReboundTest.testRecastFromExile" {
+  # from cards/abilities/keywords/ReboundTest.java
+  battlefield A: "Island"
+  hand A: "Distortion Strike"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Distortion Strike" any_cost targeting any "Memnite"
+  answer A: yes
+  target A: "Memnite"
+  run_through turn 3 precombat_main
+  assert pt any A "Memnite" 2 1
+  assert exile A lacks "Distortion Strike"
+  assert exile B lacks "Distortion Strike"
+  assert graveyard A contains 1 "Distortion Strike"
+}
+
+scenario "ReboundTest.testDontRecastAfterCounter" {
+  # from cards/abilities/keywords/ReboundTest.java
+  battlefield A: "Island"
+  hand A: "Distortion Strike"
+  battlefield A: "Memnite"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Distortion Strike" any_cost targeting any "Memnite"
+  turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Distortion Strike"
+  run_through turn 3 precombat_main
+  assert graveyard B contains 1 "Counterspell"
+  assert graveyard A contains 1 "Distortion Strike"
+  assert pt any A "Memnite" 1 1
+  assert exile A lacks "Distortion Strike"
+  assert exile B lacks "Distortion Strike"
+}
+
 scenario "ReboundTest.testDontRecastAfterFizzling" {
   # from cards/abilities/keywords/ReboundTest.java
   battlefield A: "Island"

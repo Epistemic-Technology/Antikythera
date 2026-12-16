@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/msc/LokiTheDeceiverTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LokiTheDeceiverTest.test_DrawOnceForSeveralVillains" {
+  # from cards/single/msc/LokiTheDeceiverTest.java
+  lenient combat
+  battlefield A: "Loki, the Deceiver"
+  battlefield A: "Ghost, Spectral Saboteur"
+  battlefield A: "Glamorous Grapplers"
+  library A: "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Loki, the Deceiver"
+  turn 1 A: attack "Ghost, Spectral Saboteur"
+  turn 1 A: attack "Glamorous Grapplers"
+  target A: "Glamorous Grapplers"
+  run_through turn 1 postcombat_main
+  assert life B 8
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "LokiTheDeceiverTest.test_NonVillainDamageDoesNotDraw" {
+  # from cards/single/msc/LokiTheDeceiverTest.java
+  lenient combat
+  battlefield A: "Loki, the Deceiver"
+  battlefield A: "Grizzly Bears"
+  library A: "Grizzly Bears"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears"
+  run_through turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+  assert library A count 1
+}

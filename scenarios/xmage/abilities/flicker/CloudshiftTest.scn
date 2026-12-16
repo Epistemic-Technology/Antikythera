@@ -40,6 +40,26 @@ scenario "CloudshiftTest.testCreatureCanBlockAgainAfterCloudshift" {
   assert battlefield A lacks "Timberland Guide"
 }
 
+scenario "CloudshiftTest.testReturnIfExiledByAnotherSpell" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: "Plains"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Cloudshift"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main B: cast "Swords to Plowshares" any_cost targeting any "Silvercoat Lion" in response to "Cloudshift"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Cloudshift"
+  assert graveyard B contains 1 "Swords to Plowshares"
+  assert life A 22
+  assert life B 20
+  assert battlefield A lacks "Silvercoat Lion"
+  assert exile A contains 1 "Silvercoat Lion"
+}
+
 scenario "CloudshiftTest.testReturnOfOwnerIsAnotherPlayer" {
   # from cards/abilities/flicker/CloudshiftTest.java
   battlefield A: 3 "Plains"
@@ -74,6 +94,27 @@ scenario "CloudshiftTest.testReturnOfOwnerIsAnotherPlayerConjurersCloset" {
   assert graveyard A contains 1 "Act of Treason"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield B lacks "Silvercoat Lion"
+}
+
+scenario "CloudshiftTest.testDoubleFlickerwisp" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: 6 "Plains"
+  hand A: 2 "Flickerwisp"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Courser of Kruphix"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Flickerwisp" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  turn 1 postcombat_main A: cast "Flickerwisp" any_cost targeting auto
+  target A: "Flickerwisp"
+  target A: "Courser of Kruphix"
+  answer A: "At the beginning"
+  run_through turn 2 precombat_main
+  assert battlefield A contains 2 "Flickerwisp"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert battlefield B lacks "Courser of Kruphix"
+  assert exile B contains 1 "Courser of Kruphix"
 }
 
 scenario "CloudshiftTest.flickerMDFCtest" {

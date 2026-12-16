@@ -2,6 +2,23 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "ExploreTest.exploreLandToHand" {
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  hand A: "Merfolk Branchwalker"
+  battlefield A: 2 "Forest"
+  library A: "Quicksand"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Merfolk Branchwalker" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert counters any "Merfolk Branchwalker" +1/+1 0
+  assert counters any "Wildgrowth Walker" +1/+1 1
+  assert life A 23
+  assert hand A contains 1 "Quicksand"
+  assert graveyard A count 0
+  assert library A count 0
+}
+
 scenario "ExploreTest.exploreNonlandToTop" {
   # from cards/abilities/keywords/ExploreTest.java
   battlefield A: "Wildgrowth Walker"
@@ -18,6 +35,105 @@ scenario "ExploreTest.exploreNonlandToTop" {
   assert hand A count 0
   assert graveyard A count 0
   assert library A contains 1 "Giant Growth"
+}
+
+scenario "ExploreTest.exploreNonlandToGraveyard" {
+  skip "unadjudicated: queued answer Text('Whenever a creature you control explores a nonland card,') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Wildgrowth Walker'; trigger of 'Nicanzil, Current Conductor']]"
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  battlefield A: "Nicanzil, Current Conductor"
+  hand A: "Merfolk Branchwalker"
+  battlefield A: 2 "Forest"
+  library A: "Giant Growth"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Merfolk Branchwalker" any_cost targeting auto
+  answer A: yes
+  answer A: "Whenever a creature you control explores a nonland card,"
+  run_through turn 1 begin_combat
+  assert counters any "Merfolk Branchwalker" +1/+1 1
+  assert counters any "Wildgrowth Walker" +1/+1 1
+  assert counters any "Nicanzil, Current Conductor" +1/+1 1
+  assert life A 23
+  assert hand A count 0
+  assert graveyard A contains 1 "Giant Growth"
+  assert library A count 0
+}
+
+scenario "ExploreTest.exploreLandToBattlefield" {
+  skip "unadjudicated: queued answer Text('Whenever a creature you control explores a land card,') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Wildgrowth Walker'; trigger of 'Nicanzil, Current Conductor']] | YouMay { def: CardRef(15999) } [[accept; decline]] | PutFromHand [[discard Quicksand; done]]"
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  battlefield A: "Nicanzil, Current Conductor"
+  hand A: "Merfolk Branchwalker"
+  battlefield A: 2 "Forest"
+  library A: "Quicksand"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Merfolk Branchwalker" any_cost targeting auto
+  answer A: "Whenever a creature you control explores a land card,"
+  answer A: yes
+  answer A: "Quicksand"
+  run_through turn 1 begin_combat
+  assert counters any "Merfolk Branchwalker" +1/+1 0
+  assert counters any "Wildgrowth Walker" +1/+1 1
+  assert life A 23
+  assert tapped all "Quicksand"
+  assert graveyard A count 0
+  assert library A count 0
+}
+
+scenario "ExploreTest.exploreEmptyLibrary" {
+  skip "unadjudicated: +1/+1 counters on 'Nicanzil, Current Conductor' is 1, expected 0"
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  battlefield A: "Nicanzil, Current Conductor"
+  hand A: "Merfolk Branchwalker"
+  battlefield A: 2 "Forest"
+  library A: 
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Merfolk Branchwalker" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert counters any "Merfolk Branchwalker" +1/+1 1
+  assert counters any "Wildgrowth Walker" +1/+1 1
+  assert counters any "Nicanzil, Current Conductor" +1/+1 0
+  assert life A 23
+  assert hand A count 0
+  assert graveyard A count 0
+  assert library A count 0
+}
+
+scenario "ExploreTest.exploreTarget" {
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  hand A: "Enter the Unknown"
+  battlefield A: "Forest"
+  library A: 
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Enter the Unknown" any_cost targeting any "Wildgrowth Walker"
+  run_through turn 1 begin_combat
+  assert counters any "Wildgrowth Walker" +1/+1 2
+  assert life A 23
+  assert hand A count 0
+  assert graveyard A count 1
+  assert graveyard A contains 1 "Enter the Unknown"
+  assert library A count 0
+}
+
+scenario "ExploreTest.exploreTwice" {
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  hand A: "Jadelight Ranger"
+  battlefield A: 3 "Forest"
+  library A: "Quicksand", "Quicksand"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Jadelight Ranger" any_cost targeting auto
+  answer A: "Whenever a creature you control explores"
+  run_through turn 1 begin_combat
+  assert counters any "Jadelight Ranger" +1/+1 0
+  assert counters any "Wildgrowth Walker" +1/+1 2
+  assert life A 26
+  assert hand A contains 2 "Quicksand"
+  assert graveyard A count 0
+  assert library A count 0
 }
 
 scenario "ExploreTest.exploreXTimes" {
@@ -41,4 +157,23 @@ scenario "ExploreTest.exploreXTimes" {
   assert hand A lacks "Giant Growth"
   assert graveyard A contains 1 "Giant Growth"
   assert library A contains 2 "Giant Growth"
+}
+
+scenario "ExploreTest.exploreReplacementScry" {
+  # from cards/abilities/keywords/ExploreTest.java
+  battlefield A: "Wildgrowth Walker"
+  battlefield A: "Twists and Turns"
+  hand A: "Merfolk Branchwalker"
+  battlefield A: 2 "Forest"
+  library A: "Quicksand"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Merfolk Branchwalker" any_cost targeting auto
+  target A: none
+  run_through turn 1 begin_combat
+  assert counters any "Merfolk Branchwalker" +1/+1 0
+  assert counters any "Wildgrowth Walker" +1/+1 1
+  assert life A 23
+  assert hand A contains 1 "Quicksand"
+  assert graveyard A count 0
+  assert library A count 0
 }

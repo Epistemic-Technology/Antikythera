@@ -1,0 +1,22 @@
+# Converted from XMage's cards/control/TakeControlWhileSearchingLibraryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TakeControlWhileSearchingLibraryTest.test_SimpleSearchingLibrary_Normal" {
+  skip "unadjudicated: queued target None was never used"
+  # from cards/control/TakeControlWhileSearchingLibraryTest.java
+  hand A: "Buried Alive"
+  battlefield A: 3 "Swamp"
+  library A: "Balduvian Bears"
+  library B: "Kitesail Corsair"
+  turn 1 precombat_main A: check graveyard A lacks "Balduvian Bears"
+  turn 1 precombat_main B: check graveyard B lacks "Kitesail Corsair"
+  turn 1 precombat_main A: cast "Buried Alive" any_cost targeting auto
+  target A: "Balduvian Bears"
+  target A: none
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Balduvian Bears"
+  turn 1 precombat_main B: check graveyard B lacks "Kitesail Corsair"
+  run_through turn 1 begin_combat
+}

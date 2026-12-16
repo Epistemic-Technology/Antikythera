@@ -1,0 +1,19 @@
+# Converted from XMage's cards/abilities/keywords/EscalateTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EscalateTest.testGaddockTeegInteraction_ThreeCMC_OneMode" {
+  skip "unadjudicated: life of B is 20, expected 17"
+  # from cards/abilities/keywords/EscalateTest.java
+  battlefield B: "Gaddock Teeg"
+  hand A: "Collective Defiance"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Collective Defiance" any_cost targeting player B
+  answer A: "3"
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Gaddock Teeg"
+  assert graveyard A contains 1 "Collective Defiance"
+  assert life B 17
+}

@@ -21,3 +21,23 @@ scenario "RecoverTest.test_Normal_ToHand" {
   assert life A 24
   assert tapped_count "Plains" 4
 }
+
+scenario "RecoverTest.test_Normal_ToExile" {
+  # from cards/abilities/keywords/RecoverTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Sun's Bounty"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sun's Bounty" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  answer A: no
+  run_through turn 1 end
+  assert tapped_count "Plains" 2
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert exile A contains 1 "Sun's Bounty"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert life A 24
+}

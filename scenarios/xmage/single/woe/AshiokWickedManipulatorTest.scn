@@ -2,6 +2,30 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "AshiokWickedManipulatorTest.emptyALibrary" {
+  # from cards/single/woe/AshiokWickedManipulatorTest.java
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion"
+  library B: 30 "Mountain"
+  run_through turn 1 upkeep
+  assert exile A count 0
+  assert library A count 10
+  assert library A contains 10 "Silvercoat Lion"
+}
+
+scenario "AshiokWickedManipulatorTest.ReplacementCitadel" {
+  # from cards/single/woe/AshiokWickedManipulatorTest.java
+  battlefield A: "Ashiok, Wicked Manipulator"
+  battlefield A: "Bolas's Citadel"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert exile A count 2
+  assert library A count 7
+}
+
 scenario "AshiokWickedManipulatorTest.ReplacementPoet" {
   # from cards/single/woe/AshiokWickedManipulatorTest.java
   lenient combat

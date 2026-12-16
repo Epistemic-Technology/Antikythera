@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/bfz/ConduitOfRuinTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConduitOfRuinTest.testCast" {
+  # from cards/single/bfz/ConduitOfRuinTest.java
+  hand A: "Conduit of Ruin"
+  battlefield A: 13 "Plains"
+  library A: "Emrakul, the Aeons Torn", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Conduit of Ruin" any_cost targeting auto
+  answer A: yes
+  target A: "Emrakul, the Aeons Torn"
+  turn 3 precombat_main A: cast "Emrakul, the Aeons Torn" any_cost targeting auto
+  run_through turn 3 draw
+  assert library A lacks "Emrakul, the Aeons Torn"
+  assert hand A contains 1 "Emrakul, the Aeons Torn"
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Conduit of Ruin"
+  assert battlefield A contains 1 "Emrakul, the Aeons Torn"
+}

@@ -41,3 +41,22 @@ scenario "ItThatBetraysTest.testExileItThatBetraysEffectEnchantment" {
   assert graveyard A lacks "Spreading Seas"
   assert battlefield B contains 1 "Spreading Seas"
 }
+
+scenario "ItThatBetraysTest.testExileAttackedPlaneswalker" {
+  skip "unadjudicated: copies of 'Venser, the Sojourner' in B's Battlefield is 0, expected 1"
+  # from cards/control/ItThatBetraysTest.java
+  lenient combat
+  battlefield A: "Mountain"
+  battlefield A: "Venser, the Sojourner"
+  battlefield B: "It That Betrays"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "It That Betrays" at "Venser, the Sojourner"
+  answer A: "Venser, the Sojourner"
+  answer A: "Mountain"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield B contains 1 "Venser, the Sojourner"
+  assert battlefield B contains 1 "Mountain"
+}

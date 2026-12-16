@@ -1,0 +1,70 @@
+# Converted from XMage's cards/watchers/DiesExiledTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DiesExiledTest.testKumanosBlessing" {
+  # from cards/watchers/DiesExiledTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Kumano's Blessing"
+  battlefield A: "Prodigal Pyromancer"
+  battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kumano's Blessing" any_cost targeting any "Prodigal Pyromancer"
+  turn 1 postcombat_main A: activate "Prodigal Pyromancer" targeting any "Sejiri Merfolk"
+  run_through turn 1 end
+  assert battlefield B lacks "Sejiri Merfolk"
+  assert exile B contains 1 "Sejiri Merfolk"
+}
+
+scenario "DiesExiledTest.testFrostwielder" {
+  # from cards/watchers/DiesExiledTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Frostwielder"
+  battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Frostwielder" targeting any "Sejiri Merfolk"
+  run_through turn 1 begin_combat
+  assert battlefield B lacks "Sejiri Merfolk"
+  assert exile B contains 1 "Sejiri Merfolk"
+}
+
+scenario "DiesExiledTest.testKumanoMasterYamabushi" {
+  # from cards/watchers/DiesExiledTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Kumano, Master Yamabushi"
+  battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Kumano, Master Yamabushi" targeting any "Sejiri Merfolk"
+  run_through turn 1 begin_combat
+  assert battlefield B lacks "Sejiri Merfolk"
+  assert exile B contains 1 "Sejiri Merfolk"
+}
+
+scenario "DiesExiledTest.testYamabushisFlame" {
+  # from cards/watchers/DiesExiledTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Yamabushi's Flame"
+  battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Yamabushi's Flame" any_cost targeting any "Sejiri Merfolk"
+  run_through turn 1 begin_combat
+  assert battlefield B lacks "Sejiri Merfolk"
+  assert exile B contains 1 "Sejiri Merfolk"
+}
+
+scenario "DiesExiledTest.testYamabushisStorm" {
+  # from cards/watchers/DiesExiledTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Yamabushi's Storm"
+  battlefield B: 2 "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Yamabushi's Storm" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield B lacks "Sejiri Merfolk"
+  assert exile B contains 2 "Sejiri Merfolk"
+}

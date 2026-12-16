@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/khm/MysticReflectionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MysticReflectionTest.test_OnlyNextEnterBecomesCopies" {
+  # from cards/single/khm/MysticReflectionTest.java
+  hand A: "Mystic Reflection"
+  battlefield A: 2 "Island"
+  battlefield A: "Grizzly Bears"
+  hand A: 2 "Raise the Alarm"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mystic Reflection" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 3 "Grizzly Bears"
+  turn 1 precombat_main A: check battlefield A lacks "Soldier"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 3 "Grizzly Bears"
+  assert battlefield A contains 2 "Soldier"
+}

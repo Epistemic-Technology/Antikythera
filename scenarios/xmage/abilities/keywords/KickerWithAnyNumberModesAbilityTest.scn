@@ -19,3 +19,44 @@ scenario "KickerWithAnyNumberModesAbilityTest.test_WithoutKicker" {
   assert life A 20
   assert tapped_count "Forest" 2
 }
+
+scenario "KickerWithAnyNumberModesAbilityTest.test_Kicker_Normal" {
+  skip "unadjudicated: Player(PlayerId(0)) is not a legal target; legal targets: ['Balduvian Bears']"
+  # from cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java
+  hand A: "Inscription of Abundance"
+  battlefield A: 5 "Forest"
+  battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Inscription of Abundance" any_cost targeting auto
+  answer A: yes
+  answer A: "2"
+  answer A: "1"
+  target A: player A
+  target A: "Balduvian Bears"
+  run_through turn 1 end
+  assert pt any A "Balduvian Bears" 4 4
+  assert life A 24
+  assert tapped_count "Forest" 5
+}
+
+scenario "KickerWithAnyNumberModesAbilityTest.test_Kicker_FreeFromHand" {
+  skip "unadjudicated: Player(PlayerId(0)) is not a legal target; legal targets: ['Balduvian Bears']"
+  # from cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java
+  battlefield A: "Omniscience"
+  hand A: "Inscription of Abundance"
+  battlefield A: 3 "Forest"
+  battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Inscription of Abundance" free targeting auto
+  answer A: yes
+  answer A: "2"
+  answer A: "1"
+  target A: player A
+  target A: "Balduvian Bears"
+  run_through turn 1 end
+  assert pt any A "Balduvian Bears" 4 4
+  assert life A 24
+  assert tapped_count "Forest" 3
+}

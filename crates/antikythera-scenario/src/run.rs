@@ -415,6 +415,10 @@ impl Runner {
     /// where `XMage` asks; the queued entry that names it has no decision to
     /// answer.
     fn picked_unasked(&self, name: &str, since: usize) -> bool {
+        // An opponent chosen where there is only one.
+        if name == "PlayerA" || name == "PlayerB" {
+            return true;
+        }
         let st = self.state();
         let slots: Vec<String> = st
             .objects
@@ -1784,8 +1788,10 @@ impl Runner {
             }
         }
         let candidates = self.matching(d.player, pos, false, |a| match a {
+            Action::Activate { respond_to, .. } => respond_to
+                .as_ref()
+                .is_none_or(|n| stack_names.contains(n)),
             Action::Play(_)
-            | Action::Activate { .. }
             | Action::Wait
             | Action::WaitOne
             | Action::Check(_) => true,
@@ -1890,6 +1896,8 @@ impl Runner {
                 sacrifice,
                 discard,
                 targets,
+                ..
+
             } = &a.action
             {
                 match self.activation(

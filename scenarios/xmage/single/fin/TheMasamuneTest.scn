@@ -1,0 +1,28 @@
+# Converted from XMage's cards/single/fin/TheMasamuneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheMasamuneTest.test_OneOrMoreCreaturesDie_TriggersAdditionalTime" {
+  # from cards/single/fin/TheMasamuneTest.java
+  battlefield A: "The Masamune"
+  battlefield A: 2 "Wastes"
+  battlefield A: "Great Fierce Bee"
+  hand A: "Innocent Blood"
+  battlefield A: "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "The Masamune" targeting any "Great Fierce Bee"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Innocent Blood" any_cost targeting auto
+  answer A: "Grizzly Bears"
+  answer B: "Grizzly Bears"
+  answer A: "Whenever one or more other creatures die"
+  target A: none
+  target A: none
+  run_through turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Grizzly Bears"
+}

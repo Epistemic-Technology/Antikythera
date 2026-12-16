@@ -1,0 +1,20 @@
+# Converted from XMage's cards/abilities/other/PastInFlamesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PastInFlamesTest.testSpellsGainFlashback" {
+  skip "unadjudicated: cast 'Past in Flames' is not legal for A at turn 1 postcombat_main; legal options: [cast 'Lightning Bolt'; pass]"
+  # from cards/abilities/other/PastInFlamesTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Past in Flames" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Past in Flames" from graveyard targeting auto
+  run_through turn 1 end
+  assert life B 17
+  assert life A 20
+  assert exile A contains 1 "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+}

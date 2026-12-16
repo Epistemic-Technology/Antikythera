@@ -1,0 +1,23 @@
+# Converted from XMage's cards/abilities/other/SoulConduitTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SoulConduitTest.basicTwoPlayerGame_SoulConduitEffect" {
+  # from cards/abilities/other/SoulConduitTest.java
+  battlefield A: 9 "Swamp"
+  battlefield A: "Soul Conduit"
+  hand A: "Live Fast"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Live Fast" any_cost targeting auto
+  turn 1 begin_combat A: activate "Soul Conduit" targeting auto
+  target A: player A
+  target A: player B
+  run_through turn 1 end_combat
+  assert graveyard A contains 1 "Live Fast"
+  assert energy A 2
+  assert energy B 0
+  assert tapped all "Soul Conduit"
+  assert life A 20
+  assert life B 18
+}

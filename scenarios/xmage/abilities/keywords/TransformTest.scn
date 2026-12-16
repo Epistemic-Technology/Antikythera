@@ -268,6 +268,27 @@ scenario "TransformTest.testCopyTransformedThingInTheIce" {
   assert pt any B "Awoken Horror" 7 8
 }
 
+scenario "TransformTest.testMoonmistDelver" {
+  # from cards/abilities/keywords/TransformTest.java
+  battlefield A: "Island"
+  battlefield A: 4 "Forest"
+  hand A: "Delver of Secrets"
+  hand A: 2 "Moonmist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Delver of Secrets" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Moonmist" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Moonmist" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Delver of Secrets"
+  assert battlefield A contains 1 "Insectile Aberration"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Delver of Secrets"
+  assert battlefield A lacks "Insectile Aberration"
+}
+
 scenario "TransformTest.testMoonmistHuntmasterDressdown" {
   skip "unadjudicated: copies of 'Ravager of the Fells' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/TransformTest.java

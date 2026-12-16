@@ -1,0 +1,150 @@
+# Converted from XMage's cards/single/lci/BarracksOfTheThousandTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BarracksOfTheThousandTest.trigger_simple" {
+  # from cards/single/lci/BarracksOfTheThousandTest.java
+  hand A: "Arcbound Worker"
+  battlefield A: "Thousand Moons Smithy"
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Bear Cub"
+  battlefield A: "Forest Bear"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Runeclaw Bear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  answer A: "Balduvian Bears"
+  answer A: "Bear Cub"
+  answer A: "Forest Bear"
+  answer A: "Grizzly Bears"
+  answer A: "Runeclaw Bear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Arcbound Worker" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Gnome Soldier"
+  assert battlefield A contains 1 "Arcbound Worker"
+}
+
+scenario "BarracksOfTheThousandTest.trigger_onceTwice_doublemana" {
+  skip "unadjudicated: copies of 'Gnome Soldier' in A's Battlefield is 2, expected 3"
+  # from cards/single/lci/BarracksOfTheThousandTest.java
+  battlefield A: "Mana Reflection"
+  hand A: "Armored Warhorse"
+  hand A: 2 "Savannah Lions"
+  battlefield A: "Thousand Moons Smithy"
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Bear Cub"
+  battlefield A: "Forest Bear"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Runeclaw Bear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  answer A: "Balduvian Bears"
+  answer A: "Bear Cub"
+  answer A: "Forest Bear"
+  answer A: "Grizzly Bears"
+  answer A: "Runeclaw Bear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Armored Warhorse" any_cost targeting auto
+  turn 1 begin_combat A: check battlefield A contains 1 "Gnome Soldier"
+  turn 3 precombat_main A: cast "Savannah Lions" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: cast "Savannah Lions" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield A contains 3 "Gnome Soldier"
+  assert battlefield A contains 1 "Armored Warhorse"
+  assert battlefield A contains 2 "Savannah Lions"
+}
+
+scenario "BarracksOfTheThousandTest.noTrigger_NotPaidWithBarrack" {
+  # from cards/single/lci/BarracksOfTheThousandTest.java
+  hand A: "Memnite"
+  battlefield A: "Thousand Moons Smithy"
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Bear Cub"
+  battlefield A: "Forest Bear"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Runeclaw Bear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  answer A: "Balduvian Bears"
+  answer A: "Bear Cub"
+  answer A: "Forest Bear"
+  answer A: "Grizzly Bears"
+  answer A: "Runeclaw Bear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Gnome Soldier"
+  assert battlefield A contains 1 "Memnite"
+}
+
+scenario "BarracksOfTheThousandTest.noTrigger_notCheck" {
+  # from cards/single/lci/BarracksOfTheThousandTest.java
+  battlefield A: 2 "Island"
+  hand A: "Divination"
+  battlefield A: "Thousand Moons Smithy"
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Bear Cub"
+  battlefield A: "Forest Bear"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Runeclaw Bear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  answer A: "Balduvian Bears"
+  answer A: "Bear Cub"
+  answer A: "Forest Bear"
+  answer A: "Grizzly Bears"
+  answer A: "Runeclaw Bear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Divination" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Gnome Soldier"
+  assert graveyard A contains 1 "Divination"
+}
+
+scenario "BarracksOfTheThousandTest.noTrigger_afterRemand" {
+  # from cards/single/lci/BarracksOfTheThousandTest.java
+  hand B: "Remand"
+  battlefield B: 2 "Island"
+  hand A: "Arcbound Worker"
+  hand A: "Plains"
+  battlefield A: "Thousand Moons Smithy"
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Bear Cub"
+  battlefield A: "Forest Bear"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Runeclaw Bear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  answer A: "Balduvian Bears"
+  answer A: "Bear Cub"
+  answer A: "Forest Bear"
+  answer A: "Grizzly Bears"
+  answer A: "Runeclaw Bear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 3 precombat_main A: cast "Arcbound Worker" any_cost targeting auto
+  turn 3 precombat_main B: cast "Remand" any_cost targeting any "Arcbound Worker" in response to "Arcbound Worker"
+  turn 3 begin_combat B: check graveyard B contains 1 "Remand"
+  turn 3 begin_combat A: check hand A contains 1 "Arcbound Worker"
+  turn 3 begin_combat A: check battlefield A contains 1 "Gnome Soldier"
+  turn 3 postcombat_main A: play "Plains"
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  turn 3 postcombat_main A: cast "Arcbound Worker" any_cost targeting auto
+  run_through turn 3 end
+  assert battlefield A contains 1 "Gnome Soldier"
+  assert battlefield A contains 1 "Arcbound Worker"
+  assert graveyard B contains 1 "Remand"
+}

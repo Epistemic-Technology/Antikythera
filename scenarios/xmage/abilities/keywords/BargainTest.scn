@@ -85,6 +85,48 @@ scenario "BargainTest.testBargainPaidOupheThenFlicker" {
   assert graveyard A contains 1 "Aesthir Glider"
 }
 
+scenario "BargainTest.testBargainNotPaidTorch" {
+  # from cards/abilities/keywords/BargainTest.java
+  hand A: "Torch the Tower"
+  hand A: "Lightning Bolt"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Aesthir Glider"
+  battlefield B: "Stone Golem"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Torch the Tower" any_cost targeting any "Stone Golem"
+  answer A: no
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Stone Golem"
+  run_through turn 1 begin_combat
+  assert damage any B "Stone Golem" 2
+  run_through turn 1 end
+  assert battlefield A contains 1 "Aesthir Glider"
+  assert battlefield B lacks "Stone Golem"
+  assert exile B contains 1 "Stone Golem"
+}
+
+scenario "BargainTest.testBargainPaidTorch" {
+  # from cards/abilities/keywords/BargainTest.java
+  hand A: "Torch the Tower"
+  hand A: "Lightning Bolt"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Aesthir Glider"
+  battlefield B: "Stone Golem"
+  library A: "Plains", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Torch the Tower" any_cost targeting any "Stone Golem"
+  answer A: yes
+  answer A: "Aesthir Glider"
+  target A: "Plains"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Stone Golem"
+  run_through turn 1 begin_combat
+  assert damage any B "Stone Golem" 3
+  run_through turn 1 end
+  assert battlefield A lacks "Aesthir Glider"
+  assert battlefield B lacks "Stone Golem"
+  assert exile B contains 1 "Stone Golem"
+}
+
 scenario "BargainTest.testBargainOn5ManaGlutton" {
   # from cards/abilities/keywords/BargainTest.java
   battlefield A: 5 "Forest"

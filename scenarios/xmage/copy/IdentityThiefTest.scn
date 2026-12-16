@@ -22,3 +22,26 @@ scenario "IdentityThiefTest.testCopyPrimalClay" {
   assert battlefield B contains 1 "Primal Clay"
   assert pt any B "Primal Clay" 3 3
 }
+
+scenario "IdentityThiefTest.testShouldNotCopyP1P1Counters" {
+  # from cards/copy/IdentityThiefTest.java
+  lenient combat
+  battlefield A: "Sylvan Advocate"
+  battlefield A: "Forest"
+  hand A: "Battlegrowth"
+  battlefield B: "Identity Thief"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Battlegrowth" any_cost targeting auto
+  target A: "Sylvan Advocate"
+  turn 2 B: attack "Identity Thief"
+  target B: "Sylvan Advocate"
+  run_through turn 2 postcombat_main
+  assert exile A count 1
+  assert exile A contains 1 "Sylvan Advocate"
+  assert graveyard A contains 1 "Battlegrowth"
+  assert battlefield B lacks "Identity Thief"
+  assert battlefield B contains 1 "Sylvan Advocate"
+  assert counters any "Sylvan Advocate" +1/+1 0
+  assert pt any B "Sylvan Advocate" 2 3
+}

@@ -59,6 +59,23 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_NomadMythma
   assert pt any A "Grizzly Bears" 4 4
 }
 
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob" {
+  skip "unadjudicated: mode 1 is not available (it may lack a target); available: [mode 4]"
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "One Last Job"
+  battlefield A: 4 "Plains"
+  graveyard A: "Glasswing Grace"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One Last Job" any_cost targeting any "Glasswing Grace"
+  answer A: "3"
+  answer A: "Grizzly Bears"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 4 4
+}
+
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ArachnusSpinner" {
   # from cards/enchantments/AuraPutOntoBattlefieldTest.java
   battlefield A: "Arachnus Spinner"

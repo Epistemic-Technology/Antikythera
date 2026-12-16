@@ -1,0 +1,23 @@
+# Converted from XMage's cards/enchantments/AuraTargetRemovedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AuraTargetRemovedTest.testOneAttackerDamage" {
+  # from cards/enchantments/AuraTargetRemovedTest.java
+  battlefield A: "Academy Ruins"
+  battlefield A: 2 "Island"
+  hand A: "Spreading Seas"
+  battlefield B: "Field of Ruin"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spreading Seas" any_cost targeting any "Field of Ruin"
+  turn 1 precombat_main B: activate "Field of Ruin" targeting any "Academy Ruins" in response to "Spreading Seas"
+  run_through turn 1 begin_combat
+  assert battlefield B count 3
+  assert graveyard B contains 1 "Field of Ruin"
+  assert battlefield A count 3
+  assert graveyard A contains 1 "Spreading Seas"
+  assert graveyard A contains 1 "Academy Ruins"
+  assert hand A count 0
+}

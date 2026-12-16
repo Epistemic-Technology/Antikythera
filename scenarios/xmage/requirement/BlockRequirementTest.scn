@@ -54,6 +54,28 @@ scenario "BlockRequirementTest.testJoragaInvocationTest" {
   assert graveyard A contains 1 "Bog Wraith"
 }
 
+scenario "BlockRequirementTest.testElementalUprising" {
+  # from cards/requirement/BlockRequirementTest.java
+  lenient combat
+  battlefield A: 2 "Forest"
+  battlefield A: "Mountain"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Elemental Uprising"
+  battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Elemental Uprising" any_cost targeting any "Mountain"
+  turn 1 A: attack "Mountain"
+  turn 1 A: attack "Silvercoat Lion"
+  turn 1 B: block "Silvercoat Lion" with "Pillarfield Ox"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Elemental Uprising"
+  assert pt any A "Mountain" 4 4
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Pillarfield Ox"
+  assert life B 18
+}
+
 scenario "BlockRequirementTest.testOkkBlocking" {
   # from cards/requirement/BlockRequirementTest.java
   lenient combat

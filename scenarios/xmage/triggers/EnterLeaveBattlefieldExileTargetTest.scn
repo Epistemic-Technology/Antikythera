@@ -2,6 +2,24 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "EnterLeaveBattlefieldExileTargetTest.testAngelOfSerenityExile" {
+  # from cards/triggers/EnterLeaveBattlefieldExileTargetTest.java
+  hand A: "Angel of Serenity"
+  battlefield A: 7 "Plains"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Angel of Serenity" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  target A: "Pillarfield Ox"
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "Angel of Serenity"
+  assert exile B contains 1 "Silvercoat Lion"
+  assert exile B contains 1 "Pillarfield Ox"
+}
+
 scenario "EnterLeaveBattlefieldExileTargetTest.testAngelOfSerenityExileReturn" {
   # from cards/triggers/EnterLeaveBattlefieldExileTargetTest.java
   hand A: "Angel of Serenity"

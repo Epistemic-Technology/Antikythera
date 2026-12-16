@@ -1,0 +1,144 @@
+# Converted from XMage's cards/copy/IsochronScepterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IsochronScepterTest.testImprint" {
+  # from cards/copy/IsochronScepterTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Isochron Scepter"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: yes
+  answer A: "Lightning Bolt"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Isochron Scepter"
+  assert exile A contains 1 "Lightning Bolt"
+  assert life B 20
+}
+
+scenario "IsochronScepterTest.testCopyCard" {
+  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
+  # from cards/copy/IsochronScepterTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Isochron Scepter"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: yes
+  answer A: "Lightning Bolt"
+  turn 1 postcombat_main A: activate "Isochron Scepter" targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "Isochron Scepter"
+  assert exile A contains 1 "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+  assert life B 17
+}
+
+scenario "IsochronScepterTest.testCopyCardButDontCast" {
+  # from cards/copy/IsochronScepterTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Isochron Scepter"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: "Lightning Bolt"
+  turn 1 postcombat_main A: activate "Isochron Scepter" targeting auto
+  answer A: yes
+  answer A: no
+  run_through turn 1 end
+  assert battlefield A contains 1 "Isochron Scepter"
+  assert exile A contains 1 "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+  assert life B 20
+}
+
+scenario "IsochronScepterTest.testAngelsGrace" {
+  # from cards/copy/IsochronScepterTest.java
+  lenient combat
+  battlefield A: 4 "Plains"
+  hand A: "Isochron Scepter"
+  hand A: "Angel's Grace"
+  battlefield B: 4 "Dross Crocodile"
+  hand B: 2 "Lightning Bolt"
+  battlefield B: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: "Angel's Grace"
+  turn 2 B: attack "Dross Crocodile"
+  turn 2 B: attack "Dross Crocodile"
+  turn 2 B: attack "Dross Crocodile"
+  turn 2 B: attack "Dross Crocodile"
+  turn 2 declare_blockers A: activate "Isochron Scepter" targeting auto
+  answer A: yes
+  answer A: yes
+  turn 2 postcombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 3 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Dross Crocodile"
+  run_through turn 3 begin_combat
+  assert life A 1
+  assert life B 20
+  assert graveyard B contains 2 "Lightning Bolt"
+  assert graveyard B contains 1 "Dross Crocodile"
+  assert battlefield B contains 3 "Dross Crocodile"
+  assert battlefield A contains 1 "Isochron Scepter"
+  assert exile A contains 1 "Angel's Grace"
+  assert graveyard A lacks "Angel's Grace"
+}
+
+scenario "IsochronScepterTest.testCopyCardWithReplicate" {
+  # from cards/copy/IsochronScepterTest.java
+  battlefield A: 3 "Island"
+  hand A: "Isochron Scepter"
+  hand A: "Consign to Memory"
+  hand B: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: yes
+  answer A: "Consign to Memory"
+  turn 4 precombat_main B: cast "Ornithopter" any_cost targeting auto
+  turn 4 precombat_main A: activate "Isochron Scepter" targeting auto in response to "Ornithopter"
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: no
+  target A: "Ornithopter"
+  answer A: no
+  run_through turn 4 end
+  assert tapped_count "Island" 3
+  assert exile A contains 1 "Consign to Memory"
+  assert graveyard B contains 1 "Ornithopter"
+}
+
+scenario "IsochronScepterTest.testCopyCardWithReplicateAgainstChalice" {
+  # from cards/copy/IsochronScepterTest.java
+  battlefield A: 3 "Island"
+  hand A: "Isochron Scepter"
+  hand A: "Consign to Memory"
+  battlefield B: 2 "Wastes"
+  hand B: "Chalice of the Void"
+  hand B: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: yes
+  answer A: "Consign to Memory"
+  turn 2 precombat_main B: cast "Chalice of the Void" any_cost targeting auto
+  answer B: x 1
+  turn 4 precombat_main B: cast "Ornithopter" any_cost targeting auto
+  turn 4 precombat_main A: activate "Isochron Scepter" targeting auto in response to "Ornithopter"
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: no
+  target A: "Ornithopter"
+  answer A: no
+  run_through turn 4 end
+  assert graveyard B contains 1 "Ornithopter"
+  assert battlefield B lacks "Ornithopter"
+}

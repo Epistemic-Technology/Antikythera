@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/zen/ArchiveTrapTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ArchiveTrapTest.test_CostReductionOnLibrarySearched" {
+  # from cards/single/zen/ArchiveTrapTest.java
+  hand B: "Archive Trap"
+  hand A: "Beneath the Sands"
+  battlefield A: 3 "Forest"
+  library A: "Mountain", "Swamp", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check cannot_cast "Archive Trap"
+  turn 1 precombat_main A: cast "Beneath the Sands" any_cost targeting auto
+  target A: "Swamp"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Swamp"
+  turn 1 postcombat_main B: check can_cast "Archive Trap"
+  turn 1 postcombat_main B: cast "Archive Trap" alternative targeting auto
+  target B: player A
+  run_through turn 1 end
+  assert library A count 1
+}

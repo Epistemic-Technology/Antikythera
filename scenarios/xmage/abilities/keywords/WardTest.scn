@@ -2,6 +2,25 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "WardTest.wardMultipleAbilities" {
+  skip "unadjudicated: cast 'Solitude' is not legal for A at turn 1 precombat_main; legal options: [cast 'Solitude' alternative; pass]"
+  # from cards/abilities/keywords/WardTest.java
+  hand A: "Solitude"
+  hand A: "Healer's Hawk"
+  battlefield B: "Waterfall Aerialist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Solitude" evoked targeting auto
+  answer A: "Healer's Hawk"
+  answer A: "When {this} enters, exile up to one other target creature"
+  target A: "Waterfall Aerialist"
+  answer A: no
+  run_through turn 1 end
+  assert exile A contains 1 "Healer's Hawk"
+  assert graveyard A contains 1 "Solitude"
+  assert battlefield B contains 1 "Waterfall Aerialist"
+}
+
 scenario "WardTest.wardPanharmonicon" {
   skip "unadjudicated: queued answer YesNo(false) was never used"
   # from cards/abilities/keywords/WardTest.java

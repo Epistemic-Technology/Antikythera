@@ -15,3 +15,25 @@ scenario "DecayedTest.decayedToken" {
   assert battlefield A contains 1 "Falcon Abomination"
   assert battlefield A lacks "Zombie"
 }
+
+scenario "DecayedTest.decayedPermanent" {
+  # from cards/abilities/keywords/DecayedTest.java
+  lenient combat
+  battlefield A: "Gisa, Glorious Resurrector"
+  battlefield B: "Grizzly Bears"
+  hand A: "Doom Blade"
+  battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting auto
+  target A: "Grizzly Bears"
+  turn 1 postcombat_main B: check exile B contains 1 "Grizzly Bears"
+  turn 5 A: attack "Grizzly Bears"
+  run_through turn 5 postcombat_main
+  assert battlefield A contains 1 "Gisa, Glorious Resurrector"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+  assert exile A lacks "Grizzly Bears"
+  assert exile B lacks "Grizzly Bears"
+  assert graveyard B contains 1 "Grizzly Bears"
+}

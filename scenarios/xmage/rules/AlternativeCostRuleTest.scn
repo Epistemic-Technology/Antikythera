@@ -21,3 +21,26 @@ scenario "AlternativeCostRuleTest.test_AlternativeCostSourceAbility_OneCardMustN
   turn 1 postcombat_main A: check can_cast "Alpha Tyrranax"
   run_through turn 1 end
 }
+
+scenario "AlternativeCostRuleTest.test_AlternativeCostSourceAbility_PlayerAlternativeCostMustAffectAllCards" {
+  # from cards/rules/AlternativeCostRuleTest.java
+  hand A: "Fist of Suns"
+  battlefield A: 3 "Mountain"
+  hand A: "Alpha Tyrranax"
+  battlefield A: "Plains"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  hand A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Fist of Suns"
+  turn 1 precombat_main A: check cannot_cast "Alpha Tyrranax"
+  turn 1 precombat_main A: cast "Fist of Suns" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Fist of Suns"
+  turn 1 precombat_main A: check can_cast "Alpha Tyrranax"
+  run_through turn 1 end
+}

@@ -22,6 +22,45 @@ scenario "SetBasePTSourceTest.testCDAsetPT" {
   assert pt any A "Tarmogoyf" 2 3
 }
 
+scenario "SetBasePTSourceTest.testLayer7b" {
+  # from cards/continuous/SetBasePTSourceTest.java
+  battlefield A: 10 "Plains"
+  battlefield A: "Battlegate Mimic"
+  hand A: "Figure of Destiny"
+  hand A: 2 "Cloudshift"
+  hand A: "Double Cleave"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Figure of Destiny" any_cost targeting auto
+  turn 1 postcombat_main A: activate "Figure of Destiny" targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate "Figure of Destiny" ability 2 targeting auto
+  run_through turn 1 begin_combat
+  assert pt any A "Battlegate Mimic" 4 2
+  assert pt any A "Figure of Destiny" 1 1
+  run_through turn 1 end
+  assert pt any A "Battlegate Mimic" 4 2
+  assert pt any A "Figure of Destiny" 4 4
+  turn 2 precombat_main A: cast "Double Cleave" any_cost targeting any "Battlegate Mimic"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main A: cast "Cloudshift" any_cost targeting any "Figure of Destiny"
+  run_through turn 2 upkeep
+  assert pt any A "Battlegate Mimic" 2 1
+  assert pt any A "Figure of Destiny" 4 4
+  turn 2 postcombat_main A: cast "Cloudshift" any_cost targeting any "Battlegate Mimic"
+  turn 2 postcombat_main A: wait
+  turn 2 postcombat_main B: wait
+  turn 2 postcombat_main A: activate "Figure of Destiny" targeting auto
+  run_through turn 2 begin_combat
+  assert pt any A "Battlegate Mimic" 4 2
+  assert pt any A "Figure of Destiny" 1 1
+  run_through turn 2 end
+  assert pt any A "Battlegate Mimic" 2 1
+  assert pt any A "Figure of Destiny" 2 2
+}
+
 scenario "SetBasePTSourceTest.testSvogthos" {
   # from cards/continuous/SetBasePTSourceTest.java
   graveyard A: 5 "Walking Corpse"

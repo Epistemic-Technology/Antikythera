@@ -1,0 +1,37 @@
+# Converted from XMage's cards/single/mkm/KayaSpiritsJusticeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KayaSpiritsJusticeTest.test_TriggeredAbility" {
+  # from cards/single/mkm/KayaSpiritsJusticeTest.java
+  battlefield A: 9 "Plains"
+  battlefield A: "Kaya, Spirits' Justice"
+  battlefield A: "Llanowar Elves"
+  graveyard A: "Fyndhorn Elves"
+  hand A: "Thraben Inspector"
+  hand A: "Astrid Peth"
+  hand A: "Farewell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Astrid Peth" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Farewell" any_cost targeting auto
+  answer A: "2"
+  answer A: "4"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  answer A: "Whenever"
+  target A: "Clue"
+  target A: "Food"
+  target A: "Fyndhorn Elves"
+  target A: "Llanowar Elves"
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Clue"
+  assert battlefield A contains 1 "Fyndhorn Elves"
+  assert has any A "Fyndhorn Elves" flying
+  assert battlefield A lacks "Food"
+  assert battlefield A contains 1 "Llanowar Elves"
+  assert has any A "Llanowar Elves" flying
+}

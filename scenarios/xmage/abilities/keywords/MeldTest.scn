@@ -1,0 +1,66 @@
+# Converted from XMage's cards/abilities/keywords/MeldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MeldTest.testMeldAndStopRestrictIfMeldCreatureLeftBattlefield" {
+  # from cards/abilities/keywords/MeldTest.java
+  battlefield A: 7 "Plains"
+  hand A: "Bruna, the Fading Light"
+  hand A: "Gisela, the Broken Blade"
+  battlefield B: 4 "Plains"
+  battlefield B: 2 "Island"
+  hand B: 2 "Silvercoat Lion"
+  hand B: "Vanish into Memory"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bruna, the Fading Light" any_cost targeting auto
+  turn 2 precombat_main B: cast "Silvercoat Lion" any_cost targeting auto
+  turn 3 precombat_main A: cast "Gisela, the Broken Blade" any_cost targeting auto
+  turn 4 precombat_main B: cast "Vanish into Memory" any_cost targeting any "Brisela, Voice of Nightmares"
+  turn 4 precombat_main A: wait
+  turn 4 precombat_main B: wait
+  turn 4 precombat_main B: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 4 begin_combat
+  assert exile A contains 1 "Bruna, the Fading Light"
+  assert exile A contains 1 "Gisela, the Broken Blade"
+  assert battlefield A lacks "Brisela, Voice of Nightmares"
+  assert graveyard B contains 1 "Vanish into Memory"
+  assert battlefield B contains 2 "Silvercoat Lion"
+  assert hand B count 11
+}
+
+scenario "MeldTest.testMeld3" {
+  skip "unadjudicated: A's Exile contains 'Bruna, the Fading Light' but should not"
+  # from cards/abilities/keywords/MeldTest.java
+  battlefield A: 7 "Plains"
+  hand A: "Bruna, the Fading Light"
+  hand A: "Gisela, the Broken Blade"
+  battlefield B: 4 "Plains"
+  battlefield B: 2 "Island"
+  hand B: 2 "Silvercoat Lion"
+  hand B: "Vanish into Memory"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bruna, the Fading Light" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 2 precombat_main B: cast "Silvercoat Lion" any_cost targeting auto
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 3 precombat_main A: cast "Gisela, the Broken Blade" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 4 precombat_main B: cast "Vanish into Memory" any_cost targeting any "Brisela, Voice of Nightmares"
+  turn 4 precombat_main A: wait
+  turn 4 precombat_main B: wait
+  turn 4 precombat_main B: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 8 upkeep
+  assert exile A lacks "Bruna, the Fading Light"
+  assert exile B lacks "Bruna, the Fading Light"
+  assert exile A lacks "Gisela, the Broken Blade"
+  assert exile B lacks "Gisela, the Broken Blade"
+  assert battlefield A contains 1 "Brisela, Voice of Nightmares"
+  assert graveyard B contains 1 "Vanish into Memory"
+  assert battlefield B contains 2 "Silvercoat Lion"
+  assert hand B count 1
+}

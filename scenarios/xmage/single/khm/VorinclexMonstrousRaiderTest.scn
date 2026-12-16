@@ -28,6 +28,19 @@ scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnTheirStuff" {
   assert counters any "Grizzly Bears" +1/+1 4
 }
 
+scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnMyself" {
+  # from cards/single/khm/VorinclexMonstrousRaiderTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "Vorinclex, Monstrous Raider"
+  hand A: "Ichor Rats"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ichor Rats" any_cost targeting auto
+  run_through turn 1 end
+  assert poison A 2
+  assert poison B 2
+}
+
 scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnPlaneswalker" {
   # from cards/single/khm/VorinclexMonstrousRaiderTest.java
   battlefield A: "Vorinclex, Monstrous Raider"
@@ -64,4 +77,17 @@ scenario "VorinclexMonstrousRaiderTest.testTheyHalveCountersOnMyStuff" {
   turn 1 precombat_main B: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
   run_through turn 1 end
   assert counters any "Grizzly Bears" +1/+1 1
+}
+
+scenario "VorinclexMonstrousRaiderTest.testTheyHalveCountersOnMyself" {
+  # from cards/single/khm/VorinclexMonstrousRaiderTest.java
+  battlefield A: 3 "Swamp"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Ichor Rats"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ichor Rats" any_cost targeting auto
+  run_through turn 1 end
+  assert poison A 0
+  assert poison B 0
 }

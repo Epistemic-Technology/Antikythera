@@ -16,3 +16,26 @@ scenario "SalvationSwanTest.test_Simple" {
   assert battlefield A contains 1 "Grizzly Bears"
   assert counters any "Grizzly Bears" flying 1
 }
+
+scenario "SalvationSwanTest.test_Meld" {
+  skip "unadjudicated: copies of 'Hanweir Garrison' in A's Battlefield is 0, expected 1"
+  # from cards/single/blb/SalvationSwanTest.java
+  battlefield A: 9 "Plateau"
+  battlefield A: "Hanweir Battlements"
+  battlefield A: "Hanweir Garrison"
+  hand A: "Salvation Swan"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Hanweir Battlements" ability 2 targeting auto
+  answer A: "Hanweir Garrison"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Salvation Swan" any_cost targeting auto
+  target A: "Hanweir, the Writhing Township"
+  turn 1 postcombat_main A: check exile A contains 1 "Hanweir Battlements"
+  turn 1 postcombat_main A: check exile A contains 1 "Hanweir Garrison"
+  run_through turn 2 upkeep
+  assert battlefield A contains 1 "Hanweir Battlements"
+  assert counters any "Hanweir Battlements" flying 1
+  assert battlefield A contains 1 "Hanweir Garrison"
+  assert counters any "Hanweir Garrison" flying 1
+}

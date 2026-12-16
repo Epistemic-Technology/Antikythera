@@ -78,6 +78,25 @@ scenario "NestOfScarabsTest.scarabsForBothPlayers_BlackSunsZenithTargettingSelfA
   assert battlefield A contains 4 "Insect"
 }
 
+scenario "NestOfScarabsTest.scarab_infectDamageTriggers" {
+  skip "unadjudicated: copies of 'Insect' in A's Battlefield is 0, expected 1"
+  # from cards/enchantments/NestOfScarabsTest.java
+  lenient combat
+  battlefield A: "Nest of Scarabs"
+  battlefield A: "Blight Mamba"
+  battlefield B: "Wall of Omens"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Blight Mamba"
+  turn 3 B: block "Blight Mamba" with "Wall of Omens"
+  run_through turn 3 end_combat
+  assert life B 20
+  assert poison B 0
+  assert pt any B "Wall of Omens" -1 3
+  assert counters any "Wall of Omens" -1/-1 1
+  assert battlefield A contains 1 "Insect"
+}
+
 scenario "NestOfScarabsTest.scarab_witherDamageTriggers" {
   skip "unadjudicated: copies of 'Insect' in A's Battlefield is 0, expected 2"
   # from cards/enchantments/NestOfScarabsTest.java

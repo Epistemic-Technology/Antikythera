@@ -20,6 +20,26 @@ scenario "HapatraVizierOfPoisonsTest.hapatraCombatDamageToPlayer" {
   assert has any A "Snake" deathtouch
 }
 
+scenario "HapatraVizierOfPoisonsTest.infectDamageTriggersHapatra" {
+  skip "unadjudicated: copies of 'Snake' in A's Battlefield is 0, expected 1"
+  # from cards/single/akh/HapatraVizierOfPoisonsTest.java
+  lenient combat
+  battlefield A: "Hapatra, Vizier of Poisons"
+  battlefield A: "Blight Mamba"
+  battlefield B: "Wall of Omens"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Blight Mamba"
+  turn 3 B: block "Blight Mamba" with "Wall of Omens"
+  run_through turn 3 end_combat
+  assert life B 20
+  assert poison B 0
+  assert pt any B "Wall of Omens" -1 3
+  assert counters any "Wall of Omens" -1/-1 1
+  assert battlefield A contains 1 "Snake"
+  assert has any A "Snake" deathtouch
+}
+
 scenario "HapatraVizierOfPoisonsTest.devotedDruidTriggersHapatra" {
   # from cards/single/akh/HapatraVizierOfPoisonsTest.java
   battlefield A: "Hapatra, Vizier of Poisons"

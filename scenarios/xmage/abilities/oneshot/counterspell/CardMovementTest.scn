@@ -1,0 +1,23 @@
+# Converted from XMage's cards/abilities/oneshot/counterspell/CardMovementTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CardMovementTest.testCounterWithRestInPeace" {
+  # from cards/abilities/oneshot/counterspell/CardMovementTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: 2 "Rest in Peace"
+  hand A: "Silvercoat Lion"
+  hand B: "Counterspell"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Silvercoat Lion" in response to "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Silvercoat Lion"
+  assert graveyard B lacks "Counterspell"
+  assert exile A contains 1 "Silvercoat Lion"
+  assert exile B contains 1 "Counterspell"
+}

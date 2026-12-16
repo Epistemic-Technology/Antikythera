@@ -324,6 +324,8 @@ pub enum Action {
         /// `discarding "X"` for a "discard a card" cost.
         discard: Option<String>,
         targets: Vec<TargetRef>,
+        /// `in response to "X"`: only while that spell is on the stack.
+        respond_to: Option<String>,
     },
     /// `keep oldest|newest "Name"`: under the legend rule (CR 704.5j), keep
     /// the oldest or newest of the player's legendary permanents of that

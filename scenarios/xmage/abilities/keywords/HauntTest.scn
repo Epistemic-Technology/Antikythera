@@ -1,0 +1,21 @@
+# Converted from XMage's cards/abilities/keywords/HauntTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HauntTest.testHauntToken" {
+  skip "unadjudicated: life of A is 20, expected 22"
+  # from cards/abilities/keywords/HauntTest.java
+  battlefield A: "Blind Hunter"
+  hand A: "Satyr's Cunning"
+  hand A: 2 "Lightning Bolt"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Satyr's Cunning" any_cost targeting auto
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting any "Blind Hunter"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Satyr"
+  run_through turn 1 end
+  assert graveyard A contains 2 "Lightning Bolt"
+  assert exile A contains 1 "Blind Hunter"
+  assert life A 22
+}

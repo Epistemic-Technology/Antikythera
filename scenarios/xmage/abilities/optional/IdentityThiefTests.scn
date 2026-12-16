@@ -1,0 +1,32 @@
+# Converted from XMage's cards/abilities/optional/IdentityThiefTests.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IdentityThiefTests.shouldntExileIfAbilityDeclined" {
+  # from cards/abilities/optional/IdentityThiefTests.java
+  lenient combat
+  battlefield A: "Identity Thief"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Identity Thief"
+  answer A: no
+  run_through turn 1 declare_blockers
+  assert exile A lacks "Silvercoat Lion"
+  assert exile B lacks "Silvercoat Lion"
+  assert battlefield B contains 1 "Silvercoat Lion"
+}
+
+scenario "IdentityThiefTests.shouldExileIfAbilityChosen" {
+  # from cards/abilities/optional/IdentityThiefTests.java
+  lenient combat
+  battlefield A: "Identity Thief"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Identity Thief"
+  answer A: yes
+  run_through turn 1 declare_blockers
+  assert exile B contains 1 "Silvercoat Lion"
+  assert battlefield B lacks "Silvercoat Lion"
+}
