@@ -23,7 +23,7 @@ scenario "CopySpellTest.ZadaHedronGrinderBoost" {
 }
 
 scenario "CopySpellTest.ZadaHedronGrinderAndSplicedSpell" {
-  skip "unadjudicated: cards in A's Hand is 1, expected 3"
+  skip "unadjudicated: cards in A's Hand is 2, expected 3"
   # from cards/copy/CopySpellTest.java
   hand A: "Evermind"
   hand A: "Into the Fray"

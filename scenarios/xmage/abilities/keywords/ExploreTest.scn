@@ -38,7 +38,6 @@ scenario "ExploreTest.exploreNonlandToTop" {
 }
 
 scenario "ExploreTest.exploreNonlandToGraveyard" {
-  skip "unadjudicated: queued answer Text('Whenever a creature you control explores a nonland card,') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Wildgrowth Walker'; trigger of 'Nicanzil, Current Conductor']]"
   # from cards/abilities/keywords/ExploreTest.java
   battlefield A: "Wildgrowth Walker"
   battlefield A: "Nicanzil, Current Conductor"
@@ -60,7 +59,6 @@ scenario "ExploreTest.exploreNonlandToGraveyard" {
 }
 
 scenario "ExploreTest.exploreLandToBattlefield" {
-  skip "unadjudicated: queued answer Text('Whenever a creature you control explores a land card,') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Wildgrowth Walker'; trigger of 'Nicanzil, Current Conductor']] | YouMay { def: CardRef(15999) } [[accept; decline]] | PutFromHand [[discard Quicksand; done]]"
   # from cards/abilities/keywords/ExploreTest.java
   battlefield A: "Wildgrowth Walker"
   battlefield A: "Nicanzil, Current Conductor"

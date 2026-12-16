@@ -220,7 +220,7 @@ uncovered	cards/abilities/enters/BronzehideLionTest.java	BronzehideLionTest.retu
 uncovered	cards/abilities/enters/BronzehideLionTest.java	BronzehideLionTest.stayInGraveyard	uncovered card: Bronzehide Lion
 pass	cards/abilities/enters/ClementTheWorrywortTest.java	ClementTheWorrywortTest.castBounce	
 pass	cards/abilities/enters/ClementTheWorrywortTest.java	ClementTheWorrywortTest.castNoTarget	
-fail	cards/abilities/enters/ClementTheWorrywortTest.java	ClementTheWorrywortTest.castOther	queued answer Text("Whenever") was never used
+pass	cards/abilities/enters/ClementTheWorrywortTest.java	ClementTheWorrywortTest.castOther	
 pass	cards/abilities/enters/ClementTheWorrywortTest.java	ClementTheWorrywortTest.castOtherNoTarget	
 untranslated	cards/abilities/enters/ClementTheWorrywortTest.java	ClementTheWorrywortTest.otherPlayerCast	unsupported: assertChoicesCount
 uncovered	cards/abilities/enters/DearlyDepartedTest.java	DearlyDepartedTest.testEnteringWithCounters	uncovered card: Dearly Departed
@@ -422,8 +422,8 @@ pass	cards/abilities/keywords/CelebrationTest.java	CelebrationTest.testBasic1
 uncovered	cards/abilities/keywords/CelebrationTest.java	CelebrationTest.testBasic2	uncovered card: Black Lotus
 uncovered	cards/abilities/keywords/CelebrationTest.java	CelebrationTest.testContinuousModifier1	uncovered card: Black Lotus
 ignored	cards/abilities/keywords/CelebrationTest.java	CelebrationTest.testContinuousModifier2	ignored in XMage; uncovered card: Black Lotus
-fail	cards/abilities/keywords/ChampionTest.java	ChampionTest.testChampionCreature	queued answer YesNo(true) was never used; decisions it could not answer: ChooseCard [[sacrifice "Goblin Roughrider"; done]]
-fail	cards/abilities/keywords/ChampionTest.java	ChampionTest.testExiledCreatureReturns	queued answer YesNo(true) was never used; decisions it could not answer: ChooseCard [[sacrifice "Goblin Roughrider"; done]]
+pass	cards/abilities/keywords/ChampionTest.java	ChampionTest.testChampionCreature	
+pass	cards/abilities/keywords/ChampionTest.java	ChampionTest.testExiledCreatureReturns	
 uncovered	cards/abilities/keywords/ChampionTest.java	ChampionTest.testMistbindClique	uncovered card: Mistbind Clique
 untranslated	cards/abilities/keywords/ChangelingTest.java	ChangelingTest.testLongForgottenGohei	unknown name: Woodlan
 internals	cards/abilities/keywords/ChangelingTest.java	ChangelingTest.testGainingChangeling	uncovered card: Hibernation Sliver; internals: raw Java
@@ -635,7 +635,7 @@ untranslated	cards/abilities/keywords/DisturbTest.java	DisturbTest.test_DisturbA
 untranslated	cards/abilities/keywords/DisturbTest.java	DisturbTest.test_DisturbAuraWithoutTarget_TwinbladeGeist	unknown name: Twinblade Invocation using Disturb
 uncovered	cards/abilities/keywords/DomainTest.java	DomainTest.testCollapsingBorders	uncovered card: Collapsing Borders
 pass	cards/abilities/keywords/DredgeTest.java	DredgeTest.testSultaiSoothsayerWithSidisiBroodTyrant	
-fail	cards/abilities/keywords/DredgeTest.java	DredgeTest.testDredgeWithSidisiBroodTyrant	copies of "Stinkweed Imp" in B's Hand is 0, expected 1
+pass	cards/abilities/keywords/DredgeTest.java	DredgeTest.testDredgeWithSidisiBroodTyrant	
 pass	cards/abilities/keywords/EarthbendTest.java	EarthbendTest.testMultipleEarthbend	
 pass	cards/abilities/keywords/EarthbendTest.java	EarthbendTest.testEarthbendTDFC	
 fail	cards/abilities/keywords/EchoTest.java	EchoTest.testEchoTriggerChecksIdentity	tapped permanents named "Plains" is 1, expected 4
@@ -660,7 +660,7 @@ fail	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_ToothAndNail	cop
 pass	cards/abilities/keywords/EpicTest.java	EpicTest.testEndlessSwarm	
 fail	cards/abilities/keywords/EpicTest.java	EpicTest.testEndlessSwarmCopied	copies of "Snake" in A's Battlefield is 18, expected 30
 untranslated	cards/abilities/keywords/EscalateTest.java	EscalateTest.testUseOneMode	unknown name: mode=2Silvercoat Lion
-fail	cards/abilities/keywords/EscalateTest.java	EscalateTest.testGaddockTeegInteraction_ThreeCMC_OneMode	life of B is 20, expected 17
+pass	cards/abilities/keywords/EscalateTest.java	EscalateTest.testGaddockTeegInteraction_ThreeCMC_OneMode	
 untranslated	cards/abilities/keywords/EscalateTest.java	EscalateTest.testGaddockTeegInteraction_ThreeCMC_TwoModes	unknown name: mode=2Gaddock Teeg
 uncovered	cards/abilities/keywords/EscalateTest.java	EscalateTest.testSpellQuellerInteraction_ThreeCMC_ThreeModes	uncovered card: Spell Queller; unknown name: mode=2Wall of Omens
 pass	cards/abilities/keywords/EternalizeTest.java	EternalizeTest.testEternalize	
@@ -674,7 +674,7 @@ uncovered	cards/abilities/keywords/EvolveTest.java	EvolveTest.testEvolveWithMast
 pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testMultipleCreaturesComeIntoPlay	
 fail	cards/abilities/keywords/EvolveTest.java	EvolveTest.testMultipleCreaturesComeIntoPlaySuddenDisappearance	power/toughness of "Battering Krasis" is [(2, 1)], expected 3/2
 uncovered	cards/abilities/keywords/EvolveTest.java	EvolveTest.testRenegadeKrasis	uncovered card: Renegade Krasis
-fail	cards/abilities/keywords/ExaltedTest.java	ExaltedTest.test_OwnAndGainAbilities	queued answer Text("exalted") was never used; decisions it could not answer: OrderTriggers [[trigger of "Sublime Archangel"; trigger of "Llanowar Elves"; trigger of "Elite Vanguard"; trigger of "Elite Vanguard"]] | OrderTriggers [[trigger of "Llanowar Elves"; trigger of "Elite Vanguard"; trigger of "Elite Vanguard"]]
+fail	cards/abilities/keywords/ExaltedTest.java	ExaltedTest.test_OwnAndGainAbilities	queued answer Text("exalted") was never used; decisions it could not answer: OrderTriggers [[trigger of "Llanowar Elves"; trigger of "Elite Vanguard"; trigger of "Elite Vanguard"]]
 fail	cards/abilities/keywords/ExaltedTest.java	ExaltedTest.test_StackedAbilityCounters	power/toughness of "Snare Thopter" is [(4, 3)], expected 6/5
 pass	cards/abilities/keywords/ExertTest.java	ExertTest.exertGustWalker	
 pass	cards/abilities/keywords/ExertTest.java	ExertTest.exertHoodedBrawler	
@@ -701,8 +701,8 @@ fail	cards/abilities/keywords/ExploitTest.java	ExploitTest.testExploitTriggerWon
 pass	cards/abilities/keywords/ExploitTest.java	ExploitTest.testSacrificeCreatureWithExploit	
 pass	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreLandToHand	
 pass	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreNonlandToTop	
-fail	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreNonlandToGraveyard	queued answer Text("Whenever a creature you control explores a nonland card,") was never used; decisions it could not answer: OrderTriggers [[trigger of "Wildgrowth Walker"; trigger of "Nicanzil, Current Conductor"]]
-fail	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreLandToBattlefield	queued answer Text("Whenever a creature you control explores a land card,") was never used; decisions it could not answer: OrderTriggers [[trigger of "Wildgrowth Walker"; trigger of "Nicanzil, Current Conductor"]] | YouMay { def: CardRef(15999) } [[accept; decline]] | PutFromHand [[discard Quicksand; done]]
+pass	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreNonlandToGraveyard	
+pass	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreLandToBattlefield	
 fail	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreEmptyLibrary	+1/+1 counters on "Nicanzil, Current Conductor" is 1, expected 0
 pass	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreTarget	
 pass	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreTwice	
@@ -994,22 +994,22 @@ pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCard
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardToGraveyard	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenToGraveyard	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenToGraveyard	
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardToHand	A's Battlefield contains "Dreamtail Heron" but should not
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardToHand	A's Battlefield contains "Beastcaller Savant" but should not
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenToHand	A's Battlefield contains "Dreamtail Heron" but should not
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenToHand	A's Battlefield contains "Wurm" but should not
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardToHand	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardToHand	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenToHand	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenToHand	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardToLibrary	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardToLibrary	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenToLibrary	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenToLibrary	
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardToExileAndBack	copies of "Beastcaller Savant" in A's Battlefield is 0, expected 1
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardToExileAndBack	copies of "Dreamtail Heron" in A's Battlefield is 0, expected 1
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardToExileAndBack	copies of "Beastcaller Savant" in A's Battlefield is 0, expected 1
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenToExileAndBack	copies of "Dreamtail Heron" in A's Battlefield is 0, expected 1
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenToExileAndBack	
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenToExileAndBack	copies of "Dreamtail Heron" in A's Battlefield is 0, expected 1
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardUnderCard	Object(ObjRef { player: None, name: "Beastcaller Savant", pick: Some(Any) }) is not a legal target; legal targets: ["Dreamtail Heron"]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardOverCard	Object(ObjRef { player: None, name: "Dreamtail Heron", pick: Some(Any) }) is not a legal target; legal targets: ["Beastcaller Savant"]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardUnderToken	Object(ObjRef { player: None, name: "Wurm", pick: Some(Any) }) is not a legal target; legal targets: ["Dreamtail Heron"]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardOverToken	Object(ObjRef { player: None, name: "Dreamtail Heron", pick: Some(Any) }) is not a legal target; legal targets: ["Wurm"]
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardUnderCard	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardOverCard	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardUnderToken	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardOverToken	
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardClone	expression: true ? false ? WURM : BEASTCALLER_SAVANT : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardClone	expression: false ? false ? WURM : BEASTCALLER_SAVANT : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenClone	expression: true ? true ? WURM : BEASTCALLER_SAVANT : DREAMTAIL_HERON; expression: creature
@@ -1018,19 +1018,19 @@ untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testTokenCopyMu
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testTokenCopyMutateCardOverCard	expression: false ? false ? WURM : BEASTCALLER_SAVANT : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testTokenCopyMutateCardUnderToken	expression: true ? true ? WURM : BEASTCALLER_SAVANT : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testTokenCopyMutateCardOverToken	expression: false ? true ? WURM : BEASTCALLER_SAVANT : DREAMTAIL_HERON; expression: creature
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardTriggered	A controls no (further) "Herald of Faith" (battlefield: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Dreamtail Heron")
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardTriggered	A controls no (further) "Dreamtail Heron" (battlefield: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Herald of Faith")
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardConditionalTrue	A controls no "Spelleater Wolverine"
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardConditionalTrue	A controls no "Dreamtail Heron"
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardConditionalFalse	A controls no "Spelleater Wolverine"
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardConditionalFalse	A controls no "Dreamtail Heron"
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardTriggered	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardTriggered	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardConditionalTrue	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardConditionalTrue	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardConditionalFalse	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardConditionalFalse	
 uncovered	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardCopySpell	uncovered card: Volo, Guide to Monsters
 uncovered	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardCopySpell	uncovered card: Volo, Guide to Monsters
 uncovered	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenCopySpell	uncovered card: Volo, Guide to Monsters
 uncovered	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenCopySpell	uncovered card: Volo, Guide to Monsters
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderReptilianReflection	assertType form
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverReptilianReflection	assertType form
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverReptilianReflectionCopy	A controls no "Dreamtail Heron"
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverReptilianReflectionCopy	
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderNonPrototypedCard	expression: (false ? USING_PROTOTYPE : ""); expression: true ? BLITZ_AUTOMATON : DREAMTAIL_HERON; unsupported: assertColor; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverNonPrototypedCard	expression: (false ? USING_PROTOTYPE : ""); expression: false ? BLITZ_AUTOMATON : DREAMTAIL_HERON; unsupported: assertColor; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderPrototypedCard	expression: (true ? USING_PROTOTYPE : ""); expression: true ? BLITZ_AUTOMATON : DREAMTAIL_HERON; unsupported: assertColor; expression: creature
@@ -1048,7 +1048,7 @@ untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardO
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenPhasing	expression: true ? true ? WURM : BEASTCALLER_SAVANT : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenPhasing	expression: false ? true ? WURM : BEASTCALLER_SAVANT : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardMorph	activateAbility source: 0 match(es) for "{U}: Turn this"
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardMorph	copies of "Dreamtail Heron" in A's Battlefield is 0, expected 1
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardMorph	
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardSoulbond	expression: true ? false ? PATHBREAKER_WURM : BANEHOUND : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardSoulbond	expression: false ? false ? PATHBREAKER_WURM : BANEHOUND : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderSoulbondCardSoulbond	expression: true ? true ? PATHBREAKER_WURM : BANEHOUND : DREAMTAIL_HERON; expression: creature
@@ -1077,7 +1077,7 @@ untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testLoseAbiliti
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testLoseAbilitiesMutateCardOverThenUnder	internals: raw Java; number: (false ? 1 : 4) - 2; number: (true ? (false ? 1 : 4) : 3) - 2; number: (true ? (false ? 1 : 4) : 3)
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testLoseAbilitiesMutateCardUnderThenOver	number: (true ? 1 : 4) - 2; internals: raw Java; number: (false ? (true ? 1 : 4) : 3) - 2; number: (false ? (true ? 1 : 4) : 3)
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testLoseAbilitiesMutateCardOverTwice	internals: raw Java; number: (false ? 1 : 4) - 2; number: (false ? (false ? 1 : 4) : 3) - 2; number: (false ? (false ? 1 : 4) : 3)
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateUnderUnderUnder	A controls no "Boneyard Lurker"
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateUnderUnderUnder	"Vulpikeet" is not in A's graveyard (graveyard: "Spelleater Wolverine", "Short Sword")
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateOverUnderUnder	internals: raw Java
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateUnderOverUnder	internals: raw Java
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateOverOverUnder	internals: raw Java
@@ -1089,14 +1089,14 @@ internals	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnde
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardFlip	ignored in XMage; expression: false ? AKKI_LAVARUNNER : DREAMTAIL_HERON; expression: creature; internals: raw Java
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderRegeneratedCard	expression: true ? CUDGEL_TROLL : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverRegeneratedCard	expression: false ? CUDGEL_TROLL : DREAMTAIL_HERON; expression: creature
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderPersistCard	activating "Aerie Ouphes" is not legal for A at turn 1 postcombat_main; legal options: [activate "Brokkos, Apex of Forever"; pass]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverPersistCard	copies of "Brokkos, Apex of Forever" in A's Battlefield is 0, expected 1
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderUndyingCard	Object(ObjRef { player: None, name: "Young Wolf", pick: Some(Any) }) is not a legal target; legal targets: ["Brokkos, Apex of Forever"]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverUndyingCard	Object(ObjRef { player: None, name: "Brokkos, Apex of Forever", pick: Some(Any) }) is not a legal target; legal targets: ["Young Wolf"]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandUnder	Object(ObjRef { player: None, name: "Mortus Strider", pick: Some(Any) }) is not a legal target; legal targets: ["Brokkos, Apex of Forever"]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandOver	Object(ObjRef { player: None, name: "Brokkos, Apex of Forever", pick: Some(Any) }) is not a legal target; legal targets: ["Mortus Strider"]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryUnder	Object(ObjRef { player: None, name: "Banehound", pick: Some(Any) }) is not a legal target; legal targets: ["Brokkos, Apex of Forever"]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryOver	Object(ObjRef { player: None, name: "Brokkos, Apex of Forever", pick: Some(Any) }) is not a legal target; legal targets: ["Banehound"]
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderPersistCard	copies of "Brokkos, Apex of Forever" in A's Battlefield is 0, expected 1
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverPersistCard	activating "Aerie Ouphes" is not legal for A at turn 1 postcombat_main; legal options: [activate "Brokkos, Apex of Forever"; pass]
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderUndyingCard	copies of "Brokkos, Apex of Forever" in A's Battlefield is 0, expected 1
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverUndyingCard	copies of "Brokkos, Apex of Forever" in A's Battlefield is 0, expected 1
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandUnder	copies of "Brokkos, Apex of Forever" in A's Hand is 0, expected 1
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandOver	copies of "Mortus Strider" in A's Hand is 0, expected 1
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryUnder	copies of "Brokkos, Apex of Forever" in A's Library is 0, expected 1
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryOver	copies of "Banehound" in A's Library is 0, expected 1
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverUnderCard	cast "Brokkos, Apex of Forever" is not legal for A at turn 1 precombat_main; legal options: [cast "Brokkos, Apex of Forever" mutated; pass]
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverOverCard	cast "Brokkos, Apex of Forever" is not legal for A at turn 1 precombat_main; legal options: [cast "Brokkos, Apex of Forever" mutated; pass]
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testContinuousEffectAfterMutateOver	castSpell form
@@ -1322,7 +1322,7 @@ internals	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.
 internals	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testThreeSoulbond	uncovered card: Hidden Predators; internals: raw Java
 uncovered	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testJointAssault	uncovered card: Joint Assault
 pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testAngelsTombOnly	
-fail	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testAngelsTombAndAnother	power/toughness of "Angel's Tomb" is [(3, 3)], expected 4/4
+pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testAngelsTombAndAnother	
 untranslated	cards/abilities/keywords/SpectacleTest.java	SpectacleTest.testWithoutSpectacleBasic	unknown name: Spikewheel Acrobat with spectacle
 pass	cards/abilities/keywords/SpectacleTest.java	SpectacleTest.testWithoutSpectacleTriggerAfterDamage	
 untranslated	cards/abilities/keywords/SpectacleTest.java	SpectacleTest.testWithSpectacle	unknown name: Spikewheel Acrobat with spectacle
@@ -1490,7 +1490,7 @@ pass	cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java	AddingC
 fail	cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java	AddingCountersToPermanentsTest.testFairgroundsTrumpeter	power/toughness of "Fairgrounds Trumpeter" is [(2, 2)], expected 3/3
 pass	cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java	AddingCountersToPermanentsTest.testSoulstingerNormal	
 pass	cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java	AddingCountersToPermanentsTest.testSoulstinger	
-fail	cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java	AddingCountersToPermanentsTest.HapatraVizierOfPoisons	queued answer Text("When ") was never used; decisions it could not answer: OrderTriggers [[trigger of "Kitchen Finks"; trigger of "Hapatra, Vizier of Poisons"]]
+pass	cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java	AddingCountersToPermanentsTest.HapatraVizierOfPoisons	
 pass	cards/abilities/oneshot/counter/MovingCounterTest.java	MovingCounterTest.testWeaponRack	
 pass	cards/abilities/oneshot/counter/MovingCounterTest.java	MovingCounterTest.testArcboundFiend	
 pass	cards/abilities/oneshot/counter/MovingCounterTest.java	MovingCounterTest.testCantBeCounteredNormal	
@@ -2266,7 +2266,7 @@ uncovered	cards/copy/CopySpellTest.java	CopySpellTest.BonecrusherGiantChangeTarg
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetFirst	uncovered card: Bonecrusher Giant
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetSecond	uncovered card: Bonecrusher Giant
 untranslated	cards/copy/CopySpellTest.java	CopySpellTest.ZadaHedronGrinderBoostWithCharm	unknown name: mode=2Zada, Hedron Grinder
-fail	cards/copy/CopySpellTest.java	CopySpellTest.ZadaHedronGrinderAndSplicedSpell	cards in A's Hand is 1, expected 3
+fail	cards/copy/CopySpellTest.java	CopySpellTest.ZadaHedronGrinderAndSplicedSpell	cards in A's Hand is 2, expected 3
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.testCurseOfEchoes	uncovered card: Curse of Echoes
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.testOnlyCopyFizzles	uncovered card: Atraxa, Praetors' Voice; uncovered card: Dualcaster Mage; activateAbility form
 pass	cards/copy/CopySpellTest.java	CopySpellTest.testSevinnesReclamation	
@@ -2515,7 +2515,7 @@ fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Hostag
 fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Cascade_CuriousPair	A's Battlefield contains "Curious Pair" but should not
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Cascade_FlaxenIntruder	
 fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_CuriousPair	A's Battlefield contains "Curious Pair" but should not
-fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_FlaxenIntruder	queued answer YesNo(true) was never used; decisions it could not answer: ChooseCard [[discard Flaxen Intruder; done]]
+pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_FlaxenIntruder	
 fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_LonesomeUnicorn	copies of "Knight" in A's Battlefield is 0, expected 1
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_ZanarkandRegularPlay	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_ZanarkandAdventure	
@@ -3180,10 +3180,10 @@ uncovered	cards/modal/OnlyOnceModeTest.java	OnlyOnceModeTest.test_OncePerGame	un
 uncovered	cards/modal/OnlyOnceModeTest.java	OnlyOnceModeTest.test_OncePerTurn	uncovered card: Galadriel, Light of Valinor; unsupported: checkManaPool
 pass	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose113	
 internals	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose123	internals: raw Java; unsupported: catch
-fail	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose2111	power/toughness of "Memnite" is [], expected 7/7
+pass	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose2111	
 internals	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose1x5	internals: raw Java
-fail	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose23	queued answer Text("Artifact") was never used; decisions it could not answer: ChooseOption { def: CardRef(20302) } [[mode 1; mode 2]]
-fail	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose122	copies of "Hardened Scales" in A's Graveyard is 0, expected 1
+pass	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose23	
+pass	cards/modal/PawPrintsTest.java	PawPrintsTest.test_Choose122	
 uncovered	cards/modal/SameModeMoreThanOnceTest.java	SameModeMoreThanOnceTest.testEachModeOnce	uncovered card: Wretched Confluence
 uncovered	cards/modal/SameModeMoreThanOnceTest.java	SameModeMoreThanOnceTest.testSecondModeTwiceThridModeOnce	uncovered card: Wretched Confluence
 variant	cards/planes/UndercityReachesTest.java	UndercityReachesTest.test_CanTriggerByController	variant: planechase
@@ -3723,7 +3723,7 @@ uncovered	cards/single/acr/AppleOfEdenIsuRelicTest.java	AppleOfEdenIsuRelicTest.
 uncovered	cards/single/acr/AppleOfEdenIsuRelicTest.java	AppleOfEdenIsuRelicTest.testOpponentWithEmptyHand	uncovered card: Apple of Eden, Isu Relic; activateAbility source: 0 match(es) for "{T}, Pay 4 life, Sacrifice"
 pass	cards/single/acr/AuditoreAmbushTest.java	AuditoreAmbushTest.test_BothModes_OpponentSearchesLibrary	
 fail	cards/single/acr/AuditoreAmbushTest.java	AuditoreAmbushTest.test_SearchOnly_OpponentSearchesGraveyard	copies of "Ezio, Blade of Vengeance" in B's Hand is 0, expected 1
-fail	cards/single/acr/AuditoreAmbushTest.java	AuditoreAmbushTest.test_SearchOnly_NotInLibrary_ThenGraveyard	queued target None was never used
+fail	cards/single/acr/AuditoreAmbushTest.java	AuditoreAmbushTest.test_SearchOnly_NotInLibrary_ThenGraveyard	queued answer YesNo(true) was never used
 internals	cards/single/acr/BleedingEffectTest.java	BleedingEffectTest.testAbilitiesGained	uncovered card: Bleeding Effect; assertAbility: HexproofFromWhiteAbility; internals: card built in Java; assertAbility: HexproofFromBlueAbility
 pass	cards/single/acr/ScreamingNemesisTest.java	ScreamingNemesisTest.test_Trigger_PreventGainLife	
 pass	cards/single/acr/ScreamingNemesisTest.java	ScreamingNemesisTest.test_Trigger_Permanent_NoPreventGainLife	
@@ -3896,7 +3896,7 @@ untranslated	cards/single/big/EsotericDuplicatorTest.java	EsotericDuplicatorTest
 untranslated	cards/single/big/TerritoryForgeTest.java	TerritoryForgeTest.test_Simple	activateAbility source: 0 match(es) for "{T}"
 pass	cards/single/blb/AlaniaDivergentStormTest.java	AlaniaDivergentStormTest.test_TwoOtters	
 pass	cards/single/blb/AlaniaDivergentStormTest.java	AlaniaDivergentStormTest.test_TwoOttersNextTurn	
-fail	cards/single/blb/AlaniaDivergentStormTest.java	AlaniaDivergentStormTest.test_ThreeOttersAdventureInstant	queued answer Text("Whenever you cast an instant") was never used; decisions it could not answer: OrderTriggers [[trigger of "Alania, Divergent Storm"; trigger of "Frolicking Familiar"; trigger of "Frolicking Familiar"; trigger of "Coruscation Mage"]] | OrderTriggers [[trigger of "Frolicking Familiar"; trigger of "Frolicking Familiar"; trigger of "Coruscation Mage"]] | OrderTriggers [[trigger of "Frolicking Familiar"; trigger of "Coruscation Mage"]] | YouMay { def: CardRef(1159) } [[accept; decline]]
+pass	cards/single/blb/AlaniaDivergentStormTest.java	AlaniaDivergentStormTest.test_ThreeOttersAdventureInstant	
 fail	cards/single/blb/AlaniaDivergentStormTest.java	AlaniaDivergentStormTest.test_TwoInstants	Player(PlayerId(1)) is not a legal target; legal targets: ["Alania, Divergent Storm"]
 fail	cards/single/blb/AlaniaDivergentStormTest.java	AlaniaDivergentStormTest.test_TwoSorceries	Player(PlayerId(1)) is not a legal target; legal targets: ["Alania, Divergent Storm"]
 pass	cards/single/blb/AlaniaDivergentStormTest.java	AlaniaDivergentStormTest.test_OtherCard	
@@ -4957,7 +4957,7 @@ internals	cards/single/lci/TheEnigmaJewelTest.java	TheEnigmaJewelTest.testTheEni
 uncovered	cards/single/lci/TheMillenniumCalendarTest.java	TheMillenniumCalendarTest.test_untap_effect_not_triggering	uncovered card: Aphetto Alchemist
 pass	cards/single/lci/TheMillenniumCalendarTest.java	TheMillenniumCalendarTest.test_untap_trigger	
 pass	cards/single/lci/TheMyriadPoolsTest.java	TheMyriadPoolsTest.castCopiesCorrectly	
-fail	cards/single/lci/TheSkullsporeNexusTest.java	TheSkullsporeNexusTest.test_trigger	queued answer Text("Whenever one or more nontoken creatures you control die") was never used; decisions it could not answer: OrderTriggers [[trigger of "The Skullspore Nexus"; trigger of "Butcher Ghoul"]]
+pass	cards/single/lci/TheSkullsporeNexusTest.java	TheSkullsporeNexusTest.test_trigger	
 pass	cards/single/lci/TheSkullsporeNexusTest.java	TheSkullsporeNexusTest.test_activation	
 pass	cards/single/lci/TheSkullsporeNexusTest.java	TheSkullsporeNexusTest.test_costreduction_opp_card	
 pass	cards/single/lci/TriumphantChompTest.java	TriumphantChompTest.test_chomp_nodinosaur	
@@ -5138,8 +5138,8 @@ pass	cards/single/m20/YarokTheDesecratedTest.java	YarokTheDesecratedTest.test_On
 pass	cards/single/m21/AdherentOfHopeTest.java	AdherentOfHopeTest.test_basri_in_play_controllerturn	
 pass	cards/single/m21/AdherentOfHopeTest.java	AdherentOfHopeTest.test_basri_in_play_opponentturn	
 pass	cards/single/m21/AdherentOfHopeTest.java	AdherentOfHopeTest.test_no_basri_in_play_controllerturn	
-fail	cards/single/m21/AlchemistsGiftTest.java	AlchemistsGiftTest.giveDeathTouch	queued answer Text("deathtouch") was never used; decisions it could not answer: ChooseOption { def: CardRef(1164) } [[mode 1; mode 2]]
-fail	cards/single/m21/AlchemistsGiftTest.java	AlchemistsGiftTest.giveLifelink	"Adherent of Hope" has lifelink is false, expected true
+pass	cards/single/m21/AlchemistsGiftTest.java	AlchemistsGiftTest.giveDeathTouch	
+pass	cards/single/m21/AlchemistsGiftTest.java	AlchemistsGiftTest.giveLifelink	
 fail	cards/single/m21/AlpineHoundmasterTest.java	AlpineHoundmasterTest.searchDog	cards in A's Hand is 2, expected 1
 fail	cards/single/m21/AlpineHoundmasterTest.java	AlpineHoundmasterTest.searchCur	cards in A's Hand is 2, expected 1
 pass	cards/single/m21/AlpineHoundmasterTest.java	AlpineHoundmasterTest.searchBoth_TestFramework_AddTargetsAsSingle	
@@ -5398,7 +5398,7 @@ pass	cards/single/mh3/KamiOfJealousThirstTest.java	KamiOfJealousThirstTest.test_
 uncovered	cards/single/mh3/MarionetteApprenticeTest.java	MarionetteApprenticeTest.test_Trigger	uncovered card: Sylvan Library; uncovered card: Akroma's Vengeance
 pass	cards/single/mh3/NaduWingedWisdomTest.java	NaduWingedWisdomTest.test_Simple	
 pass	cards/single/mh3/NaduWingedWisdomTest.java	NaduWingedWisdomTest.test_AnotherCreature_SeparateCount	
-fail	cards/single/mh3/NaduWingedWisdomTest.java	NaduWingedWisdomTest.test_CanTriggerMultipleAtSameTime	queued answer Text("Whenever") was never used; decisions it could not answer: OrderTriggers [[trigger of "Nadu, Winged Wisdom"; trigger of "Elite Vanguard"]]
+pass	cards/single/mh3/NaduWingedWisdomTest.java	NaduWingedWisdomTest.test_CanTriggerMultipleAtSameTime	
 uncovered	cards/single/mh3/NecrodominanceTest.java	NecrodominanceTest.test_ReplacementEffect	uncovered card: Necrodominance
 internals	cards/single/mh3/NethergoyfTest.java	NethergoyfTest.test_Escape_Two_DualTypes	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/mh3/NethergoyfTest.java	NethergoyfTest.test_AI_Escape_Two_DualTypes	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
@@ -6904,8 +6904,8 @@ multiplayer	cards/targets/attacking/ReselectDefenderAttackedByTargetEffectTest.j
 multiplayer	cards/targets/attacking/ReselectDefenderAttackedByTargetEffectTest.java	ReselectDefenderAttackedByTargetEffectTest.testAvoidRestrictions	multiplayer
 internals	cards/text/WrennAndSixTest.java	WrennAndSixTest.testFirstLoyaltyAbilityRulesText	internals: not a scripted two-player game test
 pass	cards/triggers/AbattoirGhoulTest.java	AbattoirGhoulTest.testAbattoirGhoulEffect	
-fail	cards/triggers/AbilityOwnershipTest.java	AbilityOwnershipTest.testOwned	life of A is 20, expected 23
-fail	cards/triggers/AbilityOwnershipTest.java	AbilityOwnershipTest.testToGraveyard	queued answer Text("When ") was never used; decisions it could not answer: OrderTriggers [[trigger of "Soul Snuffers"; trigger of "Minister of Pain"]] | Edict [[sacrifice "Soul Snuffers"; sacrifice "Minister of Pain"; decline]]
+pass	cards/triggers/AbilityOwnershipTest.java	AbilityOwnershipTest.testOwned	
+pass	cards/triggers/AbilityOwnershipTest.java	AbilityOwnershipTest.testToGraveyard	
 uncovered	cards/triggers/AlandraSkyDreamerTest.java	AlandraSkyDreamerTest.testDraw2	uncovered card: Alandra, Sky Dreamer
 uncovered	cards/triggers/AlandraSkyDreamerTest.java	AlandraSkyDreamerTest.testDraw5	uncovered card: Alandra, Sky Dreamer
 untranslated	cards/triggers/BaralChiefOfComplianceTest.java	BaralChiefOfComplianceTest.testBaralTrigger	unknown name: mode=1Baral, Chief of Compliance
@@ -7231,7 +7231,7 @@ pass	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.
 pass	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_Cast	
 pass	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_FlameSlash_SacInResponse	
 pass	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_FlameSlashSage_SacInResponse	
-fail	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_10OtherTriggers	queued answer Text("Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token.") was never used; decisions it could not answer: OrderTriggers [[trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger  | OrderTriggers [[trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger  | OrderTriggers [[trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger  | OrderTriggers [[trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger of "Golgari Germination"; trigger 
+pass	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_10OtherTriggers	
 internals	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.test_MultiModesDiesTrigger_ByDamage	internals: card built in Java; activateAbility source: 0 match(es) for "target blink"
 internals	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.test_MultiModesDiesTrigger_BySacrificeCost	internals: card built in Java; activateAbility source: 0 match(es) for "target blink"
 pass	cards/triggers/dies/SacrificeDiesTriggerTest.java	SacrificeDiesTriggerTest.test_DiesTriggerWhileMultiStepsEffect_ShortLKI	

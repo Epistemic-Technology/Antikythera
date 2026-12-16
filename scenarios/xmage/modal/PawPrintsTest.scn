@@ -22,7 +22,6 @@ scenario "PawPrintsTest.test_Choose113" {
 }
 
 scenario "PawPrintsTest.test_Choose2111" {
-  skip "unadjudicated: power/toughness of 'Memnite' is [], expected 7/7"
   # from cards/modal/PawPrintsTest.java
   battlefield A: 6 "Forest"
   hand A: "Season of Gathering"
@@ -47,7 +46,6 @@ scenario "PawPrintsTest.test_Choose2111" {
 }
 
 scenario "PawPrintsTest.test_Choose23" {
-  skip "unadjudicated: queued answer Text('Artifact') was never used; decisions it could not answer: ChooseOption { def: CardRef(20302) } [[mode 1; mode 2]]"
   # from cards/modal/PawPrintsTest.java
   battlefield A: 6 "Forest"
   hand A: "Season of Gathering"
@@ -66,7 +64,6 @@ scenario "PawPrintsTest.test_Choose23" {
 }
 
 scenario "PawPrintsTest.test_Choose122" {
-  skip "unadjudicated: copies of 'Hardened Scales' in A's Graveyard is 0, expected 1"
   # from cards/modal/PawPrintsTest.java
   battlefield A: 6 "Forest"
   hand A: "Season of Gathering"

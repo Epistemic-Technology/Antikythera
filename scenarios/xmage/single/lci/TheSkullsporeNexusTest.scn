@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TheSkullsporeNexusTest.test_trigger" {
-  skip "unadjudicated: queued answer Text('Whenever one or more nontoken creatures you control die') was never used; decisions it could not answer: OrderTriggers [[trigger of 'The Skullspore Nexus'; trigger of 'Butcher Ghoul']]"
   # from cards/single/lci/TheSkullsporeNexusTest.java
   battlefield A: "The Skullspore Nexus"
   battlefield A: "Butcher Ghoul"

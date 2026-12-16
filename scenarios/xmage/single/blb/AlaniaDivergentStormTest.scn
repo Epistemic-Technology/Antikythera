@@ -54,7 +54,6 @@ scenario "AlaniaDivergentStormTest.test_TwoOttersNextTurn" {
 }
 
 scenario "AlaniaDivergentStormTest.test_ThreeOttersAdventureInstant" {
-  skip "unadjudicated: queued answer Text('Whenever you cast an instant') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Alania, Divergent Storm'; trigger of 'Frolicking Familiar'; trigger of 'Frolicking Familiar'; trigger of 'Coruscation Mage']] | OrderTriggers [[trigger of 'Frolicking Familiar'; trigger of 'Frolicking Familiar'; trigger of 'Coruscation Mage']] | OrderTriggers"
   # from cards/single/blb/AlaniaDivergentStormTest.java
   battlefield A: 10 "Mountain"
   battlefield A: 10 "Island"

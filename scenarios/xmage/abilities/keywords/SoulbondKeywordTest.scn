@@ -337,7 +337,6 @@ scenario "SoulbondKeywordTest.testAngelsTombOnly" {
 }
 
 scenario "SoulbondKeywordTest.testAngelsTombAndAnother" {
-  skip "unadjudicated: power/toughness of 'Angel's Tomb' is [(3, 3)], expected 4/4"
   # from cards/abilities/keywords/SoulbondKeywordTest.java
   battlefield A: "Angel's Tomb"
   battlefield A: "Elite Vanguard"

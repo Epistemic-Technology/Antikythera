@@ -152,7 +152,6 @@ scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_FlameSlashSage_SacInR
 }
 
 scenario "SacrificeDiesTriggerTest.test_SuChi_SageOfLatNam_10OtherTriggers" {
-  skip "unadjudicated: queued answer Text('Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token.') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Golgari Germination'; trigger of 'Golgari Germination'; trigger of 'Golgari Germination'; trigger of 'Golgari Germination'; trigger  | OrderTriggers [[trigger of 'Golgari Germination'; trigger of "
   # from cards/triggers/dies/SacrificeDiesTriggerTest.java
   battlefield A: 10 "Golgari Germination"
   battlefield A: "Su-Chi"

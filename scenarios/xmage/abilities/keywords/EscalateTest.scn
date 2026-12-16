@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "EscalateTest.testGaddockTeegInteraction_ThreeCMC_OneMode" {
-  skip "unadjudicated: life of B is 20, expected 17"
   # from cards/abilities/keywords/EscalateTest.java
   battlefield B: "Gaddock Teeg"
   hand A: "Collective Defiance"

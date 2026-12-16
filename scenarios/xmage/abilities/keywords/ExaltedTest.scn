@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ExaltedTest.test_OwnAndGainAbilities" {
-  skip "unadjudicated: queued answer Text('exalted') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Sublime Archangel'; trigger of 'Llanowar Elves'; trigger of 'Elite Vanguard'; trigger of 'Elite Vanguard']] | OrderTriggers [[trigger of 'Llanowar Elves'; trigger of 'Elite Vanguard'; trigger of 'Elite Vanguard']]"
+  skip "unadjudicated: queued answer Text('exalted') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Llanowar Elves'; trigger of 'Elite Vanguard'; trigger of 'Elite Vanguard']]"
   # from cards/abilities/keywords/ExaltedTest.java
   lenient combat
   battlefield B: "Sublime Archangel"

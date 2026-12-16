@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ChampionTest.testChampionCreature" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseCard [[sacrifice 'Goblin Roughrider'; done]]"
   # from cards/abilities/keywords/ChampionTest.java
   battlefield A: 4 "Mountain"
   battlefield A: "Goblin Roughrider"
@@ -19,7 +18,6 @@ scenario "ChampionTest.testChampionCreature" {
 }
 
 scenario "ChampionTest.testExiledCreatureReturns" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseCard [[sacrifice 'Goblin Roughrider'; done]]"
   # from cards/abilities/keywords/ChampionTest.java
   battlefield A: 4 "Mountain"
   battlefield A: "Goblin Roughrider"

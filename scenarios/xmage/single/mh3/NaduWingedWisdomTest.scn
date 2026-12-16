@@ -56,7 +56,6 @@ scenario "NaduWingedWisdomTest.test_AnotherCreature_SeparateCount" {
 }
 
 scenario "NaduWingedWisdomTest.test_CanTriggerMultipleAtSameTime" {
-  skip "unadjudicated: queued answer Text('Whenever') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Nadu, Winged Wisdom'; trigger of 'Elite Vanguard']]"
   # from cards/single/mh3/NaduWingedWisdomTest.java
   battlefield A: "Nadu, Winged Wisdom"
   battlefield A: "Elite Vanguard"

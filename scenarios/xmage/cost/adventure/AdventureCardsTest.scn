@@ -422,7 +422,6 @@ scenario "AdventureCardsTest.test_SramsExpertise_CuriousPair" {
 }
 
 scenario "AdventureCardsTest.test_SramsExpertise_FlaxenIntruder" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseCard [[discard Flaxen Intruder; done]]"
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Sram's Expertise"
   hand A: "Flaxen Intruder"

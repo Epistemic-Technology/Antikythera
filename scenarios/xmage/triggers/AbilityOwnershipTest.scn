@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AbilityOwnershipTest.testOwned" {
-  skip "unadjudicated: life of A is 20, expected 23"
   # from cards/triggers/AbilityOwnershipTest.java
   graveyard B: "Soul Snuffers"
   graveyard B: "Minister of Pain"
@@ -25,7 +24,6 @@ scenario "AbilityOwnershipTest.testOwned" {
 }
 
 scenario "AbilityOwnershipTest.testToGraveyard" {
-  skip "unadjudicated: queued answer Text('When ') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Soul Snuffers'; trigger of 'Minister of Pain']] | Edict [[sacrifice 'Soul Snuffers'; sacrifice 'Minister of Pain'; decline]]"
   # from cards/triggers/AbilityOwnershipTest.java
   graveyard B: "Soul Snuffers"
   graveyard B: "Minister of Pain"

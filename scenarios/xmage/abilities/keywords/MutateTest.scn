@@ -64,7 +64,7 @@ scenario "MutateTest.testMutateCardUnderCardToGraveyard" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: yes
+  answer A: no
   turn 1 begin_combat B: cast "Murder" any_cost targeting auto
   target B: "Beastcaller Savant"
   run_through turn 1 end
@@ -92,7 +92,7 @@ scenario "MutateTest.testMutateCardOverCardToGraveyard" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: no
+  answer A: yes
   turn 1 begin_combat B: cast "Murder" any_cost targeting auto
   target B: "Dreamtail Heron"
   run_through turn 1 end
@@ -123,7 +123,7 @@ scenario "MutateTest.testMutateCardUnderTokenToGraveyard" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: yes
+  answer A: no
   turn 1 begin_combat B: cast "Murder" any_cost targeting auto
   target B: "Wurm"
   run_through turn 1 end
@@ -154,7 +154,7 @@ scenario "MutateTest.testMutateCardOverTokenToGraveyard" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: no
+  answer A: yes
   turn 1 begin_combat B: cast "Murder" any_cost targeting auto
   target B: "Dreamtail Heron"
   run_through turn 1 end
@@ -165,7 +165,6 @@ scenario "MutateTest.testMutateCardOverTokenToGraveyard" {
 }
 
 scenario "MutateTest.testMutateCardUnderCardToHand" {
-  skip "unadjudicated: A's Battlefield contains 'Dreamtail Heron' but should not"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -183,7 +182,7 @@ scenario "MutateTest.testMutateCardUnderCardToHand" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: yes
+  answer A: no
   turn 1 begin_combat B: cast "Regress" any_cost targeting auto
   target B: "Beastcaller Savant"
   run_through turn 1 postcombat_main
@@ -194,7 +193,6 @@ scenario "MutateTest.testMutateCardUnderCardToHand" {
 }
 
 scenario "MutateTest.testMutateCardOverCardToHand" {
-  skip "unadjudicated: A's Battlefield contains 'Beastcaller Savant' but should not"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -212,7 +210,7 @@ scenario "MutateTest.testMutateCardOverCardToHand" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: no
+  answer A: yes
   turn 1 begin_combat B: cast "Regress" any_cost targeting auto
   target B: "Dreamtail Heron"
   run_through turn 1 postcombat_main
@@ -223,7 +221,37 @@ scenario "MutateTest.testMutateCardOverCardToHand" {
 }
 
 scenario "MutateTest.testMutateCardUnderTokenToHand" {
-  skip "unadjudicated: A's Battlefield contains 'Dreamtail Heron' but should not"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield B: 10 "Island"
+  battlefield B: 10 "Plains"
+  battlefield B: 10 "Forest"
+  battlefield B: 10 "Mountain"
+  battlefield B: 10 "Swamp"
+  hand B: "Regress"
+  hand A: "Dreamtail Heron"
+  hand A: "Advent of the Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Advent of the Wurm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
+  answer A: no
+  turn 1 begin_combat B: cast "Regress" any_cost targeting auto
+  target B: "Wurm"
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Wurm"
+  assert battlefield A lacks "Dreamtail Heron"
+  assert hand A lacks "Wurm"
+  assert hand A contains 1 "Dreamtail Heron"
+}
+
+scenario "MutateTest.testMutateCardOverTokenToHand" {
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -245,38 +273,6 @@ scenario "MutateTest.testMutateCardUnderTokenToHand" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
   answer A: yes
-  turn 1 begin_combat B: cast "Regress" any_cost targeting auto
-  target B: "Wurm"
-  run_through turn 1 postcombat_main
-  assert battlefield A lacks "Wurm"
-  assert battlefield A lacks "Dreamtail Heron"
-  assert hand A lacks "Wurm"
-  assert hand A contains 1 "Dreamtail Heron"
-}
-
-scenario "MutateTest.testMutateCardOverTokenToHand" {
-  skip "unadjudicated: A's Battlefield contains 'Wurm' but should not"
-  # from cards/abilities/keywords/MutateTest.java
-  battlefield A: 10 "Island"
-  battlefield A: 10 "Plains"
-  battlefield A: 10 "Forest"
-  battlefield A: 10 "Mountain"
-  battlefield A: 10 "Swamp"
-  battlefield B: 10 "Island"
-  battlefield B: 10 "Plains"
-  battlefield B: 10 "Forest"
-  battlefield B: 10 "Mountain"
-  battlefield B: 10 "Swamp"
-  hand B: "Regress"
-  hand A: "Dreamtail Heron"
-  hand A: "Advent of the Wurm"
-  library A: 30 "Mountain"
-  library B: 30 "Mountain"
-  turn 1 precombat_main A: cast "Advent of the Wurm" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
-  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: no
   turn 1 begin_combat B: cast "Regress" any_cost targeting auto
   target B: "Dreamtail Heron"
   run_through turn 1 postcombat_main
@@ -304,7 +300,7 @@ scenario "MutateTest.testMutateCardUnderCardToLibrary" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: yes
+  answer A: no
   turn 1 begin_combat B: cast "Banishment Decree" any_cost targeting auto
   target B: "Beastcaller Savant"
   run_through turn 1 postcombat_main
@@ -332,7 +328,7 @@ scenario "MutateTest.testMutateCardOverCardToLibrary" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: no
+  answer A: yes
   turn 1 begin_combat B: cast "Banishment Decree" any_cost targeting auto
   target B: "Dreamtail Heron"
   run_through turn 1 postcombat_main
@@ -363,7 +359,7 @@ scenario "MutateTest.testMutateCardUnderTokenToLibrary" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: yes
+  answer A: no
   turn 1 begin_combat B: cast "Banishment Decree" any_cost targeting auto
   target B: "Wurm"
   run_through turn 1 postcombat_main
@@ -394,7 +390,7 @@ scenario "MutateTest.testMutateCardOverTokenToLibrary" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: no
+  answer A: yes
   turn 1 begin_combat B: cast "Banishment Decree" any_cost targeting auto
   target B: "Dreamtail Heron"
   run_through turn 1 postcombat_main
@@ -405,7 +401,7 @@ scenario "MutateTest.testMutateCardOverTokenToLibrary" {
 }
 
 scenario "MutateTest.testMutateCardUnderCardToExileAndBack" {
-  skip "unadjudicated: copies of 'Beastcaller Savant' in A's Battlefield is 0, expected 1"
+  skip "unadjudicated: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -424,7 +420,7 @@ scenario "MutateTest.testMutateCardUnderCardToExileAndBack" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: yes
+  answer A: no
   turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
   target B: "Beastcaller Savant"
   turn 2 postcombat_main B: cast "Regress" any_cost targeting auto
@@ -461,7 +457,7 @@ scenario "MutateTest.testMutateCardOverCardToExileAndBack" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: no
+  answer A: yes
   turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
   target B: "Dreamtail Heron"
   turn 2 postcombat_main B: cast "Regress" any_cost targeting auto
@@ -479,7 +475,6 @@ scenario "MutateTest.testMutateCardOverCardToExileAndBack" {
 }
 
 scenario "MutateTest.testMutateCardUnderTokenToExileAndBack" {
-  skip "unadjudicated: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -501,7 +496,7 @@ scenario "MutateTest.testMutateCardUnderTokenToExileAndBack" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: no
+  answer A: yes
   turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
   target B: "Dreamtail Heron"
   turn 2 postcombat_main B: cast "Regress" any_cost targeting auto
@@ -541,7 +536,7 @@ scenario "MutateTest.testMutateCardOverTokenToExileAndBack" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: yes
+  answer A: no
   turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
   target B: "Wurm"
   turn 2 postcombat_main B: cast "Regress" any_cost targeting auto
@@ -559,7 +554,6 @@ scenario "MutateTest.testMutateCardOverTokenToExileAndBack" {
 }
 
 scenario "MutateTest.testMutateCountCardUnderCard" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Beastcaller Savant', pick: Some(Any) }) is not a legal target; legal targets: ['Dreamtail Heron']"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -572,11 +566,11 @@ scenario "MutateTest.testMutateCountCardUnderCard" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: yes
+  answer A: no
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: cast "Insatiable Hemophage" mutated targeting any "Beastcaller Savant"
-  answer A: yes
+  answer A: no
   answer A: "Whenever this creature mutates, draw a card"
   run_through turn 1 end
   assert battlefield A contains 1 "Beastcaller Savant"
@@ -585,7 +579,6 @@ scenario "MutateTest.testMutateCountCardUnderCard" {
 }
 
 scenario "MutateTest.testMutateCountCardOverCard" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Dreamtail Heron', pick: Some(Any) }) is not a legal target; legal targets: ['Beastcaller Savant']"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -598,11 +591,11 @@ scenario "MutateTest.testMutateCountCardOverCard" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
-  answer A: no
+  answer A: yes
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: cast "Insatiable Hemophage" mutated targeting any "Dreamtail Heron"
-  answer A: no
+  answer A: yes
   answer A: "Whenever this creature mutates, draw a card"
   run_through turn 1 end
   assert battlefield A contains 1 "Insatiable Hemophage"
@@ -611,7 +604,6 @@ scenario "MutateTest.testMutateCountCardOverCard" {
 }
 
 scenario "MutateTest.testMutateCountCardUnderToken" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Wurm', pick: Some(Any) }) is not a legal target; legal targets: ['Dreamtail Heron']"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -627,11 +619,11 @@ scenario "MutateTest.testMutateCountCardUnderToken" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: yes
+  answer A: no
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: cast "Insatiable Hemophage" mutated targeting any "Wurm"
-  answer A: yes
+  answer A: no
   answer A: "Whenever this creature mutates, draw a card"
   run_through turn 1 end
   assert battlefield A contains 1 "Wurm"
@@ -640,7 +632,6 @@ scenario "MutateTest.testMutateCountCardUnderToken" {
 }
 
 scenario "MutateTest.testMutateCountCardOverToken" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Dreamtail Heron', pick: Some(Any) }) is not a legal target; legal targets: ['Wurm']"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -656,11 +647,11 @@ scenario "MutateTest.testMutateCountCardOverToken" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
-  answer A: no
+  answer A: yes
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: cast "Insatiable Hemophage" mutated targeting any "Dreamtail Heron"
-  answer A: no
+  answer A: yes
   answer A: "Whenever this creature mutates, draw a card"
   run_through turn 1 end
   assert battlefield A contains 1 "Insatiable Hemophage"
@@ -669,7 +660,6 @@ scenario "MutateTest.testMutateCountCardOverToken" {
 }
 
 scenario "MutateTest.testMutateCardUnderCardTriggered" {
-  skip "unadjudicated: A controls no (further) 'Herald of Faith' (battlefield: 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Mountain', 'Mountain', 'Moun"
   # from cards/abilities/keywords/MutateTest.java
   lenient combat
   battlefield A: 10 "Island"
@@ -682,14 +672,13 @@ scenario "MutateTest.testMutateCardUnderCardTriggered" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Herald of Faith"
-  answer A: yes
+  answer A: no
   turn 3 A: attack "Herald of Faith"
   run_through turn 3 postcombat_main
   assert life A 22
 }
 
 scenario "MutateTest.testMutateCardOverCardTriggered" {
-  skip "unadjudicated: A controls no (further) 'Dreamtail Heron' (battlefield: 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Mountain', 'Mountain', 'Moun"
   # from cards/abilities/keywords/MutateTest.java
   lenient combat
   battlefield A: 10 "Island"
@@ -702,14 +691,13 @@ scenario "MutateTest.testMutateCardOverCardTriggered" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Herald of Faith"
-  answer A: no
+  answer A: yes
   turn 3 A: attack "Dreamtail Heron"
   run_through turn 3 postcombat_main
   assert life A 22
 }
 
 scenario "MutateTest.testMutateCardUnderCardConditionalTrue" {
-  skip "unadjudicated: A controls no 'Spelleater Wolverine'"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -722,13 +710,12 @@ scenario "MutateTest.testMutateCardUnderCardConditionalTrue" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Spelleater Wolverine"
-  answer A: yes
+  answer A: no
   run_through turn 1 postcombat_main
   assert has any A "Spelleater Wolverine" double_strike
 }
 
 scenario "MutateTest.testMutateCardOverCardConditionalTrue" {
-  skip "unadjudicated: A controls no 'Dreamtail Heron'"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -741,13 +728,30 @@ scenario "MutateTest.testMutateCardOverCardConditionalTrue" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Spelleater Wolverine"
-  answer A: no
+  answer A: yes
   run_through turn 1 postcombat_main
   assert has any A "Dreamtail Heron" double_strike
 }
 
 scenario "MutateTest.testMutateCardUnderCardConditionalFalse" {
-  skip "unadjudicated: A controls no 'Spelleater Wolverine'"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  hand A: "Dreamtail Heron"
+  battlefield A: "Spelleater Wolverine"
+  graveyard A: 2 "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Spelleater Wolverine"
+  answer A: no
+  run_through turn 1 postcombat_main
+  assert has not any A "Spelleater Wolverine" double_strike
+}
+
+scenario "MutateTest.testMutateCardOverCardConditionalFalse" {
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -762,30 +766,10 @@ scenario "MutateTest.testMutateCardUnderCardConditionalFalse" {
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Spelleater Wolverine"
   answer A: yes
   run_through turn 1 postcombat_main
-  assert has not any A "Spelleater Wolverine" double_strike
-}
-
-scenario "MutateTest.testMutateCardOverCardConditionalFalse" {
-  skip "unadjudicated: A controls no 'Dreamtail Heron'"
-  # from cards/abilities/keywords/MutateTest.java
-  battlefield A: 10 "Island"
-  battlefield A: 10 "Plains"
-  battlefield A: 10 "Forest"
-  battlefield A: 10 "Mountain"
-  battlefield A: 10 "Swamp"
-  hand A: "Dreamtail Heron"
-  battlefield A: "Spelleater Wolverine"
-  graveyard A: 2 "Murder"
-  library A: 30 "Mountain"
-  library B: 30 "Mountain"
-  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Spelleater Wolverine"
-  answer A: no
-  run_through turn 1 postcombat_main
   assert has not any A "Dreamtail Heron" double_strike
 }
 
 scenario "MutateTest.testMutateCardOverReptilianReflectionCopy" {
-  skip "unadjudicated: A controls no 'Dreamtail Heron'"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -808,7 +792,7 @@ scenario "MutateTest.testMutateCardOverReptilianReflectionCopy" {
   turn 1 precombat_main B: wait
   answer A: yes
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Reptilian Reflection"
-  answer A: no
+  answer A: yes
   turn 2 upkeep A: activate "Backslide" targeting auto
   answer A: yes
   turn 1 begin_combat A: check has A "Dreamtail Heron" flying
@@ -825,7 +809,6 @@ scenario "MutateTest.testMutateCardOverReptilianReflectionCopy" {
 }
 
 scenario "MutateTest.testMutateCardOverCardMorph" {
-  skip "unadjudicated: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -838,14 +821,14 @@ scenario "MutateTest.testMutateCardOverCardMorph" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Coral Trickster" face_down targeting auto
   turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "face-down creature"
-  answer A: no
+  answer A: yes
   run_through turn 1 end
   assert battlefield A contains 1 "Dreamtail Heron"
   assert pt any A "Dreamtail Heron" 3 4
 }
 
 scenario "MutateTest.testTripleMutateUnderUnderUnder" {
-  skip "unadjudicated: A controls no 'Boneyard Lurker'"
+  skip "unadjudicated: 'Vulpikeet' is not in A's graveyard (graveyard: 'Spelleater Wolverine', 'Short Sword')"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -860,14 +843,14 @@ scenario "MutateTest.testTripleMutateUnderUnderUnder" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Majestic Auricorn" mutated targeting any "Boneyard Lurker"
-  answer A: yes
+  answer A: no
   answer A: "Whenever this creature mutates, return"
   target A: "Vulpikeet"
   turn 1 begin_combat A: check counters A "Boneyard Lurker" +1/+1 0
   turn 1 begin_combat A: check hand A contains 1 "Vulpikeet"
   turn 1 begin_combat A: check life A 24
   turn 1 postcombat_main A: cast "Vulpikeet" from graveyard any_cost targeting any "Boneyard Lurker"
-  answer A: yes
+  answer A: no
   answer A: "Whenever this creature mutates, return"
   answer A: "Whenever this creature mutates, put"
   target A: "Spelleater Wolverine"
@@ -875,7 +858,7 @@ scenario "MutateTest.testTripleMutateUnderUnderUnder" {
   turn 1 end A: check hand A contains 1 "Spelleater Wolverine"
   turn 1 end A: check life A 28
   turn 3 precombat_main A: cast "Majestic Auricorn" mutated targeting any "Boneyard Lurker"
-  answer A: yes
+  answer A: no
   answer A: "Whenever this creature mutates, return"
   answer A: "Whenever this creature mutates, put"
   answer A: "Whenever this creature mutates, you gain"
@@ -888,31 +871,6 @@ scenario "MutateTest.testTripleMutateUnderUnderUnder" {
 }
 
 scenario "MutateTest.testMutateCardUnderPersistCard" {
-  skip "unadjudicated: activating 'Aerie Ouphes' is not legal for A at turn 1 postcombat_main; legal options: [activate 'Brokkos, Apex of Forever'; pass]"
-  # from cards/abilities/keywords/MutateTest.java
-  battlefield A: 10 "Island"
-  battlefield A: 10 "Plains"
-  battlefield A: 10 "Forest"
-  battlefield A: 10 "Mountain"
-  battlefield A: 10 "Swamp"
-  battlefield B: "Dreamtail Heron"
-  battlefield A: "Aerie Ouphes"
-  hand A: "Brokkos, Apex of Forever"
-  library A: 30 "Mountain"
-  library B: 30 "Mountain"
-  turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Aerie Ouphes"
-  answer A: yes
-  turn 1 postcombat_main A: activate "Aerie Ouphes" targeting auto
-  target A: "Dreamtail Heron"
-  run_through turn 1 end
-  assert battlefield A contains 1 "Brokkos, Apex of Forever"
-  assert counters any "Brokkos, Apex of Forever" -1/-1 1
-  assert battlefield A contains 1 "Aerie Ouphes"
-  assert counters any "Aerie Ouphes" -1/-1 1
-  assert battlefield B contains 1 "Dreamtail Heron"
-}
-
-scenario "MutateTest.testMutateCardOverPersistCard" {
   skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
@@ -934,11 +892,36 @@ scenario "MutateTest.testMutateCardOverPersistCard" {
   assert counters any "Brokkos, Apex of Forever" -1/-1 1
   assert battlefield A contains 1 "Aerie Ouphes"
   assert counters any "Aerie Ouphes" -1/-1 1
+  assert battlefield B contains 1 "Dreamtail Heron"
+}
+
+scenario "MutateTest.testMutateCardOverPersistCard" {
+  skip "unadjudicated: activating 'Aerie Ouphes' is not legal for A at turn 1 postcombat_main; legal options: [activate 'Brokkos, Apex of Forever'; pass]"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield B: "Dreamtail Heron"
+  battlefield A: "Aerie Ouphes"
+  hand A: "Brokkos, Apex of Forever"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Aerie Ouphes"
+  answer A: yes
+  turn 1 postcombat_main A: activate "Aerie Ouphes" targeting auto
+  target A: "Dreamtail Heron"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Brokkos, Apex of Forever"
+  assert counters any "Brokkos, Apex of Forever" -1/-1 1
+  assert battlefield A contains 1 "Aerie Ouphes"
+  assert counters any "Aerie Ouphes" -1/-1 1
   assert battlefield B lacks "Dreamtail Heron"
 }
 
 scenario "MutateTest.testMutateCardUnderUndyingCard" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Young Wolf', pick: Some(Any) }) is not a legal target; legal targets: ['Brokkos, Apex of Forever']"
+  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -956,7 +939,7 @@ scenario "MutateTest.testMutateCardUnderUndyingCard" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Young Wolf"
-  answer A: yes
+  answer A: no
   turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Young Wolf"
   run_through turn 1 end
   assert battlefield A contains 1 "Brokkos, Apex of Forever"
@@ -966,7 +949,7 @@ scenario "MutateTest.testMutateCardUnderUndyingCard" {
 }
 
 scenario "MutateTest.testMutateCardOverUndyingCard" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Brokkos, Apex of Forever', pick: Some(Any) }) is not a legal target; legal targets: ['Young Wolf']"
+  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -984,7 +967,7 @@ scenario "MutateTest.testMutateCardOverUndyingCard" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Young Wolf"
-  answer A: no
+  answer A: yes
   turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Brokkos, Apex of Forever"
   run_through turn 1 end
   assert battlefield A contains 1 "Brokkos, Apex of Forever"
@@ -994,33 +977,7 @@ scenario "MutateTest.testMutateCardOverUndyingCard" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToHandUnder" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Mortus Strider', pick: Some(Any) }) is not a legal target; legal targets: ['Brokkos, Apex of Forever']"
-  # from cards/abilities/keywords/MutateTest.java
-  battlefield A: 10 "Island"
-  battlefield A: 10 "Plains"
-  battlefield A: 10 "Forest"
-  battlefield A: 10 "Mountain"
-  battlefield A: 10 "Swamp"
-  battlefield B: 10 "Island"
-  battlefield B: 10 "Plains"
-  battlefield B: 10 "Forest"
-  battlefield B: 10 "Mountain"
-  battlefield B: 10 "Swamp"
-  hand B: "Murder"
-  battlefield A: "Mortus Strider"
-  hand A: "Brokkos, Apex of Forever"
-  library A: 30 "Mountain"
-  library B: 30 "Mountain"
-  turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Mortus Strider"
-  answer A: yes
-  turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Mortus Strider"
-  run_through turn 1 end
-  assert hand A contains 1 "Mortus Strider"
-  assert hand A contains 1 "Brokkos, Apex of Forever"
-}
-
-scenario "MutateTest.setupTestMutateDiesReturnToHandOver" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Brokkos, Apex of Forever', pick: Some(Any) }) is not a legal target; legal targets: ['Mortus Strider']"
+  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Hand is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1039,6 +996,32 @@ scenario "MutateTest.setupTestMutateDiesReturnToHandOver" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Mortus Strider"
   answer A: no
+  turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Mortus Strider"
+  run_through turn 1 end
+  assert hand A contains 1 "Mortus Strider"
+  assert hand A contains 1 "Brokkos, Apex of Forever"
+}
+
+scenario "MutateTest.setupTestMutateDiesReturnToHandOver" {
+  skip "unadjudicated: copies of 'Mortus Strider' in A's Hand is 0, expected 1"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield B: 10 "Island"
+  battlefield B: 10 "Plains"
+  battlefield B: 10 "Forest"
+  battlefield B: 10 "Mountain"
+  battlefield B: 10 "Swamp"
+  hand B: "Murder"
+  battlefield A: "Mortus Strider"
+  hand A: "Brokkos, Apex of Forever"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Mortus Strider"
+  answer A: yes
   turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Brokkos, Apex of Forever"
   run_through turn 1 end
   assert hand A contains 1 "Mortus Strider"
@@ -1046,7 +1029,7 @@ scenario "MutateTest.setupTestMutateDiesReturnToHandOver" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToLibraryUnder" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Banehound', pick: Some(Any) }) is not a legal target; legal targets: ['Brokkos, Apex of Forever']"
+  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Library is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1065,7 +1048,7 @@ scenario "MutateTest.setupTestMutateDiesReturnToLibraryUnder" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Banehound"
-  answer A: yes
+  answer A: no
   turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Banehound"
   answer A: "Banehound"
   run_through turn 1 end
@@ -1074,7 +1057,7 @@ scenario "MutateTest.setupTestMutateDiesReturnToLibraryUnder" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToLibraryOver" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Brokkos, Apex of Forever', pick: Some(Any) }) is not a legal target; legal targets: ['Banehound']"
+  skip "unadjudicated: copies of 'Banehound' in A's Library is 0, expected 1"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1093,7 +1076,7 @@ scenario "MutateTest.setupTestMutateDiesReturnToLibraryOver" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brokkos, Apex of Forever" mutated targeting any "Banehound"
-  answer A: no
+  answer A: yes
   turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Brokkos, Apex of Forever"
   answer A: "Banehound"
   run_through turn 1 end
@@ -1114,7 +1097,7 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverUnderCard" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brokkos, Apex of Forever" from graveyard any_cost targeting any "Beastcaller Savant"
-  answer A: yes
+  answer A: no
   run_through turn 1 begin_combat
   assert graveyard A lacks "Brokkos, Apex of Forever"
   assert battlefield A contains 1 "Beastcaller Savant"
@@ -1133,7 +1116,7 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverOverCard" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brokkos, Apex of Forever" from graveyard any_cost targeting any "Beastcaller Savant"
-  answer A: no
+  answer A: yes
   run_through turn 1 begin_combat
   assert graveyard A lacks "Brokkos, Apex of Forever"
   assert battlefield A contains 1 "Brokkos, Apex of Forever"
@@ -1157,7 +1140,7 @@ scenario "MutateTest.testSpellMultipleSameTargetOnStackMutateOver" {
   target A: "Beastcaller Savant"
   target A: "Beastcaller Savant"
   turn 1 precombat_main A: cast "Sea-Dasher Octopus" mutated targeting any "Beastcaller Savant" in response to "Seeds of Strength"
-  answer A: no
+  answer A: yes
   run_through turn 1 postcombat_main
   assert pt any A "Sea-Dasher Octopus" 5 5
 }

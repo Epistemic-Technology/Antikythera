@@ -22,7 +22,6 @@ scenario "DredgeTest.testSultaiSoothsayerWithSidisiBroodTyrant" {
 }
 
 scenario "DredgeTest.testDredgeWithSidisiBroodTyrant" {
-  skip "unadjudicated: copies of 'Stinkweed Imp' in B's Hand is 0, expected 1"
   # from cards/abilities/keywords/DredgeTest.java
   battlefield B: "Sidisi, Brood Tyrant"
   graveyard B: "Stinkweed Imp"

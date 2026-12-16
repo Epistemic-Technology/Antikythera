@@ -72,7 +72,7 @@ scenario "FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Kazandu Mammoth"
-  answer A: no
+  answer A: yes
   turn 3 precombat_main A: cast "Ixidron" any_cost targeting auto
   run_through turn 3 end
   assert battlefield B lacks "Grizzly Bears"

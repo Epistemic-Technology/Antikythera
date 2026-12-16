@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AlchemistsGiftTest.giveDeathTouch" {
-  skip "unadjudicated: queued answer Text('deathtouch') was never used; decisions it could not answer: ChooseOption { def: CardRef(1164) } [[mode 1; mode 2]]"
   # from cards/single/m21/AlchemistsGiftTest.java
   hand A: "Alchemist's Gift"
   battlefield A: "Adherent of Hope"
@@ -19,7 +18,6 @@ scenario "AlchemistsGiftTest.giveDeathTouch" {
 }
 
 scenario "AlchemistsGiftTest.giveLifelink" {
-  skip "unadjudicated: 'Adherent of Hope' has lifelink is false, expected true"
   # from cards/single/m21/AlchemistsGiftTest.java
   hand A: "Alchemist's Gift"
   battlefield A: "Adherent of Hope"

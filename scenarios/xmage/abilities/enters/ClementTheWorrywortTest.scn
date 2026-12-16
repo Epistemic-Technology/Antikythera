@@ -32,7 +32,6 @@ scenario "ClementTheWorrywortTest.castNoTarget" {
 }
 
 scenario "ClementTheWorrywortTest.castOther" {
-  skip "unadjudicated: queued answer Text('Whenever') was never used"
   # from cards/abilities/enters/ClementTheWorrywortTest.java
   hand A: "Haze Frog"
   battlefield A: "Clement, the Worrywort"

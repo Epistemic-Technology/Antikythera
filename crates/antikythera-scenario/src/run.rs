@@ -651,8 +651,9 @@ impl Runner {
                         }
                         return Ok(index_of(d, &Choice::X(n)));
                     }
-                    let Some(refuse) =
-                        index_of(d, &Choice::Decline).or(index_of(d, &Choice::NoCopy))
+                    let Some(refuse) = index_of(d, &Choice::Decline)
+                        .or(index_of(d, &Choice::NoCopy))
+                        .or(index_of(d, &Choice::Done))
                     else {
                         // "Bargain?", "offer a creature?": `yes`, then
                         // the pick itself.
@@ -669,6 +670,18 @@ impl Runner {
                     };
                     self.answers[p].pop_front();
                     if *yes {
+                        // One thing to take: `yes` takes it.
+                        if d.options.len() == 2 {
+                            let pick = 1 - refuse;
+                            // XMage then asks which; the name that
+                            // follows is this one.
+                            if let Some((_, Queued::Text(n))) = self.answers[p].front().cloned()
+                                && named(self, &d.options[pick as usize], &n)
+                            {
+                                self.answers[p].pop_front();
+                            }
+                            return Ok(Some(pick));
+                        }
                         continue;
                     }
                     return Ok(Some(refuse));
@@ -686,10 +699,62 @@ impl Runner {
                 {
                     Some(0)
                 }
+                // A trigger named by its rules text: the first whose
+                // source has a line reading that way.
+                Queued::Text(want) if matches!(d.kind, DecisionKind::OrderTriggers) => {
+                    let st = self.state();
+                    let pieces: Vec<String> = want
+                        .to_lowercase()
+                        .split("{this}")
+                        .map(|s| s.trim().to_string())
+                        .collect();
+                    let reads = |c: &Choice| {
+                        let Choice::Trigger(t) = c else { return false };
+                        let Some(o) = st
+                            .pending_triggers
+                            .get(*t)
+                            .and_then(|p| st.objects.get(p.ability.source))
+                        else {
+                            return false;
+                        };
+                        st.pool.get(o.def).oracle_text.to_lowercase().lines().any(|l| {
+                            let mut at = 0;
+                            pieces.iter().all(|piece| {
+                                l[at..].find(piece.as_str()).is_some_and(|i| {
+                                    at += i + piece.len();
+                                    true
+                                })
+                            })
+                        })
+                    };
+                    d.options
+                        .iter()
+                        .position(reads)
+                        .or_else(|| d.options.iter().position(|c| named(self, c, want)))
+                        .map(idx_u32)
+                }
                 Queued::Text(want) => d
                     .options
                     .iter()
                     .position(|c| named(self, c, want))
+                    .or_else(|| {
+                        // A mode named by its words ("deathtouch"): the
+                        // one option that reads so.
+                        if !matches!(
+                            d.kind,
+                            DecisionKind::ChooseOption { .. } | DecisionKind::ChooseMode { .. }
+                        ) {
+                            return None;
+                        }
+                        let want = want.to_lowercase();
+                        let mut hits = (0..d.options.len()).filter(|i| {
+                            d.describe_option(*i, self.state())
+                                .to_lowercase()
+                                .contains(&want)
+                        });
+                        let first = hits.next()?;
+                        hits.next().is_none().then_some(first)
+                    })
                     .map(idx_u32),
                 Queued::Target(_) => None,
             };

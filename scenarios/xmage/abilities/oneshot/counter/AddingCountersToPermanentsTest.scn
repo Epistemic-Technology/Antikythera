@@ -76,7 +76,6 @@ scenario "AddingCountersToPermanentsTest.testSoulstinger" {
 }
 
 scenario "AddingCountersToPermanentsTest.HapatraVizierOfPoisons" {
-  skip "unadjudicated: queued answer Text('When ') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Kitchen Finks'; trigger of 'Hapatra, Vizier of Poisons']]"
   # from cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java
   battlefield A: "Hapatra, Vizier of Poisons"
   battlefield A: "Kitchen Finks"

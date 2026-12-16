@@ -733,6 +733,7 @@ struct Conv<'a> {
     actions: Vec<String>,
     asserts: Vec<String>,
     run_to: Option<String>,
+    mutating: Option<char>,
     executed: bool,
     /// Where each named card was set up, to qualify ambiguous names.
     owners: HashMap<String, HashSet<char>>,
@@ -1327,6 +1328,7 @@ impl Conv<'_> {
                     }
                 }
                 let name = self.require_card(&name)?;
+                self.mutating = (how == "mutated").then_some(p);
                 // A card the test put only in the graveyard is cast from
                 // there (flashback, or a permission to cast it).
                 let is_it = |n: &str| n == name || n.split(" // ").any(|f| f == name);
@@ -1513,7 +1515,15 @@ impl Conv<'_> {
                 let p = Self::player(&a[0])?;
                 let times = if a.len() == 3 { self.int(&a[2])? } else { 1 };
                 let v = a[1].trim();
+                // XMage asks whether a mutating creature goes under; the
+                // engine, whether it goes over.
+                let under = matches!(v, "true" | "false") && self.mutating == Some(p);
+                if under {
+                    self.mutating = None;
+                }
                 let item = match v {
+                    "true" if under => "no".to_string(),
+                    "false" if under => "yes".to_string(),
                     "true" => "yes".to_string(),
                     "false" => "no".to_string(),
                     "TestPlayer.CHOICE_SKIP" | "CHOICE_SKIP" => "done".to_string(),
@@ -2146,6 +2156,7 @@ fn convert_file(
             actions: Vec::new(),
             asserts: Vec::new(),
             run_to: None,
+            mutating: None,
             executed: false,
             owners: HashMap::new(),
             zones: Vec::new(),
