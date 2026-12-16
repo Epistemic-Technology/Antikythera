@@ -7,8 +7,10 @@ scenario "ScavengeTest.SimpleScavenge" {
   battlefield A: 6 "Forest"
   graveyard A: "Deadbridge Goliath"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Deadbridge Goliath" targeting any "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A lacks "Deadbridge Goliath"
   assert exile A contains 1 "Deadbridge Goliath"
   assert pt any A "Silvercoat Lion" 7 7

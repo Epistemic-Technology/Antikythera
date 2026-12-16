@@ -6,7 +6,8 @@ scenario "NaduWingedWisdomTest.test_Simple" {
   # from cards/single/mh3/NaduWingedWisdomTest.java
   battlefield A: "Nadu, Winged Wisdom"
   battlefield A: "Shuko"
-  library A: "Grizzly Bears", "Forest", 30 "Plains"
+  library A: "Grizzly Bears", "Forest", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Shuko" targeting any "Nadu, Winged Wisdom"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -14,7 +15,7 @@ scenario "NaduWingedWisdomTest.test_Simple" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Shuko" targeting any "Nadu, Winged Wisdom"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
   assert hand A contains 1 "Grizzly Bears"
   assert battlefield A count 3
@@ -26,7 +27,8 @@ scenario "NaduWingedWisdomTest.test_AnotherCreature_SeparateCount" {
   battlefield A: "Nadu, Winged Wisdom"
   battlefield A: "Shuko"
   battlefield A: "Elite Vanguard"
-  library A: "Grizzly Bears", "Grizzly Bears", "Forest", "Forest", 30 "Plains"
+  library A: "Grizzly Bears", "Grizzly Bears", "Forest", "Forest", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Shuko" targeting any "Nadu, Winged Wisdom"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -46,7 +48,7 @@ scenario "NaduWingedWisdomTest.test_AnotherCreature_SeparateCount" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Shuko" targeting any "Nadu, Winged Wisdom"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 2
   assert hand A contains 2 "Grizzly Bears"
   assert battlefield A count 5
@@ -60,10 +62,11 @@ scenario "NaduWingedWisdomTest.test_CanTriggerMultipleAtSameTime" {
   battlefield A: "Elite Vanguard"
   battlefield A: 2 "Plateau"
   hand A: "Martial Glory"
-  library A: "Grizzly Bears", "Grizzly Bears", 30 "Plains"
+  library A: "Grizzly Bears", "Grizzly Bears", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Martial Glory" any_cost targeting any "Nadu, Winged Wisdom", any "Elite Vanguard"
   answer A: "Whenever"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 2
   assert hand A contains 2 "Grizzly Bears"
   assert battlefield A count 4

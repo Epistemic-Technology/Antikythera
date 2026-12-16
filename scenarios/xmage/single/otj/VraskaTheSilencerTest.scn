@@ -10,9 +10,11 @@ scenario "VraskaTheSilencerTest.test_CorrectTypes" {
   hand A: "Doom Blade"
   battlefield B: "Red Herring"
   battlefield A: "Soul Warden"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Red Herring"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Red Herring"
   assert tapped all "Red Herring"
   assert is not any "Red Herring" creature

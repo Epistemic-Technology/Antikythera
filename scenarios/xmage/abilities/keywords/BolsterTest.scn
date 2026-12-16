@@ -6,8 +6,10 @@ scenario "BolsterTest.Basic1Test" {
   # from cards/abilities/keywords/BolsterTest.java
   hand A: "Elite Scaleguard"
   battlefield A: 5 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elite Scaleguard" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert counters any "Elite Scaleguard" +1/+1 2
   assert pt any A "Elite Scaleguard" 4 5
 }
@@ -17,8 +19,10 @@ scenario "BolsterTest.Basic2Test" {
   hand A: "Elite Scaleguard"
   battlefield A: 5 "Plains"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elite Scaleguard" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Elite Scaleguard" 2 3
   assert counters any "Silvercoat Lion" +1/+1 2
   assert pt any A "Silvercoat Lion" 4 4
@@ -26,14 +30,17 @@ scenario "BolsterTest.Basic2Test" {
 
 scenario "BolsterTest.EliteScaleguardTriggerTest" {
   # from cards/abilities/keywords/BolsterTest.java
+  lenient combat
   hand A: "Elite Scaleguard"
   battlefield A: 5 "Plains"
   battlefield A: "Silvercoat Lion"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elite Scaleguard" any_cost targeting auto
   turn 3 A: attack "Silvercoat Lion"
   target A: "Pillarfield Ox"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert pt any A "Elite Scaleguard" 2 3
   assert counters any "Silvercoat Lion" +1/+1 2
   assert pt any A "Silvercoat Lion" 4 4
@@ -45,16 +52,19 @@ scenario "BolsterTest.EliteScaleguardTriggerTest" {
 
 scenario "BolsterTest.EliteScaleguardTriggerTwiceTest" {
   # from cards/abilities/keywords/BolsterTest.java
+  lenient combat
   hand A: "Elite Scaleguard"
   battlefield A: 5 "Plains"
   battlefield A: "Silvercoat Lion"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elite Scaleguard" any_cost targeting auto
   turn 3 A: attack "Silvercoat Lion"
   target A: "Pillarfield Ox"
   turn 5 A: attack "Silvercoat Lion"
   target A: "Pillarfield Ox"
-  run_to turn 5 postcombat_main
+  run_through turn 5 postcombat_main
   assert pt any A "Elite Scaleguard" 2 3
   assert counters any "Silvercoat Lion" +1/+1 2
   assert pt any A "Silvercoat Lion" 4 4

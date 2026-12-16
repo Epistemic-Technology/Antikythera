@@ -9,8 +9,10 @@ scenario "BloodbondMarchTest.testCastNoExtraCardsInGraveyard" {
   graveyard A: 2 "Elvish Mystic"
   hand A: "Elvish Mystic"
   graveyard B: 2 "Elvish Mystic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elvish Mystic" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A lacks "Elvish Mystic"
   assert graveyard B lacks "Elvish Mystic"
   assert battlefield A contains 3 "Elvish Mystic"
@@ -26,8 +28,10 @@ scenario "BloodbondMarchTest.testCastExtraCardsInGraveyard" {
   hand A: "Elvish Mystic"
   graveyard B: 2 "Elvish Mystic"
   graveyard B: 2 "Griselbrand"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elvish Mystic" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A lacks "Elvish Mystic"
   assert graveyard B lacks "Elvish Mystic"
   assert graveyard A count 3

@@ -9,11 +9,13 @@ scenario "RhinosRampageTest.testRhinosRampageExcess" {
   battlefield A: "Bear Cub"
   battlefield B: "Fugitive Wizard"
   battlefield B: "Tormod's Crypt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rhino's Rampage" any_cost targeting auto
   target A: "Bear Cub"
   target A: "Fugitive Wizard"
   target A: "Tormod's Crypt"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Fugitive Wizard"
   assert graveyard B contains 1 "Tormod's Crypt"
 }
@@ -25,10 +27,12 @@ scenario "RhinosRampageTest.testRhinosRampageNoExcess" {
   battlefield A: "Fugitive Wizard"
   battlefield B: "Bear Cub"
   battlefield B: "Tormod's Crypt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rhino's Rampage" any_cost targeting auto
   target A: "Fugitive Wizard"
   target A: "Bear Cub"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Fugitive Wizard"
   assert graveyard B contains 1 "Bear Cub"
   assert battlefield B contains 1 "Tormod's Crypt"

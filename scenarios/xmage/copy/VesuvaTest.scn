@@ -7,11 +7,13 @@ scenario "VesuvaTest.testGlimmerpost" {
   hand A: "Glimmerpost"
   hand A: "Vesuva"
   hand B: "Glimmerpost"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Glimmerpost"
   turn 2 precombat_main B: play "Glimmerpost"
   turn 3 precombat_main A: play "Vesuva"
   answer A: "Glimmerpost"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A contains 2 "Glimmerpost"
   assert battlefield B contains 1 "Glimmerpost"
   assert life A 24

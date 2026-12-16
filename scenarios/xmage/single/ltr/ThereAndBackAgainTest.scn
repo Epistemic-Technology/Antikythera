@@ -3,19 +3,21 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ThereAndBackAgainTest.test_SimplePlay" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Mountain', pick: None }) was never used"
   # from cards/single/ltr/ThereAndBackAgainTest.java
+  lenient combat
   hand A: "There and Back Again"
   battlefield A: 5 "Volcanic Island"
   battlefield A: "Gaea's Protector"
   battlefield B: "Amaranthine Wall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "There and Back Again" any_cost targeting auto
   target A: "Amaranthine Wall"
   turn 1 A: attack "Gaea's Protector"
   target A: "Mountain"
   turn 3 A: attack "Gaea's Protector"
   turn 5 A: attack "Gaea's Protector"
-  run_to turn 5 end
+  run_through turn 5 end
   assert life B 12
   assert damage any B "Amaranthine Wall" 4
   assert battlefield A contains 1 "Smaug"

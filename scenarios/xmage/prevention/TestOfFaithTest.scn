@@ -4,14 +4,17 @@
 
 scenario "TestOfFaithTest.testOneAttackerOneBlockerUsingFaith" {
   # from cards/prevention/TestOfFaithTest.java
+  lenient combat
   battlefield A: 2 "Plains"
   battlefield A: "Soulmender"
   hand A: "Test of Faith"
   battlefield B: "Blur Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: cast "Test of Faith" any_cost targeting any "Soulmender"
   turn 2 B: attack "Blur Sliver"
   turn 2 A: block "Blur Sliver" with "Soulmender"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert battlefield A contains 1 "Soulmender"
   assert pt any A "Soulmender" 3 3
   assert battlefield B contains 1 "Blur Sliver"
@@ -20,16 +23,19 @@ scenario "TestOfFaithTest.testOneAttackerOneBlockerUsingFaith" {
 scenario "TestOfFaithTest.testOneAttackerTwoBlockerOneUsingFaith" {
   skip "unadjudicated: power/toughness of 'Soulmender' is [(4, 4)], expected 2/2"
   # from cards/prevention/TestOfFaithTest.java
+  lenient combat
   battlefield A: 2 "Plains"
   battlefield A: "Soulmender"
   battlefield A: "Elvish Mystic"
   hand A: "Test of Faith"
   battlefield B: "Kalonian Tusker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: cast "Test of Faith" any_cost targeting any "Soulmender"
   turn 2 B: attack "Kalonian Tusker"
   turn 2 A: block "Kalonian Tusker" with "Elvish Mystic"
   turn 2 A: block "Kalonian Tusker" with "Soulmender"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert battlefield A contains 1 "Soulmender"
   assert pt any A "Soulmender" 2 2
   assert battlefield A lacks "Elvish Mystic"
@@ -39,17 +45,20 @@ scenario "TestOfFaithTest.testOneAttackerTwoBlockerOneUsingFaith" {
 scenario "TestOfFaithTest.testOneAttackerTwoBlockerTwoUsingFaith" {
   skip "unadjudicated: power/toughness of 'Soulmender' is [(4, 4)], expected 2/2"
   # from cards/prevention/TestOfFaithTest.java
+  lenient combat
   battlefield A: 4 "Plains"
   battlefield A: "Soulmender"
   battlefield A: "Elvish Mystic"
   hand A: 2 "Test of Faith"
   battlefield B: "Kalonian Tusker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: cast "Test of Faith" any_cost targeting any "Soulmender"
   turn 2 precombat_main A: cast "Test of Faith" any_cost targeting any "Elvish Mystic"
   turn 2 B: attack "Kalonian Tusker"
   turn 2 A: block "Kalonian Tusker" with "Elvish Mystic"
   turn 2 A: block "Kalonian Tusker" with "Soulmender"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert battlefield A contains 1 "Soulmender"
   assert pt any A "Soulmender" 2 2
   assert battlefield A contains 1 "Elvish Mystic"

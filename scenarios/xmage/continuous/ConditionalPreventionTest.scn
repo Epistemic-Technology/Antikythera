@@ -7,21 +7,26 @@ scenario "ConditionalPreventionTest.test_NotPreventDamage" {
   battlefield A: "Balduvian Bears"
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Balduvian Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Balduvian Bears"
   assert hand A lacks "Lightning Bolt"
 }
 
 scenario "ConditionalPreventionTest.test_PreventableCombatDamage" {
   # from cards/continuous/ConditionalPreventionTest.java
+  lenient combat
   battlefield A: "Bubble Matrix"
   battlefield A: "Balduvian Bears"
   battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Balduvian Bears" at player B
   turn 4 B: attack "Balduvian Bears" at player A
   turn 4 A: block "Balduvian Bears" with "Balduvian Bears"
-  run_to turn 4 end
+  run_through turn 4 end
   assert battlefield A contains 1 "Balduvian Bears"
   assert battlefield B contains 1 "Balduvian Bears"
   assert life A 20
@@ -30,14 +35,17 @@ scenario "ConditionalPreventionTest.test_PreventableCombatDamage" {
 
 scenario "ConditionalPreventionTest.test_UnpreventableCombatDamage" {
   # from cards/continuous/ConditionalPreventionTest.java
+  lenient combat
   battlefield B: "Questing Beast"
   battlefield A: "Bubble Matrix"
   battlefield A: "Balduvian Bears"
   battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Balduvian Bears" at player B
   turn 4 B: attack "Balduvian Bears" at player A
   turn 4 A: block "Balduvian Bears" with "Balduvian Bears"
-  run_to turn 4 end
+  run_through turn 4 end
   assert battlefield A lacks "Balduvian Bears"
   assert battlefield B contains 1 "Balduvian Bears"
   assert life A 20

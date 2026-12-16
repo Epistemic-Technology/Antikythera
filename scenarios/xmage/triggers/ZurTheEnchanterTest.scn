@@ -4,14 +4,16 @@
 
 scenario "ZurTheEnchanterTest.testAuraToBattlefieldDoesNotTarget" {
   # from cards/triggers/ZurTheEnchanterTest.java
+  lenient combat
   battlefield B: "Zur the Enchanter"
   battlefield B: 2 "Island"
   hand B: "Diplomatic Immunity"
-  library B: "Empyrial Armor", "Empyrial Armor", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Empyrial Armor", "Empyrial Armor", 30 "Mountain"
   turn 2 precombat_main B: cast "Diplomatic Immunity" any_cost targeting any "Zur the Enchanter"
   turn 2 B: attack "Zur the Enchanter"
   answer B: "Zur the Enchanter"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield B contains 1 "Diplomatic Immunity"
   assert battlefield B contains 1 "Empyrial Armor"
   assert pt any B "Zur the Enchanter" 2 5

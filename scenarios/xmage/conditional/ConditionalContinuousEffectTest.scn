@@ -6,8 +6,10 @@ scenario "ConditionalContinuousEffectTest.testManorGargoyle" {
   # from cards/conditional/ConditionalContinuousEffectTest.java
   battlefield A: "Mountain"
   battlefield A: "Manor Gargoyle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Manor Gargoyle" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Mountain"
   assert has not any A "Manor Gargoyle" defender
   assert has not any A "Manor Gargoyle" indestructible

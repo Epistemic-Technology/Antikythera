@@ -7,8 +7,10 @@ scenario "DissipationFieldTest.testDamageTrigger" {
   battlefield B: "Dissipation Field"
   battlefield A: "Rod of Ruin"
   battlefield A: 3 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Rod of Ruin" targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 19
   assert battlefield A lacks "Rod of Ruin"

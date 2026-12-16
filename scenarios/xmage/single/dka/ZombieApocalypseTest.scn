@@ -10,8 +10,10 @@ scenario "ZombieApocalypseTest.testCard" {
   graveyard A: "Toxic Nim"
   battlefield A: "White Knight"
   battlefield B: 2 "Black Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Zombie Apocalypse" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A count 2
   assert graveyard B count 2
   assert battlefield A contains 2 "Bog Raiders"

@@ -5,41 +5,50 @@
 scenario "FuryOfTheHordeTest.testCreaturesAttackTwice" {
   skip "unadjudicated: A controls no (further) 'Craw Wurm' (battlefield: 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Craw Wurm', 'Goblin Roughrider')"
   # from cards/watchers/FuryOfTheHordeTest.java
+  lenient combat
   battlefield A: 7 "Mountain"
   battlefield A: "Craw Wurm"
   battlefield A: "Goblin Roughrider"
   hand A: "Fury of the Horde"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Craw Wurm"
   turn 3 A: attack "Goblin Roughrider"
   turn 3 postcombat_main A: cast "Fury of the Horde" any_cost targeting auto
   turn 3 A: attack "Craw Wurm"
   turn 3 A: attack "Goblin Roughrider"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 2
 }
 
 scenario "FuryOfTheHordeTest.testCreaturesAttackOnce" {
   # from cards/watchers/FuryOfTheHordeTest.java
+  lenient combat
   battlefield A: 7 "Mountain"
   battlefield A: "Craw Wurm"
   battlefield A: "Goblin Roughrider"
   hand A: "Fury of the Horde"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Craw Wurm"
   turn 3 A: attack "Goblin Roughrider"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 11
 }
 
 scenario "FuryOfTheHordeTest.testCreaturesThatAttacked" {
   skip "unadjudicated: A controls no (further) 'Craw Wurm' (battlefield: 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Craw Wurm', 'Goblin Roughrider')"
   # from cards/watchers/FuryOfTheHordeTest.java
+  lenient combat
   battlefield A: 7 "Mountain"
   battlefield A: "Craw Wurm"
   battlefield A: "Goblin Roughrider"
   hand A: "Fury of the Horde"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Craw Wurm"
   turn 3 postcombat_main A: cast "Fury of the Horde" any_cost targeting auto
   turn 3 A: attack "Craw Wurm"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 8
 }

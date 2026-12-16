@@ -11,10 +11,12 @@ scenario "FaithsShieldTest.testCardExile1" {
   battlefield A: "Mountain"
   hand A: "Faith's Shield"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Red"
   turn 1 precombat_main A: cast "Faith's Shield" any_cost targeting any "White Knight"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 5
   assert life B 20
 }

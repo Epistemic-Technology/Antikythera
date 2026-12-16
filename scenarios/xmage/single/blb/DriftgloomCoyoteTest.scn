@@ -7,9 +7,11 @@ scenario "DriftgloomCoyoteTest.test_ExiledCreatureHadPowerTwo" {
   hand A: "Driftgloom Coyote"
   battlefield A: 5 "Plains"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Driftgloom Coyote" any_cost targeting auto
   target A: "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile B contains 1 "Grizzly Bears"
   assert counters any "Driftgloom Coyote" +1/+1 1
   assert pt any A "Driftgloom Coyote" 4 5
@@ -20,9 +22,11 @@ scenario "DriftgloomCoyoteTest.test_ExiledCreatureHadPowerThree" {
   hand A: "Driftgloom Coyote"
   battlefield A: 5 "Plains"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Driftgloom Coyote" any_cost targeting auto
   target A: "Hill Giant"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile B contains 1 "Hill Giant"
   assert counters any "Driftgloom Coyote" +1/+1 0
   assert pt any A "Driftgloom Coyote" 3 4

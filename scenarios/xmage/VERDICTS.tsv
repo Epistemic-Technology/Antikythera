@@ -1,0 +1,8 @@
+# Verdicts on converted XMage tests that fail (docs/v1-requirements.md).
+# Kept by hand; `aky-cards convert-xmage` reads it and reports verdicts on
+# tests that no longer fail.
+#
+# test<TAB>verdict<TAB>note
+#   rules   the test expects what the Comprehensive Rules do not; the note
+#           cites the rule
+#   engine  our bug; the note names its KNOWN-ISSUES.md entry

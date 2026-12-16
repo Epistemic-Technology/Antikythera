@@ -4,11 +4,14 @@
 
 scenario "StormTheVaultTest.testAttackOnePlayer" {
   # from cards/abilities/other/StormTheVaultTest.java
+  lenient combat
   battlefield A: "Storm the Vault"
   battlefield A: "Grizzly Bears"
   battlefield A: "Suntail Hawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
   turn 1 A: attack "Suntail Hawk" at player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Treasure"
 }

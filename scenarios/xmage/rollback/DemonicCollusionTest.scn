@@ -3,11 +3,12 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DemonicCollusionTest.test_BuybackNormal" {
-  skip "unadjudicated: queued answer Text('Forest') was never used; decisions it could not answer: SearchLibrary [['Plains'; decline]]"
   # from rollback/DemonicCollusionTest.java
   hand A: "Demonic Collusion"
   battlefield A: 5 "Swamp"
   hand A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check hand A contains 1 "Demonic Collusion"
   turn 1 precombat_main A: check hand A contains 2 "Forest"
   turn 1 precombat_main A: cast "Demonic Collusion" any_cost targeting auto
@@ -17,5 +18,5 @@ scenario "DemonicCollusionTest.test_BuybackNormal" {
   target A: "Mountain"
   turn 1 begin_combat A: check hand A contains 1 "Demonic Collusion"
   turn 1 begin_combat A: check hand A lacks "Forest"
-  run_to turn 1 end
+  run_through turn 1 end
 }

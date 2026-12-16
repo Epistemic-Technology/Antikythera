@@ -7,11 +7,13 @@ scenario "SpectacleTest.testWithoutSpectacleTriggerAfterDamage" {
   battlefield A: 6 "Badlands"
   hand A: "Lightning Bolt"
   hand A: "Rafter Demon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Rafter Demon" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Rafter Demon"
   assert tapped_count "Badlands" 5
   assert graveyard A contains 1 "Lightning Bolt"

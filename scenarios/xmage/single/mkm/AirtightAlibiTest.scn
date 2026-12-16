@@ -7,6 +7,8 @@ scenario "AirtightAlibiTest.test_GivesHexproofTemporary" {
   battlefield A: "Memnite"
   battlefield A: 3 "Forest"
   hand A: "Airtight Alibi"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Airtight Alibi" any_cost targeting any "Memnite"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -16,6 +18,6 @@ scenario "AirtightAlibiTest.test_GivesHexproofTemporary" {
   turn 2 precombat_main A: check power A "Memnite" 3
   turn 2 precombat_main A: check toughness A "Memnite" 3
   turn 2 precombat_main A: check has not A "Memnite" hexproof
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Airtight Alibi"
 }

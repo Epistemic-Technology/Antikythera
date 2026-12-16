@@ -6,9 +6,11 @@ scenario "ImpelledGiantTest.testGainsPower" {
   # from cards/abilities/other/ImpelledGiantTest.java
   battlefield A: "Impelled Giant"
   battlefield A: "Hurloon Minotaur"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Impelled Giant" targeting auto
   answer A: "Hurloon Minotaur"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Hurloon Minotaur"
   assert pt any A "Impelled Giant" 5 3
 }

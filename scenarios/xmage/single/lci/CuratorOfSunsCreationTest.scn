@@ -7,10 +7,11 @@ scenario "CuratorOfSunsCreationTest.test_trigger" {
   battlefield A: "Curator of Sun's Creation"
   hand A: "Trumpeting Carnosaur"
   battlefield A: 6 "Mountain"
-  library A: "Grave Titan", "Grizzly Bears", "Grave Titan", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", 30 "Plains"
+  library A: "Grave Titan", "Grizzly Bears", "Grave Titan", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trumpeting Carnosaur" any_cost targeting auto
   answer A: yes
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Grizzly Bears"
 }

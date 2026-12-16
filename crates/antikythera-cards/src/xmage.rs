@@ -216,6 +216,8 @@ fn internals(st: &str, call: &str) -> Option<&'static str> {
         Some("internals: XMage mana options API")
     } else if call == "rollbackTurns" || st.contains("rollback") {
         Some("internals: XMage rollback")
+    } else if call == "runCode" {
+        Some("internals: raw Java")
     } else if call == "addPlane" {
         Some("variant: planechase")
     } else {
@@ -767,6 +769,43 @@ impl Conv<'_> {
         Ok(out)
     }
 
+    /// Whether a permanent of that name enters tapped, and the counters it
+    /// enters with (`2 +1/+1`), read from its Oracle text: unconditional
+    /// sentences about itself only.
+    fn enters_with(&self, name: &str) -> (bool, Option<String>) {
+        let Some(text) = self.corpus.oracle.get(name) else {
+            return (false, None);
+        };
+        let short = name.split(',').next().unwrap_or(name);
+        let subject = format!(
+            r"(?:This \w+|{}|{})",
+            regex::escape(name),
+            regex::escape(short)
+        );
+        let tapped = Regex::new(&format!(r"(?m)^{subject} enters tapped(?: and [^.\n]*)?\."))
+            .is_ok_and(|r| r.is_match(text));
+        let counters = Regex::new(&format!(
+            r"(?m)^{subject} enters with (an?|two|three|four|five|six|seven|eight|\d+) ([+-]\d/[+-]\d|[a-z]+) counters? on it\."
+        ))
+        .ok()
+        .and_then(|r| r.captures(text))
+        .and_then(|c| {
+            let n = match &c[1] {
+                "a" | "an" => 1,
+                "two" => 2,
+                "three" => 3,
+                "four" => 4,
+                "five" => 5,
+                "six" => 6,
+                "seven" => 7,
+                "eight" => 8,
+                d => d.parse().ok()?,
+            };
+            Some(format!("{n} {}", &c[2]))
+        });
+        (tapped, counters)
+    }
+
     fn player(expr: &str) -> Result<char, String> {
         match expr.trim() {
             "playerA" => Ok('A'),
@@ -1073,20 +1112,20 @@ impl Conv<'_> {
         if st.starts_with("if ") || st.starts_with("if(") {
             let open = st.find('(').unwrap_or(0);
             let Some(cond) = paren_body(&st[open + 1..]) else {
-                return Self::fail("java statement");
+                return Self::fail("internals: raw Java");
             };
             let rest = st[open + 1 + cond.len() + 1..].trim();
             let (then, after) = match rest.strip_prefix('{') {
                 Some(inside) => {
                     let Some(b) = brace_body(inside) else {
-                        return Self::fail("java statement");
+                        return Self::fail("internals: raw Java");
                     };
                     (b.to_string(), inside[b.len() + 1..].trim())
                 }
                 None => (rest.to_string(), ""),
             };
             let Some(cond) = self.boolean(cond) else {
-                return Self::fail("java statement");
+                return Self::fail("internals: raw Java");
             };
             if cond {
                 self.block(&then);
@@ -1114,10 +1153,10 @@ impl Conv<'_> {
             let to = self.int(&c[5])? + i64::from(&c[4] == "<=");
             let start = c.get(0).unwrap().end();
             let Some(body) = brace_body(&st[start..]).map(str::to_string) else {
-                return Self::fail("java statement");
+                return Self::fail("internals: raw Java");
             };
             if to - from > 60 {
-                return Self::fail("java statement");
+                return Self::fail("internals: raw Java");
             }
             for i in from..to {
                 self.locals.insert(var.clone(), i.to_string());
@@ -1152,7 +1191,8 @@ impl Conv<'_> {
                 }
                 let turn = self.int(&a[0])?;
                 let step = Self::step(&a[1])?;
-                self.run_to = Some(format!("run_to turn {turn} {step}"));
+                // XMage stops once the step has been played.
+                self.run_to = Some(format!("run_through turn {turn} {step}"));
                 Ok(())
             }
             "addCard" => {
@@ -1185,8 +1225,18 @@ impl Conv<'_> {
                 } else {
                     format!("{count} \"{name}\"")
                 };
-                if tapped {
+                // XMage puts a permanent onto the battlefield with its own
+                // "enters tapped" and "enters with counters" applied.
+                let (enters_tapped, counters) = if zone == "BATTLEFIELD" {
+                    self.enters_with(&name)
+                } else {
+                    (false, None)
+                };
+                if tapped || enters_tapped {
                     spec.push_str(" tapped");
+                }
+                if let Some(c) = counters {
+                    let _ = write!(spec, " with {c}");
                 }
                 self.setup.push(format!("{zone_word} {p}: {spec}"));
                 Ok(())
@@ -1649,8 +1699,23 @@ impl Conv<'_> {
             "waitStackResolved" => {
                 let turn = self.int(&a[0])?;
                 let step = Self::step(&a[1])?;
-                self.actions.push(format!("turn {turn} {step} A: wait"));
-                self.actions.push(format!("turn {turn} {step} B: wait"));
+                // (turn, step[, player][, one only]) and (turn, step, count).
+                let rest: Vec<&str> = a[2..].iter().map(|x| x.trim()).collect();
+                let who: Vec<char> = match rest.first() {
+                    Some(p) if p.starts_with("player") => vec![Self::player(p)?],
+                    _ => vec!['A', 'B'],
+                };
+                let (word, times) = match rest.last() {
+                    Some(&"true") => ("wait one", 1),
+                    Some(&"false") | None => ("wait", 1),
+                    Some(p) if p.starts_with("player") => ("wait", 1),
+                    Some(n) => ("wait one", self.int(n)?),
+                };
+                for _ in 0..times {
+                    for p in &who {
+                        self.actions.push(format!("turn {turn} {step} {p}: {word}"));
+                    }
+                }
                 Ok(())
             }
             "assertLife" => {
@@ -1807,7 +1872,7 @@ impl Conv<'_> {
                 if other.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
                     Self::fail(format!("unsupported: {other}"))
                 } else {
-                    Self::fail("java statement")
+                    Self::fail("internals: raw Java")
                 }
             }
         }
@@ -1817,18 +1882,15 @@ impl Conv<'_> {
         let Some(run_to) = self.run_to.clone() else {
             return Err("no setStopAt".to_string());
         };
-        // Libraries: XMage tests draw from a real deck; here the named cards
-        // go on top of Plains unless the test emptied the library.
+        // Libraries: XMage's test deck is all Mountains; the named cards go
+        // on top of them unless the test emptied the library.
         for p in ['A', 'B'] {
             let added = self.library_added.get(&p).cloned().unwrap_or_default();
             let cleared = self.library_cleared.contains(&p);
-            if added.is_empty() && !cleared {
-                continue;
-            }
             // XMage puts each added card on top: the last added is drawn first.
             let mut cards: Vec<String> = added.iter().rev().map(|n| format!("\"{n}\"")).collect();
             if !cleared {
-                cards.push("30 \"Plains\"".to_string());
+                cards.push("30 \"Mountain\"".to_string());
             }
             self.setup
                 .push(format!("library {p}: {}", cards.join(", ")));
@@ -1836,6 +1898,14 @@ impl Conv<'_> {
         let mut out = String::new();
         let _ = writeln!(out, "scenario \"{class}.{method}\" {{");
         let _ = writeln!(out, "  # from {source}");
+        // XMage leaves out an attacker or blocker that may not be declared.
+        if self
+            .actions
+            .iter()
+            .any(|a| a.contains(": attack ") || a.contains(": block "))
+        {
+            let _ = writeln!(out, "  lenient combat");
+        }
         for s in &self.setup {
             let _ = writeln!(out, "  {s}");
         }

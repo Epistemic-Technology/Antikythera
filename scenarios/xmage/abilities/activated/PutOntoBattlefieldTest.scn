@@ -3,16 +3,18 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PutOntoBattlefieldTest.testOozeFlux" {
-  skip "unadjudicated: activating 'Ooze Flux' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  skip "unadjudicated: queued answer X(2) was never used"
   # from cards/abilities/activated/PutOntoBattlefieldTest.java
   battlefield A: "Ooze Flux"
-  battlefield A: "Kalonian Hydra"
+  battlefield A: "Kalonian Hydra" with 4 +1/+1
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ooze Flux" targeting auto
   answer A: x 2
   answer A: "Kalonian Hydra"
   answer A: x 2
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Kalonian Hydra" 2 2
   assert battlefield A contains 1 "Ooze"
   assert pt any A "Ooze" 2 2

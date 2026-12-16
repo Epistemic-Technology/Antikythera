@@ -8,8 +8,10 @@ scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_IsLifeGain" {
   battlefield A: 5 "Plains"
   battlefield A: 2 "Island"
   battlefield A: "Ajani's Pridemate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 40
   assert counters any "Ajani's Pridemate" +1/+1 1
 }
@@ -20,8 +22,10 @@ scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_LifeGainReplaced" {
   battlefield A: 5 "Plains"
   battlefield A: 2 "Island"
   battlefield A: "Boon Reflection"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 60
 }
 
@@ -32,8 +36,10 @@ scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_CantGainLife" {
   battlefield A: 2 "Island"
   hand A: 2 "Mountain"
   battlefield B: "Leyline of Punishment"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert hand A count 4
 }
@@ -47,9 +53,11 @@ scenario "LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss" {
   battlefield A: "Platinum Angel"
   life A -5
   battlefield B: "Exquisite Blood"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: check life B 25
   turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A -10
   assert life B 30
 }
@@ -60,8 +68,10 @@ scenario "LiveLongAndProsperTest.test_DrawEqualToCardsInHand" {
   battlefield A: 5 "Plains"
   battlefield A: 2 "Island"
   hand A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A count 6
 }
 
@@ -72,9 +82,11 @@ scenario "LiveLongAndProsperTest.test_CantBeCountered" {
   battlefield A: 2 "Island"
   hand B: "Cancel"
   battlefield B: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
   turn 1 precombat_main B: cast "Cancel" any_cost targeting any "Live Long and Prosper" in response to "Live Long and Prosper"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 40
   assert graveyard A contains 1 "Live Long and Prosper"
   assert graveyard B contains 1 "Cancel"
@@ -86,7 +98,9 @@ scenario "LiveLongAndProsperTest.test_NoMaximumHandSizeUntilYourNextTurn" {
   battlefield A: 5 "Plains"
   battlefield A: 2 "Island"
   hand A: 5 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert hand A count 10
 }

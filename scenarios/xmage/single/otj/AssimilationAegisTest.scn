@@ -11,10 +11,11 @@ scenario "AssimilationAegisTest.test_Equip_Equip_Disenchant" {
   battlefield A: "Elite Vanguard"
   battlefield A: "Goblin Piker"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Assimilation Aegis" any_cost targeting auto
   target A: "Grizzly Bears"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: check exile A contains 1 "Grizzly Bears"
   turn 1 precombat_main A: check battlefield A lacks "Grizzly Bears"
   turn 1 precombat_main A: check battlefield A contains 1 "Goblin Piker"
@@ -22,23 +23,20 @@ scenario "AssimilationAegisTest.test_Equip_Equip_Disenchant" {
   turn 1 precombat_main A: activate "Assimilation Aegis" targeting any "Goblin Piker"
   answer A: "Grizzly Bears"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
   turn 1 precombat_main A: check battlefield A lacks "Goblin Piker"
   turn 1 precombat_main A: check battlefield A contains 1 "Elite Vanguard"
   turn 1 precombat_main A: activate "Assimilation Aegis" targeting any "Elite Vanguard"
   answer A: "Grizzly Bears"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
   turn 1 precombat_main A: check battlefield A contains 1 "Goblin Piker"
   turn 1 precombat_main A: check battlefield A lacks "Elite Vanguard"
   turn 1 precombat_main A: cast "Disenchant" any_cost targeting any "Assimilation Aegis"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: check battlefield B contains 1 "Grizzly Bears"
   turn 1 precombat_main A: check battlefield A contains 1 "Goblin Piker"
   turn 1 precombat_main A: check battlefield A contains 1 "Elite Vanguard"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Assimilation Aegis"
 }

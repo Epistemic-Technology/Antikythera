@@ -4,11 +4,14 @@
 
 scenario "GainAbilityDependenciesTest.test_SliverGain" {
   # from cards/continuous/GainAbilityDependenciesTest.java
+  lenient combat
   battlefield A: "Amorphous Axe"
   battlefield A: 3 "Plains"
   hand A: "Elephant Ambush"
   battlefield A: 4 "Forest"
   battlefield A: "Tempered Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elephant Ambush" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -18,5 +21,5 @@ scenario "GainAbilityDependenciesTest.test_SliverGain" {
   turn 1 precombat_main B: wait
   turn 3 A: attack "Elephant" at player B
   turn 3 postcombat_main A: check counters A "Elephant" +1/+1 1
-  run_to turn 3 end
+  run_through turn 3 end
 }

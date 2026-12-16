@@ -8,11 +8,13 @@ scenario "TargetRestrictionsTest.testDreamLeashWorks" {
   hand A: "Dream Leash"
   hand A: "Take into Custody"
   battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Take into Custody" any_cost targeting any "Sejiri Merfolk"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dream Leash" any_cost targeting any "Sejiri Merfolk"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A contains 1 "Dream Leash"
   assert battlefield A contains 1 "Sejiri Merfolk"
   assert life A 20
@@ -28,12 +30,14 @@ scenario "TargetRestrictionsTest.testDreamLeashUntappingAsResponseToCast" {
   hand B: "Ornamental Courage"
   battlefield B: "Forest"
   battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Take into Custody" any_cost targeting any "Sejiri Merfolk"
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main A: cast "Dream Leash" any_cost targeting any "Sejiri Merfolk"
   turn 1 precombat_main B: cast "Ornamental Courage" any_cost targeting any "Sejiri Merfolk" in response to "Dream Leash"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard A contains 1 "Take into Custody"
   assert graveyard B contains 1 "Ornamental Courage"
   assert battlefield A contains 1 "Dream Leash"

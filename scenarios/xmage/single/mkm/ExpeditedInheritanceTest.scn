@@ -9,11 +9,12 @@ scenario "ExpeditedInheritanceTest.test_OpponentsCreature_MayPlayUntilEndOfThatP
   battlefield A: "Mountain"
   battlefield B: "Hill Giant"
   battlefield B: "Mountain"
-  library B: "Lightning Bolt", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Lightning Bolt", 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Hill Giant"
   answer B: yes
   turn 2 end B: check can_cast "Lightning Bolt"
   turn 3 precombat_main B: check cannot_cast "Lightning Bolt"
-  run_to turn 3 end
+  run_through turn 3 end
   assert exile B count 2
 }

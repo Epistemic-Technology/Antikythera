@@ -7,10 +7,12 @@ scenario "DiscardEffectsTest.testOpponentDiscardsLoxodonSmiter" {
   hand A: "Thoughtseize"
   battlefield A: "Swamp"
   hand B: "Loxodon Smiter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thoughtseize" any_cost targeting auto
   target A: player B
   answer A: "Loxodon Smiter"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 18
   assert graveyard A contains 1 "Thoughtseize"
   assert graveyard B lacks "Loxodon Smiter"
@@ -22,9 +24,11 @@ scenario "DiscardEffectsTest.testOwnerDiscardsOwnLoxodonSmiter" {
   hand A: "Loxodon Smiter"
   hand A: "Sift"
   battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sift" any_cost targeting auto
   answer A: "Loxodon Smiter"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Sift"
   assert graveyard A contains 1 "Loxodon Smiter"
   assert battlefield A lacks "Loxodon Smiter"

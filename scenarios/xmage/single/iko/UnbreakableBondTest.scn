@@ -7,8 +7,10 @@ scenario "UnbreakableBondTest.testLifelinkCounter" {
   graveyard A: "Barony Vampire"
   hand A: "Unbreakable Bond"
   battlefield A: 5 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unbreakable Bond" any_cost targeting any "Barony Vampire"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Unbreakable Bond"
   assert counters any "Barony Vampire" lifelink 1
   assert pt any A "Barony Vampire" 3 2

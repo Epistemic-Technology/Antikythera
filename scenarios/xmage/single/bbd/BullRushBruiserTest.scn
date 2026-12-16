@@ -4,18 +4,24 @@
 
 scenario "BullRushBruiserTest.test_YourWarrior" {
   # from cards/single/bbd/BullRushBruiserTest.java
+  lenient combat
   battlefield A: "Bull-Rush Bruiser"
   battlefield A: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bull-Rush Bruiser"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert has any A "Bull-Rush Bruiser" first_strike
 }
 
 scenario "BullRushBruiserTest.test_OpponentWarrior" {
   # from cards/single/bbd/BullRushBruiserTest.java
+  lenient combat
   battlefield A: "Bull-Rush Bruiser"
   battlefield B: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bull-Rush Bruiser"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert has not any A "Bull-Rush Bruiser" first_strike
 }

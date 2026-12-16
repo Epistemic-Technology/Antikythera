@@ -6,11 +6,13 @@ scenario "ArenaOfGloryTest.test_NormalManaNoHaste" {
   # from cards/single/mh3/ArenaOfGloryTest.java
   hand A: "Dwarven Trader"
   battlefield A: "Arena of Glory"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: cast "Dwarven Trader" any_cost targeting auto
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
   turn 3 precombat_main A: check has not A "Dwarven Trader" haste
-  run_to turn 5 begin_combat
+  run_through turn 5 begin_combat
   assert untapped all "Arena of Glory"
   assert battlefield A contains 1 "Dwarven Trader"
   assert has not any A "Dwarven Trader" haste

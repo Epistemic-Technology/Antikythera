@@ -4,12 +4,15 @@
 
 scenario "FootlightFiendTest.test_GrizzlyBearBlocksFootlightFiend_BothDie" {
   # from cards/triggers/dies/FootlightFiendTest.java
+  lenient combat
   battlefield A: "Footlight Fiend"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Footlight Fiend"
   turn 1 B: block "Footlight Fiend" with "Grizzly Bears"
   target A: "Grizzly Bears"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 20
   assert life B 20
   assert graveyard A contains 1 "Footlight Fiend"

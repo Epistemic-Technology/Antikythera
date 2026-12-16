@@ -7,7 +7,9 @@ scenario "CullingScalesTest.testCullingScalesBasic" {
   battlefield A: "Mountain"
   battlefield A: "Culling Scales"
   battlefield B: "Siege Rhino"
-  run_to turn 1 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
   assert battlefield A contains 1 "Mountain"
   assert battlefield A lacks "Culling Scales"
   assert battlefield B contains 1 "Siege Rhino"
@@ -18,7 +20,9 @@ scenario "CullingScalesTest.testCullingScalesPlusHexproof" {
   battlefield B: "Bassara Tower Archer"
   battlefield A: "Culling Scales"
   battlefield B: "Siege Rhino"
-  run_to turn 1 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
   assert battlefield B contains 1 "Bassara Tower Archer"
   assert battlefield A contains 1 "Culling Scales"
   assert battlefield B contains 1 "Siege Rhino"

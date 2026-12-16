@@ -8,8 +8,10 @@ scenario "DryadMilitantTest.test_DiesByDestroy_MustNotWork" {
   hand A: "Terminate"
   battlefield A: "Mountain"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Terminate" any_cost targeting any "Dryad Militant"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 20
   assert hand A lacks "Terminate"
   assert graveyard A contains 1 "Terminate"

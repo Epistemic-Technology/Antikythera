@@ -7,8 +7,10 @@ scenario "FathomMageTest.testDrawCardsAddedCounters" {
   hand A: "Blessings of Nature"
   battlefield A: "Fathom Mage"
   battlefield A: 5 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blessings of Nature" any_cost targeting any "Fathom Mage"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Fathom Mage"
   assert pt any A "Fathom Mage" 5 5
   assert hand A count 4

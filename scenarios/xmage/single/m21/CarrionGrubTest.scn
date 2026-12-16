@@ -6,9 +6,10 @@ scenario "CarrionGrubTest.etbTrigger" {
   # from cards/single/m21/CarrionGrubTest.java
   hand A: "Carrion Grub"
   battlefield A: 4 "Swamp"
-  library A: "Forest", "Forest", "Forest", "Forest", 30 "Plains"
+  library A: "Forest", "Forest", "Forest", "Forest", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Carrion Grub" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A count 4
 }
 
@@ -16,6 +17,8 @@ scenario "CarrionGrubTest.boostPower" {
   # from cards/single/m21/CarrionGrubTest.java
   battlefield A: "Carrion Grub"
   graveyard A: "Serra Angel"
-  run_to turn 1 postcombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 postcombat_main
   assert pt any A "Carrion Grub" 4 5
 }

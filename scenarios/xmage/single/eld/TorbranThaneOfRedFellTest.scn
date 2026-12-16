@@ -4,14 +4,17 @@
 
 scenario "TorbranThaneOfRedFellTest.basicTest" {
   # from cards/single/eld/TorbranThaneOfRedFellTest.java
+  lenient combat
   hand A: 2 "Lightning Bolt"
   battlefield A: 2 "Mountain"
   battlefield A: "Torbran, Thane of Red Fell"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Torbran, Thane of Red Fell"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Pillarfield Ox"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 20
   assert life B 11
   assert graveyard A contains 2 "Lightning Bolt"
@@ -20,13 +23,16 @@ scenario "TorbranThaneOfRedFellTest.basicTest" {
 
 scenario "TorbranThaneOfRedFellTest.opponentsTornbanAppliedToOwnPlaneswalkerTest" {
   # from cards/single/eld/TorbranThaneOfRedFellTest.java
+  lenient combat
   battlefield A: "Chandra, Novice Pyromancer"
   battlefield B: "Torbran, Thane of Red Fell"
   battlefield B: "Barbarian Horde"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Chandra, Novice Pyromancer" ability 3 targeting player B
   turn 2 B: attack "Barbarian Horde"
   turn 3 precombat_main A: activate "Chandra, Novice Pyromancer" ability 3 targeting any "Barbarian Horde"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert life A 15
   assert life B 18
   assert battlefield B contains 1 "Barbarian Horde"

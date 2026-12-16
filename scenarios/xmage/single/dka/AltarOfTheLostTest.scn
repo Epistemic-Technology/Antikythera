@@ -3,15 +3,17 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AltarOfTheLostTest.testFlashback" {
-  skip "unadjudicated: cast 'Lingering Souls' is not legal for A at turn 3 precombat_main; legal options: [play 'Plains'; activate 'Altar of the Lost'; pass]"
+  skip "unadjudicated: cast 'Lingering Souls' is not legal for A at turn 3 precombat_main; legal options: [play 'Mountain'; activate 'Altar of the Lost'; pass]"
   # from cards/single/dka/AltarOfTheLostTest.java
-  battlefield A: "Altar of the Lost"
+  battlefield A: "Altar of the Lost" tapped
   graveyard A: "Lingering Souls"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: x 0
   answer A: x 0
   answer A: x 2
   answer A: done
   turn 3 precombat_main A: cast "Lingering Souls" from graveyard targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A contains 2 "Spirit"
 }

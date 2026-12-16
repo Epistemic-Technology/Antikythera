@@ -4,13 +4,16 @@
 
 scenario "SpitemareTest.combatDamageTargetCreature" {
   # from cards/triggers/damage/SpitemareTest.java
+  lenient combat
   battlefield A: "Bronze Sable"
   battlefield A: "Grizzly Bears"
   battlefield B: "Spitemare"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bronze Sable"
   turn 1 B: block "Bronze Sable" with "Spitemare"
   target B: "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Bronze Sable"
   assert graveyard A contains 1 "Grizzly Bears"
   assert battlefield B contains 1 "Spitemare"
@@ -22,9 +25,11 @@ scenario "SpitemareTest.nonCombatDamageTargetCreature" {
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
   battlefield B: "Spitemare"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Spitemare"
   target B: "Hill Giant"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Hill Giant"
   assert graveyard B contains 1 "Spitemare"
@@ -32,12 +37,15 @@ scenario "SpitemareTest.nonCombatDamageTargetCreature" {
 
 scenario "SpitemareTest.combatDamageTargetPlayer" {
   # from cards/triggers/damage/SpitemareTest.java
+  lenient combat
   battlefield A: "Bronze Sable"
   battlefield B: "Spitemare"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bronze Sable"
   turn 1 B: block "Bronze Sable" with "Spitemare"
   target B: player A
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Bronze Sable"
   assert battlefield B contains 1 "Spitemare"
   assert life A 18
@@ -49,9 +57,11 @@ scenario "SpitemareTest.nonCombatDamageTargetPlayer" {
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
   battlefield B: "Spitemare"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Spitemare"
   target B: player A
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard B contains 1 "Spitemare"
   assert life A 17

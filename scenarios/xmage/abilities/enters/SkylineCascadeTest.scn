@@ -4,12 +4,15 @@
 
 scenario "SkylineCascadeTest.testPreventsTappedCreatureUntapping" {
   # from cards/abilities/enters/SkylineCascadeTest.java
+  lenient combat
   battlefield A: "Savannah Lions"
   hand B: "Skyline Cascade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Savannah Lions"
   turn 2 precombat_main B: play "Skyline Cascade"
   target B: "Savannah Lions"
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert tapped all "Savannah Lions"
   assert tapped all "Skyline Cascade"
 }
@@ -18,9 +21,11 @@ scenario "SkylineCascadeTest.testDoesNotStopUntappedCreatureUntapping" {
   # from cards/abilities/enters/SkylineCascadeTest.java
   battlefield A: "Savannah Lions"
   hand B: "Skyline Cascade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: play "Skyline Cascade"
   target B: "Savannah Lions"
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert untapped all "Savannah Lions"
   assert tapped all "Skyline Cascade"
 }

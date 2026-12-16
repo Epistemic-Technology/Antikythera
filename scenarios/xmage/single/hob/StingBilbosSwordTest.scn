@@ -9,9 +9,11 @@ scenario "StingBilbosSwordTest.testEtbAddsHoneByOppCreaturesAndAttaches" {
   battlefield A: "Silvercoat Lion"
   battlefield A: 2 "Plains"
   battlefield B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sting, Bilbo's Sword" any_cost targeting auto
   target A: "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert counters any "Sting, Bilbo's Sword" hone 2
   assert attached any "Sting, Bilbo's Sword" to any "Silvercoat Lion"
   assert pt any A "Silvercoat Lion" 4 2
@@ -22,7 +24,9 @@ scenario "StingBilbosSwordTest.testEtbAddsHoneEvenIfNoAttachTarget" {
   hand A: "Sting, Bilbo's Sword"
   battlefield A: 2 "Plains"
   battlefield B: 3 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sting, Bilbo's Sword" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert counters any "Sting, Bilbo's Sword" hone 3
 }

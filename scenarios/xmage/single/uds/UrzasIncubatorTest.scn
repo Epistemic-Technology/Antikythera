@@ -8,6 +8,8 @@ scenario "UrzasIncubatorTest.testEldraziCostReduction" {
   hand A: "Eldrazi Displacer"
   hand A: 2 "Eldrazi Mimic"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Urza's Incubator" any_cost targeting auto
   answer A: "Eldrazi"
   turn 1 postcombat_main A: cast "Eldrazi Displacer" any_cost targeting auto
@@ -17,7 +19,7 @@ scenario "UrzasIncubatorTest.testEldraziCostReduction" {
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: cast "Eldrazi Mimic" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Urza's Incubator"
   assert battlefield A contains 1 "Eldrazi Displacer"
   assert battlefield A contains 2 "Eldrazi Mimic"

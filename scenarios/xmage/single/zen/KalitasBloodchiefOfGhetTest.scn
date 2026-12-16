@@ -8,7 +8,9 @@ scenario "KalitasBloodchiefOfGhetTest.testTokenCreatedOnlyIfTargetDies" {
   battlefield A: 3 "Swamp"
   battlefield A: "Rest in Peace"
   battlefield B: "Gray Ogre"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: activate "Kalitas, Bloodchief of Ghet" targeting any "Gray Ogre"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A lacks "Vampire"
 }

@@ -10,9 +10,11 @@ scenario "FaerieFencingTest.testEffect" {
   battlefield B: "Mountain"
   battlefield B: "Silvercoat Lion"
   hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Faerie Fencing" any_cost targeting any "Silvercoat Lion"
   answer A: x 1
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Faerie Miscreant" in response to "Faerie Fencing"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard B contains 1 "Silvercoat Lion"
 }

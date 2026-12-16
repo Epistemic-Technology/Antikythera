@@ -3,15 +3,16 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SuperiorSpiderManTest.testSuperiorSpiderMan" {
-  skip "unadjudicated: cards in A's Exile is 0, expected 1"
   # from cards/single/spm/SuperiorSpiderManTest.java
   hand A: "Superior Spider-Man"
   graveyard A: "Adelbert Steiner"
   battlefield A: 4 "Underground Sea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Superior Spider-Man" any_cost targeting auto
   answer A: yes
   answer A: "Adelbert Steiner"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert exile A count 1
   assert is any "Superior Spider-Man" knight
   assert is any "Superior Spider-Man" spider

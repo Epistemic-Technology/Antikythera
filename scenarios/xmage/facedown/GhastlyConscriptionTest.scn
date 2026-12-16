@@ -9,8 +9,10 @@ scenario "GhastlyConscriptionTest.testGhastlyConscription" {
   graveyard A: "Ashcloud Phoenix"
   graveyard A: "Goblin Roughrider"
   graveyard A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ghastly Conscription" any_cost targeting player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert graveyard A count 2

@@ -4,25 +4,31 @@
 
 scenario "ClingingMistsTest.testCard" {
   # from cards/single/dka/ClingingMistsTest.java
+  lenient combat
   battlefield A: "White Knight"
   battlefield A: 3 "Forest"
   hand A: "Clinging Mists"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clinging Mists" any_cost targeting auto
   turn 1 A: attack "White Knight"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
 }
 
 scenario "ClingingMistsTest.testCardExile1" {
   # from cards/single/dka/ClingingMistsTest.java
+  lenient combat
   life A 5
   battlefield A: "Abbey Griffin"
   battlefield A: 3 "Forest"
   hand A: "Clinging Mists"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Abbey Griffin"
   turn 1 declare_blockers A: cast "Clinging Mists" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert life A 5
   assert life B 20
   assert tapped all "Abbey Griffin"
@@ -30,16 +36,19 @@ scenario "ClingingMistsTest.testCardExile1" {
 
 scenario "ClingingMistsTest.testCardExile2" {
   # from cards/single/dka/ClingingMistsTest.java
+  lenient combat
   life A 5
   battlefield A: 3 "Forest"
   hand A: "Clinging Mists"
   battlefield B: "Mountain"
   battlefield B: "Abbey Griffin"
   hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Abbey Griffin"
   turn 2 declare_blockers A: cast "Clinging Mists" any_cost targeting auto
   turn 2 postcombat_main B: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 6 draw
+  run_through turn 6 draw
   assert life A 2
   assert life B 20
   assert untapped all "Abbey Griffin"

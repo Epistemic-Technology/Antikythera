@@ -7,7 +7,9 @@ scenario "YevaNaturesHeraldTest.testOnBattlefield" {
   battlefield A: "Yeva, Nature's Herald"
   battlefield A: "Forest"
   hand A: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 begin_combat A: cast "Llanowar Elves" any_cost targeting auto
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "Llanowar Elves"
 }

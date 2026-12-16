@@ -8,9 +8,11 @@ scenario "RuneOfFlightTest.testGivesFlying" {
   battlefield A: "Bonesplitter"
   battlefield A: "Grizzly Bears"
   hand A: "Rune of Flight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rune of Flight" any_cost targeting any "Bonesplitter"
   turn 1 postcombat_main A: activate "Bonesplitter" targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert has any A "Grizzly Bears" flying
 }
 
@@ -20,8 +22,10 @@ scenario "RuneOfFlightTest.testGivesFlying2" {
   battlefield A: "Bonesplitter"
   battlefield A: "Grizzly Bears"
   hand A: "Rune of Flight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: activate "Bonesplitter" targeting any "Grizzly Bears"
   turn 1 precombat_main A: cast "Rune of Flight" any_cost targeting any "Bonesplitter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert has any A "Grizzly Bears" flying
 }

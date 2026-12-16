@@ -4,20 +4,26 @@
 
 scenario "SenuKeenEyedProtectorTest.test_NoTrigger_FromGraveyard" {
   # from cards/single/acr/SenuKeenEyedProtectorTest.java
+  lenient combat
   graveyard A: "Senu, Keen-Eyed Protector"
   battlefield A: "Isamaru, Hound of Konda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Isamaru, Hound of Konda"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 18
   assert battlefield A lacks "Senu, Keen-Eyed Protector"
 }
 
 scenario "SenuKeenEyedProtectorTest.test_NoTrigger_FromHand" {
   # from cards/single/acr/SenuKeenEyedProtectorTest.java
+  lenient combat
   hand A: "Senu, Keen-Eyed Protector"
   battlefield A: "Isamaru, Hound of Konda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Isamaru, Hound of Konda"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 18
   assert battlefield A lacks "Senu, Keen-Eyed Protector"
 }

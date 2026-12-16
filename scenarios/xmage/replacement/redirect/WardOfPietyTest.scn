@@ -9,11 +9,13 @@ scenario "WardOfPietyTest.testNonCombatDamageToPlayer" {
   hand A: "Ward of Piety"
   battlefield A: "Silvercoat Lion"
   battlefield A: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ward of Piety" any_cost targeting any "Silvercoat Lion"
   turn 1 begin_combat A: activate "Ward of Piety" targeting player B
   turn 1 begin_combat A: activate "Ward of Piety" targeting player B
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Ward of Piety"
   assert battlefield A contains 1 "Silvercoat Lion"

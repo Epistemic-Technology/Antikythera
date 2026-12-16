@@ -10,6 +10,8 @@ scenario "PreventAttachedEffectTest.testDamageToPlayerPrevented" {
   hand B: "Silvercoat Lion"
   hand B: "Pillarfield Ox"
   battlefield B: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Temporal Isolation" any_cost targeting any "Kaervek the Merciless"
   turn 2 precombat_main B: cast "Silvercoat Lion" any_cost targeting auto
   turn 2 precombat_main A: wait
@@ -17,7 +19,7 @@ scenario "PreventAttachedEffectTest.testDamageToPlayerPrevented" {
   target A: player B
   turn 2 precombat_main B: cast "Pillarfield Ox" any_cost targeting auto
   target A: "Silvercoat Lion"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Kaervek the Merciless"
   assert battlefield A contains 1 "Temporal Isolation"
   assert battlefield B contains 1 "Silvercoat Lion"

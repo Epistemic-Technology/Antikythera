@@ -6,11 +6,12 @@ scenario "ChaosWandTest.testChaosWant" {
   # from cards/abilities/activated/ChaosWandTest.java
   battlefield A: "Chaos Wand"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
   library B: "Swamp", "Swamp", "Swamp", "Blood Tithe", "Island"
   turn 1 precombat_main A: activate "Chaos Wand" targeting auto
   target A: player B
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 23
   assert life B 17
   assert library B contains 1 "Island"

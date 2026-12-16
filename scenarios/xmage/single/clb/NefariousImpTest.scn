@@ -8,9 +8,11 @@ scenario "NefariousImpTest.test_TwoPermanentsLeave_OneTrigger" {
   hand A: "Echoing Truth"
   battlefield A: 2 "Island"
   battlefield A: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Echoing Truth" any_cost targeting any "Grizzly Bears"
   target A: none
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A contains 2 "Grizzly Bears"
 }
 
@@ -20,7 +22,9 @@ scenario "NefariousImpTest.test_OpponentPermanentsLeave_NoTrigger" {
   hand A: "Echoing Truth"
   battlefield A: 2 "Island"
   battlefield B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Echoing Truth" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand B contains 2 "Grizzly Bears"
 }

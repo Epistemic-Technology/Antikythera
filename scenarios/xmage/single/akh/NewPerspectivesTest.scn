@@ -10,10 +10,12 @@ scenario "NewPerspectivesTest.newPerspectives_7Cards_FreeCycling" {
   hand A: "New Perspectives"
   hand A: 3 "Mountain"
   hand A: "Flame Jet"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 1 begin_combat A: activate "Flame Jet" targeting auto
   answer A: yes
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "New Perspectives"
   assert graveyard A contains 1 "Flame Jet"
   assert hand A count 7
@@ -25,9 +27,11 @@ scenario "NewPerspectivesTest.newPerspectives_LessThan7Cards_CyclingNotFree" {
   battlefield A: "Reliquary Tower"
   hand A: "New Perspectives"
   hand A: "Flame Jet"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 1 begin_combat A: check cannot_activate "Flame Jet"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "New Perspectives"
   assert graveyard A lacks "Flame Jet"
   assert hand A contains 1 "Flame Jet"
@@ -41,11 +45,13 @@ scenario "NewPerspectivesTest.newPerspectives_PlayingSecondOneWithFewerThan7Card
   battlefield A: "Reliquary Tower"
   hand A: 2 "New Perspectives"
   hand A: "Flame Jet"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 3 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 3 begin_combat A: activate "Flame Jet" targeting auto
   answer A: yes
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert battlefield A contains 2 "New Perspectives"
   assert hand A count 8
   assert graveyard A contains 1 "Flame Jet"
@@ -59,11 +65,13 @@ scenario "NewPerspectivesTest.newPerspectives_PlayingSecondOneWithMoreThan7Cards
   hand A: 2 "New Perspectives"
   hand A: 3 "Mountain"
   hand A: "Flame Jet"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 3 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 3 begin_combat A: activate "Flame Jet" targeting auto
   answer A: yes
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert graveyard A lacks "New Perspectives"
   assert battlefield A contains 2 "New Perspectives"
   assert graveyard A contains 1 "Flame Jet"

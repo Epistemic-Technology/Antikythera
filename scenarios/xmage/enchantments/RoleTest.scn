@@ -7,8 +7,10 @@ scenario "RoleTest.testRegular" {
   battlefield A: 3 "Plains"
   battlefield A: "Nexus Wardens"
   hand A: "Cursed Courtier"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Cursed Courtier"
   assert battlefield A contains 1 "Cursed"
   assert pt any A "Cursed Courtier" 1 1
@@ -21,9 +23,11 @@ scenario "RoleTest.testReplace" {
   battlefield A: "Nexus Wardens"
   hand A: "Cursed Courtier"
   hand A: "Monstrous Rage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
   turn 1 postcombat_main A: cast "Monstrous Rage" any_cost targeting any "Cursed Courtier"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Cursed Courtier"
   assert graveyard A contains 1 "Monstrous Rage"
   assert battlefield A lacks "Cursed"
@@ -40,11 +44,13 @@ scenario "RoleTest.testReplaceResponse" {
   battlefield A: "Nexus Wardens"
   hand A: "Cursed Courtier"
   hand A: "Monstrous Rage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main A: cast "Monstrous Rage" any_cost targeting any "Cursed Courtier"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Cursed Courtier"
   assert graveyard A contains 1 "Monstrous Rage"
   assert battlefield A contains 1 "Cursed"
@@ -62,9 +68,11 @@ scenario "RoleTest.testSeparatePlayer" {
   battlefield B: "Nexus Wardens"
   hand A: "Cursed Courtier"
   hand B: "Monstrous Rage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
   turn 1 postcombat_main B: cast "Monstrous Rage" any_cost targeting any "Cursed Courtier"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Cursed Courtier"
   assert graveyard B contains 1 "Monstrous Rage"
   assert battlefield A contains 1 "Cursed"
@@ -82,11 +90,12 @@ scenario "RoleTest.testDoesntEnter" {
   battlefield A: "Nexus Wardens"
   hand A: "Cursed Courtier"
   hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cursed Courtier" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Cursed Courtier"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Cursed Courtier"
   assert battlefield A lacks "Cursed"
   assert graveyard A contains 1 "Cursed Courtier"
@@ -101,8 +110,10 @@ scenario "RoleTest.testProtectionNotCreated" {
   battlefield A: "Nexus Wardens"
   hand A: "Monstrous Rage"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Monstrous Rage" any_cost targeting any "Azorius First-Wing"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Monstrous Rage"
   assert pt any A "Azorius First-Wing" 4 2
   assert life A 20
@@ -114,11 +125,13 @@ scenario "RoleTest.testBecomeBrutes" {
   battlefield A: "Nexus Wardens"
   hand A: "Become Brutes"
   battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Runeclaw Bear"
   target A: "Nexus Wardens"
   turn 1 precombat_main A: cast "Become Brutes" any_cost targeting auto
   answer A: "<i>Constellation</i>"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Become Brutes"
   assert pt any A "Runeclaw Bear" 3 3
   assert pt any A "Nexus Wardens" 2 5

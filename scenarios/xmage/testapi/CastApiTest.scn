@@ -9,9 +9,11 @@ scenario "CastApiTest.testTwoInstancesInARow" {
   battlefield A: 2 "Plains"
   hand A: "Last Breath"
   hand A: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Last Breath" any_cost targeting any "Grizzly Bears"
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Grizzly Bears"
   assert life A 20
 }

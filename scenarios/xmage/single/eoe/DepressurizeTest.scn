@@ -7,8 +7,10 @@ scenario "DepressurizeTest.test_Destroy" {
   battlefield A: "Centaur Courser"
   hand A: "Depressurize"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Depressurize" any_cost targeting any "Centaur Courser"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Centaur Courser"
 }
 
@@ -17,8 +19,10 @@ scenario "DepressurizeTest.test_NoDestroy" {
   battlefield A: "Alpine Grizzly"
   hand A: "Depressurize"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Depressurize" any_cost targeting any "Alpine Grizzly"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Alpine Grizzly"
   assert pt any A "Alpine Grizzly" 1 2
 }

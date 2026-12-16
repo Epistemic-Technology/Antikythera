@@ -9,7 +9,8 @@ scenario "MaskwoodNexusTest.magdaSearch" {
   battlefield A: "Maskwood Nexus"
   battlefield A: 10 "Mountain"
   battlefield A: "Treasure Vault"
-  library A: "Pinnacle Monk", "Sol Ring", 30 "Plains"
+  library A: "Pinnacle Monk", "Sol Ring", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Treasure Vault" targeting auto
   answer A: x 5
   answer A: "Treasure"
@@ -19,7 +20,7 @@ scenario "MaskwoodNexusTest.magdaSearch" {
   answer A: "Treasure"
   turn 1 postcombat_main A: activate "Magda, Brazen Outlaw" targeting auto
   target A: "Pinnacle Monk"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Pinnacle Monk"
   assert battlefield A contains 1 "Magda, Brazen Outlaw"
 }

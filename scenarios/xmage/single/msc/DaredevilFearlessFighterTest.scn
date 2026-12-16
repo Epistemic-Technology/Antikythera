@@ -4,14 +4,16 @@
 
 scenario "DaredevilFearlessFighterTest.test_AttackExilesDealsDamageAndPlayThisTurn" {
   # from cards/single/msc/DaredevilFearlessFighterTest.java
+  lenient combat
   battlefield A: "Daredevil, Fearless Fighter"
   battlefield A: 2 "Forest"
   library A: "Grizzly Bears"
+  library B: 30 "Mountain"
   turn 1 A: attack "Daredevil, Fearless Fighter" at player B
   target A: player B
   turn 1 postcombat_main A: check can_cast "Grizzly Bears"
   turn 1 postcombat_main A: cast "Grizzly Bears" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 18
   assert life B 15
   assert battlefield A contains 1 "Grizzly Bears"
@@ -19,14 +21,16 @@ scenario "DaredevilFearlessFighterTest.test_AttackExilesDealsDamageAndPlayThisTu
 
 scenario "DaredevilFearlessFighterTest.test_CantPlayNextTurn" {
   # from cards/single/msc/DaredevilFearlessFighterTest.java
+  lenient combat
   battlefield A: "Daredevil, Fearless Fighter"
   battlefield A: 2 "Forest"
   library A: "Grizzly Bears", "Island"
+  library B: 30 "Mountain"
   turn 1 A: attack "Daredevil, Fearless Fighter" at player B
   target A: player B
   turn 1 postcombat_main A: check can_cast "Grizzly Bears"
   turn 3 precombat_main A: check cannot_cast "Grizzly Bears"
-  run_to turn 3 end
+  run_through turn 3 end
   assert exile A contains 1 "Grizzly Bears"
   assert life A 18
   assert life B 15
@@ -37,20 +41,24 @@ scenario "DaredevilFearlessFighterTest.test_OtherSourceYouControl" {
   battlefield A: "Daredevil, Fearless Fighter"
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 17
   assert life B 17
 }
 
 scenario "DaredevilFearlessFighterTest.test_ManaValueZeroDealsNoDamage" {
   # from cards/single/msc/DaredevilFearlessFighterTest.java
+  lenient combat
   battlefield A: "Daredevil, Fearless Fighter"
   library A: "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Daredevil, Fearless Fighter" at player B
   turn 1 postcombat_main A: play "Mountain"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 17
   assert battlefield A contains 1 "Mountain"

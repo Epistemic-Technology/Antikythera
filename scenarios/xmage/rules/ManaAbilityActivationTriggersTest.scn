@@ -7,9 +7,11 @@ scenario "ManaAbilityActivationTriggersTest.test_KurkeshOnakkeAncient_ArtifactAb
   battlefield A: "Kurkesh, Onakke Ancient"
   battlefield A: "Bottle Gnomes"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Bottle Gnomes" targeting auto
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 26
 }
 
@@ -18,8 +20,10 @@ scenario "ManaAbilityActivationTriggersTest.test_KurkeshOnakkeAncient_NonArtifac
   battlefield A: "Kurkesh, Onakke Ancient"
   battlefield A: "Mountain"
   battlefield A: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 19
 }
 
@@ -28,12 +32,14 @@ scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCre
   battlefield A: "Illusionist's Bracers"
   battlefield A: 3 "Mountain"
   battlefield A: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Illusionist's Bracers" targeting any "Prodigal Pyromancer"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
   answer A: no
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 18
 }
 
@@ -41,8 +47,10 @@ scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_NotEquipped
   # from cards/rules/ManaAbilityActivationTriggersTest.java
   battlefield A: "Illusionist's Bracers"
   battlefield A: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 19
 }
 
@@ -52,10 +60,12 @@ scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCre
   battlefield A: "Illusionist's Bracers"
   battlefield A: 3 "Mountain"
   battlefield A: "Bottle Gnomes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Illusionist's Bracers" targeting any "Bottle Gnomes"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Bottle Gnomes" targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 23
 }

@@ -8,7 +8,8 @@ scenario "EliteSpellbinderTest.testCostIncreaseDoesntAffectCascade" {
   hand A: "Elite Spellbinder"
   battlefield B: 10 "Wastes"
   hand B: "Maelstrom Colossus"
-  library B: "Shock", "Lightning Bolt", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Shock", "Lightning Bolt", 30 "Mountain"
   turn 1 precombat_main A: cast "Elite Spellbinder" any_cost targeting auto
   target A: player B
   answer A: "Maelstrom Colossus"
@@ -16,7 +17,7 @@ scenario "EliteSpellbinderTest.testCostIncreaseDoesntAffectCascade" {
   turn 2 precombat_main B: cast "Maelstrom Colossus" any_cost targeting auto
   answer B: yes
   target B: player A
-  run_to turn 2 end
+  run_through turn 2 end
   assert tapped_count "Wastes" 10
   assert life A 17
 }

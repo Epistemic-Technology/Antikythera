@@ -4,11 +4,14 @@
 
 scenario "BloodthirstTest.testNormal" {
   # from cards/abilities/keywords/BloodthirstTest.java
+  lenient combat
   battlefield A: "Elite Vanguard"
   battlefield B: "Isao, Enlightened Bushi"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Isao, Enlightened Bushi"
   turn 2 A: block "Isao, Enlightened Bushi" with "Elite Vanguard"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert pt any B "Isao, Enlightened Bushi" 4 3
   assert battlefield A lacks "Elite Vanguard"
 }

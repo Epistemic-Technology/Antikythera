@@ -3,16 +3,17 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PutToGraveyardTest.testExileToGraveyard2" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Silvercoat Lion', pick: None }) was never used; decisions it could not answer: Discard [[discard Plains]]"
   # from cards/abilities/activated/PutToGraveyardTest.java
   battlefield A: 3 "Plains"
   battlefield A: "Oracle of Dust"
   battlefield B: "Silvercoat Lion"
   hand A: "Swords to Plowshares"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Swords to Plowshares" any_cost targeting any "Silvercoat Lion"
   turn 1 postcombat_main A: activate "Oracle of Dust" targeting auto
   target A: "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Swords to Plowshares"
   assert graveyard B contains 1 "Silvercoat Lion"
   assert graveyard A count 2

@@ -9,10 +9,12 @@ scenario "EquipRestrictedTest.testEquipQualityRestrictionDoesNotBlockDirectAttac
   battlefield B: "Silvercoat Lion"
   battlefield B: "Excalibur, Sword of Eden"
   battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: check cannot_activate "Excalibur, Sword of Eden"
   turn 2 precombat_main B: activate "Auriok Windwalker" targeting any "Excalibur, Sword of Eden"
   target B: "Silvercoat Lion"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert attached any "Excalibur, Sword of Eden" to any "Silvercoat Lion"
   assert pt any B "Silvercoat Lion" 12 2
 }
@@ -23,13 +25,15 @@ scenario "EquipRestrictedTest.testEquipONaginataSustainsItsOwnHost" {
   battlefield A: "Memnite"
   battlefield A: "O-Naginata"
   hand A: "Giant Growth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Memnite"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "O-Naginata" targeting any "Memnite"
   turn 1 end_combat A: check power A "Memnite" 7
   turn 1 end_combat A: check toughness A "Memnite" 4
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert attached any "O-Naginata" to any "Memnite"
   assert pt any A "Memnite" 4 1
 }

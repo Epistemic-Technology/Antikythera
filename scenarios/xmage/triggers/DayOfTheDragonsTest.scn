@@ -12,9 +12,11 @@ scenario "DayOfTheDragonsTest.TestTokensAreCreatedAndExiled" {
   battlefield B: "Shivan Dragon"
   battlefield B: 2 "Plains"
   hand B: "Disenchant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Day of the Dragons" any_cost targeting auto
   turn 1 postcombat_main B: cast "Disenchant" any_cost targeting any "Day of the Dragons"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Day of the Dragons"
   assert graveyard B contains 1 "Disenchant"
   assert battlefield A contains 1 "Silvercoat Lion"

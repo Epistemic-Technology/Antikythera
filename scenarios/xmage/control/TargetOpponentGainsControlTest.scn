@@ -7,8 +7,10 @@ scenario "TargetOpponentGainsControlTest.testPermanentControlEffect" {
   hand A: 3 "Lightning Bolt"
   battlefield A: "Treacherous Pit-Dweller"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Treacherous Pit-Dweller"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B contains 1 "Treacherous Pit-Dweller"
 }
 
@@ -19,11 +21,13 @@ scenario "TargetOpponentGainsControlTest.testChangeControlEffectFromTwoCards" {
   battlefield A: "Treacherous Pit-Dweller"
   battlefield A: 5 "Mountain"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: cast "Lightning Bolt" any_cost targeting any "Treacherous Pit-Dweller"
   turn 1 precombat_main A: cast "Unhallowed Pact" any_cost targeting any "Treacherous Pit-Dweller"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Treacherous Pit-Dweller"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Treacherous Pit-Dweller"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Unhallowed Pact"
   assert graveyard A contains 3 "Lightning Bolt"
   assert graveyard A lacks "Treacherous Pit-Dweller"

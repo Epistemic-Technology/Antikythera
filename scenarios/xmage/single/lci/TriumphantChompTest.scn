@@ -8,8 +8,10 @@ scenario "TriumphantChompTest.test_chomp_nodinosaur" {
   battlefield A: "Mountain"
   battlefield A: "Enormous Baloth"
   battlefield B: "Colossadactyl"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Triumphant Chomp" any_cost targeting any "Colossadactyl"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert damage any B "Colossadactyl" 2
 }
 
@@ -20,7 +22,9 @@ scenario "TriumphantChompTest.test_chomp_dinosaur" {
   battlefield A: "Bellowing Aegisaur"
   battlefield A: "Raging Regisaur"
   battlefield B: "Colossadactyl"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Triumphant Chomp" any_cost targeting any "Colossadactyl"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert damage any B "Colossadactyl" 4
 }

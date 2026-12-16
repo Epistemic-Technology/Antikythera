@@ -8,9 +8,11 @@ scenario "CounterspellTest.testCounterSplitSpell" {
   battlefield A: 2 "Mountain"
   battlefield B: 2 "Island"
   hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Boom" any_cost targeting any "Mountain", any "Island"
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Boom"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Boom // Bust"
   assert graveyard B contains 1 "Counterspell"
   assert battlefield A contains 2 "Mountain"
@@ -27,12 +29,14 @@ scenario "CounterspellTest.testCopyCounterToCounter" {
   battlefield A: 2 "Island"
   battlefield B: 2 "Island"
   hand B: "Memory Lapse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main B: cast "Memory Lapse" any_cost targeting any "Lightning Bolt"
   turn 1 precombat_main A: cast "Twincast" any_cost targeting any "Memory Lapse" in response to "Memory Lapse"
   answer A: yes
   target A: "Memory Lapse"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Twincast"
   assert library B contains 1 "Memory Lapse"
@@ -48,12 +52,14 @@ scenario "CounterspellTest.testCopyCounterToCounterGraveyard" {
   battlefield A: 2 "Island"
   battlefield B: 2 "Island"
   hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Lightning Bolt"
   turn 1 precombat_main A: cast "Twincast" any_cost targeting any "Counterspell" in response to "Counterspell"
   answer A: yes
   target A: "Counterspell"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Twincast"
   assert graveyard B contains 1 "Counterspell"
@@ -69,12 +75,14 @@ scenario "CounterspellTest.testCopyCounterToCounterExile" {
   battlefield A: 2 "Island"
   battlefield B: 3 "Island"
   hand B: "Dissipate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main B: cast "Dissipate" any_cost targeting any "Lightning Bolt"
   turn 1 precombat_main A: cast "Twincast" any_cost targeting any "Dissipate" in response to "Dissipate"
   answer A: yes
   target A: "Dissipate"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Twincast"
   assert exile B contains 1 "Dissipate"

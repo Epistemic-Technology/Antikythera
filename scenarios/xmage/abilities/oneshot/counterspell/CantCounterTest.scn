@@ -9,9 +9,11 @@ scenario "CantCounterTest.testCantCounterLoxodon" {
   hand A: "Loxodon Smiter"
   hand B: "Counterspell"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Loxodon Smiter" any_cost targeting auto
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Loxodon Smiter" in response to "Loxodon Smiter"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Loxodon Smiter"

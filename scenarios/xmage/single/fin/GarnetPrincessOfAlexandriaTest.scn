@@ -4,32 +4,41 @@
 
 scenario "GarnetPrincessOfAlexandriaTest.test_Targets_0" {
   # from cards/single/fin/GarnetPrincessOfAlexandriaTest.java
+  lenient combat
   battlefield A: "Garnet, Princess of Alexandria"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Garnet, Princess of Alexandria" at player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 18
 }
 
 scenario "GarnetPrincessOfAlexandriaTest.test_Targets_1" {
   # from cards/single/fin/GarnetPrincessOfAlexandriaTest.java
+  lenient combat
   battlefield A: "Garnet, Princess of Alexandria"
   hand A: "Summon: Choco/Mog"
   battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Summon: Choco/Mog" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 A: attack "Garnet, Princess of Alexandria" at player B
   answer A: "Summon: Choco/Mog"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert counters any "Summon: Choco/Mog" lore 0
   assert life B 16
 }
 
 scenario "GarnetPrincessOfAlexandriaTest.test_Targets_2" {
   # from cards/single/fin/GarnetPrincessOfAlexandriaTest.java
+  lenient combat
   battlefield A: "Garnet, Princess of Alexandria"
   hand A: 2 "Summon: Choco/Mog"
   battlefield A: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Summon: Choco/Mog" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -39,7 +48,7 @@ scenario "GarnetPrincessOfAlexandriaTest.test_Targets_2" {
   turn 1 A: attack "Garnet, Princess of Alexandria" at player B
   answer A: "Summon: Choco/Mog"
   answer A: "Summon: Choco/Mog"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert counters any "Summon: Choco/Mog" lore 0
   assert life B 14
 }

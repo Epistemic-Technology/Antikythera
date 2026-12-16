@@ -8,10 +8,12 @@ scenario "UlamogTheInfiniteGyreTest.testDisabledEffectOnChangeZone" {
   hand A: "Ulamog, the Infinite Gyre"
   battlefield B: 2 "Island"
   hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ulamog, the Infinite Gyre" any_cost targeting auto
   target A: "Island"
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Ulamog, the Infinite Gyre" in response to "Ulamog, the Infinite Gyre"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A lacks "Ulamog, the Infinite Gyre"
   assert battlefield A lacks "Ulamog, the Infinite Gyre"
   assert graveyard B contains 1 "Counterspell"
@@ -27,10 +29,12 @@ scenario "UlamogTheInfiniteGyreTest.testControlledByOtherPlayer" {
   battlefield B: 4 "Island"
   hand B: "Control Magic"
   graveyard B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kozilek, Butcher of Truth" any_cost targeting auto
   turn 2 precombat_main B: cast "Control Magic" any_cost targeting any "Kozilek, Butcher of Truth"
   turn 2 postcombat_main A: cast "Unholy Hunger" any_cost targeting any "Kozilek, Butcher of Truth"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A lacks "Kozilek, Butcher of Truth"
   assert battlefield B lacks "Kozilek, Butcher of Truth"
   assert life A 20
@@ -52,9 +56,11 @@ scenario "UlamogTheInfiniteGyreTest.testFaceDownToGraveyard" {
   hand A: "Ixidron"
   battlefield B: 4 "Plains"
   hand B: "Wrath of God"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ixidron" any_cost targeting auto
   turn 2 precombat_main B: cast "Wrath of God" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A lacks "Ixidron"
   assert graveyard B contains 1 "Wrath of God"
   assert graveyard A count 0

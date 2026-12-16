@@ -11,8 +11,10 @@ scenario "EmbodimentOfAgoniesTest.testHybridAndPhyrexian" {
   graveyard A: "Tormented Soul"
   graveyard A: "Gut Shot"
   graveyard A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Embodiment of Agonies" 5 5
 }
 
@@ -23,8 +25,10 @@ scenario "EmbodimentOfAgoniesTest.testSplitCards2" {
   graveyard A: "Turn // Burn"
   graveyard A: "Divination"
   graveyard A: "Magma Jet"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Embodiment of Agonies" 3 3
 }
 
@@ -34,8 +38,10 @@ scenario "EmbodimentOfAgoniesTest.testEmptyManaCosts" {
   battlefield A: 3 "Swamp"
   hand A: "Embodiment of Agonies"
   graveyard A: "Ancestral Vision"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Embodiment of Agonies"
 }
 
@@ -45,7 +51,9 @@ scenario "EmbodimentOfAgoniesTest.testXCosts" {
   hand A: "Embodiment of Agonies"
   graveyard A: "Lightning Bolt"
   graveyard A: "Fireball"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Embodiment of Agonies" 2 2
 }

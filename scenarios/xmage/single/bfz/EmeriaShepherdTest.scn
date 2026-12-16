@@ -9,11 +9,13 @@ scenario "EmeriaShepherdTest.emeriaInteractionWithBruna" {
   hand A: "Plains"
   graveyard A: "Bruna, the Fading Light"
   battlefield A: 7 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Plains"
   answer A: yes
   answer A: yes
   target A: "Bruna, the Fading Light"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A lacks "Plains"
   assert graveyard A lacks "Bruna, the Fading Light"
   assert hand A lacks "Bruna, the Fading Light"

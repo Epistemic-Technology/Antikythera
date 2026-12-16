@@ -8,10 +8,12 @@ scenario "SweepTest.testSweep1x" {
   battlefield A: 5 "Plains"
   battlefield A: "Raging Goblin"
   hand A: "Plow Through Reito"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Plow Through Reito" any_cost targeting auto
   target A: "Raging Goblin"
   target A: "Plains"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Raging Goblin"
   assert battlefield A contains 4 "Plains"
   assert pt any A "Raging Goblin" 2 2
@@ -23,11 +25,13 @@ scenario "SweepTest.testSweep2x" {
   battlefield A: 5 "Plains"
   battlefield A: "Raging Goblin"
   hand A: "Plow Through Reito"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Plow Through Reito" any_cost targeting auto
   target A: "Raging Goblin"
   target A: "Plains"
   target A: "Plains"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Raging Goblin"
   assert battlefield A contains 3 "Plains"
   assert pt any A "Raging Goblin" 3 3
@@ -39,12 +43,14 @@ scenario "SweepTest.testSweep3x" {
   battlefield A: 5 "Plains"
   battlefield A: "Raging Goblin"
   hand A: "Plow Through Reito"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Plow Through Reito" any_cost targeting auto
   target A: "Raging Goblin"
   target A: "Plains"
   target A: "Plains"
   target A: "Plains"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Raging Goblin"
   assert battlefield A contains 2 "Plains"
   assert pt any A "Raging Goblin" 4 4
@@ -56,9 +62,11 @@ scenario "SweepTest.testSweep0x" {
   battlefield A: 5 "Plains"
   battlefield A: "Raging Goblin"
   hand A: "Plow Through Reito"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Plow Through Reito" any_cost targeting auto
   target A: none
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Raging Goblin"
   assert battlefield A contains 5 "Plains"
   assert pt any A "Raging Goblin" 1 1

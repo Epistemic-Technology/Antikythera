@@ -6,7 +6,9 @@ scenario "MayhemTest.testCastRegular" {
   # from cards/abilities/keywords/MayhemTest.java
   battlefield A: 4 "Mountain"
   hand A: "Spider-Islanders"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spider-Islanders" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Spider-Islanders"
 }

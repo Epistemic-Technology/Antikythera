@@ -9,9 +9,11 @@ scenario "JourneyToNowhereTest.testTargetGetsExiledAndReturns" {
   hand B: "Disenchant"
   battlefield B: "Silvercoat Lion"
   battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Journey to Nowhere" any_cost targeting auto
   turn 1 postcombat_main B: cast "Disenchant" any_cost targeting any "Journey to Nowhere"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Journey to Nowhere"
   assert graveyard B contains 1 "Disenchant"
   assert battlefield B contains 1 "Silvercoat Lion"

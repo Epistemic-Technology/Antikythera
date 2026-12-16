@@ -3,16 +3,17 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AlchemistsRefugeTest.testCastAsThoughHasFlash" {
-  skip "unadjudicated: copies of 'Elite Vanguard' in A's Battlefield is 0, expected 1"
   # from cards/asthough/AlchemistsRefugeTest.java
   battlefield A: "Alchemist's Refuge"
   battlefield A: "Forest"
   battlefield A: "Island"
   battlefield A: "Plains"
   hand A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Alchemist's Refuge" ability 2 targeting auto
   turn 2 begin_combat A: cast "Elite Vanguard" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Elite Vanguard"

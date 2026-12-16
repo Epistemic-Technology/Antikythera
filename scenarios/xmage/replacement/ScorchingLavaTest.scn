@@ -7,9 +7,11 @@ scenario "ScorchingLavaTest.testTargetGetExiled" {
   battlefield A: 3 "Mountain"
   hand A: "Scorching Lava"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Scorching Lava" any_cost targeting any "Silvercoat Lion"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Scorching Lava"
   assert exile B contains 1 "Silvercoat Lion"
 }

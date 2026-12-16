@@ -8,11 +8,13 @@ scenario "PanharmoniconTest.testAddsTrigger" {
   battlefield A: 2 "Plains"
   hand A: "Soul Warden"
   hand A: "Devout Monk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Soul Warden" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Devout Monk" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 24
 }
 
@@ -22,11 +24,13 @@ scenario "PanharmoniconTest.testDoesntAddOpponentsTriggers" {
   battlefield B: 2 "Plains"
   hand B: "Soul Warden"
   hand B: "Devout Monk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Soul Warden" any_cost targeting auto
   turn 2 precombat_main A: wait
   turn 2 precombat_main B: wait
   turn 2 precombat_main B: cast "Devout Monk" any_cost targeting auto
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life B 22
 }
 
@@ -34,8 +38,10 @@ scenario "PanharmoniconTest.testDoesntAddLandsTriggers" {
   # from cards/replacement/PanharmoniconTest.java
   battlefield A: "Panharmonicon"
   hand A: "Radiant Fountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Radiant Fountain"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 22
 }
 
@@ -45,9 +51,11 @@ scenario "PanharmoniconTest.test_OneOrMoreTokensEnter_TriggersAdditionalTime" {
   battlefield A: "Kambal, Profiteering Mayor"
   hand A: "Raise the Alarm"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
   answer A: "Whenever one or more tokens you control enter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Soldier"
   assert life A 22
   assert life B 18

@@ -5,7 +5,9 @@
 scenario "GeorgiouTerranEmperorTest.test_EndStep_LoseAndDraw" {
   # from cards/single/trk/GeorgiouTerranEmperorTest.java
   battlefield A: "Georgiou, Terran Emperor"
-  run_to turn 2 upkeep
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 upkeep
   assert life A 17
   assert hand A count 1
   assert battlefield A lacks "Officer"
@@ -14,7 +16,9 @@ scenario "GeorgiouTerranEmperorTest.test_EndStep_LoseAndDraw" {
 scenario "GeorgiouTerranEmperorTest.test_EndStep_OnlyYourEndStep" {
   # from cards/single/trk/GeorgiouTerranEmperorTest.java
   battlefield A: "Georgiou, Terran Emperor"
-  run_to turn 3 upkeep
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 3 upkeep
   assert life A 17
   assert life B 20
 }

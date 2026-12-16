@@ -10,8 +10,10 @@ scenario "LegendarySorceryTest.testCastSuccessful" {
   battlefield A: "Akroma, Angel of Wrath"
   battlefield B: "Silvercoat Lion"
   battlefield B: "Akroma, Angel of Wrath"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Urza's Ruinous Blast" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Urza's Ruinous Blast"
   assert battlefield A contains 5 "Plains"
   assert battlefield A lacks "Silvercoat Lion"
@@ -30,10 +32,12 @@ scenario "LegendarySorceryTest.testCastSuccessfulFromExile" {
   battlefield B: "Silvercoat Lion"
   battlefield B: "Akroma, Angel of Wrath"
   graveyard B: "Urza's Ruinous Blast"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dire Fleet Daredevil" any_cost targeting auto
   target A: "Urza's Ruinous Blast"
   turn 1 postcombat_main A: cast "Urza's Ruinous Blast" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile B contains 1 "Urza's Ruinous Blast"
   assert hand A lacks "Dire Fleet Daredevil"
   assert battlefield A lacks "Dire Fleet Daredevil"

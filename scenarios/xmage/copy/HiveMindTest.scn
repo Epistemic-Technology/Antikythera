@@ -7,10 +7,12 @@ scenario "HiveMindTest.testTransform" {
   battlefield A: "Mountain"
   battlefield A: "Hive Mind"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer B: yes
   target B: player A
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 17
   assert life A 17
 }

@@ -3,13 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CrewTest.crewTriggerPilotTest" {
-  skip "unadjudicated: queued answer Text('Speedway Fanatic') was never used"
   # from cards/abilities/keywords/CrewTest.java
   battlefield A: "Smuggler's Copter"
   battlefield A: "Speedway Fanatic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Smuggler's Copter" targeting auto
   answer A: "Speedway Fanatic"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped_count "Speedway Fanatic" 1
   assert pt any A "Smuggler's Copter" 3 3
   assert has any A "Smuggler's Copter" haste
@@ -18,40 +19,43 @@ scenario "CrewTest.crewTriggerPilotTest" {
 }
 
 scenario "CrewTest.testThatBouncingACrewedVehicleWillUncrewIt" {
-  skip "unadjudicated: queued answer Text('Speedway Fanatic') was never used"
   # from cards/abilities/keywords/CrewTest.java
   battlefield A: "Smuggler's Copter"
   battlefield A: "Speedway Fanatic"
   battlefield A: 7 "Island"
   hand A: "Evacuation"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Smuggler's Copter" targeting auto
   answer A: "Speedway Fanatic"
   turn 1 begin_combat A: cast "Evacuation" any_cost targeting auto
   turn 1 postcombat_main A: cast "Smuggler's Copter" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert is not any "Smuggler's Copter" creature
 }
 
 scenario "CrewTest.testGiantOx" {
-  skip "unadjudicated: queued answer Text('Giant Ox') was never used"
   # from cards/abilities/keywords/CrewTest.java
   battlefield A: "Giant Ox"
   battlefield A: "Colossal Plow"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Colossal Plow" targeting auto
   answer A: "Giant Ox"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert tapped all "Giant Ox"
   assert is any "Colossal Plow" creature
 }
 
 scenario "CrewTest.testHotshotMechanic" {
-  skip "unadjudicated: queued answer Text('Hotshot Mechanic') was never used"
   # from cards/abilities/keywords/CrewTest.java
   battlefield A: "Hotshot Mechanic"
   battlefield A: "Aradara Express"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Aradara Express" targeting auto
   answer A: "Hotshot Mechanic"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Hotshot Mechanic"
   assert is any "Aradara Express" artifact
   assert is any "Aradara Express" creature

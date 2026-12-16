@@ -8,12 +8,13 @@ scenario "MaralenFaeAscendantTest.test_CastDoubleFacedCard" {
   battlefield A: "Elvish Visionary"
   hand A: "Fyndhorn Elves"
   battlefield A: "Forest"
-  library B: "Kazandu Mammoth", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Kazandu Mammoth", 30 "Mountain"
   turn 1 precombat_main A: cast "Fyndhorn Elves" any_cost targeting auto
   target A: player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Kazandu Mammoth" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Kazandu Mammoth"
 }

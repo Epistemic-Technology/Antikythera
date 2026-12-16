@@ -8,8 +8,10 @@ scenario "KinTreeInvocationTest.test_no_creature" {
   battlefield A: "Glorious Anthem"
   battlefield A: 2 "Bayou"
   battlefield B: "Barbarian Horde"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kin-Tree Invocation" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Spirit Warrior"
   assert pt any A "Spirit Warrior" 1 1
 }
@@ -22,8 +24,10 @@ scenario "KinTreeInvocationTest.test_varied_creatures" {
   battlefield A: "Goblin Piker"
   battlefield A: 2 "Bayou"
   battlefield B: "Barbarian Horde"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kin-Tree Invocation" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Spirit Warrior"
   assert pt any A "Spirit Warrior" 5 5
 }

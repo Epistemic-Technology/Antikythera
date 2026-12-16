@@ -7,8 +7,10 @@ scenario "OccularHaloTest.test_Vigilance" {
   hand A: "Ocular Halo"
   battlefield A: "Elite Vanguard"
   battlefield A: 5 "Tundra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ocular Halo" any_cost targeting any "Elite Vanguard"
   turn 1 begin_combat A: activate "Ocular Halo" targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert has any A "Elite Vanguard" vigilance
 }

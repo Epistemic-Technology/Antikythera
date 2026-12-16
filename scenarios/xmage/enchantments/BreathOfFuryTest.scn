@@ -3,17 +3,19 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BreathOfFuryTest.testMoveEnchantment" {
-  skip "unadjudicated: queued answer Text('Pillarfield Ox') was never used"
   # from cards/enchantments/BreathOfFuryTest.java
+  lenient combat
   hand A: "Breath of Fury"
   battlefield A: 4 "Mountain"
   battlefield A: "Silvercoat Lion"
   battlefield A: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Breath of Fury" any_cost targeting any "Silvercoat Lion"
   turn 3 A: attack "Silvercoat Lion"
   turn 3 A: attack "Pillarfield Ox"
   answer A: "Pillarfield Ox"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life A 20
   assert life B 16
   assert graveyard A contains 1 "Silvercoat Lion"

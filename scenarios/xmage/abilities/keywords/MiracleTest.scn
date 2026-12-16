@@ -8,9 +8,10 @@ scenario "MiracleTest.testMiracleCost" {
   battlefield A: 2 "Plains"
   hand A: "Think Twice"
   battlefield B: "Elite Vanguard"
-  library A: "Terminus", 30 "Plains"
+  library A: "Terminus", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Think Twice" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B lacks "Elite Vanguard"
 }
 
@@ -20,9 +21,10 @@ scenario "MiracleTest.testMiracleOnExtraTurn" {
   battlefield A: 4 "Plains"
   hand A: "Think Twice"
   battlefield B: "Elite Vanguard"
-  library A: "Temporal Mastery", "Terminus", 30 "Plains"
+  library A: "Temporal Mastery", "Terminus", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Think Twice" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield B lacks "Elite Vanguard"
 }
 
@@ -31,12 +33,13 @@ scenario "MiracleTest.testMiracleWillWorkFromHand" {
   battlefield A: "Island"
   battlefield A: "Mountain"
   hand A: "Brainstorm"
-  library A: "Thunderous Wrath", "Forest", "Plains", 30 "Plains"
+  library A: "Thunderous Wrath", "Forest", "Plains", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: cast "Brainstorm" any_cost targeting auto
   target A: "Forest"
   target A: "Plains"
   target A: player B
-  run_to turn 1 draw
+  run_through turn 1 draw
   assert graveyard A contains 1 "Brainstorm"
   assert hand A lacks "Thunderous Wrath"
   assert graveyard A contains 1 "Thunderous Wrath"

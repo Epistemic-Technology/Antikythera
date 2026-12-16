@@ -9,11 +9,13 @@ scenario "FlusterstormTest.testThatFlusterstormGoesToGraveyard" {
   hand A: "Spark Spray"
   battlefield B: "Island"
   hand B: "Flusterstorm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spark Spray" any_cost targeting player B
   turn 1 precombat_main B: cast "Flusterstorm" any_cost targeting any "Spark Spray" in response to "Spark Spray"
   answer A: no
   answer B: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A count 1
   assert graveyard B count 1
   assert life A 20

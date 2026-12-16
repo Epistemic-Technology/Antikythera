@@ -4,26 +4,32 @@
 
 scenario "BattleCryTest.testBoostDurationUntilEndTurn" {
   # from cards/abilities/keywords/BattleCryTest.java
+  lenient combat
   battlefield B: 3 "Signal Pest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Signal Pest"
   turn 2 B: attack "Signal Pest"
   turn 2 B: attack "Signal Pest"
   answer B: "Battle cry"
   answer B: "Battle cry"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert battlefield B contains 3 "Signal Pest"
   assert pt all B "Signal Pest" 2 1
 }
 
 scenario "BattleCryTest.testBoostDurationNotNextTurn" {
   # from cards/abilities/keywords/BattleCryTest.java
+  lenient combat
   battlefield B: 3 "Signal Pest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Signal Pest"
   turn 2 B: attack "Signal Pest"
   turn 2 B: attack "Signal Pest"
   answer B: "Battle cry"
   answer B: "Battle cry"
-  run_to turn 3 upkeep
+  run_through turn 3 upkeep
   assert battlefield B contains 3 "Signal Pest"
   assert pt any B "Signal Pest" 0 1
 }

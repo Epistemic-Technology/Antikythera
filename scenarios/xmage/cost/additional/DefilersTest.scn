@@ -8,9 +8,11 @@ scenario "DefilersTest.testRegularAccept" {
   battlefield A: "Forest"
   battlefield A: "Defiler of Vigor"
   hand A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 18
   assert battlefield A contains 1 "Grizzly Bears"
   assert counters any "Defiler of Vigor" +1/+1 1
@@ -18,14 +20,15 @@ scenario "DefilersTest.testRegularAccept" {
 }
 
 scenario "DefilersTest.testRegularDecline" {
-  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: PhyrexianLife { spell: ObjId(41v3) } [[X = 0; X = 1]]"
   # from cards/cost/additional/DefilersTest.java
   battlefield A: 2 "Forest"
   battlefield A: "Defiler of Vigor"
   hand A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert battlefield A contains 1 "Grizzly Bears"
   assert counters any "Defiler of Vigor" +1/+1 1
@@ -38,11 +41,13 @@ scenario "DefilersTest.testDoubleReduceOne" {
   battlefield A: "Forest"
   battlefield A: 2 "Defiler of Vigor"
   hand A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   answer A: yes
   answer A: yes
   answer A: "Whenever you cast a green permanent spell"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 16
   assert battlefield A contains 1 "Grizzly Bears"
   assert counters any "Defiler of Vigor" +1/+1 2
@@ -54,11 +59,13 @@ scenario "DefilersTest.testDoubleReduceBoth" {
   # from cards/cost/additional/DefilersTest.java
   battlefield A: 2 "Defiler of Vigor"
   hand A: "Kalonian Tusker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kalonian Tusker" any_cost targeting auto
   answer A: yes
   answer A: yes
   answer A: "Whenever you cast a green permanent spell"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 16
   assert battlefield A contains 1 "Kalonian Tusker"
   assert counters any "Defiler of Vigor" +1/+1 2
@@ -70,12 +77,14 @@ scenario "DefilersTest.testTwoColors" {
   battlefield A: "Defiler of Vigor"
   battlefield A: "Defiler of Instinct"
   hand A: "Scarwood Goblins"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Scarwood Goblins" any_cost targeting auto
   answer A: yes
   answer A: yes
   answer A: "Whenever you cast a green permanent spell"
   target A: player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 16
   assert life B 19
   assert battlefield A contains 1 "Scarwood Goblins"

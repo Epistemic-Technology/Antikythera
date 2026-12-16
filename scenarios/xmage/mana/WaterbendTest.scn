@@ -7,54 +7,59 @@ scenario "WaterbendTest.testJustMana" {
   # from cards/mana/WaterbendTest.java
   battlefield A: 3 "Island"
   battlefield A: "Flexible Waterbender"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Flexible Waterbender" targeting auto
   answer A: done
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Flexible Waterbender" 5 2
   assert untapped all "Flexible Waterbender"
   assert tapped all "Island"
 }
 
 scenario "WaterbendTest.testNoMana" {
-  skip "unadjudicated: queued answer Text('Flexible Waterbender') was never used"
   # from cards/mana/WaterbendTest.java
   battlefield A: 2 "Darksteel Relic"
   battlefield A: "Flexible Waterbender"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Flexible Waterbender" targeting auto
   answer A: "Flexible Waterbender"
   answer A: "Darksteel Relic"
   answer A: "Darksteel Relic"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Flexible Waterbender" 5 2
   assert tapped all "Flexible Waterbender"
   assert tapped all "Darksteel Relic"
 }
 
 scenario "WaterbendTest.testManaAndCreature" {
-  skip "unadjudicated: queued answer Text('Flexible Waterbender') was never used"
   # from cards/mana/WaterbendTest.java
   battlefield A: 2 "Island"
   battlefield A: "Flexible Waterbender"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Flexible Waterbender" targeting auto
   answer A: "Flexible Waterbender"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Flexible Waterbender" 5 2
   assert tapped all "Flexible Waterbender"
   assert tapped all "Island"
 }
 
 scenario "WaterbendTest.testX" {
-  skip "unadjudicated: queued answer Text('Darksteel Relic') was never used"
   # from cards/mana/WaterbendTest.java
   battlefield A: "Island"
   battlefield A: 2 "Darksteel Relic"
   battlefield A: "Katara, Water Tribe's Hope"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Katara, Water Tribe's Hope" targeting auto
   answer A: x 4
   answer A: "Darksteel Relic"
   answer A: "Darksteel Relic"
   answer A: "Katara, Water Tribe's Hope"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Katara, Water Tribe's Hope" 4 4
   assert tapped all "Darksteel Relic"
   assert tapped all "Katara, Water Tribe's Hope"
@@ -62,33 +67,35 @@ scenario "WaterbendTest.testX" {
 }
 
 scenario "WaterbendTest.testSpellCost" {
-  skip "unadjudicated: queued answer Text('Darksteel Relic') was never used"
   # from cards/mana/WaterbendTest.java
   battlefield A: 4 "Island"
   battlefield A: 3 "Darksteel Relic"
   hand A: "Benevolent River Spirit"
   library A: 
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Benevolent River Spirit" any_cost targeting auto
   answer A: "Darksteel Relic"
   answer A: "Darksteel Relic"
   answer A: "Darksteel Relic"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Island"
   assert tapped all "Darksteel Relic"
   assert untapped all "Benevolent River Spirit"
 }
 
 scenario "WaterbendTest.testCostReduction" {
-  skip "unadjudicated: cards in A's Hand is 8, expected 14"
+  skip "unadjudicated: cards in A's Hand is 9, expected 14"
   # from cards/mana/WaterbendTest.java
   battlefield A: "Arcane Melee"
   battlefield A: "Balduvian Bears"
   hand A: "Spirit Water Revival"
   hand A: 7 "Grizzly Bears"
   battlefield A: 6 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spirit Water Revival" any_cost targeting auto
   answer A: yes
   answer A: "Balduvian Bears"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert hand A count 14
 }

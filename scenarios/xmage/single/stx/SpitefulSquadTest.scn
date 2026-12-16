@@ -3,16 +3,17 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SpitefulSquadTest.test_Simple" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Spiteful Squad', pick: Some(Any) }) is not a legal target; legal targets: ['Squire']"
   # from cards/single/stx/SpitefulSquadTest.java
-  battlefield A: "Spiteful Squad"
+  battlefield A: "Spiteful Squad" with 2 +1/+1
   hand A: "Murder"
   battlefield A: "Squire"
   battlefield A: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Spiteful Squad"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: "Squire"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Squire" +1/+1 2
 }

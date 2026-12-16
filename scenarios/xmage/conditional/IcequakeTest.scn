@@ -7,8 +7,10 @@ scenario "IcequakeTest.testIcequakeOnSnowLand" {
   battlefield B: "Snow-Covered Plains"
   battlefield A: 10 "Swamp"
   hand A: "Icequake"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Icequake" any_cost targeting any "Snow-Covered Plains"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 20
   assert life B 19
 }

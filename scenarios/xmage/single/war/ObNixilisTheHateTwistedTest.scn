@@ -6,9 +6,11 @@ scenario "ObNixilisTheHateTwistedTest.testNixilis" {
   # from cards/single/war/ObNixilisTheHateTwistedTest.java
   battlefield A: "Ob Nixilis, the Hate-Twisted"
   battlefield B: "Warpath Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ob Nixilis, the Hate-Twisted" targeting any "Warpath Ghoul"
   answer A: "Whenever"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Warpath Ghoul"
   assert hand A count 0
   assert hand B count 2
@@ -23,9 +25,11 @@ scenario "ObNixilisTheHateTwistedTest.testNixilisControlChanged" {
   battlefield B: "Warpath Ghoul"
   battlefield A: 3 "Mountain"
   hand A: "Act of Treason"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Warpath Ghoul"
   turn 1 postcombat_main A: activate "Ob Nixilis, the Hate-Twisted" targeting any "Warpath Ghoul"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Warpath Ghoul"
   assert hand A count 2
   assert hand B count 0

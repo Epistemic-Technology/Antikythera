@@ -7,8 +7,10 @@ scenario "EpicTest.testEndlessSwarm" {
   battlefield A: 8 "Forest"
   hand A: 3 "Forest"
   hand A: "Endless Swarm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Endless Swarm" any_cost targeting auto
-  run_to turn 7 end
+  run_through turn 7 end
   assert battlefield A contains 15 "Snake"
   assert battlefield A contains 8 "Forest"
 }
@@ -20,9 +22,11 @@ scenario "EpicTest.testEndlessSwarmCopied" {
   hand A: 3 "Forest"
   hand A: "Endless Swarm"
   hand A: "Twincast"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Endless Swarm" any_cost targeting auto
   turn 1 precombat_main A: cast "Twincast" any_cost targeting any "Endless Swarm"
-  run_to turn 7 end
+  run_through turn 7 end
   assert battlefield A contains 30 "Snake"
   assert battlefield A contains 10 "Tropical Island"
 }

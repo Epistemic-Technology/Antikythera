@@ -7,8 +7,10 @@ scenario "RotcrownGhoulTest.testDiesTriggeredAbility" {
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
   battlefield B: "Rotcrown Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Rotcrown Ghoul"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert graveyard A count 6
@@ -20,8 +22,10 @@ scenario "RotcrownGhoulTest.testDiesTriggeredAbilityForTwoCopies" {
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
   battlefield B: 2 "Rotcrown Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Rotcrown Ghoul"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert graveyard A count 6

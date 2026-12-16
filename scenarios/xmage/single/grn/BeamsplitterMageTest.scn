@@ -3,16 +3,17 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BeamsplitterMageTest.testLightningBolt" {
-  skip "unadjudicated: queued answer Text('Silvercoat Lion') was never used"
   # from cards/single/grn/BeamsplitterMageTest.java
   battlefield A: "Mountain"
   battlefield A: "Silvercoat Lion"
   battlefield A: "Deft Duelist"
   battlefield A: "Beamsplitter Mage"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Beamsplitter Mage"
   answer A: "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Beamsplitter Mage"
   assert battlefield A lacks "Silvercoat Lion"
   assert battlefield A contains 1 "Deft Duelist"
@@ -30,12 +31,14 @@ scenario "BeamsplitterMageTest.testSeedsOfStrength" {
   battlefield A: "Deft Duelist"
   battlefield A: "Beamsplitter Mage"
   hand A: "Seeds of Strength"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Seeds of Strength" any_cost targeting auto
   target A: "Beamsplitter Mage"
   target A: "Beamsplitter Mage"
   target A: "Beamsplitter Mage"
   answer A: "Silvercoat Lion"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Beamsplitter Mage" 5 5
   assert pt any A "Silvercoat Lion" 5 5
 }

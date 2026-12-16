@@ -7,7 +7,9 @@ scenario "ImmerwolfTest.testCard" {
   battlefield A: "Afflicted Deserter"
   battlefield A: "Immerwolf"
   battlefield B: "Ornithopter"
-  run_to turn 2 begin_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 begin_combat
   assert life A 20
   assert life B 17
   assert battlefield B lacks "Ornithopter"
@@ -22,9 +24,11 @@ scenario "ImmerwolfTest.testCard1" {
   battlefield B: "Ornithopter"
   battlefield B: 2 "Mountain"
   hand B: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 3 draw
+  run_through turn 3 draw
   assert life A 14
   assert life B 17
   assert battlefield B lacks "Ornithopter"

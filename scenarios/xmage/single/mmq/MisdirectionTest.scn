@@ -8,10 +8,12 @@ scenario "MisdirectionTest.test_RakshaDiscardWorks" {
   battlefield A: 3 "Swamp"
   hand B: 2 "Silvercoat Lion"
   hand B: 5 "Ashcoat Bear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rakshasa's Secret" any_cost targeting player B
   answer B: "Silvercoat Lion"
   answer B: "Silvercoat Lion"
   turn 1 postcombat_main B: check hand B lacks "Silvercoat Lion"
   turn 1 postcombat_main B: check hand B contains 5 "Ashcoat Bear"
-  run_to turn 1 end
+  run_through turn 1 end
 }

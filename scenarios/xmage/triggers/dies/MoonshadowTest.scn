@@ -13,11 +13,12 @@ scenario "MoonshadowTest.testTriggerFromAllZones" {
   hand A: "Lightning Bolt"
   hand A: "Thought Scour"
   hand A: "One with Nothing"
-  library A: "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", 30 "Plains"
+  library A: "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
   turn 1 begin_combat A: cast "Thought Scour" any_cost targeting player A
   turn 1 postcombat_main A: cast "One with Nothing" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard A contains 3 "Grizzly Bears"
   assert counters any "Moonshadow" -1/-1 3

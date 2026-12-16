@@ -4,14 +4,16 @@
 
 scenario "JaceCunningCastawayTest.test_PlusOne_Trigger" {
   # from cards/single/xln/JaceCunningCastawayTest.java
+  lenient combat
   battlefield A: "Jace, Cunning Castaway"
   battlefield A: "Savannah Lions"
   battlefield A: "Alaborn Trooper"
-  library A: "Taiga", 30 "Plains"
+  library A: "Taiga", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Jace, Cunning Castaway" targeting auto
   turn 1 A: attack "Savannah Lions" at player B
   turn 1 A: attack "Alaborn Trooper" at player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 16
   assert graveyard A contains 1 "Taiga"
 }

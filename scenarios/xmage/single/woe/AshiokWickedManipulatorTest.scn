@@ -4,12 +4,14 @@
 
 scenario "AshiokWickedManipulatorTest.ReplacementPoet" {
   # from cards/single/woe/AshiokWickedManipulatorTest.java
+  lenient combat
   battlefield A: "Ashiok, Wicked Manipulator"
   battlefield A: "Arrogant Poet"
   library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion"
+  library B: 30 "Mountain"
   turn 1 A: attack "Arrogant Poet"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 20
   assert exile A count 2
 }

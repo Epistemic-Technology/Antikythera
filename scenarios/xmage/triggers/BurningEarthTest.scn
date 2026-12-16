@@ -10,8 +10,10 @@ scenario "BurningEarthTest.testBurningEarth" {
   battlefield B: "Overgrown Tomb"
   battlefield A: "Burning Earth"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Putrefy" any_cost targeting any "Silvercoat Lion"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard B contains 1 "Putrefy"
   assert graveyard A contains 1 "Silvercoat Lion"
   assert life A 20

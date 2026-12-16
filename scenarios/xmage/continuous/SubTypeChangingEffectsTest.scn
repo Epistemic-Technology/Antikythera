@@ -7,8 +7,10 @@ scenario "SubTypeChangingEffectsTest.testKeepOtherTypes" {
   battlefield A: 3 "Volcanic Island"
   battlefield A: "Gingerbrute"
   hand A: "Dragonshift"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dragonshift" any_cost targeting any "Gingerbrute"
-  run_to turn 1 end
+  run_through turn 1 end
   assert is any "Gingerbrute" artifact
   assert is any "Gingerbrute" food
   assert is any "Gingerbrute" creature
@@ -21,8 +23,10 @@ scenario "SubTypeChangingEffectsTest.testKeepOtherTypes2" {
   battlefield A: 7 "Volcanic Island"
   battlefield A: "Gingerbrute"
   hand A: "Dragonshift"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dragonshift" overloaded targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert is any "Gingerbrute" artifact
   assert is any "Gingerbrute" food
   assert is any "Gingerbrute" creature
@@ -32,11 +36,14 @@ scenario "SubTypeChangingEffectsTest.testKeepOtherTypes2" {
 
 scenario "SubTypeChangingEffectsTest.testMaskwoodNexus3" {
   # from cards/continuous/SubTypeChangingEffectsTest.java
+  lenient combat
   battlefield B: "Sarkhan the Masterless"
   battlefield B: 3 "Silvercoat Lion"
   battlefield B: "Maskwood Nexus"
   battlefield A: "Bonebreaker Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bonebreaker Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert damage any A "Bonebreaker Giant" 3
 }

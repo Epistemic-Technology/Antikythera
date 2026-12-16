@@ -8,10 +8,12 @@ scenario "DivertDisasterTest.test_Pay" {
   hand B: "Elite Vanguard"
   battlefield A: 2 "Island"
   battlefield B: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Elite Vanguard" any_cost targeting auto
   turn 2 precombat_main A: cast "Divert Disaster" any_cost targeting any "Elite Vanguard" in response to "Elite Vanguard"
   answer B: yes
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert tapped_count "Plains" 3
   assert battlefield A contains 1 "Lander"
   assert battlefield B contains 1 "Elite Vanguard"
@@ -23,10 +25,12 @@ scenario "DivertDisasterTest.test_NoPay" {
   hand B: "Elite Vanguard"
   battlefield A: 2 "Island"
   battlefield B: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Elite Vanguard" any_cost targeting auto
   turn 2 precombat_main A: cast "Divert Disaster" any_cost targeting any "Elite Vanguard" in response to "Elite Vanguard"
   answer B: no
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert tapped_count "Plains" 1
   assert battlefield A lacks "Lander"
   assert graveyard B contains 1 "Elite Vanguard"
@@ -39,10 +43,12 @@ scenario "DivertDisasterTest.test_CantPay" {
   hand B: "Elite Vanguard"
   battlefield A: 2 "Island"
   battlefield B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Elite Vanguard" any_cost targeting auto
   turn 2 precombat_main A: cast "Divert Disaster" any_cost targeting any "Elite Vanguard" in response to "Elite Vanguard"
   answer B: no
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert tapped_count "Plains" 1
   assert battlefield A lacks "Lander"
   assert graveyard B contains 1 "Elite Vanguard"

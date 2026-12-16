@@ -4,10 +4,13 @@
 
 scenario "AnnihilatorTest.testCardsSacrificedToAnnihilatorTrigger" {
   # from cards/abilities/keywords/AnnihilatorTest.java
+  lenient combat
   battlefield A: 3 "Island"
   battlefield A: 3 "Mountain"
   battlefield A: "Silvercoat Lion"
   battlefield B: "Emrakul, the Aeons Torn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Emrakul, the Aeons Torn"
   answer A: "Island"
   answer A: "Island"
@@ -15,7 +18,7 @@ scenario "AnnihilatorTest.testCardsSacrificedToAnnihilatorTrigger" {
   answer A: "Mountain"
   answer A: "Mountain"
   answer A: "Mountain"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 5
   assert battlefield A count 1
 }

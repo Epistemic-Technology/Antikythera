@@ -4,26 +4,31 @@
 
 scenario "CircleOfProtectionShadowTest.test_NotShadow_NoPrevent" {
   # from cards/single/tmp/CircleOfProtectionShadowTest.java
+  lenient combat
   battlefield A: "Circle of Protection: Shadow"
   battlefield B: "Goblin Piker"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Circle of Protection: Shadow" targeting auto
   turn 2 B: attack "Goblin Piker" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 18
   assert tapped_count "Plains" 1
 }
 
 scenario "CircleOfProtectionShadowTest.test_Shadow_Prevent" {
-  skip "unadjudicated: queued answer Text('Dauthi Marauder') was never used"
   # from cards/single/tmp/CircleOfProtectionShadowTest.java
+  lenient combat
   battlefield A: "Circle of Protection: Shadow"
   battlefield B: "Dauthi Marauder"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Circle of Protection: Shadow" targeting auto
   answer A: "Dauthi Marauder"
   turn 2 B: attack "Dauthi Marauder" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert tapped_count "Plains" 1
 }

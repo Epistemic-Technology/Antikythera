@@ -8,8 +8,10 @@ scenario "GrafdiggersCageTest.testBeingPutOnBattlefieldFromGraveyard" {
   battlefield A: 5 "Swamp"
   hand A: "Rise from the Grave"
   graveyard A: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rise from the Grave" any_cost targeting any "Craw Wurm"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Craw Wurm"
   assert graveyard A contains 1 "Craw Wurm"
   assert graveyard A contains 1 "Rise from the Grave"

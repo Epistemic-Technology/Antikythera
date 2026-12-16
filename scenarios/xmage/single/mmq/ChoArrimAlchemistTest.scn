@@ -4,47 +4,56 @@
 
 scenario "ChoArrimAlchemistTest.test_DamageOnCreature_NoPrevent" {
   # from cards/single/mmq/ChoArrimAlchemistTest.java
+  lenient combat
   battlefield A: "Cho-Arrim Alchemist"
   hand A: "Lightning Bolt"
   battlefield B: "Goblin Piker"
   battlefield A: "Caelorna, Coral Tyrant"
   battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Cho-Arrim Alchemist" targeting auto
   answer A: "Lightning Bolt"
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
   turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert damage any A "Caelorna, Coral Tyrant" 2
   assert graveyard A contains 1 "Lightning Bolt"
 }
 
 scenario "ChoArrimAlchemistTest.test_DamageOnYou_Prevent" {
   # from cards/single/mmq/ChoArrimAlchemistTest.java
+  lenient combat
   battlefield A: "Cho-Arrim Alchemist"
   hand A: "Lightning Bolt"
   battlefield B: "Goblin Piker"
   battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Cho-Arrim Alchemist" targeting auto
   answer A: "Lightning Bolt"
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 22
   assert graveyard A contains 1 "Lightning Bolt"
 }
 
 scenario "ChoArrimAlchemistTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent" {
   # from cards/single/mmq/ChoArrimAlchemistTest.java
+  lenient combat
   battlefield A: "Cho-Arrim Alchemist"
   hand A: "Lightning Bolt"
   battlefield B: "Blade Historian"
   battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Cho-Arrim Alchemist" targeting auto
   answer A: "Lightning Bolt"
   answer A: "Blade Historian"
   turn 2 B: attack "Blade Historian" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert tapped all "Blade Historian"
   assert graveyard A contains 1 "Lightning Bolt"

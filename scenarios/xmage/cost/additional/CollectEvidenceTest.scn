@@ -7,41 +7,45 @@ scenario "CollectEvidenceTest.testNoPay" {
   battlefield A: 3 "Swamp"
   hand A: "Murder"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert battlefield B contains 1 "Axebane Ferox"
 }
 
 scenario "CollectEvidenceTest.testPayWith5" {
-  skip "unadjudicated: queued answer Text('Earth Elemental') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Swamp"
   hand A: "Murder"
   graveyard A: "Earth Elemental"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
   answer A: yes
   answer A: "Earth Elemental"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert exile A contains 1 "Earth Elemental"
   assert battlefield B lacks "Axebane Ferox"
 }
 
 scenario "CollectEvidenceTest.testPayWith411" {
-  skip "unadjudicated: queued answer Text('Gray Ogre') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Swamp"
   hand A: "Murder"
   graveyard A: "Gray Ogre"
   graveyard A: "Mons's Goblin Raiders"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
   answer A: yes
   answer A: "Gray Ogre"
   answer A: "Mons's Goblin Raiders"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert exile A contains 1 "Gray Ogre"
   assert exile A contains 1 "Mons's Goblin Raiders"
@@ -49,34 +53,36 @@ scenario "CollectEvidenceTest.testPayWith411" {
 }
 
 scenario "CollectEvidenceTest.testPayWith4" {
-  skip "unadjudicated: queued answer Text('Hill Giant') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Swamp"
   hand A: "Murder"
   graveyard A: "Hill Giant"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
   answer A: yes
   answer A: "Hill Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert exile A contains 1 "Hill Giant"
   assert battlefield B lacks "Axebane Ferox"
 }
 
 scenario "CollectEvidenceTest.testPayWith31" {
-  skip "unadjudicated: queued answer Text('Gray Ogre') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Swamp"
   hand A: "Murder"
   graveyard A: "Gray Ogre"
   graveyard A: "Mons's Goblin Raiders"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
   answer A: yes
   answer A: "Gray Ogre"
   answer A: "Mons's Goblin Raiders"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert exile A contains 1 "Gray Ogre"
   assert exile A contains 1 "Mons's Goblin Raiders"
@@ -84,36 +90,38 @@ scenario "CollectEvidenceTest.testPayWith31" {
 }
 
 scenario "CollectEvidenceTest.testPayWith22" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Swamp"
   hand A: "Murder"
   graveyard A: 2 "Goblin Piker"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
   answer A: yes
   answer A: "Goblin Piker"
   answer A: "Goblin Piker"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert exile A contains 2 "Goblin Piker"
   assert battlefield B lacks "Axebane Ferox"
 }
 
 scenario "CollectEvidenceTest.testPayWith211" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Swamp"
   hand A: "Murder"
   graveyard A: "Goblin Piker"
   graveyard A: 2 "Mons's Goblin Raiders"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
   answer A: yes
   answer A: "Goblin Piker"
   answer A: "Mons's Goblin Raiders"
   answer A: "Mons's Goblin Raiders"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert exile A contains 1 "Goblin Piker"
   assert exile A contains 2 "Mons's Goblin Raiders"
@@ -121,39 +129,41 @@ scenario "CollectEvidenceTest.testPayWith211" {
 }
 
 scenario "CollectEvidenceTest.testPayWith1111" {
-  skip "unadjudicated: queued answer Text('Mons's Goblin Raiders') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Swamp"
   hand A: "Murder"
   graveyard A: 4 "Mons's Goblin Raiders"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
   answer A: yes
   answer A: "Mons's Goblin Raiders"
   answer A: "Mons's Goblin Raiders"
   answer A: "Mons's Goblin Raiders"
   answer A: "Mons's Goblin Raiders"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert exile A contains 4 "Mons's Goblin Raiders"
   assert battlefield B lacks "Axebane Ferox"
 }
 
 scenario "CollectEvidenceTest.testFumingEffigy" {
-  skip "unadjudicated: queued answer Text('Mons's Goblin Raiders') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Swamp"
   battlefield A: "Fuming Effigy"
   hand A: "Murder"
   graveyard A: 4 "Mons's Goblin Raiders"
   battlefield B: "Axebane Ferox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Axebane Ferox"
   answer A: yes
   answer A: "Mons's Goblin Raiders"
   answer A: "Mons's Goblin Raiders"
   answer A: "Mons's Goblin Raiders"
   answer A: "Mons's Goblin Raiders"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert exile A contains 4 "Mons's Goblin Raiders"
   assert battlefield B lacks "Axebane Ferox"
@@ -164,38 +174,42 @@ scenario "CollectEvidenceTest.testSpriteNoPay" {
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Island"
   hand A: "Crimestopper Sprite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Crimestopper Sprite" any_cost targeting auto
   target A: "Crimestopper Sprite"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Crimestopper Sprite"
   assert counters any "Crimestopper Sprite" stun 0
 }
 
 scenario "CollectEvidenceTest.testSpritePay" {
-  skip "unadjudicated: queued answer Text('Gray Ogre') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 3 "Island"
   hand A: "Crimestopper Sprite"
   graveyard A: 2 "Gray Ogre"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Crimestopper Sprite" any_cost targeting auto
   answer A: yes
   answer A: "Gray Ogre"
   answer A: "Gray Ogre"
   target A: "Crimestopper Sprite"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Crimestopper Sprite"
   assert counters any "Crimestopper Sprite" stun 1
 }
 
 scenario "CollectEvidenceTest.testMonitorTrigger" {
-  skip "unadjudicated: queued answer Text('Hill Giant') was never used"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 4 "Island"
   hand A: "Surveillance Monitor"
   graveyard A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Surveillance Monitor" any_cost targeting auto
   answer A: yes
   answer A: "Hill Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Thopter"
 }

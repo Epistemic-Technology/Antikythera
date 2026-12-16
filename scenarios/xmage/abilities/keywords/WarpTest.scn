@@ -6,22 +6,23 @@ scenario "WarpTest.testRegular" {
   # from cards/abilities/keywords/WarpTest.java
   battlefield A: 9 "Mountain"
   hand A: "Bygone Colossus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" any_cost targeting auto
   turn 1 end A: wait
-  turn 1 end B: wait
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Bygone Colossus"
 }
 
 scenario "WarpTest.testWarpExile" {
-  skip "unadjudicated: copies of 'Bygone Colossus' in A's Exile is 0, expected 1"
   # from cards/abilities/keywords/WarpTest.java
   battlefield A: 3 "Mountain"
   hand A: "Bygone Colossus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" warped targeting auto
   turn 1 end A: wait
-  turn 1 end B: wait
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A contains 1 "Bygone Colossus"
 }
 
@@ -29,53 +30,54 @@ scenario "WarpTest.testWarpExileCast" {
   # from cards/abilities/keywords/WarpTest.java
   battlefield A: 9 "Mountain"
   hand A: "Bygone Colossus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" warped targeting auto
   turn 1 end A: wait
-  turn 1 end B: wait
   turn 3 precombat_main A: cast "Bygone Colossus" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A contains 1 "Bygone Colossus"
 }
 
 scenario "WarpTest.testVoid" {
-  skip "unadjudicated: life of B is 20, expected 17"
   # from cards/abilities/keywords/WarpTest.java
   battlefield A: 4 "Mountain"
   hand A: "Bygone Colossus"
   hand A: "Plasma Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" warped targeting auto
   turn 1 postcombat_main A: cast "Plasma Bolt" any_cost targeting player B
   turn 1 postcombat_main A: wait
-  turn 1 postcombat_main B: wait
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Bygone Colossus"
   assert life B 17
 }
 
 scenario "WarpTest.testNoVoid" {
-  skip "unadjudicated: life of B is 20, expected 18"
   # from cards/abilities/keywords/WarpTest.java
   battlefield A: 10 "Mountain"
   hand A: "Bygone Colossus"
   hand A: "Plasma Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" any_cost targeting auto
   turn 1 postcombat_main A: cast "Plasma Bolt" any_cost targeting player B
   turn 1 postcombat_main A: wait
-  turn 1 postcombat_main B: wait
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Bygone Colossus"
   assert life B 18
 }
 
 scenario "WarpTest.testTimelineCuller" {
-  skip "unadjudicated: copies of 'Timeline Culler' in A's Exile is 0, expected 1"
   # from cards/abilities/keywords/WarpTest.java
   battlefield A: "Swamp"
   graveyard A: "Timeline Culler"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Timeline Culler" from graveyard any_cost targeting auto
   turn 1 end A: wait
-  turn 1 end B: wait
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A contains 1 "Timeline Culler"
   assert life A 18
 }
@@ -85,9 +87,11 @@ scenario "WarpTest.testFullBoreWithoutWarp" {
   battlefield A: 10 "Mountain"
   hand A: "Bygone Colossus"
   hand A: "Full Bore"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" any_cost targeting auto
   turn 1 begin_combat A: cast "Full Bore" any_cost targeting any "Bygone Colossus"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Bygone Colossus" 12 11
   assert has not any A "Bygone Colossus" trample
   assert has not any A "Bygone Colossus" haste
@@ -98,9 +102,11 @@ scenario "WarpTest.testFullBoreWithWarp" {
   battlefield A: 4 "Mountain"
   hand A: "Bygone Colossus"
   hand A: "Full Bore"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" warped targeting auto
   turn 1 begin_combat A: cast "Full Bore" any_cost targeting any "Bygone Colossus"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Bygone Colossus" 12 11
   assert has any A "Bygone Colossus" trample
   assert has any A "Bygone Colossus" haste
@@ -112,11 +118,12 @@ scenario "WarpTest.testWarpExileWhilePhasedOut" {
   battlefield A: 7 "Mountain"
   hand A: "Bygone Colossus"
   hand A: "Talon Gates of Madara"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" warped targeting auto
   turn 1 postcombat_main A: activate "Talon Gates of Madara" ability 3 targeting auto
   target A: "Bygone Colossus"
   turn 1 end A: wait
-  turn 1 end B: wait
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A lacks "Bygone Colossus"
 }

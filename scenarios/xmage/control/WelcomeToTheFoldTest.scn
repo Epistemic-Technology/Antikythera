@@ -9,6 +9,8 @@ scenario "WelcomeToTheFoldTest.regularCostVariousCreatures" {
   battlefield B: "Arashin Cleric"
   battlefield B: "Jace, Vryn's Prodigy"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Welcome to the Fold" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -19,7 +21,7 @@ scenario "WelcomeToTheFoldTest.regularCostVariousCreatures" {
   target A: "Jace, Vryn's Prodigy"
   turn 1 precombat_main A: cast "Welcome to the Fold" any_cost targeting auto
   target A: "Elite Vanguard"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 3 "Welcome to the Fold"
   assert battlefield A lacks "Arashin Cleric"
   assert battlefield A contains 1 "Jace, Vryn's Prodigy"

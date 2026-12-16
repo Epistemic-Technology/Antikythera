@@ -4,17 +4,20 @@
 
 scenario "DecimatorBeetleTest.targetOpponentCreatureWithDecimator" {
   # from cards/single/akh/DecimatorBeetleTest.java
+  lenient combat
   hand A: "Decimator Beetle"
   battlefield A: 3 "Swamp"
   battlefield A: 3 "Forest"
   battlefield A: "Grizzly Bears"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Decimator Beetle" any_cost targeting auto
   target A: "Grizzly Bears"
   turn 3 A: attack "Decimator Beetle"
   target A: "Grizzly Bears"
   target A: "Hill Giant"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert pt any A "Grizzly Bears" 2 2
   assert pt any B "Hill Giant" 2 2
   assert counters any "Grizzly Bears" -1/-1 0
@@ -24,17 +27,20 @@ scenario "DecimatorBeetleTest.targetOpponentCreatureWithDecimator" {
 
 scenario "DecimatorBeetleTest.declineOptionalTargetWithDecimator" {
   # from cards/single/akh/DecimatorBeetleTest.java
+  lenient combat
   hand A: "Decimator Beetle"
   battlefield A: 3 "Swamp"
   battlefield A: 3 "Forest"
   battlefield A: "Grizzly Bears"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Decimator Beetle" any_cost targeting auto
   target A: "Grizzly Bears"
   turn 3 A: attack "Decimator Beetle"
   target A: "Decimator Beetle"
   target A: none
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert pt any A "Decimator Beetle" 4 5
   assert pt any A "Grizzly Bears" 1 1
   assert pt any B "Hill Giant" 3 3

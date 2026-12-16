@@ -8,6 +8,8 @@ scenario "SparkDoubleTest.test_SparkCopyEachOther" {
   hand A: 2 "Spark Double"
   battlefield A: 8 "Island"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spark Double" any_cost targeting auto
   answer A: yes
   answer A: "Grizzly Bears"
@@ -20,5 +22,5 @@ scenario "SparkDoubleTest.test_SparkCopyEachOther" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check battlefield A contains 3 "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
 }

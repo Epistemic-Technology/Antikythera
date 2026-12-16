@@ -4,11 +4,14 @@
 
 scenario "ObekaSplitterOfSecondsTest.test_ExtraUpkeep" {
   # from cards/single/otj/ObekaSplitterOfSecondsTest.java
+  lenient combat
   battlefield A: "Obeka, Splitter of Seconds"
   battlefield A: "Fountain of Renewal"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Obeka, Splitter of Seconds" at player B
   turn 1 end_combat A: check life A 21
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 23
   assert tapped all "Obeka, Splitter of Seconds"
   assert hand A count 0
@@ -16,10 +19,13 @@ scenario "ObekaSplitterOfSecondsTest.test_ExtraUpkeep" {
 
 scenario "ObekaSplitterOfSecondsTest.test_ExtraUpkeep_TapAbility" {
   # from cards/single/otj/ObekaSplitterOfSecondsTest.java
+  lenient combat
   battlefield A: "Obeka, Splitter of Seconds"
   battlefield A: "Fountain of Renewal"
   hand A: "Soulmender"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Soulmender" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -29,6 +35,6 @@ scenario "ObekaSplitterOfSecondsTest.test_ExtraUpkeep_TapAbility" {
   turn 1 postcombat_main A: check cannot_activate "Soulmender"
   turn 3 upkeep A: check can_activate "Soulmender"
   turn 3 upkeep A: activate "Soulmender" targeting auto
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert life A 25
 }

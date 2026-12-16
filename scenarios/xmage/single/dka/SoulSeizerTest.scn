@@ -4,12 +4,15 @@
 
 scenario "SoulSeizerTest.testCard" {
   # from cards/single/dka/SoulSeizerTest.java
+  lenient combat
   battlefield A: "Soul Seizer"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Soul Seizer"
   target A: "Craw Wurm"
   answer A: yes
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 20
   assert life B 19
   assert battlefield A contains 1 "Ghastly Haunting"
@@ -19,15 +22,18 @@ scenario "SoulSeizerTest.testCard" {
 
 scenario "SoulSeizerTest.testCard1" {
   # from cards/single/dka/SoulSeizerTest.java
+  lenient combat
   battlefield A: "Soul Seizer"
   battlefield B: "Craw Wurm"
   battlefield B: 2 "Plains"
   hand B: "Clear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Soul Seizer"
   target A: "Craw Wurm"
   answer A: yes
   turn 2 precombat_main B: cast "Clear" any_cost targeting any "Ghastly Haunting"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life A 20
   assert life B 19
   assert battlefield A lacks "Ghastly Haunting"
@@ -38,15 +44,18 @@ scenario "SoulSeizerTest.testCard1" {
 
 scenario "SoulSeizerTest.testCard2" {
   # from cards/single/dka/SoulSeizerTest.java
+  lenient combat
   battlefield A: "Soul Seizer"
   battlefield A: 2 "Forest"
   hand A: "Battlegrowth"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Battlegrowth" any_cost targeting any "Soul Seizer"
   turn 1 A: attack "Soul Seizer"
   target A: "Craw Wurm"
   answer A: yes
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 20
   assert life B 18
   assert battlefield A contains 1 "Ghastly Haunting"

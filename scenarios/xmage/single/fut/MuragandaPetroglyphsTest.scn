@@ -7,7 +7,9 @@ scenario "MuragandaPetroglyphsTest.trueVanillaCardsTest" {
   battlefield A: "Grizzly Bears"
   battlefield B: "Grizzly Bears"
   battlefield A: "Muraganda Petroglyphs"
-  run_to turn 1 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
   assert pt any A "Grizzly Bears" 4 4
   assert pt any B "Grizzly Bears" 4 4
 }
@@ -17,8 +19,10 @@ scenario "MuragandaPetroglyphsTest.faceDownCreaturesTest" {
   hand A: "Pine Walker"
   battlefield A: 3 "Forest"
   battlefield A: "Muraganda Petroglyphs"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "face-down creature"
   assert pt any A "face-down creature" 4 4
 }
@@ -30,8 +34,10 @@ scenario "MuragandaPetroglyphsTest.faceDownGainedAbilityTest" {
   battlefield A: "Mountain"
   battlefield A: "Mass Hysteria"
   battlefield A: "Muraganda Petroglyphs"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "face-down creature"
   assert has any A "face-down creature" haste
 }
@@ -41,8 +47,10 @@ scenario "MuragandaPetroglyphsTest.tokenTest" {
   battlefield A: 2 "Plains"
   battlefield A: "Muraganda Petroglyphs"
   hand A: "Raise the Alarm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Soldier" 3 3
 }
 
@@ -52,8 +60,10 @@ scenario "MuragandaPetroglyphsTest.loseAbilitiesTest" {
   battlefield B: "Goblin Guide"
   battlefield A: "Muraganda Petroglyphs"
   hand A: "Ovinize"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ovinize" any_cost targeting any "Goblin Guide"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any B "Goblin Guide" 2 3
 }
 
@@ -61,7 +71,9 @@ scenario "MuragandaPetroglyphsTest.CyclingAbilityTest" {
   # from cards/single/fut/MuragandaPetroglyphsTest.java
   battlefield A: "Hundroog"
   battlefield A: "Muraganda Petroglyphs"
-  run_to turn 1 begin_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
   assert pt any A "Hundroog" 4 7
 }
 
@@ -71,8 +83,10 @@ scenario "MuragandaPetroglyphsTest.animateBasicLandTest" {
   battlefield A: 5 "Forest"
   battlefield A: "Muraganda Petroglyphs"
   hand A: "Vastwood Zendikon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Vastwood Zendikon" any_cost targeting any "Forest"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Forest" 6 4
 }
 
@@ -86,11 +100,13 @@ scenario "MuragandaPetroglyphsTest.grantAbilitiesTest" {
   battlefield A: "Runeclaw Bear"
   hand A: "Rancor"
   hand A: "Dehydration"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rancor" any_cost targeting any "Grizzly Bears"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Dehydration" any_cost targeting any "Runeclaw Bear"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Grizzly Bears" 4 2
   assert pt any A "Runeclaw Bear" 4 4
 }
@@ -102,10 +118,12 @@ scenario "MuragandaPetroglyphsTest.cipherTest" {
   battlefield A: "Muraganda Petroglyphs"
   battlefield A: "Grizzly Bears"
   hand A: "Shadow Slice"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shadow Slice" any_cost targeting player B
   answer A: yes
   target A: "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Grizzly Bears" 2 2
 }
 
@@ -118,8 +136,10 @@ scenario "MuragandaPetroglyphsTest.cdaTest" {
   graveyard A: "Darksteel Relic"
   graveyard A: "Bitterblossom"
   hand A: "Quicksilver Gargantuan"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Quicksilver Gargantuan" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Tarmogoyf" 3 4
   assert pt any A "Tarmogoyf" 9 9
 }

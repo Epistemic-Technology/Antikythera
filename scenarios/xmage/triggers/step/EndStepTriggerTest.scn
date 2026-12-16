@@ -8,10 +8,12 @@ scenario "EndStepTriggerTest.testTriggersForEachPlayer" {
   battlefield A: "Swamp"
   hand A: "Bloodchief Ascension"
   hand A: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bloodchief Ascension" any_cost targeting auto
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 2 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 3 upkeep
+  run_through turn 3 upkeep
   assert battlefield A contains 1 "Bloodchief Ascension"
   assert graveyard A contains 2 "Lightning Bolt"
   assert life A 20

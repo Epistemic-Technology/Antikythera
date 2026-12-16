@@ -3,15 +3,16 @@
 # Do not edit: rerun the converter instead.
 
 scenario "OptionalSacrificeTests.testGlintHawkChooseArtifact" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Relic of Progenitus', pick: None }) was never used"
   # from cards/cost/sacrifice/OptionalSacrificeTests.java
   battlefield A: 2 "Plains"
   hand A: "Glint Hawk"
   battlefield A: "Relic of Progenitus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Glint Hawk" any_cost targeting auto
   answer A: yes
   target A: "Relic of Progenitus"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Glint Hawk"
   assert graveyard A lacks "Glint Hawk"
   assert hand A contains 1 "Relic of Progenitus"
@@ -23,9 +24,11 @@ scenario "OptionalSacrificeTests.testGlintHawkDoNotChooseArtifactControlled" {
   battlefield A: 2 "Plains"
   hand A: "Glint Hawk"
   battlefield A: "Relic of Progenitus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Glint Hawk" any_cost targeting auto
   answer A: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Glint Hawk"
   assert graveyard A contains 1 "Glint Hawk"
   assert hand A lacks "Relic of Progenitus"
@@ -36,22 +39,25 @@ scenario "OptionalSacrificeTests.testGlintHawkNoArtifactControlled" {
   # from cards/cost/sacrifice/OptionalSacrificeTests.java
   battlefield A: 2 "Plains"
   hand A: "Glint Hawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Glint Hawk" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Glint Hawk"
   assert graveyard A contains 1 "Glint Hawk"
 }
 
 scenario "OptionalSacrificeTests.testDrakeFamiliarOwnEnchantment" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Moat', pick: None }) was never used"
   # from cards/cost/sacrifice/OptionalSacrificeTests.java
   battlefield A: 2 "Island"
   hand A: "Drake Familiar"
   battlefield A: "Moat"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Drake Familiar" any_cost targeting auto
   answer A: yes
   target A: "Moat"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Drake Familiar"
   assert graveyard A lacks "Drake Familiar"
   assert hand A contains 1 "Moat"
@@ -59,15 +65,16 @@ scenario "OptionalSacrificeTests.testDrakeFamiliarOwnEnchantment" {
 }
 
 scenario "OptionalSacrificeTests.testDrakeFamiliarOpposingEnchantment" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Propaganda', pick: None }) was never used"
   # from cards/cost/sacrifice/OptionalSacrificeTests.java
   battlefield A: 2 "Island"
   hand A: "Drake Familiar"
   battlefield B: "Propaganda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Drake Familiar" any_cost targeting auto
   answer A: yes
   target A: "Propaganda"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Drake Familiar"
   assert graveyard A lacks "Drake Familiar"
   assert hand B contains 1 "Propaganda"
@@ -78,8 +85,10 @@ scenario "OptionalSacrificeTests.testDrakeFamiliarNoEnchantmentControlled" {
   # from cards/cost/sacrifice/OptionalSacrificeTests.java
   battlefield A: 2 "Island"
   hand A: "Drake Familiar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Drake Familiar" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Drake Familiar"
   assert graveyard A contains 1 "Drake Familiar"
 }
@@ -89,9 +98,11 @@ scenario "OptionalSacrificeTests.testDrakeFamiliarDoNotChooseEnchantment" {
   battlefield A: 2 "Island"
   hand A: "Drake Familiar"
   battlefield B: "Propaganda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Drake Familiar" any_cost targeting auto
   answer A: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Drake Familiar"
   assert graveyard A contains 1 "Drake Familiar"
   assert hand B lacks "Propaganda"

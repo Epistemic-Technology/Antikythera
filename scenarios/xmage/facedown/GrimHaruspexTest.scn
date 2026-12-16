@@ -7,11 +7,13 @@ scenario "GrimHaruspexTest.testMorphed" {
   hand A: "Wrath of God"
   hand A: "Grim Haruspex"
   battlefield A: 7 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grim Haruspex" face_down targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert graveyard A contains 1 "Grim Haruspex"
   assert hand A count 0
 }

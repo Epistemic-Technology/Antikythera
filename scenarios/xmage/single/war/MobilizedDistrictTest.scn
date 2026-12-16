@@ -7,7 +7,9 @@ scenario "MobilizedDistrictTest.testActivate" {
   battlefield A: "Mobilized District"
   battlefield A: 2 "Plains"
   battlefield A: "Isamaru, Hound of Konda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Mobilized District" targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Mobilized District" 3 3
 }

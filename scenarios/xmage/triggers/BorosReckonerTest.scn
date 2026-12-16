@@ -4,12 +4,15 @@
 
 scenario "BorosReckonerTest.testDamageAmountLikeDamageDealt" {
   # from cards/triggers/BorosReckonerTest.java
+  lenient combat
   battlefield A: "Phytotitan"
   battlefield B: "Boros Reckoner"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Boros Reckoner"
   turn 2 A: block "Boros Reckoner" with "Phytotitan"
   target B: player A
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert life A 13
   assert life B 20
   assert battlefield A contains 1 "Phytotitan"

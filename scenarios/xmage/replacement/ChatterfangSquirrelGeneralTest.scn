@@ -7,8 +7,10 @@ scenario "ChatterfangSquirrelGeneralTest.testChatterfang" {
   battlefield A: "Chatterfang, Squirrel General"
   battlefield A: 2 "Plains"
   hand A: "Raise the Alarm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Plains"
   assert battlefield A contains 1 "Chatterfang, Squirrel General"
   assert battlefield A contains 2 "Soldier"
@@ -20,8 +22,10 @@ scenario "ChatterfangSquirrelGeneralTest.testChatterfangOpponent" {
   battlefield B: "Chatterfang, Squirrel General"
   battlefield A: 2 "Plains"
   hand A: "Raise the Alarm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Plains"
   assert battlefield B contains 1 "Chatterfang, Squirrel General"
   assert battlefield A contains 2 "Soldier"

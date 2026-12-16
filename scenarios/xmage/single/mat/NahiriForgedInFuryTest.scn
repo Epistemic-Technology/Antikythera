@@ -11,18 +11,23 @@ scenario "NahiriForgedInFuryTest.test_CostReducedByEquipment" {
   battlefield A: "The Reaver Cleaver"
   battlefield A: "Lightning Greaves"
   battlefield A: "Sword of Feast and Famine"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Nahiri, Forged in Fury" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "NahiriForgedInFuryTest.test_EquippedAttackTriggers" {
   # from cards/single/mat/NahiriForgedInFuryTest.java
+  lenient combat
   battlefield A: "Mountain"
   battlefield A: "Nahiri, Forged in Fury"
   battlefield A: "Savannah Lions"
   battlefield A: "Hill Giant"
   battlefield A: "Swiftfoot Boots"
   battlefield A: "Lightning Greaves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Lightning Greaves" targeting any "Savannah Lions"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -31,17 +36,19 @@ scenario "NahiriForgedInFuryTest.test_EquippedAttackTriggers" {
   turn 1 A: attack "Savannah Lions"
   turn 1 A: attack "Hill Giant"
   answer A: "Whenever an equipped creature you control attacks"
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A count 2
 }
 
 scenario "NahiriForgedInFuryTest.test_CanCastExiledEquipmentForFree" {
   # from cards/single/mat/NahiriForgedInFuryTest.java
+  lenient combat
   battlefield A: "Nahiri, Forged in Fury"
   battlefield A: "Lightning Greaves"
-  library A: "Sword of Feast and Famine", 30 "Plains"
+  library A: "Sword of Feast and Famine", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Lightning Greaves" targeting any "Nahiri, Forged in Fury"
   turn 1 A: attack "Nahiri, Forged in Fury"
   turn 1 postcombat_main A: cast "Sword of Feast and Famine" any_cost targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
 }

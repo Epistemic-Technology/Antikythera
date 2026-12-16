@@ -7,10 +7,11 @@ scenario "GatherSpecimensTest.testFromHandEffect" {
   battlefield A: 6 "Island"
   hand A: "Gather Specimens"
   hand B: "Memnite"
-  library B: "Mountain", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Mountain", 30 "Mountain"
   turn 2 upkeep A: cast "Gather Specimens" any_cost targeting auto
   turn 2 precombat_main B: cast "Memnite" any_cost targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard A contains 1 "Gather Specimens"
   assert battlefield A contains 1 "Memnite"
   assert battlefield B lacks "Memnite"
@@ -22,9 +23,11 @@ scenario "GatherSpecimensTest.testTokenCreatedFromSpellEffect" {
   hand A: "Gather Specimens"
   battlefield B: 3 "Plains"
   hand B: "Spectral Procession"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: cast "Gather Specimens" any_cost targeting auto
   turn 2 precombat_main B: cast "Spectral Procession" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 3 "Spirit"
   assert battlefield B lacks "Spirit"
 }
@@ -36,11 +39,11 @@ scenario "GatherSpecimensTest.testFromGraveyardEffect" {
   battlefield B: 5 "Swamp"
   hand B: "Dread Return"
   graveyard B: "Memnite"
-  library A: "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", 30 "Plains"
-  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Plains"
+  library A: "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", 30 "Mountain"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Mountain"
   turn 2 upkeep A: cast "Gather Specimens" any_cost targeting auto
   turn 2 precombat_main B: cast "Dread Return" any_cost targeting any "Memnite"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Memnite"
   assert battlefield B lacks "Memnite"
 }
@@ -53,13 +56,13 @@ scenario "GatherSpecimensTest.testFromExileEffect" {
   hand A: "Oblivion Ring"
   hand A: "Gather Specimens"
   battlefield B: "Memnite"
-  library A: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", 30 "Plains"
-  library B: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", 30 "Plains"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", 30 "Mountain"
+  library B: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", 30 "Mountain"
   turn 1 upkeep A: cast "Gather Specimens" any_cost targeting auto
   turn 1 precombat_main A: cast "Oblivion Ring" any_cost targeting auto
   target A: "Memnite"
   turn 1 postcombat_main A: cast "Disenchant" any_cost targeting any "Oblivion Ring"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield B lacks "Memnite"
   assert battlefield A contains 1 "Memnite"
 }

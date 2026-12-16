@@ -5,7 +5,9 @@
 scenario "StarseerMentorTest.test_NoTrigger" {
   # from cards/single/blb/StarseerMentorTest.java
   battlefield A: "Starseer Mentor"
-  run_to turn 2 upkeep
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 upkeep
   assert life B 20
 }
 
@@ -14,9 +16,11 @@ scenario "StarseerMentorTest.test_LifeGain_Trigger" {
   battlefield A: "Starseer Mentor"
   hand A: "Angel of Mercy"
   battlefield A: 5 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Angel of Mercy" any_cost targeting auto
   target A: player B
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert life B 17
 }
 
@@ -25,9 +29,11 @@ scenario "StarseerMentorTest.test_LifeLost_Trigger" {
   battlefield A: "Starseer Mentor"
   hand A: "Serpent Warrior"
   battlefield A: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Serpent Warrior" any_cost targeting auto
   target A: player B
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert life B 17
 }
 
@@ -38,11 +44,13 @@ scenario "StarseerMentorTest.test_Trigger_CanSacrifice_AndSacrifice" {
   hand A: "Angel of Mercy"
   battlefield A: 5 "Plains"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Angel of Mercy" any_cost targeting auto
   target A: player B
   answer B: yes
   answer B: "Elite Vanguard"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert life B 20
   assert graveyard B contains 1 "Elite Vanguard"
 }
@@ -54,10 +62,12 @@ scenario "StarseerMentorTest.test_Trigger_CanSacrifice_AndDontSacrifice" {
   hand A: "Angel of Mercy"
   battlefield A: 5 "Plains"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Angel of Mercy" any_cost targeting auto
   target A: player B
   answer B: no
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert life B 17
   assert battlefield B contains 1 "Elite Vanguard"
 }

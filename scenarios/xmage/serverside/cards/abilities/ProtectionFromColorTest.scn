@@ -6,21 +6,26 @@ scenario "ProtectionFromColorTest.testAgainstAbilityInTheStack" {
   # from serverside/cards/abilities/ProtectionFromColorTest.java
   battlefield A: "Royal Assassin"
   battlefield B: "White Knight" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_activate "Royal Assassin"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
 }
 
 scenario "ProtectionFromColorTest.testAgainstAbilityInTheStackNoProtection" {
   # from serverside/cards/abilities/ProtectionFromColorTest.java
   battlefield A: "Royal Assassin"
   battlefield B: "Runeclaw Bear" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Royal Assassin" targeting any "Runeclaw Bear"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B lacks "Runeclaw Bear"
 }
 
 scenario "ProtectionFromColorTest.testProtectionChosenColor" {
   # from serverside/cards/abilities/ProtectionFromColorTest.java
+  lenient combat
   battlefield A: "Plains"
   battlefield A: "Swamp"
   hand A: "Order of the Stars"
@@ -28,6 +33,8 @@ scenario "ProtectionFromColorTest.testProtectionChosenColor" {
   battlefield B: "Silvercoat Lion"
   battlefield B: 4 "Mountain"
   hand B: 2 "Seismic Shudder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Order of the Stars" any_cost targeting auto
   answer A: "White"
   turn 2 B: attack "Silvercoat Lion"
@@ -36,7 +43,7 @@ scenario "ProtectionFromColorTest.testProtectionChosenColor" {
   turn 3 precombat_main A: cast "Reanimate" any_cost targeting any "Order of the Stars"
   answer A: "Red"
   turn 3 postcombat_main B: cast "Seismic Shudder" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert graveyard B contains 2 "Seismic Shudder"
   assert graveyard A contains 1 "Reanimate"
   assert battlefield A contains 1 "Order of the Stars"

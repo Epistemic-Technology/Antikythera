@@ -7,8 +7,10 @@ scenario "ChandrasPyrelingTest.boostAndGetDoubleStrike" {
   battlefield A: "Chandra's Pyreling"
   hand A: "Shock"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert has any A "Chandra's Pyreling" double_strike
   assert pt any A "Chandra's Pyreling" 2 3
 }

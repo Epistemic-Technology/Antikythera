@@ -9,11 +9,13 @@ scenario "HivestoneTest.abilityCheckTest" {
   hand A: "Hivestone"
   battlefield A: "Muscle Sliver"
   battlefield B: "Runeclaw Bear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Hivestone" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Hivestone"
   assert battlefield A contains 1 "Grizzly Bears"
   assert pt any A "Grizzly Bears" 3 3

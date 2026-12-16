@@ -8,11 +8,13 @@ scenario "OathkeeperTakenosDaishoTest.testReanimateEquipped" {
   battlefield A: "Oathkeeper, Takeno's Daisho"
   battlefield A: "Devoted Retainer"
   hand A: "Path of Peace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Oathkeeper, Takeno's Daisho" targeting any "Devoted Retainer"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Path of Peace" any_cost targeting any "Devoted Retainer"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Devoted Retainer"
   assert life A 24
 }
@@ -23,11 +25,13 @@ scenario "OathkeeperTakenosDaishoTest.testDontReanimateEquipped" {
   battlefield A: "Oathkeeper, Takeno's Daisho"
   battlefield A: "Elite Vanguard"
   hand A: "Path of Peace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Oathkeeper, Takeno's Daisho" targeting any "Elite Vanguard"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Path of Peace" any_cost targeting any "Elite Vanguard"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Elite Vanguard"
   assert life A 24
 }
@@ -38,11 +42,13 @@ scenario "OathkeeperTakenosDaishoTest.testExileEquipped" {
   battlefield A: "Oathkeeper, Takeno's Daisho"
   battlefield A: "Devoted Retainer"
   hand A: "Lucky Offering"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Oathkeeper, Takeno's Daisho" targeting any "Devoted Retainer"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Lucky Offering" any_cost targeting any "Oathkeeper, Takeno's Daisho"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile A contains 1 "Devoted Retainer"
   assert life A 23
 }

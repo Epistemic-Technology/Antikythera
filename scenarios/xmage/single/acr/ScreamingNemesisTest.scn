@@ -9,12 +9,14 @@ scenario "ScreamingNemesisTest.test_Trigger_PreventGainLife" {
   battlefield A: "Mountain"
   battlefield B: 4 "Plains"
   hand B: "Angel's Mercy"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Screaming Nemesis"
   target A: player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Angel's Mercy" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 18
   assert graveyard B contains 1 "Angel's Mercy"
   assert damage any A "Screaming Nemesis" 2
@@ -28,12 +30,14 @@ scenario "ScreamingNemesisTest.test_Trigger_Permanent_NoPreventGainLife" {
   battlefield B: "Centaur Courser"
   battlefield B: 4 "Plains"
   hand B: "Angel's Mercy"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Screaming Nemesis"
   target A: "Centaur Courser"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Angel's Mercy" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 27
   assert graveyard B contains 1 "Angel's Mercy"
   assert damage any A "Screaming Nemesis" 2

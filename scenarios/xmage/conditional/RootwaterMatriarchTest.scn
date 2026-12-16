@@ -6,8 +6,10 @@ scenario "RootwaterMatriarchTest.testTargetFail" {
   # from cards/conditional/RootwaterMatriarchTest.java
   battlefield A: "Rootwater Matriarch"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Rootwater Matriarch" targeting any "Memnite"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Rootwater Matriarch"
   assert battlefield B contains 1 "Memnite"
 }
@@ -18,9 +20,11 @@ scenario "RootwaterMatriarchTest.testTargetSuccess" {
   battlefield A: "Island"
   battlefield B: "Memnite"
   hand A: "Flight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flight" any_cost targeting any "Memnite"
   turn 1 begin_combat A: activate "Rootwater Matriarch" targeting any "Memnite"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "Rootwater Matriarch"
   assert battlefield A contains 1 "Memnite"
 }
@@ -32,10 +36,12 @@ scenario "RootwaterMatriarchTest.testGainControlEnchantedTargetAndRWLeavesPlay" 
   battlefield B: "Memnite"
   hand A: "Unsummon"
   hand A: "Flight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flight" any_cost targeting any "Memnite"
   turn 1 begin_combat A: activate "Rootwater Matriarch" targeting any "Memnite"
   turn 1 postcombat_main A: cast "Unsummon" any_cost targeting any "Rootwater Matriarch"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Rootwater Matriarch"
   assert battlefield A contains 1 "Memnite"
 }
@@ -48,10 +54,12 @@ scenario "RootwaterMatriarchTest.testGainControlEnchantedTargetAndAuraIsDisencha
   battlefield B: "Memnite"
   hand A: "Disenchant"
   hand A: "Flight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flight" any_cost targeting any "Memnite"
   turn 1 begin_combat A: activate "Rootwater Matriarch" targeting any "Memnite"
   turn 1 postcombat_main A: cast "Disenchant" any_cost targeting any "Flight"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Rootwater Matriarch"
   assert battlefield B contains 1 "Memnite"
 }

@@ -8,10 +8,12 @@ scenario "PsychicIntrusionTest.testCastFromExile" {
   battlefield A: 3 "Swamp"
   battlefield A: 3 "Island"
   hand B: "Elspeth, Sun's Champion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Psychic Intrusion" any_cost targeting player B
   answer A: "Elspeth, Sun's Champion"
   turn 3 precombat_main A: cast "Elspeth, Sun's Champion" any_cost targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard A contains 1 "Psychic Intrusion"
   assert hand B lacks "Elspeth, Sun's Champion"
   assert battlefield A contains 1 "Elspeth, Sun's Champion"

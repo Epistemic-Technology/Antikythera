@@ -8,9 +8,11 @@ scenario "SunderingArchaicTest.test_Exile" {
   battlefield A: 3 "Forest"
   battlefield A: 3 "Island"
   battlefield B: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sundering Archaic" any_cost targeting auto
   target A: "Goblin Piker"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile B contains 1 "Goblin Piker"
 }
 
@@ -19,8 +21,10 @@ scenario "SunderingArchaicTest.test_TooCostlyForExile" {
   hand A: "Sundering Archaic"
   battlefield A: 6 "Forest"
   battlefield B: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sundering Archaic" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Sundering Archaic"
   assert battlefield B contains 1 "Goblin Piker"
 }

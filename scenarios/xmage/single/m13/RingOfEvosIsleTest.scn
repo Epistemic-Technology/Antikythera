@@ -7,8 +7,10 @@ scenario "RingOfEvosIsleTest.test_Hexproof" {
   battlefield A: "Ring of Evos Isle"
   battlefield A: "Elite Vanguard"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ring of Evos Isle" ability 2 targeting any "Elite Vanguard"
   turn 1 begin_combat A: activate "Ring of Evos Isle" targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert has any A "Elite Vanguard" hexproof
 }

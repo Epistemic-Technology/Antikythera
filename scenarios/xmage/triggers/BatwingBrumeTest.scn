@@ -4,25 +4,31 @@
 
 scenario "BatwingBrumeTest.testWhiteAndBlackManaWasPaidCard" {
   # from cards/triggers/BatwingBrumeTest.java
+  lenient combat
   battlefield A: "Plains"
   battlefield A: "Swamp"
   hand A: "Batwing Brume"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 declare_blockers A: cast "Batwing Brume" any_cost targeting auto
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert life B 19
 }
 
 scenario "BatwingBrumeTest.testOnlyBlackManaWasPaidCard" {
   # from cards/triggers/BatwingBrumeTest.java
+  lenient combat
   battlefield A: 2 "Swamp"
   hand A: "Batwing Brume"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 declare_blockers A: cast "Batwing Brume" any_cost targeting auto
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 18
   assert life B 19
 }

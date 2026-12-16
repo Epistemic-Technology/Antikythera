@@ -9,12 +9,14 @@ scenario "RalZarekTest.testFirstAbility" {
   battlefield A: 3 "Island"
   battlefield A: "Mountain"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ral Zarek" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Ral Zarek" targeting any "Silvercoat Lion"
   target A: "Mountain"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Ral Zarek"
   assert counters any "Ral Zarek" loyalty 5
   assert untapped all "Mountain"

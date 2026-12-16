@@ -6,8 +6,10 @@ scenario "DonatelloMutantMechanicTest.test_ArtifactCreature_KeepsPowerToughness"
   # from cards/single/tmt/DonatelloMutantMechanicTest.java
   battlefield A: "Donatello, Mutant Mechanic"
   battlefield A: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Donatello, Mutant Mechanic" targeting any "Ornithopter"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert is any "Ornithopter" artifact
   assert is any "Ornithopter" creature
   assert is any "Ornithopter" thopter
@@ -19,8 +21,10 @@ scenario "DonatelloMutantMechanicTest.test_NonCreatureArtifact_BecomesRobotCreat
   # from cards/single/tmt/DonatelloMutantMechanicTest.java
   battlefield A: "Donatello, Mutant Mechanic"
   battlefield A: "Sol Ring"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Donatello, Mutant Mechanic" targeting any "Sol Ring"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert is any "Sol Ring" artifact
   assert is any "Sol Ring" creature
   assert is any "Sol Ring" robot

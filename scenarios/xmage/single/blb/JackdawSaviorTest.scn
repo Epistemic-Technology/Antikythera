@@ -3,18 +3,20 @@
 # Do not edit: rerun the converter instead.
 
 scenario "JackdawSaviorTest.test_Simultaneous" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Jackdaw Savior', pick: None }) is not a legal target; legal targets: ['Memnite']"
+  skip "unadjudicated: cards in A's Graveyard is 3, expected 2"
   # from cards/single/blb/JackdawSaviorTest.java
   battlefield A: "Jackdaw Savior"
   battlefield A: "Air Elemental"
   battlefield A: "Memnite"
   hand A: "Damnation"
   battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Damnation" any_cost targeting auto
   answer A: "Whenever {this} or another creature you control"
   target A: "Jackdaw Savior"
   target A: "Memnite"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A count 2
   assert battlefield A contains 1 "Jackdaw Savior"
   assert battlefield A contains 1 "Memnite"

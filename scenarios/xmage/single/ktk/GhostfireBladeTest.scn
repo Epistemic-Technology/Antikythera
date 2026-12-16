@@ -7,6 +7,8 @@ scenario "GhostfireBladeTest.test_CanPlayWithCostReduce" {
   battlefield A: "Ghostfire Blade"
   hand A: "Alpha Myr"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_activate "Ghostfire Blade"
   turn 1 precombat_main A: cast "Alpha Myr" any_cost targeting auto
   turn 1 precombat_main A: wait
@@ -14,6 +16,6 @@ scenario "GhostfireBladeTest.test_CanPlayWithCostReduce" {
   turn 1 precombat_main A: check cannot_activate "Ghostfire Blade"
   turn 3 precombat_main A: check can_activate "Ghostfire Blade"
   turn 3 precombat_main A: activate "Ghostfire Blade" targeting any "Alpha Myr"
-  run_to turn 3 end
+  run_through turn 3 end
   assert pt any A "Alpha Myr" 4 3
 }

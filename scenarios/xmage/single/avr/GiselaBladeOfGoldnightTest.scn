@@ -4,6 +4,7 @@
 
 scenario "GiselaBladeOfGoldnightTest.testCard" {
   # from cards/single/avr/GiselaBladeOfGoldnightTest.java
+  lenient combat
   hand A: "Shock"
   hand A: 4 "Lightning Bolt"
   battlefield A: 5 "Mountain"
@@ -13,6 +14,8 @@ scenario "GiselaBladeOfGoldnightTest.testCard" {
   battlefield A: "Llanowar Elves"
   battlefield B: "Air Elemental"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Air Elemental"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
@@ -21,7 +24,7 @@ scenario "GiselaBladeOfGoldnightTest.testCard" {
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting auto
   target A: "Llanowar Elves"
   turn 2 B: attack "Elite Vanguard"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 18
   assert life B 14
   assert battlefield A contains 1 "Devout Chaplain"
@@ -34,9 +37,11 @@ scenario "GiselaBladeOfGoldnightTest.test_DamageToOpponent_WithGisela" {
   battlefield B: 6 "Mountain"
   battlefield B: "Gisela, Blade of Goldnight"
   hand B: "Banefire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Banefire" any_cost targeting player A
   answer B: x 5
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 10
 }
 
@@ -46,9 +51,11 @@ scenario "GiselaBladeOfGoldnightTest.test_DamageToOpponentsCreature_WithGisela" 
   battlefield B: "Gisela, Blade of Goldnight"
   battlefield A: "Grizzly Bears"
   hand B: "Banefire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Banefire" any_cost targeting any "Grizzly Bears"
   answer B: x 1
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A lacks "Grizzly Bears"
   assert life A 20
 }
@@ -57,9 +64,11 @@ scenario "GiselaBladeOfGoldnightTest.test_DamageToPlayer_Preventable" {
   # from cards/single/avr/GiselaBladeOfGoldnightTest.java
   battlefield B: 5 "Mountain"
   hand B: "Banefire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Banefire" any_cost targeting player A
   answer B: x 4
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 16
 }
 
@@ -67,9 +76,11 @@ scenario "GiselaBladeOfGoldnightTest.test_DamageToPlayer_Unpreventable" {
   # from cards/single/avr/GiselaBladeOfGoldnightTest.java
   battlefield B: 6 "Mountain"
   hand B: "Banefire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Banefire" any_cost targeting player A
   answer B: x 5
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 15
 }
 
@@ -78,9 +89,11 @@ scenario "GiselaBladeOfGoldnightTest.test_DamageToPlayer_PreventableWithGisela" 
   battlefield B: 5 "Mountain"
   battlefield A: "Gisela, Blade of Goldnight"
   hand B: "Banefire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Banefire" any_cost targeting player A
   answer B: x 4
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 18
 }
 
@@ -89,9 +102,11 @@ scenario "GiselaBladeOfGoldnightTest.test_DamageToPlayer_UnpreventableWithGisela
   battlefield B: 6 "Mountain"
   battlefield A: "Gisela, Blade of Goldnight"
   hand B: "Banefire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Banefire" any_cost targeting player A
   answer B: x 5
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 15
 }
 
@@ -101,9 +116,11 @@ scenario "GiselaBladeOfGoldnightTest.test_DamageToCreature_PreventableWithGisela
   battlefield A: "Gisela, Blade of Goldnight"
   battlefield A: "Grizzly Bears"
   hand B: "Banefire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Banefire" any_cost targeting any "Grizzly Bears"
   answer B: x 2
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Grizzly Bears"
   assert life A 20
 }
@@ -114,9 +131,11 @@ scenario "GiselaBladeOfGoldnightTest.test_DamageToCreature_UnpreventableWithGise
   battlefield A: "Gisela, Blade of Goldnight"
   battlefield A: "Colossal Dreadmaw"
   hand B: "Banefire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Banefire" any_cost targeting any "Colossal Dreadmaw"
   answer B: x 6
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A lacks "Colossal Dreadmaw"
   assert life A 20
 }

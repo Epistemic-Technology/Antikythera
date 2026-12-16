@@ -7,8 +7,10 @@ scenario "DoublingSeasonTest.test_Counters_ByTrigger" {
   battlefield A: "Doubling Season"
   battlefield A: 4 "Plains"
   hand A: "Pallid Mycoderm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pallid Mycoderm" any_cost targeting auto
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert counters any "Pallid Mycoderm" spore 2
 }
 
@@ -17,9 +19,11 @@ scenario "DoublingSeasonTest.test_Tokens_ByActivate" {
   battlefield A: "Doubling Season"
   battlefield A: 4 "Plains"
   hand A: "Pallid Mycoderm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pallid Mycoderm" any_cost targeting auto
   turn 5 precombat_main A: activate "Pallid Mycoderm" targeting auto
-  run_to turn 5 end
+  run_through turn 5 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 2 "Saproling"
@@ -35,9 +39,11 @@ scenario "DoublingSeasonTest.test_Counters_ByPreventEffect" {
   battlefield B: "Mountain"
   battlefield B: "Plains"
   hand B: "Lightning Helix"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Test of Faith" any_cost targeting any "Silvercoat Lion"
   turn 1 postcombat_main B: cast "Lightning Helix" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 23
   assert battlefield A contains 1 "Silvercoat Lion"
@@ -49,8 +55,10 @@ scenario "DoublingSeasonTest.test_Tokens_ByPlaneswalkerActivate" {
   # from cards/replacement/DoublingSeasonTest.java
   battlefield A: "Liliana, Dreadhorde General"
   battlefield A: "Doubling Season"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Liliana, Dreadhorde General" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Zombie"
 }
 
@@ -58,8 +66,10 @@ scenario "DoublingSeasonTest.test_AddCardOrderDepends" {
   # from cards/replacement/DoublingSeasonTest.java
   battlefield A: "Tibalt, the Fiend-Blooded"
   battlefield A: "Doubling Season"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check counters A "Tibalt, the Fiend-Blooded" loyalty 2
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert counters any "Tibalt, the Fiend-Blooded" loyalty 2
@@ -70,9 +80,11 @@ scenario "DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason" {
   # from cards/replacement/DoublingSeasonTest.java
   battlefield A: "Doubling Season"
   battlefield A: "Tibalt, the Fiend-Blooded"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check counters A "Tibalt, the Fiend-Blooded" loyalty 4
   turn 1 precombat_main A: activate "Tibalt, the Fiend-Blooded" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert counters any "Tibalt, the Fiend-Blooded" loyalty 5

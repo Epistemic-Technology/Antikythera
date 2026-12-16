@@ -7,9 +7,11 @@ scenario "VampireScrivenerTest.test_LoseLife_Twice" {
   battlefield A: "Vampire Scrivener"
   battlefield A: "Battlefield Forge"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Battlefield Forge" targeting auto
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 16
   assert counters any "Vampire Scrivener" +1/+1 2
 }
@@ -21,9 +23,11 @@ scenario "VampireScrivenerTest.test_RakdosCharm" {
   battlefield A: 3 "Kobolds of Kher Keep"
   battlefield A: 2 "Badlands"
   hand A: "Rakdos Charm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rakdos Charm" any_cost targeting auto
   answer A: "3"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 16
   assert counters any "Vampire Scrivener" +1/+1 1
 }
@@ -34,9 +38,11 @@ scenario "VampireScrivenerTest.test_RakdosCharm_NotYourTurn" {
   battlefield A: 3 "Kobolds of Kher Keep"
   battlefield A: 2 "Badlands"
   hand A: "Rakdos Charm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: cast "Rakdos Charm" any_cost targeting auto
   answer A: "3"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life A 16
   assert counters any "Vampire Scrivener" +1/+1 0
 }

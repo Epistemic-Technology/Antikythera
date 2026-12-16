@@ -8,6 +8,8 @@ scenario "CostTagCopyCloneTests.KickerETBCountersClone" {
   hand A: "Aether Figment"
   hand A: "Clone"
   hand A: "Shrivel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Aether Figment" any_cost targeting auto
   answer A: yes
   turn 1 precombat_main A: wait
@@ -20,7 +22,7 @@ scenario "CostTagCopyCloneTests.KickerETBCountersClone" {
   turn 1 precombat_main A: cast "Shrivel" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Aether Figment"
   assert graveyard A contains 1 "Clone"
 }
@@ -31,6 +33,8 @@ scenario "CostTagCopyCloneTests.XCountersCopyClone" {
   hand A: "Endless One"
   hand A: "Clone"
   hand A: "Double Major"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Endless One" any_cost targeting auto
   answer A: x 1
   turn 1 precombat_main A: cast "Double Major" any_cost targeting auto
@@ -42,7 +46,7 @@ scenario "CostTagCopyCloneTests.XCountersCopyClone" {
   answer A: "Endless One"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Endless One"
   assert graveyard A contains 1 "Clone"
 }

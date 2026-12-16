@@ -6,8 +6,10 @@ scenario "LavaDartTest.test_Play" {
   # from cards/single/mh1/LavaDartTest.java
   graveyard A: "Lava Dart"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lava Dart" from graveyard targeting player B
   answer A: "Mountain"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 19
 }

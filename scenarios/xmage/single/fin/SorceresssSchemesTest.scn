@@ -7,7 +7,9 @@ scenario "SorceresssSchemesTest.test_auto_target_in_graveyard" {
   hand A: "Sorceress's Schemes"
   battlefield A: 4 "Mountain"
   graveyard A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sorceress's Schemes" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert hand A contains 1 "Lightning Bolt"
 }

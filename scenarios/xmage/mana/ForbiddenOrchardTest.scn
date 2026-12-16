@@ -7,8 +7,10 @@ scenario "ForbiddenOrchardTest.testSpiritCreation" {
   battlefield A: "Mountain"
   battlefield A: "Forbidden Orchard"
   hand A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield B contains 1 "Spirit"
   assert battlefield A lacks "Spirit"

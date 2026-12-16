@@ -7,8 +7,10 @@ scenario "GravecrawlerTest.testShouldBeCastable" {
   graveyard A: "Gravecrawler"
   battlefield A: "Black Cat"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Gravecrawler" from graveyard any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Gravecrawler"
   assert graveyard A count 0
 }
@@ -17,28 +19,33 @@ scenario "GravecrawlerTest.testShouldNotBeCastable" {
   # from cards/single/dka/GravecrawlerTest.java
   graveyard A: "Gravecrawler"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Gravecrawler"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Gravecrawler"
   assert graveyard A contains 1 "Gravecrawler"
 }
 
 scenario "GravecrawlerTest.testCopiedCantBlockAbilityWorks" {
-  skip "unadjudicated: blocking 'Elite Vanguard' with 'Gravecrawler' is not legal; legal declarations: [block nothing; block 'Elite Vanguard' with 'Llanowar Elves']"
+  skip "unadjudicated: scripted block for A at turn 4 declare_blockers was never offered a decision there (now at turn 4 combat_damage)"
   # from cards/single/dka/GravecrawlerTest.java
+  lenient combat
   battlefield A: 3 "Island"
   hand A: "Cryptoplasm"
   battlefield A: "Fervor"
   battlefield A: "Elite Vanguard"
   battlefield B: "Gravecrawler"
   battlefield B: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Gravecrawler"
   turn 1 precombat_main A: cast "Cryptoplasm" any_cost targeting auto
   turn 3 A: attack "Elite Vanguard"
   turn 3 B: block "Elite Vanguard" with "Gravecrawler"
   turn 4 B: attack "Llanowar Elves"
   turn 4 A: block "Llanowar Elves" with "Gravecrawler"
-  run_to turn 4 end
+  run_through turn 4 end
   assert battlefield A contains 1 "Gravecrawler"
   assert battlefield B contains 1 "Gravecrawler"
   assert life B 18
@@ -46,8 +53,9 @@ scenario "GravecrawlerTest.testCopiedCantBlockAbilityWorks" {
 }
 
 scenario "GravecrawlerTest.testCantBlockAbilityAfterChangeZone" {
-  skip "unadjudicated: 'Gravecrawler' is not in B's hand (hand: 'Plains')"
+  skip "unadjudicated: 'Gravecrawler' is not in B's hand (hand: 'Mountain')"
   # from cards/single/dka/GravecrawlerTest.java
+  lenient combat
   battlefield A: "Mountain"
   battlefield A: "Fervor"
   battlefield A: "Elite Vanguard"
@@ -55,11 +63,13 @@ scenario "GravecrawlerTest.testCantBlockAbilityAfterChangeZone" {
   battlefield B: "Swamp"
   battlefield B: "Gravecrawler"
   battlefield B: "Walking Corpse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Gravecrawler"
   turn 2 precombat_main B: cast "Gravecrawler" any_cost targeting auto
   turn 3 A: attack "Elite Vanguard"
   turn 3 B: block "Elite Vanguard" with "Gravecrawler"
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield B contains 1 "Gravecrawler"
   assert life B 18
 }

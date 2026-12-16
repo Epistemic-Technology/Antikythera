@@ -7,8 +7,10 @@ scenario "ItThatBetraysTest.testExileItThatBetraysEffect" {
   battlefield A: "Flooded Strand"
   battlefield A: "Rest in Peace"
   battlefield B: "It That Betrays"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Flooded Strand" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 19
   assert life B 20
   assert battlefield B contains 1 "Flooded Strand"
@@ -17,17 +19,20 @@ scenario "ItThatBetraysTest.testExileItThatBetraysEffect" {
 scenario "ItThatBetraysTest.testExileItThatBetraysEffectEnchantment" {
   skip "unadjudicated: A's Graveyard contains 'Spreading Seas' but should not"
   # from cards/control/ItThatBetraysTest.java
+  lenient combat
   battlefield A: 2 "Island"
   battlefield A: "Mountain"
   battlefield A: "Silvercoat Lion"
   hand A: "Spreading Seas"
   battlefield B: "It That Betrays"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spreading Seas" any_cost targeting any "Mountain"
   turn 2 B: attack "It That Betrays"
   answer A: "Spreading Seas"
   answer A: "Silvercoat Lion"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 9
   assert life B 20
   assert hand A lacks "Spreading Seas"

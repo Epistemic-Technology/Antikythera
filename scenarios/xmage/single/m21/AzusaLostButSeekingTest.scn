@@ -6,9 +6,11 @@ scenario "AzusaLostButSeekingTest.playAdditionalLands" {
   # from cards/single/m21/AzusaLostButSeekingTest.java
   battlefield A: "Azusa, Lost but Seeking"
   hand A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Forest"
   turn 1 precombat_main A: play "Forest"
   turn 1 precombat_main A: play "Forest"
   turn 1 precombat_main A: check cannot_cast "Forest"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }

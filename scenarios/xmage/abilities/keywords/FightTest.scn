@@ -8,10 +8,12 @@ scenario "FightTest.testSimpleFight" {
   hand A: "Prey Upon"
   battlefield A: "Sunhome Enforcer"
   battlefield B: "Mammoth Spider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Prey Upon" any_cost targeting auto
   target A: "Sunhome Enforcer"
   target A: "Mammoth Spider"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert damage any A "Sunhome Enforcer" 3
@@ -24,10 +26,12 @@ scenario "FightTest.testPumpFight" {
   hand A: "Savage Swipe"
   battlefield A: "Sunhome Enforcer"
   battlefield B: "Caravan Hurda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Savage Swipe" any_cost targeting auto
   target A: "Sunhome Enforcer"
   target A: "Caravan Hurda"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 21
   assert damage any A "Sunhome Enforcer" 1
@@ -39,10 +43,12 @@ scenario "FightTest.testFightEvent" {
   battlefield A: 7 "Forest"
   hand A: "Foe-Razer Regent"
   battlefield B: "Mammoth Spider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Foe-Razer Regent" any_cost targeting auto
   answer A: yes
   target A: "Mammoth Spider"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert life A 20
   assert life B 20
   assert counters any "Foe-Razer Regent" +1/+1 2

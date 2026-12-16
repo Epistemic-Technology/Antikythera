@@ -8,11 +8,13 @@ scenario "AlteredEgoTest.testAddingTheCounters" {
   battlefield A: 6 "Island"
   hand A: "Altered Ego"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Altered Ego" any_cost targeting auto
   answer A: x 3
   answer A: yes
   answer A: "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Silvercoat Lion"
   assert pt any A "Silvercoat Lion" 5 5
 }
@@ -23,10 +25,12 @@ scenario "AlteredEgoTest.testNoCreatureToCopyAvailable" {
   battlefield A: "Forest"
   battlefield A: 6 "Island"
   hand A: "Altered Ego"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Altered Ego" any_cost targeting auto
   answer A: x 3
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Altered Ego"
   assert graveyard A contains 1 "Altered Ego"
 }
@@ -38,6 +42,8 @@ scenario "AlteredEgoTest.copyXCreature" {
   battlefield B: 7 "Tropical Island"
   hand A: "Endless One"
   hand B: "Altered Ego"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Endless One" any_cost targeting auto
   answer A: x 2
   turn 2 precombat_main B: cast "Altered Ego" any_cost targeting auto
@@ -45,7 +51,7 @@ scenario "AlteredEgoTest.copyXCreature" {
   answer B: yes
   answer B: "Endless One"
   answer B: "Endless One*put three +1/+1"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Endless One"
   assert pt any A "Endless One" 2 2
   assert battlefield B contains 1 "Endless One"

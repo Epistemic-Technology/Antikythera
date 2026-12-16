@@ -3,12 +3,13 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DireFleetWarmongerTest.sacCreatureToBoost" {
-  skip "unadjudicated: queued answer Text('Grizzly Bears') was never used"
   # from cards/single/m21/DireFleetWarmongerTest.java
   battlefield A: "Dire Fleet Warmonger"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: yes
   answer A: "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Dire Fleet Warmonger" 5 5
 }

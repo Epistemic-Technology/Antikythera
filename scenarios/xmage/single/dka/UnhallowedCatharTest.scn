@@ -7,8 +7,10 @@ scenario "UnhallowedCatharTest.testCard" {
   battlefield A: "Mountain"
   battlefield A: "Loyal Cathar"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Loyal Cathar"
-  run_to turn 2 draw
+  run_through turn 2 draw
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Loyal Cathar"

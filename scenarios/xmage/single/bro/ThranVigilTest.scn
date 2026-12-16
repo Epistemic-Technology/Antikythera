@@ -10,11 +10,13 @@ scenario "ThranVigilTest.test_Panharmonicon_CardEntersBattlefield_TriggersAdditi
   hand A: "Reanimate"
   battlefield A: "Swamp"
   graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Grizzly Bears"
   answer A: "Whenever one or more artifact and/or creature cards"
   target A: "Ornithopter"
   target A: "Ornithopter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Grizzly Bears"
   assert counters any "Ornithopter" +1/+1 2
 }
@@ -26,10 +28,12 @@ scenario "ThranVigilTest.test_Panharmonicon_CardExiled_NoAdditionalTrigger" {
   battlefield A: "Panharmonicon"
   battlefield A: "Relic of Progenitus"
   graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Relic of Progenitus" targeting player A
   target A: "Grizzly Bears"
   target A: "Ornithopter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A contains 1 "Grizzly Bears"
   assert counters any "Ornithopter" +1/+1 1
 }

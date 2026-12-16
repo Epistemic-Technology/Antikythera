@@ -9,6 +9,8 @@ scenario "SharuumTheHegemonTest.testCloneTriggered" {
   hand A: "Clone"
   battlefield A: 4 "Island"
   battlefield A: "Blood Artist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clone" any_cost targeting auto
   answer A: yes
   answer A: "Sharuum the Hegemon"
@@ -28,7 +30,7 @@ scenario "SharuumTheHegemonTest.testCloneTriggered" {
   answer A: "Whenever {this} or another creature dies"
   target A: player B
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 24
   assert life B 16
 }

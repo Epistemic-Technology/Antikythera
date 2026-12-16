@@ -6,9 +6,10 @@ scenario "MulDayaChannelersTest.testBoostFromTopCreatureCard" {
   # from cards/conditional/MulDayaChannelersTest.java
   battlefield A: 3 "Forest"
   hand A: "Mul Daya Channelers"
-  library A: "Memnite", 30 "Plains"
+  library A: "Memnite", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mul Daya Channelers" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Mul Daya Channelers"
@@ -19,9 +20,10 @@ scenario "MulDayaChannelersTest.testNoBoostFromTopNonCreatureCard" {
   # from cards/conditional/MulDayaChannelersTest.java
   battlefield A: 3 "Forest"
   hand A: "Mul Daya Channelers"
-  library A: "Shock", 30 "Plains"
+  library A: "Shock", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mul Daya Channelers" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Mul Daya Channelers"

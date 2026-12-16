@@ -8,8 +8,10 @@ scenario "ConditionalOneShotEffectTest.testDisintegrationWithoutArtifact" {
   battlefield A: "Mountain"
   hand A: "Unlicensed Disintegration"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unlicensed Disintegration" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Unlicensed Disintegration"
   assert graveyard B contains 1 "Silvercoat Lion"
   assert life A 20
@@ -23,9 +25,11 @@ scenario "ConditionalOneShotEffectTest.testDisintegrationWithArtifact" {
   battlefield A: "Dragon's Claw"
   hand A: "Unlicensed Disintegration"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unlicensed Disintegration" any_cost targeting any "Silvercoat Lion"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Unlicensed Disintegration"
   assert graveyard B contains 1 "Silvercoat Lion"
   assert life A 21

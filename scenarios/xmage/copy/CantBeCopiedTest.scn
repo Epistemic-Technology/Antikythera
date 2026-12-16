@@ -9,10 +9,12 @@ scenario "CantBeCopiedTest.test_SeeDouble_CantBeCopied" {
   hand B: "Reverberate"
   battlefield B: 2 "Mountain"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "See Double" any_cost targeting any "Grizzly Bears"
   answer A: "2"
   turn 1 precombat_main B: cast "Reverberate" any_cost targeting any "See Double" in response to "See Double"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Reverberate"
   assert battlefield A contains 1 "Grizzly Bears"
   assert battlefield B contains 1 "Grizzly Bears"
@@ -24,11 +26,13 @@ scenario "CantBeCopiedTest.test_NormalSpell_CanBeCopied" {
   battlefield A: "Mountain"
   hand B: "Reverberate"
   battlefield B: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main B: cast "Reverberate" any_cost targeting any "Lightning Bolt" in response to "Lightning Bolt"
   answer B: yes
   target B: player A
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 17
   assert life B 17
 }

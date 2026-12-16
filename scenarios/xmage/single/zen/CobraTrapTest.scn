@@ -8,9 +8,11 @@ scenario "CobraTrapTest.testCard" {
   hand A: "Cobra Trap"
   battlefield B: 3 "Mountain"
   hand B: "Stone Rain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Stone Rain" any_cost targeting any "Forest"
   turn 2 postcombat_main A: cast "Cobra Trap" alternative targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Forest"

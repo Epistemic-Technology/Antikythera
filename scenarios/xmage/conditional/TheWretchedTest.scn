@@ -4,13 +4,16 @@
 
 scenario "TheWretchedTest.testGainControl_One_NoRegenThusNothingIsRemovedFromCombat" {
   # from cards/conditional/TheWretchedTest.java
+  lenient combat
   battlefield A: "The Wretched"
   battlefield B: "Wall of Pine Needles"
   battlefield B: "Living Wall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "The Wretched"
   turn 3 B: block "The Wretched" with "Wall of Pine Needles"
   turn 3 B: block "The Wretched" with "Living Wall"
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A contains 1 "The Wretched"
   assert battlefield A contains 1 "Wall of Pine Needles"
   assert battlefield A contains 1 "Living Wall"
@@ -18,16 +21,19 @@ scenario "TheWretchedTest.testGainControl_One_NoRegenThusNothingIsRemovedFromCom
 
 scenario "TheWretchedTest.testGainControl_One_RegenWhichRemovesBlockerFromCombat" {
   # from cards/conditional/TheWretchedTest.java
+  lenient combat
   battlefield A: "The Wretched"
   battlefield A: "Bad Moon"
   battlefield B: "Forest"
   battlefield B: "Wall of Pine Needles"
   battlefield B: "Living Wall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "The Wretched"
   turn 3 B: block "The Wretched" with "Wall of Pine Needles"
   turn 3 B: block "The Wretched" with "Living Wall"
   turn 3 declare_blockers B: activate "Wall of Pine Needles" targeting auto
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 1 "The Wretched"
   assert battlefield A contains 1 "Living Wall"
   assert battlefield B contains 1 "Wall of Pine Needles"
@@ -35,16 +41,19 @@ scenario "TheWretchedTest.testGainControl_One_RegenWhichRemovesBlockerFromCombat
 
 scenario "TheWretchedTest.testLoseControlOfTheWretched" {
   # from cards/conditional/TheWretchedTest.java
+  lenient combat
   battlefield A: "The Wretched"
   battlefield B: "Wall of Pine Needles"
   battlefield B: "Living Wall"
   battlefield B: 4 "Island"
   hand B: "Control Magic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "The Wretched"
   turn 3 B: block "The Wretched" with "Wall of Pine Needles"
   turn 3 B: block "The Wretched" with "Living Wall"
   turn 4 postcombat_main B: cast "Control Magic" any_cost targeting any "The Wretched"
-  run_to turn 4 end
+  run_through turn 4 end
   assert battlefield B contains 1 "The Wretched"
   assert battlefield A lacks "Wall of Pine Needles"
   assert battlefield B contains 1 "Wall of Pine Needles"
@@ -53,16 +62,19 @@ scenario "TheWretchedTest.testLoseControlOfTheWretched" {
 
 scenario "TheWretchedTest.testRegenTheWretchedThusRemovingFromCombat" {
   # from cards/conditional/TheWretchedTest.java
+  lenient combat
   battlefield A: "The Wretched"
   hand A: "Regenerate"
   battlefield A: 2 "Forest"
   battlefield B: "Wall of Pine Needles"
   battlefield B: "Wall of Spears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "The Wretched"
   turn 3 B: block "The Wretched" with "Wall of Pine Needles"
   turn 3 B: block "The Wretched" with "Wall of Spears"
   turn 3 declare_blockers A: cast "Regenerate" any_cost targeting any "The Wretched"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 1 "The Wretched"
   assert battlefield B contains 1 "Wall of Pine Needles"
   assert battlefield B contains 1 "Wall of Spears"

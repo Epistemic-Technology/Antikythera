@@ -11,11 +11,13 @@ scenario "PhyrexianMetamorphTest.testCopyCreature" {
   hand A: "Cloudshift"
   battlefield B: "Aven Riftwatcher"
   battlefield B: "Ponyback Brigade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Metamorph" any_cost targeting auto
   answer A: "Aven Riftwatcher"
   turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Aven Riftwatcher"
   answer A: "Ponyback Brigade"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 22
   assert life B 20
   assert graveyard A contains 1 "Cloudshift"
@@ -30,11 +32,13 @@ scenario "PhyrexianMetamorphTest.testHarmonicSliver" {
   battlefield B: "Alloy Myr"
   battlefield B: "Kitesail"
   battlefield B: "Harmonic Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Metamorph" any_cost targeting auto
   answer A: "Harmonic Sliver"
   target A: "Alloy Myr"
   target A: "Kitesail"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "Harmonic Sliver"
   assert graveyard B contains 1 "Alloy Myr"
   assert graveyard B contains 1 "Kitesail"
@@ -46,8 +50,10 @@ scenario "PhyrexianMetamorphTest.testHarmonicSliverNative1" {
   battlefield A: 2 "Plains"
   hand A: "Harmonic Sliver"
   battlefield B: 2 "Alloy Myr"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Harmonic Sliver" any_cost targeting auto
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "Harmonic Sliver"
   assert graveyard B contains 1 "Alloy Myr"
 }
@@ -60,10 +66,12 @@ scenario "PhyrexianMetamorphTest.testHarmonicSliverNative2" {
   battlefield B: "Alloy Myr"
   battlefield B: "Kitesail"
   battlefield B: "Harmonic Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Harmonic Sliver" any_cost targeting auto
   target A: "Alloy Myr"
   target A: "Kitesail"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "Harmonic Sliver"
   assert graveyard B contains 1 "Alloy Myr"
   assert graveyard B contains 1 "Kitesail"
@@ -76,8 +84,10 @@ scenario "PhyrexianMetamorphTest.testShowAndTell" {
   hand A: "Show and Tell"
   hand A: "Sheoldred, Whispering One"
   hand B: "Phyrexian Metamorph"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Show and Tell" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Sheoldred, Whispering One"
   assert battlefield B lacks "Sheoldred, Whispering One"
   assert graveyard B contains 1 "Phyrexian Metamorph"

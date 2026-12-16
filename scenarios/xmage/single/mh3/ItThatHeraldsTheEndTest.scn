@@ -9,9 +9,11 @@ scenario "ItThatHeraldsTheEndTest.test_Simple" {
   battlefield B: 7 "Forest"
   hand A: "Ebony Rhino"
   hand B: "Ebony Rhino"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ebony Rhino" any_cost targeting auto
   turn 2 precombat_main B: cast "Ebony Rhino" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert tapped_count "Swamp" 6
   assert tapped_count "Forest" 7
   assert battlefield A contains 1 "Ebony Rhino"

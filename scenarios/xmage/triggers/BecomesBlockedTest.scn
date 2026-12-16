@@ -4,12 +4,15 @@
 
 scenario "BecomesBlockedTest.testRabidElephant" {
   # from cards/triggers/BecomesBlockedTest.java
+  lenient combat
   battlefield A: "Rabid Elephant"
   battlefield B: "Savannah Lions"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Rabid Elephant"
   turn 1 B: block "Rabid Elephant" with "Savannah Lions"
   turn 1 B: block "Rabid Elephant" with "Hill Giant"
-  run_to turn 1 combat_damage
+  run_through turn 1 combat_damage
   assert pt any A "Rabid Elephant" 7 8
 }

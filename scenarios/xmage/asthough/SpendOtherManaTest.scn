@@ -9,8 +9,10 @@ scenario "SpendOtherManaTest.testOathOfNissa" {
   battlefield A: "Urza's Tower"
   battlefield A: "Urza's Power Plant"
   hand A: "Chandra, Flamecaller"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chandra, Flamecaller" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Chandra, Flamecaller"
 }
 
@@ -20,13 +22,14 @@ scenario "SpendOtherManaTest.testOathOfNissaWithDarkPetition" {
   battlefield A: "Oath of Nissa"
   graveyard A: 2 "Lightning Bolt"
   hand A: "Dark Petition"
-  library A: "Nissa, Voice of Zendikar", 30 "Plains"
+  library A: "Nissa, Voice of Zendikar", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dark Petition" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: "Nissa, Voice of Zendikar"
   turn 1 precombat_main A: cast "Nissa, Voice of Zendikar" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Dark Petition"
   assert hand A lacks "Nissa, Voice of Zendikar"
   assert battlefield A contains 1 "Nissa, Voice of Zendikar"

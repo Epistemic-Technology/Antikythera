@@ -8,9 +8,11 @@ scenario "CancelTest.counterTargetSpell" {
   hand A: "Cancel"
   battlefield B: 2 "Forest"
   hand B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Grizzly Bears" any_cost targeting auto
   turn 2 precombat_main A: cast "Cancel" any_cost targeting any "Grizzly Bears"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert graveyard B contains 1 "Grizzly Bears"
   assert graveyard A contains 1 "Cancel"
 }

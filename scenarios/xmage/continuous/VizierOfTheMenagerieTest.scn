@@ -8,8 +8,9 @@ scenario "VizierOfTheMenagerieTest.testCanCastFlashEffectCreaturesOffLibrary" {
   battlefield A: "Yeva, Nature's Herald"
   battlefield A: "Mountain"
   library A: "Llanowar Elves"
+  library B: 30 "Mountain"
   turn 1 begin_combat A: cast "Llanowar Elves" any_cost targeting auto
-  run_to turn 1 declare_attackers
+  run_through turn 1 declare_attackers
   assert battlefield A contains 1 "Llanowar Elves"
 }
 
@@ -19,8 +20,9 @@ scenario "VizierOfTheMenagerieTest.testCanCastFlashCreatureOffLibrary" {
   battlefield A: "Mountain"
   battlefield A: "Mountain"
   library A: "Skylasher"
+  library B: 30 "Mountain"
   turn 1 begin_combat A: cast "Skylasher" any_cost targeting auto
-  run_to turn 1 declare_attackers
+  run_through turn 1 declare_attackers
   assert battlefield A contains 1 "Skylasher"
 }
 
@@ -29,8 +31,10 @@ scenario "VizierOfTheMenagerieTest.testCanCastCreaturesWithAnyMana" {
   battlefield A: "Vizier of the Menagerie"
   battlefield A: "Forest"
   hand A: "Bloodcrazed Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bloodcrazed Goblin" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Bloodcrazed Goblin"
 }
 
@@ -39,7 +43,9 @@ scenario "VizierOfTheMenagerieTest.testCanCastNonCreatureWithCorrectMana" {
   battlefield A: "Vizier of the Menagerie"
   battlefield A: "Mountain"
   hand A: "Banners Raised"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Banners Raised" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Vizier of the Menagerie" 4 4
 }

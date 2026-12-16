@@ -11,8 +11,10 @@ scenario "BoilTest.testDestroy" {
   battlefield B: "Island"
   battlefield B: "Breeding Pool"
   battlefield B: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Boil" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Island"
   assert battlefield A lacks "Breeding Pool"
   assert battlefield A contains 2 "Mountain"

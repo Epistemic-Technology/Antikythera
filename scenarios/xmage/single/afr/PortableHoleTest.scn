@@ -7,9 +7,11 @@ scenario "PortableHoleTest.opponentsPermanentisExiled" {
   hand A: "Portable Hole"
   battlefield A: "Plains"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Portable Hole" any_cost targeting auto
   target A: "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert exile B contains 1 "Grizzly Bears"
 }
 
@@ -20,9 +22,11 @@ scenario "PortableHoleTest.opponentsPermanentisReturned" {
   battlefield B: 2 "Mountain"
   battlefield A: "Plains"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Portable Hole" any_cost targeting auto
   target A: "Grizzly Bears"
   turn 2 precombat_main B: cast "Shatter" any_cost targeting any "Portable Hole"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert battlefield B contains 1 "Grizzly Bears"
 }

@@ -4,9 +4,12 @@
 
 scenario "PoisonousTest.testNormalCombatDamageIsDealt" {
   # from cards/abilities/keywords/PoisonousTest.java
+  lenient combat
   battlefield A: "Virulent Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Virulent Sliver"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert life A 20
   assert life B 19
 }

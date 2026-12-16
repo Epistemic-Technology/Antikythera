@@ -8,9 +8,11 @@ scenario "LeylineOfAnticipationTest.testCastAsThoughHasFlashDuringCombat" {
   battlefield A: 2 "Plains"
   hand A: "Leyline of Anticipation"
   hand A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: yes
   turn 2 draw A: cast "Silvercoat Lion" any_cost targeting auto
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Leyline of Anticipation"

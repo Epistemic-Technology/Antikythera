@@ -126,13 +126,49 @@ enum Command {
 
 /// A scenario text with a `skip` line carrying the failure, for
 /// adjudication.
-fn skipped(text: &str, message: &str) -> String {
-    let reason: String = message
-        .replace(['"', '\n'], "'")
-        .chars()
-        .take(400)
-        .collect();
-    text.replacen('\n', &format!("\n  skip \"unadjudicated: {reason}\"\n"), 1)
+fn skipped(text: &str, message: &str, verdict: Option<&(String, String)>) -> String {
+    let reason = match verdict {
+        Some((v, note)) if v == "rules" => format!("adjudicated: {note} (ran: {message})"),
+        Some((_, note)) => format!("known issue: {note} (ran: {message})"),
+        None => format!("unadjudicated: {message}"),
+    };
+    let reason: String = reason.replace(['"', '\n'], "'").chars().take(400).collect();
+    text.replacen('\n', &format!("\n  skip \"{reason}\"\n"), 1)
+}
+
+/// The verdicts on failing converted tests, by `Class.method`: `rules` (the
+/// test expects what the Comprehensive Rules do not; the note cites the
+/// rule) or `engine` (our bug; the note names its KNOWN-ISSUES.md entry).
+fn read_verdicts(
+    path: &std::path::Path,
+) -> anyhow::Result<std::collections::BTreeMap<String, (String, String)>> {
+    let mut out = std::collections::BTreeMap::new();
+    let Ok(file) = std::fs::read_to_string(path) else {
+        return Ok(out);
+    };
+    for (i, line) in file.lines().enumerate() {
+        if line.starts_with('#') || line.trim().is_empty() {
+            continue;
+        }
+        let mut f = line.splitn(3, '\t');
+        let (Some(test), Some(verdict), Some(note)) = (f.next(), f.next(), f.next()) else {
+            anyhow::bail!("{}:{}: want test, verdict, note", path.display(), i + 1);
+        };
+        anyhow::ensure!(
+            verdict == "rules" || verdict == "engine",
+            "{}:{}: verdict is `rules` or `engine`",
+            path.display(),
+            i + 1
+        );
+        anyhow::ensure!(
+            !note.trim().is_empty(),
+            "{}:{}: a verdict needs its note",
+            path.display(),
+            i + 1
+        );
+        out.insert(test.to_string(), (verdict.to_string(), note.to_string()));
+    }
+    Ok(out)
 }
 
 struct ModelAuthorArgs {
@@ -502,6 +538,10 @@ fn run() -> Result<ExitCode> {
             }
             let corpus = xmage::Corpus::new(&cards, known, oracle);
             let report = xmage::convert_dir(&root, &corpus)?;
+            let verdicts = match &out {
+                Some(out) => read_verdicts(&out.join("VERDICTS.tsv"))?,
+                None => std::collections::BTreeMap::new(),
+            };
             // Run each converted scenario; failures become `skip` lines.
             let pool = std::sync::Arc::new(antikythera_dsl::builtin_pool());
             let mut passing = 0usize;
@@ -516,10 +556,11 @@ fn run() -> Result<ExitCode> {
                     Ok(p) => p,
                     Err(e) => {
                         failing.push((format!("{}.{}", c.class, c.method), format!("parse: {e}")));
-                        by_file
-                            .entry(c.source.clone())
-                            .or_default()
-                            .push(skipped(&c.text, &format!("parse: {e}")));
+                        by_file.entry(c.source.clone()).or_default().push(skipped(
+                            &c.text,
+                            &format!("parse: {e}"),
+                            None,
+                        ));
                         continue;
                     }
                 };
@@ -536,16 +577,17 @@ fn run() -> Result<ExitCode> {
                             c.text.clone()
                         }
                         Some(f) => {
-                            failing.push((format!("{}.{}", c.class, c.method), f.message.clone()));
-                            skipped(&c.text, &f.message)
+                            let name = format!("{}.{}", c.class, c.method);
+                            let text = skipped(&c.text, &f.message, verdicts.get(&name));
+                            failing.push((name, f.message.clone()));
+                            text
                         }
                     }
                 } else {
-                    failing.push((
-                        format!("{}.{}", c.class, c.method),
-                        "engine panic".to_string(),
-                    ));
-                    skipped(&c.text, "engine panic")
+                    let name = format!("{}.{}", c.class, c.method);
+                    let text = skipped(&c.text, "engine panic", verdicts.get(&name));
+                    failing.push((name, "engine panic".to_string()));
+                    text
                 };
                 by_file.entry(c.source.clone()).or_default().push(text);
             }
@@ -583,7 +625,19 @@ fn run() -> Result<ExitCode> {
             }
             println!("applicable: {applicable}");
             println!("{passing:>6}  converted and passing");
-            println!("{:>6}  converted and failing", failing.len());
+            let with = |v: &str| {
+                failing
+                    .iter()
+                    .filter(|(n, _)| verdicts.get(n).is_some_and(|x| x.0 == v))
+                    .count()
+            };
+            let (ruled, known) = (with("rules"), with("engine"));
+            println!("{ruled:>6}  adjudicated against the rules");
+            println!("{known:>6}  failing on a known engine issue");
+            println!(
+                "{:>6}  converted and failing, no verdict",
+                failing.len() - ruled - known
+            );
             println!(
                 "{:>6}  untranslated",
                 report.count(xmage::Class::Untranslated)
@@ -622,6 +676,17 @@ fn run() -> Result<ExitCode> {
             for (m, n) in fr.iter().take(25) {
                 println!("{n:>6}  {m}");
             }
+            let stale: Vec<&String> = verdicts
+                .keys()
+                .filter(|n| !failing.iter().any(|(f, _)| f == *n))
+                .collect();
+            if !stale.is_empty() {
+                println!();
+                println!("verdicts on tests that no longer fail (remove them):");
+                for n in &stale {
+                    println!("  {n}");
+                }
+            }
             if let Some(out) = out {
                 let lock = ingest::verify(&data).ok();
                 let commit = lock
@@ -656,7 +721,14 @@ fn run() -> Result<ExitCode> {
                     let key = (e.source.clone(), e.class.clone(), e.method.clone());
                     let (status, detail) = match (e.status, failed.get(&key)) {
                         (xmage::Class::Converted, Some(msg)) => {
-                            ("fail", msg.replace(['\t', '\n'], " "))
+                            let msg = msg.replace(['\t', '\n'], " ");
+                            match verdicts.get(&format!("{}.{}", e.class, e.method)) {
+                                Some((v, note)) if v == "rules" => {
+                                    ("adjudicated", format!("{note} (ran: {msg})"))
+                                }
+                                Some((_, note)) => ("known-issue", format!("{note} (ran: {msg})")),
+                                None => ("fail", msg),
+                            }
                         }
                         (xmage::Class::Converted, None) => ("pass", String::new()),
                         (c, _) => (c.word(), e.reasons.join("; ")),

@@ -4,13 +4,16 @@
 
 scenario "FlameheartWerewolfTest.testBlockedByTwo22s" {
   # from cards/abilities/oneshot/damage/FlameheartWerewolfTest.java
+  lenient combat
   battlefield A: "Flameheart Werewolf"
   battlefield B: "Falkenrath Reaver"
   battlefield B: "Wind Drake"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Flameheart Werewolf"
   turn 3 B: block "Flameheart Werewolf" with "Falkenrath Reaver"
   turn 3 B: block "Flameheart Werewolf" with "Wind Drake"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life A 20
   assert life B 20
   assert graveyard A lacks "Kessig Forgemaster"
@@ -24,6 +27,7 @@ scenario "FlameheartWerewolfTest.testBlockedByTwo22s" {
 scenario "FlameheartWerewolfTest.testKessigForgemaster" {
   skip "unadjudicated: A controls no (further) 'Kessig Forgemaster' (battlefield: 'Flameheart Werewolf', 'Island', 'Explosive Apparatus')"
   # from cards/abilities/oneshot/damage/FlameheartWerewolfTest.java
+  lenient combat
   battlefield A: "Kessig Forgemaster"
   battlefield B: "Wily Bandar"
   battlefield B: "Stern Constable"
@@ -31,12 +35,14 @@ scenario "FlameheartWerewolfTest.testKessigForgemaster" {
   battlefield B: "Island"
   hand A: "Explosive Apparatus"
   hand B: "Explosive Apparatus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Explosive Apparatus" any_cost targeting auto
   turn 2 precombat_main B: cast "Explosive Apparatus" any_cost targeting auto
   turn 3 A: attack "Kessig Forgemaster"
   turn 3 B: block "Kessig Forgemaster" with "Wily Bandar"
   turn 3 B: block "Kessig Forgemaster" with "Stern Constable"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Kessig Forgemaster"

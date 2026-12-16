@@ -3,18 +3,19 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PreventDamageRemoveCountersTest.test_OathswornKnight_CounterRemoval" {
-  skip "unadjudicated: cast 'Flame Slash' is not legal for A at turn 1 precombat_main; legal options: [cast 'Shock'; pass]"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
   battlefield A: 2 "Mountain"
   hand A: "Flame Slash"
   hand A: "Shock"
-  battlefield A: "Oathsworn Knight"
-  battlefield A: "Polukranos, Unchained"
+  battlefield A: "Oathsworn Knight" with 4 +1/+1
+  battlefield A: "Polukranos, Unchained" with 6 +1/+1
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flame Slash" any_cost targeting any "Oathsworn Knight"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Polukranos, Unchained"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Oathsworn Knight"
   assert battlefield A contains 1 "Polukranos, Unchained"
   assert pt any A "Oathsworn Knight" 3 3
@@ -26,13 +27,15 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler" {
   battlefield A: 8 "Mountain"
   hand A: "Magma Pummeler"
   hand A: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Magma Pummeler" any_cost targeting auto
   answer A: x 5
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Magma Pummeler"
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Magma Pummeler"
   assert pt any A "Magma Pummeler" 3 3
   assert life B 18
@@ -41,10 +44,13 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler" {
 scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked" {
   skip "unadjudicated: life of B is 19, expected 17"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
+  lenient combat
   battlefield A: 8 "Mountain"
   hand A: "Magma Pummeler"
   battlefield B: "Memnite"
   battlefield B: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Magma Pummeler" any_cost targeting auto
   answer A: x 5
   turn 3 A: attack "Magma Pummeler" at player B
@@ -52,7 +58,7 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked" {
   turn 3 B: block "Magma Pummeler" with "Goblin Piker"
   answer A: done
   target A: player B
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A contains 1 "Magma Pummeler"
   assert pt any A "Magma Pummeler" 2 2
   assert life B 17
@@ -64,13 +70,15 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore" {
   battlefield A: 12 "Mountain"
   hand A: "Magma Pummeler"
   hand A: "Shivan Meteor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Magma Pummeler" any_cost targeting auto
   answer A: x 5
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Shivan Meteor" any_cost targeting any "Magma Pummeler"
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Magma Pummeler"
   assert graveyard A contains 1 "Shivan Meteor"
   assert life B 15
@@ -79,10 +87,13 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore" {
 scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die" {
   skip "unadjudicated: life of B is 17, expected 15"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
+  lenient combat
   battlefield A: 8 "Mountain"
   hand A: "Magma Pummeler"
   battlefield B: "Centaur Courser"
   battlefield B: "Air Elemental"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Magma Pummeler" any_cost targeting auto
   answer A: x 5
   turn 3 A: attack "Magma Pummeler" at player B
@@ -90,7 +101,7 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_D
   turn 3 B: block "Magma Pummeler" with "Air Elemental"
   answer A: done
   target A: player B
-  run_to turn 3 end
+  run_through turn 3 end
   assert graveyard A contains 1 "Magma Pummeler"
   assert life B 15
 }
@@ -98,16 +109,19 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_D
 scenario "PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked" {
   skip "unadjudicated: cards in B's Graveyard is 1, expected 2"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
+  lenient combat
   battlefield A: "Undergrowth Champion"
   hand A: "Plains"
   battlefield B: "Grizzly Bears"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Plains"
   turn 1 A: attack "Undergrowth Champion" at player B
   turn 1 B: block "Undergrowth Champion" with "Grizzly Bears"
   turn 1 B: block "Undergrowth Champion" with "Elite Vanguard"
   answer A: done
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert graveyard B count 2
   assert damage any A "Undergrowth Champion" 0
   assert pt any A "Undergrowth Champion" 2 2
@@ -119,12 +133,14 @@ scenario "PreventDamageRemoveCountersTest.test_ProteanHydra_Boosted" {
   battlefield A: "Glorious Anthem"
   hand A: "Protean Hydra"
   hand A: "Hornet Sting"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Protean Hydra" any_cost targeting auto
   answer A: x 0
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Hornet Sting" any_cost targeting any "Protean Hydra"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Protean Hydra"
   assert pt any A "Protean Hydra" 1 1
 }

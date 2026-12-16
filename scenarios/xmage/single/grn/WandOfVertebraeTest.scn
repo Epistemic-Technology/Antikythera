@@ -3,16 +3,17 @@
 # Do not edit: rerun the converter instead.
 
 scenario "WandOfVertebraeTest.canChoosePreviouslyBuggedCard" {
-  skip "unadjudicated: copies of 'Wand of Vertebrae' in A's Exile is 0, expected 1"
   # from cards/single/grn/WandOfVertebraeTest.java
   battlefield A: "Wand of Vertebrae"
   battlefield A: 2 "Mountain"
   graveyard A: "Lava Coil"
   graveyard A: 10 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Wand of Vertebrae" ability 2 targeting auto
   target A: "Lava Coil"
   target A: none
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert exile A contains 1 "Wand of Vertebrae"
   assert graveyard A lacks "Lava Coil"
   assert library A contains 1 "Lava Coil"

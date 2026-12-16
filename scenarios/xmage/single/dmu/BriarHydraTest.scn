@@ -4,19 +4,25 @@
 
 scenario "BriarHydraTest.test_NoDomain" {
   # from cards/single/dmu/BriarHydraTest.java
+  lenient combat
   battlefield A: "Briar Hydra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Briar Hydra" at player B
   target A: "Briar Hydra"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Briar Hydra" 6 6
 }
 
 scenario "BriarHydraTest.test_Domain_2" {
   # from cards/single/dmu/BriarHydraTest.java
+  lenient combat
   battlefield A: "Briar Hydra"
   battlefield A: "Bayou"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Briar Hydra" at player B
   target A: "Briar Hydra"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Briar Hydra" 8 8
 }

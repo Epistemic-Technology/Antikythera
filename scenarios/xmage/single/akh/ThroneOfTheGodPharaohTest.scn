@@ -3,24 +3,29 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ThroneOfTheGodPharaohTest.testMyTurn" {
-  skip "unadjudicated: life of B is 18, expected 17"
   # from cards/single/akh/ThroneOfTheGodPharaohTest.java
+  lenient combat
   battlefield A: "Throne of the God-Pharaoh"
   battlefield A: "Grizzly Bears"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 17
   assert life A 20
 }
 
 scenario "ThroneOfTheGodPharaohTest.testOpponentsTurn" {
   # from cards/single/akh/ThroneOfTheGodPharaohTest.java
+  lenient combat
   battlefield A: "Throne of the God-Pharaoh"
   battlefield A: "Grizzly Bears"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
-  run_to turn 2 end
+  run_through turn 2 end
   assert life B 17
   assert life A 20
 }

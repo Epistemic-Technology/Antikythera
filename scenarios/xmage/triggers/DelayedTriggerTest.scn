@@ -7,8 +7,10 @@ scenario "DelayedTriggerTest.testOtherworldlyJourney1" {
   hand A: "Otherworldly Journey"
   battlefield A: 2 "Plains"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Otherworldly Journey" any_cost targeting any "Silvercoat Lion"
-  run_to turn 2 draw
+  run_through turn 2 draw
   assert graveyard A contains 1 "Otherworldly Journey"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert pt any A "Silvercoat Lion" 3 3
@@ -20,9 +22,11 @@ scenario "DelayedTriggerTest.testOtherworldlyJourney2" {
   hand A: "Cloudshift"
   battlefield A: 2 "Plains"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Otherworldly Journey" any_cost targeting any "Silvercoat Lion"
   turn 3 precombat_main A: cast "Cloudshift" any_cost targeting any "Silvercoat Lion"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard A contains 1 "Otherworldly Journey"
   assert graveyard A contains 1 "Cloudshift"
   assert battlefield A contains 1 "Silvercoat Lion"

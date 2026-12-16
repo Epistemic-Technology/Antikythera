@@ -7,8 +7,10 @@ scenario "EleshNornMotherOfMachinesTest.test_EleshNorn_PreventEtb" {
   battlefield B: "Elesh Norn, Mother of Machines"
   hand A: "Arashin Cleric"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Arashin Cleric" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 20
 }
 
@@ -17,9 +19,11 @@ scenario "EleshNornMotherOfMachinesTest.test_EleshNorn_DoNotStopBloodghast" {
   battlefield B: "Elesh Norn, Mother of Machines"
   graveyard A: "Bloodghast"
   hand A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Forest"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Bloodghast"
 }
 
@@ -30,9 +34,11 @@ scenario "EleshNornMotherOfMachinesTest.test_EleshNorn_DoNotStopDiesBatchTrigger
   battlefield A: "Grizzly Bears"
   hand A: "Ritual of Soot"
   battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ritual of Soot" any_cost targeting auto
   target A: none
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Great Fierce Bee"
   assert graveyard A contains 1 "Grizzly Bears"
   assert battlefield B contains 1 "Elesh Norn, Mother of Machines"
@@ -44,8 +50,10 @@ scenario "EleshNornMotherOfMachinesTest.test_EleshNorn_PreventOneOrMoreTokensEnt
   battlefield A: "Woodland Champion"
   hand A: "Raise the Alarm"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Soldier"
   assert pt any A "Woodland Champion" 2 2
 }
@@ -56,9 +64,11 @@ scenario "EleshNornMotherOfMachinesTest.test_EleshNorn_OneOrMoreTokensEnter_Trig
   battlefield A: "Kambal, Profiteering Mayor"
   hand A: "Raise the Alarm"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
   answer A: "Whenever one or more tokens you control enter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Soldier"
   assert life A 22
   assert life B 18

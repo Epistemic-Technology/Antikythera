@@ -7,9 +7,11 @@ scenario "UltronArtificialMalevolenceTest.testCopyArtifactCreature" {
   battlefield A: "Ultron, Artificial Malevolence"
   battlefield A: 5 "Island"
   hand A: "Ultron Drone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ultron Drone" any_cost targeting auto
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Ultron Drone"
   assert pt any A "Ultron Drone" 2 3
 }

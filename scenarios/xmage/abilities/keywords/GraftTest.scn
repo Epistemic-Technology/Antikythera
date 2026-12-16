@@ -6,8 +6,10 @@ scenario "GraftTest.testGraft" {
   # from cards/abilities/keywords/GraftTest.java
   battlefield A: 4 "Forest"
   hand A: "Sporeback Troll"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sporeback Troll" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Sporeback Troll"
   assert pt any A "Sporeback Troll" 2 2
   assert counters any "Sporeback Troll" +1/+1 2
@@ -18,10 +20,12 @@ scenario "GraftTest.testMoveCounters" {
   battlefield A: 8 "Forest"
   hand A: "Cytoplast Root-Kin"
   hand A: "Sporeback Troll"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cytoplast Root-Kin" any_cost targeting auto
   turn 1 postcombat_main A: cast "Sporeback Troll" any_cost targeting auto
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Sporeback Troll"
   assert battlefield A contains 1 "Cytoplast Root-Kin"
   assert pt any A "Sporeback Troll" 3 3
@@ -35,10 +39,12 @@ scenario "GraftTest.testDontMoveCounters" {
   battlefield A: 8 "Forest"
   hand A: "Cytoplast Root-Kin"
   hand A: "Sporeback Troll"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cytoplast Root-Kin" any_cost targeting auto
   turn 1 postcombat_main A: cast "Sporeback Troll" any_cost targeting auto
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Sporeback Troll"
   assert battlefield A contains 1 "Cytoplast Root-Kin"
   assert pt any A "Sporeback Troll" 2 2

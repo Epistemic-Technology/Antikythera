@@ -6,8 +6,10 @@ scenario "EternalizeTest.testEternalize" {
   # from cards/abilities/keywords/EternalizeTest.java
   graveyard A: "Steadfast Sentinel"
   battlefield A: 10 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Steadfast Sentinel" targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Steadfast Sentinel"
   assert pt any A "Steadfast Sentinel" 4 4
   assert has any A "Steadfast Sentinel" vigilance

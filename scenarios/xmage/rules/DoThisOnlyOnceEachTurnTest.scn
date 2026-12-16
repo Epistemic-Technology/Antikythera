@@ -7,17 +7,18 @@ scenario "DoThisOnlyOnceEachTurnTest.testAbilityCantTriggerSameTurn" {
   battlefield A: 4 "Plains"
   battlefield A: "Nykthos Paragon"
   hand A: 2 "Whitesun's Passage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Whitesun's Passage" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   answer A: yes
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Whitesun's Passage" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
   turn 1 precombat_main A: check stack count 0
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Nykthos Paragon" 9 11
 }
 
@@ -27,15 +28,15 @@ scenario "DoThisOnlyOnceEachTurnTest.testAbilityFizzlesSameTurn" {
   battlefield A: 4 "Plains"
   battlefield A: "Nykthos Paragon"
   hand A: 2 "Whitesun's Passage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Whitesun's Passage" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
   turn 1 precombat_main A: cast "Whitesun's Passage" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
   turn 1 precombat_main A: check life A 30
   turn 1 precombat_main A: check stack count 2
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Nykthos Paragon" 9 11
 }
 
@@ -44,12 +45,13 @@ scenario "DoThisOnlyOnceEachTurnTest.testAbilityTriggersNextTurn" {
   battlefield A: 4 "Plains"
   battlefield A: "Nykthos Paragon"
   hand A: 2 "Whitesun's Passage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Whitesun's Passage" any_cost targeting auto
   turn 2 precombat_main A: cast "Whitesun's Passage" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
   turn 2 precombat_main A: check stack count 1
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert pt any A "Nykthos Paragon" 14 16
 }
 
@@ -58,16 +60,16 @@ scenario "DoThisOnlyOnceEachTurnTest.testAbilityRefusedThenTriggers" {
   battlefield A: 4 "Plains"
   battlefield A: "Nykthos Paragon"
   hand A: 2 "Whitesun's Passage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Whitesun's Passage" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
   answer A: no
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: check power A "Nykthos Paragon" 4
   turn 1 precombat_main A: check toughness A "Nykthos Paragon" 6
   turn 1 precombat_main A: cast "Whitesun's Passage" any_cost targeting auto
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Nykthos Paragon" 9 11
 }

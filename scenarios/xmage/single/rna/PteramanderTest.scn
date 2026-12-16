@@ -6,8 +6,10 @@ scenario "PteramanderTest.testNoReduction" {
   # from cards/single/rna/PteramanderTest.java
   battlefield A: 8 "Island"
   battlefield A: "Pteramander"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Pteramander" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Pteramander" 5 5
 }
 
@@ -16,7 +18,9 @@ scenario "PteramanderTest.testReduction" {
   battlefield A: "Island"
   battlefield A: "Pteramander"
   graveyard A: 7 "Ancestral Recall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Pteramander" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Pteramander" 5 5
 }

@@ -7,8 +7,10 @@ scenario "AngelicAscensionTest.exileCreatureOpponent" {
   hand A: "Angelic Ascension"
   battlefield A: 2 "Plains"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Angelic Ascension" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert exile B count 1
   assert battlefield B contains 1 "Angel"
   assert pt any B "Angel" 4 4
@@ -19,8 +21,10 @@ scenario "AngelicAscensionTest.exileOwnCreature" {
   hand A: "Angelic Ascension"
   battlefield A: 2 "Plains"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Angelic Ascension" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert exile A count 1
   assert battlefield A contains 1 "Angel"
   assert pt any A "Angel" 4 4

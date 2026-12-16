@@ -8,8 +8,10 @@ scenario "DeathPitOfferingTest.test_Trigger" {
   battlefield A: 4 "Swamp"
   battlefield A: 2 "Grizzly Bears"
   battlefield B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Death Pit Offering" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A count 5
   assert battlefield A lacks "Grizzly Bears"
   assert graveyard A contains 2 "Grizzly Bears"

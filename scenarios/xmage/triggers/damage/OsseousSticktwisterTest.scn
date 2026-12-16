@@ -7,7 +7,9 @@ scenario "OsseousSticktwisterTest.testDelirium" {
   battlefield A: "Osseous Sticktwister"
   battlefield B: "Priest of Titania"
   hand B: "Llanowar Elves"
-  run_to turn 2 untap
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 untap
   assert life A 20
   assert life B 20
   assert battlefield A count 1
@@ -27,10 +29,12 @@ scenario "OsseousSticktwisterTest.testDiscard" {
   graveyard A: "Dark Ritual"
   graveyard A: "Damn"
   graveyard A: "Phyrexian Arena"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer B: yes
   answer B: no
   answer B: "Priest of Titania"
-  run_to turn 2 untap
+  run_through turn 2 untap
   assert life A 20
   assert life B 20
   assert battlefield A count 1
@@ -50,10 +54,12 @@ scenario "OsseousSticktwisterTest.testSacrifice" {
   graveyard A: "Dark Ritual"
   graveyard A: "Damn"
   graveyard A: "Phyrexian Arena"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer B: yes
   answer B: yes
   answer B: "Llanowar Elves"
-  run_to turn 2 untap
+  run_through turn 2 untap
   assert life A 20
   assert life B 20
   assert battlefield A count 1

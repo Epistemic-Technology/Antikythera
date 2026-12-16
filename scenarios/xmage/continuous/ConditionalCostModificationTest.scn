@@ -7,8 +7,10 @@ scenario "ConditionalCostModificationTest.test_NoModification" {
   battlefield A: "Balduvian Bears"
   battlefield A: "Dagger of the Worthy"
   battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped_count "Mountain" 2
   assert untapped_count "Mountain" 0
 }

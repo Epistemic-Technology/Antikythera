@@ -4,11 +4,14 @@
 
 scenario "DeathtouchTest.simpleDeathtouchDuringCombat" {
   # from cards/abilities/keywords/DeathtouchTest.java
+  lenient combat
   battlefield A: "Archangel of Thune"
   battlefield B: "Typhoid Rats"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Typhoid Rats"
   turn 2 A: block "Typhoid Rats" with "Archangel of Thune"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 23
   assert life B 20
   assert graveyard A contains 1 "Archangel of Thune"

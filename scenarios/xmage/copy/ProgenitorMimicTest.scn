@@ -8,10 +8,11 @@ scenario "ProgenitorMimicTest.testDeadbridgeChant" {
   battlefield A: 3 "Forest"
   hand A: "Deadbridge Chant"
   battlefield A: "Silvercoat Lion"
-  library A: "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", 30 "Plains"
+  library A: "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", "Progenitor Mimic", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Deadbridge Chant" any_cost targeting auto
   answer A: "Silvercoat Lion"
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert battlefield A contains 1 "Deadbridge Chant"
   assert battlefield A contains 2 "Silvercoat Lion"
   assert pt any A "Silvercoat Lion" 2 2

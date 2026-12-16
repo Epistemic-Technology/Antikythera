@@ -7,8 +7,10 @@ scenario "SpellCastTriggerTest.testSunscorchRegent" {
   battlefield A: "Sunscorch Regent"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 18
   assert life B 20
   assert graveyard B contains 1 "Lightning Bolt"
@@ -20,9 +22,11 @@ scenario "SpellCastTriggerTest.testMonasteryMentor" {
   battlefield A: "Monastery Mentor"
   hand A: 2 "Lightning Bolt"
   battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 14
   assert graveyard A contains 2 "Lightning Bolt"
@@ -33,13 +37,14 @@ scenario "SpellCastTriggerTest.testMonasteryMentor" {
 }
 
 scenario "SpellCastTriggerTest.testDiamondKnightTrigger" {
-  skip "unadjudicated: queued answer Text('Mountain') was never used"
   # from cards/triggers/SpellCastTriggerTest.java
   battlefield A: 6 "Volcanic Island"
   hand A: "Diamond Knight"
   hand A: "Lightning Bolt"
   hand A: "Glimpse of Freedom"
   graveyard A: 5 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Diamond Knight" any_cost targeting auto
   answer A: "Blue"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
@@ -50,7 +55,7 @@ scenario "SpellCastTriggerTest.testDiamondKnightTrigger" {
   answer A: "Mountain"
   answer A: "Mountain"
   answer A: "Mountain"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A contains 1 "Diamond Knight"
   assert pt any A "Diamond Knight" 3 3
   assert graveyard A contains 1 "Lightning Bolt"

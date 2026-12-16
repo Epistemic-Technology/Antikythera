@@ -6,8 +6,10 @@ scenario "FerventChampionTest.testFerventChampion" {
   # from cards/cost/modification/FerventChampionTest.java
   battlefield A: "Fervent Champion"
   battlefield A: "Sword of Fire and Ice"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Sword of Fire and Ice" targeting auto
   target A: "Fervent Champion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Fervent Champion" 3 3
 }

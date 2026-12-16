@@ -6,8 +6,10 @@ scenario "CodespellClericTest.testFirstSpell" {
   # from cards/single/khm/CodespellClericTest.java
   battlefield A: "Plains"
   hand A: "Codespell Cleric"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Codespell Cleric" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Codespell Cleric" +1/+1 0
 }
 
@@ -16,9 +18,11 @@ scenario "CodespellClericTest.testSecondSpell" {
   battlefield A: "Plains"
   hand A: "Darksteel Relic"
   hand A: "Codespell Cleric"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
   turn 1 postcombat_main A: cast "Codespell Cleric" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Codespell Cleric" +1/+1 1
 }
 
@@ -27,11 +31,13 @@ scenario "CodespellClericTest.testThirdSpell" {
   battlefield A: "Plains"
   hand A: 2 "Darksteel Relic"
   hand A: "Codespell Cleric"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
   turn 1 postcombat_main A: cast "Codespell Cleric" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Codespell Cleric" +1/+1 0
 }

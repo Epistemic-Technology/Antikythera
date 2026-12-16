@@ -4,15 +4,18 @@
 
 scenario "BillFernyBreeSwindlerTest.giveAHorseTest" {
   # from cards/single/ltr/BillFernyBreeSwindlerTest.java
+  lenient combat
   battlefield A: "Bill Ferny, Bree Swindler"
   battlefield A: "Armored Warhorse"
   battlefield A: "Horseshoe Crab"
   battlefield B: "Iron Golem"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bill Ferny, Bree Swindler"
   answer A: "2"
   target A: player B
   target A: "Armored Warhorse"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield B contains 1 "Armored Warhorse"
   assert battlefield A contains 1 "Bill Ferny, Bree Swindler"
   assert battlefield A contains 3 "Treasure"

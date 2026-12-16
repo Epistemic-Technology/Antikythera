@@ -3,18 +3,20 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill" {
-  skip "unadjudicated: queued answer Text('1') was never used; decisions it could not answer: ChooseMode { spell: ObjId(41v3) } [[mode 1; mode 2; mode 3]]"
+  skip "unadjudicated: queued answer Text('1') was never used; decisions it could not answer: ChooseMode { spell: ObjId(31v3) } [[mode 1; mode 2; mode 3]]"
   # from cards/single/msh/TeamworkTest.java
   hand A: "Go Nuts!"
   battlefield A: "Forest"
   battlefield A: "Agent Maria Hill"
   battlefield A: "Grizzly Bears"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Go Nuts!" any_cost targeting auto
   answer A: no
   answer A: "1"
   target A: "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert untapped all "Agent Maria Hill"
   assert counters any "Agent Maria Hill" +1/+1 0
   assert counters any "Grizzly Bears" +1/+1 1

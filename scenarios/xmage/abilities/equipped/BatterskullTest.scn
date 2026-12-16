@@ -6,8 +6,10 @@ scenario "BatterskullTest.testEquippedToGerm" {
   # from cards/abilities/equipped/BatterskullTest.java
   battlefield A: 5 "Mountain"
   hand A: "Batterskull"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Batterskull" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert hand A count 0

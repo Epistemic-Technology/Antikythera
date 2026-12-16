@@ -7,9 +7,11 @@ scenario "SepulchralPrimordialTest.testETB2Effect" {
   hand A: "Sepulchral Primordial"
   battlefield A: 7 "Swamp"
   graveyard B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sepulchral Primordial" any_cost targeting auto
   target A: "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Sepulchral Primordial"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert life A 20

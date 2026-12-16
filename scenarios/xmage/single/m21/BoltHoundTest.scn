@@ -4,11 +4,14 @@
 
 scenario "BoltHoundTest.testBoostOthers" {
   # from cards/single/m21/BoltHoundTest.java
+  lenient combat
   battlefield A: "Bolt Hound"
   battlefield A: "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bolt Hound"
   turn 1 A: attack "Raging Goblin"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 16
   assert pt any A "Bolt Hound" 2 2
   assert pt any A "Raging Goblin" 2 1

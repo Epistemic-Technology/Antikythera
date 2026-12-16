@@ -4,12 +4,14 @@
 
 scenario "SpendManaAsThoughItWereManaOfAnyColorTest.testDaxosOfMeletis" {
   # from cards/mana/SpendManaAsThoughItWereManaOfAnyColorTest.java
+  lenient combat
   battlefield B: "Daxos of Meletis"
   battlefield B: 4 "Island"
-  library A: "Moan of the Unhallowed", 30 "Plains"
+  library A: "Moan of the Unhallowed", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Daxos of Meletis"
   turn 2 postcombat_main B: cast "Moan of the Unhallowed" any_cost targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 18
   assert life B 24
   assert exile A count 0

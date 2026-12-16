@@ -7,9 +7,10 @@ scenario "MachinateTest.checkDrawCount" {
   battlefield A: 4 "Seat of the Synod"
   battlefield B: 2 "Seat of the Synod"
   hand A: "Machinate"
-  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", 30 "Plains"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Machinate" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
 }
 
@@ -18,8 +19,9 @@ scenario "MachinateTest.checkNoDraw" {
   battlefield A: 4 "Island"
   battlefield B: 2 "Seat of the Synod"
   hand A: "Machinate"
-  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", 30 "Plains"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Machinate" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
 }

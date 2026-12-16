@@ -12,9 +12,11 @@ scenario "SigardaHostOfHeronsTest.testCard" {
   hand B: "Diabolic Edict"
   battlefield B: 2 "Swamp"
   battlefield B: "Sheoldred, Whispering One"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Diabolic Edict" any_cost targeting player A
   turn 3 precombat_main A: cast "Diabolic Edict" any_cost targeting player B
-  run_to turn 3 end
+  run_through turn 3 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Sigarda, Host of Herons"
@@ -36,8 +38,10 @@ scenario "SigardaHostOfHeronsTest.testSacrificeCost" {
   battlefield A: "Devout Chaplain"
   battlefield A: "Corpse Traders"
   battlefield A: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Corpse Traders" targeting auto
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Devout Chaplain"

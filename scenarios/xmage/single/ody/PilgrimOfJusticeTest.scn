@@ -3,31 +3,35 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PilgrimOfJusticeTest.test_DamageOnCreature_Prevent" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/single/ody/PilgrimOfJusticeTest.java
+  lenient combat
   battlefield A: "Pilgrim of Justice"
   battlefield B: "Goblin Piker"
   battlefield A: "Caelorna, Coral Tyrant"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Pilgrim of Justice" targeting auto
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
   turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert damage any A "Caelorna, Coral Tyrant" 0
   assert tapped all "Goblin Piker"
 }
 
 scenario "PilgrimOfJusticeTest.test_DamageOnYou_Prevent" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/single/ody/PilgrimOfJusticeTest.java
+  lenient combat
   battlefield A: "Pilgrim of Justice"
   battlefield B: "Goblin Piker"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Pilgrim of Justice" targeting auto
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert tapped all "Goblin Piker"
 }

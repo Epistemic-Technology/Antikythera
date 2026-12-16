@@ -7,20 +7,25 @@ scenario "BrashTaunterTest.test_TriggerDamageToOpponent_FromSpell" {
   battlefield A: "Brash Taunter"
   hand A: "Shock"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Brash Taunter"
   target A: player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 18
 }
 
 scenario "BrashTaunterTest.test_TriggerDamageToOpponent_FromFight" {
   # from cards/single/m21/BrashTaunterTest.java
+  lenient combat
   battlefield B: "Brash Taunter"
   battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Balduvian Bears"
   turn 1 B: block "Balduvian Bears" with "Brash Taunter"
   target B: player A
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 18
 }
 
@@ -29,8 +34,10 @@ scenario "BrashTaunterTest.test_FightAbility" {
   battlefield A: "Brash Taunter"
   battlefield A: 3 "Mountain"
   battlefield B: "Serra Angel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: activate "Brash Taunter" targeting any "Serra Angel"
   target A: player B
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life B 16
 }

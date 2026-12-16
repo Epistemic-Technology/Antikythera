@@ -8,11 +8,13 @@ scenario "EchoingTruthTest.testReturnTokens" {
   hand A: "Spectral Procession"
   battlefield B: 2 "Island"
   hand B: "Echoing Truth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spectral Procession" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Echoing Truth" any_cost targeting any "Spirit"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert graveyard A contains 1 "Spectral Procession"

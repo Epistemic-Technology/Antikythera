@@ -4,22 +4,28 @@
 
 scenario "BushidoTest.testBeingBlocked" {
   # from cards/abilities/keywords/BushidoTest.java
+  lenient combat
   battlefield A: "Elite Vanguard"
   battlefield B: "Isao, Enlightened Bushi"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Isao, Enlightened Bushi"
   turn 2 A: block "Isao, Enlightened Bushi" with "Elite Vanguard"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert pt any B "Isao, Enlightened Bushi" 4 3
   assert battlefield A lacks "Elite Vanguard"
 }
 
 scenario "BushidoTest.testBlocking" {
   # from cards/abilities/keywords/BushidoTest.java
+  lenient combat
   battlefield A: "Isao, Enlightened Bushi"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Elite Vanguard"
   turn 2 A: block "Elite Vanguard" with "Isao, Enlightened Bushi"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert pt any A "Isao, Enlightened Bushi" 4 3
   assert battlefield B lacks "Elite Vanguard"
 }
@@ -27,14 +33,17 @@ scenario "BushidoTest.testBlocking" {
 scenario "BushidoTest.testMultipleBlocker" {
   skip "unadjudicated: A's Battlefield contains 'Elvish Mystic' but should not"
   # from cards/abilities/keywords/BushidoTest.java
+  lenient combat
   battlefield A: "Llanowar Elves"
   battlefield A: "Elvish Mystic"
   battlefield B: "Isao, Enlightened Bushi"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Isao, Enlightened Bushi"
   turn 2 A: block "Isao, Enlightened Bushi" with "Llanowar Elves"
   turn 2 A: block "Isao, Enlightened Bushi" with "Elvish Mystic"
   answer B: done
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert pt any B "Isao, Enlightened Bushi" 4 3
   assert battlefield A lacks "Llanowar Elves"
   assert battlefield A lacks "Elvish Mystic"

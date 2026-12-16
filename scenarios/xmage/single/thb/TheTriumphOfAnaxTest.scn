@@ -8,6 +8,8 @@ scenario "TheTriumphOfAnaxTest.test_SimplePlay" {
   battlefield A: "Memnite"
   battlefield B: "Ornithopter"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Triumph of Anax" any_cost targeting auto
   target A: "Memnite"
   turn 1 postcombat_main A: check power A "Memnite" 2
@@ -23,7 +25,7 @@ scenario "TheTriumphOfAnaxTest.test_SimplePlay" {
   turn 5 postcombat_main A: check has A "Memnite" trample
   target A: "Memnite"
   target A: "Ornithopter"
-  run_to turn 7 postcombat_main
+  run_through turn 7 postcombat_main
   assert graveyard A contains 1 "The Triumph of Anax"
   assert damage any B "Ornithopter" 1
   assert pt any A "Memnite" 1 1

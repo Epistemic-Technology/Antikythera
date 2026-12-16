@@ -4,12 +4,15 @@
 
 scenario "HapatraVizierOfPoisonsTest.hapatraCombatDamageToPlayer" {
   # from cards/single/akh/HapatraVizierOfPoisonsTest.java
+  lenient combat
   battlefield A: "Hapatra, Vizier of Poisons"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Hapatra, Vizier of Poisons"
   answer A: yes
   target A: "Grizzly Bears"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert life B 18
   assert counters any "Grizzly Bears" -1/-1 1
   assert pt any B "Grizzly Bears" 1 1
@@ -21,8 +24,10 @@ scenario "HapatraVizierOfPoisonsTest.devotedDruidTriggersHapatra" {
   # from cards/single/akh/HapatraVizierOfPoisonsTest.java
   battlefield A: "Hapatra, Vizier of Poisons"
   battlefield A: "Devoted Druid"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Devoted Druid" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert counters any "Devoted Druid" -1/-1 1
   assert pt any A "Devoted Druid" -1 1
   assert battlefield A contains 1 "Snake"
@@ -32,19 +37,22 @@ scenario "HapatraVizierOfPoisonsTest.devotedDruidTriggersHapatra" {
 scenario "HapatraVizierOfPoisonsTest.testTokensWithInfectTriggerHapatra" {
   skip "unadjudicated: copies of 'Snake' in A's Battlefield is 0, expected 1"
   # from cards/single/akh/HapatraVizierOfPoisonsTest.java
+  lenient combat
   hand A: "Sprout"
   hand A: "Triumph of the Hordes"
   battlefield A: 6 "Forest"
   battlefield A: "Hapatra, Vizier of Poisons"
   battlefield A: "Concordant Crossroads"
   battlefield B: "Kraken Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sprout" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Triumph of the Hordes" any_cost targeting auto
   turn 1 A: attack "Saproling"
   turn 1 B: block "Saproling" with "Kraken Hatchling"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert pt any B "Kraken Hatchling" -2 2
   assert counters any "Kraken Hatchling" -1/-1 2
   assert battlefield A contains 1 "Snake"

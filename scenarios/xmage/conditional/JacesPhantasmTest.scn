@@ -6,8 +6,10 @@ scenario "JacesPhantasmTest.testNoBoost" {
   # from cards/conditional/JacesPhantasmTest.java
   battlefield A: "Island"
   hand A: "Jace's Phantasm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Jace's Phantasm" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Jace's Phantasm" 1 1
 }
 
@@ -16,6 +18,8 @@ scenario "JacesPhantasmTest.testWithBoost" {
   battlefield A: 7 "Island"
   hand A: "Jace's Phantasm"
   hand A: 3 "Mind Sculpt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mind Sculpt" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -26,7 +30,7 @@ scenario "JacesPhantasmTest.testWithBoost" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 postcombat_main A: cast "Jace's Phantasm" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B count 21
   assert pt any A "Jace's Phantasm" 5 5
 }
@@ -36,6 +40,8 @@ scenario "JacesPhantasmTest.testWithBoost2" {
   battlefield A: 7 "Island"
   hand A: "Jace's Phantasm"
   hand A: 3 "Mind Sculpt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Jace's Phantasm" any_cost targeting auto
   turn 3 postcombat_main A: cast "Mind Sculpt" any_cost targeting auto
   turn 3 postcombat_main A: wait
@@ -46,5 +52,5 @@ scenario "JacesPhantasmTest.testWithBoost2" {
   turn 3 postcombat_main A: cast "Mind Sculpt" any_cost targeting auto
   turn 3 postcombat_main A: wait
   turn 3 postcombat_main B: wait
-  run_to turn 3 end
+  run_through turn 3 end
 }

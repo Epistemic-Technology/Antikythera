@@ -7,9 +7,11 @@ scenario "CounterActivatedAbilityTest.testSquelch" {
   battlefield A: "Elspeth, Sun's Champion"
   hand B: "Squelch"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Elspeth, Sun's Champion" targeting auto
   turn 1 precombat_main B: cast "Squelch" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Squelch"
   assert battlefield A lacks "Soldier"
 }

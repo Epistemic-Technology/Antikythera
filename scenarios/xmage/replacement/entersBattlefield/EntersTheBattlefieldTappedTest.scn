@@ -6,8 +6,10 @@ scenario "EntersTheBattlefieldTappedTest.testTappedFromHand" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java
   hand A: "Dread Wanderer"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dread Wanderer" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Dread Wanderer"
   assert tapped all "Dread Wanderer"
 }
@@ -16,8 +18,10 @@ scenario "EntersTheBattlefieldTappedTest.testTappedFromGraveyard" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java
   graveyard A: "Dread Wanderer"
   battlefield A: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dread Wanderer" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Dread Wanderer"
   assert tapped all "Dread Wanderer"
 }
@@ -25,8 +29,10 @@ scenario "EntersTheBattlefieldTappedTest.testTappedFromGraveyard" {
 scenario "EntersTheBattlefieldTappedTest.testScryLandEntersTapped" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java
   hand A: "Temple of Enlightenment"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Temple of Enlightenment"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Temple of Enlightenment"
   assert tapped all "Temple of Enlightenment"
 }

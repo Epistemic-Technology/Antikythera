@@ -8,15 +8,17 @@ scenario "OneShotNonTargetTest.BlackSunsTwilightAdjusterWithTargetTest" {
   battlefield A: 6 "Swamp"
   graveyard A: "Craw Wurm"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Black Sun's Twilight" any_cost targeting any "Grizzly Bears"
   answer A: x 5
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Grizzly Bears"
   assert graveyard A contains 1 "Craw Wurm"
 }
 
 scenario "OneShotNonTargetTest.MuseVesselTest" {
-  skip "unadjudicated: engine panicked: internal error: entered unreachable code: choice Target(Object(ObjId(117v3))) does not fit flow Priority"
+  skip "unadjudicated: engine panicked: internal error: entered unreachable code: choice Target(Object(ObjId(97v3))) does not fit flow Priority"
   # from cards/abilities/oneshot/OneShotNonTargetTest.java
   hand A: "Muse Vessel"
   battlefield A: 30 "Plains"
@@ -26,6 +28,8 @@ scenario "OneShotNonTargetTest.MuseVesselTest" {
   hand A: "Void Snare"
   hand B: "Island"
   hand B: "Corridor Monitor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Muse Vessel" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -73,7 +77,7 @@ scenario "OneShotNonTargetTest.MuseVesselTest" {
   turn 3 begin_combat A: activate "Muse Vessel" ability 2 targeting auto
   answer A: "Alpha Myr"
   turn 3 postcombat_main A: cast "Alpha Myr" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert graveyard A count 1
   assert graveyard B count 0
   assert exile A count 0
@@ -90,6 +94,8 @@ scenario "OneShotNonTargetTest.MuseVesselPermissionEndsOnZoneChangeTest" {
   battlefield A: "Rest in Peace"
   battlefield A: 6 "Mountain"
   hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Muse Vessel" targeting player B
   answer B: "Lightning Bolt"
   turn 1 precombat_main A: wait
@@ -104,6 +110,6 @@ scenario "OneShotNonTargetTest.MuseVesselPermissionEndsOnZoneChangeTest" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check exile A contains 1 "Lightning Bolt"
   turn 1 precombat_main A: check cannot_cast "Lightning Bolt"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 17
 }

@@ -7,9 +7,11 @@ scenario "StormTest.testStorm1x" {
   battlefield A: 3 "Mountain"
   hand A: "Grapeshot"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 15
 }
 
@@ -18,10 +20,12 @@ scenario "StormTest.testStorm2x" {
   battlefield A: 4 "Mountain"
   hand A: "Grapeshot"
   hand A: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 11
 }
 
@@ -30,11 +34,13 @@ scenario "StormTest.testStorm3x" {
   battlefield A: 5 "Mountain"
   hand A: "Grapeshot"
   hand A: 3 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 7
 }
 
@@ -43,12 +49,14 @@ scenario "StormTest.testStorm4x" {
   battlefield A: 6 "Mountain"
   hand A: "Grapeshot"
   hand A: 4 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 3
 }
 
@@ -56,8 +64,10 @@ scenario "StormTest.testNoStorm" {
   # from cards/abilities/keywords/StormTest.java
   battlefield A: 2 "Mountain"
   hand A: "Grapeshot"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 19
 }
 
@@ -68,9 +78,11 @@ scenario "StormTest.testStormSpellCountered" {
   hand A: "Lightning Bolt"
   hand B: "Counterspell"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
   turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Grapeshot"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 16
 }

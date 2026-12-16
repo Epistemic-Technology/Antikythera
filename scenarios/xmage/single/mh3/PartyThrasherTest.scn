@@ -6,12 +6,13 @@ scenario "PartyThrasherTest.testPlayFromExile" {
   # from cards/single/mh3/PartyThrasherTest.java
   battlefield A: "Party Thrasher"
   hand A: "Memnarch"
-  library A: "Accorder's Shield", "Memnite", 30 "Plains"
+  library A: "Accorder's Shield", "Memnite", 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: yes
   answer A: "Memnarch"
   answer A: "Memnite"
   turn 1 postcombat_main A: cast "Memnite" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Memnarch"
   assert battlefield A contains 1 "Memnite"
   assert exile A contains 1 "Accorder's Shield"

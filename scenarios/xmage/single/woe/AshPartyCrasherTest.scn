@@ -4,89 +4,110 @@
 
 scenario "AshPartyCrasherTest.noCelebration" {
   # from cards/single/woe/AshPartyCrasherTest.java
+  lenient combat
   battlefield A: "Ash, Party Crasher"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Ash, Party Crasher"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 18
 }
 
 scenario "AshPartyCrasherTest.celebrationItselfAndBear" {
   # from cards/single/woe/AshPartyCrasherTest.java
+  lenient combat
   hand A: "Ash, Party Crasher"
   hand A: "Grizzly Bears"
   battlefield A: 2 "Plateau"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ash, Party Crasher" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   turn 1 A: attack "Ash, Party Crasher"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 17
 }
 
 scenario "AshPartyCrasherTest.noCelebrationOnLand" {
   # from cards/single/woe/AshPartyCrasherTest.java
+  lenient combat
   hand A: "Ash, Party Crasher"
   hand A: "Forest"
   battlefield A: 2 "Plateau"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ash, Party Crasher" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: play "Forest"
   turn 1 A: attack "Ash, Party Crasher"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 18
 }
 
 scenario "AshPartyCrasherTest.celebrationBearThenItself" {
   skip "unadjudicated: cast 'Ash, Party Crasher' is not legal for A at turn 1 precombat_main; legal options: [pass]"
   # from cards/single/woe/AshPartyCrasherTest.java
+  lenient combat
   hand A: "Ash, Party Crasher"
   hand A: "Grizzly Bears"
   battlefield A: 2 "Plateau"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Ash, Party Crasher" any_cost targeting auto
   turn 1 A: attack "Ash, Party Crasher"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 17
 }
 
 scenario "AshPartyCrasherTest.celebrationDoubleBear" {
   # from cards/single/woe/AshPartyCrasherTest.java
+  lenient combat
   battlefield A: "Ash, Party Crasher"
   hand A: 2 "Grizzly Bears"
   battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   turn 1 A: attack "Ash, Party Crasher"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 17
 }
 
 scenario "AshPartyCrasherTest.celebrationRaiseTheAlarm" {
   # from cards/single/woe/AshPartyCrasherTest.java
+  lenient combat
   battlefield A: "Ash, Party Crasher"
   hand A: "Raise the Alarm"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
   turn 1 A: attack "Ash, Party Crasher"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 17
 }
 
 scenario "AshPartyCrasherTest.noCelebrationOpponentRaiseTheAlarm" {
   # from cards/single/woe/AshPartyCrasherTest.java
+  lenient combat
   battlefield A: "Ash, Party Crasher"
   hand B: "Raise the Alarm"
   battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Raise the Alarm" any_cost targeting auto
   turn 1 A: attack "Ash, Party Crasher"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 18
 }

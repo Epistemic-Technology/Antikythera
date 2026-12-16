@@ -4,17 +4,20 @@
 
 scenario "NinjutsuTest.testMultipleUsage" {
   # from cards/abilities/keywords/NinjutsuTest.java
+  lenient combat
   battlefield A: 6 "Island"
   battlefield A: "Seacoast Drake"
   battlefield A: "Jwari Scuttler"
   hand A: "Moonblade Shinobi"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Seacoast Drake" at player B
   turn 1 A: attack "Jwari Scuttler" at player B
   turn 1 declare_blockers A: activate "Moonblade Shinobi" targeting auto
   answer A: "Seacoast Drake"
   turn 1 declare_blockers A: activate "Moonblade Shinobi" targeting auto
   answer A: "Jwari Scuttler"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 17
   assert pt any A "Moonblade Shinobi" 3 2
   assert battlefield A contains 1 "Illusion"

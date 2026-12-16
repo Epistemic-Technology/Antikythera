@@ -8,8 +8,10 @@ scenario "AnnointedProcessionTest.createDoubleTokens" {
   battlefield A: 10 "Swamp"
   battlefield A: "Anointer Priest"
   hand A: "Liliana's Mastery"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Liliana's Mastery" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 4 "Zombie"
   assert life A 24
 }
@@ -20,8 +22,10 @@ scenario "AnnointedProcessionTest.createTwoDoubleTokens" {
   battlefield A: 10 "Swamp"
   battlefield A: "Anointer Priest"
   hand A: "Liliana's Mastery"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Liliana's Mastery" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 8 "Zombie"
   assert life A 28
 }
@@ -32,8 +36,10 @@ scenario "AnnointedProcessionTest.notTriggerWhenNotOwned" {
   battlefield A: 10 "Swamp"
   battlefield B: "Anointer Priest"
   hand A: "Liliana's Mastery"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Liliana's Mastery" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 2 "Zombie"
   assert life A 20
 }
@@ -43,7 +49,9 @@ scenario "AnnointedProcessionTest.cycleStirTheSands" {
   battlefield A: "Anointed Procession"
   battlefield A: 10 "Swamp"
   hand A: "Stir the Sands"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Stir the Sands" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 6 "Zombie"
 }

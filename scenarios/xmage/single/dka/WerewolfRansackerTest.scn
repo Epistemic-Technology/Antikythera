@@ -6,7 +6,9 @@ scenario "WerewolfRansackerTest.testCard" {
   # from cards/single/dka/WerewolfRansackerTest.java
   battlefield A: "Afflicted Deserter"
   battlefield B: "Ornithopter"
-  run_to turn 2 begin_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 begin_combat
   assert battlefield B lacks "Ornithopter"
   assert battlefield A lacks "Afflicted Deserter"
   assert battlefield A contains 1 "Werewolf Ransacker"
@@ -20,9 +22,11 @@ scenario "WerewolfRansackerTest.testCard1" {
   hand A: "Blade Splicer"
   battlefield B: 4 "Mountain"
   hand B: "Afflicted Deserter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blade Splicer" any_cost targeting auto
   turn 2 precombat_main B: cast "Afflicted Deserter" any_cost targeting auto
-  run_to turn 4 draw
+  run_through turn 4 draw
   assert life A 17
   assert life B 20
   assert battlefield B lacks "Afflicted Deserter"
@@ -37,9 +41,11 @@ scenario "WerewolfRansackerTest.testCard2" {
   battlefield B: "Ornithopter"
   battlefield B: 2 "Mountain"
   hand B: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 3 draw
+  run_through turn 3 draw
   assert life A 14
   assert life B 17
   assert battlefield B lacks "Ornithopter"

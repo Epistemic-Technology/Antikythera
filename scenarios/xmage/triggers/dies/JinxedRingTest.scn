@@ -8,8 +8,10 @@ scenario "JinxedRingTest.testShatterstorm" {
   hand A: "Shatterstorm"
   battlefield A: "Jinxed Ring"
   battlefield A: 2 "Bonded Construct"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shatterstorm" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Shatterstorm"
   assert graveyard A contains 1 "Jinxed Ring"
   assert graveyard A contains 2 "Bonded Construct"

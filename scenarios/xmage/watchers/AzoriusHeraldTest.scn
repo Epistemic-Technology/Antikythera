@@ -7,8 +7,10 @@ scenario "AzoriusHeraldTest.testBlueManaWasPaid" {
   battlefield A: 2 "Plains"
   battlefield A: "Island"
   hand A: "Azorius Herald"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azorius Herald" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Azorius Herald"
 }
 
@@ -16,8 +18,10 @@ scenario "AzoriusHeraldTest.testNoBlueManaWasPaid" {
   # from cards/watchers/AzoriusHeraldTest.java
   battlefield A: 3 "Plains"
   hand A: "Azorius Herald"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azorius Herald" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Azorius Herald"
   assert graveyard A contains 1 "Azorius Herald"
 }

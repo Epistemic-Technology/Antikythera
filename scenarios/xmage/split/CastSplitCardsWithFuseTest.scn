@@ -7,8 +7,10 @@ scenario "CastSplitCardsWithFuseTest.testCastWear" {
   battlefield A: 2 "Mountain"
   hand A: "Wear // Tear"
   battlefield B: "Juggernaut"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wear" any_cost targeting any "Juggernaut"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Wear // Tear"
   assert graveyard B contains 1 "Juggernaut"
 }
@@ -18,8 +20,10 @@ scenario "CastSplitCardsWithFuseTest.testCastTear" {
   battlefield A: "Plains"
   hand A: "Wear // Tear"
   battlefield B: "Absolute Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tear" any_cost targeting any "Absolute Grace"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Wear // Tear"
   assert graveyard B contains 1 "Absolute Grace"
 }

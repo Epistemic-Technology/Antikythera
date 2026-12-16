@@ -11,13 +11,14 @@ scenario "GontiLordOfLuxuryEffectTest.testCanBeCastAgainCyclonicRift" {
   battlefield B: "Plains"
   battlefield B: "Silvercoat Lion"
   hand B: "Cyclonic Rift"
-  library B: "Mirari's Wake", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Mirari's Wake", 30 "Mountain"
   turn 1 precombat_main A: cast "Gonti, Lord of Luxury" any_cost targeting auto
   answer A: "Mirari's Wake"
   turn 1 postcombat_main A: cast "Mirari's Wake" any_cost targeting auto
   turn 1 end B: cast "Cyclonic Rift" any_cost targeting any "Mirari's Wake"
   turn 2 precombat_main B: cast "Mirari's Wake" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Gonti, Lord of Luxury"
   assert pt any A "Gonti, Lord of Luxury" 2 3
   assert graveyard B contains 1 "Cyclonic Rift"

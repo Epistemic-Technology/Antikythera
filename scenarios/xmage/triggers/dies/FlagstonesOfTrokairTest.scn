@@ -8,10 +8,11 @@ scenario "FlagstonesOfTrokairTest.testDontTriggerIfIsland" {
   hand A: "Spreading Seas"
   battlefield A: "Flagstones of Trokair"
   battlefield B: "Ghost Quarter"
-  library A: "Plains", "Plains", "Plains", "Plains", "Plains", 30 "Plains"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spreading Seas" any_cost targeting any "Flagstones of Trokair"
   turn 1 postcombat_main B: activate "Ghost Quarter" targeting any "Flagstones of Trokair"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Ghost Quarter"
   assert graveyard A contains 1 "Flagstones of Trokair"
   assert graveyard A contains 1 "Spreading Seas"

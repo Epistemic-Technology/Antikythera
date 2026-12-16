@@ -4,12 +4,14 @@
 
 scenario "SyrCarahTheBoldTest.test_Damage" {
   # from cards/triggers/damage/SyrCarahTheBoldTest.java
+  lenient combat
   battlefield A: "Syr Carah, the Bold"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
   battlefield B: "Aeolipile"
   battlefield B: "Island"
   library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Syr Carah, the Bold" targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -22,7 +24,7 @@ scenario "SyrCarahTheBoldTest.test_Damage" {
   turn 2 begin_combat A: check life A 18
   turn 3 A: attack "Syr Carah, the Bold" at player B
   turn 3 postcombat_main B: check life B 13
-  run_to turn 3 end
+  run_through turn 3 end
 }
 
 scenario "SyrCarahTheBoldTest.test_DamageWithCopyAbility" {
@@ -31,6 +33,7 @@ scenario "SyrCarahTheBoldTest.test_DamageWithCopyAbility" {
   battlefield A: "Illusionist's Bracers"
   battlefield A: 3 "Island"
   library A: "Balduvian Bears", "Balduvian Bears"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Illusionist's Bracers" targeting any "Syr Carah, the Bold"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -41,5 +44,5 @@ scenario "SyrCarahTheBoldTest.test_DamageWithCopyAbility" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: check life B 18
   turn 1 precombat_main A: check exile A contains 2 "Balduvian Bears"
-  run_to turn 1 end
+  run_through turn 1 end
 }

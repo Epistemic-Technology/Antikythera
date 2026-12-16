@@ -4,12 +4,15 @@
 
 scenario "DolmenGateTest.testPreventForAttackingCreature" {
   # from cards/replacement/prevent/DolmenGateTest.java
+  lenient combat
   battlefield A: "Pillarfield Ox"
   battlefield B: "Dolmen Gate"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 A: block "Silvercoat Lion" with "Pillarfield Ox"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert life B 20
   assert graveyard A lacks "Silvercoat Lion"
@@ -17,12 +20,15 @@ scenario "DolmenGateTest.testPreventForAttackingCreature" {
 
 scenario "DolmenGateTest.testDontPreventForBlockingCreature" {
   # from cards/replacement/prevent/DolmenGateTest.java
+  lenient combat
   battlefield A: "Dolmen Gate"
   battlefield A: "Silvercoat Lion"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Pillarfield Ox"
   turn 2 A: block "Pillarfield Ox" with "Silvercoat Lion"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert life B 20
   assert graveyard A contains 1 "Silvercoat Lion"

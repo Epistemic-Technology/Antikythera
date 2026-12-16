@@ -7,10 +7,12 @@ scenario "MindShatterTest.testMindShatterXZeroOneCardInOpponentHand" {
   hand A: "Mind Shatter"
   battlefield A: 2 "Swamp"
   hand B: "Wooded Foothills"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mind Shatter" any_cost targeting auto
   target A: player B
   answer A: x 0
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Mind Shatter"
   assert graveyard B lacks "Wooded Foothills"
   assert hand B contains 1 "Wooded Foothills"
@@ -21,10 +23,12 @@ scenario "MindShatterTest.testMindShatterXZeroTwoCardsInOpponentHand" {
   hand A: "Mind Shatter"
   battlefield A: 2 "Swamp"
   hand B: 2 "Wooded Foothills"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mind Shatter" any_cost targeting auto
   target A: player B
   answer A: x 0
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Mind Shatter"
   assert graveyard B lacks "Wooded Foothills"
   assert hand B contains 2 "Wooded Foothills"

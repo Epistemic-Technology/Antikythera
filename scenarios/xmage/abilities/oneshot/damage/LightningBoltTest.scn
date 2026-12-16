@@ -6,8 +6,10 @@ scenario "LightningBoltTest.testDamageOpponent" {
   # from cards/abilities/oneshot/damage/LightningBoltTest.java
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 17
 }
@@ -16,8 +18,10 @@ scenario "LightningBoltTest.testDamageSelf" {
   # from cards/abilities/oneshot/damage/LightningBoltTest.java
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 17
   assert life B 20
 }
@@ -27,8 +31,10 @@ scenario "LightningBoltTest.testDamageSmallCreature" {
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
   battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Sejiri Merfolk"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B lacks "Sejiri Merfolk"
 }
 
@@ -37,8 +43,10 @@ scenario "LightningBoltTest.testDamageBigCreature" {
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Craw Wurm"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B contains 1 "Craw Wurm"
 }
 
@@ -49,9 +57,11 @@ scenario "LightningBoltTest.testDamageBigCreatureTwice" {
   hand A: "Lightning Bolt"
   hand A: "Lightning Bolt"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Craw Wurm"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Craw Wurm"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B lacks "Craw Wurm"
 }
 
@@ -62,7 +72,9 @@ scenario "LightningBoltTest.testDamageTarmagoyf" {
   graveyard B: "Forest"
   graveyard B: "Clear a Path"
   battlefield B: "Tarmogoyf"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Tarmogoyf"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B contains 1 "Tarmogoyf"
 }

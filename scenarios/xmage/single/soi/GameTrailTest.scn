@@ -3,15 +3,16 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GameTrailTest.test_Reveal" {
-  skip "unadjudicated: queued answer Text('Forest') was never used"
   # from cards/single/soi/GameTrailTest.java
   hand A: "Game Trail"
   hand A: "Forest"
   hand A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Game Trail"
   answer A: yes
   answer A: "Forest"
-  run_to turn 1 end
+  run_through turn 1 end
   assert untapped all "Game Trail"
 }
 
@@ -19,8 +20,10 @@ scenario "GameTrailTest.test_RevealWithoutCards" {
   # from cards/single/soi/GameTrailTest.java
   hand A: "Game Trail"
   hand A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Game Trail"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Game Trail"
 }
 
@@ -29,9 +32,11 @@ scenario "GameTrailTest.test_NotReveal" {
   hand A: "Game Trail"
   hand A: "Forest"
   hand A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Game Trail"
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Game Trail"
 }
 
@@ -42,6 +47,7 @@ scenario "GameTrailTest.test_RevealAfterCultivate" {
   hand A: "Cultivate"
   battlefield A: 3 "Forest"
   library A: "Swamp", "Island", "Forest"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cultivate" any_cost targeting auto
   target A: "Forest"
   target A: "Swamp"
@@ -51,6 +57,6 @@ scenario "GameTrailTest.test_RevealAfterCultivate" {
   turn 1 precombat_main A: play "Game Trail"
   answer A: yes
   answer A: "Forest"
-  run_to turn 1 end
+  run_through turn 1 end
   assert untapped all "Game Trail"
 }

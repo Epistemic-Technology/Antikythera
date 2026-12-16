@@ -7,8 +7,10 @@ scenario "ArcaneMeleeTest.testOnBattlefield" {
   battlefield A: 4 "Island"
   battlefield A: "Arcane Melee"
   hand A: "Flow of Ideas"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flow of Ideas" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert hand A count 4
@@ -19,8 +21,10 @@ scenario "ArcaneMeleeTest.testMultiArcaneMelee" {
   battlefield A: "Island"
   battlefield A: 3 "Arcane Melee"
   hand A: "Flow of Ideas"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flow of Ideas" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
   assert graveyard A contains 1 "Flow of Ideas"
 }
@@ -30,6 +34,8 @@ scenario "ArcaneMeleeTest.testNonInstantAndSorcery" {
   battlefield A: "Island"
   battlefield A: "Arcane Melee"
   hand A: "Merfolk Looter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Merfolk"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
 }

@@ -7,10 +7,12 @@ scenario "BonecladNecromancerTest.testBonecladNecromancerCanExileCreaturesFromOw
   battlefield A: 5 "Swamp"
   hand A: "Boneclad Necromancer"
   graveyard A: "Raptor Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Boneclad Necromancer" any_cost targeting auto
   target A: "Raptor Hatchling"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Boneclad Necromancer"
   assert battlefield A contains 1 "Zombie"
   assert exile A contains 1 "Raptor Hatchling"
@@ -22,10 +24,12 @@ scenario "BonecladNecromancerTest.testBonecladNecromancerCanExileCreaturesFromOt
   battlefield A: 5 "Swamp"
   hand A: "Boneclad Necromancer"
   graveyard B: "Raptor Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Boneclad Necromancer" any_cost targeting auto
   target A: "Raptor Hatchling"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Boneclad Necromancer"
   assert battlefield A contains 1 "Zombie"
   assert exile B contains 1 "Raptor Hatchling"
@@ -37,8 +41,10 @@ scenario "BonecladNecromancerTest.testBonecladNecromancerCantExileNonCreatures" 
   battlefield A: 5 "Swamp"
   hand A: "Boneclad Necromancer"
   graveyard A: "Feral Invocation"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Boneclad Necromancer" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Boneclad Necromancer"
   assert battlefield A lacks "Zombie"
   assert exile A lacks "Feral Invocation"

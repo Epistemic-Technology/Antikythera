@@ -9,9 +9,11 @@ scenario "TransformTest.LilianaHereticalHealer" {
   hand A: "Liliana, Heretical Healer"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Liliana, Heretical Healer" any_cost targeting auto
   turn 1 begin_combat B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 declare_attackers
+  run_through turn 1 declare_attackers
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard B contains 1 "Lightning Bolt"
   assert battlefield A lacks "Liliana, Heretical Healer"
@@ -27,8 +29,10 @@ scenario "TransformTest.LilianaHereticalHealer2" {
   battlefield A: "Liliana, Heretical Healer"
   hand B: "Languish"
   battlefield B: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Languish" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard B contains 1 "Languish"
   assert battlefield A lacks "Liliana, Defiant Necromancer"
   assert battlefield A lacks "Zombie"
@@ -43,7 +47,9 @@ scenario "TransformTest.TestEnchantmentToCreature" {
   graveyard A: "Fireball"
   graveyard A: "Infernal Scarring"
   battlefield A: "Autumnal Gloom"
-  run_to turn 2 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 precombat_main
   assert battlefield A lacks "Autumnal Gloom"
   assert battlefield A contains 1 "Ancient of the Equinox"
 }
@@ -52,11 +58,13 @@ scenario "TransformTest.testStartledAwake" {
   # from cards/abilities/keywords/TransformTest.java
   hand A: "Startled Awake"
   battlefield A: 9 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Startled Awake" any_cost targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Startled Awake" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B count 13
   assert graveyard A lacks "Startled Awake"
   assert battlefield A contains 1 "Persistent Nightmare"
@@ -65,16 +73,18 @@ scenario "TransformTest.testStartledAwake" {
 }
 
 scenario "TransformTest.testPersistentNightmareTrigger" {
-  skip "unadjudicated: A's Battlefield contains 'Persistent Nightmare' but should not"
   # from cards/abilities/keywords/TransformTest.java
+  lenient combat
   hand A: "Startled Awake"
   battlefield A: 9 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Startled Awake" any_cost targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Startled Awake" targeting auto
   turn 3 A: attack "Persistent Nightmare"
-  run_to turn 3 combat_damage
+  run_through turn 3 combat_damage
   assert graveyard B count 13
   assert graveyard A lacks "Startled Awake"
   assert battlefield A lacks "Persistent Nightmare"
@@ -88,12 +98,14 @@ scenario "TransformTest.testStartledAwakeMoonmist" {
   hand A: "Moonmist"
   battlefield A: 11 "Tropical Island"
   battlefield A: "Maskwood Nexus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Startled Awake" any_cost targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Startled Awake" targeting auto
   turn 1 postcombat_main A: cast "Moonmist" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B count 13
   assert graveyard A lacks "Startled Awake"
   assert battlefield A contains 1 "Persistent Nightmare"
@@ -108,10 +120,12 @@ scenario "TransformTest.testTransformCopy" {
   hand A: "Lambholt Pacifist"
   battlefield B: 4 "Island"
   hand B: "Clone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lambholt Pacifist" any_cost targeting auto
   turn 2 precombat_main B: cast "Clone" any_cost targeting auto
   answer B: "Lambholt Pacifist"
-  run_to turn 4 precombat_main
+  run_through turn 4 precombat_main
   assert battlefield A contains 1 "Lambholt Butcher"
   assert battlefield B contains 1 "Lambholt Pacifist"
 }
@@ -123,22 +137,27 @@ scenario "TransformTest.testDisturbExile" {
   battlefield A: 3 "Island"
   battlefield B: "Mountain"
   hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hook-Haunt Drifter" disturbed targeting auto
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Hook-Haunt Drifter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Hook-Haunt Drifter"
   assert exile A contains 1 "Baithook Angler"
 }
 
 scenario "TransformTest.testTransformCopyTransformed" {
   # from cards/abilities/keywords/TransformTest.java
+  lenient combat
   battlefield A: "Uninvited Geist"
   battlefield B: 2 "Island"
   hand B: "Mirror Mockery"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Uninvited Geist"
   turn 2 precombat_main B: cast "Mirror Mockery" any_cost targeting any "Unimpeded Trespasser"
   turn 3 A: attack "Unimpeded Trespasser"
-  run_to turn 3 combat_damage
+  run_through turn 3 combat_damage
   assert life B 15
   assert battlefield B contains 1 "Mirror Mockery"
   assert battlefield A contains 1 "Unimpeded Trespasser"
@@ -154,11 +173,13 @@ scenario "TransformTest.testTransformArchangelAvacyn" {
   battlefield A: "Mountain"
   battlefield B: "Eldrazi Displacer"
   battlefield B: 3 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 2 precombat_main B: activate "Eldrazi Displacer" targeting any "Archangel Avacyn"
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Silvercoat Lion"
   assert battlefield B contains 1 "Eldrazi Displacer"
@@ -170,7 +191,9 @@ scenario "TransformTest.testNoSpellsCastLastTurnTransformDoesNotTriggerTurn1" {
   skip "unadjudicated: copies of 'Hinterland Logger' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/TransformTest.java
   battlefield A: "Hinterland Logger"
-  run_to turn 1 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
   assert battlefield A contains 1 "Hinterland Logger"
 }
 
@@ -181,6 +204,8 @@ scenario "TransformTest.testHuntmasterTransformed" {
   battlefield A: 2 "Mountain"
   battlefield A: 2 "Forest"
   battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Huntmaster of the Fells" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -188,7 +213,7 @@ scenario "TransformTest.testHuntmasterTransformed" {
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
   turn 3 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
-  run_to turn 4 precombat_main
+  run_through turn 4 precombat_main
   assert life A 24
   assert life B 18
   assert battlefield A contains 2 "Wolf"
@@ -203,13 +228,14 @@ scenario "TransformTest.testWildsongHowlerTrigger" {
   hand A: 2 "Howlpack Piper"
   battlefield A: 4 "Forest"
   library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Howlpack Piper" any_cost targeting auto
   answer A: yes
   target A: "Silvercoat Lion"
   turn 3 precombat_main A: cast "Howlpack Piper" any_cost targeting auto
   answer A: yes
   target A: "Silvercoat Lion"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 2 "Wildsong Howler"
   assert battlefield A lacks "Howlpack Piper"
   assert hand A contains 3 "Silvercoat Lion"
@@ -224,13 +250,15 @@ scenario "TransformTest.testCopyTransformedThingInTheIce" {
   battlefield A: "Island"
   hand B: "Phantasmal Image"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thing in the Ice" any_cost targeting auto
   turn 1 postcombat_main A: cast "Banners Raised" any_cost targeting auto
   turn 1 postcombat_main A: cast "Banners Raised" any_cost targeting auto
   turn 1 postcombat_main A: cast "Banners Raised" any_cost targeting auto
   turn 1 postcombat_main A: cast "Banners Raised" any_cost targeting auto
   turn 2 precombat_main B: cast "Phantasmal Image" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life A 20
   assert graveyard A contains 4 "Banners Raised"
   assert battlefield A lacks "Thing in the Ice"
@@ -248,11 +276,13 @@ scenario "TransformTest.testMoonmistHuntmasterDressdown" {
   battlefield A: "Maskwood Nexus"
   hand A: "Dress Down"
   hand A: 2 "Moonmist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: cast "Dress Down" any_cost targeting auto
   turn 1 precombat_main A: cast "Moonmist" any_cost targeting auto
   turn 1 begin_combat A: check battlefield A contains 1 "Ravager of the Fells"
   turn 1 postcombat_main A: cast "Moonmist" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert graveyard A contains 1 "Dress Down"

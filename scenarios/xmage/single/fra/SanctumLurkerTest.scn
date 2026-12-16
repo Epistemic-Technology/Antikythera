@@ -6,8 +6,10 @@ scenario "SanctumLurkerTest.test_Enters_EmpowerJace" {
   # from cards/single/fra/SanctumLurkerTest.java
   battlefield A: 3 "Swamp"
   hand A: "Sanctum Lurker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sanctum Lurker" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Sanctum Lurker"
   assert battlefield A contains 1 "Jace"
   assert counters any "Jace" loyalty 1

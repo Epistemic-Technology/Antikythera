@@ -5,8 +5,10 @@
 scenario "AddCardApiTest.test_CardName_Normal" {
   # from testapi/AddCardApiTest.java
   battlefield A: 3 "Plains"
-  battlefield A: "Memorial to Glory"
-  run_to turn 1 begin_combat
+  battlefield A: "Memorial to Glory" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
   assert battlefield A contains 3 "Plains"
   assert battlefield A contains 1 "Memorial to Glory"
 }

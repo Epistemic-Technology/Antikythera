@@ -11,9 +11,11 @@ scenario "MorningtidesLightTest.test_ReturnsTappedUnderOwners" {
   battlefield B: "Hill Giant"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Morningtide's Light" any_cost targeting any "Grizzly Bears", any "Hill Giant"
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 1 cleanup
+  run_through turn 1 cleanup
   assert battlefield A contains 1 "Grizzly Bears"
   assert battlefield B contains 1 "Hill Giant"
   assert tapped all "Grizzly Bears"

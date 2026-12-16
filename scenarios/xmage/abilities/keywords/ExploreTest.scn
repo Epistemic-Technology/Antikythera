@@ -8,9 +8,10 @@ scenario "ExploreTest.exploreNonlandToTop" {
   hand A: "Merfolk Branchwalker"
   battlefield A: 2 "Forest"
   library A: "Giant Growth"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Merfolk Branchwalker" any_cost targeting auto
   answer A: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert counters any "Merfolk Branchwalker" +1/+1 1
   assert counters any "Wildgrowth Walker" +1/+1 1
   assert life A 23
@@ -25,6 +26,7 @@ scenario "ExploreTest.exploreXTimes" {
   hand A: "Jadelight Spelunker"
   battlefield A: 4 "Forest"
   library A: "Giant Growth", "Giant Growth", "Giant Growth"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Jadelight Spelunker" any_cost targeting auto
   answer A: x 3
   answer A: no
@@ -32,7 +34,7 @@ scenario "ExploreTest.exploreXTimes" {
   answer A: no
   answer A: "Whenever a creature you control explores"
   answer A: "Whenever a creature you control explores"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert counters any "Jadelight Spelunker" +1/+1 3
   assert counters any "Wildgrowth Walker" +1/+1 3
   assert life A 29

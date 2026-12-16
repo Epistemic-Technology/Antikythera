@@ -4,15 +4,18 @@
 
 scenario "BackupTest.StreetwiseNegotiatorTest" {
   # from cards/abilities/keywords/BackupTest.java
+  lenient combat
   battlefield A: "Air-Cult Elemental"
   battlefield A: 2 "Forest"
   hand A: "Streetwise Negotiator"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Streetwise Negotiator" any_cost targeting auto
   target A: "Air-Cult Elemental"
   turn 1 A: attack "Air-Cult Elemental"
   turn 1 postcombat_main B: check life B 14
   turn 3 A: attack "Air-Cult Elemental"
   turn 3 A: attack "Streetwise Negotiator"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life B 9
 }

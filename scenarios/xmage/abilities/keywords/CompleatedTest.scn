@@ -7,19 +7,22 @@ scenario "CompleatedTest.testLifePaid" {
   # from cards/abilities/keywords/CompleatedTest.java
   battlefield A: 4 "Tropical Island"
   hand A: "Tamiyo, Compleated Sage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: yes
   turn 1 precombat_main A: cast "Tamiyo, Compleated Sage" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Tamiyo, Compleated Sage" loyalty 3
 }
 
 scenario "CompleatedTest.testManaPaid" {
-  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: PhyrexianLife { spell: ObjId(41v3) } [[X = 0; X = 1]]"
   # from cards/abilities/keywords/CompleatedTest.java
   battlefield A: 5 "Tropical Island"
   hand A: "Tamiyo, Compleated Sage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: no
   turn 1 precombat_main A: cast "Tamiyo, Compleated Sage" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Tamiyo, Compleated Sage" loyalty 5
 }

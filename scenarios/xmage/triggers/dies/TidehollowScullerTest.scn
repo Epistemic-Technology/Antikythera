@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TidehollowScullerTest.test_CastOneCardFromHandWillBeExiled" {
-  skip "unadjudicated: scripted check at turn 1 was never reached (add a run_to past it, or the player never got that decision)"
   # from cards/triggers/dies/TidehollowScullerTest.java
   battlefield A: 2 "Swamp"
   battlefield A: 2 "Island"
@@ -12,6 +11,8 @@ scenario "TidehollowScullerTest.test_CastOneCardFromHandWillBeExiled" {
   hand A: "Tidehollow Sculler"
   hand A: "Lightning Bolt"
   hand B: "Bloodflow Connoisseur"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep B: check hand B contains 1 "Bloodflow Connoisseur"
   turn 1 precombat_main A: cast "Tidehollow Sculler" any_cost targeting auto
   answer A: "Bloodflow Connoisseur"
@@ -20,7 +21,7 @@ scenario "TidehollowScullerTest.test_CastOneCardFromHandWillBeExiled" {
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Tidehollow Sculler"
   turn 1 end A: check battlefield A lacks "Tidehollow Sculler"
   turn 1 end B: check hand B contains 1 "Bloodflow Connoisseur"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand B contains 1 "Bloodflow Connoisseur"
   assert battlefield A lacks "Tidehollow Sculler"
 }

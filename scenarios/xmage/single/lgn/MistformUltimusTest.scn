@@ -5,7 +5,9 @@
 scenario "MistformUltimusTest.testMistformUltimus" {
   # from cards/single/lgn/MistformUltimusTest.java
   battlefield A: "Mistform Ultimus"
-  run_to turn 1 end
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 end
   assert is any "Mistform Ultimus" goblin
 }
 
@@ -13,7 +15,9 @@ scenario "MistformUltimusTest.testGoblinChieftain" {
   # from cards/single/lgn/MistformUltimusTest.java
   battlefield A: "Mistform Ultimus"
   battlefield A: "Goblin Chieftain"
-  run_to turn 1 end
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 end
   assert pt any A "Mistform Ultimus" 4 4
   assert has any A "Mistform Ultimus" haste
 }

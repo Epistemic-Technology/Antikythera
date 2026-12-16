@@ -5,12 +5,15 @@
 scenario "GhaltaAndMavrenTest.test_ghalta_attack_alone_dinosaur" {
   skip "unadjudicated: A's Battlefield contains 'Dinosaur' but should not"
   # from cards/single/mom/GhaltaAndMavrenTest.java
+  lenient combat
   battlefield A: "Ghalta and Mavren"
   battlefield A: "Blood Artist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Ghalta and Mavren" at player B
   answer A: "1"
   target A: player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A lacks "Dinosaur"
   assert battlefield A lacks "Vampire"
   assert life B 7
@@ -19,11 +22,14 @@ scenario "GhaltaAndMavrenTest.test_ghalta_attack_alone_dinosaur" {
 
 scenario "GhaltaAndMavrenTest.test_ghalta_attack_alone_vampire" {
   # from cards/single/mom/GhaltaAndMavrenTest.java
+  lenient combat
   battlefield A: "Ghalta and Mavren"
   battlefield A: "Blood Artist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Ghalta and Mavren" at player B
   answer A: "2"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A lacks "Dinosaur"
   assert battlefield A lacks "Vampire"
   assert life B 8
@@ -32,11 +38,14 @@ scenario "GhaltaAndMavrenTest.test_ghalta_attack_alone_vampire" {
 
 scenario "GhaltaAndMavrenTest.test_vanguard_attack_alone_dinosaur" {
   # from cards/single/mom/GhaltaAndMavrenTest.java
+  lenient combat
   battlefield A: "Ghalta and Mavren"
   battlefield A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Elite Vanguard" at player B
   answer A: "1"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Dinosaur"
   assert pt any A "Dinosaur" 2 2
   assert battlefield A lacks "Vampire"
@@ -45,11 +54,14 @@ scenario "GhaltaAndMavrenTest.test_vanguard_attack_alone_dinosaur" {
 
 scenario "GhaltaAndMavrenTest.test_bear_attack_alone_vampire" {
   # from cards/single/mom/GhaltaAndMavrenTest.java
+  lenient combat
   battlefield A: "Ghalta and Mavren"
   battlefield A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Elite Vanguard" at player B
   answer A: "2"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A lacks "Dinosaur"
   assert battlefield A contains 1 "Vampire"
   assert life B 18
@@ -57,12 +69,15 @@ scenario "GhaltaAndMavrenTest.test_bear_attack_alone_vampire" {
 
 scenario "GhaltaAndMavrenTest.test_vanguard_and_ghalta_attack_dinosaur" {
   # from cards/single/mom/GhaltaAndMavrenTest.java
+  lenient combat
   battlefield A: "Ghalta and Mavren"
   battlefield A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Ghalta and Mavren" at player B
   turn 1 A: attack "Elite Vanguard" at player B
   answer A: "1"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Dinosaur"
   assert pt any A "Dinosaur" 2 2
   assert battlefield A lacks "Vampire"
@@ -71,12 +86,15 @@ scenario "GhaltaAndMavrenTest.test_vanguard_and_ghalta_attack_dinosaur" {
 
 scenario "GhaltaAndMavrenTest.test_vanguard_and_ghalta_attack_vampire" {
   # from cards/single/mom/GhaltaAndMavrenTest.java
+  lenient combat
   battlefield A: "Ghalta and Mavren"
   battlefield A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Ghalta and Mavren" at player B
   turn 1 A: attack "Elite Vanguard" at player B
   answer A: "2"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A lacks "Dinosaur"
   assert battlefield A contains 1 "Vampire"
   assert life B 6
@@ -84,15 +102,18 @@ scenario "GhaltaAndMavrenTest.test_vanguard_and_ghalta_attack_vampire" {
 
 scenario "GhaltaAndMavrenTest.test_varied_attackers_dinosaur" {
   # from cards/single/mom/GhaltaAndMavrenTest.java
+  lenient combat
   battlefield A: "Ghalta and Mavren"
   battlefield A: "Elite Vanguard"
   battlefield A: "Barony Vampire"
   battlefield A: "Armored Wolf-Rider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Elite Vanguard" at player B
   turn 1 A: attack "Barony Vampire" at player B
   turn 1 A: attack "Armored Wolf-Rider" at player B
   answer A: "1"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Dinosaur"
   assert pt any A "Dinosaur" 4 4
   assert battlefield A lacks "Vampire"
@@ -101,15 +122,18 @@ scenario "GhaltaAndMavrenTest.test_varied_attackers_dinosaur" {
 
 scenario "GhaltaAndMavrenTest.test_5_attackers_vampire" {
   # from cards/single/mom/GhaltaAndMavrenTest.java
+  lenient combat
   battlefield A: "Ghalta and Mavren"
   battlefield A: 5 "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Elite Vanguard" at player B
   turn 1 A: attack "Elite Vanguard" at player B
   turn 1 A: attack "Elite Vanguard" at player B
   turn 1 A: attack "Elite Vanguard" at player B
   turn 1 A: attack "Elite Vanguard" at player B
   answer A: "2"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A lacks "Dinosaur"
   assert battlefield A contains 5 "Vampire"
   assert life B 10

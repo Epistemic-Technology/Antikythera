@@ -8,12 +8,14 @@ scenario "StoriedVeteranTest.test_CastFromGraveyard" {
   battlefield A: "Swamp"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Storied Veteran" from graveyard any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check counters A "Storied Veteran" finality 1
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Storied Veteran"
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A contains 1 "Storied Veteran"
   assert graveyard A lacks "Storied Veteran"
 }
@@ -24,12 +26,14 @@ scenario "StoriedVeteranTest.test_CastFromHand" {
   battlefield A: "Swamp"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Storied Veteran" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check counters A "Storied Veteran" finality 0
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Storied Veteran"
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A lacks "Storied Veteran"
   assert graveyard A contains 1 "Storied Veteran"
 }

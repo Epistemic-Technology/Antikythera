@@ -6,8 +6,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_SlowLand_NotMet" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Deathcap Glade"
   battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Deathcap Glade"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Deathcap Glade"
 }
 
@@ -15,8 +17,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_SlowLand_Met" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Deathcap Glade"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Deathcap Glade"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert untapped all "Deathcap Glade"
 }
 
@@ -24,8 +28,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_FastLand_NotMet" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Blackcleave Cliffs"
   battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Blackcleave Cliffs"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Blackcleave Cliffs"
 }
 
@@ -33,8 +39,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_FastLand_Met" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Blackcleave Cliffs"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Blackcleave Cliffs"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert untapped all "Blackcleave Cliffs"
 }
 
@@ -42,8 +50,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_Castle_NotMet" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Castle Ardenvale"
   battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Castle Ardenvale"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Castle Ardenvale"
 }
 
@@ -51,8 +61,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_Castle_Met" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Castle Ardenvale"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Castle Ardenvale"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert untapped all "Castle Ardenvale"
 }
 
@@ -61,8 +73,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_Tango_NotMet" {
   hand A: "Canopy Vista"
   battlefield A: "Forest"
   battlefield A: "Tropical Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Canopy Vista"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Canopy Vista"
 }
 
@@ -70,8 +84,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_Tango_Met" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Canopy Vista"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Canopy Vista"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert untapped all "Canopy Vista"
 }
 
@@ -79,8 +95,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_CheckLand_NotMet" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Clifftop Retreat"
   battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Clifftop Retreat"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Clifftop Retreat"
 }
 
@@ -88,8 +106,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_CheckLand_Met" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Clifftop Retreat"
   battlefield A: "Scrubland"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Clifftop Retreat"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert untapped all "Clifftop Retreat"
 }
 
@@ -97,8 +117,10 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_EldraineAdamantLands_NotMet"
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Dwarven Mine"
   battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Dwarven Mine"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Dwarven Mine"
 }
 
@@ -106,7 +128,9 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_EldraineAdamantLands_Met" {
   # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
   hand A: "Dwarven Mine"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Dwarven Mine"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert untapped all "Dwarven Mine"
 }

@@ -4,14 +4,17 @@
 
 scenario "MalignusNoPreventDamageTest.testBlockByCreatureWithProRed" {
   # from cards/replacement/prevent/MalignusNoPreventDamageTest.java
+  lenient combat
   battlefield A: "Vedalken Outlander"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
   battlefield B: "Malignus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
   turn 2 B: attack "Malignus"
   turn 2 A: block "Malignus" with "Vedalken Outlander"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 17
   assert life B 20
   assert battlefield B contains 1 "Malignus"
@@ -21,11 +24,14 @@ scenario "MalignusNoPreventDamageTest.testBlockByCreatureWithProRed" {
 
 scenario "MalignusNoPreventDamageTest.testBlockAnotherWithProRed" {
   # from cards/replacement/prevent/MalignusNoPreventDamageTest.java
+  lenient combat
   battlefield A: "Vedalken Outlander"
   battlefield B: "Ogre Resister"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Ogre Resister"
   turn 2 A: block "Ogre Resister" with "Vedalken Outlander"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 20
   assert life B 20
   assert battlefield B contains 1 "Ogre Resister"

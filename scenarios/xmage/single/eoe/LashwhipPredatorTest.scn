@@ -7,8 +7,10 @@ scenario "LashwhipPredatorTest.test_CostReduced" {
   hand A: "Lashwhip Predator"
   battlefield A: 4 "Forest"
   battlefield B: 3 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lashwhip Predator" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Lashwhip Predator"
 }
 
@@ -17,8 +19,10 @@ scenario "LashwhipPredatorTest.test_CostNotReduced" {
   hand A: "Lashwhip Predator"
   battlefield A: 6 "Forest"
   battlefield B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lashwhip Predator" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Lashwhip Predator"
   assert tapped_count "Forest" 6
 }

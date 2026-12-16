@@ -9,11 +9,12 @@ scenario "SidisiBroodTyrantTest.testDiesTriggeredAbilityNormal" {
   battlefield A: "Swamp"
   battlefield A: 4 "Forest"
   battlefield A: "Island"
-  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Swamp", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Swamp", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sidisi, Brood Tyrant" any_cost targeting auto
   turn 1 postcombat_main A: cast "Satyr Wayfinder" any_cost targeting auto
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Sidisi, Brood Tyrant"
   assert battlefield A contains 1 "Satyr Wayfinder"
   assert hand A contains 1 "Swamp"

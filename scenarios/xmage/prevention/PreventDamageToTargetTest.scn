@@ -12,9 +12,11 @@ scenario "PreventDamageToTargetTest.testDamagePreventedBothTargets" {
   battlefield B: "Hexplate Golem"
   hand A: "Pyroclasm"
   hand B: "Redeem"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pyroclasm" any_cost targeting auto
   turn 1 precombat_main B: cast "Redeem" any_cost targeting any "Aegis Turtle", any "Fortress Crab"
-  run_to turn 1 end
+  run_through turn 1 end
   assert damage any A "Kraken Hatchling" 2
   assert damage any A "Aegis Turtle" 0
   assert damage any B "Fortress Crab" 0

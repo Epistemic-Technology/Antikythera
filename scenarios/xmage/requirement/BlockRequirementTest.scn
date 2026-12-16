@@ -4,23 +4,29 @@
 
 scenario "BlockRequirementTest.testPrizedUnicorn" {
   # from cards/requirement/BlockRequirementTest.java
+  lenient combat
   battlefield A: "Silvercoat Lion"
   battlefield B: "Prized Unicorn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Prized Unicorn"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard B contains 1 "Prized Unicorn"
 }
 
 scenario "BlockRequirementTest.testPrizedUnicornAndOppressiveRays" {
   # from cards/requirement/BlockRequirementTest.java
+  lenient combat
   battlefield A: "Plains"
   hand A: "Oppressive Rays"
   battlefield A: "Silvercoat Lion"
   battlefield B: "Prized Unicorn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Oppressive Rays" any_cost targeting any "Silvercoat Lion"
   turn 2 B: attack "Prized Unicorn"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert battlefield A contains 1 "Oppressive Rays"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield B contains 1 "Prized Unicorn"
@@ -28,16 +34,19 @@ scenario "BlockRequirementTest.testPrizedUnicornAndOppressiveRays" {
 
 scenario "BlockRequirementTest.testJoragaInvocationTest" {
   # from cards/requirement/BlockRequirementTest.java
+  lenient combat
   battlefield B: 6 "Forest"
   hand B: "Joraga Invocation"
   battlefield B: "Silvercoat Lion"
   battlefield B: "Pillarfield Ox"
   battlefield A: "Bog Wraith"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Joraga Invocation" any_cost targeting auto
   turn 2 B: attack "Silvercoat Lion"
   turn 2 B: attack "Pillarfield Ox"
   turn 2 A: block "Pillarfield Ox" with "Bog Wraith"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 15
   assert graveyard B contains 1 "Joraga Invocation"
   assert pt any B "Silvercoat Lion" 5 5
@@ -46,13 +55,15 @@ scenario "BlockRequirementTest.testJoragaInvocationTest" {
 }
 
 scenario "BlockRequirementTest.testOkkBlocking" {
-  skip "unadjudicated: blocking 'Hill Giant' with 'Okk' is not legal; legal declarations: [block nothing]"
   # from cards/requirement/BlockRequirementTest.java
+  lenient combat
   battlefield A: "Hill Giant"
   battlefield B: "Okk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Hill Giant"
   turn 1 B: block "Hill Giant" with "Okk"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Hill Giant"
   assert life B 17
 }

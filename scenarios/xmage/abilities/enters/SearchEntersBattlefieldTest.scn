@@ -5,11 +5,12 @@
 scenario "SearchEntersBattlefieldTest.testLandAfterFetchUntapped" {
   # from cards/abilities/enters/SearchEntersBattlefieldTest.java
   hand A: "Verdant Catacombs"
-  library A: "Forest", 30 "Plains"
+  library A: "Forest", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Verdant Catacombs"
   turn 1 precombat_main A: activate "Verdant Catacombs" targeting auto
   target A: "Forest"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Verdant Catacombs"
   assert battlefield A contains 1 "Forest"
   assert untapped all "Forest"

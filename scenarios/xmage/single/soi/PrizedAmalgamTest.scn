@@ -3,14 +3,15 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PrizedAmalgamTest.testReanimation" {
-  skip "unadjudicated: copies of 'Prized Amalgam' in A's Battlefield is 0, expected 1"
   # from cards/single/soi/PrizedAmalgamTest.java
   hand A: "Reanimate"
   graveyard A: "Bronze Sable"
   graveyard A: "Prized Amalgam"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Bronze Sable"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 18
   assert graveyard A contains 1 "Reanimate"
   assert battlefield A contains 1 "Bronze Sable"
@@ -19,14 +20,15 @@ scenario "PrizedAmalgamTest.testReanimation" {
 }
 
 scenario "PrizedAmalgamTest.testGravecrawlerCastFromGrave" {
-  skip "unadjudicated: copies of 'Prized Amalgam' in A's Battlefield is 0, expected 1"
   # from cards/single/soi/PrizedAmalgamTest.java
   graveyard A: "Gravecrawler"
   graveyard A: "Prized Amalgam"
   battlefield A: "Gnawing Zombie"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Gravecrawler" from graveyard any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Gravecrawler"
   assert battlefield A contains 1 "Prized Amalgam"
   assert tapped all "Prized Amalgam"
@@ -39,9 +41,11 @@ scenario "PrizedAmalgamTest.testOpponentReturnsCreatureFromGrave" {
   battlefield A: "Swamp"
   battlefield A: 3 "Mountain"
   graveyard B: "Prized Amalgam"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reanimate" any_cost targeting auto
   target A: "Hill Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 16
   assert battlefield A contains 1 "Hill Giant"
   assert battlefield B lacks "Prized Amalgam"
@@ -49,14 +53,15 @@ scenario "PrizedAmalgamTest.testOpponentReturnsCreatureFromGrave" {
 }
 
 scenario "PrizedAmalgamTest.testOpponentReturnsCreatureFromYourGrave" {
-  skip "unadjudicated: copies of 'Prized Amalgam' in B's Battlefield is 0, expected 1"
   # from cards/single/soi/PrizedAmalgamTest.java
   hand A: "Necromantic Summons"
   battlefield A: 5 "Swamp"
   graveyard B: "Merfolk Looter"
   graveyard B: "Prized Amalgam"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Necromantic Summons" any_cost targeting any "Merfolk Looter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Merfolk Looter"
   assert battlefield B contains 1 "Prized Amalgam"
   assert graveyard B lacks "Prized Amalgam"

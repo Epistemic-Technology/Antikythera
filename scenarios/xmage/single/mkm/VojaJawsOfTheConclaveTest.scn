@@ -4,19 +4,25 @@
 
 scenario "VojaJawsOfTheConclaveTest.test_NoElves" {
   # from cards/single/mkm/VojaJawsOfTheConclaveTest.java
+  lenient combat
   battlefield A: "Voja, Jaws of the Conclave"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Voja, Jaws of the Conclave" at player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Voja, Jaws of the Conclave" 5 5
   assert hand A count 1
 }
 
 scenario "VojaJawsOfTheConclaveTest.test_2_Elves" {
   # from cards/single/mkm/VojaJawsOfTheConclaveTest.java
+  lenient combat
   battlefield A: "Voja, Jaws of the Conclave"
   battlefield A: 2 "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Voja, Jaws of the Conclave" at player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Voja, Jaws of the Conclave" 7 7
   assert hand A count 1
 }

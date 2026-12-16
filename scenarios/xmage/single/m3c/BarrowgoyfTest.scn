@@ -3,15 +3,16 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BarrowgoyfTest.test_Simple" {
-  skip "unadjudicated: queued answer Text('Baneslayer Angel') was never used; decisions it could not answer: YouMay { def: CardRef(2360) } [[accept; decline]]"
   # from cards/single/m3c/BarrowgoyfTest.java
+  lenient combat
   battlefield A: "Barrowgoyf"
   graveyard B: "Bitterblossom"
-  library A: "Plains", "Baneslayer Angel", 30 "Plains"
+  library A: "Plains", "Baneslayer Angel", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Barrowgoyf" at player B
   answer A: yes
   answer A: "Baneslayer Angel"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 18
   assert graveyard A count 1
   assert hand A contains 1 "Baneslayer Angel"
@@ -20,27 +21,30 @@ scenario "BarrowgoyfTest.test_Simple" {
 
 scenario "BarrowgoyfTest.test_Simple_NoMill" {
   # from cards/single/m3c/BarrowgoyfTest.java
+  lenient combat
   battlefield A: "Barrowgoyf"
   graveyard B: "Bitterblossom"
-  library A: "Plains", "Baneslayer Angel", 30 "Plains"
+  library A: "Plains", "Baneslayer Angel", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Barrowgoyf" at player B
   answer A: no
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 18
   assert graveyard A count 0
   assert pt any A "Barrowgoyf" 2 3
 }
 
 scenario "BarrowgoyfTest.test_Simple_NoReturn" {
-  skip "unadjudicated: cards in A's Graveyard is 1, expected 2"
   # from cards/single/m3c/BarrowgoyfTest.java
+  lenient combat
   battlefield A: "Barrowgoyf"
   graveyard B: "Bitterblossom"
-  library A: "Plains", "Baneslayer Angel", 30 "Plains"
+  library A: "Plains", "Baneslayer Angel", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Barrowgoyf" at player B
   answer A: yes
   answer A: done
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 18
   assert graveyard A count 2
   assert pt any A "Barrowgoyf" 4 5
@@ -48,13 +52,15 @@ scenario "BarrowgoyfTest.test_Simple_NoReturn" {
 
 scenario "BarrowgoyfTest.test_Simple_CantReturn" {
   # from cards/single/m3c/BarrowgoyfTest.java
+  lenient combat
   battlefield A: "Barrowgoyf"
   graveyard B: "Bitterblossom"
   graveyard B: "Grizzly Bears"
-  library A: "Invasion of Zendikar", "Plains", "Brainstorm", 30 "Plains"
+  library A: "Invasion of Zendikar", "Plains", "Brainstorm", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Barrowgoyf" at player B
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 17
   assert graveyard A count 3
   assert pt any A "Barrowgoyf" 6 7

@@ -4,13 +4,16 @@
 
 scenario "EldraziObligatorTest.targetCreatureDoNotPayAdditionalCost" {
   # from cards/single/ogw/EldraziObligatorTest.java
+  lenient combat
   battlefield A: "Bronze Sable"
   hand B: "Eldrazi Obligator"
   battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bronze Sable"
   turn 2 precombat_main B: cast "Eldrazi Obligator" any_cost targeting auto
   answer B: no
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Bronze Sable"
   assert battlefield B contains 1 "Eldrazi Obligator"
   assert has not any A "Bronze Sable" haste

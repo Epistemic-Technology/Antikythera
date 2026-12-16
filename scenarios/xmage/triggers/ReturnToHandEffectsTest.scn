@@ -12,13 +12,15 @@ scenario "ReturnToHandEffectsTest.testStormfrontRidersTriggerForToken" {
   hand A: "Lab Rats"
   battlefield B: 2 "Island"
   hand B: "Boomerang"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Stormfront Riders" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Lab Rats" any_cost targeting auto
   answer A: no
   turn 1 postcombat_main B: cast "Boomerang" any_cost targeting any "Rat"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Stormfront Riders"
   assert hand A contains 2 "Silvercoat Lion"
   assert graveyard A contains 1 "Lab Rats"

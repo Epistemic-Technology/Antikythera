@@ -10,12 +10,14 @@ scenario "MurderousRiderTest.testAlreadyMoved" {
   hand A: "Graceful Reprieve"
   battlefield B: 3 "Swamp"
   hand B: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: cast "Graceful Reprieve" any_cost targeting auto
   target A: "Murderous Rider"
   turn 1 precombat_main B: cast "Murder" any_cost targeting auto
   target B: "Murderous Rider"
   answer A: "When {this} dies"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Murderous Rider"
 }
 
@@ -24,9 +26,11 @@ scenario "MurderousRiderTest.testStandard" {
   battlefield A: "Murderous Rider"
   battlefield B: 3 "Swamp"
   hand B: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Murder" any_cost targeting auto
   target B: "Murderous Rider"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Murderous Rider"
   assert graveyard A lacks "Murderous Rider"
   assert library A contains 1 "Murderous Rider"

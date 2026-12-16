@@ -8,8 +8,10 @@ scenario "JayaBallardTaskMageTest.testDamageNormal" {
   battlefield A: 7 "Mountain"
   hand A: "Silvercoat Lion"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Jaya Ballard, Task Mage" ability 3 targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Jaya Ballard, Task Mage"
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard B contains 1 "Pillarfield Ox"
@@ -24,8 +26,10 @@ scenario "JayaBallardTaskMageTest.testDamageWithDeathPitsOfRath" {
   battlefield A: 7 "Mountain"
   hand A: "Silvercoat Lion"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Jaya Ballard, Task Mage" ability 3 targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Jaya Ballard, Task Mage"
   assert battlefield A contains 1 "Death Pits of Rath"
   assert graveyard A contains 1 "Silvercoat Lion"
@@ -41,8 +45,10 @@ scenario "JayaBallardTaskMageTest.testDamageWithRepercussion" {
   battlefield A: 7 "Mountain"
   hand A: "Silvercoat Lion"
   battlefield B: 2 "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Jaya Ballard, Task Mage" ability 3 targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Jaya Ballard, Task Mage"
   assert battlefield A contains 1 "Repercussion"
   assert graveyard A contains 1 "Silvercoat Lion"

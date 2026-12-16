@@ -7,8 +7,10 @@ scenario "SpiritOfTheLabyrinthTest.testDrawCard" {
   battlefield A: 5 "Island"
   battlefield A: "Spirit of the Labyrinth"
   hand A: "Brilliant Plan"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brilliant Plan" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
 }
 
@@ -19,8 +21,10 @@ scenario "SpiritOfTheLabyrinthTest.testDrawCardHondenOfSeeingWinds" {
   hand A: "Brilliant Plan"
   battlefield B: "Honden of Seeing Winds"
   battlefield B: "Honden of Life's Web"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brilliant Plan" any_cost targeting auto
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert battlefield B contains 2 "Spirit"
   assert hand A count 1
   assert hand B count 1

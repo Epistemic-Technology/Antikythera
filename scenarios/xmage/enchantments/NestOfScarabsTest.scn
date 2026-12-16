@@ -7,9 +7,11 @@ scenario "NestOfScarabsTest.scarabs_SoulStinger_TwoCountersTwoTokens" {
   battlefield A: "Nest of Scarabs"
   hand A: "Soulstinger"
   battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Soulstinger" any_cost targeting auto
   target A: "Soulstinger"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Nest of Scarabs"
   assert battlefield A contains 1 "Soulstinger"
   assert counters any "Soulstinger" -1/-1 2
@@ -26,9 +28,11 @@ scenario "NestOfScarabsTest.scarabs_BlackSunsZenithTargettingSelfAndOpponent_4Co
   battlefield B: "Grizzly Bears"
   battlefield B: "Memnite"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Black Sun's Zenith" any_cost targeting auto
   answer A: x 1
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Nest of Scarabs"
   assert hand A lacks "Black Sun's Zenith"
   assert library A contains 1 "Black Sun's Zenith"
@@ -53,9 +57,11 @@ scenario "NestOfScarabsTest.scarabsForBothPlayers_BlackSunsZenithTargettingSelfA
   battlefield B: "Grizzly Bears"
   battlefield B: "Memnite"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Black Sun's Zenith" any_cost targeting auto
   answer A: x 1
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Nest of Scarabs"
   assert battlefield B contains 1 "Nest of Scarabs"
   assert hand A lacks "Black Sun's Zenith"
@@ -75,12 +81,15 @@ scenario "NestOfScarabsTest.scarabsForBothPlayers_BlackSunsZenithTargettingSelfA
 scenario "NestOfScarabsTest.scarab_witherDamageTriggers" {
   skip "unadjudicated: copies of 'Insect' in A's Battlefield is 0, expected 2"
   # from cards/enchantments/NestOfScarabsTest.java
+  lenient combat
   battlefield A: "Nest of Scarabs"
   battlefield A: "Sickle Ripper"
   battlefield B: "Wall of Omens"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Sickle Ripper"
   turn 3 B: block "Sickle Ripper" with "Wall of Omens"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert life B 20
   assert pt any B "Wall of Omens" -2 2
   assert counters any "Wall of Omens" -1/-1 2
@@ -92,8 +101,10 @@ scenario "NestOfScarabsTest.scarabs_ETBWithCountersTriggers" {
   battlefield A: "Nest of Scarabs"
   battlefield A: 4 "Swamp"
   hand A: "Noxious Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Noxious Hatchling" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Nest of Scarabs"
   assert battlefield A contains 1 "Noxious Hatchling"
   assert battlefield A contains 4 "Insect"
@@ -104,8 +115,10 @@ scenario "NestOfScarabsTest.scarabs_OpponentETBWithCountersNoTriggers" {
   battlefield B: "Nest of Scarabs"
   battlefield A: 4 "Swamp"
   hand A: "Noxious Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Noxious Hatchling" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B contains 1 "Nest of Scarabs"
   assert battlefield A contains 1 "Noxious Hatchling"
   assert battlefield A lacks "Insect"
@@ -113,7 +126,7 @@ scenario "NestOfScarabsTest.scarabs_OpponentETBWithCountersNoTriggers" {
 }
 
 scenario "NestOfScarabsTest.noTriggerOpponentBlight" {
-  skip "unadjudicated: copies of 'Memnite' in B's Graveyard is 0, expected 1"
+  skip "unadjudicated: A's Battlefield contains 'Insect' but should not"
   # from cards/enchantments/NestOfScarabsTest.java
   hand A: "High Perfect Morcant"
   battlefield A: "Nest of Scarabs"
@@ -121,9 +134,11 @@ scenario "NestOfScarabsTest.noTriggerOpponentBlight" {
   battlefield A: "Swamp"
   battlefield A: "Forest"
   battlefield A: 2 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "High Perfect Morcant" any_cost targeting auto
   answer B: "Memnite"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert graveyard B contains 1 "Memnite"
   assert battlefield A lacks "Insect"
 }

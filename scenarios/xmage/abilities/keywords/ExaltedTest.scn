@@ -5,23 +5,29 @@
 scenario "ExaltedTest.test_OwnAndGainAbilities" {
   skip "unadjudicated: queued answer Text('exalted') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Sublime Archangel'; trigger of 'Llanowar Elves'; trigger of 'Elite Vanguard'; trigger of 'Elite Vanguard']] | OrderTriggers [[trigger of 'Llanowar Elves'; trigger of 'Elite Vanguard'; trigger of 'Elite Vanguard']]"
   # from cards/abilities/keywords/ExaltedTest.java
+  lenient combat
   battlefield B: "Sublime Archangel"
   battlefield B: "Llanowar Elves"
   battlefield B: 2 "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Llanowar Elves"
   answer B: "exalted"
   answer B: "exalted"
   answer B: "exalted"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert life A 15
 }
 
 scenario "ExaltedTest.test_StackedAbilityCounters" {
   skip "unadjudicated: power/toughness of 'Snare Thopter' is [(4, 3)], expected 6/5"
   # from cards/abilities/keywords/ExaltedTest.java
+  lenient combat
   hand A: 2 "Emissary of Soulfire"
   battlefield A: "Snare Thopter"
   battlefield A: 6 "Tundra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Emissary of Soulfire" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -40,7 +46,7 @@ scenario "ExaltedTest.test_StackedAbilityCounters" {
   turn 1 A: attack "Snare Thopter"
   answer A: "exalted"
   answer A: "exalted"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert pt any A "Snare Thopter" 6 5
   assert life B 14
 }

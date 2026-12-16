@@ -6,9 +6,10 @@ scenario "TransmuteTest.searchSimpleOneManaCmcSpell" {
   # from cards/abilities/keywords/TransmuteTest.java
   battlefield A: 3 "Island"
   hand A: "Dizzy Spell"
-  library A: "Lightning Bolt", 30 "Plains"
+  library A: "Lightning Bolt", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dizzy Spell" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Dizzy Spell"
   assert hand A contains 1 "Lightning Bolt"
 }
@@ -17,9 +18,10 @@ scenario "TransmuteTest.searchSplittedCardOneManaCmcSpell" {
   # from cards/abilities/keywords/TransmuteTest.java
   battlefield A: 3 "Island"
   hand A: "Dizzy Spell"
-  library A: "Wear // Tear", 30 "Plains"
+  library A: "Wear // Tear", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dizzy Spell" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Dizzy Spell"
   assert hand A lacks "Wear // Tear"
 }
@@ -29,10 +31,11 @@ scenario "TransmuteTest.searchSplittedCardThreeManaCmcSpell" {
   battlefield A: 2 "Island"
   battlefield A: "Swamp"
   hand A: "Perplex"
-  library A: "Wear // Tear", 30 "Plains"
+  library A: "Wear // Tear", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Perplex" targeting auto
   target A: "Wear // Tear"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Perplex"
   assert hand A contains 1 "Wear // Tear"
 }

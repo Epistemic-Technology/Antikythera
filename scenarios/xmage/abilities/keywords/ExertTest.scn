@@ -4,51 +4,66 @@
 
 scenario "ExertTest.exertGustWalker" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Gust Walker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Gust Walker"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert has any A "Gust Walker" flying
   assert pt any A "Gust Walker" 3 3
 }
 
 scenario "ExertTest.exertHoodedBrawler" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Hooded Brawler"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Hooded Brawler"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Hooded Brawler" 5 4
 }
 
 scenario "ExertTest.exertBitterbladeWarrior" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Bitterblade Warrior"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Bitterblade Warrior"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert has any A "Bitterblade Warrior" deathtouch
   assert pt any A "Bitterblade Warrior" 3 2
 }
 
 scenario "ExertTest.exertRhetCropSpearmaster" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Rhet-Crop Spearmaster"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Rhet-Crop Spearmaster"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert has any A "Rhet-Crop Spearmaster" first_strike
   assert pt any A "Rhet-Crop Spearmaster" 4 1
 }
 
 scenario "ExertTest.exertTahCropElite" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Tah-Crop Elite"
   battlefield A: "Grizzly Bears"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Tah-Crop Elite"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Grizzly Bears" 3 3
   assert pt any A "Tah-Crop Elite" 3 3
   assert pt any B "Grizzly Bears" 2 2
@@ -56,21 +71,27 @@ scenario "ExertTest.exertTahCropElite" {
 
 scenario "ExertTest.exertNefcropEntangler" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Nef-Crop Entangler"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Nef-Crop Entangler"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Nef-Crop Entangler" 3 3
 }
 
 scenario "ExertTest.exertTrueheartTwins" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Trueheart Twins"
   battlefield A: "Hyena Pack"
   battlefield B: "Dune Beetle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Trueheart Twins"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Trueheart Twins" 5 4
   assert pt any A "Hyena Pack" 4 4
   assert pt any B "Dune Beetle" 1 4
@@ -78,21 +99,27 @@ scenario "ExertTest.exertTrueheartTwins" {
 
 scenario "ExertTest.exertOtherCreatureTrueheartTwins" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Gust Walker"
   battlefield A: "Trueheart Twins"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Gust Walker"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Trueheart Twins" 5 4
   assert pt any A "Gust Walker" 4 3
 }
 
 scenario "ExertTest.exertUsedDoesNotUntapNextUntapStep" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Glory-Bound Initiate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Glory-Bound Initiate"
   answer A: yes
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert tapped all "Glory-Bound Initiate"
   assert life A 24
   assert life B 16
@@ -100,10 +127,13 @@ scenario "ExertTest.exertUsedDoesNotUntapNextUntapStep" {
 
 scenario "ExertTest.exertNotUsedRegularAttack" {
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   battlefield A: "Glory-Bound Initiate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Glory-Bound Initiate"
   answer A: no
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert untapped all "Glory-Bound Initiate"
   assert life A 20
   assert life B 17
@@ -112,15 +142,18 @@ scenario "ExertTest.exertNotUsedRegularAttack" {
 scenario "ExertTest.stolenExertCreatureShouldUntapDuringOwnersUntapStep" {
   skip "unadjudicated: 0 of 1 'Glory-Bound Initiate' on the battlefield are untapped"
   # from cards/abilities/keywords/ExertTest.java
+  lenient combat
   hand A: "Glory-Bound Initiate"
   battlefield A: 2 "Plains"
   hand B: "Act of Treason"
   battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Glory-Bound Initiate" any_cost targeting auto
   turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Glory-Bound Initiate"
   turn 2 B: attack "Glory-Bound Initiate"
   answer B: yes
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert graveyard B contains 1 "Act of Treason"
   assert life A 16
   assert life B 24

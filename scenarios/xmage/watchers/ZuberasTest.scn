@@ -13,13 +13,15 @@ scenario "ZuberasTest.testZuberas" {
   battlefield A: "Silent-Chant Zubera"
   hand A: 5 "Lightning Bolt"
   hand B: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silent-Chant Zubera"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Floating-Dream Zubera"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Ember-Fist Zubera"
   target A: player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Ashen-Skin Zubera"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Dripping-Tongue Zubera"
-  run_to turn 1 declare_blockers
+  run_through turn 1 declare_blockers
   assert battlefield A contains 1 "Spirit"
   assert hand B count 1
   assert hand A count 4

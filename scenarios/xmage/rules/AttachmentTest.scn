@@ -9,9 +9,11 @@ scenario "AttachmentTest.testCastAuraIllegalTarget" {
   battlefield A: "Runeclaw Bear"
   battlefield A: "Vedalken Orrery"
   battlefield A: 5 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Arcane Flight" any_cost targeting any "Runeclaw Bear"
   turn 1 precombat_main A: cast "One with the Stars" any_cost targeting any "Runeclaw Bear"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Arcane Flight"
 }
 
@@ -21,11 +23,13 @@ scenario "AttachmentTest.testAuraMoveFromHandWithNoAttachableObject" {
   hand A: "Show and Tell"
   hand A: "Aether Tunnel"
   battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Show and Tell" any_cost targeting auto
   answer A: yes
   target A: "Aether Tunnel"
   answer B: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A lacks "Aether Tunnel"
   assert hand A contains 1 "Aether Tunnel"
 }
@@ -37,16 +41,15 @@ scenario "AttachmentTest.testAuraMoveFromExileWithNoAttachableObject" {
   hand A: "Spiritual Visit"
   hand A: "Divine Favor"
   battlefield A: 9 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spiritual Visit" any_cost targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Divine Favor" any_cost targeting any "Spirit"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Sudden Disappearance" any_cost targeting player A
   turn 1 end A: wait
-  turn 1 end B: wait
-  run_to turn 2 untap
+  run_through turn 2 untap
   assert graveyard A lacks "Divine Favor"
   assert exile A contains 1 "Divine Favor"
   assert life A 23

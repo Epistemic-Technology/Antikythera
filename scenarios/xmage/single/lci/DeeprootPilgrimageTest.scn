@@ -8,18 +8,23 @@ scenario "DeeprootPilgrimageTest.test_batch_tapped" {
   battlefield A: 4 "Coral Commando"
   hand A: "Sleep"
   battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sleep" any_cost targeting player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped_count "Coral Commando" 4
   assert battlefield A contains 1 "Merfolk"
 }
 
 scenario "DeeprootPilgrimageTest.test_triggering_on_attack" {
   # from cards/single/lci/DeeprootPilgrimageTest.java
+  lenient combat
   battlefield A: "Deeproot Pilgrimage"
   battlefield A: "Coral Commando"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Coral Commando" at player B
-  run_to turn 1 declare_blockers
+  run_through turn 1 declare_blockers
   assert tapped_count "Coral Commando" 1
   assert battlefield A contains 1 "Merfolk"
 }
@@ -30,8 +35,10 @@ scenario "DeeprootPilgrimageTest.test_not_triggering_on_non_merfolk" {
   battlefield A: "Grizzly Bears"
   hand A: "Sleep"
   battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sleep" any_cost targeting player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped_count "Grizzly Bears" 1
   assert battlefield A lacks "Merfolk"
 }
@@ -42,8 +49,10 @@ scenario "DeeprootPilgrimageTest.test_not_triggering_on_opp_merfolks" {
   battlefield B: "Coral Commando"
   hand A: "Sleep"
   battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sleep" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped_count "Coral Commando" 1
   assert battlefield A lacks "Merfolk"
 }

@@ -7,9 +7,11 @@ scenario "AegisAngelTest.testGainsAbility" {
   battlefield A: 6 "Plains"
   battlefield A: "Silvercoat Lion"
   hand A: "Aegis Angel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Aegis Angel" any_cost targeting auto
   target A: "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert has any A "Silvercoat Lion" indestructible
 }
 
@@ -18,9 +20,11 @@ scenario "AegisAngelTest.testKeepsAbility" {
   battlefield A: 6 "Plains"
   battlefield A: "Silvercoat Lion"
   hand A: "Aegis Angel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Aegis Angel" any_cost targeting auto
   target A: "Silvercoat Lion"
-  run_to turn 3 end
+  run_through turn 3 end
   assert has any A "Silvercoat Lion" indestructible
 }
 
@@ -30,10 +34,12 @@ scenario "AegisAngelTest.testAngelDiesAfterEntering" {
   battlefield A: "Silvercoat Lion"
   hand A: "Aegis Angel"
   hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Aegis Angel" any_cost targeting auto
   target A: "Silvercoat Lion"
   turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Aegis Angel"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Aegis Angel"
   assert graveyard A contains 1 "Murder"
   assert has not any A "Silvercoat Lion" indestructible
@@ -46,10 +52,12 @@ scenario "AegisAngelTest.testAngelLoseControl" {
   battlefield A: "Silvercoat Lion"
   hand A: "Aegis Angel"
   hand B: "Act of Treason"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Aegis Angel" any_cost targeting auto
   target A: "Silvercoat Lion"
   turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Aegis Angel"
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard B contains 1 "Act of Treason"
   assert battlefield B contains 1 "Aegis Angel"
   assert has not any A "Silvercoat Lion" indestructible

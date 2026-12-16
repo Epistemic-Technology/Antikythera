@@ -6,12 +6,12 @@ scenario "TerritorialBruntarTest.test_Simple" {
   # from cards/single/eoe/TerritorialBruntarTest.java
   battlefield A: "Territorial Bruntar"
   hand A: "Mountain"
-  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Lightning Bolt", 30 "Plains"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Lightning Bolt", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Mountain"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped_count "Mountain" 1
   assert exile A contains 8 "Forest"
   assert life B 17

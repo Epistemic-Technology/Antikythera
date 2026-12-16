@@ -6,11 +6,12 @@ scenario "YixlidJailerTest.narcomoebaBaseCase" {
   # from cards/single/fut/YixlidJailerTest.java
   hand A: "Thought Scour"
   battlefield A: "Island"
-  library A: "Narcomoeba", 30 "Plains"
+  library A: "Narcomoeba", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thought Scour" any_cost targeting auto
   target A: player A
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Narcomoeba"
   assert graveyard A contains 1 "Thought Scour"
   assert graveyard A lacks "Narcomoeba"
@@ -20,10 +21,11 @@ scenario "YixlidJailerTest.emrakulBaseCase" {
   # from cards/single/fut/YixlidJailerTest.java
   hand A: "Thought Scour"
   battlefield A: "Island"
-  library A: "Emrakul, the Aeons Torn", 30 "Plains"
+  library A: "Emrakul, the Aeons Torn", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thought Scour" any_cost targeting auto
   target A: player A
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A count 0
 }
 
@@ -32,8 +34,10 @@ scenario "YixlidJailerTest.emrakulWrathBaseCase" {
   battlefield A: "Emrakul, the Aeons Torn"
   hand A: "Wrath of God"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A count 0
   assert battlefield A lacks "Emrakul, the Aeons Torn"
 }

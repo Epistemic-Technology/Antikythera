@@ -9,11 +9,13 @@ scenario "EldraziMimicTest.testCopyIfPermanentIsGone" {
   battlefield A: "Eldrazi Mimic"
   hand B: "Terror"
   battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thought Harvester" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Terror" any_cost targeting any "Thought Harvester"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Terror"
   assert graveyard A contains 1 "Thought Harvester"
   assert battlefield A contains 1 "Eldrazi Mimic"
@@ -25,9 +27,11 @@ scenario "EldraziMimicTest.testNormalCopy" {
   hand A: "Composite Golem"
   battlefield A: 6 "Plains"
   battlefield A: "Eldrazi Mimic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Composite Golem" any_cost targeting auto
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Composite Golem" 4 4
   assert pt any A "Eldrazi Mimic" 4 4
 }

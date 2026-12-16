@@ -7,8 +7,10 @@ scenario "MasterThiefTest.testMasterThief_GetControlOnEnterBattlefield" {
   battlefield A: 5 "Island"
   hand A: 3 "Master Thief"
   battlefield B: "Accorder's Shield"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Master Thief" any_cost targeting auto
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert battlefield A contains 5 "Island"
   assert battlefield A contains 1 "Master Thief"
   assert battlefield A contains 1 "Accorder's Shield"
@@ -22,11 +24,13 @@ scenario "MasterThiefTest.testMasterThief_LostControlOnSacrifice" {
   battlefield B: "Accorder's Shield"
   battlefield A: "Bearer of the Heavens"
   battlefield A: "Ashnod's Altar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Master Thief" any_cost targeting auto
   target A: "Accorder's Shield"
   turn 3 precombat_main A: activate "Ashnod's Altar" targeting auto
   answer A: "Master Thief"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 10 "Island"
   assert battlefield A lacks "Master Thief"
   assert battlefield A lacks "Accorder's Shield"

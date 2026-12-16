@@ -6,8 +6,10 @@ scenario "ViviOrnitierTest.test_NoPower" {
   # from cards/single/fin/ViviOrnitierTest.java
   battlefield A: "Vivi Ornitier"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Lightning Bolt"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
 }
 
 scenario "ViviOrnitierTest.test_2Power" {
@@ -17,13 +19,15 @@ scenario "ViviOrnitierTest.test_2Power" {
   battlefield A: "Dictate of Heliod"
   hand A: "Lightning Bolt"
   hand A: "Incinerate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Lightning Bolt"
   turn 1 precombat_main A: check can_cast "Incinerate"
   answer A: x 0
   answer A: x 2
   turn 1 precombat_main A: cast "Incinerate" any_cost targeting player B
   turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 16
   assert pt any A "Vivi Ornitier" 3 6
 }

@@ -7,9 +7,11 @@ scenario "WoodlandChampionTest.test_TriggerOnTwoTokens" {
   battlefield A: "Woodland Champion"
   hand A: 6 "Acorn Harvest"
   battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check counters A "Woodland Champion" +1/+1 0
   turn 1 precombat_main A: cast "Acorn Harvest" any_cost targeting auto
   turn 1 begin_combat A: check battlefield A contains 2 "Squirrel"
   turn 1 begin_combat A: check counters A "Woodland Champion" +1/+1 2
-  run_to turn 1 end
+  run_through turn 1 end
 }

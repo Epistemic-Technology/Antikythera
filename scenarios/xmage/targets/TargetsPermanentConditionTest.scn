@@ -8,10 +8,12 @@ scenario "TargetsPermanentConditionTest.testThisTownAintBigEnough1" {
   hand A: "This Town Ain't Big Enough"
   battlefield A: "Goblin Piker"
   battlefield B: "Warpath Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "This Town Ain't Big Enough" any_cost targeting auto
   target A: "Goblin Piker"
   target A: "Warpath Ghoul"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "This Town Ain't Big Enough"
   assert hand A contains 1 "Goblin Piker"
   assert hand B contains 1 "Warpath Ghoul"
@@ -23,10 +25,12 @@ scenario "TargetsPermanentConditionTest.testThisTownAintBigEnough2" {
   hand A: "This Town Ain't Big Enough"
   battlefield A: "Goblin Piker"
   battlefield B: "Warpath Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "This Town Ain't Big Enough" any_cost targeting auto
   target A: "Warpath Ghoul"
   target A: "Goblin Piker"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "This Town Ain't Big Enough"
   assert hand A contains 1 "Goblin Piker"
   assert hand B contains 1 "Warpath Ghoul"
@@ -39,10 +43,12 @@ scenario "TargetsPermanentConditionTest.testThisTownAintBigEnoughNoReduce" {
   battlefield A: "Goblin Piker"
   battlefield B: "Warpath Ghoul"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "This Town Ain't Big Enough" any_cost targeting auto
   target A: "Warpath Ghoul"
   target A: "Craw Wurm"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "This Town Ain't Big Enough"
   assert tapped_count "Island" 5
   assert hand B contains 1 "Warpath Ghoul"

@@ -8,9 +8,11 @@ scenario "SoulReapTest.testSpell" {
   battlefield A: "Silvercoat Lion"
   hand A: "Soul Reap"
   hand A: "Muck Rats"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Muck Rats" any_cost targeting auto
   turn 1 postcombat_main A: cast "Soul Reap" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Silvercoat Lion"
   assert battlefield A contains 1 "Muck Rats"
   assert graveyard A contains 1 "Silvercoat Lion"
@@ -23,8 +25,10 @@ scenario "SoulReapTest.testNoSpell" {
   battlefield A: 2 "Swamp"
   battlefield A: "Silvercoat Lion"
   hand A: "Soul Reap"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: cast "Soul Reap" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Silvercoat Lion"
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard A contains 1 "Soul Reap"

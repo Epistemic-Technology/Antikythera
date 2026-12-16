@@ -7,7 +7,9 @@ scenario "ChampionOfLambholtTest.testThatEffectIsTriggeredByControllingPlayer" {
   battlefield A: "Champion of Lambholt"
   battlefield A: 5 "Plains"
   hand A: "Increasing Devotion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Increasing Devotion" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Champion of Lambholt" 6 6
 }

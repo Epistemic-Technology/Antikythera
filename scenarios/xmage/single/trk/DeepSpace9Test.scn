@@ -6,9 +6,10 @@ scenario "DeepSpace9Test.test_EntersTrigger_PutPermanentCardsOntoBattlefield" {
   # from cards/single/trk/DeepSpace9Test.java
   hand A: "Deep Space 9"
   battlefield A: 9 "Mountain"
-  library A: "Divination", "Plains", "Lightning Bolt", "Grizzly Bears", "Hill Giant", 30 "Plains"
+  library A: "Divination", "Plains", "Lightning Bolt", "Grizzly Bears", "Hill Giant", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Deep Space 9" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Grizzly Bears"
   assert battlefield A contains 1 "Plains"
   assert exile A contains 1 "Lightning Bolt"
@@ -23,6 +24,8 @@ scenario "DeepSpace9Test.test_Station9_CreaturesYouControlGetBoost" {
   battlefield A: "Memnite"
   battlefield A: "Grizzly Bears"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Deep Space 9" targeting auto
   answer A: "Quilled Slagwurm"
   turn 1 precombat_main A: wait
@@ -31,7 +34,7 @@ scenario "DeepSpace9Test.test_Station9_CreaturesYouControlGetBoost" {
   turn 1 precombat_main A: check toughness A "Grizzly Bears" 2
   turn 1 precombat_main A: activate "Deep Space 9" targeting auto
   answer A: "Memnite"
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Deep Space 9" charge 9
   assert pt any A "Grizzly Bears" 5 5
   assert pt any A "Quilled Slagwurm" 11 11

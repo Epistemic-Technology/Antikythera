@@ -8,10 +8,12 @@ scenario "OfferingTest.test_OfferRatDecreaseCC" {
   hand A: "Patron of the Nezumi"
   battlefield A: 8 "Swamp"
   battlefield A: "Kuro's Taken"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Patron of the Nezumi" any_cost targeting auto
   answer A: yes
   answer A: "Kuro's Taken"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Kuro's Taken"
   assert battlefield A contains 1 "Patron of the Nezumi"
   assert tapped_count "Swamp" 5
@@ -23,54 +25,59 @@ scenario "OfferingTest.test_DontOfferRatNotDecreaseCC" {
   hand A: "Patron of the Nezumi"
   battlefield A: 8 "Swamp"
   battlefield A: "Kuro's Taken"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Patron of the Nezumi" any_cost targeting auto
   answer A: no
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Kuro's Taken"
   assert battlefield A contains 1 "Patron of the Nezumi"
   assert tapped_count "Swamp" 7
 }
 
 scenario "OfferingTest.test_CastWithMinimalMana" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseSacrifice { spell: ObjId(41v3) } [[sacrifice 'Akki Drillmaster']]"
   # from cards/abilities/keywords/OfferingTest.java
   hand A: "Patron of the Akki"
   battlefield A: 3 "Mountain"
   battlefield A: "Akki Drillmaster"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Patron of the Akki" any_cost targeting auto
   answer A: yes
   answer A: "Akki Drillmaster"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Patron of the Akki"
   assert graveyard A contains 1 "Akki Drillmaster"
 }
 
 scenario "OfferingTest.test_CastWithBorosRecruit" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseSacrifice { spell: ObjId(41v3) } [[sacrifice 'Boros Recruit']]"
   # from cards/abilities/keywords/OfferingTest.java
   hand A: "Patron of the Akki"
   battlefield A: 5 "Mountain"
   battlefield A: "Boros Recruit"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Patron of the Akki" any_cost targeting auto
   answer A: yes
   answer A: "Boros Recruit"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Patron of the Akki"
   assert graveyard A contains 1 "Boros Recruit"
 }
 
 scenario "OfferingTest.test_CastWithMultipleOptions" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseSacrifice { spell: ObjId(41v3) } [[sacrifice 'Boggart Ram-Gang']]"
   # from cards/abilities/keywords/OfferingTest.java
   hand A: "Patron of the Akki"
   battlefield A: 3 "Island"
   battlefield A: "Boros Recruit"
   battlefield A: "Akki Drillmaster"
   battlefield A: "Boggart Ram-Gang"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Patron of the Akki" any_cost targeting auto
   answer A: yes
   answer A: "Boggart Ram-Gang"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Patron of the Akki"
   assert graveyard A contains 1 "Boggart Ram-Gang"
 }

@@ -6,9 +6,11 @@ scenario "KavLandseekerTest.test_Simple" {
   # from cards/single/eoe/KavLandseekerTest.java
   hand A: "Kav Landseeker"
   battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kav Landseeker" any_cost targeting auto
   turn 3 postcombat_main A: check battlefield A contains 1 "Lander"
-  run_to turn 4 precombat_main
+  run_through turn 4 precombat_main
   assert battlefield A lacks "Lander"
 }
 
@@ -18,9 +20,11 @@ scenario "KavLandseekerTest.test_TimeStop" {
   hand A: "Kav Landseeker"
   hand A: "Time Stop"
   battlefield A: 6 "Volcanic Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kav Landseeker" any_cost targeting auto
   turn 3 postcombat_main A: check battlefield A contains 1 "Lander"
   turn 3 postcombat_main A: cast "Time Stop" any_cost targeting auto
-  run_to turn 6 precombat_main
+  run_through turn 6 precombat_main
   assert battlefield A contains 1 "Lander"
 }

@@ -7,11 +7,13 @@ scenario "AthreosTest.cartelAristrocraftInteractionOpponentDoesNotPayLife" {
   battlefield A: "Athreos, God of Passage"
   battlefield A: "Cartel Aristocrat"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Cartel Aristocrat" targeting auto
   answer A: "Grizzly Bears"
   answer A: "Red"
   answer B: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A contains 1 "Grizzly Bears"
   assert graveyard A lacks "Grizzly Bears"
   assert life B 20
@@ -22,11 +24,13 @@ scenario "AthreosTest.cartelAristrocraftInteractionOpponentPaysLife" {
   battlefield A: "Athreos, God of Passage"
   battlefield A: "Cartel Aristocrat"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Cartel Aristocrat" targeting auto
   answer A: "Grizzly Bears"
   answer A: "Red"
   answer B: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A lacks "Grizzly Bears"
   assert graveyard A contains 1 "Grizzly Bears"
   assert life B 17

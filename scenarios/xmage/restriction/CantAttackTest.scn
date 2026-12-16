@@ -9,8 +9,10 @@ scenario "CantAttackTest.testCowedByWisdom" {
   battlefield B: "Battle-Mad Ronin"
   hand A: 4 "Mountain"
   battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cowed by Wisdom" any_cost targeting any "Battle-Mad Ronin"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert untapped all "Battle-Mad Ronin"
 }
@@ -18,12 +20,15 @@ scenario "CantAttackTest.testCowedByWisdom" {
 scenario "CantAttackTest.sphereOfSafetyPaidCostAllowsAttack" {
   skip "unadjudicated: queued answer YesNo(true) was never used"
   # from cards/restriction/CantAttackTest.java
+  lenient combat
   battlefield A: "Memnite"
   battlefield B: "Sphere of Safety"
   battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Memnite"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield B contains 1 "Sphere of Safety"
   assert life B 19
   assert tapped all "Forest"
@@ -32,12 +37,15 @@ scenario "CantAttackTest.sphereOfSafetyPaidCostAllowsAttack" {
 scenario "CantAttackTest.sphereOfSafetyCostNotPaid_NoAttackAllowed" {
   skip "unadjudicated: life of B is 19, expected 20"
   # from cards/restriction/CantAttackTest.java
+  lenient combat
   battlefield A: "Memnite"
   battlefield B: "Sphere of Safety"
   battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Memnite"
   answer A: no
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield B contains 1 "Sphere of Safety"
   assert life B 20
   assert untapped all "Forest"
@@ -46,12 +54,15 @@ scenario "CantAttackTest.sphereOfSafetyCostNotPaid_NoAttackAllowed" {
 scenario "CantAttackTest.ghostlyPrison_PaidCost_AllowsAttack" {
   skip "unadjudicated: queued answer YesNo(true) was never used"
   # from cards/restriction/CantAttackTest.java
+  lenient combat
   battlefield A: "Memnite"
   battlefield B: "Ghostly Prison"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Memnite"
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield B contains 1 "Ghostly Prison"
   assert life B 19
   assert tapped_count "Forest" 2
@@ -60,12 +71,15 @@ scenario "CantAttackTest.ghostlyPrison_PaidCost_AllowsAttack" {
 scenario "CantAttackTest.ghostlyPrison_CostNotPaid_NoAttackAllowed" {
   skip "unadjudicated: life of B is 19, expected 20"
   # from cards/restriction/CantAttackTest.java
+  lenient combat
   battlefield A: "Memnite"
   battlefield B: "Ghostly Prison"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Memnite"
   answer A: no
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield B contains 1 "Ghostly Prison"
   assert life B 20
   assert untapped all "Forest"

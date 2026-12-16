@@ -7,8 +7,10 @@ scenario "OblivionRingTest.testFirstTriggeredAbility" {
   battlefield A: 3 "Plains"
   hand A: "Oblivion Ring"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Oblivion Ring" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Oblivion Ring"
@@ -22,9 +24,11 @@ scenario "OblivionRingTest.testSecondTriggeredAbility" {
   battlefield B: "Craw Wurm"
   battlefield B: 2 "Forest"
   hand B: "Naturalize"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Oblivion Ring" any_cost targeting auto
   turn 2 precombat_main B: cast "Naturalize" any_cost targeting any "Oblivion Ring"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Oblivion Ring"
@@ -38,9 +42,11 @@ scenario "OblivionRingTest.testWithOblivionRingExile" {
   battlefield B: "Craw Wurm"
   battlefield B: 3 "Plains"
   hand B: "Revoke Existence"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Oblivion Ring" any_cost targeting auto
   turn 2 precombat_main B: cast "Revoke Existence" any_cost targeting any "Oblivion Ring"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Oblivion Ring"
@@ -54,11 +60,13 @@ scenario "OblivionRingTest.testReturningHangarbackWalker" {
   hand A: "Naturalize"
   battlefield B: 3 "Plains"
   hand B: "Oblivion Ring"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hangarback Walker" any_cost targeting auto
   answer A: x 2
   turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
   turn 3 precombat_main A: cast "Naturalize" any_cost targeting any "Oblivion Ring"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield B lacks "Oblivion Ring"
   assert graveyard B contains 1 "Oblivion Ring"
   assert battlefield A lacks "Hangarback Walker"

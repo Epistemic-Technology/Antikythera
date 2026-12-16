@@ -6,8 +6,10 @@ scenario "AdventureCardsTest.testCastTreatsToShare" {
   # from cards/cost/adventure/AdventureCardsTest.java
   battlefield A: "Forest"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A contains 1 "Food"
   assert exile A contains 1 "Curious Pair"
@@ -15,16 +17,17 @@ scenario "AdventureCardsTest.testCastTreatsToShare" {
 }
 
 scenario "AdventureCardsTest.testCantCastTreatsToShareTwice" {
-  skip "unadjudicated: cast 'Treats to Share' is not legal for A; legal options: [cast face 0 of 'Curious Pair'; cast 'Curious Pair'; pass]"
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Curious Pair"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Treats to Share"
   turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check cannot_cast "Treats to Share"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A contains 1 "Food"
   assert exile A contains 1 "Curious Pair"
@@ -36,8 +39,10 @@ scenario "AdventureCardsTest.testCastCuriousPair" {
   battlefield A: "Forest"
   battlefield A: "Forest"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A lacks "Food"
   assert battlefield A contains 1 "Curious Pair"
@@ -51,13 +56,15 @@ scenario "AdventureCardsTest.testCastTreatsToShareAndCuriousPair" {
   battlefield A: "Forest"
   battlefield A: "Forest"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A contains 1 "Food"
   assert battlefield A contains 1 "Curious Pair"
@@ -72,8 +79,10 @@ scenario "AdventureCardsTest.testCastTreatsToShareWithEdgewallInnkeeper" {
   battlefield A: "Forest"
   battlefield A: "Edgewall Innkeeper"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A contains 1 "Food"
   assert battlefield A lacks "Curious Pair"
@@ -87,8 +96,10 @@ scenario "AdventureCardsTest.testCastCuriousPairWithEdgewallInnkeeper" {
   battlefield A: "Forest"
   battlefield A: "Edgewall Innkeeper"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
   assert battlefield A lacks "Food"
   assert battlefield A contains 1 "Curious Pair"
@@ -103,13 +114,15 @@ scenario "AdventureCardsTest.testCastTreatsToShareAndCuriousPairWithEdgewallInnk
   battlefield A: "Forest"
   battlefield A: "Edgewall Innkeeper"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
   assert battlefield A contains 1 "Food"
   assert battlefield A contains 1 "Curious Pair"
@@ -122,8 +135,10 @@ scenario "AdventureCardsTest.testCastCuriousPairWithMysteriousPathlighter" {
   battlefield A: 2 "Forest"
   battlefield A: "Mysterious Pathlighter"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A lacks "Food"
   assert battlefield A contains 1 "Curious Pair"
@@ -137,8 +152,10 @@ scenario "AdventureCardsTest.testCastTreatsToShareWithLuckyClover" {
   battlefield A: "Forest"
   battlefield A: "Lucky Clover"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A contains 2 "Food"
   assert battlefield A lacks "Curious Pair"
@@ -153,9 +170,11 @@ scenario "AdventureCardsTest.testCastTreatsToShareAndCounter" {
   battlefield B: "Island"
   hand A: "Curious Pair"
   hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Treats to Share"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A lacks "Food"
   assert battlefield A count 1
@@ -174,6 +193,8 @@ scenario "AdventureCardsTest.testCastOpponentsHandTreatsToShare" {
   battlefield A: 6 "Forest"
   hand A: "Psychic Intrusion"
   hand B: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Psychic Intrusion" any_cost targeting player B
   answer A: "Curious Pair"
   turn 1 precombat_main A: wait
@@ -182,7 +203,7 @@ scenario "AdventureCardsTest.testCastOpponentsHandTreatsToShare" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert hand B count 0
   assert battlefield B count 0
@@ -199,6 +220,8 @@ scenario "AdventureCardsTest.testMultipleAdventures" {
   battlefield A: 6 "Mountain"
   battlefield A: "Eager Cadet"
   hand A: 2 "Rimrock Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Boulder Rush" any_cost targeting any "Eager Cadet"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -209,7 +232,7 @@ scenario "AdventureCardsTest.testMultipleAdventures" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Rimrock Knight" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A contains 2 "Rimrock Knight"
   assert battlefield A contains 1 "Eager Cadet"
@@ -223,8 +246,9 @@ scenario "AdventureCardsTest.testCastCuriousPairWithGarruksHorde" {
   battlefield A: "Garruk's Horde"
   battlefield A: 2 "Forest"
   library A: "Curious Pair"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curious Pair" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert battlefield A lacks "Food"
   assert battlefield A contains 1 "Curious Pair"
@@ -237,11 +261,12 @@ scenario "AdventureCardsTest.testCastTreatsToShareWithTeferiTimeRaveler" {
   battlefield A: "Teferi, Time Raveler"
   battlefield A: "Forest"
   hand A: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Teferi, Time Raveler" targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 begin_combat A: cast "Treats to Share" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert hand A count 0
   assert battlefield A count 3
   assert battlefield A contains 1 "Food"
@@ -255,40 +280,46 @@ scenario "AdventureCardsTest.test_PlayableAbiities_NoneByMana" {
   hand A: "Brazen Borrower"
   battlefield A: "Island"
   battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Brazen Borrower"
   turn 1 precombat_main A: check cannot_cast "Petty Theft"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }
 
 scenario "AdventureCardsTest.test_PlayableAbiities_NoneByTarget" {
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Brazen Borrower"
   battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Brazen Borrower"
   turn 1 precombat_main A: check cannot_cast "Petty Theft"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }
 
 scenario "AdventureCardsTest.test_PlayableAbiities_OnlyAdventure" {
-  skip "unadjudicated: cast 'Petty Theft' is not legal for A; legal options: [cast face 0 of 'Brazen Borrower'; pass]"
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Brazen Borrower"
   battlefield A: 2 "Island"
   battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Brazen Borrower"
   turn 1 precombat_main A: check can_cast "Petty Theft"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }
 
 scenario "AdventureCardsTest.test_PlayableAbiities_All" {
-  skip "unadjudicated: cast 'Petty Theft' is not legal for A; legal options: [cast face 0 of 'Brazen Borrower'; cast 'Brazen Borrower'; pass]"
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Brazen Borrower"
   battlefield A: 3 "Island"
   battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Brazen Borrower"
   turn 1 precombat_main A: check can_cast "Petty Theft"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }
 
 scenario "AdventureCardsTest.test_Cascade_CuriousPair" {
@@ -298,10 +329,11 @@ scenario "AdventureCardsTest.test_Cascade_CuriousPair" {
   battlefield A: 3 "Mountain"
   battlefield A: "Forest"
   library A: "Island", "Island", "Curious Pair", "Swamp", "Swamp"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bloodbraid Elf" any_cost targeting auto
   answer A: yes
   answer A: "Cast Treats to Share"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Curious Pair"
   assert battlefield A contains 1 "Food"
   assert exile A contains 1 "Curious Pair"
@@ -313,9 +345,10 @@ scenario "AdventureCardsTest.test_Cascade_FlaxenIntruder" {
   battlefield A: 3 "Mountain"
   battlefield A: "Forest"
   library A: "Island", "Island", "Flaxen Intruder", "Swamp", "Swamp"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bloodbraid Elf" any_cost targeting auto
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Flaxen Intruder"
   assert battlefield A lacks "Bear"
 }
@@ -326,10 +359,12 @@ scenario "AdventureCardsTest.test_SramsExpertise_CuriousPair" {
   hand A: "Sram's Expertise"
   hand A: "Curious Pair"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sram's Expertise" any_cost targeting auto
   answer A: yes
   answer A: "Cast Treats to Share"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Curious Pair"
   assert battlefield A contains 1 "Food"
   assert battlefield A contains 3 "Servo"
@@ -342,9 +377,11 @@ scenario "AdventureCardsTest.test_SramsExpertise_FlaxenIntruder" {
   hand A: "Sram's Expertise"
   hand A: "Flaxen Intruder"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sram's Expertise" any_cost targeting auto
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Flaxen Intruder"
   assert battlefield A lacks "Bear"
   assert battlefield A contains 3 "Servo"
@@ -356,9 +393,11 @@ scenario "AdventureCardsTest.test_SramsExpertise_LonesomeUnicorn" {
   hand A: "Sram's Expertise"
   hand A: "Lonesome Unicorn"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sram's Expertise" any_cost targeting auto
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Lonesome Unicorn"
   assert battlefield A contains 1 "Knight"
   assert battlefield A contains 3 "Servo"
@@ -368,8 +407,10 @@ scenario "AdventureCardsTest.test_SramsExpertise_LonesomeUnicorn" {
 scenario "AdventureCardsTest.test_ZanarkandRegularPlay" {
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Zanarkand, Ancient Metropolis"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Zanarkand, Ancient Metropolis"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Zanarkand, Ancient Metropolis"
 }
 
@@ -377,8 +418,10 @@ scenario "AdventureCardsTest.test_ZanarkandAdventure" {
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Zanarkand, Ancient Metropolis"
   battlefield A: 6 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lasting Fayth" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Hero"
   assert pt any A "Hero" 7 7
   assert exile A contains 1 "Zanarkand, Ancient Metropolis"
@@ -388,9 +431,11 @@ scenario "AdventureCardsTest.test_ZanarkandAdventurePlusPlay" {
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Zanarkand, Ancient Metropolis"
   battlefield A: 6 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lasting Fayth" any_cost targeting auto
   turn 1 postcombat_main A: play "Zanarkand, Ancient Metropolis"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Hero"
   assert pt any A "Hero" 7 7
   assert tapped all "Zanarkand, Ancient Metropolis"

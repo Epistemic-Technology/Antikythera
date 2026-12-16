@@ -10,9 +10,11 @@ scenario "BloodbraidElfTest.testCascade" {
   battlefield A: 6 "Mountain"
   battlefield A: 6 "Forest"
   battlefield A: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Terminus" any_cost targeting auto
   turn 1 postcombat_main A: cast "Bloodbraid Elf" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Bloodbraid Elf"
   assert battlefield A contains 1 "Goblin Wardriver"
 }

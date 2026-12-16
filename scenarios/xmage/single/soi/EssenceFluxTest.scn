@@ -8,6 +8,8 @@ scenario "EssenceFluxTest.test_ExileSpiritNonSpirit" {
   battlefield A: "Memnite"
   battlefield A: "Abuelo, Ancestral Echo"
   hand A: 2 "Essence Flux"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Essence Flux" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -16,7 +18,7 @@ scenario "EssenceFluxTest.test_ExileSpiritNonSpirit" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: "Abuelo, Ancestral Echo"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert counters any "Memnite" +1/+1 0
   assert counters any "Abuelo, Ancestral Echo" +1/+1 1
 }

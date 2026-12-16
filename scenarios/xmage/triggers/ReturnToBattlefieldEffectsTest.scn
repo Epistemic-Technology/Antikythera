@@ -8,9 +8,11 @@ scenario "ReturnToBattlefieldEffectsTest.testSaffiEriksdotter" {
   battlefield A: "Silvercoat Lion"
   battlefield B: "Mountain"
   hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Saffi Eriksdotter" targeting any "Silvercoat Lion"
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Saffi Eriksdotter"
   assert graveyard B contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Silvercoat Lion"

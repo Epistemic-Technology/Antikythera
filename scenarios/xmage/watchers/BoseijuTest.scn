@@ -6,13 +6,15 @@ scenario "BoseijuTest.testCantCounter" {
   skip "unadjudicated: cast 'Brilliant Plan' is not legal for A at turn 1 precombat_main; legal options: [activate 'Boseiju, Who Shelters All'; pass]"
   # from cards/watchers/BoseijuTest.java
   battlefield A: 4 "Island"
-  battlefield A: "Boseiju, Who Shelters All"
+  battlefield A: "Boseiju, Who Shelters All" tapped
   battlefield B: 2 "Island"
   hand A: "Brilliant Plan"
   hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Brilliant Plan" any_cost targeting auto
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Brilliant Plan"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 3
   assert graveyard B contains 1 "Counterspell"
 }
@@ -20,12 +22,14 @@ scenario "BoseijuTest.testCantCounter" {
 scenario "BoseijuTest.testCanCounter" {
   # from cards/watchers/BoseijuTest.java
   battlefield A: 6 "Island"
-  battlefield A: "Boseiju, Who Shelters All"
+  battlefield A: "Boseiju, Who Shelters All" tapped
   hand A: "Mental Note"
   hand A: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mental Note" any_cost targeting auto
   turn 1 precombat_main A: cast "Counterspell" any_cost targeting any "Mental Note"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 0
   assert graveyard A count 2
 }

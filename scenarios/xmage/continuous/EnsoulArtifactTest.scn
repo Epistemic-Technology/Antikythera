@@ -7,8 +7,10 @@ scenario "EnsoulArtifactTest.test_Boost" {
   battlefield A: "Darksteel Citadel"
   battlefield A: 2 "Island"
   hand A: "Ensoul Artifact"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ensoul Artifact" any_cost targeting any "Darksteel Citadel"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert has any A "Darksteel Citadel" indestructible
   assert is any "Darksteel Citadel" creature
   assert pt any A "Darksteel Citadel" 5 5
@@ -21,9 +23,11 @@ scenario "EnsoulArtifactTest.test_BoostDisappearedOnBlink" {
   battlefield A: 2 "Plains"
   hand A: "Ensoul Artifact"
   battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ensoul Artifact" any_cost targeting any "Darksteel Citadel"
   turn 1 begin_combat A: cast "Momentary Blink" any_cost targeting any "Darksteel Citadel"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Momentary Blink"
   assert battlefield A contains 1 "Darksteel Citadel"
   assert pt any A "Darksteel Citadel" 0 0

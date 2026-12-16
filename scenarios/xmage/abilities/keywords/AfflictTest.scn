@@ -4,33 +4,42 @@
 
 scenario "AfflictTest.testBecomesBlocked" {
   # from cards/abilities/keywords/AfflictTest.java
+  lenient combat
   battlefield A: "Khenra Eternal"
   battlefield B: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Khenra Eternal"
   turn 1 B: block "Khenra Eternal" with "Llanowar Elves"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 19
 }
 
 scenario "AfflictTest.testNotBlocked" {
   # from cards/abilities/keywords/AfflictTest.java
+  lenient combat
   battlefield A: "Khenra Eternal"
   battlefield B: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Khenra Eternal"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 18
 }
 
 scenario "AfflictTest.testRemoveAfflictCreatureAfterAfflictIsOnTheStack" {
   # from cards/abilities/keywords/AfflictTest.java
+  lenient combat
   battlefield A: 2 "Mountain"
   battlefield A: "Frontline Devastator"
   battlefield A: "Endless Sands"
   battlefield B: "Ruin Rat"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Frontline Devastator"
   turn 1 B: block "Frontline Devastator" with "Ruin Rat"
   turn 1 declare_blockers A: activate "Endless Sands" targeting any "Frontline Devastator"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert exile A contains 1 "Frontline Devastator"
   assert battlefield B contains 1 "Ruin Rat"
   assert life B 18

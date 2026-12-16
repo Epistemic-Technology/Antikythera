@@ -7,6 +7,8 @@ scenario "IrencragFeatTest.castFirst" {
   battlefield A: 10 "Mountain"
   hand A: "Irencrag Feat"
   hand A: 2 "Dwarven Trader"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Dwarven Trader"
   turn 1 precombat_main A: cast "Irencrag Feat" any_cost targeting auto
   turn 1 precombat_main A: wait
@@ -16,7 +18,7 @@ scenario "IrencragFeatTest.castFirst" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check cannot_cast "Dwarven Trader"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A contains 1 "Dwarven Trader"
   assert battlefield A contains 1 "Dwarven Trader"
 }
@@ -26,6 +28,8 @@ scenario "IrencragFeatTest.castThird" {
   battlefield A: 10 "Mountain"
   hand A: "Irencrag Feat"
   hand A: 4 "Dwarven Trader"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Dwarven Trader"
   turn 1 precombat_main A: cast "Dwarven Trader" any_cost targeting auto
   turn 1 precombat_main A: wait
@@ -42,7 +46,7 @@ scenario "IrencragFeatTest.castThird" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check cannot_cast "Dwarven Trader"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A contains 1 "Dwarven Trader"
   assert battlefield A contains 3 "Dwarven Trader"
 }
@@ -52,6 +56,8 @@ scenario "IrencragFeatTest.castThirdNotOnStack" {
   battlefield A: 10 "Mountain"
   hand A: "Irencrag Feat"
   hand A: 4 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Lightning Bolt"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: check can_cast "Lightning Bolt"
@@ -64,7 +70,7 @@ scenario "IrencragFeatTest.castThirdNotOnStack" {
   turn 1 precombat_main A: check can_cast "Lightning Bolt"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: check cannot_cast "Lightning Bolt"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A contains 1 "Lightning Bolt"
   assert life B 11
 }
@@ -74,6 +80,8 @@ scenario "IrencragFeatTest.nextTurn" {
   battlefield A: 10 "Mountain"
   hand A: "Irencrag Feat"
   hand A: 4 "Dwarven Trader"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Irencrag Feat" any_cost targeting auto
   turn 3 precombat_main A: cast "Dwarven Trader" any_cost targeting auto
   turn 3 precombat_main A: wait
@@ -85,7 +93,7 @@ scenario "IrencragFeatTest.nextTurn" {
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
   turn 3 precombat_main A: cast "Dwarven Trader" any_cost targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert hand A lacks "Dwarven Trader"
   assert battlefield A contains 4 "Dwarven Trader"
 }

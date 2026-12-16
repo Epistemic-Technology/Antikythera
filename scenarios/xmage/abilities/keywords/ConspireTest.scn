@@ -8,9 +8,11 @@ scenario "ConspireTest.testConspireNotUsed" {
   battlefield A: "Goblin Roughrider"
   battlefield A: "Raging Goblin"
   hand A: "Burn Trail"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Burn Trail" any_cost targeting player B
   answer A: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 17
   assert graveyard A contains 1 "Burn Trail"
   assert untapped all "Goblin Roughrider"
@@ -23,13 +25,15 @@ scenario "ConspireTest.testWortTheRaidmother" {
   battlefield A: 7 "Mountain"
   hand A: "Wort, the Raidmother"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
   answer A: yes
   answer A: "Goblin Warrior"
   answer A: "Goblin Warrior"
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Wort, the Raidmother"
   assert graveyard A contains 1 "Lightning Bolt"
   assert life B 14
@@ -43,6 +47,8 @@ scenario "ConspireTest.testWortTheRaidmotherTwoSpells" {
   hand A: "Wort, the Raidmother"
   hand A: "Lightning Bolt"
   hand A: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
   answer A: yes
@@ -51,7 +57,7 @@ scenario "ConspireTest.testWortTheRaidmotherTwoSpells" {
   answer A: no
   turn 1 postcombat_main A: cast "Shock" any_cost targeting player B
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Wort, the Raidmother"
   assert graveyard A contains 1 "Lightning Bolt"
   assert untapped all "Raging Goblin"
@@ -64,6 +70,8 @@ scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellOnce" {
   battlefield A: 10 "Mountain"
   hand A: "Wort, the Raidmother"
   hand A: "Burn Trail"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
   turn 1 postcombat_main A: cast "Burn Trail" any_cost targeting player B
   answer A: yes
@@ -71,7 +79,7 @@ scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellOnce" {
   answer A: "Goblin Warrior"
   answer A: "Goblin Warrior"
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Wort, the Raidmother"
   assert life B 14
   assert life A 20
@@ -85,6 +93,8 @@ scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellTwice" {
   battlefield A: 2 "Raging Goblin"
   hand A: "Wort, the Raidmother"
   hand A: "Burn Trail"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
   turn 1 postcombat_main A: cast "Burn Trail" any_cost targeting player B
   answer A: yes
@@ -96,7 +106,7 @@ scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellTwice" {
   answer A: "When you pay the conspire"
   answer A: no
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Wort, the Raidmother"
   assert life B 11
   assert life A 20
@@ -110,6 +120,8 @@ scenario "ConspireTest.testWortTheRaidmotherWithSakashimaOnce" {
   hand A: "Wort, the Raidmother"
   hand A: "Sakashima the Impostor"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -122,7 +134,7 @@ scenario "ConspireTest.testWortTheRaidmotherWithSakashimaOnce" {
   answer A: "Goblin Warrior"
   answer A: "Goblin Warrior"
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Wort, the Raidmother"
   assert battlefield A contains 1 "Sakashima the Impostor"
   assert life B 14
@@ -137,6 +149,8 @@ scenario "ConspireTest.testWortTheRaidmotherWithSakashimaTwice" {
   hand A: "Wort, the Raidmother"
   hand A: "Sakashima the Impostor"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wort, the Raidmother" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -153,7 +167,7 @@ scenario "ConspireTest.testWortTheRaidmotherWithSakashimaTwice" {
   answer A: "When you pay the conspire"
   answer A: no
   answer A: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Wort, the Raidmother"
   assert battlefield A contains 1 "Sakashima the Impostor"
   assert life B 11
@@ -167,9 +181,11 @@ scenario "ConspireTest.testConspire_AI_can" {
   hand A: "Burn Trail"
   battlefield A: 4 "Mountain"
   battlefield A: 2 "Goblin Assailant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Burn Trail" any_cost targeting auto
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Burn Trail"
   assert life B 14
   assert tapped all "Goblin Assailant"
@@ -180,9 +196,11 @@ scenario "ConspireTest.testConspire_AI_cannot" {
   hand A: "Burn Trail"
   battlefield A: 4 "Mountain"
   battlefield A: "Goblin Assailant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Burn Trail" any_cost targeting auto
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Burn Trail"
   assert life B 17
   assert untapped all "Goblin Assailant"

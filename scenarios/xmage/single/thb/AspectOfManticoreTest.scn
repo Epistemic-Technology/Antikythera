@@ -7,6 +7,8 @@ scenario "AspectOfManticoreTest.test_GivesFirstStrikeTemporary" {
   battlefield A: "Memnite"
   battlefield A: 3 "Mountain"
   hand A: "Aspect of Manticore"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Aspect of Manticore" any_cost targeting any "Memnite"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -16,6 +18,6 @@ scenario "AspectOfManticoreTest.test_GivesFirstStrikeTemporary" {
   turn 2 precombat_main A: check power A "Memnite" 3
   turn 2 precombat_main A: check toughness A "Memnite" 1
   turn 2 precombat_main A: check has not A "Memnite" first_strike
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Aspect of Manticore"
 }

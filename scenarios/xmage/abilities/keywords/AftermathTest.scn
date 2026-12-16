@@ -7,27 +7,32 @@ scenario "AftermathTest.testCastFromGraveyard" {
   # from cards/abilities/keywords/AftermathTest.java
   graveyard A: "Spring // Mind"
   battlefield A: 6 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mind" from graveyard any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile A contains 1 "Spring // Mind"
   assert hand A count 2
 }
 
 scenario "AftermathTest.test_CantCastFromHand" {
-  skip "unadjudicated: cast 'Spring' is not legal for A; legal options: [cast face 0 of 'Spring // Mind'; pass]"
   # from cards/abilities/keywords/AftermathTest.java
   hand A: "Spring // Mind"
   battlefield A: 6 "Island"
   battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Spring"
   turn 1 precombat_main A: check cannot_cast "Mind"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
 }
 
 scenario "AftermathTest.test_CantCastFromOpponentsGraveyard" {
   # from cards/abilities/keywords/AftermathTest.java
   graveyard B: "Spring // Mind"
   battlefield A: 6 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Mind"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
 }

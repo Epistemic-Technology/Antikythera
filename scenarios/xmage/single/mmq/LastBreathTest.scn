@@ -7,8 +7,10 @@ scenario "LastBreathTest.testControllerGains" {
   battlefield A: 2 "Plains"
   hand A: "Last Breath"
   battlefield B: "Wind Drake"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Last Breath" any_cost targeting any "Wind Drake"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Last Breath"
   assert exile B contains 1 "Wind Drake"
   assert life A 20
@@ -21,9 +23,11 @@ scenario "LastBreathTest.testControllerChanged" {
   battlefield B: "Wind Drake"
   battlefield A: 5 "Plateau"
   hand A: "Act of Treason"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Wind Drake"
   turn 1 postcombat_main A: cast "Last Breath" any_cost targeting any "Wind Drake"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Last Breath"
   assert exile B contains 1 "Wind Drake"
   assert life A 24

@@ -7,13 +7,14 @@ scenario "CasualtyTest.testCasualtySorceryInstant" {
   battlefield A: "Aetherwind Basker"
   battlefield A: 2 "Island"
   hand A: "A Little Chat"
-  library A: "Desert", "Desert", "Desert", "Desert", 30 "Plains"
+  library A: "Desert", "Desert", "Desert", "Desert", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "A Little Chat" any_cost targeting auto
   answer A: yes
   answer A: "Aetherwind Basker"
   target A: "Desert"
   target A: "Desert"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A contains 2 "Desert"
   assert graveyard A contains 1 "Aetherwind Basker"
 }
@@ -23,13 +24,14 @@ scenario "CasualtyTest.testCanOnlyPayCasualtyOnce" {
   battlefield A: 2 "Aetherwind Basker"
   battlefield A: 2 "Island"
   hand A: "A Little Chat"
-  library A: "Desert", "Desert", "Desert", "Desert", 30 "Plains"
+  library A: "Desert", "Desert", "Desert", "Desert", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "A Little Chat" any_cost targeting auto
   answer A: yes
   answer A: "Aetherwind Basker"
   target A: "Desert"
   target A: "Desert"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A contains 2 "Desert"
   assert graveyard A contains 1 "Aetherwind Basker"
   assert battlefield A contains 1 "Aetherwind Basker"

@@ -9,8 +9,10 @@ scenario "AzorTheLawbringerTest.test_EntersOnYourTurn_CantCastDuringOpponentsNex
   battlefield A: 2 "Island"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azor, the Lawbringer" any_cost targeting auto
   turn 2 precombat_main B: check cannot_cast "Lightning Bolt"
   turn 4 precombat_main B: check can_cast "Lightning Bolt"
-  run_to turn 4 end
+  run_through turn 4 end
 }

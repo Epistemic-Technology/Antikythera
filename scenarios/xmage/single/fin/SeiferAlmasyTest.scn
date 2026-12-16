@@ -4,9 +4,12 @@
 
 scenario "SeiferAlmasyTest.testDoubleStrike" {
   # from cards/single/fin/SeiferAlmasyTest.java
+  lenient combat
   battlefield A: "Seifer Almasy"
   battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Balduvian Bears" at player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 16
 }

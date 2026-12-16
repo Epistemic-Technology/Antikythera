@@ -3,17 +3,17 @@
 # Do not edit: rerun the converter instead.
 
 scenario "OverloadTest.test_OverloadTargetPlayer" {
-  skip "unadjudicated: cards in A's Hand is 8, expected 5"
   # from cards/abilities/keywords/OverloadTest.java
   hand A: "Mind Rake"
   battlefield A: 2 "Swamp"
   hand A: 7 "Plains"
   hand B: "Plains"
   library A: 
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mind Rake" overloaded targeting auto
   answer A: "Plains"
   answer A: "Plains"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert hand A count 5
   assert hand B count 0
   assert graveyard A count 3

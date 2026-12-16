@@ -6,8 +6,10 @@ scenario "FadingTest.testFading" {
   # from cards/abilities/keywords/FadingTest.java
   battlefield A: 4 "Forest"
   hand A: "Blastoderm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blastoderm" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Blastoderm"
   assert counters any "Blastoderm" fade 3
 }
@@ -16,8 +18,10 @@ scenario "FadingTest.testFades" {
   # from cards/abilities/keywords/FadingTest.java
   battlefield A: 4 "Forest"
   hand A: "Blastoderm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blastoderm" any_cost targeting auto
-  run_to turn 5 begin_combat
+  run_through turn 5 begin_combat
   assert battlefield A contains 1 "Blastoderm"
   assert counters any "Blastoderm" fade 1
 }
@@ -26,8 +30,10 @@ scenario "FadingTest.testFadesAway" {
   # from cards/abilities/keywords/FadingTest.java
   battlefield A: 4 "Forest"
   hand A: "Blastoderm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blastoderm" any_cost targeting auto
-  run_to turn 9 begin_combat
+  run_through turn 9 begin_combat
   assert battlefield A lacks "Blastoderm"
   assert graveyard A contains 1 "Blastoderm"
 }

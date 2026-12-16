@@ -7,11 +7,13 @@ scenario "WardenOfTheFirstTreeTest.testFirstAbility" {
   battlefield A: 7 "Plains"
   battlefield A: "Forest"
   hand A: 2 "Warden of the First Tree"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Warden of the First Tree" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Warden of the First Tree" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Warden of the First Tree" 3 3
   assert is any "Warden of the First Tree" creature
   assert is any "Warden of the First Tree" human
@@ -26,12 +28,14 @@ scenario "WardenOfTheFirstTreeTest.testSecondAbility" {
   battlefield A: 7 "Plains"
   battlefield A: "Forest"
   hand A: 2 "Warden of the First Tree"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Warden of the First Tree" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Warden of the First Tree" targeting auto
   turn 1 postcombat_main A: activate "Warden of the First Tree" ability 2 targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Warden of the First Tree" 3 3
   assert is any "Warden of the First Tree" creature
   assert is any "Warden of the First Tree" human
@@ -48,13 +52,15 @@ scenario "WardenOfTheFirstTreeTest.testThirdAbility" {
   battlefield A: 7 "Plains"
   battlefield A: "Forest"
   hand A: 2 "Warden of the First Tree"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Warden of the First Tree" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Warden of the First Tree" targeting auto
   turn 1 postcombat_main A: activate "Warden of the First Tree" ability 2 targeting auto
   turn 3 precombat_main A: activate "Warden of the First Tree" ability 3 targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert pt any A "Warden of the First Tree" 8 8
   assert is any "Warden of the First Tree" creature
   assert is any "Warden of the First Tree" human
@@ -71,13 +77,15 @@ scenario "WardenOfTheFirstTreeTest.testTwoWarden" {
   battlefield A: 7 "Plains"
   battlefield A: "Forest"
   hand A: 2 "Warden of the First Tree"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Warden of the First Tree" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Warden of the First Tree" targeting auto
   turn 1 postcombat_main A: activate "Warden of the First Tree" ability 2 targeting auto
   turn 3 precombat_main A: cast "Warden of the First Tree" any_cost targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert pt any A "Warden of the First Tree" 1 1
   assert pt any A "Warden of the First Tree" 3 3
 }

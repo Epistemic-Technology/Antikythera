@@ -5,18 +5,21 @@
 scenario "TouchOfMoongloveTest.testDiesAndControllerDamage" {
   skip "unadjudicated: copies of 'Cleric of the Forward Order' in A's Graveyard is 0, expected 1"
   # from cards/triggers/dies/TouchOfMoongloveTest.java
+  lenient combat
   battlefield A: 2 "Plains"
   hand A: "Cleric of the Forward Order"
   battlefield A: "Guardian Automaton"
   battlefield B: "Swamp"
   hand B: "Touch of Moonglove"
   battlefield B: "Pharika's Disciple"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cleric of the Forward Order" any_cost targeting auto
   turn 2 B: attack "Pharika's Disciple"
   turn 2 A: block "Pharika's Disciple" with "Cleric of the Forward Order"
   turn 2 A: block "Pharika's Disciple" with "Guardian Automaton"
   turn 2 declare_blockers B: cast "Touch of Moonglove" any_cost targeting any "Pharika's Disciple"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert graveyard B contains 1 "Touch of Moonglove"
   assert graveyard A contains 1 "Cleric of the Forward Order"
   assert graveyard B contains 1 "Pharika's Disciple"

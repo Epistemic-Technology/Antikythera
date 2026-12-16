@@ -4,6 +4,7 @@
 
 scenario "ExquisiteBloodTest.basicCardTest" {
   # from cards/single/avr/ExquisiteBloodTest.java
+  lenient combat
   battlefield A: "Mountain"
   battlefield A: "Swamp"
   battlefield A: "Exquisite Blood"
@@ -12,6 +13,8 @@ scenario "ExquisiteBloodTest.basicCardTest" {
   battlefield A: 2 "Raging Goblin"
   battlefield B: "Mountain"
   hand B: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -19,7 +22,7 @@ scenario "ExquisiteBloodTest.basicCardTest" {
   turn 1 A: attack "Raging Goblin"
   turn 1 A: attack "Raging Goblin"
   turn 2 precombat_main B: cast "Shock" any_cost targeting player A
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life B 12
   assert life A 26
 }
@@ -29,6 +32,8 @@ scenario "ExquisiteBloodTest.triggerCascadeTest" {
   battlefield A: "Ajani, Inspiring Leader"
   battlefield A: "Defiant Bloodlord"
   battlefield A: "Exquisite Blood"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ajani, Inspiring Leader" targeting any "Defiant Bloodlord"
   target A: player B
   target A: player B
@@ -40,7 +45,7 @@ scenario "ExquisiteBloodTest.triggerCascadeTest" {
   target A: player B
   target A: player B
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Defiant Bloodlord" 6 7
   assert counters any "Ajani, Inspiring Leader" loyalty 7
   assert life B 0
@@ -53,6 +58,8 @@ scenario "ExquisiteBloodTest.triggerCascadeAjaniSecondAbilityTest" {
   battlefield A: "Silvercoat Lion"
   battlefield A: "Defiant Bloodlord"
   battlefield A: "Exquisite Blood"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ajani, Inspiring Leader" ability 2 targeting any "Silvercoat Lion"
   target A: player B
   target A: player B
@@ -64,7 +71,7 @@ scenario "ExquisiteBloodTest.triggerCascadeAjaniSecondAbilityTest" {
   target A: player B
   target A: player B
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile A contains 1 "Silvercoat Lion"
   assert pt any A "Defiant Bloodlord" 4 5
   assert counters any "Ajani, Inspiring Leader" loyalty 2
@@ -74,12 +81,15 @@ scenario "ExquisiteBloodTest.triggerCascadeAjaniSecondAbilityTest" {
 
 scenario "ExquisiteBloodTest.attackWithTwoCreatures" {
   # from cards/single/avr/ExquisiteBloodTest.java
+  lenient combat
   battlefield A: "Exquisite Blood"
   battlefield A: "Elite Vanguard"
   battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Elite Vanguard" at player B
   turn 1 A: attack "Memnite" at player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 17
   assert life A 23
 }

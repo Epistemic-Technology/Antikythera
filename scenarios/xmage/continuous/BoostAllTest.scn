@@ -7,7 +7,9 @@ scenario "BoostAllTest.testBoostWithOther" {
   battlefield A: "Verdeloth the Ancient"
   battlefield A: "Heartwood Treefolk"
   battlefield B: "Heartwood Treefolk"
-  run_to turn 1 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
   assert pt any A "Verdeloth the Ancient" 4 7
   assert pt any A "Heartwood Treefolk" 4 5
   assert pt any A "Heartwood Treefolk" 4 5

@@ -4,12 +4,15 @@
 
 scenario "PheliaExuberantShepherdTest.test_Simple_Opponent" {
   # from cards/single/mh3/PheliaExuberantShepherdTest.java
+  lenient combat
   battlefield A: "Phelia, Exuberant Shepherd"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Phelia, Exuberant Shepherd" at player B
   target A: "Memnite"
   turn 1 postcombat_main B: check exile B contains 1 "Memnite"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A contains 1 "Phelia, Exuberant Shepherd"
   assert pt any A "Phelia, Exuberant Shepherd" 2 2
   assert battlefield B contains 1 "Memnite"
@@ -17,12 +20,15 @@ scenario "PheliaExuberantShepherdTest.test_Simple_Opponent" {
 
 scenario "PheliaExuberantShepherdTest.test_Simple_Owned" {
   # from cards/single/mh3/PheliaExuberantShepherdTest.java
+  lenient combat
   battlefield A: "Phelia, Exuberant Shepherd"
   battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Phelia, Exuberant Shepherd" at player B
   target A: "Memnite"
   turn 1 postcombat_main A: check exile A contains 1 "Memnite"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A contains 1 "Phelia, Exuberant Shepherd"
   assert pt any A "Phelia, Exuberant Shepherd" 3 3
   assert battlefield A contains 1 "Memnite"
@@ -30,30 +36,36 @@ scenario "PheliaExuberantShepherdTest.test_Simple_Owned" {
 
 scenario "PheliaExuberantShepherdTest.test_Killed_OnTrigger" {
   # from cards/single/mh3/PheliaExuberantShepherdTest.java
+  lenient combat
   battlefield A: "Phelia, Exuberant Shepherd"
   battlefield A: "Memnite"
   battlefield A: 2 "Swamp"
   hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Phelia, Exuberant Shepherd" at player B
   target A: "Memnite"
   turn 1 declare_attackers A: cast "Doom Blade" any_cost targeting any "Phelia, Exuberant Shepherd"
   turn 1 postcombat_main A: check exile A contains 1 "Memnite"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A lacks "Phelia, Exuberant Shepherd"
   assert battlefield A contains 1 "Memnite"
 }
 
 scenario "PheliaExuberantShepherdTest.test_Killed_AfterTrigger" {
   # from cards/single/mh3/PheliaExuberantShepherdTest.java
+  lenient combat
   battlefield A: "Phelia, Exuberant Shepherd"
   battlefield A: "Memnite"
   battlefield A: 2 "Swamp"
   hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Phelia, Exuberant Shepherd" at player B
   target A: "Memnite"
   turn 1 declare_blockers A: cast "Doom Blade" any_cost targeting any "Phelia, Exuberant Shepherd"
   turn 1 postcombat_main A: check exile A contains 1 "Memnite"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A lacks "Phelia, Exuberant Shepherd"
   assert battlefield A contains 1 "Memnite"
 }
@@ -61,15 +73,18 @@ scenario "PheliaExuberantShepherdTest.test_Killed_AfterTrigger" {
 scenario "PheliaExuberantShepherdTest.test_Blink_OnTrigger" {
   skip "unadjudicated: power/toughness of 'Phelia, Exuberant Shepherd' is [(3, 3)], expected 2/2"
   # from cards/single/mh3/PheliaExuberantShepherdTest.java
+  lenient combat
   battlefield A: "Phelia, Exuberant Shepherd"
   battlefield A: "Memnite"
   battlefield A: "Plains"
   hand A: "Ephemerate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Phelia, Exuberant Shepherd" at player B
   target A: "Memnite"
   turn 1 declare_attackers A: cast "Ephemerate" any_cost targeting any "Phelia, Exuberant Shepherd"
   turn 1 postcombat_main A: check exile A contains 1 "Memnite"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A contains 1 "Phelia, Exuberant Shepherd"
   assert pt any A "Phelia, Exuberant Shepherd" 2 2
   assert battlefield A contains 1 "Memnite"
@@ -78,15 +93,18 @@ scenario "PheliaExuberantShepherdTest.test_Blink_OnTrigger" {
 scenario "PheliaExuberantShepherdTest.test_Blink_AfterTrigger" {
   skip "unadjudicated: power/toughness of 'Phelia, Exuberant Shepherd' is [(3, 3)], expected 2/2"
   # from cards/single/mh3/PheliaExuberantShepherdTest.java
+  lenient combat
   battlefield A: "Phelia, Exuberant Shepherd"
   battlefield A: "Memnite"
   battlefield A: "Plains"
   hand A: "Ephemerate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Phelia, Exuberant Shepherd" at player B
   target A: "Memnite"
   turn 1 declare_blockers A: cast "Ephemerate" any_cost targeting any "Phelia, Exuberant Shepherd"
   turn 1 postcombat_main A: check exile A contains 1 "Memnite"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A contains 1 "Phelia, Exuberant Shepherd"
   assert pt any A "Phelia, Exuberant Shepherd" 2 2
   assert battlefield A contains 1 "Memnite"

@@ -3,13 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TunnelIgnusTest.testExtraLandsDamage" {
-  skip "unadjudicated: life of A is 19, expected 16"
   # from cards/watchers/TunnelIgnusTest.java
   battlefield B: "Tunnel Ignus"
   hand A: "Scalding Tarn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Scalding Tarn"
   turn 1 postcombat_main A: activate "Scalding Tarn" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 16
   assert graveyard A contains 1 "Scalding Tarn"
 }

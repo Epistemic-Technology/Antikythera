@@ -7,10 +7,12 @@ scenario "DoomForetoldTest.test_Simple_Sac_It" {
   battlefield A: "Memnite"
   battlefield A: "Doom Foretold"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Memnite"
   answer B: "Grizzly Bears"
   answer A: "Doom Foretold"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard A contains 1 "Doom Foretold"
   assert battlefield A count 0
   assert graveyard B contains 1 "Grizzly Bears"
@@ -22,8 +24,10 @@ scenario "DoomForetoldTest.test_Simple_OpponentCantSacrifice" {
   battlefield A: "Memnite"
   battlefield A: "Doom Foretold"
   hand B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Memnite"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life A 22
   assert life B 18
   assert hand A count 1

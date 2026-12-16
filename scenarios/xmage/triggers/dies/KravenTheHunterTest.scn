@@ -3,13 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "KravenTheHunterTest.testKraven" {
-  skip "unadjudicated: power/toughness of 'Kraven the Hunter' is [(4, 3)], expected 5/4"
   # from cards/triggers/dies/KravenTheHunterTest.java
   battlefield A: "Kraven the Hunter"
   hand A: "Fell"
   battlefield B: "Balduvian Bears"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Fell" any_cost targeting any "Balduvian Bears"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert pt any A "Kraven the Hunter" 5 4
 }

@@ -7,8 +7,10 @@ scenario "EliminateTest.destroyCreature" {
   battlefield B: "Ancient Crab"
   hand A: "Eliminate"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Eliminate" any_cost targeting any "Ancient Crab"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard B contains 1 "Ancient Crab"
 }
 
@@ -17,7 +19,9 @@ scenario "EliminateTest.destroyPlaneswalker" {
   battlefield B: "Basri Ket"
   hand A: "Eliminate"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Eliminate" any_cost targeting any "Basri Ket"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard B contains 1 "Basri Ket"
 }

@@ -6,7 +6,9 @@ scenario "FeedThePackTest.testCard" {
   # from cards/single/dka/FeedThePackTest.java
   battlefield A: "Feed the Pack"
   battlefield A: "Craw Wurm"
-  run_to turn 2 draw
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 draw
   assert life A 20
   assert life B 20
   assert battlefield A contains 4 "Wolf"

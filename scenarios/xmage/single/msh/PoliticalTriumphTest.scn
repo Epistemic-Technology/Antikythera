@@ -7,10 +7,12 @@ scenario "PoliticalTriumphTest.test_CreatureEnters_ScryAndCounter" {
   battlefield A: "Political Triumph"
   hand A: "Memnite"
   hand B: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
   target A: none
   turn 2 precombat_main B: cast "Ornithopter" any_cost targeting auto
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert battlefield B contains 1 "Ornithopter"
   assert counters any "Political Triumph" plan 1
 }
@@ -21,6 +23,8 @@ scenario "PoliticalTriumphTest.test_ThirdCounter_NoSacrifice" {
   hand A: "Raise the Alarm"
   hand A: "Silvercoat Lion"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
   answer A: "Whenever a creature you control enters"
   target A: none
@@ -29,7 +33,7 @@ scenario "PoliticalTriumphTest.test_ThirdCounter_NoSacrifice" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
   target A: none
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Political Triumph" plan 3
   assert pt all A "Soldier" 1 1
   assert pt any A "Silvercoat Lion" 2 2
@@ -40,6 +44,8 @@ scenario "PoliticalTriumphTest.test_FourthCounter_SacrificeDrawAndCounters" {
   battlefield A: "Political Triumph"
   hand A: 2 "Raise the Alarm"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
   answer A: "Whenever a creature you control enters"
   target A: none
@@ -50,7 +56,7 @@ scenario "PoliticalTriumphTest.test_FourthCounter_SacrificeDrawAndCounters" {
   answer A: "Whenever a creature you control enters"
   target A: none
   target A: none
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Political Triumph"
   assert hand A count 1
   assert battlefield A contains 4 "Soldier"

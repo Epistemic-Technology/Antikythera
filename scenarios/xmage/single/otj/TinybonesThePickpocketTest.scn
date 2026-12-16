@@ -4,26 +4,32 @@
 
 scenario "TinybonesThePickpocketTest.test_CastPermanent_WithOtherType" {
   # from cards/single/otj/TinybonesThePickpocketTest.java
+  lenient combat
   battlefield A: "Tinybones, the Pickpocket"
   graveyard B: "Raging Goblin"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Tinybones, the Pickpocket" at player B
   target A: "Raging Goblin"
   answer A: yes
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "Raging Goblin"
   assert tapped all "Swamp"
 }
 
 scenario "TinybonesThePickpocketTest.test_NoToCast" {
   # from cards/single/otj/TinybonesThePickpocketTest.java
+  lenient combat
   battlefield A: "Tinybones, the Pickpocket"
   graveyard B: "Raging Goblin"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Tinybones, the Pickpocket" at player B
   target A: "Raging Goblin"
   answer A: no
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert graveyard B contains 1 "Raging Goblin"
   assert untapped all "Swamp"
 }

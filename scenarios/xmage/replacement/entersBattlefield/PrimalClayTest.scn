@@ -7,9 +7,11 @@ scenario "PrimalClayTest.testClayPTSet" {
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"
   battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Primal Clay" any_cost targeting auto
   answer A: "a 3/3 artifact creature"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Primal Clay" 3 3
 }
 
@@ -18,9 +20,11 @@ scenario "PrimalClayTest.testClayAbilityGained" {
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"
   battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Primal Clay" any_cost targeting auto
   answer A: "a 2/2 artifact creature with flying"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Primal Clay" 2 2
   assert has any A "Primal Clay" flying
 }
@@ -33,6 +37,8 @@ scenario "PrimalClayTest.testClayCopyPTOnBattlefield" {
   battlefield A: 7 "Island"
   battlefield B: 3 "Plains"
   hand B: "The Battle of Bywater"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Primal Clay" any_cost targeting auto
   answer A: "a 3/3 artifact creature"
   turn 1 precombat_main A: wait
@@ -41,7 +47,7 @@ scenario "PrimalClayTest.testClayCopyPTOnBattlefield" {
   answer A: yes
   target A: "Primal Clay"
   turn 4 precombat_main B: cast "The Battle of Bywater" any_cost targeting auto
-  run_to turn 4 postcombat_main
+  run_through turn 4 postcombat_main
   assert graveyard A contains 1 "Primal Clay"
   assert graveyard A contains 1 "Cryptoplasm"
 }
@@ -53,13 +59,15 @@ scenario "PrimalClayTest.testPlasmaClone" {
   battlefield A: 4 "Island"
   hand B: "Clone"
   battlefield B: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Primal Plasma" any_cost targeting auto
   answer A: "a 1/6 creature with defender"
   turn 2 precombat_main B: cast "Clone" any_cost targeting auto
   answer B: yes
   answer B: "Primal Plasma"
   answer B: "a 2/2 creature with flying"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert pt any A "Primal Plasma" 1 6
   assert pt any B "Primal Plasma" 2 2
   assert has any B "Primal Plasma" flying
@@ -72,13 +80,15 @@ scenario "PrimalClayTest.testClayFlicker" {
   hand A: "Cloudshift"
   battlefield A: "Waterkin Shaman"
   battlefield A: 5 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Primal Clay" any_cost targeting auto
   answer A: "a 2/2 artifact creature with flying"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Primal Clay"
   answer A: "a 3/3 artifact creature"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Primal Clay" 3 3
   assert pt any A "Waterkin Shaman" 3 2
   assert has not any A "Primal Clay" flying
@@ -90,13 +100,15 @@ scenario "PrimalClayTest.testClayFlickerWall" {
   hand A: "Primal Clay"
   hand A: "Cloudshift"
   battlefield A: 5 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Primal Clay" any_cost targeting auto
   answer A: "a 1/6 artifact creature with defender"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Primal Clay"
   answer A: "a 3/3 artifact creature"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Primal Clay" 3 3
   assert is not any "Primal Clay" wall
 }

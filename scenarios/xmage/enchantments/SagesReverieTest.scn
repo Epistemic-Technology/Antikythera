@@ -11,10 +11,12 @@ scenario "SagesReverieTest.testNoCardDrawIfTargetIllegal" {
   hand A: "Lifelink"
   battlefield B: 3 "Swamp"
   hand B: "Hero's Downfall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lifelink" any_cost targeting any "Silvercoat Lion"
   turn 1 postcombat_main A: cast "Sage's Reverie" any_cost targeting any "Pillarfield Ox"
   turn 1 postcombat_main B: cast "Hero's Downfall" any_cost targeting any "Pillarfield Ox" in response to "Sage's Reverie"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Lifelink"
   assert graveyard B contains 1 "Hero's Downfall"
   assert graveyard A contains 1 "Pillarfield Ox"

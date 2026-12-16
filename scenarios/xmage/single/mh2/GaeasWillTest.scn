@@ -3,19 +3,19 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GaeasWillTest.testBasic" {
-  skip "unadjudicated: copies of 'Dark Ritual' in A's Exile is 0, expected 1"
   # from cards/single/mh2/GaeasWillTest.java
   hand A: "Beseech the Mirror"
   battlefield A: "Sol Ring"
   battlefield A: 5 "Swamp"
   hand A: "Dark Ritual"
-  library A: "Gaea's Will", 30 "Plains"
+  library A: "Gaea's Will", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Beseech the Mirror" any_cost targeting auto
   answer A: yes
   answer A: "Sol Ring"
   target A: "Gaea's Will"
   answer A: yes
   turn 1 postcombat_main A: cast "Dark Ritual" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert exile A contains 1 "Dark Ritual"
 }

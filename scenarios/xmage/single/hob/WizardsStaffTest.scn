@@ -8,13 +8,15 @@ scenario "WizardsStaffTest.testNonWizard" {
   battlefield A: "Wizard's Staff"
   hand A: "Obsessive Search"
   battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Wizard's Staff" ability 2 targeting any "Grizzly Bears"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Obsessive Search" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert attached any "Wizard's Staff" to any "Grizzly Bears"
   assert pt any A "Grizzly Bears" 4 4
 }
@@ -27,13 +29,15 @@ scenario "WizardsStaffTest.testTwoWizards" {
   battlefield A: "Wizard's Staff"
   hand A: "Obsessive Search"
   battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Wizard's Staff" targeting any "Sanguinary Mage"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Obsessive Search" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert attached any "Wizard's Staff" to any "Sanguinary Mage"
   assert pt any A "Sanguinary Mage" 2 4
   assert pt any A "Sanguinary Mage" 5 7
@@ -45,13 +49,15 @@ scenario "WizardsStaffTest.testDeathTrigger" {
   battlefield A: "Wizard's Staff"
   battlefield A: "Altar of Dementia"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Wizard's Staff" ability 2 targeting any "Heartfire Hero"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Altar of Dementia" targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 16
 }
 
@@ -61,6 +67,8 @@ scenario "WizardsStaffTest.testSimultateousDeathTrigger" {
   battlefield A: "Wizard's Staff"
   battlefield A: 8 "Plains"
   hand A: "What Must Be Done"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Wizard's Staff" ability 2 targeting any "Heartfire Hero"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -68,6 +76,6 @@ scenario "WizardsStaffTest.testSimultateousDeathTrigger" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   answer A: "1"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 12
 }

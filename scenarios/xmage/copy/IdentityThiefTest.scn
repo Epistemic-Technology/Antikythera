@@ -5,15 +5,18 @@
 scenario "IdentityThiefTest.testCopyPrimalClay" {
   skip "unadjudicated: copies of 'Primal Clay' in B's Battlefield is 0, expected 1"
   # from cards/copy/IdentityThiefTest.java
+  lenient combat
   battlefield A: 4 "Mountain"
   hand A: "Primal Clay"
   battlefield B: "Identity Thief"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Primal Clay" any_cost targeting auto
   answer A: "a 3/3 artifact creature"
   turn 2 B: attack "Identity Thief"
   answer B: yes
   target B: "Primal Clay"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert exile A contains 1 "Primal Clay"
   assert battlefield B lacks "Identity Thief"
   assert battlefield B contains 1 "Primal Clay"

@@ -8,6 +8,8 @@ scenario "VenserFerventForgerTest.testCopyOpponentSpellTwiceWithFlash" {
   battlefield A: 6 "Mountain"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
   turn 2 precombat_main A: cast "Venser, Fervent Forger" any_cost targeting auto in response to "Lightning Bolt"
   answer A: "1"
@@ -16,7 +18,7 @@ scenario "VenserFerventForgerTest.testCopyOpponentSpellTwiceWithFlash" {
   target A: player B
   answer A: yes
   target A: player B
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert battlefield A contains 1 "Venser, Fervent Forger"
   assert graveyard B contains 1 "Lightning Bolt"
   assert life A 17
@@ -24,16 +26,18 @@ scenario "VenserFerventForgerTest.testCopyOpponentSpellTwiceWithFlash" {
 }
 
 scenario "VenserFerventForgerTest.testCantCopyOwnSpell" {
-  skip "unadjudicated: queued answer Text('1') was never used; decisions it could not answer: ChooseMode { spell: ObjId(91v1) } [[mode 2]]"
+  skip "unadjudicated: queued answer Text('1') was never used; decisions it could not answer: ChooseMode { spell: ObjId(71v1) } [[mode 2]]"
   # from cards/single/frc/VenserFerventForgerTest.java
   hand A: "Venser, Fervent Forger"
   hand A: "Shock"
   battlefield A: 7 "Mountain"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting player B
   turn 1 precombat_main A: cast "Venser, Fervent Forger" any_cost targeting auto in response to "Shock"
   answer A: "1"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Venser, Fervent Forger"
   assert graveyard A contains 1 "Shock"
   assert life B 18
@@ -44,11 +48,13 @@ scenario "VenserFerventForgerTest.testCopyOpponentNoncreature" {
   hand A: "Venser, Fervent Forger"
   battlefield A: 6 "Mountain"
   battlefield B: "Sol Ring"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Venser, Fervent Forger" any_cost targeting auto
   answer A: "2"
   target A: "Sol Ring"
   turn 1 postcombat_main A: check battlefield A contains 2 "Sol Ring"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A lacks "Sol Ring"
   assert battlefield B contains 1 "Sol Ring"
 }

@@ -13,10 +13,12 @@ scenario "ProliferateTest.testValidTargets" {
   battlefield B: "Sporeback Troll"
   battlefield B: 3 "Swamp"
   hand B: "Grim Affliction"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Battlegrowth" any_cost targeting any "Silvercoat Lion"
   turn 1 postcombat_main B: cast "Grim Affliction" any_cost targeting any "Silvercoat Lion"
   turn 2 precombat_main A: cast "Steady Progress" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard A contains 1 "Battlegrowth"
   assert graveyard A contains 1 "Steady Progress"
   assert graveyard B contains 1 "Grim Affliction"

@@ -8,6 +8,8 @@ scenario "SagaTest.testLoreCounterCount" {
   hand A: "The Triumph of Anax"
   battlefield A: "Memnite"
   battlefield B: "Kraken Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Triumph of Anax" any_cost targeting auto
   target A: "Memnite"
   turn 1 begin_combat A: check power A "Memnite" 2
@@ -22,7 +24,7 @@ scenario "SagaTest.testLoreCounterCount" {
   turn 5 begin_combat A: check toughness A "Memnite" 1
   target A: "Memnite"
   target A: "Kraken Hatchling"
-  run_to turn 7 begin_combat
+  run_through turn 7 begin_combat
   assert graveyard A contains 1 "The Triumph of Anax"
   assert damage any B "Kraken Hatchling" 1
   assert damage any A "Memnite" 0

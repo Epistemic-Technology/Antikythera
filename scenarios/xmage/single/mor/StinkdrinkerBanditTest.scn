@@ -4,17 +4,20 @@
 
 scenario "StinkdrinkerBanditTest.unblockedRoguesTest" {
   # from cards/single/mor/StinkdrinkerBanditTest.java
+  lenient combat
   battlefield A: "Agent of Horizons"
   battlefield A: "Amphin Cutthroat"
   battlefield A: "Bronze Sable"
   battlefield A: "Stinkdrinker Bandit"
   battlefield B: "Wall of Omens"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Agent of Horizons"
   turn 1 A: attack "Amphin Cutthroat"
   turn 1 A: attack "Stinkdrinker Bandit"
   turn 1 A: attack "Bronze Sable"
   turn 1 B: block "Stinkdrinker Bandit" with "Wall of Omens"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Stinkdrinker Bandit" 2 1
   assert pt any A "Agent of Horizons" 5 3
   assert pt any A "Amphin Cutthroat" 4 5
@@ -27,10 +30,13 @@ scenario "StinkdrinkerBanditTest.unblockedRoguesTest" {
 
 scenario "StinkdrinkerBanditTest.stinkDrinkerPesterMite" {
   # from cards/single/mor/StinkdrinkerBanditTest.java
+  lenient combat
   battlefield A: "Stinkdrinker Bandit"
   battlefield A: "Pestermite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Pestermite"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Pestermite" 4 2
   assert pt any A "Stinkdrinker Bandit" 2 1
 }

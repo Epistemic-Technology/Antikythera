@@ -6,7 +6,9 @@ scenario "SkycatSovereignTest.test_BoostFromFlyers" {
   # from cards/single/iko/SkycatSovereignTest.java
   battlefield A: "Skycat Sovereign"
   battlefield A: 2 "Abbey Griffin"
-  run_to turn 1 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
   assert pt any A "Skycat Sovereign" 3 3
 }
 
@@ -15,6 +17,8 @@ scenario "SkycatSovereignTest.test_NoBoostIfFlyingLost" {
   battlefield A: "Skycat Sovereign"
   battlefield A: 2 "Abbey Griffin"
   battlefield B: "Archetype of Imagination"
-  run_to turn 1 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
   assert pt any A "Skycat Sovereign" 1 1
 }

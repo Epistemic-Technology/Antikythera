@@ -3,12 +3,13 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SaddledRimestagTest.test_DetectSelf" {
-  skip "unadjudicated: copies of 'Cloudshift' in A's Graveyard is 0, expected 1"
   # from cards/single/mh1/SaddledRimestagTest.java
   battlefield A: 3 "Savannah"
   battlefield A: "Garruk's Uprising"
   hand A: "Saddled Rimestag"
   hand A: "Cloudshift"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Saddled Rimestag" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -17,7 +18,7 @@ scenario "SaddledRimestagTest.test_DetectSelf" {
   turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Saddled Rimestag"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert graveyard A contains 1 "Cloudshift"
   assert battlefield A contains 1 "Saddled Rimestag"
   assert pt any A "Saddled Rimestag" 4 4
@@ -25,29 +26,31 @@ scenario "SaddledRimestagTest.test_DetectSelf" {
 }
 
 scenario "SaddledRimestagTest.test_DetectToken" {
-  skip "unadjudicated: copies of 'Saproling' in A's Battlefield is 0, expected 1"
   # from cards/single/mh1/SaddledRimestagTest.java
   battlefield A: 3 "Taiga"
   hand A: "Sprout"
   hand A: "Saddled Rimestag"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sprout" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Saddled Rimestag" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert battlefield A contains 1 "Saproling"
   assert pt any A "Saddled Rimestag" 4 4
 }
 
 scenario "SaddledRimestagTest.test_DetectDead" {
-  skip "unadjudicated: copies of 'Memnite' in A's Graveyard is 0, expected 1"
   # from cards/single/mh1/SaddledRimestagTest.java
   battlefield A: 3 "Taiga"
   hand A: "Memnite"
   hand A: "Lightning Bolt"
   hand A: "Saddled Rimestag"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -57,7 +60,7 @@ scenario "SaddledRimestagTest.test_DetectDead" {
   turn 1 precombat_main A: cast "Saddled Rimestag" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert graveyard A contains 1 "Memnite"
   assert battlefield A contains 1 "Saddled Rimestag"
   assert pt any A "Saddled Rimestag" 4 4

@@ -3,16 +3,16 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AugurOfBolasTest.testAbility" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Lightning Bolt', pick: None }) was never used"
   # from cards/abilities/enters/AugurOfBolasTest.java
   battlefield A: 2 "Island"
   hand A: "Augur of Bolas"
-  library A: "Lightning Bolt", "Lightning Bolt", "Lightning Bolt", 30 "Plains"
+  library A: "Lightning Bolt", "Lightning Bolt", "Lightning Bolt", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Augur of Bolas" any_cost targeting auto
   answer A: yes
   target A: "Lightning Bolt"
   answer A: "Lightning Bolt"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Augur of Bolas"
   assert hand A contains 1 "Lightning Bolt"
 }

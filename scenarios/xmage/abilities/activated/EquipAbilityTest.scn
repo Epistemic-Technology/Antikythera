@@ -9,6 +9,8 @@ scenario "EquipAbilityTest.testEquipRequirements" {
   battlefield A: "Silvercoat Lion"
   battlefield A: 7 "Plains"
   hand A: "On Serra's Wings"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_activate "Blackblade Reforged"
   turn 1 precombat_main A: check can_activate "Blackblade Reforged"
   turn 1 precombat_main A: cast "On Serra's Wings" any_cost targeting any "Silvercoat Lion"
@@ -17,6 +19,6 @@ scenario "EquipAbilityTest.testEquipRequirements" {
   turn 1 precombat_main A: check can_activate "Blackblade Reforged"
   turn 1 precombat_main A: check cannot_activate "Blackblade Reforged"
   turn 1 precombat_main A: activate "Blackblade Reforged" targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Silvercoat Lion" 10 10
 }

@@ -3,12 +3,13 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SeasonOfLossTest.test_Choose113" {
-  skip "unadjudicated: copies of 'Memnite' in A's Battlefield is 4, expected 3"
   # from cards/single/blb/SeasonOfLossTest.java
   battlefield A: 5 "Swamp"
   hand A: "Season of Loss"
   battlefield A: 5 "Memnite"
   battlefield B: 5 "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Season of Loss" any_cost targeting auto
   answer A: "1"
   answer A: "1"
@@ -17,7 +18,7 @@ scenario "SeasonOfLossTest.test_Choose113" {
   answer B: "Memnite"
   answer A: "Memnite"
   answer B: "Memnite"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 3 "Memnite"
   assert graveyard A contains 2 "Memnite"
   assert battlefield B contains 3 "Memnite"
@@ -26,12 +27,13 @@ scenario "SeasonOfLossTest.test_Choose113" {
 }
 
 scenario "SeasonOfLossTest.test_Choose2111" {
-  skip "unadjudicated: copies of 'Memnite' in A's Battlefield is 3, expected 2"
   # from cards/single/blb/SeasonOfLossTest.java
   battlefield A: 5 "Swamp"
   hand A: "Season of Loss"
   battlefield A: 5 "Memnite"
   battlefield B: 5 "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Season of Loss" any_cost targeting auto
   answer A: "2"
   answer A: "1"
@@ -43,7 +45,7 @@ scenario "SeasonOfLossTest.test_Choose2111" {
   answer B: "Memnite"
   answer A: "Memnite"
   answer B: "Memnite"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Memnite"
   assert graveyard A contains 3 "Memnite"
   assert battlefield B contains 2 "Memnite"

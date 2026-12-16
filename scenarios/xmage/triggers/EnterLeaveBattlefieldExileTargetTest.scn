@@ -10,11 +10,13 @@ scenario "EnterLeaveBattlefieldExileTargetTest.testAngelOfSerenityExileReturn" {
   battlefield B: "Silvercoat Lion"
   battlefield B: "Pillarfield Ox"
   hand B: "Ultimate Price"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Angel of Serenity" any_cost targeting auto
   target A: "Silvercoat Lion"
   target A: "Pillarfield Ox"
   turn 2 precombat_main B: cast "Ultimate Price" any_cost targeting any "Angel of Serenity"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard B contains 1 "Ultimate Price"
   assert graveyard A contains 1 "Angel of Serenity"
   assert hand B contains 1 "Silvercoat Lion"
@@ -32,12 +34,14 @@ scenario "EnterLeaveBattlefieldExileTargetTest.testAngelOfSerenityTargets" {
   battlefield B: 2 "Balduvian Bears"
   graveyard A: 2 "Silvercoat Lion"
   graveyard B: 2 "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Allied Reinforcements" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Angel of Serenity" any_cost targeting auto
   answer A: yes
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 2 "Knight Ally"
   assert battlefield A contains 1 "Angel of Serenity"
 }

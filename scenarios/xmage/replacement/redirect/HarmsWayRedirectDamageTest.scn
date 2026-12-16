@@ -8,10 +8,12 @@ scenario "HarmsWayRedirectDamageTest.testRedirectTwoDamage" {
   battlefield A: "Mountain"
   hand B: "Harm's Way"
   battlefield B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main B: cast "Harm's Way" any_cost targeting player A
   answer B: "Lightning Bolt"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard B contains 1 "Harm's Way"
   assert life A 18
@@ -20,29 +22,33 @@ scenario "HarmsWayRedirectDamageTest.testRedirectTwoDamage" {
 
 scenario "HarmsWayRedirectDamageTest.testRedirectCombatDamage" {
   # from cards/replacement/redirect/HarmsWayRedirectDamageTest.java
+  lenient combat
   hand A: "Harm's Way"
   battlefield A: "Plains"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Craw Wurm"
   turn 2 declare_blockers A: cast "Harm's Way" any_cost targeting player B
   answer A: "Craw Wurm"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 16
   assert life B 18
 }
 
 scenario "HarmsWayRedirectDamageTest.testRedirectTriggeredAbilityDamage" {
-  skip "unadjudicated: life of A is 20, expected 19"
   # from cards/replacement/redirect/HarmsWayRedirectDamageTest.java
   hand A: "Lightning Bolt"
   hand A: "Harm's Way"
   battlefield A: "Mountain"
   battlefield A: "Plains"
   battlefield B: "Magma Phoenix"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Harm's Way" any_cost targeting player B
   answer A: "Magma Phoenix"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Magma Phoenix"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 19
   assert life B 15
 }
@@ -56,10 +62,12 @@ scenario "HarmsWayRedirectDamageTest.testRedirectNotPreventableDamage" {
   hand B: "Harm's Way"
   battlefield B: "Plains"
   battlefield B: "Birds of Paradise"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wild Slash" any_cost targeting any "Birds of Paradise"
   turn 1 precombat_main B: cast "Harm's Way" any_cost targeting any "Silvercoat Lion" in response to "Wild Slash"
   answer B: "Wild Slash"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Wild Slash"
   assert graveyard B contains 1 "Harm's Way"
   assert battlefield B contains 1 "Birds of Paradise"

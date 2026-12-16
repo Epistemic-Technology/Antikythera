@@ -11,10 +11,11 @@ scenario "SetBasePTSourceTest.testCDAsetPT" {
   battlefield A: 3 "Forest"
   battlefield A: "Traproot Kami"
   battlefield A: "Visara the Dreadful"
-  library A: "Enigma Drake", 30 "Plains"
+  library A: "Enigma Drake", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Visara the Dreadful" targeting any "Rootless Yew"
   target A: "Enigma Drake"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A contains 1 "Enigma Drake"
   assert graveyard A contains 1 "Rootless Yew"
   assert pt any A "Traproot Kami" 0 3
@@ -26,7 +27,9 @@ scenario "SetBasePTSourceTest.testSvogthos" {
   graveyard A: 5 "Walking Corpse"
   battlefield A: "Svogthos, the Restless Tomb"
   battlefield A: 5 "Bayou"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Svogthos, the Restless Tomb" ability 2 targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Svogthos, the Restless Tomb" 5 5
 }

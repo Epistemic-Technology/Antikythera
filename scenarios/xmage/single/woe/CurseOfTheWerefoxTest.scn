@@ -10,8 +10,10 @@ scenario "CurseOfTheWerefoxTest.noTokenCreated" {
   battlefield A: "Nexus Wardens"
   battlefield A: "Azorius First-Wing"
   battlefield B: "Nexus Wardens"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of the Werefox" any_cost targeting any "Azorius First-Wing"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 20
   assert damage any A "Nexus Wardens" 0
   assert damage any A "Azorius First-Wing" 0
@@ -26,10 +28,12 @@ scenario "CurseOfTheWerefoxTest.usualBehavior" {
   battlefield A: 3 "Forest"
   battlefield A: "Nexus Wardens"
   battlefield B: "Nexus Wardens"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of the Werefox" any_cost targeting any "Nexus Wardens"
   answer A: "<i>Constellation</i>"
   target A: "Nexus Wardens"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 22
   assert battlefield A contains 1 "Nexus Wardens"
   assert battlefield B contains 1 "Nexus Wardens"

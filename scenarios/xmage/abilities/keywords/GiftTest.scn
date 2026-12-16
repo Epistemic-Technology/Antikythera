@@ -7,9 +7,11 @@ scenario "GiftTest.testPermanentNoGift" {
   battlefield A: 4 "Island"
   battlefield B: "Grizzly Bears"
   hand A: "Kitnap"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: no
   turn 1 precombat_main A: cast "Kitnap" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Kitnap"
   assert battlefield A contains 1 "Grizzly Bears"
   assert tapped all "Grizzly Bears"
@@ -22,9 +24,11 @@ scenario "GiftTest.testNoGiftToken" {
   battlefield A: 3 "Swamp"
   battlefield B: "Grizzly Bears"
   hand A: "Nocturnal Hunger"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: no
   turn 1 precombat_main A: cast "Nocturnal Hunger" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Nocturnal Hunger"
   assert graveyard B contains 1 "Grizzly Bears"
   assert battlefield B lacks "Food"
@@ -35,9 +39,11 @@ scenario "GiftTest.testNoGiftExtraTarget" {
   battlefield A: 3 "Mountain"
   battlefield A: "Grizzly Bears"
   hand A: "Valley Rally"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: no
   turn 1 precombat_main A: cast "Valley Rally" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Grizzly Bears" 4 2
   assert has not any A "Grizzly Bears" first_strike
   assert battlefield B lacks "Food"

@@ -6,8 +6,10 @@ scenario "TaskmasterMercenaryMimicTest.test_CopyCreatureOnBattlefield" {
   # from cards/single/msh/TaskmasterMercenaryMimicTest.java
   battlefield A: "Taskmaster, Mercenary Mimic"
   battlefield B: "Vampire Nighthawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Vampire Nighthawk"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Taskmaster, Mercenary Mimic" 2 3
   assert has any A "Taskmaster, Mercenary Mimic" lifelink
   assert is any "Taskmaster, Mercenary Mimic" human
@@ -20,8 +22,10 @@ scenario "TaskmasterMercenaryMimicTest.test_CopyCreatureCardInGraveyard" {
   # from cards/single/msh/TaskmasterMercenaryMimicTest.java
   battlefield A: "Taskmaster, Mercenary Mimic"
   graveyard B: "Vampire Nighthawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Vampire Nighthawk"
-  run_to turn 2 end
+  run_through turn 2 end
   assert pt any A "Taskmaster, Mercenary Mimic" 2 3
   assert has any A "Taskmaster, Mercenary Mimic" lifelink
   assert is any "Taskmaster, Mercenary Mimic" human
@@ -33,11 +37,13 @@ scenario "TaskmasterMercenaryMimicTest.test_CopyEndsOnYourNextTurn" {
   # from cards/single/msh/TaskmasterMercenaryMimicTest.java
   battlefield A: "Taskmaster, Mercenary Mimic"
   battlefield B: "Vampire Nighthawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Vampire Nighthawk"
   turn 2 end A: check power A "Taskmaster, Mercenary Mimic" 2
   turn 2 end A: check toughness A "Taskmaster, Mercenary Mimic" 3
   target A: none
-  run_to turn 3 end
+  run_through turn 3 end
   assert pt any A "Taskmaster, Mercenary Mimic" 3 5
   assert has not any A "Taskmaster, Mercenary Mimic" lifelink
 }
@@ -47,8 +53,10 @@ scenario "TaskmasterMercenaryMimicTest.test_CopyArtifactCreatureCard_OnlyCreatur
   # from cards/single/msh/TaskmasterMercenaryMimicTest.java
   battlefield A: "Taskmaster, Mercenary Mimic"
   graveyard B: "Lizard Blades"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Lizard Blades"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Taskmaster, Mercenary Mimic" 1 1
   assert is any "Taskmaster, Mercenary Mimic" creature
   assert is not any "Taskmaster, Mercenary Mimic" artifact
@@ -61,8 +69,10 @@ scenario "TaskmasterMercenaryMimicTest.test_CopyDoubleFacedCardInGraveyard_TDFC"
   # from cards/single/msh/TaskmasterMercenaryMimicTest.java
   battlefield A: "Taskmaster, Mercenary Mimic"
   graveyard B: "Delver of Secrets"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Delver of Secrets"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Taskmaster, Mercenary Mimic" 1 1
 }
 
@@ -70,8 +80,10 @@ scenario "TaskmasterMercenaryMimicTest.test_CopyDoubleFacedCardInGraveyard_MDFC"
   # from cards/single/msh/TaskmasterMercenaryMimicTest.java
   battlefield A: "Taskmaster, Mercenary Mimic"
   graveyard B: "Kazandu Mammoth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Kazandu Mammoth"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Taskmaster, Mercenary Mimic" 3 3
 }
 
@@ -79,7 +91,9 @@ scenario "TaskmasterMercenaryMimicTest.test_UpToOne_CopyNothing" {
   # from cards/single/msh/TaskmasterMercenaryMimicTest.java
   battlefield A: "Taskmaster, Mercenary Mimic"
   battlefield B: "Vampire Nighthawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: none
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Taskmaster, Mercenary Mimic" 3 5
 }

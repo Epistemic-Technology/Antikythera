@@ -5,23 +5,28 @@
 scenario "TwoFacedLandAllowedTest.testTransformingNotAllowed" {
   # from cards/conditional/twofaced/TwoFacedLandAllowedTest.java
   hand A: "Ojer Taq, Deepest Foundation"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Temple of Civilization"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "TwoFacedLandAllowedTest.testModalAllowed" {
-  skip "unadjudicated: cast 'Soporific Springs' is not legal for A; legal options: [cast face 0 of 'Sink into Stupor'; pass]"
   # from cards/conditional/twofaced/TwoFacedLandAllowedTest.java
   hand A: "Sink into Stupor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Soporific Springs"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "TwoFacedLandAllowedTest.testTransformingFront" {
   # from cards/conditional/twofaced/TwoFacedLandAllowedTest.java
   hand A: "Balamb Garden, SeeD Academy"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Balamb Garden, SeeD Academy"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "TwoFacedLandAllowedTest.testActivateTransformationAllowed" {
@@ -29,7 +34,9 @@ scenario "TwoFacedLandAllowedTest.testActivateTransformationAllowed" {
   # from cards/conditional/twofaced/TwoFacedLandAllowedTest.java
   battlefield A: "Tarrian's Journal"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Tarrian's Journal" ability 2 targeting auto
   turn 1 precombat_main A: check battlefield A contains 1 "The Tomb of Aclazotz"
-  run_to turn 1 end
+  run_through turn 1 end
 }

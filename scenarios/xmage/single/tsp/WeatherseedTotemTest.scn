@@ -7,8 +7,10 @@ scenario "WeatherseedTotemTest.testNonCreature" {
   battlefield A: 2 "Forest"
   battlefield A: "Weatherseed Totem"
   hand A: "Naturalize"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Naturalize" any_cost targeting any "Weatherseed Totem"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A lacks "Weatherseed Totem"
   assert graveyard A contains 1 "Weatherseed Totem"
   assert graveyard A contains 1 "Naturalize"
@@ -19,9 +21,11 @@ scenario "WeatherseedTotemTest.testCreature" {
   battlefield A: 7 "Forest"
   battlefield A: "Weatherseed Totem"
   hand A: "Naturalize"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Weatherseed Totem" targeting auto
   turn 1 postcombat_main A: cast "Naturalize" any_cost targeting any "Weatherseed Totem"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A contains 1 "Weatherseed Totem"
   assert graveyard A lacks "Weatherseed Totem"
   assert graveyard A contains 1 "Naturalize"

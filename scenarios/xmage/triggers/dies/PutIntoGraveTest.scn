@@ -7,8 +7,10 @@ scenario "PutIntoGraveTest.testDiesTriggeredAbility" {
   battlefield A: "Forest"
   hand A: "Nature's Claim"
   battlefield A: "Chromatic Star"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Nature's Claim" any_cost targeting any "Chromatic Star"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 24
   assert graveyard A contains 1 "Nature's Claim"
   assert graveyard A contains 1 "Chromatic Star"

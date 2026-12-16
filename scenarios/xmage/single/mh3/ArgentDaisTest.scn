@@ -3,62 +3,70 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ArgentDaisTest.test_Attack_One_No_Trigger" {
-  skip "unadjudicated: oil counters on 'Argent Dais' is 0, expected 2"
   # from cards/single/mh3/ArgentDaisTest.java
-  battlefield A: "Argent Dais"
+  lenient combat
+  battlefield A: "Argent Dais" with 2 oil
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 18
   assert counters any "Argent Dais" oil 2
 }
 
 scenario "ArgentDaisTest.test_Attack_Two_Trigger" {
-  skip "unadjudicated: oil counters on 'Argent Dais' is 1, expected 3"
   # from cards/single/mh3/ArgentDaisTest.java
-  battlefield A: "Argent Dais"
+  lenient combat
+  battlefield A: "Argent Dais" with 2 oil
   battlefield A: "Grizzly Bears"
   battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
   turn 1 A: attack "Memnite" at player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 17
   assert counters any "Argent Dais" oil 3
 }
 
 scenario "ArgentDaisTest.test_Attack_Two_OtherPlayer_Trigger" {
-  skip "unadjudicated: oil counters on 'Argent Dais' is 1, expected 3"
   # from cards/single/mh3/ArgentDaisTest.java
-  battlefield B: "Argent Dais"
+  lenient combat
+  battlefield B: "Argent Dais" with 2 oil
   battlefield A: "Grizzly Bears"
   battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
   turn 1 A: attack "Memnite" at player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 17
   assert counters any "Argent Dais" oil 3
 }
 
 scenario "ArgentDaisTest.test_Activate_On_Own_Creature" {
-  skip "unadjudicated: activating 'Argent Dais' is not legal for A at turn 1 precombat_main; legal options: [pass]"
   # from cards/single/mh3/ArgentDaisTest.java
-  battlefield A: "Argent Dais"
+  battlefield A: "Argent Dais" with 2 oil
   battlefield A: "Grizzly Bears"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Argent Dais" targeting any "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile A contains 1 "Grizzly Bears"
   assert hand A count 2
 }
 
 scenario "ArgentDaisTest.test_Activate_On_Opponent_Creature" {
-  skip "unadjudicated: activating 'Argent Dais' is not legal for A at turn 1 precombat_main; legal options: [pass]"
   # from cards/single/mh3/ArgentDaisTest.java
-  battlefield A: "Argent Dais"
+  battlefield A: "Argent Dais" with 2 oil
   battlefield B: "Grizzly Bears"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Argent Dais" targeting any "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile B contains 1 "Grizzly Bears"
   assert hand B count 2
 }

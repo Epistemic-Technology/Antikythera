@@ -9,9 +9,11 @@ scenario "EndrekSahrMasterBreederTest.testTokenAlsoIfCountered" {
   hand A: "Silvercoat Lion"
   battlefield B: 2 "Island"
   hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Silvercoat Lion" in response to "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert graveyard A contains 1 "Silvercoat Lion"

@@ -8,11 +8,13 @@ scenario "TokenLimitTest.testOnePlayerHitsLimit" {
   battlefield A: 4 "Anointed Procession"
   battlefield A: 34 "Plains"
   hand A: 2 "Secure the Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Secure the Wastes" any_cost targeting auto
   answer A: x 16
   turn 1 postcombat_main A: cast "Secure the Wastes" any_cost targeting auto
   answer A: x 16
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 500 "Warrior"
 }
 
@@ -24,11 +26,13 @@ scenario "TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer" {
   battlefield A: 4 "Anointed Procession"
   hand B: "Secure the Wastes"
   battlefield B: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Secure the Wastes" any_cost targeting auto
   answer A: x 32
   turn 1 precombat_main B: cast "Secure the Wastes" any_cost targeting auto
   answer B: x 2
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 500 "Warrior"
   assert battlefield B contains 2 "Warrior"
 }

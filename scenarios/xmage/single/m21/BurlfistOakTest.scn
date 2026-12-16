@@ -5,6 +5,8 @@
 scenario "BurlfistOakTest.boostOnCardDraw" {
   # from cards/single/m21/BurlfistOakTest.java
   battlefield A: "Burlfist Oak"
-  run_to turn 3 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 3 precombat_main
   assert pt any A "Burlfist Oak" 4 5
 }

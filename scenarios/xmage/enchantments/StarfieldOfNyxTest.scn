@@ -10,11 +10,13 @@ scenario "StarfieldOfNyxTest.testCloudform" {
   hand A: "Starfield of Nyx"
   hand A: "Cloudform"
   graveyard A: "Cloudform"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Starfield of Nyx" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Cloudform" any_cost targeting auto
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert graveyard A lacks "Thopter Spy Network"
   assert pt all A "face-down creature" 2 2
   assert battlefield A contains 1 "Starfield of Nyx"

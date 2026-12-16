@@ -4,12 +4,15 @@
 
 scenario "NewCreaturesAreRemovedTest.testTamiyosJournal" {
   # from rollback/NewCreaturesAreRemovedTest.java
+  lenient combat
   battlefield A: 5 "Swamp"
   hand A: "Tamiyo's Journal"
   battlefield A: 3 "Silvercoat Lion"
   battlefield B: 3 "Pillarfield Ox"
   hand A: "Port Town"
   hand A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tamiyo's Journal" any_cost targeting auto
   turn 2 B: attack "Pillarfield Ox"
   turn 3 A: attack "Silvercoat Lion"
@@ -18,7 +21,7 @@ scenario "NewCreaturesAreRemovedTest.testTamiyosJournal" {
   turn 6 B: attack "Pillarfield Ox"
   turn 7 precombat_main A: play "Port Town"
   turn 7 A: attack "Silvercoat Lion"
-  run_to turn 7 postcombat_main
+  run_through turn 7 postcombat_main
   assert life A 14
   assert life B 14
   assert battlefield A contains 1 "Port Town"

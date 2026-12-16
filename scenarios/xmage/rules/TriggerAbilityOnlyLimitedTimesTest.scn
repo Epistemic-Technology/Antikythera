@@ -7,13 +7,15 @@ scenario "TriggerAbilityOnlyLimitedTimesTest.testTriggerOnceEachTurn" {
   hand A: 2 "Llanowar Elves"
   battlefield A: "Enduring Innocence"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Llanowar Elves" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Llanowar Elves" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
 }
 
@@ -24,6 +26,8 @@ scenario "TriggerAbilityOnlyLimitedTimesTest.testTriggerTwiceSameTurnIfBlinked" 
   battlefield A: "Enduring Innocence"
   battlefield A: 3 "Forest"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Llanowar Elves" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -33,28 +37,34 @@ scenario "TriggerAbilityOnlyLimitedTimesTest.testTriggerTwiceSameTurnIfBlinked" 
   turn 1 precombat_main A: cast "Llanowar Elves" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 2
   assert battlefield A contains 1 "Enduring Innocence"
 }
 
 scenario "TriggerAbilityOnlyLimitedTimesTest.testTriggerOnceEachGame" {
   # from cards/rules/TriggerAbilityOnlyLimitedTimesTest.java
+  lenient combat
   battlefield A: "Acrobatic Cheerleader"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Acrobatic Cheerleader" at player B
   turn 5 A: attack "Acrobatic Cheerleader" at player B
-  run_to turn 5 end
+  run_through turn 5 end
   assert counters any "Acrobatic Cheerleader" flying 1
 }
 
 scenario "TriggerAbilityOnlyLimitedTimesTest.testTriggerTwiceSameGameIfBlinked" {
   # from cards/rules/TriggerAbilityOnlyLimitedTimesTest.java
+  lenient combat
   battlefield A: "Acrobatic Cheerleader"
   hand A: "Momentary Blink"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Acrobatic Cheerleader" at player B
   turn 3 end A: cast "Momentary Blink" any_cost targeting any "Acrobatic Cheerleader"
   turn 5 A: attack "Acrobatic Cheerleader" at player B
-  run_to turn 5 end
+  run_through turn 5 end
   assert counters any "Acrobatic Cheerleader" flying 1
 }

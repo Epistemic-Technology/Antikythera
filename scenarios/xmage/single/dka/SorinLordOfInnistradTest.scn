@@ -5,8 +5,10 @@
 scenario "SorinLordOfInnistradTest.testCard" {
   # from cards/single/dka/SorinLordOfInnistradTest.java
   battlefield A: "Sorin, Lord of Innistrad"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Sorin, Lord of Innistrad" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Sorin, Lord of Innistrad"

@@ -8,11 +8,13 @@ scenario "ParadoxHazeTest.testNormal" {
   battlefield A: 8 "Forest"
   hand A: "Paradox Haze"
   hand A: "Verdant Force"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Paradox Haze" any_cost targeting player A
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Verdant Force" any_cost targeting auto
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert battlefield A contains 1 "Paradox Haze"
   assert battlefield A contains 1 "Verdant Force"
   assert battlefield A contains 3 "Saproling"
@@ -26,6 +28,8 @@ scenario "ParadoxHazeTest.testCopied" {
   hand A: "Paradox Haze"
   hand A: "Copy Enchantment"
   hand A: "Verdant Force"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Paradox Haze" any_cost targeting player A
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -34,7 +38,7 @@ scenario "ParadoxHazeTest.testCopied" {
   turn 1 precombat_main B: wait
   answer A: "Paradox Haze"
   turn 1 precombat_main A: cast "Verdant Force" any_cost targeting auto
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert battlefield A contains 2 "Paradox Haze"
   assert battlefield A contains 1 "Verdant Force"
   assert battlefield A contains 4 "Saproling"

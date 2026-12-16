@@ -8,10 +8,12 @@ scenario "NetherTraitorTest.testNetherTraitorBattlefieldGhoulDies" {
   battlefield A: "Nether Traitor"
   battlefield A: "Goblin Bombardment"
   battlefield A: "Warpath Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Goblin Bombardment" targeting auto
   answer A: "Warpath Ghoul"
   target A: player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 19
   assert graveyard A contains 1 "Warpath Ghoul"
@@ -25,10 +27,12 @@ scenario "NetherTraitorTest.testNetherTraitorBattlefieldAndDies" {
   battlefield A: "Nether Traitor"
   battlefield A: "Goblin Bombardment"
   battlefield A: "Warpath Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Goblin Bombardment" targeting auto
   answer A: "Nether Traitor"
   target A: player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 19
   assert graveyard A contains 1 "Nether Traitor"
@@ -42,11 +46,13 @@ scenario "NetherTraitorTest.testNetherTraitorGraveyardGhoulDies" {
   graveyard A: "Nether Traitor"
   battlefield A: "Goblin Bombardment"
   battlefield A: "Warpath Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Goblin Bombardment" targeting auto
   answer A: "Warpath Ghoul"
   target A: player B
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 19
   assert graveyard A contains 1 "Warpath Ghoul"

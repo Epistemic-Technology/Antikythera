@@ -10,6 +10,7 @@ scenario "RisenReefTest.croakingCounterPartCountsForTrigger" {
   hand A: "Croaking Counterpart"
   hand A: "Air Elemental"
   library A: "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Croaking Counterpart" any_cost targeting auto
   target A: "Risen Reef"
   answer A: yes
@@ -17,6 +18,6 @@ scenario "RisenReefTest.croakingCounterPartCountsForTrigger" {
   answer A: "Whenever"
   answer A: yes
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 3 "Mountain"
 }

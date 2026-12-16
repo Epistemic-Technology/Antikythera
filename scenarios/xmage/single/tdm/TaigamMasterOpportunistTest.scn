@@ -9,13 +9,15 @@ scenario "TaigamMasterOpportunistTest.testMDFC" {
   battlefield A: 6 "Plateau"
   hand A: "Ornithopter"
   hand A: "Akoum Warrior"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ornithopter" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
   answer A: yes
   answer A: "Play Akoum Teeth"
-  run_to turn 9 precombat_main
+  run_through turn 9 precombat_main
   assert battlefield A contains 1 "Akoum Teeth"
   assert tapped all "Akoum Teeth"
 }
@@ -27,11 +29,13 @@ scenario "TaigamMasterOpportunistTest.testMDFC2" {
   battlefield B: 2 "Island"
   hand B: "Delay"
   hand A: "Akoum Warrior"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
   turn 1 precombat_main B: cast "Delay" any_cost targeting any "Akoum Warrior"
   answer A: yes
   answer A: "Play Akoum Teeth"
-  run_to turn 7 precombat_main
+  run_through turn 7 precombat_main
   assert battlefield A contains 1 "Akoum Teeth"
   assert tapped all "Akoum Teeth"
 }
@@ -44,10 +48,12 @@ scenario "TaigamMasterOpportunistTest.test" {
   battlefield B: "Aegis Turtle"
   hand B: "Delay"
   hand A: "Twinmaw Stormbrood"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Twinmaw Stormbrood" any_cost targeting auto
   turn 1 precombat_main B: cast "Delay" any_cost targeting any "Twinmaw Stormbrood"
   answer A: yes
   answer A: "Cast Charring Bite"
   target A: "Aegis Turtle"
-  run_to turn 7 precombat_main
+  run_through turn 7 precombat_main
 }

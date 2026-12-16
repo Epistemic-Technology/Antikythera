@@ -10,10 +10,12 @@ scenario "ChiefEngineerTest.testGainsConvoke" {
   battlefield A: "Encroaching Mycosynth"
   battlefield A: "Alpha Myr"
   hand A: "Fortress Crab"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Fortress Crab" any_cost targeting auto
   target A: "Chief Engineer"
   target A: "Alpha Myr"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Fortress Crab"
   assert tapped all "Chief Engineer"
   assert tapped all "Alpha Myr"

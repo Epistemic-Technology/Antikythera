@@ -10,8 +10,10 @@ scenario "EngulfTheShoreTest.testBasicCreatures" {
   battlefield B: 2 "Bronze Sable"
   battlefield B: "Hill Giant"
   hand A: "Engulf the Shore"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Engulf the Shore" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A contains 2 "Grizzly Bears"
   assert hand B contains 2 "Bronze Sable"
   assert battlefield B contains 1 "Hill Giant"
@@ -27,9 +29,11 @@ scenario "EngulfTheShoreTest.testTokenCreatures" {
   hand B: "Hordeling Outburst"
   battlefield B: 3 "Mountain"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Hordeling Outburst" any_cost targeting auto
   turn 2 postcombat_main A: cast "Engulf the Shore" any_cost targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert hand A contains 2 "Bronze Sable"
   assert battlefield B contains 1 "Hill Giant"
   assert battlefield B lacks "Goblin"

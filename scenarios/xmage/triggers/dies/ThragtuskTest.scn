@@ -3,18 +3,19 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ThragtuskTest.testPhyrexianMetamorph" {
-  skip "unadjudicated: life of A is 25, expected 23"
   # from cards/triggers/dies/ThragtuskTest.java
   battlefield A: 4 "Island"
   hand A: "Phyrexian Metamorph"
   battlefield B: 6 "Swamp"
   hand B: "Public Execution"
   battlefield B: "Thragtusk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Metamorph" any_cost targeting auto
   answer A: yes
   answer A: "Thragtusk"
   turn 1 postcombat_main B: cast "Public Execution" any_cost targeting any "Thragtusk"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield B contains 1 "Thragtusk"
   assert graveyard A contains 1 "Phyrexian Metamorph"
   assert graveyard B contains 1 "Public Execution"
@@ -34,13 +35,15 @@ scenario "ThragtuskTest.testPhyrexianMetamorphTurnToFrog" {
   hand B: "Turn to Frog"
   hand B: "Public Execution"
   battlefield B: "Thragtusk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Metamorph" any_cost targeting auto
   answer A: yes
   answer A: "Thragtusk"
   turn 1 begin_combat B: cast "Tortoise Formation" any_cost targeting auto
   turn 1 declare_attackers B: cast "Turn to Frog" any_cost targeting any "Thragtusk"
   turn 1 postcombat_main B: cast "Public Execution" any_cost targeting any "Thragtusk"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Tortoise Formation"
   assert graveyard B contains 1 "Turn to Frog"
   assert battlefield B contains 1 "Thragtusk"

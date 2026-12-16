@@ -3,58 +3,67 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CircleOfProtectionTest.test_DamageOnCreature_NoPrevent" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/single/lea/CircleOfProtectionTest.java
+  lenient combat
   battlefield A: "Circle of Protection: Red"
   battlefield B: "Goblin Piker"
   battlefield A: "Caelorna, Coral Tyrant"
   battlefield A: 14 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Circle of Protection: Red" targeting auto
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
   turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert damage any A "Caelorna, Coral Tyrant" 2
   assert life A 20
   assert tapped_count "Plains" 1
 }
 
 scenario "CircleOfProtectionTest.test_DamageOnYou_Prevent" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/single/lea/CircleOfProtectionTest.java
+  lenient combat
   battlefield A: "Circle of Protection: Red"
   battlefield B: "Goblin Piker"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Circle of Protection: Red" targeting auto
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert tapped_count "Plains" 1
 }
 
 scenario "CircleOfProtectionTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent" {
-  skip "unadjudicated: queued answer Text('Blade Historian') was never used"
   # from cards/single/lea/CircleOfProtectionTest.java
+  lenient combat
   battlefield A: "Circle of Protection: Red"
   battlefield B: "Blade Historian"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Circle of Protection: Red" targeting auto
   answer A: "Blade Historian"
   turn 2 B: attack "Blade Historian" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 18
   assert tapped_count "Plains" 1
 }
 
 scenario "CircleOfProtectionTest.test_NoSourceOfCircleColor_NoPrevent" {
   # from cards/single/lea/CircleOfProtectionTest.java
+  lenient combat
   battlefield A: "Circle of Protection: Green"
   battlefield B: "Goblin Piker"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Circle of Protection: Green" targeting auto
   turn 2 B: attack "Goblin Piker" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 18
   assert tapped_count "Plains" 1
 }

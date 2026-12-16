@@ -3,13 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "HideawayTest.testCannotPlayLandIfPlayedLand" {
-  skip "unadjudicated: queued answer Text('Ghost Quarter') was never used"
   # from cards/abilities/keywords/HideawayTest.java
+  lenient combat
   hand A: "Windbrisk Heights"
   hand A: "Plains"
   battlefield A: "Plains"
   battlefield A: 3 "Auriok Champion"
-  library A: "Ghost Quarter", 30 "Plains"
+  library A: "Ghost Quarter", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Windbrisk Heights"
   answer A: "Ghost Quarter"
   turn 3 precombat_main A: play "Plains"
@@ -18,23 +19,23 @@ scenario "HideawayTest.testCannotPlayLandIfPlayedLand" {
   turn 3 A: attack "Auriok Champion"
   turn 3 declare_blockers A: activate "Windbrisk Heights" targeting auto
   answer A: "Ghost Quarter"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert battlefield A lacks "Ghost Quarter"
   assert tapped all "Windbrisk Heights"
 }
 
 scenario "HideawayTest.testCannotPlayLandIfNotOwnTurn" {
-  skip "unadjudicated: queued answer Text('Ghost Quarter') was never used"
   # from cards/abilities/keywords/HideawayTest.java
   hand A: "Mosswort Bridge"
   battlefield A: "Forest"
   battlefield A: 2 "Dross Crocodile"
-  library A: "Ghost Quarter", 30 "Plains"
+  library A: "Ghost Quarter", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Mosswort Bridge"
   answer A: "Ghost Quarter"
   turn 4 precombat_main A: activate "Mosswort Bridge" targeting auto
   answer A: "Ghost Quarter"
-  run_to turn 4 begin_combat
+  run_through turn 4 begin_combat
   assert tapped all "Mosswort Bridge"
   assert battlefield A lacks "Ghost Quarter"
 }
@@ -45,11 +46,12 @@ scenario "HideawayTest.testBlinkWatcherForTomorrow" {
   hand A: "Ephemerate"
   battlefield A: 2 "Island"
   battlefield A: 2 "Plains"
-  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Watcher for Tomorrow" any_cost targeting auto
   answer A: "Silvercoat Lion"
   turn 1 postcombat_main A: cast "Ephemerate" any_cost targeting any "Watcher for Tomorrow"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Watcher for Tomorrow"
   assert exile A contains 1 "Ephemerate"
   assert hand A contains 1 "Silvercoat Lion"
@@ -63,11 +65,12 @@ scenario "HideawayTest.testWatcherForTomorrowLeft" {
   hand A: "Ephemerate"
   battlefield A: 2 "Island"
   battlefield A: 2 "Plains"
-  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Watcher for Tomorrow" any_cost targeting auto
   answer A: "Silvercoat Lion"
   turn 1 postcombat_main A: cast "Ephemerate" any_cost targeting any "Watcher for Tomorrow"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Watcher for Tomorrow"
   assert exile A contains 1 "Ephemerate"
   assert hand A contains 1 "Silvercoat Lion"

@@ -9,9 +9,11 @@ scenario "ReboundTest.testDontRecastAfterFizzling" {
   battlefield A: "Memnite"
   battlefield B: "Mountain"
   hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Distortion Strike" any_cost targeting any "Memnite"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Memnite" in response to "Distortion Strike"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Memnite"
   assert graveyard A contains 1 "Distortion Strike"

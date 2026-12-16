@@ -7,9 +7,11 @@ scenario "StrixSerenadeTest.test_Simple" {
   battlefield A: "Island"
   hand A: "Strix Serenade"
   hand B: "Mox Ruby"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Mox Ruby" any_cost targeting auto
   turn 2 precombat_main A: cast "Strix Serenade" any_cost targeting any "Mox Ruby" in response to "Mox Ruby"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard B contains 1 "Mox Ruby"
   assert battlefield B contains 1 "Bird"
 }
@@ -19,9 +21,11 @@ scenario "StrixSerenadeTest.test_Simple_OwnSpellTargetted" {
   battlefield A: "Island"
   hand A: "Strix Serenade"
   hand A: "Mox Ruby"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mox Ruby" any_cost targeting auto
   turn 1 precombat_main A: cast "Strix Serenade" any_cost targeting any "Mox Ruby" in response to "Mox Ruby"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Mox Ruby"
   assert battlefield A contains 1 "Bird"
 }
@@ -32,9 +36,11 @@ scenario "StrixSerenadeTest.test_CantBeCountered_CreateToken" {
   hand A: "Strix Serenade"
   hand B: "Chandra, Awakened Inferno"
   battlefield B: 6 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Chandra, Awakened Inferno" any_cost targeting auto
   turn 2 precombat_main A: cast "Strix Serenade" any_cost targeting any "Chandra, Awakened Inferno" in response to "Chandra, Awakened Inferno"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield B contains 1 "Chandra, Awakened Inferno"
   assert battlefield B contains 1 "Bird"
 }

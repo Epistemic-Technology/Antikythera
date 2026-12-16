@@ -7,12 +7,14 @@ scenario "Vault87ForcedEvolutionTest.test_SimplePlay" {
   hand A: "Vault 87: Forced Evolution"
   battlefield A: 5 "Tropical Island"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Vault 87: Forced Evolution" any_cost targeting auto
   target A: "Memnite"
   turn 1 postcombat_main A: check battlefield A contains 1 "Memnite"
   target A: "Memnite"
   turn 5 upkeep A: check battlefield A contains 1 "Memnite"
-  run_to turn 5 postcombat_main
+  run_through turn 5 postcombat_main
   assert battlefield B contains 1 "Memnite"
   assert counters any "Memnite" +1/+1 1
   assert is any "Memnite" mutant

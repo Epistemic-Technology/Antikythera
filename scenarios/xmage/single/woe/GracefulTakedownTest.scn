@@ -10,16 +10,18 @@ scenario "GracefulTakedownTest.oneCreatureDealingDamage" {
   battlefield A: "Goblin Piker"
   battlefield B: "Indomitable Ancients"
   hand A: "Graceful Takedown"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Graceful Takedown" any_cost targeting auto
   target A: none
   target A: "Bear Cub"
   target A: "Indomitable Ancients"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert damage any B "Indomitable Ancients" 2
 }
 
 scenario "GracefulTakedownTest.twoCreaturesDealingDamage" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Goblin Piker', pick: None }) is not a legal target; legal targets: ['Indomitable Ancients']"
+  skip "unadjudicated: Object(ObjRef { player: None, name: 'Bear Cub', pick: None }) is not a legal target; legal targets: ['Indomitable Ancients']"
   # from cards/single/woe/GracefulTakedownTest.java
   battlefield A: 3 "Bayou"
   battlefield A: "Bear Cub"
@@ -27,6 +29,8 @@ scenario "GracefulTakedownTest.twoCreaturesDealingDamage" {
   battlefield B: "Indomitable Ancients"
   hand A: "Graceful Takedown"
   hand A: "Unholy Strength"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unholy Strength" any_cost targeting any "Goblin Piker"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -34,6 +38,6 @@ scenario "GracefulTakedownTest.twoCreaturesDealingDamage" {
   target A: "Goblin Piker"
   target A: "Bear Cub"
   target A: "Indomitable Ancients"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert damage any B "Indomitable Ancients" 6
 }

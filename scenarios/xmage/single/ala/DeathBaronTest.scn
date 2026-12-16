@@ -6,8 +6,10 @@ scenario "DeathBaronTest.testBecomeSkeleton" {
   # from cards/single/ala/DeathBaronTest.java
   battlefield A: "Death Baron"
   battlefield A: "Amoeboid Changeling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Amoeboid Changeling" targeting any "Death Baron"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Death Baron" 3 3
   assert has any A "Death Baron" deathtouch
 }

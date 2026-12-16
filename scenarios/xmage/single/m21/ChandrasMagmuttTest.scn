@@ -5,8 +5,10 @@
 scenario "ChandrasMagmuttTest.pingPlayer" {
   # from cards/single/m21/ChandrasMagmuttTest.java
   battlefield A: "Chandra's Magmutt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: activate "Chandra's Magmutt" targeting player B
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life B 19
 }
 
@@ -14,7 +16,9 @@ scenario "ChandrasMagmuttTest.pingPlanesWalker" {
   # from cards/single/m21/ChandrasMagmuttTest.java
   battlefield A: "Chandra's Magmutt"
   battlefield B: "Basri Ket"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: activate "Chandra's Magmutt" targeting any "Basri Ket"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert counters any "Basri Ket" loyalty 2
 }

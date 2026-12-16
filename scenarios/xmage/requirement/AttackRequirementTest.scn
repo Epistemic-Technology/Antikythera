@@ -3,12 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AttackRequirementTest.testSimpleAttackRequirement" {
-  skip "unadjudicated: blocking 'Juggernaut' with 'Wall of Tanglecord' is not legal; legal declarations: [block nothing]"
   # from cards/requirement/AttackRequirementTest.java
+  lenient combat
   battlefield A: "Wall of Tanglecord"
   battlefield B: "Juggernaut"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 A: block "Juggernaut" with "Wall of Tanglecord"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 15
   assert life B 20
 }
@@ -19,19 +21,24 @@ scenario "AttackRequirementTest.testAttackRequirementWithAttackRestriction" {
   battlefield A: "Wall of Tanglecord"
   hand A: "Ghostly Prison"
   battlefield B: "Juggernaut"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ghostly Prison" any_cost targeting auto
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert life B 20
 }
 
 scenario "AttackRequirementTest.testAttackRequirementGoblinRabblemaster" {
-  skip "unadjudicated: attacking with 'Goblin Rabblemaster' is not legal; legal declarations: [attack with 'Boggart Brute', 'Goblin'; attack with 'Goblin Rabblemaster', 'Boggart Brute', 'Goblin']"
+  skip "unadjudicated: life of A is 16, expected 12"
   # from cards/requirement/AttackRequirementTest.java
+  lenient combat
   battlefield B: "Goblin Rabblemaster"
   battlefield B: "Boggart Brute"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Goblin Rabblemaster"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 12
   assert life B 20
 }
@@ -39,7 +46,9 @@ scenario "AttackRequirementTest.testAttackRequirementGoblinRabblemaster" {
 scenario "AttackRequirementTest.testSimpleAttackRequirementBerserkersofBloodRidge" {
   # from cards/requirement/AttackRequirementTest.java
   battlefield A: "Berserkers of Blood Ridge"
-  run_to turn 1 postcombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 postcombat_main
   assert life A 20
   assert life B 16
   assert tapped all "Berserkers of Blood Ridge"

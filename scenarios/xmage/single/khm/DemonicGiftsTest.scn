@@ -9,9 +9,11 @@ scenario "DemonicGiftsTest.test_Return" {
   battlefield A: "Grizzly Bears"
   hand A: "Disfigure"
   battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Demonic Gifts" any_cost targeting any "Grizzly Bears"
   turn 1 postcombat_main A: cast "Disfigure" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Grizzly Bears"
   assert pt any A "Grizzly Bears" 2 2
 }

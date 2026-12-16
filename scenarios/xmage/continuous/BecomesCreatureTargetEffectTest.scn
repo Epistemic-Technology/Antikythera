@@ -7,9 +7,11 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LivingBrai
   battlefield A: "Living Brain, Mechanical Marvel"
   hand A: "Thraben Inspector"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
   target A: "Clue"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert is any "Clue" artifact
   assert is any "Clue" clue
   assert is any "Clue" creature
@@ -21,11 +23,13 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_TheMechani
   battlefield A: "The Mechanist, Aerial Artisan"
   hand A: "Thopter Engineer"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thopter Engineer" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "The Mechanist, Aerial Artisan" targeting any "Thopter"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert is any "Thopter" artifact
   assert has any A "Thopter" flying
   assert pt any A "Thopter" 3 1
@@ -39,11 +43,13 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_TheMechani
   battlefield A: "The Mechanist, Aerial Artisan"
   hand A: "Thraben Inspector"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "The Mechanist, Aerial Artisan" targeting any "Clue"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert is any "Clue" artifact
   assert is any "Clue" clue
   assert pt any A "Clue" 3 1
@@ -57,9 +63,11 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LifecraftA
   hand A: "Lifecraft Awakening"
   battlefield A: 3 "Forest"
   battlefield A: "Mind Stone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lifecraft Awakening" any_cost targeting any "Mind Stone"
   answer A: x 2
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert is any "Mind Stone" artifact
   assert counters any "Mind Stone" +1/+1 2
   assert pt any A "Mind Stone" 2 2
@@ -72,9 +80,11 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LifecraftA
   hand A: "Lifecraft Awakening"
   battlefield A: 3 "Forest"
   battlefield A: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lifecraft Awakening" any_cost targeting any "Ornithopter"
   answer A: x 2
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert is any "Ornithopter" artifact
   assert is any "Ornithopter" creature
   assert is any "Ornithopter" thopter
@@ -89,6 +99,8 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_DoesMachines" {
   battlefield A: "Does Machines"
   battlefield A: 7 "Island"
   battlefield A: "Mind Stone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Does Machines" targeting auto
   target A: none
   turn 1 precombat_main A: wait
@@ -97,7 +109,7 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_DoesMachines" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: "Mind Stone"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert is any "Mind Stone" artifact
   assert counters any "Mind Stone" +1/+1 3
   assert pt any A "Mind Stone" 3 3
@@ -112,9 +124,11 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_PizzaFace" {
   battlefield A: "Mountain"
   battlefield A: "Grizzly Bears"
   battlefield A: "Mind Stone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Grizzly Bears"
   target A: "Mind Stone"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert is any "Mind Stone" artifact
   assert counters any "Mind Stone" +1/+1 3
   assert pt any A "Mind Stone" 3 3

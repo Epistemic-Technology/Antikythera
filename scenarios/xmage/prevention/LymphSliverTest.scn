@@ -11,8 +11,10 @@ scenario "LymphSliverTest.testLymphSliverEffect" {
   battlefield A: "Dross Crocodile"
   battlefield B: "Metallic Sliver"
   battlefield B: "Dross Crocodile"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tremor" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Tremor"
   assert battlefield A contains 1 "Metallic Sliver"
   assert graveyard A contains 1 "Dross Crocodile"

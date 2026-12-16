@@ -7,9 +7,11 @@ scenario "DontMoveTest.test_TappedThisTurn" {
   hand A: "Don't Move"
   battlefield A: 5 "Plains"
   battlefield A: "Soulmender"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Don't Move" any_cost targeting auto
   turn 1 postcombat_main A: activate "Soulmender" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 21
   assert graveyard A contains 1 "Soulmender"
 }
@@ -19,9 +21,11 @@ scenario "DontMoveTest.test_TappedOppTurn" {
   hand A: "Don't Move"
   battlefield A: 5 "Plains"
   battlefield A: "Soulmender"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Don't Move" any_cost targeting auto
   turn 2 upkeep A: activate "Soulmender" targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 21
   assert graveyard A contains 1 "Soulmender"
 }
@@ -31,9 +35,11 @@ scenario "DontMoveTest.test_TappedYourNextTurn_EffectExpired" {
   hand A: "Don't Move"
   battlefield A: 5 "Plains"
   battlefield A: "Soulmender"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Don't Move" any_cost targeting auto
   turn 3 upkeep A: activate "Soulmender" targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert life A 21
   assert graveyard A lacks "Soulmender"
   assert tapped_count "Soulmender" 1

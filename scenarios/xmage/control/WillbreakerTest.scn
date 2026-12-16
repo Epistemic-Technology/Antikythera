@@ -8,8 +8,10 @@ scenario "WillbreakerTest.testRetributionOfTheAncientsZeroCounter" {
   battlefield A: "Retribution of the Ancients"
   battlefield A: "Willbreaker"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Retribution of the Ancients" targeting any "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Willbreaker"
   assert battlefield A contains 1 "Silvercoat Lion"
 }

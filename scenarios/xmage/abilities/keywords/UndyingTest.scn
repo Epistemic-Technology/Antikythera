@@ -4,11 +4,13 @@
 
 scenario "UndyingTest.testWithBoost" {
   # from cards/abilities/keywords/UndyingTest.java
-  battlefield A: "Geralf's Messenger"
+  battlefield A: "Geralf's Messenger" tapped
   battlefield A: 3 "Swamp"
   hand A: "Last Gasp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Last Gasp" any_cost targeting any "Geralf's Messenger"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Geralf's Messenger"
   assert pt any A "Geralf's Messenger" 4 3
 }
@@ -18,8 +20,10 @@ scenario "UndyingTest.testWithMassBoost" {
   battlefield A: "Strangleroot Geist"
   battlefield B: 3 "Swamp"
   hand B: "Cower in Fear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Cower in Fear" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Strangleroot Geist"
   assert pt any A "Strangleroot Geist" 3 2
 }
@@ -30,9 +34,11 @@ scenario "UndyingTest.testUndyingEvil" {
   battlefield A: 3 "Swamp"
   hand A: "Last Gasp"
   hand A: "Undying Evil"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Last Gasp" any_cost targeting any "Elite Vanguard"
   turn 1 precombat_main A: cast "Undying Evil" any_cost targeting any "Elite Vanguard"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "Elite Vanguard"
   assert counters any "Elite Vanguard" +1/+1 1
   assert pt any A "Elite Vanguard" 3 2
@@ -46,10 +52,12 @@ scenario "UndyingTest.testUndyingControlledReturnsToOwner" {
   hand A: "Lightning Bolt"
   battlefield B: 3 "Island"
   hand B: "Threads of Disloyalty"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Strangleroot Geist" any_cost targeting auto
   turn 2 precombat_main B: cast "Threads of Disloyalty" any_cost targeting any "Strangleroot Geist"
   turn 2 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Strangleroot Geist"
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard B contains 1 "Threads of Disloyalty"
   assert graveyard A contains 1 "Lightning Bolt"
   assert battlefield B lacks "Strangleroot Geist"
@@ -64,8 +72,10 @@ scenario "UndyingTest.testUndyingMikaeusTheUnhallowed" {
   battlefield A: "Mountain"
   battlefield A: "Mikaeus, the Unhallowed"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield A contains 1 "Mikaeus, the Unhallowed"
@@ -80,8 +90,10 @@ scenario "UndyingTest.testUndyingMikaeusAndTatterkite" {
   battlefield A: "Mountain"
   battlefield A: "Mikaeus, the Unhallowed"
   battlefield A: "Tatterkite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Tatterkite"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Tatterkite"
   assert battlefield A contains 1 "Mikaeus, the Unhallowed"
@@ -95,9 +107,11 @@ scenario "UndyingTest.testUndyingMikaeusAndTatterkiteSacrifice" {
   battlefield A: "Ashnod's Altar"
   battlefield A: "Mikaeus, the Unhallowed"
   battlefield A: "Tatterkite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ashnod's Altar" targeting auto
   answer A: "Tatterkite"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Tatterkite"
   assert battlefield A contains 1 "Mikaeus, the Unhallowed"
   assert counters any "Tatterkite" +1/+1 0
@@ -106,15 +120,18 @@ scenario "UndyingTest.testUndyingMikaeusAndTatterkiteSacrifice" {
 
 scenario "UndyingTest.testUndyingCreatureReturnsUnderOwnersControl" {
   # from cards/abilities/keywords/UndyingTest.java
+  lenient combat
   battlefield B: "Vorapede"
   hand B: "Doom Blade"
   battlefield B: 2 "Swamp"
   hand A: "Act of Treason"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Vorapede"
   turn 1 A: attack "Vorapede"
   turn 1 postcombat_main B: cast "Doom Blade" any_cost targeting any "Vorapede"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 15
   assert graveyard A contains 1 "Act of Treason"

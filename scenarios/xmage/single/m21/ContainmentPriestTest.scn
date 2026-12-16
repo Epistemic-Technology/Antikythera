@@ -9,10 +9,12 @@ scenario "ContainmentPriestTest.replacementEffect" {
   graveyard A: "Grizzly Bears"
   graveyard B: "Scryb Sprites"
   hand A: "Exhume"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Exhume" any_cost targeting auto
   target A: "Grizzly Bears"
   target B: "Scryb Sprites"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert exile A contains 1 "Grizzly Bears"
   assert exile B contains 1 "Scryb Sprites"
 }

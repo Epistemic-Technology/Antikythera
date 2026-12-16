@@ -7,8 +7,10 @@ scenario "CloakwoodSwarmkeeperTest.test_TwoTokensEnter_OneCounter" {
   battlefield A: "Cloakwood Swarmkeeper"
   hand A: "Raise the Alarm"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Soldier"
   assert counters any "Cloakwood Swarmkeeper" +1/+1 1
 }
@@ -18,8 +20,10 @@ scenario "CloakwoodSwarmkeeperTest.test_OpponentTokensEnter_NoTrigger" {
   battlefield A: "Cloakwood Swarmkeeper"
   hand B: "Raise the Alarm"
   battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Raise the Alarm" any_cost targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield B contains 2 "Soldier"
   assert counters any "Cloakwood Swarmkeeper" +1/+1 0
 }

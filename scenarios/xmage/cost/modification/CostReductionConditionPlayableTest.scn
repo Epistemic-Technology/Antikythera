@@ -7,26 +7,32 @@ scenario "CostReductionConditionPlayableTest.test_AnotherSpellThisTurn_FocusTheM
   hand A: "Focus the Mind"
   battlefield A: 3 "Island"
   hand A: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Focus the Mind"
   turn 1 precombat_main A: cast "Ornithopter" any_cost targeting auto
   turn 1 postcombat_main A: check can_cast "Focus the Mind"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_AnotherSpellThisTurn_GigastormTitan" {
   # from cards/cost/modification/CostReductionConditionPlayableTest.java
   hand A: "Gigastorm Titan"
   battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Gigastorm Titan"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_AnotherSpellThisTurn_RallyTheMonastery" {
   # from cards/cost/modification/CostReductionConditionPlayableTest.java
   hand A: "Rally the Monastery"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Rally the Monastery"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_AnotherInstantOrSorceryThisTurn_MageDuel" {
@@ -37,10 +43,12 @@ scenario "CostReductionConditionPlayableTest.test_AnotherInstantOrSorceryThisTur
   battlefield B: "Grizzly Bears"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Mage Duel"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: check can_cast "Mage Duel"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_ControlSpiritOrEnchantment_GeistlightSnare" {
@@ -49,9 +57,11 @@ scenario "CostReductionConditionPlayableTest.test_ControlSpiritOrEnchantment_Gei
   battlefield A: 2 "Island"
   hand B: "Grizzly Bears"
   battlefield B: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Grizzly Bears" any_cost targeting auto
   turn 2 precombat_main A: check cannot_cast "Geistlight Snare"
-  run_to turn 2 end
+  run_through turn 2 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_OpponentsControlCreatures_LashwhipPredator" {
@@ -59,8 +69,10 @@ scenario "CostReductionConditionPlayableTest.test_OpponentsControlCreatures_Lash
   hand A: "Lashwhip Predator"
   battlefield A: 4 "Forest"
   battlefield B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Lashwhip Predator"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_GainedLifeThisTurn_MortalitySpear" {
@@ -69,8 +81,10 @@ scenario "CostReductionConditionPlayableTest.test_GainedLifeThisTurn_MortalitySp
   battlefield A: "Swamp"
   battlefield A: "Forest"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Mortality Spear"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_InstantsAndSorceriesInGraveyard_OctaviaLivingThesis" {
@@ -78,8 +92,10 @@ scenario "CostReductionConditionPlayableTest.test_InstantsAndSorceriesInGraveyar
   hand A: "Octavia, Living Thesis"
   battlefield A: 2 "Island"
   graveyard A: 7 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Octavia, Living Thesis"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_CreatureWithCounter_PrehistoricTurtlesaurus" {
@@ -87,8 +103,10 @@ scenario "CostReductionConditionPlayableTest.test_CreatureWithCounter_Prehistori
   hand A: "Prehistoric Turtlesaurus"
   battlefield A: 4 "Forest"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Prehistoric Turtlesaurus"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_CreatureAttackingYou_SwatAway" {
@@ -96,8 +114,10 @@ scenario "CostReductionConditionPlayableTest.test_CreatureAttackingYou_SwatAway"
   hand A: "Swat Away"
   battlefield A: 2 "Island"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Swat Away"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_LifeFiveOrLess_TheEnd" {
@@ -105,8 +125,10 @@ scenario "CostReductionConditionPlayableTest.test_LifeFiveOrLess_TheEnd" {
   hand A: "The End"
   battlefield A: 2 "Swamp"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "The End"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_ControlVillain_VenomsHunger" {
@@ -114,8 +136,10 @@ scenario "CostReductionConditionPlayableTest.test_ControlVillain_VenomsHunger" {
   hand A: "Venom's Hunger"
   battlefield A: 3 "Swamp"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Venom's Hunger"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_OpponentControlsNoBasicLands_HagraMauling" {
@@ -124,14 +148,18 @@ scenario "CostReductionConditionPlayableTest.test_OpponentControlsNoBasicLands_H
   battlefield A: 3 "Swamp"
   battlefield B: "Grizzly Bears"
   battlefield B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Hagra Mauling"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "CostReductionConditionPlayableTest.test_ControlWolfOrWerewolf_WolfkinOutcast" {
   # from cards/cost/modification/CostReductionConditionPlayableTest.java
   hand A: "Wolfkin Outcast"
   battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Wolfkin Outcast"
-  run_to turn 1 end
+  run_through turn 1 end
 }

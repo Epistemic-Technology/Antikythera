@@ -7,8 +7,10 @@ scenario "FeastOfTheVictoriousDeadTest.noDistribution" {
   battlefield A: "Feast of the Victorious Dead"
   battlefield A: "Fanatical Firebrand"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: activate "Fanatical Firebrand" targeting any "Memnite"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert life A 22
   assert battlefield A count 1
   assert battlefield B count 0

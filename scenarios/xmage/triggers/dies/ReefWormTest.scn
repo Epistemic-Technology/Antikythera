@@ -7,11 +7,13 @@ scenario "ReefWormTest.testDiesTriggeredAbility" {
   battlefield A: 4 "Mountain"
   hand A: 4 "Lightning Bolt"
   battlefield B: "Reef Worm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Reef Worm"
   turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting any "Fish"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Whale"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Whale"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert graveyard A contains 4 "Lightning Bolt"

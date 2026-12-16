@@ -8,10 +8,12 @@ scenario "FrostBreathTest.tapTwoCreatures" {
   battlefield A: 3 "Island"
   battlefield B: "Grizzly Bears"
   battlefield B: "Serra Angel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Frost Breath" any_cost targeting auto
   target A: "Grizzly Bears"
   target A: "Serra Angel"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert tapped all "Grizzly Bears"
   assert tapped all "Serra Angel"
 }

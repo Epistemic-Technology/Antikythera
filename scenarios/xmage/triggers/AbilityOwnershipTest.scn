@@ -12,12 +12,14 @@ scenario "AbilityOwnershipTest.testOwned" {
   battlefield A: "Obelisk Spider"
   life A 20
   life B 20
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rise of the Dark Realms" any_cost targeting auto
   answer A: "When "
   answer A: no
   answer A: "Whenever you put one or more"
   answer A: "Whenever you put one or more"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 23
   assert life B 17
 }
@@ -32,10 +34,12 @@ scenario "AbilityOwnershipTest.testToGraveyard" {
   battlefield A: 9 "Swamp"
   life A 20
   life B 20
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rise of the Dark Realms" any_cost targeting auto
   answer A: "When "
   answer A: no
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 20
   assert life B 20
 }

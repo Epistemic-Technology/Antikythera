@@ -7,6 +7,8 @@ scenario "GideonBlackbladeTest.test_PreventDamageToGideonOnYourTurn" {
   battlefield A: "Gideon Blackblade"
   battlefield A: 2 "Mountain"
   hand A: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check power A "Gideon Blackblade" 4
   turn 1 precombat_main A: check toughness A "Gideon Blackblade" 4
   turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting any "Gideon Blackblade"
@@ -19,5 +21,5 @@ scenario "GideonBlackbladeTest.test_PreventDamageToGideonOnYourTurn" {
   turn 2 postcombat_main A: check power A "Gideon Blackblade" 0
   turn 2 postcombat_main A: check toughness A "Gideon Blackblade" 0
   turn 2 postcombat_main A: check counters A "Gideon Blackblade" loyalty 1
-  run_to turn 2 end
+  run_through turn 2 end
 }

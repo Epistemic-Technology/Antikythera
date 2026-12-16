@@ -9,8 +9,10 @@ scenario "RimescaleDragonTest.testActivatedAbility" {
   battlefield B: "Ornithopter"
   battlefield B: 2 "Swamp"
   hand B: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Rimescale Dragon" targeting any "Ornithopter"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert tapped all "Ornithopter"
   assert counters any "Ornithopter" ice 1
 }
@@ -22,8 +24,10 @@ scenario "RimescaleDragonTest.testStaticAbility" {
   battlefield B: "Ornithopter"
   battlefield B: 2 "Swamp"
   hand B: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Rimescale Dragon" targeting any "Ornithopter"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert tapped all "Ornithopter"
   assert counters any "Ornithopter" ice 1
 }
@@ -35,9 +39,11 @@ scenario "RimescaleDragonTest.testStaticAbilityEnded" {
   battlefield B: "Ornithopter"
   battlefield B: 2 "Swamp"
   hand B: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Rimescale Dragon" targeting any "Ornithopter"
   turn 1 postcombat_main B: cast "Terror" any_cost targeting any "Rimescale Dragon"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert untapped all "Ornithopter"
   assert counters any "Ornithopter" ice 1
 }

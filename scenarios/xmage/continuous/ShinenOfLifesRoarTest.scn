@@ -4,9 +4,12 @@
 
 scenario "ShinenOfLifesRoarTest.test_SingleOpponentMustBlock" {
   # from cards/continuous/ShinenOfLifesRoarTest.java
+  lenient combat
   battlefield A: "Shinen of Life's Roar"
   battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Shinen of Life's Roar" at player B
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard A contains 1 "Shinen of Life's Roar"
 }

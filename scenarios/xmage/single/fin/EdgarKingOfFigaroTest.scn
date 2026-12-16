@@ -4,10 +4,13 @@
 
 scenario "EdgarKingOfFigaroTest.testTwoHeadedGiant" {
   # from cards/single/fin/EdgarKingOfFigaroTest.java
+  lenient combat
   battlefield A: "Edgar, King of Figaro"
   battlefield A: "Two-Headed Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Two-Headed Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Two-Headed Giant"
   assert has any A "Two-Headed Giant" double_strike
   assert life B 12

@@ -4,11 +4,14 @@
 
 scenario "ShapeStealerTest.testShapeStealerSingleBlocker" {
   # from cards/triggers/ShapeStealerTest.java
+  lenient combat
   battlefield A: "Shape Stealer"
   battlefield B: "Myojin of Cleansing Fire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Shape Stealer"
   turn 1 B: block "Shape Stealer" with "Myojin of Cleansing Fire"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert damage any A "Shape Stealer" 4
   assert pt any A "Shape Stealer" 4 6
   assert damage any B "Myojin of Cleansing Fire" 4

@@ -8,8 +8,10 @@ scenario "ExchangeControlTest.testSimpleExchange" {
   hand A: "Switcheroo"
   battlefield A: "Llanowar Elves"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Switcheroo" any_cost targeting any "Llanowar Elves", any "Elite Vanguard"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Elite Vanguard"
   assert battlefield B contains 1 "Llanowar Elves"
 }
@@ -20,8 +22,10 @@ scenario "ExchangeControlTest.testOneSideExchange" {
   hand A: "Switcheroo"
   battlefield B: "Llanowar Elves"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Switcheroo" any_cost targeting any "Llanowar Elves", any "Elite Vanguard"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Switcheroo"
   assert battlefield B contains 1 "Elite Vanguard"
   assert battlefield B contains 1 "Llanowar Elves"
@@ -35,9 +39,11 @@ scenario "ExchangeControlTest.testOneTargetBecomesIllegal" {
   hand A: "Lightning Bolt"
   battlefield A: "Llanowar Elves"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Switcheroo" any_cost targeting any "Llanowar Elves", any "Elite Vanguard"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Elite Vanguard"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Elite Vanguard"
   assert battlefield A contains 1 "Llanowar Elves"
 }
@@ -50,25 +56,30 @@ scenario "ExchangeControlTest.testOneTargetBecomesIllegal2" {
   hand A: "Lightning Bolt"
   battlefield A: "Llanowar Elves"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Switcheroo" any_cost targeting any "Llanowar Elves", any "Elite Vanguard"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Llanowar Elves"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Llanowar Elves"
   assert battlefield B contains 1 "Elite Vanguard"
 }
 
 scenario "ExchangeControlTest.testInteractionWithOtherChangeControlEffect" {
   # from cards/control/ExchangeControlTest.java
+  lenient combat
   battlefield A: 5 "Island"
   battlefield A: 5 "Mountain"
   hand A: "Switcheroo"
   hand A: "Act of Treason"
   battlefield B: "Llanowar Elves"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Elite Vanguard"
   turn 1 A: attack "Elite Vanguard"
   turn 1 postcombat_main A: cast "Switcheroo" any_cost targeting any "Llanowar Elves", any "Elite Vanguard"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Llanowar Elves"
   assert battlefield B contains 1 "Elite Vanguard"
 }

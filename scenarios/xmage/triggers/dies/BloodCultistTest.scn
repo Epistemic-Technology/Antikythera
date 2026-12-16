@@ -8,25 +8,30 @@ scenario "BloodCultistTest.testDiedFromDirectDamage" {
   battlefield A: "Swamp"
   hand A: "Blood Cultist"
   battlefield B: "Devilthorn Fox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blood Cultist" any_cost targeting auto
   turn 3 precombat_main A: activate "Blood Cultist" targeting any "Devilthorn Fox"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard B contains 1 "Devilthorn Fox"
   assert pt any A "Blood Cultist" 2 2
 }
 
 scenario "BloodCultistTest.testDiedFromCombatDamage" {
   # from cards/triggers/dies/BloodCultistTest.java
+  lenient combat
   battlefield A: 2 "Mountain"
   battlefield A: "Swamp"
   hand A: "Blood Cultist"
   battlefield B: "Devilthorn Fox"
   battlefield B: "Indulgent Aristocrat"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blood Cultist" any_cost targeting auto
   turn 3 precombat_main A: activate "Blood Cultist" targeting any "Devilthorn Fox"
   turn 5 A: attack "Blood Cultist"
   turn 5 B: block "Blood Cultist" with "Indulgent Aristocrat"
-  run_to turn 5 postcombat_main
+  run_through turn 5 postcombat_main
   assert graveyard B contains 1 "Devilthorn Fox"
   assert graveyard B contains 1 "Indulgent Aristocrat"
   assert pt any A "Blood Cultist" 3 3
@@ -34,18 +39,21 @@ scenario "BloodCultistTest.testDiedFromCombatDamage" {
 
 scenario "BloodCultistTest.testDiedFromCombatAfterDirectDamageDamage" {
   # from cards/triggers/dies/BloodCultistTest.java
+  lenient combat
   battlefield A: 2 "Mountain"
   battlefield A: "Swamp"
   battlefield A: "Silvercoat Lion"
   hand A: "Blood Cultist"
   battlefield B: "Devilthorn Fox"
-  battlefield B: "Shambling Ghoul"
+  battlefield B: "Shambling Ghoul" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blood Cultist" any_cost targeting auto
   turn 3 precombat_main A: activate "Blood Cultist" targeting any "Devilthorn Fox"
   turn 5 precombat_main A: activate "Blood Cultist" targeting any "Shambling Ghoul"
   turn 5 A: attack "Silvercoat Lion"
   turn 5 B: block "Silvercoat Lion" with "Shambling Ghoul"
-  run_to turn 5 postcombat_main
+  run_through turn 5 postcombat_main
   assert graveyard B contains 1 "Devilthorn Fox"
   assert graveyard B contains 1 "Shambling Ghoul"
   assert graveyard A contains 1 "Silvercoat Lion"
@@ -54,18 +62,21 @@ scenario "BloodCultistTest.testDiedFromCombatAfterDirectDamageDamage" {
 
 scenario "BloodCultistTest.testDiedByDirectDamageAfterCombatDamage" {
   # from cards/triggers/dies/BloodCultistTest.java
+  lenient combat
   battlefield A: 2 "Mountain"
   battlefield A: "Swamp"
   battlefield A: "Silvercoat Lion"
   hand A: "Blood Cultist"
   battlefield B: "Devilthorn Fox"
-  battlefield B: "Shambling Ghoul"
+  battlefield B: "Shambling Ghoul" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blood Cultist" any_cost targeting auto
   turn 3 precombat_main A: activate "Blood Cultist" targeting any "Devilthorn Fox"
   turn 5 A: attack "Silvercoat Lion"
   turn 5 B: block "Silvercoat Lion" with "Shambling Ghoul"
   turn 5 postcombat_main A: activate "Blood Cultist" targeting any "Shambling Ghoul"
-  run_to turn 5 end
+  run_through turn 5 end
   assert graveyard B contains 1 "Devilthorn Fox"
   assert graveyard B contains 1 "Shambling Ghoul"
   assert graveyard A contains 1 "Silvercoat Lion"
@@ -78,11 +89,13 @@ scenario "BloodCultistTest.testDiedByTwoDirectDamage" {
   battlefield A: "Swamp"
   hand A: "Blood Cultist"
   hand A: "Lightning Bolt"
-  battlefield B: "Shambling Ghoul"
+  battlefield B: "Shambling Ghoul" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blood Cultist" any_cost targeting auto
   turn 3 precombat_main A: activate "Blood Cultist" targeting any "Shambling Ghoul"
   turn 3 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Shambling Ghoul"
-  run_to turn 3 end
+  run_through turn 3 end
   assert graveyard B contains 1 "Shambling Ghoul"
   assert graveyard A contains 1 "Lightning Bolt"
   assert pt any A "Blood Cultist" 2 2

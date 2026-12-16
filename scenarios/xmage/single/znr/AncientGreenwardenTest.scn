@@ -8,10 +8,12 @@ scenario "AncientGreenwardenTest.test_OneOrMoreLandsEnter_TriggersAdditionalTime
   battlefield A: "Kambal, Profiteering Mayor"
   hand A: "Awaken the Woods"
   battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Awaken the Woods" any_cost targeting auto
   answer A: x 2
   answer A: "Whenever one or more tokens you control enter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Forest Dryad"
   assert life A 22
   assert life B 18

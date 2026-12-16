@@ -4,14 +4,16 @@
 
 scenario "DeceiverOfFormTest.testCopyEndsEndOfTurn" {
   # from cards/copy/DeceiverOfFormTest.java
+  lenient combat
   battlefield A: "Deceiver of Form"
   battlefield A: 3 "Silvercoat Lion"
-  library A: "Affa Protector", 30 "Plains"
+  library A: "Affa Protector", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Deceiver of Form"
   turn 1 A: attack "Affa Protector"
   turn 1 A: attack "Affa Protector"
   turn 1 A: attack "Affa Protector"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert battlefield A contains 1 "Deceiver of Form"
   assert battlefield A contains 3 "Silvercoat Lion"
   assert pt all A "Silvercoat Lion" 2 2

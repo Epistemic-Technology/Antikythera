@@ -4,18 +4,24 @@
 
 scenario "CanopyStalkerTest.testMustBeBlocked" {
   # from cards/single/m21/CanopyStalkerTest.java
+  lenient combat
   battlefield A: "Canopy Stalker"
   battlefield B: "Scryb Sprites"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Canopy Stalker"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert graveyard B contains 1 "Scryb Sprites"
 }
 
 scenario "CanopyStalkerTest.testDiesEvent" {
   # from cards/single/m21/CanopyStalkerTest.java
+  lenient combat
   battlefield A: "Canopy Stalker"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Canopy Stalker"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life A 22
 }

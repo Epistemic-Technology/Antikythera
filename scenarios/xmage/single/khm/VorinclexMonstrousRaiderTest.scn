@@ -8,8 +8,10 @@ scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnMyStuff" {
   battlefield A: "Vorinclex, Monstrous Raider"
   battlefield A: "Grizzly Bears"
   hand A: "Dragonscale Boon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Grizzly Bears" +1/+1 4
 }
 
@@ -19,8 +21,10 @@ scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnTheirStuff" {
   battlefield A: "Vorinclex, Monstrous Raider"
   battlefield B: "Grizzly Bears"
   hand A: "Dragonscale Boon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Grizzly Bears" +1/+1 4
 }
 
@@ -29,8 +33,10 @@ scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnPlaneswalker" {
   battlefield A: "Vorinclex, Monstrous Raider"
   hand A: "Chandra, Fire Artisan"
   battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chandra, Fire Artisan" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Chandra, Fire Artisan" loyalty 8
 }
 
@@ -40,8 +46,10 @@ scenario "VorinclexMonstrousRaiderTest.testTheyHalveCountersOnTheirStuff" {
   battlefield A: "Vorinclex, Monstrous Raider"
   battlefield B: "Grizzly Bears"
   hand B: "Dragonscale Boon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Grizzly Bears" +1/+1 1
 }
 
@@ -51,7 +59,9 @@ scenario "VorinclexMonstrousRaiderTest.testTheyHalveCountersOnMyStuff" {
   battlefield A: "Vorinclex, Monstrous Raider"
   battlefield A: "Grizzly Bears"
   hand B: "Dragonscale Boon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Dragonscale Boon" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Grizzly Bears" +1/+1 1
 }

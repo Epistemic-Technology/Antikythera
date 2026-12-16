@@ -9,8 +9,10 @@ scenario "BattlefieldThaumaturgeTest.testSingleTargetReduction" {
   battlefield A: "Island"
   hand A: "Lightning Strike"
   battlefield B: "Akroan Skyguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 postcombat_main A: cast "Lightning Strike" any_cost targeting any "Akroan Skyguard"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Battlefield Thaumaturge"
   assert battlefield B lacks "Akroan Skyguard"
   assert graveyard B contains 1 "Akroan Skyguard"

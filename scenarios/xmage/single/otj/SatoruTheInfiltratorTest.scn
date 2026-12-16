@@ -7,8 +7,10 @@ scenario "SatoruTheInfiltratorTest.test_RegularCast_Other" {
   battlefield A: "Satoru, the Infiltrator"
   battlefield A: 3 "Forest"
   hand A: "Freestrider Commando"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Freestrider Commando"
   assert hand A count 0
 }
@@ -17,8 +19,10 @@ scenario "SatoruTheInfiltratorTest.test_RegularCast_Other_Memnite" {
   # from cards/single/otj/SatoruTheInfiltratorTest.java
   battlefield A: "Satoru, the Infiltrator"
   hand A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Memnite"
   assert hand A count 1
 }
@@ -27,8 +31,10 @@ scenario "SatoruTheInfiltratorTest.test_RegularCast_Satoru" {
   # from cards/single/otj/SatoruTheInfiltratorTest.java
   battlefield A: 2 "Underground Sea"
   hand A: "Satoru, the Infiltrator"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Satoru, the Infiltrator" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Satoru, the Infiltrator"
   assert hand A count 0
 }
@@ -38,9 +44,11 @@ scenario "SatoruTheInfiltratorTest.test_PlotCast" {
   battlefield A: "Satoru, the Infiltrator"
   battlefield A: 4 "Forest"
   hand A: "Freestrider Commando"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: plot "Freestrider Commando"
   turn 3 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A contains 1 "Freestrider Commando"
   assert hand A count 2
 }
@@ -50,8 +58,10 @@ scenario "SatoruTheInfiltratorTest.test_Omniscience_CastOther" {
   battlefield A: "Satoru, the Infiltrator"
   battlefield A: "Omniscience"
   hand A: "Freestrider Commando"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Freestrider Commando" free targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Freestrider Commando"
   assert hand A count 1
 }
@@ -60,8 +70,10 @@ scenario "SatoruTheInfiltratorTest.test_Omniscience_CastSatoru" {
   # from cards/single/otj/SatoruTheInfiltratorTest.java
   battlefield A: "Omniscience"
   hand A: "Satoru, the Infiltrator"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Satoru, the Infiltrator" free targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Satoru, the Infiltrator"
   assert hand A count 1
 }
@@ -72,11 +84,13 @@ scenario "SatoruTheInfiltratorTest.test_Blink" {
   battlefield A: 4 "Savannah"
   hand A: "Freestrider Commando"
   hand A: "Ephemerate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Freestrider Commando"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Freestrider Commando"
   assert hand A count 1
 }
@@ -87,9 +101,11 @@ scenario "SatoruTheInfiltratorTest.test_CopyOnStack" {
   hand A: "Freestrider Commando"
   battlefield A: 5 "Tropical Island"
   hand A: "Double Major"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
   turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Freestrider Commando"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Freestrider Commando"
   assert battlefield A contains 1 "Satoru, the Infiltrator"
   assert hand A count 0
@@ -100,8 +116,10 @@ scenario "SatoruTheInfiltratorTest.test_Tokens" {
   battlefield A: "Satoru, the Infiltrator"
   battlefield A: 2 "Mountain"
   hand A: "Krenko's Command"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Krenko's Command" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Goblin"
   assert battlefield A contains 1 "Satoru, the Infiltrator"
   assert hand A count 0
@@ -114,9 +132,11 @@ scenario "SatoruTheInfiltratorTest.test_CopySatoruOnStack" {
   battlefield A: 3 "Tropical Island"
   battlefield A: "Swamp"
   hand A: "Double Major"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Satoru, the Infiltrator" any_cost targeting auto
   turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Satoru, the Infiltrator"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Satoru, the Infiltrator"
   assert hand A count 1
 }

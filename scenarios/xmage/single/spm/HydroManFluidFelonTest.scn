@@ -4,16 +4,19 @@
 
 scenario "HydroManFluidFelonTest.testHydroManFluidFelon" {
   # from cards/single/spm/HydroManFluidFelonTest.java
+  lenient combat
   hand A: "Fugitive Wizard"
   battlefield A: "Hydro-Man, Fluid Felon"
   battlefield A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Fugitive Wizard" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check power A "Hydro-Man, Fluid Felon" 3
   turn 1 precombat_main A: check toughness A "Hydro-Man, Fluid Felon" 3
   turn 1 A: attack "Hydro-Man, Fluid Felon"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert is any "Hydro-Man, Fluid Felon" land
   assert is not any "Hydro-Man, Fluid Felon" creature
   assert untapped all "Hydro-Man, Fluid Felon"

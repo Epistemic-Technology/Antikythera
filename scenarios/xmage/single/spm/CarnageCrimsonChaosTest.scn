@@ -8,9 +8,11 @@ scenario "CarnageCrimsonChaosTest.testCarnageCrimsonChaos" {
   hand A: "Carnage, Crimson Chaos"
   graveyard A: "Bear Cub"
   battlefield A: 4 "Badlands"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Carnage, Crimson Chaos" any_cost targeting auto
   target A: "Bear Cub"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Bear Cub"
   assert life B 18
 }

@@ -8,8 +8,10 @@ scenario "MarchOfTheMachinesTest.testNonCreatureArtifactsBecomeCreatures" {
   battlefield A: "Abzan Banner"
   battlefield A: "Alloy Myr"
   hand A: "March of the Machines"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "March of the Machines" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Alloy Myr" 2 2
   assert battlefield A contains 1 "Abzan Banner"
   assert pt any A "Abzan Banner" 3 3
@@ -23,9 +25,11 @@ scenario "MarchOfTheMachinesTest.testArtifactsRevertBack" {
   hand A: "March of the Machines"
   hand B: "Disenchant"
   battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "March of the Machines" any_cost targeting auto
   turn 2 precombat_main B: cast "Disenchant" any_cost targeting any "March of the Machines"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Abzan Banner"
   assert is not any "Abzan Banner" creature
 }
@@ -37,9 +41,11 @@ scenario "MarchOfTheMachinesTest.testEquipmentDetaches" {
   battlefield A: "Avacyn's Collar"
   battlefield A: "Ornithopter"
   hand A: "March of the Machines"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Avacyn's Collar" targeting any "Ornithopter"
   turn 1 postcombat_main A: cast "March of the Machines" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Ornithopter"
   assert pt any A "Ornithopter" 0 2
   assert battlefield A contains 1 "Avacyn's Collar"
@@ -52,8 +58,10 @@ scenario "MarchOfTheMachinesTest.testZeroCostIsDestroyed" {
   battlefield A: 4 "Island"
   battlefield A: "Accorder's Shield"
   hand A: "March of the Machines"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "March of the Machines" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Accorder's Shield"
   assert graveyard A contains 1 "Accorder's Shield"
 }
@@ -64,9 +72,11 @@ scenario "MarchOfTheMachinesTest.testLiquimetalCoatingLandIsDestroyed" {
   battlefield A: "Forest"
   battlefield A: "Liquimetal Coating"
   hand A: "March of the Machines"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "March of the Machines" any_cost targeting auto
   turn 2 precombat_main A: activate "Liquimetal Coating" targeting any "Forest"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A lacks "Forest"
   assert graveyard A contains 1 "Forest"
 }

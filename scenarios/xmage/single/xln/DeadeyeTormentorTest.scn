@@ -7,21 +7,26 @@ scenario "DeadeyeTormentorTest.testConditionFalse" {
   battlefield A: 3 "Swamp"
   hand A: "Deadeye Tormentor"
   hand B: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: cast "Deadeye Tormentor" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand B contains 1 "Ornithopter"
 }
 
 scenario "DeadeyeTormentorTest.testConditionTrue" {
   # from cards/single/xln/DeadeyeTormentorTest.java
+  lenient combat
   battlefield A: 3 "Swamp"
   hand A: "Deadeye Tormentor"
   hand B: "Ornithopter"
   battlefield A: "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Raging Goblin" at player B
   turn 1 postcombat_main A: cast "Deadeye Tormentor" any_cost targeting auto
   target A: player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand B lacks "Ornithopter"
   assert graveyard B contains 1 "Ornithopter"
 }

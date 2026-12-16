@@ -427,6 +427,10 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             line.keyword("hand")?;
             sc.setup.opening_hand = true;
         }
+        "lenient" => {
+            line.keyword("combat")?;
+            sc.setup.lenient_combat = true;
+        }
         "life" => {
             let p = line.player()?;
             let n = line.number()?;
@@ -566,6 +570,15 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             sc.statements.push(Statement::RunTo {
                 line: line.no,
                 target,
+            });
+        }
+        "run_through" => {
+            line.keyword("turn")?;
+            let turn = line.unsigned()?;
+            let step = line.step()?;
+            sc.statements.push(Statement::RunTo {
+                line: line.no,
+                target: RunTarget::Through(Position { turn, step }),
             });
         }
         "assert" => {
@@ -985,7 +998,14 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         "foretell" => (Action::Foretell(line.string()?), None),
         "plot" => (Action::Plot(line.string()?), Some(Step::PrecombatMain)),
         "unlock" => (Action::Unlock(line.string()?), Some(Step::PrecombatMain)),
-        "wait" => (Action::Wait, Some(Step::PrecombatMain)),
+        "wait" => {
+            if line.peek_ident("one") {
+                line.pos += 1;
+                (Action::WaitOne, Some(Step::PrecombatMain))
+            } else {
+                (Action::Wait, Some(Step::PrecombatMain))
+            }
+        }
         "check" => (
             Action::Check(Box::new(parse_assertion(line)?)),
             Some(Step::PrecombatMain),

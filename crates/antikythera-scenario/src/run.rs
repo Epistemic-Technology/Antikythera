@@ -173,6 +173,15 @@ struct Runner {
     /// Decisions each player met that the front of a non-empty queue could
     /// not answer, for the message when the queue is left over.
     passed_over: [Vec<String>; 2],
+    /// For each player's answer and target queue: its length when its
+    /// front entry came to the front, and the event log's length then.
+    front_since: [((usize, usize), (usize, usize)); 2],
+    /// The event log's length at the last decision.
+    log_at_decision: usize,
+    /// For each `wait one` under way, the stack's size when it began.
+    wait_from: std::collections::HashMap<usize, usize>,
+    /// `lenient combat`.
+    lenient_combat: bool,
 }
 
 /// An engine at the scenario's starting position, its scripted actions
@@ -290,6 +299,10 @@ impl Runner {
             answers,
             queued,
             passed_over: [Vec::new(), Vec::new()],
+            front_since: [((usize::MAX, 0), (usize::MAX, 0)); 2],
+            log_at_decision: 0,
+            wait_from: std::collections::HashMap::new(),
+            lenient_combat: sc.setup.lenient_combat,
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
             actions,
@@ -328,12 +341,9 @@ impl Runner {
                 Statement::Assert { line, assertion } => self.check(*line, assertion)?,
             }
         }
-        if let Some(i) = self
-            .fired
-            .iter()
-            .enumerate()
-            .position(|(i, f)| !*f && !matches!(self.actions[i].action, Action::Wait))
-        {
+        if let Some(i) = self.fired.iter().enumerate().position(|(i, f)| {
+            !*f && !matches!(self.actions[i].action, Action::Wait | Action::WaitOne)
+        }) {
             let a = &self.actions[i];
             return fail(
                 a.line,
@@ -347,6 +357,17 @@ impl Runner {
         // A queued entry no decision took is a script that did not go as
         // written (XMage's `assertAllCommandsUsed`).
         for p in 0..2 {
+            self.mark_fronts(p);
+            while let Some((_, Queued::Text(name))) = self.answers[p].front().cloned()
+                && self.picked_unasked(&name, self.front_since[p].0.1)
+            {
+                self.answers[p].pop_front();
+            }
+            while let Some((_, TargetRef::Object(r))) = self.queued[p].front().cloned()
+                && self.picked_unasked(&r.name, self.front_since[p].1.1)
+            {
+                self.queued[p].pop_front();
+            }
             let seen = if self.passed_over[p].is_empty() {
                 String::new()
             } else {
@@ -375,8 +396,120 @@ impl Runner {
     /// the front target) when it names one of the options, and otherwise
     /// leaves the queue alone.
     #[allow(clippy::too_many_lines)] // one arm per kind of queue entry
+    /// Note, for each of a player's queues, where the event log stood when
+    /// its front entry came to the front.
+    fn mark_fronts(&mut self, p: usize) {
+        let at = self.log_at_decision;
+        let (a, t) = &mut self.front_since[p];
+        if a.0 != self.answers[p].len() {
+            *a = (self.answers[p].len(), at);
+        }
+        if t.0 != self.queued[p].len() {
+            *t = (self.queued[p].len(), at);
+        }
+    }
+
+    /// Whether the engine has done something with an object of that name
+    /// since event `since`. With one candidate the engine picks without
+    /// asking (a crew member, a craft material, the creature to enlist),
+    /// where `XMage` asks; the queued entry that names it has no decision to
+    /// answer.
+    fn picked_unasked(&self, name: &str, since: usize) -> bool {
+        let st = self.state();
+        let slots: Vec<String> = st
+            .objects
+            .iter()
+            .filter(|(id, _)| st.name_of_or_lki(*id) == name)
+            .map(|(id, _)| {
+                let text = format!("{id:?}");
+                format!("{}v", text.split('v').next().unwrap_or(&text))
+            })
+            .collect();
+        !slots.is_empty()
+            && st.log.iter().skip(since).any(|e| {
+                let text = format!("{e:?}");
+                slots.iter().any(|s| text.contains(s.as_str()))
+            })
+    }
+
+    /// Several modes queued one number at a time, as `XMage` asks for them
+    /// ("1", "3" for the first and third): the one option that is those
+    /// modes together. A combined mode's text is its parts' joined by
+    /// " + ".
+    fn queued_modes(&mut self, d: &Decision, spell: ObjId, p: usize) -> Option<ChoiceId> {
+        let nums: Vec<usize> = self.answers[p]
+            .iter()
+            .map_while(|(_, q)| match q {
+                Queued::Text(t) => t.parse().ok().filter(|n| *n >= 1),
+                _ => None,
+            })
+            .collect();
+        if nums.len() < 2 {
+            return None;
+        }
+        let texts: Vec<Vec<String>> = self
+            .state()
+            .modes_of(spell)?
+            .iter()
+            .map(|m| m.text.split(" + ").map(str::to_string).collect())
+            .collect();
+        let mut base: Vec<String> = texts
+            .iter()
+            .filter(|t| t.len() == 1)
+            .map(|t| t[0].clone())
+            .collect();
+        if base.is_empty() {
+            for part in texts.iter().flatten() {
+                if !base.contains(part) {
+                    base.push(part.clone());
+                }
+            }
+        }
+        for k in (2..=nums.len()).rev() {
+            let Some(mut want) = nums[..k]
+                .iter()
+                .map(|n| base.get(n - 1).cloned())
+                .collect::<Option<Vec<String>>>()
+            else {
+                continue;
+            };
+            want.sort();
+            let found = d.options.iter().position(|c| match c {
+                Choice::Mode(i) => texts.get(*i).is_some_and(|t| {
+                    let mut t = t.clone();
+                    t.sort();
+                    t == want
+                }),
+                _ => false,
+            });
+            if let Some(i) = found {
+                self.answers[p].drain(..k);
+                return Some(idx_u32(i));
+            }
+        }
+        None
+    }
+
+    /// The first legal target of that name, as `XMage` takes it.
+    fn object_target(&self, d: &Decision, r: &ObjRef) -> Option<ChoiceId> {
+        d.options
+            .iter()
+            .position(|c| match c {
+                Choice::Target(Target::Object(id)) => {
+                    let st = self.state();
+                    st.name_of(*id) == r.name
+                        && r.player.is_none_or(|q| st.objects[*id].controller == q)
+                }
+                _ => false,
+            })
+            .map(idx_u32)
+    }
+
+    #[allow(clippy::too_many_lines)]
     fn queued_choice(&mut self, d: &Decision) -> Res<Option<ChoiceId>> {
         let p = d.player.index();
+        self.mark_fronts(p);
+        self.log_at_decision = self.state().log.len();
         match d.kind {
             DecisionKind::Mulligan
             | DecisionKind::PriorityAction
@@ -393,6 +526,14 @@ impl Runner {
                     .filter(|t| !matches!(t, TargetRef::Auto))
                     .cloned();
                 let from_queue = own.is_none();
+                // A front entry the engine already acted on without asking.
+                while from_queue
+                    && let Some((_, TargetRef::Object(r))) = self.queued[p].front().cloned()
+                    && self.object_target(d, &r).is_none()
+                    && self.picked_unasked(&r.name, self.front_since[p].1.1)
+                {
+                    self.queued[p].pop_front();
+                }
                 let (line, tr) = match own {
                     Some(TargetRef::Object(r)) if r.pick == Some(Pick::Any) => {
                         (self.current_cast_line(), TargetRef::Object(r))
@@ -406,19 +547,7 @@ impl Runner {
                 let found = match &tr {
                     TargetRef::None => index_of(d, &Choice::Done),
                     TargetRef::Player(q) => index_of(d, &Choice::Target(Target::Player(*q))),
-                    // The first legal target of that name, as XMage takes it.
-                    TargetRef::Object(r) => d
-                        .options
-                        .iter()
-                        .position(|c| match c {
-                            Choice::Target(Target::Object(id)) => {
-                                let st = self.state();
-                                st.name_of(*id) == r.name
-                                    && r.player.is_none_or(|q| st.objects[*id].controller == q)
-                            }
-                            _ => false,
-                        })
-                        .map(idx_u32),
+                    TargetRef::Object(r) => self.object_target(d, r),
                     TargetRef::Auto => None,
                 };
                 let Some(i) = found else {
@@ -479,6 +608,14 @@ impl Runner {
             self.queued[p].pop_front();
             return Ok(Some(i));
         }
+        if let DecisionKind::ChooseMode { spell } = d.kind
+            && let Some(i) = self.queued_modes(d, spell, p)
+        {
+            return Ok(Some(i));
+        }
+        // Entries skipped as picked unasked, put back if nothing after them
+        // answers this decision.
+        let mut skipped = Vec::new();
         while let Some((_, item)) = self.answers[p].front().cloned() {
             let found = match &item {
                 Queued::YesNo(yes) if index_of(d, &Choice::Accept).is_some() => {
@@ -493,9 +630,37 @@ impl Runner {
                 // a copy": the options are the things to pick and a
                 // refusal. `no` refuses; `yes` only says a pick follows.
                 Queued::YesNo(yes) => {
+                    // "How many times" (multikicker, replicate, Phyrexian
+                    // mana paid with life): XMage asks once for each, so
+                    // the answer is the run of `yes` before a `no`.
+                    if d.options.iter().all(|c| matches!(c, Choice::X(_))) {
+                        let mut n = 0;
+                        while let Some((_, Queued::YesNo(y))) = self.answers[p].front().cloned() {
+                            if index_of(d, &Choice::X(n + 1)).is_none() && y {
+                                break;
+                            }
+                            self.answers[p].pop_front();
+                            if !y {
+                                break;
+                            }
+                            n += 1;
+                        }
+                        return Ok(index_of(d, &Choice::X(n)));
+                    }
                     let Some(refuse) =
                         index_of(d, &Choice::Decline).or(index_of(d, &Choice::NoCopy))
                     else {
+                        // "Bargain?", "offer a creature?": `yes`, then
+                        // the pick itself.
+                        if *yes
+                            && matches!(
+                                d.kind,
+                                DecisionKind::Bargain { .. } | DecisionKind::ChooseSacrifice { .. }
+                            )
+                        {
+                            self.answers[p].pop_front();
+                            continue;
+                        }
                         break;
                     };
                     self.answers[p].pop_front();
@@ -504,7 +669,8 @@ impl Runner {
                     }
                     return Ok(Some(refuse));
                 }
-                Queued::Done => index_of(d, &Choice::Done),
+                // XMage's "skip" at a pick that is a "you may" here.
+                Queued::Done => index_of(d, &Choice::Done).or(index_of(d, &Choice::Decline)),
                 Queued::X(n) => index_of(d, &Choice::X(*n)),
                 // Triggers of sources of one name: XMage's test names one
                 // by its rules text, and either order is the same here.
@@ -527,7 +693,16 @@ impl Runner {
                 self.answers[p].pop_front();
                 return Ok(Some(i));
             }
+            if let Queued::Text(name) = &item
+                && self.picked_unasked(name, self.front_since[p].0.1)
+            {
+                skipped.extend(self.answers[p].pop_front());
+                continue;
+            }
             break;
+        }
+        for e in skipped.into_iter().rev() {
+            self.answers[p].push_front(e);
         }
         if let Some((_, TargetRef::Object(r))) = self.queued[p].front().cloned()
             && let Some(i) = d.options.iter().position(|c| named(self, c, &r.name))
@@ -563,6 +738,11 @@ impl Runner {
             {
                 return Ok(());
             }
+            if let RunTarget::Through(t) = target
+                && pos > t
+            {
+                return Ok(());
+            }
             self.check_overdue(pos)?;
             if self.decisions >= MAX_DECISIONS {
                 return fail(
@@ -571,6 +751,17 @@ impl Runner {
                 );
             }
             let choice = self.decide(&decision, pos)?;
+            // The pass that would end the step: the other player's, with
+            // the stack empty and nothing scripted left to do there.
+            if let RunTarget::Through(t) = target
+                && pos == t
+                && matches!(decision.kind, DecisionKind::PriorityAction)
+                && decision.player != self.state().active_player
+                && self.state().stack.is_empty()
+                && decision.options.get(choice as usize) == Some(&Choice::Pass)
+            {
+                return Ok(());
+            }
             self.engine.step(choice).map_err(|e| Failure {
                 line,
                 message: format!("engine rejected choice: {e}"),
@@ -1593,7 +1784,11 @@ impl Runner {
             }
         }
         let candidates = self.matching(d.player, pos, false, |a| match a {
-            Action::Play(_) | Action::Activate { .. } | Action::Wait | Action::Check(_) => true,
+            Action::Play(_)
+            | Action::Activate { .. }
+            | Action::Wait
+            | Action::WaitOne
+            | Action::Check(_) => true,
             // A card waiting in exile (suspend, rebound) is cast by its
             // trigger, not at priority.
             Action::Cast {
@@ -1629,7 +1824,21 @@ impl Runner {
                         } else {
                             &["activate"]
                         };
+                        let cast = verbs[0] == "cast";
                         let can = d.options.iter().any(|c| {
+                            // A face by its own name (a split half, an
+                            // adventure, a prepare spell).
+                            if cast && let Choice::CastFace { card, face } = c {
+                                let st = self.state();
+                                let def = st.pool.get(st.objects[*card].def);
+                                if def
+                                    .faces
+                                    .get(usize::from(*face))
+                                    .is_some_and(|f| st.pool.get(*f).name == *name)
+                                {
+                                    return true;
+                                }
+                            }
                             let text = self.describe_choice(c);
                             verbs
                                 .iter()
@@ -1652,6 +1861,17 @@ impl Runner {
                 }
                 self.fired[i] = true;
                 continue;
+            }
+            if matches!(a.action, Action::WaitOne) {
+                // The stack's size when the wait began; done once it is
+                // smaller.
+                let now = self.state().stack.len();
+                let began = *self.wait_from.entry(i).or_insert(now);
+                if now == 0 || now < began {
+                    self.fired[i] = true;
+                    continue;
+                }
+                return index_of(d, &Choice::Pass).ok_or_else(|| self.unexpected(d, "no pass"));
             }
             if matches!(a.action, Action::Wait) {
                 if stack_names.is_empty() {
@@ -2607,6 +2827,21 @@ impl Runner {
             if idx.is_none() && queue.is_empty() {
                 return Ok(0);
             }
+            // Lenient: the legal declaration with the most of them.
+            if idx.is_none() && self.lenient_combat {
+                let best = d
+                    .options
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, c)| match c {
+                        Choice::Attackers(set) if set.iter().all(|x| queue.contains(x)) => {
+                            Some((set.len(), i))
+                        }
+                        _ => None,
+                    })
+                    .max_by_key(|(n, i)| (*n, std::cmp::Reverse(*i)));
+                return Ok(best.map_or(0, |(_, i)| idx_u32(i)));
+            }
             return idx.map(idx_u32).ok_or_else(|| Failure {
                 line,
                 message: format!(
@@ -2623,6 +2858,9 @@ impl Runner {
             return Ok(index_of(d, &Choice::Done).unwrap_or(0));
         };
         self.attack_queue = Some(queue[1..].to_vec());
+        if self.lenient_combat && index_of(d, &Choice::AddAttacker(next)).is_none() {
+            return self.declare_attackers(d, pos);
+        }
         index_of(d, &Choice::AddAttacker(next)).ok_or_else(|| Failure {
             line,
             message: format!(
@@ -2692,6 +2930,20 @@ impl Runner {
             if idx.is_none() && queue.is_empty() {
                 return Ok(0);
             }
+            if idx.is_none() && self.lenient_combat {
+                let best = d
+                    .options
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, c)| match c {
+                        Choice::Blocks(set) if set.iter().all(|x| queue.contains(x)) => {
+                            Some((set.len(), i))
+                        }
+                        _ => None,
+                    })
+                    .max_by_key(|(n, i)| (*n, std::cmp::Reverse(*i)));
+                return Ok(best.map_or(0, |(_, i)| idx_u32(i)));
+            }
             return idx.map(idx_u32).ok_or_else(|| Failure {
                 line,
                 message: format!(
@@ -2708,6 +2960,9 @@ impl Runner {
             return Ok(index_of(d, &Choice::Done).unwrap_or(0));
         };
         self.block_queue = Some(queue[1..].to_vec());
+        if self.lenient_combat && index_of(d, &Choice::AddBlock { blocker, attacker }).is_none() {
+            return self.declare_blockers(d, pos);
+        }
         index_of(d, &Choice::AddBlock { blocker, attacker }).ok_or_else(|| Failure {
             line,
             message: format!(

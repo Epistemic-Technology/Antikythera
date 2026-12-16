@@ -12,10 +12,12 @@ scenario "AlternativeCostRuleTest.test_AlternativeCostSourceAbility_OneCardMustN
   battlefield A: "Mountain"
   battlefield A: "Forest"
   hand A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Bringer of the Black Dawn"
   turn 1 precombat_main A: check cannot_cast "Alpha Tyrranax"
   turn 1 postcombat_main A: play "Forest"
   turn 1 postcombat_main A: check can_cast "Bringer of the Black Dawn"
   turn 1 postcombat_main A: check can_cast "Alpha Tyrranax"
-  run_to turn 1 end
+  run_through turn 1 end
 }

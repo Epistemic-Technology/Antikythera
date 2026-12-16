@@ -8,9 +8,11 @@ scenario "MeriekeRiBeritTest.testCreatureWasDestroyed" {
   battlefield A: "Mountain"
   battlefield A: "Silvercoat Lion"
   battlefield B: "Merieke Ri Berit"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: activate "Merieke Ri Berit" targeting any "Silvercoat Lion"
   turn 2 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Merieke Ri Berit"
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard B contains 1 "Merieke Ri Berit"
   assert battlefield A lacks "Silvercoat Lion"

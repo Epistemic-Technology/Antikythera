@@ -8,7 +8,9 @@ scenario "AnuridBarkripperTest.test_Threshold_Simple" {
   battlefield B: "Anurid Barkripper"
   graveyard A: 6 "Forest"
   graveyard B: 7 "Forest"
-  run_to turn 1 begin_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
   assert pt any A "Anurid Barkripper" 2 2
   assert pt any B "Anurid Barkripper" 4 4
 }

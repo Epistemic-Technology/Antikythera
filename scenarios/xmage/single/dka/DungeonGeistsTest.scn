@@ -7,8 +7,10 @@ scenario "DungeonGeistsTest.testCard" {
   battlefield A: 4 "Island"
   hand A: "Dungeon Geists"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dungeon Geists" any_cost targeting auto
-  run_to turn 2 draw
+  run_through turn 2 draw
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Dungeon Geists"
@@ -24,9 +26,11 @@ scenario "DungeonGeistsTest.testCard1" {
   battlefield B: "Craw Wurm"
   hand B: "Act of Treason"
   battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dungeon Geists" any_cost targeting auto
   turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Dungeon Geists"
-  run_to turn 4 draw
+  run_through turn 4 draw
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Dungeon Geists"
@@ -41,9 +45,11 @@ scenario "DungeonGeistsTest.testCard2" {
   hand A: "Dungeon Geists"
   hand A: "Mind Control"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dungeon Geists" any_cost targeting auto
   turn 1 postcombat_main A: cast "Mind Control" any_cost targeting any "Craw Wurm"
-  run_to turn 3 draw
+  run_through turn 3 draw
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Dungeon Geists"
@@ -60,11 +66,13 @@ scenario "DungeonGeistsTest.testWithBlink" {
   hand A: "Cloudshift"
   battlefield B: "Craw Wurm"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dungeon Geists" any_cost targeting auto
   target A: "Craw Wurm"
   turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Dungeon Geists"
   target A: "Elite Vanguard"
-  run_to turn 2 draw
+  run_through turn 2 draw
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Dungeon Geists"

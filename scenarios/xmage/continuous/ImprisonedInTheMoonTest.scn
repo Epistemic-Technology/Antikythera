@@ -11,11 +11,13 @@ scenario "ImprisonedInTheMoonTest.testEnchantUrzaLand" {
   battlefield B: "Urza's Power Plant"
   hand B: "Wurmcoil Engine"
   hand B: "Bonesplitter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Imprisoned in the Moon" any_cost targeting auto
   target A: "Urza's Mine"
   turn 2 precombat_main B: cast "Wurmcoil Engine" any_cost targeting auto
   turn 2 precombat_main B: check cannot_cast "Bonesplitter"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Imprisoned in the Moon"
   assert battlefield B contains 1 "Wurmcoil Engine"
   assert hand B lacks "Wurmcoil Engine"

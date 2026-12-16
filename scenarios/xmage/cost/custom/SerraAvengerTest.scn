@@ -8,11 +8,13 @@ scenario "SerraAvengerTest.testWithExtraTurns" {
   battlefield A: 2 "Island"
   hand A: 3 "Time Warp"
   hand A: "Serra Avenger"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Time Warp" any_cost targeting player A
   turn 2 precombat_main A: cast "Time Warp" any_cost targeting player A
   turn 3 precombat_main A: cast "Time Warp" any_cost targeting player A
   turn 4 precombat_main A: cast "Serra Avenger" any_cost targeting auto
-  run_to turn 4 begin_combat
+  run_through turn 4 begin_combat
   assert graveyard A contains 3 "Time Warp"
   assert battlefield A contains 1 "Serra Avenger"
 }

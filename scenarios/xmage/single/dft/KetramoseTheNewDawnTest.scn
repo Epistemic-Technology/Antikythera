@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "KetramoseTheNewDawnTest.testExile" {
-  skip "unadjudicated: life of A is 17, expected 18"
   # from cards/single/dft/KetramoseTheNewDawnTest.java
   battlefield A: "Ketramose, the New Dawn"
   battlefield A: "Relic of Progenitus"
@@ -11,6 +10,8 @@ scenario "KetramoseTheNewDawnTest.testExile" {
   battlefield A: 2 "Plains"
   graveyard A: 10 "Forest"
   graveyard B: 10 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Relic of Progenitus" targeting auto
   target A: player B
   target B: "Forest"
@@ -19,8 +20,8 @@ scenario "KetramoseTheNewDawnTest.testExile" {
   turn 1 precombat_main A: check life A 19
   turn 1 precombat_main A: activate "Relic of Progenitus" ability 2 targeting auto
   turn 1 precombat_main A: check stack count 2
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main A: check life A 18
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -29,5 +30,5 @@ scenario "KetramoseTheNewDawnTest.testExile" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check life A 16
-  run_to turn 1 end
+  run_through turn 1 end
 }

@@ -7,11 +7,13 @@ scenario "BoostEnchantedTest.testFirebreathingNormal" {
   battlefield A: 2 "Mountain"
   battlefield A: "Silvercoat Lion"
   hand A: "Firebreathing"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Firebreathing" any_cost targeting any "Silvercoat Lion"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Firebreathing" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Firebreathing"
   assert pt any A "Silvercoat Lion" 3 2
 }

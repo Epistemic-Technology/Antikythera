@@ -7,11 +7,13 @@ scenario "JacesMachinationsTest.test_ActivateJaceLoyaltyOnOpponentTurn" {
   battlefield A: 3 "Island"
   battlefield A: "Jace Beleren"
   hand A: "Jace's Machinations"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: cast "Jace's Machinations" any_cost targeting auto
   turn 2 upkeep A: wait
   turn 2 upkeep B: wait
   turn 2 draw A: activate "Jace Beleren" targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard A contains 1 "Jace's Machinations"
   assert counters any "Jace Beleren" loyalty 5
   assert battlefield A contains 1 "Jace"
@@ -23,12 +25,14 @@ scenario "JacesMachinationsTest.test_EffectEndsAtEndOfTurn" {
   battlefield A: 3 "Island"
   battlefield A: "Jace Beleren"
   hand A: "Jace's Machinations"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: cast "Jace's Machinations" any_cost targeting auto
   turn 2 upkeep A: wait
   turn 2 upkeep B: wait
   turn 2 draw A: check can_activate "Jace Beleren"
   turn 4 draw A: check cannot_activate "Jace Beleren"
-  run_to turn 4 end
+  run_through turn 4 end
   assert counters any "Jace Beleren" loyalty 3
 }
 
@@ -36,8 +40,10 @@ scenario "JacesMachinationsTest.test_EmpowerJaceCreatesToken" {
   # from cards/single/fra/JacesMachinationsTest.java
   battlefield A: 3 "Island"
   hand A: "Jace's Machinations"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Jace's Machinations" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Jace"
   assert counters any "Jace" loyalty 8
 }
@@ -48,11 +54,13 @@ scenario "JacesMachinationsTest.test_EmpowerJaceAddsCountersToExistingToken" {
   battlefield A: 2 "Mountain"
   hand A: "No Admittance"
   hand A: "Jace's Machinations"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Jace's Machinations" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Jace"
   assert counters any "Jace" loyalty 9
   assert life B 17

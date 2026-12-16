@@ -7,8 +7,10 @@ scenario "KarfellHarbingerTest.testForetellMana" {
   battlefield A: "Island"
   battlefield A: "Karfell Harbinger"
   hand A: "Augury Raven"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: foretell "Augury Raven"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A lacks "Augury Raven"
 }
 
@@ -16,7 +18,9 @@ scenario "KarfellHarbingerTest.testSpellMana" {
   # from cards/single/khm/KarfellHarbingerTest.java
   battlefield A: "Karfell Harbinger"
   hand A: "Obsessive Search"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: cast "Obsessive Search" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Obsessive Search"
 }

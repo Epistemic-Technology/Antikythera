@@ -3,13 +3,15 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CanBlockOnlyFlyingTest.testCannotBlockCreatureWithoutFlying" {
-  skip "unadjudicated: blocking 'Silvercoat Lion' with 'Vaporkin' is not legal; legal declarations: [block nothing]"
   # from cards/restriction/CanBlockOnlyFlyingTest.java
+  lenient combat
   battlefield A: "Silvercoat Lion"
   battlefield B: "Vaporkin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Silvercoat Lion"
   turn 3 B: block "Silvercoat Lion" with "Vaporkin"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield B contains 1 "Vaporkin"
   assert life A 20
@@ -18,11 +20,14 @@ scenario "CanBlockOnlyFlyingTest.testCannotBlockCreatureWithoutFlying" {
 
 scenario "CanBlockOnlyFlyingTest.testCanBlockCreatureWithFlying" {
   # from cards/restriction/CanBlockOnlyFlyingTest.java
+  lenient combat
   battlefield A: "Wingsteed Rider"
   battlefield B: "Vaporkin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Wingsteed Rider"
   turn 3 B: block "Wingsteed Rider" with "Vaporkin"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A lacks "Wingsteed Rider"
   assert battlefield B lacks "Vaporkin"
   assert life A 20
@@ -30,13 +35,15 @@ scenario "CanBlockOnlyFlyingTest.testCanBlockCreatureWithFlying" {
 }
 
 scenario "CanBlockOnlyFlyingTest.testCantBlockFlyerAfterLosingFlying" {
-  skip "unadjudicated: blocking 'Archetype of Imagination' with 'Vaporkin' is not legal; legal declarations: [block nothing]"
   # from cards/restriction/CanBlockOnlyFlyingTest.java
+  lenient combat
   battlefield A: "Archetype of Imagination"
   battlefield B: "Vaporkin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Archetype of Imagination"
   turn 3 B: block "Archetype of Imagination" with "Vaporkin"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 1 "Archetype of Imagination"
   assert battlefield B contains 1 "Vaporkin"
   assert life A 20
@@ -45,14 +52,17 @@ scenario "CanBlockOnlyFlyingTest.testCantBlockFlyerAfterLosingFlying" {
 
 scenario "CanBlockOnlyFlyingTest.testCanBlockCreatureWhichGainedFlying" {
   # from cards/restriction/CanBlockOnlyFlyingTest.java
+  lenient combat
   battlefield A: "Silvercoat Lion"
   hand B: "Jump"
   battlefield B: "Vaporkin"
   battlefield B: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main B: cast "Jump" any_cost targeting any "Silvercoat Lion"
   turn 3 A: attack "Silvercoat Lion"
   turn 3 B: block "Silvercoat Lion" with "Vaporkin"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Silvercoat Lion"

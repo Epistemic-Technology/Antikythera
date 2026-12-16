@@ -8,8 +8,10 @@ scenario "CastThroughTimeTest.testCastWithRebound" {
   battlefield A: "Mountain"
   battlefield A: "Cast Through Time"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard A contains 1 "Lightning Bolt"
   assert life A 20
   assert life B 14
@@ -21,8 +23,10 @@ scenario "CastThroughTimeTest.testCastWithDoubleRebound" {
   battlefield A: "Mountain"
   battlefield A: 2 "Cast Through Time"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert life B 14
 }
 
@@ -33,9 +37,11 @@ scenario "CastThroughTimeTest.testCastWithoutRebound" {
   battlefield A: "Cast Through Time"
   hand A: "Lightning Bolt"
   hand A: "Naturalize"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Naturalize" any_cost targeting any "Cast Through Time"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert life B 17
 }
 
@@ -44,7 +50,9 @@ scenario "CastThroughTimeTest.testInAnotherZone" {
   battlefield A: "Mountain"
   graveyard A: "Cast Through Time"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert life B 17
 }

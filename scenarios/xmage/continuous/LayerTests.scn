@@ -7,7 +7,9 @@ scenario "LayerTests.testBloodMoon_UrborgTombOfYawgmothInteraction" {
   battlefield A: "Blood Moon"
   battlefield A: "Urborg, Tomb of Yawgmoth"
   battlefield A: "Plains"
-  run_to turn 1 postcombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 postcombat_main
   assert is any "Urborg, Tomb of Yawgmoth" land
   assert is any "Urborg, Tomb of Yawgmoth" mountain
   assert battlefield A lacks "Swamp"

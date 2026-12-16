@@ -7,8 +7,10 @@ scenario "BarteredCowTest.testDiesTrigger" {
   battlefield A: "Bartered Cow"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Bartered Cow"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Bartered Cow"
   assert battlefield A contains 1 "Food"
@@ -19,10 +21,12 @@ scenario "BarteredCowTest.testDiscardTrigger" {
   hand A: "Bartered Cow"
   hand B: "Funeral Charm"
   battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Funeral Charm" any_cost targeting auto
   answer B: "1"
   target B: player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Funeral Charm"
   assert graveyard A contains 1 "Bartered Cow"
   assert battlefield A contains 1 "Food"
@@ -34,10 +38,12 @@ scenario "BarteredCowTest.testDiscardTriggerWithTorturedExistence" {
   battlefield A: "Tortured Existence"
   battlefield A: "Swamp"
   graveyard A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Tortured Existence" targeting auto
   answer A: "Bartered Cow"
   target A: "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Bartered Cow"
   assert hand A contains 1 "Silvercoat Lion"
   assert battlefield A contains 1 "Food"

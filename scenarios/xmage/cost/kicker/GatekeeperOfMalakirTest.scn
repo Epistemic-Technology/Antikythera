@@ -8,9 +8,11 @@ scenario "GatekeeperOfMalakirTest.testCard" {
   battlefield A: 3 "Swamp"
   hand A: "Gatekeeper of Malakir"
   battlefield B: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Gatekeeper of Malakir" any_cost targeting auto
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Gatekeeper of Malakir"

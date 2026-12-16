@@ -7,9 +7,11 @@ scenario "MightOfOldKrosaTest.testTwiceMightOfOldKrosaBeginCombat" {
   battlefield A: 2 "Forest"
   hand A: 2 "Might of Old Krosa"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 begin_combat A: cast "Might of Old Krosa" any_cost targeting any "Silvercoat Lion"
   turn 1 begin_combat A: cast "Might of Old Krosa" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert graveyard A contains 2 "Might of Old Krosa"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert pt any A "Silvercoat Lion" 6 6
@@ -20,9 +22,11 @@ scenario "MightOfOldKrosaTest.testTwiceMightOfOldKrosa" {
   battlefield A: 2 "Forest"
   hand A: 2 "Might of Old Krosa"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Might of Old Krosa" any_cost targeting any "Silvercoat Lion"
   turn 1 precombat_main A: cast "Might of Old Krosa" any_cost targeting any "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 2 "Might of Old Krosa"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert pt any A "Silvercoat Lion" 10 10

@@ -6,8 +6,9 @@ scenario "HomicidalBruteTest.testCard" {
   # from cards/single/isd/HomicidalBruteTest.java
   battlefield A: "Civilized Scholar"
   library A: "Sejiri Merfolk"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Civilized Scholar" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Civilized Scholar"
@@ -19,8 +20,9 @@ scenario "HomicidalBruteTest.testCardNegative" {
   # from cards/single/isd/HomicidalBruteTest.java
   battlefield A: "Civilized Scholar"
   library A: "Lightning Bolt"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Civilized Scholar" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Civilized Scholar"
@@ -32,8 +34,9 @@ scenario "HomicidalBruteTest.testCardTransform" {
   # from cards/single/isd/HomicidalBruteTest.java
   battlefield A: "Civilized Scholar"
   library A: "Sejiri Merfolk"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Civilized Scholar" targeting auto
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Civilized Scholar"
@@ -43,11 +46,13 @@ scenario "HomicidalBruteTest.testCardTransform" {
 
 scenario "HomicidalBruteTest.testCardNotTransform" {
   # from cards/single/isd/HomicidalBruteTest.java
+  lenient combat
   battlefield A: "Civilized Scholar"
   library A: "Sejiri Merfolk", "Sejiri Merfolk"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: activate "Civilized Scholar" targeting auto
   turn 3 A: attack "Homicidal Brute"
-  run_to turn 4 upkeep
+  run_through turn 4 upkeep
   assert life A 20
   assert life B 15
   assert battlefield A lacks "Civilized Scholar"

@@ -8,11 +8,13 @@ scenario "PhyrexianManaTest.testKrrikOnlyUsableByController" {
   battlefield A: "K'rrik, Son of Yawgmoth"
   hand A: "Banehound"
   hand B: "Banehound"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Banehound"
   answer A: yes
   turn 1 precombat_main A: cast "Banehound" any_cost targeting auto
   turn 2 precombat_main B: check cannot_cast "Banehound"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 18
   assert life B 20
   assert battlefield A contains 1 "Banehound"
@@ -20,13 +22,15 @@ scenario "PhyrexianManaTest.testKrrikOnlyUsableByController" {
 }
 
 scenario "PhyrexianManaTest.testKrrikTriggeredAbility" {
-  skip "unadjudicated: life of A is 18, expected 15"
+  skip "unadjudicated: life of A is 17, expected 15"
   # from cards/mana/phyrexian/PhyrexianManaTest.java
   battlefield A: 4 "Swamp"
   battlefield A: "K'rrik, Son of Yawgmoth"
   hand A: "Banehound"
   hand A: "Crypt Ghast"
   battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: yes
   turn 1 precombat_main A: cast "Crypt Ghast" any_cost targeting auto
   turn 1 precombat_main A: wait
@@ -35,7 +39,7 @@ scenario "PhyrexianManaTest.testKrrikTriggeredAbility" {
   answer A: yes
   answer A: yes
   turn 1 precombat_main A: cast "Banehound" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 15
   assert life B 19
   assert battlefield A contains 1 "Banehound"
@@ -49,9 +53,11 @@ scenario "PhyrexianManaTest.testKrrikActivatedAbility" {
   battlefield A: "K'rrik, Son of Yawgmoth"
   battlefield A: "Frozen Shade"
   battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: yes
   turn 1 precombat_main A: activate "Frozen Shade" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 18
   assert life B 20
   assert pt any A "Frozen Shade" 1 2
@@ -66,12 +72,14 @@ scenario "PhyrexianManaTest.testKrrikTrinispherePostPay" {
   hand A: "Dismember"
   battlefield B: "Swamp"
   battlefield B: "Banehound"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dismember" any_cost targeting any "Banehound"
   answer A: no
   answer A: no
   answer A: yes
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 16
   assert life B 20
   assert tapped_count "Swamp" 1
@@ -84,9 +92,11 @@ scenario "PhyrexianManaTest.testPlayerCanCastBanehoundWithoutAvailableBlackMana"
   # from cards/mana/phyrexian/PhyrexianManaTest.java
   battlefield A: "K'rrik, Son of Yawgmoth"
   hand A: "Banehound"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Banehound" any_cost targeting auto
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 18
   assert life B 20
   assert battlefield A contains 1 "Banehound"
@@ -98,9 +108,11 @@ scenario "PhyrexianManaTest.testPlayerEffectNotUsableIfKrrikNotOnBattlefield" {
   hand A: "Banehound"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep B: cast "Lightning Bolt" any_cost targeting any "K'rrik, Son of Yawgmoth"
   turn 1 precombat_main A: check cannot_cast "Banehound"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "K'rrik, Son of Yawgmoth"
   assert hand A contains 1 "Banehound"

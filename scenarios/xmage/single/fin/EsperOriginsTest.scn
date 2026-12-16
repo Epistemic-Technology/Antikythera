@@ -3,15 +3,15 @@
 # Do not edit: rerun the converter instead.
 
 scenario "EsperOriginsTest.testTransform" {
-  skip "unadjudicated: queued answer Text('Balduvian Bears') was never used"
   # from cards/single/fin/EsperOriginsTest.java
   graveyard A: "Esper Origins"
   battlefield A: 4 "Forest"
-  library A: "Balduvian Bears", 30 "Plains"
+  library A: "Balduvian Bears", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Esper Origins" from graveyard targeting auto
   target A: none
   answer A: "Balduvian Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Summon: Esper Maduin"
   assert exile A count 0
 }

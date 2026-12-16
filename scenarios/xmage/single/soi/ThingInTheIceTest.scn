@@ -3,13 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ThingInTheIceTest.testClueTokens" {
-  skip "unadjudicated: copies of 'Awoken Horror' in B's Battlefield is 0, expected 1"
   # from cards/single/soi/ThingInTheIceTest.java
   battlefield A: "Tireless Tracker"
   hand A: "Forest"
-  battlefield B: "Thing in the Ice"
+  battlefield B: "Thing in the Ice" with 4 ice
   hand B: 4 "Expedite"
   battlefield B: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Forest"
   turn 2 precombat_main B: cast "Expedite" any_cost targeting auto
   target B: "Thing in the Ice"
@@ -19,7 +20,7 @@ scenario "ThingInTheIceTest.testClueTokens" {
   target B: "Thing in the Ice"
   turn 2 precombat_main B: cast "Expedite" any_cost targeting auto
   target B: "Thing in the Ice"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Clue"
   assert hand A contains 1 "Tireless Tracker"
   assert battlefield A lacks "Tireless Tracker"

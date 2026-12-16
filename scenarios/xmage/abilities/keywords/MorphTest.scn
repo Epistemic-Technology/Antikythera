@@ -6,8 +6,10 @@ scenario "MorphTest.testCastMorphCreatureWithoutMorph" {
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Pine Walker"
   battlefield A: 5 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pine Walker" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Pine Walker"
   assert pt any A "Pine Walker" 5 5
 }
@@ -16,8 +18,10 @@ scenario "MorphTest.testCastFaceDown" {
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Pine Walker"
   battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "face-down creature"
   assert pt any A "face-down creature" 2 2
 }
@@ -29,8 +33,10 @@ scenario "MorphTest.testMorphedRemovesAttributesCreature" {
   battlefield A: 2 "Plains"
   battlefield A: 2 "Swamp"
   battlefield B: "Soldier of the Pantheon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ponyback Brigade" face_down targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 20
   assert battlefield A contains 1 "face-down creature"
   assert battlefield B contains 1 "Soldier of the Pantheon"
@@ -42,9 +48,11 @@ scenario "MorphTest.testCopyAMorphedCreature" {
   battlefield A: 3 "Mountain"
   hand B: "Clever Impersonator"
   battlefield B: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
   turn 2 precombat_main B: cast "Clever Impersonator" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "face-down creature"
   assert pt any A "face-down creature" 2 2
   assert battlefield B contains 1 "face-down creature"
@@ -58,9 +66,11 @@ scenario "MorphTest.testRuleModifyingEffectsFromManifestedCardWontBeAppliedAbili
   battlefield A: 3 "Mountain"
   hand B: "Counterspell"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Akroma, Angel of Fury" face_down targeting auto
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Akroma, Angel of Fury"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 20
   assert graveyard B contains 1 "Counterspell"
   assert graveyard A contains 1 "Akroma, Angel of Fury"
@@ -72,8 +82,10 @@ scenario "MorphTest.testDragonlordKolaghan" {
   hand A: "Akroma, Angel of Fury"
   battlefield A: 3 "Mountain"
   battlefield B: "Dragonlord Kolaghan"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Akroma, Angel of Fury" face_down targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert battlefield A contains 1 "face-down creature"
 }
@@ -87,10 +99,12 @@ scenario "MorphTest.test_ReflectorMageCantStopMorphToCast_TryMorph" {
   battlefield B: "Forest"
   battlefield B: "Island"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reflector Mage" any_cost targeting auto
   target A: "Rattleclaw Mystic"
   turn 2 precombat_main B: cast "Rattleclaw Mystic" face_down targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Reflector Mage"
   assert battlefield B lacks "Rattleclaw Mystic"
   assert hand B lacks "Rattleclaw Mystic"
@@ -106,10 +120,12 @@ scenario "MorphTest.testReflectorMageBouncesMorphCreatureReplayAsFaceup" {
   hand B: "Reflector Mage"
   battlefield B: 2 "Plains"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rattleclaw Mystic" face_down targeting auto
   turn 2 precombat_main B: cast "Reflector Mage" any_cost targeting auto
   turn 3 precombat_main A: cast "Rattleclaw Mystic" any_cost targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield B contains 1 "Reflector Mage"
   assert battlefield A contains 1 "Rattleclaw Mystic"
   assert hand A lacks "Rattleclaw Mystic"
@@ -118,9 +134,11 @@ scenario "MorphTest.testReflectorMageBouncesMorphCreatureReplayAsFaceup" {
 scenario "MorphTest.test_LandWithMorph_PlayLand" {
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Zoetic Cavern"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Zoetic Cavern"
   turn 1 precombat_main A: play "Zoetic Cavern"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Zoetic Cavern"
 }
 
@@ -130,11 +148,13 @@ scenario "MorphTest.test_LandWithMorph_MorphAfterLand" {
   hand A: "Zoetic Cavern"
   battlefield A: 3 "Mountain"
   hand A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Zoetic Cavern"
   turn 1 precombat_main A: play "Island"
   turn 1 precombat_main A: check cannot_cast "Zoetic Cavern"
   turn 1 precombat_main A: cast "Zoetic Cavern" face_down targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Island"
   assert battlefield A lacks "Zoetic Cavern"
   assert battlefield A contains 1 "face-down creature"
@@ -144,9 +164,11 @@ scenario "MorphTest.test_CantActivateOnOpponentTurn" {
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Willbender"
   battlefield A: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Willbender"
   turn 2 precombat_main A: check cannot_cast "Willbender"
-  run_to turn 2 end
+  run_through turn 2 end
 }
 
 scenario "MorphTest.test_MorphIsColorlessFlash" {
@@ -156,8 +178,10 @@ scenario "MorphTest.test_MorphIsColorlessFlash" {
   hand A: "Zoetic Cavern"
   battlefield A: 6 "Island"
   battlefield A: "Liberator, Urza's Battlethopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 begin_combat A: cast "Pine Walker" face_down targeting auto
   turn 1 begin_combat A: cast "Zoetic Cavern" face_down targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "face-down creature"
 }

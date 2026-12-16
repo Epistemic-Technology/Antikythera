@@ -7,13 +7,15 @@ scenario "GideonTest.testGideonChampionOfJusticeSecondAbility" {
   battlefield A: 4 "Plains"
   hand A: "Gideon, Champion of Justice"
   battlefield B: 2 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Gideon, Champion of Justice" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Gideon, Champion of Justice" ability 2 targeting auto
   turn 3 precombat_main A: activate "Gideon, Champion of Justice" targeting player B
   turn 5 precombat_main A: activate "Gideon, Champion of Justice" ability 2 targeting auto
-  run_to turn 5 begin_combat
+  run_through turn 5 begin_combat
   assert graveyard A lacks "Gideon, Champion of Justice"
   assert battlefield A contains 1 "Gideon, Champion of Justice"
   assert counters any "Gideon, Champion of Justice" loyalty 7

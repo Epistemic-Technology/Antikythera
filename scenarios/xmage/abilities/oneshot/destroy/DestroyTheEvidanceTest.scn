@@ -7,9 +7,10 @@ scenario "DestroyTheEvidanceTest.testLandIsDestroyed" {
   battlefield A: 5 "Swamp"
   hand A: "Destroy the Evidence"
   battlefield B: 2 "Mountain"
-  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Mountain"
   turn 1 precombat_main A: cast "Destroy the Evidence" any_cost targeting any "Mountain"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Destroy the Evidence"
   assert graveyard B contains 1 "Mountain"
   assert graveyard B contains 1 "Forest"
@@ -23,9 +24,10 @@ scenario "DestroyTheEvidanceTest.testLandIsIndestructible" {
   battlefield A: 5 "Swamp"
   hand A: "Destroy the Evidence"
   battlefield B: 2 "Darksteel Citadel"
-  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Mountain"
   turn 1 precombat_main A: cast "Destroy the Evidence" any_cost targeting any "Darksteel Citadel"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Destroy the Evidence"
   assert graveyard B lacks "Darksteel Citadel"
   assert graveyard B contains 1 "Forest"
@@ -41,10 +43,11 @@ scenario "DestroyTheEvidanceTest.testLandIsExiled" {
   battlefield B: 2 "Mountain"
   battlefield B: "Island"
   hand B: "Ghostly Flicker"
-  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Forest", 30 "Mountain"
   turn 1 precombat_main A: cast "Destroy the Evidence" any_cost targeting any "Mountain"
   turn 1 precombat_main B: cast "Ghostly Flicker" any_cost targeting any "Mountain", any "Island"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Destroy the Evidence"
   assert graveyard B contains 1 "Ghostly Flicker"
   assert battlefield B contains 2 "Mountain"

@@ -4,11 +4,14 @@
 
 scenario "ShipwreckSentryTest.testCanAttack" {
   # from cards/single/lci/ShipwreckSentryTest.java
+  lenient combat
   battlefield A: "Shipwreck Sentry"
   hand A: "Darksteel Relic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
   turn 1 A: attack "Shipwreck Sentry" at player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Darksteel Relic"
   assert tapped_count "Shipwreck Sentry" 1
   assert life B 17

@@ -7,8 +7,10 @@ scenario "TannukSteadfastSecondTest.testWarpSingleFaced" {
   battlefield A: "Tannuk, Steadfast Second"
   battlefield A: 3 "Mountain"
   hand A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hill Giant" warped targeting auto
-  run_to turn 1 cleanup
+  run_through turn 1 cleanup
   assert battlefield A lacks "Hill Giant"
   assert exile A contains 1 "Hill Giant"
 }
@@ -18,9 +20,11 @@ scenario "TannukSteadfastSecondTest.testWarpTransformingDoubleFaced" {
   battlefield A: "Tannuk, Steadfast Second"
   battlefield A: 3 "Mountain"
   hand A: "Clive, Ifrit's Dominant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clive, Ifrit's Dominant" warped targeting auto
   answer A: no
-  run_to turn 1 cleanup
+  run_through turn 1 cleanup
   assert battlefield A lacks "Clive, Ifrit's Dominant"
   assert exile A contains 1 "Clive, Ifrit's Dominant"
 }
@@ -30,11 +34,13 @@ scenario "TannukSteadfastSecondTest.testWarpTransformingDoubleFacedCastFromExile
   battlefield A: "Tannuk, Steadfast Second"
   battlefield A: 6 "Mountain"
   hand A: "Clive, Ifrit's Dominant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clive, Ifrit's Dominant" warped targeting auto
   answer A: no
   turn 3 precombat_main A: cast "Clive, Ifrit's Dominant" any_cost targeting auto
   answer A: no
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A contains 1 "Clive, Ifrit's Dominant"
   assert exile A lacks "Clive, Ifrit's Dominant"
 }
@@ -44,11 +50,13 @@ scenario "TannukSteadfastSecondTest.testWarpThenTransformIsNewObject" {
   battlefield A: "Tannuk, Steadfast Second"
   battlefield A: 9 "Mountain"
   hand A: "Clive, Ifrit's Dominant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clive, Ifrit's Dominant" warped targeting auto
   answer A: no
   turn 1 postcombat_main A: activate "Clive, Ifrit's Dominant" targeting auto
   target A: none
-  run_to turn 1 cleanup
+  run_through turn 1 cleanup
   assert battlefield A contains 1 "Ifrit, Warden of Inferno"
   assert exile A lacks "Clive, Ifrit's Dominant"
 }
@@ -58,8 +66,10 @@ scenario "TannukSteadfastSecondTest.testWarpTransformingDoubleFacedOther" {
   battlefield A: "Tannuk, Steadfast Second"
   battlefield A: 3 "Mountain"
   hand A: "Afflicted Deserter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Afflicted Deserter" warped targeting auto
-  run_to turn 1 cleanup
+  run_through turn 1 cleanup
   assert battlefield A lacks "Afflicted Deserter"
   assert exile A contains 1 "Afflicted Deserter"
 }

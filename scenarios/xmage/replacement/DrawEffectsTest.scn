@@ -9,9 +9,11 @@ scenario "DrawEffectsTest.testReflection1" {
   battlefield B: 5 "Island"
   hand A: "Radical Idea"
   hand B: "Radical Idea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Radical Idea" any_cost targeting auto
   turn 1 postcombat_main B: cast "Radical Idea" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Radical Idea"
   assert graveyard B contains 1 "Radical Idea"
   assert hand A count 2
@@ -25,9 +27,11 @@ scenario "DrawEffectsTest.testReflection2" {
   battlefield B: 5 "Island"
   hand A: "Quick Study"
   hand B: "Quick Study"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Quick Study" any_cost targeting auto
   turn 1 postcombat_main B: cast "Quick Study" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Quick Study"
   assert graveyard B contains 1 "Quick Study"
   assert hand A count 4
@@ -41,9 +45,11 @@ scenario "DrawEffectsTest.testReflection3" {
   battlefield B: 5 "Island"
   hand A: "Jace's Ingenuity"
   hand B: "Jace's Ingenuity"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Jace's Ingenuity" any_cost targeting auto
   turn 1 postcombat_main B: cast "Jace's Ingenuity" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Jace's Ingenuity"
   assert graveyard B contains 1 "Jace's Ingenuity"
   assert hand A count 6
@@ -57,9 +63,11 @@ scenario "DrawEffectsTest.testAsmodeus1" {
   battlefield B: 5 "Island"
   hand A: "Radical Idea"
   hand B: "Radical Idea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Radical Idea" any_cost targeting auto
   turn 1 postcombat_main B: cast "Radical Idea" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Radical Idea"
   assert graveyard B contains 1 "Radical Idea"
   assert hand A count 0
@@ -74,9 +82,11 @@ scenario "DrawEffectsTest.testAsmodeus2" {
   battlefield B: 5 "Island"
   hand A: "Quick Study"
   hand B: "Quick Study"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Quick Study" any_cost targeting auto
   turn 1 postcombat_main B: cast "Quick Study" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Quick Study"
   assert graveyard B contains 1 "Quick Study"
   assert hand A count 0
@@ -91,9 +101,11 @@ scenario "DrawEffectsTest.testAsmodeus3" {
   battlefield B: 5 "Island"
   hand A: "Jace's Ingenuity"
   hand B: "Jace's Ingenuity"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Jace's Ingenuity" any_cost targeting auto
   turn 1 postcombat_main B: cast "Jace's Ingenuity" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Jace's Ingenuity"
   assert graveyard B contains 1 "Jace's Ingenuity"
   assert hand A count 0
@@ -106,8 +118,10 @@ scenario "DrawEffectsTest.testNotionThief" {
   battlefield A: 6 "Island"
   battlefield A: "Notion Thief"
   hand A: "Opportunity"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: cast "Opportunity" any_cost targeting player B
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert graveyard A contains 1 "Opportunity"
   assert hand A count 4
   assert hand B count 1
@@ -119,9 +133,10 @@ scenario "DrawEffectsTest.testNotionThief2" {
   battlefield A: "Notion Thief"
   hand A: "Reforge the Soul"
   hand B: "Mountain"
-  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reforge the Soul" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Reforge the Soul"
   assert graveyard B contains 1 "Mountain"
   assert hand A count 14

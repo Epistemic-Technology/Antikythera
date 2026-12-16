@@ -5,12 +5,15 @@
 scenario "CipherTest.testStolenIdentity" {
   skip "unadjudicated: copies of 'Silvercoat Lion' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/CipherTest.java
+  lenient combat
   battlefield A: 6 "Island"
   hand A: "Mountain"
   hand A: "Stolen Identity"
   battlefield B: "Roil Elemental"
   battlefield B: "Pillarfield Ox"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Stolen Identity" any_cost targeting any "Roil Elemental"
   answer A: yes
   target A: "Roil Elemental"
@@ -27,6 +30,6 @@ scenario "CipherTest.testStolenIdentity" {
   target A: "Roil Elemental"
   turn 5 postcombat_main A: check battlefield A contains 2 "Roil Elemental"
   turn 5 postcombat_main B: check battlefield B contains 1 "Roil Elemental"
-  run_to turn 5 postcombat_main
+  run_through turn 5 postcombat_main
   assert life B 17
 }

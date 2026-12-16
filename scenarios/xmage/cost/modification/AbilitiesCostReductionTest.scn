@@ -8,8 +8,10 @@ scenario "AbilitiesCostReductionTest.test_EquipCostLess_AuriokSteelshaper" {
   battlefield A: "Dagger of the Worthy"
   battlefield A: "Mountain"
   battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert attached any "Dagger of the Worthy" to any "Balduvian Bears"
 }
 
@@ -17,8 +19,10 @@ scenario "AbilitiesCostReductionTest.test_OtherAbilityNotLess_AuriokSteelshaper"
   # from cards/cost/modification/AbilitiesCostReductionTest.java
   battlefield A: "Auriok Steelshaper"
   battlefield A: "Origin Spellbomb"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_activate "Origin Spellbomb"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }
 
 scenario "AbilitiesCostReductionTest.test_EquipCostLess_BureauHeadmaster" {
@@ -27,8 +31,10 @@ scenario "AbilitiesCostReductionTest.test_EquipCostLess_BureauHeadmaster" {
   battlefield A: "Dagger of the Worthy"
   battlefield A: "Mountain"
   battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert attached any "Dagger of the Worthy" to any "Balduvian Bears"
 }
 
@@ -39,11 +45,13 @@ scenario "AbilitiesCostReductionTest.test_EquipCostLessOnLevel2_FighterClass" {
   battlefield A: "Plains"
   battlefield A: "Dagger of the Worthy"
   battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Fighter Class" targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert attached any "Dagger of the Worthy" to any "Balduvian Bears"
 }
 
@@ -53,8 +61,10 @@ scenario "AbilitiesCostReductionTest.test_EquipOfOtherEquipmentCostLess_Bladehol
   battlefield A: "Dagger of the Worthy"
   battlefield A: "Mountain"
   battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dagger of the Worthy" targeting any "Balduvian Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert attached any "Dagger of the Worthy" to any "Balduvian Bears"
 }
 
@@ -64,21 +74,26 @@ scenario "AbilitiesCostReductionTest.test_EquipOfItselfNotLess_BladeholdWarWhip"
   battlefield A: 3 "Mountain"
   battlefield A: "Plains"
   battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_activate "Bladehold War-Whip"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }
 
 scenario "AbilitiesCostReductionTest.test_NinjutsuCostLess_SilverFurMaster" {
   skip "unadjudicated: activating 'Silver-Fur Master' is not legal for A at turn 1 declare_blockers; legal options: [activate 'Moonblade Shinobi' sacrificing 'Grizzly Bears'; pass]"
   # from cards/cost/modification/AbilitiesCostReductionTest.java
+  lenient combat
   battlefield A: "Silver-Fur Master"
   hand A: "Moonblade Shinobi"
   battlefield A: 2 "Island"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
   turn 1 declare_blockers A: activate "Silver-Fur Master" targeting auto
   answer A: "Grizzly Bears"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert hand A contains 1 "Grizzly Bears"
   assert life B 16
 }

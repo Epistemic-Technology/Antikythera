@@ -3,13 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "FontOfAgoniesTest.test_Fetchland" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Mountain', pick: None }) was never used; decisions it could not answer: SearchLibrary [['Plains'; decline]]"
   # from cards/single/rna/FontOfAgoniesTest.java
   battlefield A: "Font of Agonies"
   battlefield A: "Arid Mesa"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Arid Mesa" targeting auto
   target A: "Mountain"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 19
   assert counters any "Font of Agonies" blood 1
 }
@@ -19,8 +20,10 @@ scenario "FontOfAgoniesTest.test_Pay2" {
   battlefield A: "Font of Agonies"
   battlefield A: "Book of Rass"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Book of Rass" targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 18
   assert counters any "Font of Agonies" blood 2
 }

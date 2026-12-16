@@ -6,8 +6,10 @@ scenario "TokenNamesTest.test_Rules_111_4_Example1" {
   # from serverside/TokenNamesTest.java
   hand A: "Dwarven Reinforcements"
   battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dwarven Reinforcements" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Dwarf Berserker"
 }
 
@@ -17,7 +19,9 @@ scenario "TokenNamesTest.test_Rules_111_4_Example2" {
   battlefield A: "Mountain"
   battlefield A: "Forest"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Minsc, Beloved Ranger" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Boo"
 }

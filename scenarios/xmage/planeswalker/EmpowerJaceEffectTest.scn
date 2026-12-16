@@ -6,8 +6,10 @@ scenario "EmpowerJaceEffectTest.empowerJaceCreatesTokenAndAddsLoyaltyCounters" {
   # from cards/planeswalker/EmpowerJaceEffectTest.java
   battlefield A: 2 "Mountain"
   hand A: "No Admittance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Jace"
   assert counters any "Jace" loyalty 1
 }
@@ -16,24 +18,27 @@ scenario "EmpowerJaceEffectTest.empowerJaceEmpowersExistingJaceWhenCastingTwoNoA
   # from cards/planeswalker/EmpowerJaceEffectTest.java
   battlefield A: 4 "Mountain"
   hand A: 2 "No Admittance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Jace"
   assert counters any "Jace" loyalty 2
 }
 
 scenario "EmpowerJaceEffectTest.empowerJaceWithDoublingSeasonCreatesTwoTokensAndOnlyOneSurvives" {
-  skip "unadjudicated: queued answer Text('Jace') was never used"
   # from cards/planeswalker/EmpowerJaceEffectTest.java
   battlefield A: "Doubling Season"
   battlefield A: 2 "Mountain"
   hand A: "No Admittance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Jace"
   turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Jace"
   assert counters any "Jace" loyalty 2
 }

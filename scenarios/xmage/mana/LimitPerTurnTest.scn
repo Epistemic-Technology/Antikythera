@@ -9,6 +9,8 @@ scenario "LimitPerTurnTest.test_LimitOncePerTurn" {
   battlefield A: 2 "Swamp"
   hand A: "Elite Vanguard"
   hand A: "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Elite Vanguard"
   turn 1 precombat_main A: check can_cast "Raging Goblin"
   answer A: "White"
@@ -17,7 +19,7 @@ scenario "LimitPerTurnTest.test_LimitOncePerTurn" {
   turn 3 precombat_main A: check can_cast "Raging Goblin"
   answer A: "Red"
   turn 3 precombat_main A: cast "Raging Goblin" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A count 5
 }
 
@@ -28,12 +30,14 @@ scenario "LimitPerTurnTest.test_MultipleScarecrows" {
   battlefield A: 5 "Swamp"
   hand A: "Deus of Calamity"
   hand A: "Boggart Ram-Gang"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Boggart Ram-Gang"
   turn 1 precombat_main A: check cannot_cast "Deus of Calamity"
   answer A: "Red"
   answer A: "Red"
   answer A: "Green"
   turn 1 precombat_main A: cast "Boggart Ram-Gang" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Boggart Ram-Gang"
 }

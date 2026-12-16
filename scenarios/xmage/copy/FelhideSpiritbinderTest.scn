@@ -4,11 +4,14 @@
 
 scenario "FelhideSpiritbinderTest.testTokenCopyExiled" {
   # from cards/copy/FelhideSpiritbinderTest.java
+  lenient combat
   battlefield B: "Felhide Spiritbinder"
   battlefield B: 2 "Mountain"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Felhide Spiritbinder"
-  run_to turn 5 upkeep
+  run_through turn 5 upkeep
   assert battlefield B lacks "Silvercoat Lion"
   assert life A 17
   assert life B 20

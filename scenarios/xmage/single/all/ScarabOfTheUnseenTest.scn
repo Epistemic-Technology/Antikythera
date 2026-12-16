@@ -10,12 +10,14 @@ scenario "ScarabOfTheUnseenTest.test_ReturnAllAuras" {
   hand B: "Unholy Strength"
   battlefield B: "Swamp"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Grizzly Bears"
   turn 2 precombat_main B: cast "Unholy Strength" any_cost targeting any "Grizzly Bears"
   turn 2 precombat_main A: wait
   turn 2 precombat_main B: wait
   turn 3 precombat_main A: activate "Scarab of the Unseen" targeting any "Grizzly Bears"
-  run_to turn 3 end
+  run_through turn 3 end
   assert hand A contains 1 "Holy Strength"
   assert hand B contains 1 "Unholy Strength"
   assert pt any A "Grizzly Bears" 2 2

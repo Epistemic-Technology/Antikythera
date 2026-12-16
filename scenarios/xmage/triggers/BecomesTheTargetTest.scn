@@ -9,8 +9,10 @@ scenario "BecomesTheTargetTest.testWillbreakerAbility" {
   battlefield B: "Blinding Souleater"
   battlefield B: "Plains"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: activate "Blinding Souleater" targeting any "Silvercoat Lion"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life A 20
   assert life B 18
   assert battlefield A lacks "Silvercoat Lion"

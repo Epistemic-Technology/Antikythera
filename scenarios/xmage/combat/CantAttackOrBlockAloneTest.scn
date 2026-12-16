@@ -4,51 +4,66 @@
 
 scenario "CantAttackOrBlockAloneTest.testCantAttackAlone2" {
   # from combat/CantAttackOrBlockAloneTest.java
+  lenient combat
   battlefield B: "Mogg Flunkies"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Mogg Flunkies"
   turn 2 B: attack "Elite Vanguard"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 15
 }
 
 scenario "CantAttackOrBlockAloneTest.testCanAttackWithTwo" {
   # from combat/CantAttackOrBlockAloneTest.java
+  lenient combat
   battlefield B: 2 "Mogg Flunkies"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Mogg Flunkies"
   turn 2 B: attack "Mogg Flunkies"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 14
 }
 
 scenario "CantAttackOrBlockAloneTest.testCantBlockAlone" {
   # from combat/CantAttackOrBlockAloneTest.java
+  lenient combat
   battlefield A: "Mogg Flunkies"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Elite Vanguard"
   turn 2 A: block "Elite Vanguard" with "Mogg Flunkies"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 18
 }
 
 scenario "CantAttackOrBlockAloneTest.testCantBlockAlone2" {
   # from combat/CantAttackOrBlockAloneTest.java
+  lenient combat
   battlefield A: "Mogg Flunkies"
   battlefield A: "Ember Beast"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Elite Vanguard"
   turn 2 A: block "Elite Vanguard" with "Mogg Flunkies"
   turn 2 A: block "Elite Vanguard" with "Ember Beast"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 20
 }
 
 scenario "CantAttackOrBlockAloneTest.testCanAttackWithThree" {
   # from combat/CantAttackOrBlockAloneTest.java
+  lenient combat
   battlefield A: 3 "Orcish Conscripts"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Orcish Conscripts"
   turn 1 A: attack "Orcish Conscripts"
   turn 1 A: attack "Orcish Conscripts"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 14
 }

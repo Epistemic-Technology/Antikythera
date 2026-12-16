@@ -6,10 +6,12 @@ scenario "ErthaJoFrontierMentorTest.Test_TargetPlayer" {
   # from cards/single/otj/ErthaJoFrontierMentorTest.java
   battlefield A: "Bile Urchin"
   battlefield A: "Ertha Jo, Frontier Mentor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Bile Urchin" targeting player B
   answer A: yes
   target A: player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 19
   assert life B 19
 }
@@ -18,9 +20,11 @@ scenario "ErthaJoFrontierMentorTest.Test_TargetCreature" {
   # from cards/single/otj/ErthaJoFrontierMentorTest.java
   battlefield A: "Wyluli Wolf"
   battlefield A: "Ertha Jo, Frontier Mentor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Wyluli Wolf" targeting any "Ertha Jo, Frontier Mentor"
   answer A: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Ertha Jo, Frontier Mentor" 4 6
 }
 
@@ -31,7 +35,9 @@ scenario "ErthaJoFrontierMentorTest.Test_TargetLand_NoCopy" {
   battlefield B: "Plateau"
   battlefield B: "Tropical Island"
   battlefield A: "Ertha Jo, Frontier Mentor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dwarven Miner" targeting any "Plateau"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Plateau"
 }

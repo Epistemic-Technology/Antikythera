@@ -8,10 +8,12 @@ scenario "ChronozoaTest.testTriggerOtherCreature" {
   hand A: "Chronozoa"
   graveyard A: "Chronozoa"
   battlefield A: "Viscera Seer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chronozoa" any_cost targeting auto
   turn 1 postcombat_main A: activate "Viscera Seer" targeting auto
   answer A: "Viscera Seer"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Viscera Seer"
   assert graveyard A contains 1 "Chronozoa"
   assert battlefield A contains 1 "Chronozoa"

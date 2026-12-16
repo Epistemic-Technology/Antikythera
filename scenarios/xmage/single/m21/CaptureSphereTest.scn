@@ -7,7 +7,9 @@ scenario "CaptureSphereTest.testDontUntap" {
   hand A: "Capture Sphere"
   battlefield A: 4 "Island"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: cast "Capture Sphere" any_cost targeting any "Grizzly Bears"
-  run_to turn 4 precombat_main
+  run_through turn 4 precombat_main
   assert tapped all "Grizzly Bears"
 }

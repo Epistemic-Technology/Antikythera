@@ -7,8 +7,10 @@ scenario "CourtHussarTest.testWhiteManaWasPaidCard" {
   battlefield A: 2 "Plains"
   battlefield A: "Island"
   hand A: "Court Hussar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Court Hussar" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Court Hussar"
@@ -19,8 +21,10 @@ scenario "CourtHussarTest.testNoWhiteManaWasPaidCard" {
   battlefield A: 2 "Swamp"
   battlefield A: "Island"
   hand A: "Court Hussar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Court Hussar" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Court Hussar"

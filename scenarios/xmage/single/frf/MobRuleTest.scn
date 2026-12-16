@@ -14,12 +14,14 @@ scenario "MobRuleTest.testMobRuleSmall" {
   battlefield B: "Coral Commando"
   battlefield B: "Serra Angel"
   battlefield B: "Vizzerdrix"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bond of Discipline" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Mob Rule" any_cost targeting auto
   answer A: "2"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A count 2
   assert pt any A "Smog Elemental" 3 3
   assert pt any A "Merfolk Sovereign" 2 2
@@ -44,12 +46,14 @@ scenario "MobRuleTest.testMobRuleBig" {
   battlefield B: "Coral Commando"
   battlefield B: "Serra Angel"
   battlefield B: "Vizzerdrix"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bond of Discipline" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Mob Rule" any_cost targeting auto
   answer A: "1"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A count 2
   assert pt any A "Smog Elemental" 3 3
   assert pt any B "Merfolk Sovereign" 2 2

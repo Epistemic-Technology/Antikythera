@@ -7,9 +7,11 @@ scenario "KessDissidentMageTest.test_Simple" {
   battlefield A: "Kess, Dissident Mage"
   graveyard A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Lightning Bolt"
   turn 1 precombat_main A: cast "Lightning Bolt" from graveyard any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A contains 1 "Lightning Bolt"
   assert life B 17
 }
@@ -20,9 +22,11 @@ scenario "KessDissidentMageTest.test_Split_OnePart" {
   battlefield A: "Kess, Dissident Mage"
   graveyard A: "Alive // Well"
   battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Alive"
   turn 1 precombat_main A: cast "Alive" from graveyard any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Centaur"
   assert life A 20
   assert exile A contains 1 "Alive // Well"
@@ -35,24 +39,28 @@ scenario "KessDissidentMageTest.testKessCastAdventure" {
   graveyard A: "Chaplain's Blessing"
   graveyard A: "Lonesome Unicorn"
   battlefield A: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Chaplain's Blessing"
   turn 1 precombat_main A: check cannot_cast "Lonesome Unicorn"
   turn 1 precombat_main A: check can_cast "Rider in Need"
   turn 1 precombat_main A: cast "Rider in Need" any_cost targeting auto
   turn 1 postcombat_main A: check cannot_cast "Chaplain's Blessing"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Knight"
   assert exile A contains 1 "Lonesome Unicorn"
 }
 
 scenario "KessDissidentMageTest.testKessCastAdventureAfterDeath" {
-  skip "unadjudicated: cast 'Rider in Need' is not legal for A; legal options: [play 'Plains'; cast 'Chaplain's Blessing'; activate 'Blood Bairn' sacrificing 'Kess, Dissident Mage'; pass]"
+  skip "unadjudicated: cast 'Rider in Need' is not legal for A; legal options: [play 'Mountain'; cast 'Chaplain's Blessing'; activate 'Blood Bairn' sacrificing 'Kess, Dissident Mage'; pass]"
   # from cards/single/c17/KessDissidentMageTest.java
   battlefield A: "Kess, Dissident Mage"
   graveyard A: "Chaplain's Blessing"
   hand A: "Lonesome Unicorn"
   battlefield A: "Blood Bairn"
   battlefield A: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lonesome Unicorn" any_cost targeting auto
   turn 1 postcombat_main A: check can_cast "Chaplain's Blessing"
   turn 1 postcombat_main A: check cannot_cast "Lonesome Unicorn"
@@ -66,7 +74,7 @@ scenario "KessDissidentMageTest.testKessCastAdventureAfterDeath" {
   turn 3 precombat_main A: cast "Rider in Need" any_cost targeting auto
   answer A: "Kess, Dissident Mage"
   turn 3 postcombat_main A: check cannot_cast "Chaplain's Blessing"
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A contains 1 "Knight"
   assert exile A contains 1 "Lonesome Unicorn"
 }

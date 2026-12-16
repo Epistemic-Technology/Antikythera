@@ -7,6 +7,8 @@ scenario "ChampionsDrakeTest.testCondition" {
   battlefield A: "Champion's Drake"
   battlefield A: "Halimar Wavewatch"
   battlefield A: 4 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: check counters A "Halimar Wavewatch" level 0
   turn 1 upkeep A: check power A "Champion's Drake" 1
   turn 1 upkeep A: check toughness A "Champion's Drake" 1
@@ -26,6 +28,6 @@ scenario "ChampionsDrakeTest.testCondition" {
   turn 3 end A: check counters A "Halimar Wavewatch" level 4
   turn 3 end A: check power A "Champion's Drake" 4
   turn 3 end A: check toughness A "Champion's Drake" 4
-  run_to turn 4 end
+  run_through turn 4 end
   assert pt any A "Halimar Wavewatch" 0 6
 }

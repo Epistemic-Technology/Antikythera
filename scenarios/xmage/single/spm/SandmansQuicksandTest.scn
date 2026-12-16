@@ -8,8 +8,10 @@ scenario "SandmansQuicksandTest.testSandmansQuicksand" {
   battlefield A: "Bear Cub"
   battlefield B: "Bear Cub"
   battlefield A: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sandman's Quicksand" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Bear Cub"
   assert graveyard B contains 1 "Bear Cub"
 }

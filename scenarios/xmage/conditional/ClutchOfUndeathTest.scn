@@ -7,8 +7,10 @@ scenario "ClutchOfUndeathTest.testEnchantNonZombie" {
   battlefield A: 5 "Swamp"
   battlefield A: "Griselbrand"
   hand A: "Clutch of Undeath"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clutch of Undeath" any_cost targeting any "Griselbrand"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Griselbrand" 4 4
 }
 
@@ -17,8 +19,10 @@ scenario "ClutchOfUndeathTest.testEnchantZombie" {
   battlefield A: 5 "Swamp"
   battlefield A: "Gurmag Angler"
   hand A: "Clutch of Undeath"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clutch of Undeath" any_cost targeting any "Gurmag Angler"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Gurmag Angler" 8 8
 }
 
@@ -27,7 +31,9 @@ scenario "ClutchOfUndeathTest.testEnchantChangeling" {
   battlefield A: 5 "Swamp"
   battlefield A: "Amoeboid Changeling"
   hand A: "Clutch of Undeath"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clutch of Undeath" any_cost targeting any "Amoeboid Changeling"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Amoeboid Changeling" 4 4
 }

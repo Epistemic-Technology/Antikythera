@@ -4,10 +4,13 @@
 
 scenario "DamageDistributionTest.testDoubleStrikeUnblocked" {
   # from combat/DamageDistributionTest.java
+  lenient combat
   battlefield A: "Warren Instigator"
   life B 4
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Warren Instigator"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 2
 }
 
@@ -16,7 +19,9 @@ scenario "DamageDistributionTest.testNotAttackingVersusDoubleStrike" {
   battlefield A: "Merfolk Looter"
   battlefield B: "Warren Instigator"
   life B 4
-  run_to turn 1 end_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 end_combat
   assert battlefield A contains 1 "Merfolk Looter"
   assert battlefield B contains 1 "Warren Instigator"
   assert life B 4
@@ -25,12 +30,15 @@ scenario "DamageDistributionTest.testNotAttackingVersusDoubleStrike" {
 scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructible" {
   skip "unadjudicated: life of A is 20, expected 17"
   # from combat/DamageDistributionTest.java
+  lenient combat
   battlefield A: "Darksteel Gargoyle"
   battlefield B: "Drogskol Reaver"
   battlefield B: "Primal Rage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Drogskol Reaver"
   turn 2 A: block "Drogskol Reaver" with "Darksteel Gargoyle"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Darksteel Gargoyle"
   assert battlefield B contains 1 "Drogskol Reaver"
   assert life A 17
@@ -40,6 +48,7 @@ scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructible" {
 scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructibleGod" {
   skip "unadjudicated: scripted block for A at turn 2 declare_blockers was never offered a decision there (now at turn 2 first_strike_damage)"
   # from combat/DamageDistributionTest.java
+  lenient combat
   battlefield A: "Heliod, God of the Sun"
   battlefield A: "Terra Eternal"
   battlefield A: "Terra Eternal"
@@ -47,10 +56,12 @@ scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructibleGod"
   battlefield B: 3 "Plains"
   hand A: "Leyline of Sanctity"
   hand B: "Battle Mastery"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Battle Mastery" any_cost targeting any "Primeval Titan"
   turn 2 B: attack "Primeval Titan"
   turn 2 A: block "Primeval Titan" with "Heliod, God of the Sun"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 14
   assert life B 20
   assert battlefield A contains 1 "Leyline of Sanctity"
@@ -64,13 +75,16 @@ scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructibleGod"
 scenario "DamageDistributionTest.testTrampleDeathtouch" {
   skip "unadjudicated: life of B is 20, expected 15"
   # from combat/DamageDistributionTest.java
+  lenient combat
   battlefield A: 2 "Swamp"
   battlefield A: "Colossal Dreadmaw"
   battlefield B: "Colossapede"
   hand A: "Bladebrand"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bladebrand" any_cost targeting any "Colossal Dreadmaw"
   turn 1 A: attack "Colossal Dreadmaw"
   turn 1 B: block "Colossal Dreadmaw" with "Colossapede"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 15
 }

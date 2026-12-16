@@ -9,13 +9,15 @@ scenario "NeedleDropTest.testTargetShouldBeDamaged" {
   battlefield A: 8 "Mountain"
   battlefield B: "Hill Giant"
   battlefield B: "Flying Men"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting player A
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Hill Giant"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Needle Drop" any_cost targeting player A
   turn 1 postcombat_main A: cast "Needle Drop" any_cost targeting any "Hill Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 17
   assert life B 20
   assert battlefield B lacks "Hill Giant"
@@ -27,10 +29,12 @@ scenario "NeedleDropTest.testTargetIsNotConsideredDamagedNextTurn" {
   hand A: 2 "Shock"
   battlefield A: 4 "Mountain"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting player B
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Hill Giant"
   turn 2 precombat_main A: check cannot_cast "Needle Drop"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert life B 18
   assert battlefield B contains 1 "Hill Giant"

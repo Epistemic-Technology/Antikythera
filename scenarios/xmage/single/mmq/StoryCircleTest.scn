@@ -3,66 +3,75 @@
 # Do not edit: rerun the converter instead.
 
 scenario "StoryCircleTest.test_DamageOnCreature_NoPrevent" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/single/mmq/StoryCircleTest.java
+  lenient combat
   hand A: "Story Circle"
   battlefield B: "Goblin Piker"
   battlefield A: "Caelorna, Coral Tyrant"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Story Circle" any_cost targeting auto
   answer A: "Red"
   turn 2 precombat_main A: activate "Story Circle" targeting auto
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
   turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert damage any A "Caelorna, Coral Tyrant" 2
   assert life B 20
   assert tapped_count "Plains" 4
 }
 
 scenario "StoryCircleTest.test_DamageOnYou_Prevent" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/single/mmq/StoryCircleTest.java
+  lenient combat
   hand A: "Story Circle"
   battlefield B: "Goblin Piker"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Story Circle" any_cost targeting auto
   answer A: "Red"
   turn 2 precombat_main A: activate "Story Circle" targeting auto
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert tapped_count "Plains" 4
 }
 
 scenario "StoryCircleTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent" {
-  skip "unadjudicated: queued answer Text('Blade Historian') was never used"
   # from cards/single/mmq/StoryCircleTest.java
+  lenient combat
   hand A: "Story Circle"
   battlefield B: "Blade Historian"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Story Circle" any_cost targeting auto
   answer A: "Red"
   turn 2 precombat_main A: activate "Story Circle" targeting auto
   answer A: "Blade Historian"
   turn 2 B: attack "Blade Historian" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 18
   assert tapped_count "Plains" 4
 }
 
 scenario "StoryCircleTest.test_NoSourceOfChosenColor_NoPrevent" {
   # from cards/single/mmq/StoryCircleTest.java
+  lenient combat
   hand A: "Story Circle"
   battlefield B: "Goblin Piker"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Story Circle" any_cost targeting auto
   answer A: "Green"
   turn 2 precombat_main A: activate "Story Circle" targeting auto
   turn 2 B: attack "Goblin Piker" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 18
   assert tapped_count "Plains" 4
 }

@@ -10,9 +10,11 @@ scenario "DreamFractureTest.testSpellOpponent" {
   hand B: "Shock"
   battlefield A: "Lorescale Coatl"
   battlefield B: "Lorescale Coatl"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Shock" any_cost targeting player A
   turn 1 precombat_main A: cast "Dream Fracture" any_cost targeting any "Shock" in response to "Shock"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Dream Fracture"
   assert graveyard B contains 1 "Shock"
   assert counters any "Lorescale Coatl" +1/+1 1
@@ -29,10 +31,12 @@ scenario "DreamFractureTest.testSpellOwn" {
   hand A: "Shock"
   battlefield A: "Lorescale Coatl"
   battlefield B: "Lorescale Coatl"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting player B
   turn 1 precombat_main A: cast "Dream Fracture" any_cost targeting any "Shock" in response to "Shock"
   answer A: "Whenever you draw"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Dream Fracture"
   assert graveyard A contains 1 "Shock"
   assert counters any "Lorescale Coatl" +1/+1 2

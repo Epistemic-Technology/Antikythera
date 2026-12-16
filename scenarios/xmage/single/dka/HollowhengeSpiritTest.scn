@@ -4,12 +4,15 @@
 
 scenario "HollowhengeSpiritTest.testCard" {
   # from cards/single/dka/HollowhengeSpiritTest.java
+  lenient combat
   battlefield A: 4 "Plains"
   hand A: "Hollowhenge Spirit"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 declare_blockers A: cast "Hollowhenge Spirit" any_cost targeting auto
   turn 2 B: attack "Craw Wurm"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Hollowhenge Spirit"
@@ -20,12 +23,15 @@ scenario "HollowhengeSpiritTest.testCard" {
 
 scenario "HollowhengeSpiritTest.testCard1" {
   # from cards/single/dka/HollowhengeSpiritTest.java
+  lenient combat
   battlefield A: 4 "Plains"
   hand A: "Hollowhenge Spirit"
   battlefield A: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 declare_blockers A: cast "Hollowhenge Spirit" any_cost targeting auto
   turn 1 A: attack "Craw Wurm"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Hollowhenge Spirit"
@@ -39,8 +45,10 @@ scenario "HollowhengeSpiritTest.testCard2" {
   battlefield A: 4 "Plains"
   hand A: "Hollowhenge Spirit"
   battlefield A: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hollowhenge Spirit" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Hollowhenge Spirit"

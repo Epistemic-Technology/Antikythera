@@ -4,11 +4,14 @@
 
 scenario "DecayedTest.decayedToken" {
   # from cards/abilities/keywords/DecayedTest.java
+  lenient combat
   hand A: "Falcon Abomination"
   battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Falcon Abomination" any_cost targeting auto
   turn 3 A: attack "Zombie"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 1 "Falcon Abomination"
   assert battlefield A lacks "Zombie"
 }

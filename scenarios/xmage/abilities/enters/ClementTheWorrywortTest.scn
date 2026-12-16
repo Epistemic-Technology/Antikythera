@@ -8,9 +8,11 @@ scenario "ClementTheWorrywortTest.castBounce" {
   battlefield A: "Spore Frog"
   battlefield A: "Forest"
   battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clement, the Worrywort" any_cost targeting auto
   target A: "Spore Frog"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A count 4
   assert hand A count 1
 }
@@ -21,8 +23,10 @@ scenario "ClementTheWorrywortTest.castNoTarget" {
   battlefield A: "Haze Frog"
   battlefield A: "Forest"
   battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clement, the Worrywort" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A count 5
   assert hand A count 0
 }
@@ -33,10 +37,12 @@ scenario "ClementTheWorrywortTest.castOther" {
   hand A: "Haze Frog"
   battlefield A: "Clement, the Worrywort"
   battlefield A: 5 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Haze Frog" any_cost targeting auto
   answer A: "Whenever"
   target A: "Clement, the Worrywort"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A count 6
   assert hand A count 1
 }
@@ -46,8 +52,10 @@ scenario "ClementTheWorrywortTest.castOtherNoTarget" {
   hand A: "Spore Frog"
   battlefield A: "Clement, the Worrywort"
   battlefield A: 5 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spore Frog" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A count 7
   assert hand A count 0
 }

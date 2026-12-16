@@ -4,12 +4,15 @@
 
 scenario "NoRestForTheWickedTest.testTakeControlThenSacrifice" {
   # from cards/single/usg/NoRestForTheWickedTest.java
+  lenient combat
   battlefield A: 7 "Swamp"
   hand A: "No Rest for the Wicked"
   hand A: "Beacon of Unrest"
   battlefield A: "Moorland Inquisitor"
   battlefield B: "Moorland Inquisitor"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 postcombat_main A: cast "No Rest for the Wicked" any_cost targeting auto
   turn 4 B: attack "Memnite"
   turn 4 A: block "Memnite" with "Moorland Inquisitor"
@@ -17,7 +20,7 @@ scenario "NoRestForTheWickedTest.testTakeControlThenSacrifice" {
   turn 7 A: attack "Memnite"
   turn 7 B: block "Memnite" with "Moorland Inquisitor"
   turn 7 postcombat_main A: activate "No Rest for the Wicked" targeting auto
-  run_to turn 7 end
+  run_through turn 7 end
   assert graveyard B contains 1 "Memnite"
   assert hand B lacks "Memnite"
   assert battlefield A lacks "No Rest for the Wicked"

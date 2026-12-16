@@ -12,10 +12,12 @@ scenario "ChangelingTest.coatOfArmsTest" {
   battlefield A: "Mutavault"
   battlefield A: "Smuggler's Copter"
   battlefield A: 2 "Woodland Changeling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Mutavault" ability 2 targeting auto
   turn 1 precombat_main A: activate "Smuggler's Copter" targeting auto
   answer A: "Mistform Ultimus"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Mistform Ultimus" 10 10
   assert pt any A "Lord of Atlantis" 6 6
   assert pt any A "Mutavault" 9 9
@@ -28,12 +30,14 @@ scenario "ChangelingTest.testMetallicMimicChangelingTrigger" {
   hand A: "Metallic Mimic"
   hand A: "Woodland Changeling"
   battlefield A: 10 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   answer A: "Sliver"
   turn 1 precombat_main A: cast "Woodland Changeling" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Woodland Changeling" 3 3
 }
 
@@ -42,8 +46,10 @@ scenario "ChangelingTest.testTokensHaveTypesAsTheyEnter" {
   battlefield A: 4 "Plains"
   battlefield A: "Bramblewood Paragon"
   hand A: "Irregular Cohort"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Irregular Cohort" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Irregular Cohort" +1/+1 1
   assert counters any "Shapeshifter" +1/+1 1
 }
@@ -54,9 +60,11 @@ scenario "ChangelingTest.testTokensCanLoseTypes" {
   battlefield A: "Wizened Cenn"
   battlefield A: "Amoeboid Changeling"
   hand A: "Irregular Cohort"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Irregular Cohort" any_cost targeting auto
   turn 1 postcombat_main A: activate "Amoeboid Changeling" ability 2 targeting any "Shapeshifter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Amoeboid Changeling"
   assert pt any A "Shapeshifter" 2 2
 }

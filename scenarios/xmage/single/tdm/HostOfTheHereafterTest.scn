@@ -6,8 +6,10 @@ scenario "HostOfTheHereafterTest.testEntersWithCounters" {
   # from cards/single/tdm/HostOfTheHereafterTest.java
   hand A: "Host of the Hereafter"
   battlefield A: 4 "Bayou"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Host of the Hereafter" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Host of the Hereafter"
   assert counters any "Host of the Hereafter" +1/+1 2
 }
@@ -18,12 +20,14 @@ scenario "HostOfTheHereafterTest.testDiesMoveCounters" {
   hand A: "Hero's Downfall"
   battlefield A: 7 "Bayou"
   battlefield A: "Bear Cub"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Host of the Hereafter" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Hero's Downfall" any_cost targeting any "Host of the Hereafter"
   target A: "Bear Cub"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Bear Cub"
   assert counters any "Bear Cub" +1/+1 2
 }
@@ -34,11 +38,13 @@ scenario "HostOfTheHereafterTest.exileNoCounters" {
   hand A: "Feed the Serpent"
   battlefield A: 8 "Bayou"
   battlefield A: "Bear Cub"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Host of the Hereafter" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Feed the Serpent" any_cost targeting any "Host of the Hereafter"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Bear Cub"
   assert counters any "Bear Cub" +1/+1 0
 }

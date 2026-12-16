@@ -8,6 +8,8 @@ scenario "AlaniaDivergentStormTest.test_TwoOtters" {
   battlefield A: 5 "Island"
   hand A: "Coruscation Mage"
   hand A: "Alania, Divergent Storm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -17,7 +19,7 @@ scenario "AlaniaDivergentStormTest.test_TwoOtters" {
   answer A: no
   target A: player B
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Coruscation Mage"
   assert battlefield A contains 1 "Alania, Divergent Storm"
   assert hand B count 1
@@ -30,6 +32,8 @@ scenario "AlaniaDivergentStormTest.test_TwoOttersNextTurn" {
   hand A: "Coruscation Mage"
   hand A: "Stormcatch Mentor"
   hand A: "Alania, Divergent Storm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -42,7 +46,7 @@ scenario "AlaniaDivergentStormTest.test_TwoOttersNextTurn" {
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
   answer A: no
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A contains 2 "Stormcatch Mentor"
   assert battlefield A contains 1 "Alania, Divergent Storm"
   assert battlefield A contains 1 "Coruscation Mage"
@@ -50,13 +54,15 @@ scenario "AlaniaDivergentStormTest.test_TwoOttersNextTurn" {
 }
 
 scenario "AlaniaDivergentStormTest.test_ThreeOttersAdventureInstant" {
-  skip "unadjudicated: queued answer Text('Whenever you cast an instant') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Alania, Divergent Storm'; trigger of 'Frolicking Familiar'; trigger of 'Frolicking Familiar'; trigger of 'Coruscation Mage']] | OrderTriggers [[trigger of 'Frolicking Familiar'; trigger of 'Frolicking Familiar'; trigger of 'Coruscation Mage']] | OrderTriggers [[trigger of '"
+  skip "unadjudicated: queued answer Text('Whenever you cast an instant') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Alania, Divergent Storm'; trigger of 'Frolicking Familiar'; trigger of 'Frolicking Familiar'; trigger of 'Coruscation Mage']] | OrderTriggers [[trigger of 'Frolicking Familiar'; trigger of 'Frolicking Familiar'; trigger of 'Coruscation Mage']] | OrderTriggers"
   # from cards/single/blb/AlaniaDivergentStormTest.java
   battlefield A: 10 "Mountain"
   battlefield A: 10 "Island"
   hand A: "Coruscation Mage"
   hand A: 2 "Frolicking Familiar"
   hand A: "Alania, Divergent Storm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -79,7 +85,7 @@ scenario "AlaniaDivergentStormTest.test_ThreeOttersAdventureInstant" {
   answer A: yes
   target A: player B
   answer A: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Frolicking Familiar"
   assert pt any A "Frolicking Familiar" 3 3
   assert battlefield A contains 1 "Coruscation Mage"
@@ -97,6 +103,8 @@ scenario "AlaniaDivergentStormTest.test_TwoInstants" {
   hand A: "Acrobatic Leap"
   hand A: "Ancestral Recall"
   hand A: "Alania, Divergent Storm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -111,7 +119,7 @@ scenario "AlaniaDivergentStormTest.test_TwoInstants" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Alania, Divergent Storm" 5 11
   assert hand A count 3
   assert hand B count 1
@@ -126,6 +134,8 @@ scenario "AlaniaDivergentStormTest.test_TwoSorceries" {
   hand A: "Faerie Guidemother"
   hand A: "Maximize Velocity"
   hand A: "Alania, Divergent Storm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Alania, Divergent Storm" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -140,7 +150,7 @@ scenario "AlaniaDivergentStormTest.test_TwoSorceries" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: "Alania, Divergent Storm"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Alania, Divergent Storm" 8 8
   assert has any A "Alania, Divergent Storm" flying
   assert has any A "Alania, Divergent Storm" haste
@@ -154,6 +164,8 @@ scenario "AlaniaDivergentStormTest.test_OtherCard" {
   hand A: "Arcane Signet"
   hand A: "Ajani's Welcome"
   battlefield A: "Alania, Divergent Storm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -163,7 +175,7 @@ scenario "AlaniaDivergentStormTest.test_OtherCard" {
   turn 1 precombat_main A: cast "Ajani's Welcome" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Memnite"
   assert battlefield A contains 1 "Arcane Signet"
   assert battlefield A contains 1 "Ajani's Welcome"
@@ -178,11 +190,13 @@ scenario "AlaniaDivergentStormTest.test_TwoOttersOpponentsHexproof" {
   hand A: "Coruscation Mage"
   battlefield A: "Alania, Divergent Storm"
   hand B: "Blossoming Calm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Blossoming Calm" any_cost targeting auto
   turn 3 precombat_main A: cast "Coruscation Mage" any_cost targeting auto
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
   answer A: no
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A contains 1 "Coruscation Mage"
 }

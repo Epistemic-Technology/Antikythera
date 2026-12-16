@@ -7,10 +7,12 @@ scenario "CursesTest.testCurseOfBloodletting" {
   battlefield A: 7 "Mountain"
   hand A: "Curse of Bloodletting"
   hand A: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of Bloodletting" any_cost targeting player B
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 17
   assert life B 14
 }
@@ -21,10 +23,12 @@ scenario "CursesTest.testCurseOfExhaustion2" {
   battlefield A: 2 "Plains"
   hand A: "Curse of Exhaustion"
   hand A: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of Exhaustion" any_cost targeting player B
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 14
 }
@@ -33,8 +37,10 @@ scenario "CursesTest.testCurseOfThirst1" {
   # from cards/abilities/curses/CursesTest.java
   battlefield A: 5 "Swamp"
   hand A: "Curse of Thirst"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of Thirst" any_cost targeting player B
-  run_to turn 2 draw
+  run_through turn 2 draw
   assert life A 20
   assert life B 19
 }
@@ -45,9 +51,11 @@ scenario "CursesTest.testCurseOfThirst2" {
   battlefield A: 5 "Mountain"
   hand A: "Curse of Thirst"
   hand A: "Curse of Bloodletting"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of Bloodletting" any_cost targeting player B
   turn 1 postcombat_main A: cast "Curse of Thirst" any_cost targeting player B
-  run_to turn 2 draw
+  run_through turn 2 draw
   assert life A 20
   assert life B 16
 }
@@ -57,8 +65,10 @@ scenario "CursesTest.testCurseOfDeathsHold" {
   hand A: "Curse of Death's Hold"
   battlefield A: 5 "Swamp"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of Death's Hold" any_cost targeting player B
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Curse of Death's Hold"
@@ -66,7 +76,6 @@ scenario "CursesTest.testCurseOfDeathsHold" {
 }
 
 scenario "CursesTest.testCurseOfDeathsHold2" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Curse of Death's Hold', pick: None }) was never used"
   # from cards/abilities/curses/CursesTest.java
   hand A: "Curse of Death's Hold"
   battlefield A: 7 "Swamp"
@@ -75,6 +84,8 @@ scenario "CursesTest.testCurseOfDeathsHold2" {
   battlefield B: "Silvercoat Lion"
   battlefield B: 3 "Forest"
   hand B: "Reclamation Sage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of Death's Hold" any_cost targeting player B
   turn 2 precombat_main B: cast "Reclamation Sage" any_cost targeting auto
   answer B: yes
@@ -82,7 +93,7 @@ scenario "CursesTest.testCurseOfDeathsHold2" {
   turn 3 precombat_main A: activate "Tasigur, the Golden Fang" targeting auto
   target B: "Curse of Death's Hold"
   turn 3 postcombat_main A: cast "Curse of Death's Hold" any_cost targeting player B
-  run_to turn 3 end
+  run_through turn 3 end
   assert life A 20
   assert life B 20
   assert graveyard B contains 1 "Reclamation Sage"
@@ -97,9 +108,11 @@ scenario "CursesTest.cruelRealityHasBothCreatureAndPwChoosePw" {
   battlefield A: 7 "Swamp"
   battlefield B: "Ugin, the Spirit Dragon"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cruel Reality" any_cost targeting player B
   answer B: "Ugin, the Spirit Dragon"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert graveyard B contains 1 "Ugin, the Spirit Dragon"
   assert battlefield B contains 1 "Memnite"
   assert battlefield A contains 1 "Cruel Reality"
@@ -112,9 +125,11 @@ scenario "CursesTest.cruelRealityHasBothCreatureAndPwChooseCreature" {
   battlefield A: 7 "Swamp"
   battlefield B: "Ugin, the Spirit Dragon"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cruel Reality" any_cost targeting player B
   answer B: "Memnite"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert graveyard B contains 1 "Memnite"
   assert battlefield B contains 1 "Ugin, the Spirit Dragon"
   assert battlefield A contains 1 "Cruel Reality"
@@ -126,9 +141,11 @@ scenario "CursesTest.cruelRealityOnlyHasCreatureNoChoiceMade" {
   hand A: "Cruel Reality"
   battlefield A: 7 "Swamp"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cruel Reality" any_cost targeting player B
   answer B: "Memnite"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert graveyard B contains 1 "Memnite"
   assert battlefield A contains 1 "Cruel Reality"
   assert life B 20
@@ -139,9 +156,11 @@ scenario "CursesTest.cruelRealityOnlyHasPwNoChoiceMade" {
   hand A: "Cruel Reality"
   battlefield A: 7 "Swamp"
   battlefield B: "Ugin, the Spirit Dragon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cruel Reality" any_cost targeting player B
   answer B: "Ugin, the Spirit Dragon"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert graveyard B contains 1 "Ugin, the Spirit Dragon"
   assert battlefield A contains 1 "Cruel Reality"
   assert life B 20
@@ -152,8 +171,10 @@ scenario "CursesTest.cruelRealityNoCreatureOrPwForcesLifeLoss" {
   hand A: "Cruel Reality"
   battlefield A: 7 "Swamp"
   battlefield B: "Ghostly Prison"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cruel Reality" any_cost targeting player B
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert battlefield B contains 1 "Ghostly Prison"
   assert battlefield A contains 1 "Cruel Reality"
   assert life B 15

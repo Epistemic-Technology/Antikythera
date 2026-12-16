@@ -8,10 +8,12 @@ scenario "EmbalmTest.testCreatureWithEmbalmJustCastAndTarget" {
   battlefield A: 5 "Plains"
   battlefield B: "Yoked Ox"
   battlefield B: "White Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Angel of Sanctions" any_cost targeting auto
   target A: "Yoked Ox"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Angel of Sanctions"
   assert battlefield B lacks "Yoked Ox"
   assert battlefield B contains 1 "White Knight"

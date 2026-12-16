@@ -4,15 +4,18 @@
 
 scenario "LoseAbilityTest.testMultiGainTriggeredVsLoseAbility" {
   # from cards/abilities/lose/LoseAbilityTest.java
+  lenient combat
   battlefield A: 2 "Sublime Archangel"
   battlefield A: "Silvercoat Lion"
   battlefield A: 3 "Plains"
   battlefield A: 3 "Island"
   hand A: "Turn to Frog"
   battlefield B: 5 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: cast "Turn to Frog" any_cost targeting any "Sublime Archangel"
   turn 3 A: attack "Silvercoat Lion"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert life A 20
   assert life B 16
 }

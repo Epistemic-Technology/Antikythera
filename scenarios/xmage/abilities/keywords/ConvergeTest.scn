@@ -10,8 +10,10 @@ scenario "ConvergeTest.testOnlyOneColor" {
   battlefield A: "Akroan Jailer"
   battlefield B: "Silvercoat Lion"
   battlefield B: "Akroan Jailer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Radiant Flames" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Akroan Jailer"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert graveyard B contains 1 "Akroan Jailer"
@@ -27,8 +29,10 @@ scenario "ConvergeTest.testWithTwoColors" {
   battlefield A: "Akroan Jailer"
   battlefield B: "Silvercoat Lion"
   battlefield B: "Akroan Jailer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Radiant Flames" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Akroan Jailer"
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard B contains 1 "Akroan Jailer"

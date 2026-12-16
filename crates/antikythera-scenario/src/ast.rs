@@ -20,6 +20,9 @@ pub struct Position {
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum RunTarget {
     Position(Position),
+    /// Run until that step has been played: its last priority pass, or
+    /// the first decision after it.
+    Through(Position),
     /// Run until the game is over.
     End,
 }
@@ -73,6 +76,10 @@ pub struct SetupSpec {
     /// with "If this card is in your opening hand, ..." from their hand
     /// onto the battlefield (CR 103.6a).
     pub opening_hand: bool,
+    /// `lenient combat`: a scripted attacker or blocker that may not be
+    /// declared is left out rather than failing the scenario (as `XMage`'s
+    /// tests declare them).
+    pub lenient_combat: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -291,6 +298,8 @@ pub enum Action {
     /// `wait`: pass priority until the stack is empty before any later
     /// action of this player at the same point fires.
     Wait,
+    /// `wait one`: pass priority until one object has left the stack.
+    WaitOne,
     /// `check life B 18`: an assertion made when the player has priority at
     /// this point, after the player's earlier actions there.
     Check(Box<Assertion>),
@@ -362,7 +371,7 @@ impl Action {
             Action::Choose(_) => "choose",
             Action::Down { surveil: true, .. } => "surveil",
             Action::Down { surveil: false, .. } => "scry",
-            Action::Wait => "wait",
+            Action::Wait | Action::WaitOne => "wait",
             Action::Check(_) => "check",
             Action::TurnFaceUp(..) => "unmorph",
             Action::Suspend(..) => "suspend",

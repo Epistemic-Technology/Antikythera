@@ -8,12 +8,14 @@ scenario "EnchantedPermanentLKITest.testAuraRemoved" {
   battlefield A: "Skyrider Trainee"
   hand A: "Winter's Rest"
   hand A: "Disperse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Winter's Rest" any_cost targeting any "Skyrider Trainee"
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main A: check has A "Skyrider Trainee" flying
   turn 1 precombat_main A: cast "Disperse" any_cost targeting any "Winter's Rest"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Disperse"
   assert tapped all "Skyrider Trainee"
   assert hand A contains 1 "Winter's Rest"
@@ -25,12 +27,14 @@ scenario "EnchantedPermanentLKITest.testAuraRemovedDamaging" {
   battlefield A: "Skyrider Trainee"
   hand A: "Bind the Monster"
   hand A: "Disperse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bind the Monster" any_cost targeting any "Skyrider Trainee"
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main A: check has A "Skyrider Trainee" flying
   turn 1 precombat_main A: cast "Disperse" any_cost targeting any "Bind the Monster"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Disperse"
   assert tapped all "Skyrider Trainee"
   assert hand A contains 1 "Bind the Monster"

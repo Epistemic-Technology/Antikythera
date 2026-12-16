@@ -8,8 +8,10 @@ scenario "CostModificationTest.testCardTrinisphere" {
   battlefield A: "Thalia, Guardian of Thraben"
   battlefield A: 3 "Mountain"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 17
   assert graveyard A count 1
@@ -20,8 +22,10 @@ scenario "CostModificationTest.testCostReductionWithManaSourceRestrictionWorking
   battlefield A: "Etherium Sculptor"
   battlefield A: "Llanowar Elves"
   hand A: "Myr Superion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: cast "Myr Superion" any_cost targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A contains 1 "Myr Superion"
 }
 
@@ -32,11 +36,13 @@ scenario "CostModificationTest.testCostReductionForPyreticRitual" {
   hand A: "Pyretic Ritual"
   hand A: "Fated Conflagration"
   battlefield B: "Carnivorous Moss-Beast"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pyretic Ritual" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Fated Conflagration" any_cost targeting any "Carnivorous Moss-Beast"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Pyretic Ritual"
   assert graveyard A contains 1 "Fated Conflagration"
   assert graveyard B contains 1 "Carnivorous Moss-Beast"
@@ -47,11 +53,13 @@ scenario "CostModificationTest.test_ThatTargetSourceEffect_AccursedWitch_CanPlay
   battlefield B: "Accursed Witch"
   hand A: "Grapeshot"
   hand A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Grapeshot"
   turn 1 precombat_main A: play "Mountain"
   turn 1 precombat_main A: check can_cast "Grapeshot"
   turn 1 precombat_main A: cast "Grapeshot" any_cost targeting any "Accursed Witch"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Grapeshot"
 }
 
@@ -62,10 +70,12 @@ scenario "CostModificationTest.test_ThatTargetSourceEffect_AccursedWitch_CantPla
   battlefield A: "Mountain"
   battlefield B: "Sword of War and Peace"
   battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Grapeshot"
   turn 2 precombat_main B: activate "Sword of War and Peace" targeting any "Accursed Witch"
   turn 3 precombat_main A: check cannot_cast "Grapeshot"
-  run_to turn 3 end
+  run_through turn 3 end
 }
 
 scenario "CostModificationTest.test_ThatTargetEnchantedPlayer_InfectiousCurse" {
@@ -74,6 +84,8 @@ scenario "CostModificationTest.test_ThatTargetEnchantedPlayer_InfectiousCurse" {
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
   hand A: "Grapeshot"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Grapeshot"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Accursed Witch"
   target A: player B
@@ -87,7 +99,7 @@ scenario "CostModificationTest.test_ThatTargetEnchantedPlayer_InfectiousCurse" {
   turn 3 precombat_main B: wait
   turn 3 precombat_main A: check life A 21
   turn 3 precombat_main B: check life B 18
-  run_to turn 6 end
+  run_through turn 6 end
 }
 
 scenario "CostModificationTest.test_PlaneswalkerLoyalty_CostModification_Multiple" {
@@ -97,6 +109,8 @@ scenario "CostModificationTest.test_PlaneswalkerLoyalty_CostModification_Multipl
   battlefield A: "Vivien Reid"
   hand A: 2 "Spark Double"
   battlefield A: 8 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_activate "Vivien Reid"
   turn 1 precombat_main A: cast "Spark Double" any_cost targeting auto
   turn 1 precombat_main A: wait
@@ -107,7 +121,6 @@ scenario "CostModificationTest.test_PlaneswalkerLoyalty_CostModification_Multipl
   answer A: yes
   answer A: "Carth the Lion"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: check can_activate "Vivien Reid"
-  run_to turn 1 end
+  run_through turn 1 end
 }

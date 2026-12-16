@@ -11,6 +11,8 @@ scenario "DragonfireBladeTest.colorsTest" {
   battlefield A: "Grizzled Leotau"
   battlefield A: "Mantis Rider"
   battlefield A: "Glint-Eye Nephilim"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dragonfire Blade" targeting any "Ornithopter"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -26,7 +28,7 @@ scenario "DragonfireBladeTest.colorsTest" {
   turn 1 precombat_main A: activate "Dragonfire Blade" targeting any "Glint-Eye Nephilim"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 end
+  run_through turn 1 end
   assert attached any "Dragonfire Blade" to any "Glint-Eye Nephilim"
   assert pt any A "Glint-Eye Nephilim" 4 4
 }

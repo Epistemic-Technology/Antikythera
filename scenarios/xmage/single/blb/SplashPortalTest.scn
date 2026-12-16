@@ -8,6 +8,8 @@ scenario "SplashPortalTest.test_ExileOtterNonOtter" {
   battlefield A: "Memnite"
   battlefield A: "Alania's Pathmaker"
   hand A: 2 "Splash Portal"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Splash Portal" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -16,6 +18,6 @@ scenario "SplashPortalTest.test_ExileOtterNonOtter" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: "Alania's Pathmaker"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
 }

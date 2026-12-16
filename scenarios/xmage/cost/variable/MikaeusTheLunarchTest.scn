@@ -7,7 +7,9 @@ scenario "MikaeusTheLunarchTest.testCard" {
   # from cards/cost/variable/MikaeusTheLunarchTest.java
   battlefield A: 5 "Plains"
   hand A: "Mikaeus, the Lunarch"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mikaeus, the Lunarch" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Mikaeus, the Lunarch"
 }

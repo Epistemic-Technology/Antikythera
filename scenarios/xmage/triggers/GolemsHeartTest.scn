@@ -9,9 +9,11 @@ scenario "GolemsHeartTest.testFirstTriggeredAbility" {
   battlefield A: "Swamp"
   hand B: "Darksteel Axe"
   battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Expedition Map" any_cost targeting auto
   turn 2 precombat_main B: cast "Darksteel Axe" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life A 22
   assert life B 20
   assert battlefield A contains 1 "Expedition Map"

@@ -6,13 +6,15 @@ scenario "DemonicPactTest.testModes" {
   # from rollback/DemonicPactTest.java
   battlefield A: 4 "Swamp"
   hand A: "Demonic Pact"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Demonic Pact" any_cost targeting auto
   answer A: "3"
   answer A: "2"
   target A: player B
   answer A: "1"
   target A: player B
-  run_to turn 7 precombat_main
+  run_through turn 7 precombat_main
   assert battlefield A contains 1 "Demonic Pact"
   assert life A 24
   assert life B 16

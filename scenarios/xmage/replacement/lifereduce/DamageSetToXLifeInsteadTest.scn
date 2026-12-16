@@ -8,8 +8,10 @@ scenario "DamageSetToXLifeInsteadTest.testDirectDamage" {
   battlefield A: 5 "Mountain"
   battlefield B: "Elderscale Wurm"
   life B 8
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lava Axe" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 7
 }
 
@@ -21,11 +23,12 @@ scenario "DamageSetToXLifeInsteadTest.testLessLifeTotal" {
   battlefield A: 5 "Swamp"
   battlefield B: "Elderscale Wurm"
   life B 8
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bump in the Night" any_cost targeting player B
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Lava Axe" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 0
 }
 
@@ -36,7 +39,9 @@ scenario "DamageSetToXLifeInsteadTest.testWorshipWithCreature" {
   battlefield B: "Worship"
   battlefield B: "Elite Vanguard"
   life B 2
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Volcanic Hammer" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 1
 }

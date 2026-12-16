@@ -6,12 +6,14 @@ scenario "ChaliceOfTheVoidTest.testX1CountsFor2CMC" {
   # from cards/single/mrd/ChaliceOfTheVoidTest.java
   battlefield A: 4 "Swamp"
   hand A: 2 "Chalice of the Void"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chalice of the Void" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   answer A: x 1
   turn 1 precombat_main A: cast "Chalice of the Void" any_cost targeting auto
   answer A: x 1
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Chalice of the Void"
 }

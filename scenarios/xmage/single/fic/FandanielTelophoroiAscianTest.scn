@@ -3,10 +3,11 @@
 # Do not edit: rerun the converter instead.
 
 scenario "FandanielTelophoroiAscianTest.testNoSacrifice" {
-  skip "unadjudicated: life of B is 20, expected 18"
   # from cards/single/fic/FandanielTelophoroiAscianTest.java
   battlefield A: "Fandaniel, Telophoroi Ascian"
   graveyard A: "Counterspell"
-  run_to turn 1 end
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 end
   assert life B 18
 }

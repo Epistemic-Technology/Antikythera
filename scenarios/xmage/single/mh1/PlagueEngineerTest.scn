@@ -8,9 +8,11 @@ scenario "PlagueEngineerTest.test_Standard" {
   hand A: "Plague Engineer"
   battlefield A: 2 "Defiant Elf"
   battlefield B: 2 "Defiant Elf"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Plague Engineer" any_cost targeting auto
   answer A: "Elf"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Plague Engineer"
   assert battlefield A contains 2 "Defiant Elf"
   assert graveyard B contains 2 "Defiant Elf"

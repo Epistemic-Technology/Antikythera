@@ -5,7 +5,9 @@
 scenario "SurvivalTest.testRegularNoAttack" {
   # from cards/abilities/keywords/SurvivalTest.java
   battlefield A: "Cautious Survivor"
-  run_to turn 1 end
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert untapped all "Cautious Survivor"
@@ -13,9 +15,12 @@ scenario "SurvivalTest.testRegularNoAttack" {
 
 scenario "SurvivalTest.testRegularAttack" {
   # from cards/abilities/keywords/SurvivalTest.java
+  lenient combat
   battlefield A: "Cautious Survivor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Cautious Survivor"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 22
   assert life B 16
   assert tapped all "Cautious Survivor"
@@ -24,12 +29,15 @@ scenario "SurvivalTest.testRegularAttack" {
 scenario "SurvivalTest.testExtraMainPhase" {
   skip "unadjudicated: life of A is 24, expected 22"
   # from cards/abilities/keywords/SurvivalTest.java
+  lenient combat
   hand A: "Relentless Assault"
   battlefield A: 4 "Mountain"
   battlefield A: "Cautious Survivor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Relentless Assault" any_cost targeting auto
   turn 1 A: attack "Cautious Survivor"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 22
   assert life B 16
   assert tapped all "Cautious Survivor"
@@ -37,12 +45,15 @@ scenario "SurvivalTest.testExtraMainPhase" {
 
 scenario "SurvivalTest.testUntap" {
   # from cards/abilities/keywords/SurvivalTest.java
+  lenient combat
   hand A: "Ornamental Courage"
   battlefield A: "Forest"
   battlefield A: "Cautious Survivor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Cautious Survivor"
   turn 1 postcombat_main A: cast "Ornamental Courage" any_cost targeting any "Cautious Survivor"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 16
   assert untapped all "Cautious Survivor"

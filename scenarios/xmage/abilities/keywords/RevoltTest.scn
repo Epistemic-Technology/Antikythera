@@ -6,9 +6,11 @@ scenario "RevoltTest.testFalseCondition" {
   # from cards/abilities/keywords/RevoltTest.java
   hand A: "Narnam Renegade"
   hand A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Forest"
   turn 1 precombat_main A: cast "Narnam Renegade" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Narnam Renegade" 1 2
 }
 
@@ -17,10 +19,12 @@ scenario "RevoltTest.testTrueCondition" {
   hand A: "Narnam Renegade"
   battlefield A: "Terramorphic Expanse"
   hand A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Forest"
   turn 1 precombat_main A: activate "Terramorphic Expanse" targeting auto
   turn 1 postcombat_main A: cast "Narnam Renegade" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Terramorphic Expanse"
   assert pt any A "Narnam Renegade" 2 3
 }

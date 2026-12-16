@@ -4,15 +4,18 @@
 
 scenario "TwoHeadedSliverTest.testCanBeBlockedByTwoEffectAbility" {
   # from cards/continuous/TwoHeadedSliverTest.java
+  lenient combat
   battlefield A: 2 "Mountain"
   hand A: "Two-Headed Sliver"
   battlefield B: "Silvercoat Lion"
   battlefield B: "Coral Barrier"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Two-Headed Sliver" any_cost targeting auto
   turn 3 A: attack "Two-Headed Sliver"
   turn 3 B: block "Two-Headed Sliver" with "Silvercoat Lion"
   turn 3 B: block "Two-Headed Sliver" with "Coral Barrier"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Two-Headed Sliver"

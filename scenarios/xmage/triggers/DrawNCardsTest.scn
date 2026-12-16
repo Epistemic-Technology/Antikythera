@@ -8,8 +8,10 @@ scenario "DrawNCardsTest.testSnacker" {
   graveyard A: "Sneaky Snacker"
   hand A: "Reach Through Mists"
   hand A: "Faithless Looting"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reach Through Mists" any_cost targeting auto
   turn 1 postcombat_main A: cast "Faithless Looting" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Sneaky Snacker"
 }

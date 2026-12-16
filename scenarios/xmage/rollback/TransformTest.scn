@@ -4,13 +4,16 @@
 
 scenario "TransformTest.testTransform" {
   # from rollback/TransformTest.java
+  lenient combat
   battlefield A: 5 "Plains"
   hand A: "Lone Rider"
   hand A: "Venerable Monk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lone Rider" any_cost targeting auto
   turn 3 postcombat_main A: cast "Venerable Monk" any_cost targeting auto
   turn 3 A: attack "Lone Rider"
-  run_to turn 4 precombat_main
+  run_through turn 4 precombat_main
   assert life A 23
   assert life B 19
   assert battlefield A contains 1 "Venerable Monk"

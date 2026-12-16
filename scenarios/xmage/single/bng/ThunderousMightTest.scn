@@ -4,10 +4,13 @@
 
 scenario "ThunderousMightTest.testLockedIn" {
   # from cards/single/bng/ThunderousMightTest.java
+  lenient combat
   battlefield A: "Runeclaw Bear"
   battlefield A: "Duergar Assailant"
   hand A: "Thunderous Might"
   battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thunderous Might" any_cost targeting any "Runeclaw Bear"
   turn 1 A: attack "Runeclaw Bear" at player B
   turn 1 declare_attackers A: wait
@@ -15,7 +18,7 @@ scenario "ThunderousMightTest.testLockedIn" {
   turn 1 declare_attackers A: check power A "Runeclaw Bear" 4
   turn 1 declare_attackers A: check toughness A "Runeclaw Bear" 2
   turn 1 declare_blockers A: activate "Duergar Assailant" targeting any "Runeclaw Bear"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Runeclaw Bear" 4 2
   assert damage any A "Runeclaw Bear" 1
   assert life B 16

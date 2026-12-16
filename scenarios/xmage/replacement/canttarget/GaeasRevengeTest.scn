@@ -7,8 +7,10 @@ scenario "GaeasRevengeTest.testGreenCanTargetWithSpells" {
   hand A: "Titanic Growth"
   battlefield A: "Gaea's Revenge"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Titanic Growth" any_cost targeting any "Gaea's Revenge"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Gaea's Revenge" 12 9
 }
 
@@ -17,8 +19,10 @@ scenario "GaeasRevengeTest.testGreenCanTargetWithAnAbilitiy" {
   battlefield B: "Gaea's Revenge"
   battlefield B: "Somberwald Alpha"
   battlefield B: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: activate "Somberwald Alpha" targeting any "Gaea's Revenge"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert has any B "Gaea's Revenge" trample
   assert pt any B "Gaea's Revenge" 8 5
 }

@@ -4,13 +4,16 @@
 
 scenario "SavedDamageValueTest.ArmadilloCloakTest" {
   # from cards/dynamicvalue/SavedDamageValueTest.java
+  lenient combat
   battlefield A: 2 "Forest"
   battlefield A: "Plains"
   hand A: "Armadillo Cloak"
   battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Armadillo Cloak" any_cost targeting any "Silvercoat Lion"
   turn 3 A: attack "Silvercoat Lion"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 1 "Armadillo Cloak"
   assert pt any A "Silvercoat Lion" 4 4
   assert life A 24

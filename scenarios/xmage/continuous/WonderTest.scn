@@ -10,7 +10,9 @@ scenario "WonderTest.testNoIsland" {
   battlefield A: "Plains"
   battlefield A: "Swamp"
   battlefield A: "Elite Vanguard"
-  run_to turn 1 begin_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
   assert has not any A "Elite Vanguard" flying
 }
 
@@ -20,8 +22,9 @@ scenario "WonderTest.testOtherZones" {
   hand A: "Wonder"
   battlefield A: "Island"
   battlefield A: "Elite Vanguard"
-  library A: "Wonder", 30 "Plains"
-  run_to turn 1 begin_combat
+  library A: "Wonder", 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
   assert has not any A "Elite Vanguard" flying
 }
 
@@ -32,7 +35,9 @@ scenario "WonderTest.testDestroyIsland" {
   battlefield A: 4 "Mountain"
   battlefield A: "Elite Vanguard"
   hand A: "Demolish"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Demolish" any_cost targeting any "Island"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert has not any A "Elite Vanguard" flying
 }

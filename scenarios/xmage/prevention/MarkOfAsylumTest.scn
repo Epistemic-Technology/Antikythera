@@ -9,9 +9,11 @@ scenario "MarkOfAsylumTest.testMarkOfAsylumEffect" {
   battlefield A: 2 "Mountain"
   hand A: 2 "Lightning Bolt"
   battlefield B: "Arbor Elf"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Memnite"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Arbor Elf"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Memnite"
   assert battlefield B lacks "Arbor Elf"
 }

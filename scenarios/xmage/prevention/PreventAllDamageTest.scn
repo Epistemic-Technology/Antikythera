@@ -4,19 +4,22 @@
 
 scenario "PreventAllDamageTest.test_SafePassage" {
   # from cards/prevention/PreventAllDamageTest.java
+  lenient combat
   battlefield A: 3 "Plains"
   hand A: "Safe Passage"
   battlefield A: "Silvercoat Lion"
   battlefield B: 2 "Pillarfield Ox"
   battlefield B: 2 "Mountain"
   hand B: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: cast "Safe Passage" any_cost targeting auto
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
   turn 2 B: attack "Pillarfield Ox"
   turn 2 B: attack "Pillarfield Ox"
   turn 2 A: block "Pillarfield Ox" with "Silvercoat Lion"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert graveyard A contains 1 "Safe Passage"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert graveyard B contains 2 "Lightning Bolt"
@@ -26,18 +29,21 @@ scenario "PreventAllDamageTest.test_SafePassage" {
 
 scenario "PreventAllDamageTest.test_EtherealHaze" {
   # from cards/prevention/PreventAllDamageTest.java
+  lenient combat
   battlefield A: "Plains"
   hand A: "Ethereal Haze"
   battlefield A: "Silvercoat Lion"
   battlefield B: 2 "Silvercoat Lion"
   battlefield B: 2 "Mountain"
   hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: cast "Ethereal Haze" any_cost targeting auto
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
   turn 2 B: attack "Silvercoat Lion"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 A: block "Silvercoat Lion" with "Silvercoat Lion"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert graveyard A contains 1 "Ethereal Haze"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield B contains 2 "Silvercoat Lion"
@@ -49,30 +55,36 @@ scenario "PreventAllDamageTest.test_EtherealHaze" {
 scenario "PreventAllDamageTest.test_ArmoredTransport" {
   skip "unadjudicated: copies of 'Armored Transport' in B's Graveyard is 0, expected 1"
   # from cards/prevention/PreventAllDamageTest.java
+  lenient combat
   battlefield A: "Armored Transport"
   battlefield B: "Armored Transport"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Armored Transport"
   turn 1 B: block "Armored Transport" with "Armored Transport"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Armored Transport"
   assert graveyard B contains 1 "Armored Transport"
 }
 
 scenario "PreventAllDamageTest.test_HazeFrog" {
   # from cards/prevention/PreventAllDamageTest.java
+  lenient combat
   battlefield A: "Glory Seeker"
   battlefield A: "Jwari Scuttler"
   battlefield A: "Lagac Lizard"
   battlefield B: "Daggerback Basilisk"
   battlefield B: 5 "Forest"
   hand B: "Haze Frog"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Glory Seeker"
   turn 1 A: attack "Jwari Scuttler"
   turn 1 A: attack "Lagac Lizard"
   turn 1 declare_attackers B: cast "Haze Frog" any_cost targeting auto
   turn 1 B: block "Lagac Lizard" with "Daggerback Basilisk"
   turn 1 B: block "Glory Seeker" with "Haze Frog"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Glory Seeker"
   assert battlefield A contains 1 "Jwari Scuttler"
   assert battlefield A contains 1 "Lagac Lizard"

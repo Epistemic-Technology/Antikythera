@@ -12,12 +12,14 @@ scenario "DamageMultiTriggerTest.testCreatureDamageTargetAndYou" {
   battlefield A: "Kraken Hatchling"
   battlefield B: "Wishcoin Crab"
   battlefield A: "Brothers of Fire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spirit Link" any_cost targeting any "Brothers of Fire"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Brothers of Fire" targeting auto
   target A: "Wishcoin Crab"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 21
   assert life B 20
   assert damage any B "Wishcoin Crab" 1
@@ -34,10 +36,12 @@ scenario "DamageMultiTriggerTest.testSpellDamageTargetAndTarget" {
   battlefield A: "Kraken Hatchling"
   battlefield B: "Wishcoin Crab"
   hand A: "Arc Trail"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Arc Trail" any_cost targeting auto
   target A: "Wishcoin Crab"
   target A: "Kraken Hatchling"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 23
   assert life B 20
   assert damage any B "Wishcoin Crab" 2
@@ -55,11 +59,13 @@ scenario "DamageMultiTriggerTest.testSpellDamageThreeTargets" {
   battlefield A: "Kraken Hatchling"
   battlefield B: "Wishcoin Crab"
   hand A: "Cone of Flame"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Cone of Flame" any_cost targeting auto
   target A: "Wishcoin Crab"
   target A: "Kraken Hatchling"
   target A: "Tamanoa"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 26
   assert life B 20
   assert damage any B "Wishcoin Crab" 1
@@ -78,9 +84,11 @@ scenario "DamageMultiTriggerTest.testSpellDamageTargetAndYou" {
   battlefield A: "Kraken Hatchling"
   battlefield B: "Wishcoin Crab"
   hand A: "Char"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Char" any_cost targeting auto
   target A: "Wishcoin Crab"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 24
   assert life B 20
   assert damage any B "Wishcoin Crab" 4
@@ -97,9 +105,11 @@ scenario "DamageMultiTriggerTest.testSpellDamageTargetAndController" {
   battlefield A: "Kraken Hatchling"
   battlefield B: "Wishcoin Crab"
   hand A: "Chandra's Outrage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chandra's Outrage" any_cost targeting auto
   target A: "Wishcoin Crab"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 26
   assert life B 18
   assert damage any B "Wishcoin Crab" 4
@@ -116,9 +126,11 @@ scenario "DamageMultiTriggerTest.testSpellDamagePlayerAndControlled" {
   battlefield A: "Kraken Hatchling"
   battlefield B: "Wishcoin Crab"
   hand A: "Chandra's Fury"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chandra's Fury" any_cost targeting auto
   target A: player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 25
   assert life B 16
   assert damage any B "Wishcoin Crab" 1

@@ -9,8 +9,10 @@ scenario "BasrisSolidarityTest.addCountersToControlledCreatures" {
   battlefield B: "Raging Goblin"
   battlefield A: 2 "Plains"
   hand A: "Basri's Solidarity"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Basri's Solidarity" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Savannah Lions" +1/+1 1
   assert counters any "Scryb Sprites" +1/+1 1
   assert counters any "Raging Goblin" +1/+1 0

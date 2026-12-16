@@ -9,10 +9,12 @@ scenario "ForgeAnewTest.testForgeAnew" {
   battlefield A: 3 "Plains"
   hand A: "Forge Anew"
   graveyard A: "Bronze Sword"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Forge Anew" any_cost targeting auto
   target A: "Bronze Sword"
   turn 1 end_combat A: activate "Bronze Sword" ability 2 targeting any "Silvercoat Lion"
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert attached any "Bronze Sword" to any "Silvercoat Lion"
 }

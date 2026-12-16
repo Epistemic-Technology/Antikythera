@@ -10,11 +10,13 @@ scenario "SphinxsDecreeTest.test_CantCastDuringNextTurn" {
   hand B: "Grizzly Bears"
   battlefield B: "Mountain"
   battlefield B: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sphinx's Decree" any_cost targeting auto
   turn 2 precombat_main B: check cannot_cast "Lightning Bolt"
   turn 2 precombat_main B: check can_cast "Grizzly Bears"
   turn 4 precombat_main B: check can_cast "Lightning Bolt"
-  run_to turn 4 end
+  run_through turn 4 end
 }
 
 scenario "SphinxsDecreeTest.test_NothingCastDuringNextTurn_LaterTurnFree" {
@@ -23,9 +25,11 @@ scenario "SphinxsDecreeTest.test_NothingCastDuringNextTurn_LaterTurnFree" {
   battlefield A: 2 "Plains"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sphinx's Decree" any_cost targeting auto
   turn 4 precombat_main B: check can_cast "Lightning Bolt"
   turn 4 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 4 end
+  run_through turn 4 end
   assert life A 17
 }

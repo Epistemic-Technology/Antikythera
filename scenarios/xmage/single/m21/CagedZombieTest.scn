@@ -8,11 +8,13 @@ scenario "CagedZombieTest.loseLife" {
   battlefield A: 4 "Swamp"
   battlefield A: "Grizzly Bears"
   hand A: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: cast "Terror" any_cost targeting any "Grizzly Bears"
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
   turn 3 precombat_main A: activate "Caged Zombie" targeting auto
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life A 20
   assert life B 18
 }

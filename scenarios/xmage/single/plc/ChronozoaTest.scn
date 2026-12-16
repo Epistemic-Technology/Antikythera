@@ -6,7 +6,9 @@ scenario "ChronozoaTest.testVanishing" {
   # from cards/single/plc/ChronozoaTest.java
   battlefield A: 4 "Island"
   hand A: "Chronozoa"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chronozoa" any_cost targeting auto
-  run_to turn 5 draw
+  run_through turn 5 draw
   assert counters any "Chronozoa" time 1
 }

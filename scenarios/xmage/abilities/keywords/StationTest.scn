@@ -3,19 +3,20 @@
 # Do not edit: rerun the converter instead.
 
 scenario "StationTest.testEntropicBattlecruiser" {
-  skip "unadjudicated: life of B is 20, expected 17"
   # from cards/abilities/keywords/StationTest.java
   battlefield A: "Entropic Battlecruiser"
   battlefield A: "Balduvian Bears"
   hand A: "Specter's Wail"
   battlefield A: 2 "Swamp"
   hand B: "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Entropic Battlecruiser" targeting auto
   answer A: "Balduvian Bears"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Specter's Wail" any_cost targeting auto
   target A: player B
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert life B 17
 }

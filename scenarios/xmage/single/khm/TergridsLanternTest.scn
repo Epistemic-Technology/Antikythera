@@ -9,13 +9,15 @@ scenario "TergridsLanternTest.testLoseLife" {
   battlefield B: "Memnite"
   hand A: "Tergrid, God of Fright // Tergrid's Lantern"
   hand B: "Memnarch"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tergrid's Lantern" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Tergrid, God of Fright // Tergrid's Lantern" targeting auto
   target A: player B
   answer B: no
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 17
   assert battlefield B contains 1 "Memnite"
   assert hand B contains 1 "Memnarch"
@@ -28,6 +30,8 @@ scenario "TergridsLanternTest.testSacCreature" {
   battlefield B: "Memnite"
   hand A: "Tergrid, God of Fright // Tergrid's Lantern"
   hand B: "Memnarch"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tergrid's Lantern" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -36,7 +40,7 @@ scenario "TergridsLanternTest.testSacCreature" {
   answer B: yes
   answer B: yes
   answer B: "Memnite"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 20
   assert battlefield B lacks "Memnite"
   assert graveyard B contains 1 "Memnite"
@@ -50,6 +54,8 @@ scenario "TergridsLanternTest.testDiscard" {
   battlefield B: "Memnite"
   hand A: "Tergrid, God of Fright // Tergrid's Lantern"
   hand B: "Memnarch"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tergrid's Lantern" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -58,7 +64,7 @@ scenario "TergridsLanternTest.testDiscard" {
   answer B: yes
   answer B: no
   answer B: "Memnarch"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 20
   assert battlefield B contains 1 "Memnite"
   assert graveyard B contains 1 "Memnarch"

@@ -9,9 +9,11 @@ scenario "EndTurnEffectTest.testSpellSplitCard" {
   hand A: "Time Stop"
   battlefield B: 2 "Island"
   hand B: "Fire // Ice"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Ice" any_cost targeting any "Silvercoat Lion"
   turn 1 precombat_main A: cast "Time Stop" any_cost targeting auto in response to "Ice"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert hand B lacks "Fire // Ice"
   assert exile A contains 1 "Time Stop"
   assert exile B contains 1 "Fire // Ice"
@@ -28,10 +30,12 @@ scenario "EndTurnEffectTest.testSpellAftermath" {
   battlefield B: "Silvercoat Lion"
   battlefield B: 3 "Mountain"
   hand B: "Glorious End"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Injury" from graveyard any_cost targeting any "Silvercoat Lion"
   target A: player B
   turn 1 precombat_main B: cast "Glorious End" any_cost targeting auto in response to "Injury"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile B contains 1 "Glorious End"
   assert graveyard A lacks "Insult // Injury"
   assert exile A contains 1 "Insult // Injury"

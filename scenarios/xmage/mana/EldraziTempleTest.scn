@@ -8,8 +8,10 @@ scenario "EldraziTempleTest.TestWithoutDampingSphere" {
   battlefield A: "Eldrazi Temple"
   battlefield A: 3 "Mountain"
   hand A: "Barrage Tyrant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Barrage Tyrant" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Barrage Tyrant"
 }
 
@@ -18,7 +20,9 @@ scenario "EldraziTempleTest.TestUseOfUnconditionalMana" {
   battlefield A: "Eldrazi Temple"
   battlefield A: 2 "Mountain"
   hand A: "Abzan Banner"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Abzan Banner" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Abzan Banner"
 }

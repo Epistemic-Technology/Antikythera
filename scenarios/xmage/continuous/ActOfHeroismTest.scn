@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ActOfHeroismTest.testCanBlockMultiple" {
-  skip "unadjudicated: blocking 'Unwavering Initiate' with 'Tasseled Dromedary', 'Sacred Cat' with 'Tasseled Dromedary' is not legal; legal declarations: [block nothing; block 'Unwavering Initiate' with 'Tasseled Dromedary'; block 'Sacred Cat' with 'Tasseled Dromedary']"
   # from cards/continuous/ActOfHeroismTest.java
+  lenient combat
   battlefield A: "Tasseled Dromedary"
   battlefield A: 2 "Plains"
   hand A: "Act of Heroism"
@@ -12,11 +12,13 @@ scenario "ActOfHeroismTest.testCanBlockMultiple" {
   battlefield B: "Sacred Cat"
   battlefield B: 8 "Plains"
   hand B: "Overwhelming Splendor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: cast "Act of Heroism" any_cost targeting any "Tasseled Dromedary"
   turn 2 precombat_main B: cast "Overwhelming Splendor" any_cost targeting player A
   turn 2 B: attack "Unwavering Initiate"
   turn 2 B: attack "Sacred Cat"
   turn 2 A: block "Unwavering Initiate" with "Tasseled Dromedary"
   turn 2 A: block "Sacred Cat" with "Tasseled Dromedary"
-  run_to turn 2 combat_damage
+  run_through turn 2 combat_damage
 }

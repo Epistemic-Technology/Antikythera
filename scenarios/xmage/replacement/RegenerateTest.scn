@@ -8,6 +8,8 @@ scenario "RegenerateTest.test_Source_Normal" {
   battlefield A: 2 "Swamp"
   hand A: 3 "Lightning Bolt"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Drudge Skeletons" targeting auto
   turn 1 precombat_main A: activate "Drudge Skeletons" targeting auto
   turn 1 precombat_main A: wait
@@ -25,7 +27,7 @@ scenario "RegenerateTest.test_Source_Normal" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check graveyard A contains 1 "Drudge Skeletons"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "RegenerateTest.test_Source_Blinked" {
@@ -36,6 +38,8 @@ scenario "RegenerateTest.test_Source_Blinked" {
   battlefield A: 3 "Mountain"
   hand A: "Cloudshift"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Drudge Skeletons" targeting auto
   turn 1 precombat_main A: activate "Drudge Skeletons" targeting auto
   turn 1 precombat_main A: wait
@@ -48,7 +52,7 @@ scenario "RegenerateTest.test_Source_Blinked" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check graveyard A contains 1 "Drudge Skeletons"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "RegenerateTest.test_Target_Normal" {
@@ -59,6 +63,8 @@ scenario "RegenerateTest.test_Target_Normal" {
   battlefield A: "Grizzly Bears"
   hand A: 3 "Lightning Bolt"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Rushwood Herbalist" targeting any "Grizzly Bears"
   answer A: "Forest"
   turn 1 precombat_main A: activate "Rushwood Herbalist" targeting any "Grizzly Bears"
@@ -78,7 +84,7 @@ scenario "RegenerateTest.test_Target_Normal" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check graveyard A contains 1 "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "RegenerateTest.test_Target_Blinked" {
@@ -91,6 +97,8 @@ scenario "RegenerateTest.test_Target_Blinked" {
   battlefield A: 3 "Mountain"
   hand A: "Cloudshift"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Rushwood Herbalist" targeting any "Grizzly Bears"
   answer A: "Forest"
   turn 1 precombat_main A: activate "Rushwood Herbalist" targeting any "Grizzly Bears"
@@ -105,5 +113,5 @@ scenario "RegenerateTest.test_Target_Blinked" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check graveyard A contains 1 "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
 }

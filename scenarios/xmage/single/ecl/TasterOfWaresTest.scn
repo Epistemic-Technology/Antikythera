@@ -3,12 +3,13 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TasterOfWaresTest.testBasic" {
-  skip "unadjudicated: life of B is 20, expected 17"
   # from cards/single/ecl/TasterOfWaresTest.java
   hand B: 3 "Lightning Bolt"
   hand A: "Taster of Wares"
   battlefield A: 4 "Swamp"
   battlefield A: 2 "Goblin Assailant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Taster of Wares" any_cost targeting auto
   target A: player B
   answer B: "Lightning Bolt"
@@ -17,6 +18,6 @@ scenario "TasterOfWaresTest.testBasic" {
   answer A: "Lightning Bolt"
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting auto
   target A: player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 17
 }

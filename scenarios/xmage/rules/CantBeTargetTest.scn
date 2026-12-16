@@ -10,10 +10,12 @@ scenario "CantBeTargetTest.testVinesofVastwood" {
   battlefield A: "Silvercoat Lion"
   hand B: "Vines of Vastwood"
   battlefield B: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Divine Favor" any_cost targeting any "Silvercoat Lion"
   turn 1 precombat_main B: cast "Vines of Vastwood" any_cost targeting any "Silvercoat Lion" in response to "Divine Favor"
   answer B: no
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Silvercoat Lion" 2 2
   assert graveyard A contains 1 "Divine Favor"
   assert life A 20

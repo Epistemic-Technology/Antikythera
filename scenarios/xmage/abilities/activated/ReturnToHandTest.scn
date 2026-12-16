@@ -4,17 +4,20 @@
 
 scenario "ReturnToHandTest.SkarrganFirebirdTest" {
   # from cards/abilities/activated/ReturnToHandTest.java
+  lenient combat
   battlefield A: "Pillarfield Ox"
   battlefield B: "Skarrgan Firebird"
   battlefield B: 2 "Swamp"
   battlefield B: "Silvercoat Lion"
   battlefield B: 3 "Mountain"
   hand B: "Bone Splinters"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Bone Splinters" any_cost targeting any "Pillarfield Ox"
   answer B: "Skarrgan Firebird"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 postcombat_main B: activate "Skarrgan Firebird" targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A lacks "Skarrgan Firebird"
   assert graveyard A contains 1 "Pillarfield Ox"
   assert graveyard B contains 1 "Bone Splinters"
@@ -25,9 +28,11 @@ scenario "ReturnToHandTest.VeilbornGhoulTest1" {
   # from cards/abilities/activated/ReturnToHandTest.java
   graveyard A: "Veilborn Ghoul"
   hand A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Swamp"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Swamp"
   assert hand A contains 1 "Veilborn Ghoul"
 }

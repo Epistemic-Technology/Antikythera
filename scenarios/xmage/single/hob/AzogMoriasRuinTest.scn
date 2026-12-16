@@ -7,9 +7,11 @@ scenario "AzogMoriasRuinTest.test_OpponentCreature_OpponentAmasses" {
   hand A: "Azog, Moria's Ruin"
   battlefield A: 3 "Swamp"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
   target A: "Hill Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Hill Giant"
   assert battlefield A lacks "Goblin Army"
   assert battlefield B contains 1 "Goblin Army"
@@ -22,9 +24,11 @@ scenario "AzogMoriasRuinTest.test_OwnCreature_YouAmassAndDraw" {
   hand A: "Azog, Moria's Ruin"
   battlefield A: 3 "Swamp"
   battlefield A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
   target A: "Hill Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Hill Giant"
   assert battlefield A contains 1 "Goblin Army"
   assert pt any A "Goblin Army" 3 3
@@ -38,9 +42,11 @@ scenario "AzogMoriasRuinTest.test_BothHaveArmies_CountersOnArmyOfThatPlayer" {
   battlefield A: "Chameleon Colossus"
   battlefield B: "Changeling Outcast"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
   target A: "Hill Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Goblin Army"
   assert battlefield B lacks "Goblin Army"
   assert pt any A "Chameleon Colossus" 4 4
@@ -53,9 +59,11 @@ scenario "AzogMoriasRuinTest.test_OnlyYouHaveArmy_OpponentCreatesToken" {
   battlefield A: 3 "Swamp"
   battlefield A: "Chameleon Colossus"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
   target A: "Hill Giant"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Chameleon Colossus" 4 4
   assert battlefield B contains 1 "Goblin Army"
   assert pt any B "Goblin Army" 3 3
@@ -66,9 +74,11 @@ scenario "AzogMoriasRuinTest.test_IndestructibleCreature_StillAmasses" {
   hand A: "Azog, Moria's Ruin"
   battlefield A: 3 "Swamp"
   battlefield A: "Darksteel Sentinel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
   target A: "Darksteel Sentinel"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Darksteel Sentinel"
   assert pt any A "Goblin Army" 3 3
   assert hand A count 1
@@ -79,9 +89,11 @@ scenario "AzogMoriasRuinTest.test_NoTarget_NothingHappens" {
   hand A: "Azog, Moria's Ruin"
   battlefield A: 3 "Swamp"
   battlefield A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
   target A: none
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Hill Giant"
   assert battlefield A lacks "Goblin Army"
   assert hand A count 0

@@ -8,8 +8,10 @@ scenario "WouldDieExileInsteadTest.magmaSpray_SoulScarMageEffect_ShouldExile" {
   battlefield A: "Mountain"
   hand A: "Magma Spray"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Magma Spray" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Soul-Scar Mage"
   assert graveyard A contains 1 "Magma Spray"
   assert battlefield B lacks "Grizzly Bears"
@@ -24,8 +26,10 @@ scenario "WouldDieExileInsteadTest.incendiaryFlow_SoulScarMageEffect_ShouldNotEx
   battlefield A: "Soul-Scar Mage"
   hand A: "Incendiary Flow"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Incendiary Flow" any_cost targeting any "Hill Giant"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Soul-Scar Mage"
   assert graveyard A contains 1 "Incendiary Flow"
   assert battlefield B lacks "Hill Giant"

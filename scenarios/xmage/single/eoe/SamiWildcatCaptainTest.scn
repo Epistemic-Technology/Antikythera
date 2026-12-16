@@ -10,12 +10,14 @@ scenario "SamiWildcatCaptainTest.test_Simple" {
   hand A: "Mountain"
   hand A: "Arcane Encyclopedia"
   hand A: "Fearless Halberdier"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Arcane Encyclopedia" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: play "Mountain"
   turn 1 precombat_main A: cast "Fearless Halberdier" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped_count "Mountain" 3
   assert battlefield A contains 1 "Arcane Encyclopedia"
   assert battlefield A contains 1 "Fearless Halberdier"

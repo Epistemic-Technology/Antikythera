@@ -14,7 +14,7 @@ scenario "ClashEffectTest.testClashYouWin" {
   answer A: "PlayerB"
   answer A: no
   answer B: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Paperfin Rascal" 3 3
 }
 
@@ -31,7 +31,7 @@ scenario "ClashEffectTest.testClashOppWin" {
   answer A: no
   answer B: yes
   answer B: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Paperfin Rascal" 2 2
   assert hand B contains 1 "Divination"
 }
@@ -48,7 +48,7 @@ scenario "ClashEffectTest.testClashNoWin" {
   answer A: "PlayerB"
   answer A: no
   answer B: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Paperfin Rascal" 2 2
 }
 
@@ -69,7 +69,7 @@ scenario "ClashEffectTest.testHoardersGreed" {
   answer A: "PlayerB"
   answer A: yes
   answer B: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 14
   assert hand A contains 1 "Memnite"
   assert hand A contains 1 "Metallic Sliver"

@@ -3,21 +3,23 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MindbreakTrapTest.mindBreakTrap_Exile_All_Spells" {
-  skip "unadjudicated: copies of 'Grapeshot' in B's Exile is 0, expected 1"
+  skip "unadjudicated: life of A is 14, expected 16"
   # from cards/single/wwk/MindbreakTrapTest.java
   battlefield B: 4 "Mountain"
   hand A: "Mindbreak Trap"
   hand B: 2 "Shock"
   hand B: "Grapeshot"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Shock" any_cost targeting player A
   turn 2 precombat_main B: cast "Shock" any_cost targeting player A
   turn 2 postcombat_main B: cast "Grapeshot" any_cost targeting player A
   answer B: no
   answer B: no
-  turn 2 postcombat_main A: wait
-  turn 2 postcombat_main B: wait
+  turn 2 postcombat_main A: wait one
+  turn 2 postcombat_main B: wait one
   turn 2 postcombat_main A: cast "Mindbreak Trap" alternative targeting any "Grapeshot", any "Grapeshot", any "Grapeshot"
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard B contains 2 "Shock"
   assert exile B contains 1 "Grapeshot"
   assert graveyard A contains 1 "Mindbreak Trap"

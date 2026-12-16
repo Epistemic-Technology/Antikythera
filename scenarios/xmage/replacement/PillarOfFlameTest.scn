@@ -5,12 +5,15 @@
 scenario "PillarOfFlameTest.testNotTriggeringExileItInstead" {
   skip "unadjudicated: life of B is 17, expected 16"
   # from cards/replacement/PillarOfFlameTest.java
+  lenient combat
   battlefield A: "Lightning Mauler"
   battlefield A: "Rakdos Cackler"
   hand A: "Pillar of Flame"
   hand A: "Stonewright"
   battlefield A: 3 "Mountain"
   battlefield B: "Dutiful Thrull"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: cast "Pillar of Flame" any_cost targeting player B
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
@@ -18,7 +21,7 @@ scenario "PillarOfFlameTest.testNotTriggeringExileItInstead" {
   turn 3 A: attack "Rakdos Cackler"
   turn 3 A: attack "Lightning Mauler"
   turn 3 B: block "Lightning Mauler" with "Dutiful Thrull"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life A 20
   assert life B 16
   assert battlefield A contains 1 "Rakdos Cackler"
@@ -30,14 +33,17 @@ scenario "PillarOfFlameTest.testNotTriggeringExileItInstead" {
 
 scenario "PillarOfFlameTest.testTriggeringExileItInstead" {
   # from cards/replacement/PillarOfFlameTest.java
+  lenient combat
   battlefield A: "Lightning Mauler"
   hand A: "Pillar of Flame"
   battlefield A: "Mountain"
   battlefield B: "Warmind Infantry"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: cast "Pillar of Flame" any_cost targeting any "Warmind Infantry"
   turn 3 A: attack "Lightning Mauler"
   turn 3 B: block "Lightning Mauler" with "Warmind Infantry"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Lightning Mauler"

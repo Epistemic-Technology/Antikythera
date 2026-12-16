@@ -9,8 +9,10 @@ scenario "CopySpellTest.ZadaHedronGrinderBoost" {
   battlefield A: "Zada, Hedron Grinder"
   battlefield A: "Pillarfield Ox"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Angelic Blessing" any_cost targeting any "Zada, Hedron Grinder"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Angelic Blessing"
   assert pt any A "Zada, Hedron Grinder" 6 6
   assert has any A "Zada, Hedron Grinder" flying
@@ -29,9 +31,11 @@ scenario "CopySpellTest.ZadaHedronGrinderAndSplicedSpell" {
   battlefield A: 2 "Island"
   battlefield A: "Zada, Hedron Grinder"
   battlefield A: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Into the Fray" any_cost targeting any "Zada, Hedron Grinder"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Into the Fray"
   assert hand A contains 1 "Evermind"
   assert hand A count 3
@@ -43,12 +47,14 @@ scenario "CopySpellTest.testSevinnesReclamation" {
   graveyard A: "Sevinne's Reclamation"
   graveyard A: "Mountain"
   graveyard A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sevinne's Reclamation" from graveyard targeting auto
   target A: "Mountain"
   answer A: yes
   answer A: yes
   target A: "Island"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Mountain"
   assert battlefield A contains 1 "Island"
 }

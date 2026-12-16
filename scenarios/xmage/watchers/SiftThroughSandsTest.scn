@@ -8,11 +8,12 @@ scenario "SiftThroughSandsTest.testTheUnspeakable" {
   hand A: "Sift Through Sands"
   hand A: "Peer Through Depths"
   hand A: "Reach Through Mists"
-  library A: "The Unspeakable", "The Unspeakable", "The Unspeakable", "The Unspeakable", 30 "Plains"
+  library A: "The Unspeakable", "The Unspeakable", "The Unspeakable", "The Unspeakable", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reach Through Mists" any_cost targeting auto
   turn 1 precombat_main A: cast "Peer Through Depths" any_cost targeting auto
   turn 1 postcombat_main A: cast "Sift Through Sands" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "The Unspeakable"
   assert hand A count 2
 }
@@ -23,10 +24,11 @@ scenario "SiftThroughSandsTest.testNotTheUnspeakable" {
   hand A: "Sift Through Sands"
   hand A: "Peer Through Depths"
   hand A: "Reach Through Mists"
-  library A: "The Unspeakable", "The Unspeakable", "The Unspeakable", "The Unspeakable", 30 "Plains"
+  library A: "The Unspeakable", "The Unspeakable", "The Unspeakable", "The Unspeakable", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reach Through Mists" any_cost targeting auto
   turn 1 postcombat_main A: cast "Sift Through Sands" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "The Unspeakable"
   assert hand A count 3
 }

@@ -7,8 +7,10 @@ scenario "TestActivatedContinuousEffect.testCard" {
   battlefield A: 3 "Mountain"
   battlefield A: "Captive Flame"
   battlefield A: "White Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Captive Flame" targeting any "White Knight"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "White Knight"
@@ -20,9 +22,11 @@ scenario "TestActivatedContinuousEffect.testCard2" {
   battlefield A: 3 "Mountain"
   battlefield A: "Captive Flame"
   battlefield A: "White Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Captive Flame" targeting any "White Knight"
   turn 1 precombat_main A: activate "Captive Flame" targeting any "White Knight"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "White Knight"

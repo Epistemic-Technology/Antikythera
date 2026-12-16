@@ -4,12 +4,15 @@
 
 scenario "InfernoTrapTest.testTwoDamageStepsCountOnlyAsOneCreature" {
   # from cards/single/zen/InfernoTrapTest.java
+  lenient combat
   battlefield A: "Mountain"
   hand A: "Inferno Trap"
   battlefield B: "Skyhunter Skirmisher"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Skyhunter Skirmisher"
   turn 2 postcombat_main A: check cannot_cast "Inferno"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 18
   assert life B 20
   assert graveyard A lacks "Inferno Trap"
@@ -18,14 +21,17 @@ scenario "InfernoTrapTest.testTwoDamageStepsCountOnlyAsOneCreature" {
 
 scenario "InfernoTrapTest.testPlayByAlternateCost" {
   # from cards/single/zen/InfernoTrapTest.java
+  lenient combat
   battlefield A: "Mountain"
   hand A: "Inferno Trap"
   battlefield B: "Skyhunter Skirmisher"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Skyhunter Skirmisher"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 postcombat_main A: cast "Inferno Trap" alternative targeting any "Skyhunter Skirmisher"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 16
   assert life B 20
   assert graveyard A contains 1 "Inferno Trap"

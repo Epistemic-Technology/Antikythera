@@ -4,42 +4,48 @@
 
 scenario "AjanisAidTest.test_DamageOnCreature_Prevent" {
   # from cards/single/aer/AjanisAidTest.java
+  lenient combat
   battlefield A: "Ajani's Aid"
   battlefield B: "Goblin Piker"
   battlefield A: "Caelorna, Coral Tyrant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Ajani's Aid" targeting auto
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
   turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert damage any A "Caelorna, Coral Tyrant" 0
   assert tapped all "Goblin Piker"
   assert graveyard A contains 1 "Ajani's Aid"
 }
 
 scenario "AjanisAidTest.test_DamageOnYou_Prevent" {
-  skip "unadjudicated: queued answer Text('Goblin Piker') was never used"
   # from cards/single/aer/AjanisAidTest.java
+  lenient combat
   battlefield A: "Ajani's Aid"
   battlefield B: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: activate "Ajani's Aid" targeting auto
   answer A: "Goblin Piker"
   turn 2 B: attack "Goblin Piker" at player A
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 20
   assert tapped all "Goblin Piker"
   assert graveyard A contains 1 "Ajani's Aid"
 }
 
 scenario "AjanisAidTest.test_DamageNonCombat_NoPrevent" {
-  skip "unadjudicated: queued answer Text('Prodigal Pyromancer') was never used"
   # from cards/single/aer/AjanisAidTest.java
   battlefield A: "Ajani's Aid"
   battlefield B: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ajani's Aid" targeting auto
   answer A: "Prodigal Pyromancer"
   turn 1 postcombat_main B: activate "Prodigal Pyromancer" targeting player A
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 19
   assert graveyard A contains 1 "Ajani's Aid"
 }

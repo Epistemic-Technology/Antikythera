@@ -9,10 +9,12 @@ scenario "MichikoKondaTest.testOppDealsToYou" {
   battlefield A: "Walking Corpse"
   battlefield B: "Barony Vampire"
   battlefield B: "Cunning Sparkmage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: activate "Cunning Sparkmage" targeting player A
   answer B: "Barony Vampire"
   target A: "Mayhem Devil"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 19
   assert life B 20
   assert battlefield A count 3
@@ -30,8 +32,10 @@ scenario "MichikoKondaTest.testOppDealsToYours" {
   battlefield A: "Walking Corpse"
   battlefield B: "Barony Vampire"
   battlefield B: "Cunning Sparkmage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: activate "Cunning Sparkmage" targeting any "Walking Corpse"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A count 3
@@ -47,8 +51,10 @@ scenario "MichikoKondaTest.testYouDealToYourself" {
   battlefield A: "Walking Corpse"
   battlefield B: "Barony Vampire"
   battlefield A: "Elves of Deep Shadow"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Elves of Deep Shadow" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 19
   assert life B 20
   assert battlefield A count 4

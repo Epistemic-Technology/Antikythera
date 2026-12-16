@@ -7,10 +7,12 @@ scenario "PhyrexianIngesterTest.test_Ingest" {
   hand A: "Phyrexian Ingester"
   battlefield A: 7 "Island"
   battlefield A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
   target A: "Elite Vanguard"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile A contains 1 "Elite Vanguard"
   assert pt any A "Phyrexian Ingester" 5 4
 }
@@ -22,13 +24,15 @@ scenario "PhyrexianIngesterTest.test_Panharmonicon" {
   battlefield A: "Panharmonicon"
   battlefield A: "Elite Vanguard"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
   answer A: "<i>Imprint</i>"
   target A: "Elite Vanguard"
   answer A: yes
   target A: "Grizzly Bears"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile A contains 1 "Elite Vanguard"
   assert exile A contains 1 "Grizzly Bears"
   assert pt any A "Phyrexian Ingester" 7 6
@@ -40,13 +44,15 @@ scenario "PhyrexianIngesterTest.test_DestroyInResponse" {
   battlefield A: 9 "Underground Sea"
   battlefield A: "Elite Vanguard"
   hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: "Elite Vanguard"
   turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Phyrexian Ingester"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile A contains 1 "Elite Vanguard"
   assert graveyard A contains 1 "Phyrexian Ingester"
 }
@@ -58,15 +64,16 @@ scenario "PhyrexianIngesterTest.test_BlinkInResponse" {
   battlefield A: 8 "Tundra"
   battlefield A: "Elite Vanguard"
   hand A: "Ephemerate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
   target A: "Elite Vanguard"
   turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Phyrexian Ingester"
   target A: "Elite Vanguard"
   answer A: no
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert exile A contains 1 "Elite Vanguard"
   assert pt any A "Phyrexian Ingester" 3 3
 }

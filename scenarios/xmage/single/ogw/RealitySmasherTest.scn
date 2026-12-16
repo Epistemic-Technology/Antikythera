@@ -8,11 +8,13 @@ scenario "RealitySmasherTest.testSimpleKillSpellChooseToDiscard" {
   hand B: "Doom Blade"
   hand B: "Sigiled Starfish"
   battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Doom Blade" any_cost targeting auto
   target B: "Reality Smasher"
   answer B: yes
   answer B: "Sigiled Starfish"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Doom Blade"
   assert hand B lacks "Sigiled Starfish"
   assert graveyard B contains 1 "Sigiled Starfish"
@@ -24,9 +26,11 @@ scenario "RealitySmasherTest.testSimpleKillSpellChooseNotToDiscard" {
   battlefield A: "Reality Smasher"
   hand B: "Doom Blade"
   battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Doom Blade" any_cost targeting auto
   target B: "Reality Smasher"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Doom Blade"
   assert battlefield A contains 1 "Reality Smasher"
 }
@@ -37,6 +41,8 @@ scenario "RealitySmasherTest.testTargettedByPyromancerGoggleCopy" {
   battlefield A: "Pyromancer's Goggles"
   hand A: "Lightning Bolt"
   hand A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Pyromancer's Goggles" targeting auto
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting auto
   target A: "Reality Smasher"
@@ -45,7 +51,7 @@ scenario "RealitySmasherTest.testTargettedByPyromancerGoggleCopy" {
   answer A: no
   answer A: yes
   answer A: "Swamp"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard A contains 2 "Swamp"
   assert graveyard B contains 1 "Reality Smasher"

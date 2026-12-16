@@ -10,6 +10,8 @@ scenario "CardsPutIntoGraveyardWatcherTest.test_FromBattlefield_FaithsReward" {
   battlefield A: 2 "Mountain"
   battlefield A: "Delver of Secrets"
   battlefield A: "Kazandu Mammoth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: no
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Delver of Secrets"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Kazandu Mammoth"
@@ -18,7 +20,7 @@ scenario "CardsPutIntoGraveyardWatcherTest.test_FromBattlefield_FaithsReward" {
   turn 1 precombat_main A: check graveyard A contains 1 "Delver of Secrets"
   turn 1 precombat_main A: check graveyard A contains 1 "Kazandu Mammoth"
   turn 1 precombat_main A: cast "Faith's Reward" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Delver of Secrets"
   assert battlefield A contains 1 "Kazandu Mammoth"
 }

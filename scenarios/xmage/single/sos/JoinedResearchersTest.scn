@@ -8,8 +8,10 @@ scenario "JoinedResearchersTest.test_BecomesPrepared_OpponentsEndStep" {
   battlefield A: "Joined Researchers"
   hand A: 2 "Plains"
   hand B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: check exile A lacks "Secret Rendezvous"
-  run_to turn 3 upkeep
+  run_through turn 3 upkeep
   assert exile A contains 1 "Secret Rendezvous"
 }
 
@@ -18,6 +20,8 @@ scenario "JoinedResearchersTest.test_NotPrepared_OpponentHasNotMoreCards" {
   battlefield A: "Joined Researchers"
   hand A: 3 "Plains"
   hand B: 2 "Island"
-  run_to turn 3 upkeep
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 3 upkeep
   assert exile A lacks "Secret Rendezvous"
 }

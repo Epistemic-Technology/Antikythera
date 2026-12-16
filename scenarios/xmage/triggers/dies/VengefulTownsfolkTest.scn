@@ -11,10 +11,12 @@ scenario "VengefulTownsfolkTest.testOnTokens" {
   battlefield B: 3 "Plains"
   battlefield B: 2 "Forest"
   battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
   answer B: "Vengeful Townsfolk"
   turn 2 precombat_main B: cast "Duneblast" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard B contains 1 "Duneblast"
   assert battlefield A count 3
   assert battlefield A contains 1 "Vengeful Townsfolk"
@@ -29,9 +31,11 @@ scenario "VengefulTownsfolkTest.testOnNonToken" {
   battlefield B: 3 "Plains"
   battlefield B: 2 "Forest"
   battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer B: "Vengeful Townsfolk"
   turn 2 precombat_main B: cast "Duneblast" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard B contains 1 "Duneblast"
   assert graveyard A contains 3 "Grizzly Bears"
   assert battlefield A count 1
@@ -46,9 +50,11 @@ scenario "VengefulTownsfolkTest.testTwoSeparateDestroy" {
   battlefield A: "Elite Vanguard"
   hand B: 2 "Doom Blade"
   battlefield B: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Elite Vanguard"
   turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 2 "Doom Blade"
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard A contains 1 "Elite Vanguard"
@@ -64,9 +70,11 @@ scenario "VengefulTownsfolkTest.testControllerMatters" {
   battlefield A: "Elite Vanguard"
   hand B: 2 "Doom Blade"
   battlefield B: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Elite Vanguard"
   turn 1 precombat_main B: cast "Doom Blade" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 2 "Doom Blade"
   assert graveyard B contains 1 "Grizzly Bears"
   assert graveyard A contains 1 "Elite Vanguard"
@@ -82,10 +90,12 @@ scenario "VengefulTownsfolkTest.testDoubleSacrifice" {
   battlefield A: "Elite Vanguard"
   hand B: "Barter in Blood"
   battlefield B: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Barter in Blood" any_cost targeting auto
   answer A: "Grizzly Bears"
   answer A: "Elite Vanguard"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard B contains 1 "Barter in Blood"
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard A contains 1 "Elite Vanguard"

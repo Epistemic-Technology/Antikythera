@@ -10,9 +10,11 @@ scenario "SpellskiteTest.testDisabledEffectOnChangeZone" {
   battlefield A: "Wild Defiance"
   battlefield A: "Spellskite"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: activate "Spellskite" targeting any "Lightning Bolt"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Spellskite"
   assert life A 18
@@ -27,9 +29,11 @@ scenario "SpellskiteTest.testRedirectBolt" {
   hand A: "Lightning Bolt"
   battlefield B: "Spellskite"
   battlefield B: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main B: activate "Spellskite" targeting any "Lightning Bolt"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Lightning Bolt"
   assert life A 20
   assert life B 18
@@ -41,8 +45,10 @@ scenario "SpellskiteTest.testWildDefiance" {
   hand A: "Flame Slash"
   battlefield B: "Wild Defiance"
   battlefield B: "Spellskite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flame Slash" any_cost targeting any "Spellskite"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Flame Slash"
   assert pt any B "Spellskite" 3 7
 }

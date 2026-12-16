@@ -8,8 +8,10 @@ scenario "EssenceHarvestTest.test_no_creature" {
   battlefield A: 3 "Swamp"
   battlefield B: "Goblin Piker"
   battlefield B: "Merfolk of the Pearl Trident"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Essence Harvest" any_cost targeting player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 20
   assert life B 20
 }
@@ -23,8 +25,10 @@ scenario "EssenceHarvestTest.test_4_power" {
   battlefield A: "Borderland Minotaur"
   battlefield B: "Goblin Piker"
   battlefield B: "Merfolk of the Pearl Trident"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Essence Harvest" any_cost targeting player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 24
   assert life B 16
 }

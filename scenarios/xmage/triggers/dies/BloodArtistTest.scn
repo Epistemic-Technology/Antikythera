@@ -9,13 +9,15 @@ scenario "BloodArtistTest.testDisabledEffectOnChangeZone" {
   battlefield A: 2 "Blood Artist"
   graveyard A: "Blood Artist"
   battlefield B: "Bloodflow Connoisseur"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Blood Artist"
   answer A: "Whenever {this} or another creature"
   target A: player B
   target A: player B
   turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Bloodflow Connoisseur"
   target A: player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 23
   assert life B 17
 }
@@ -27,11 +29,13 @@ scenario "BloodArtistTest.testWithBoneSplinters" {
   battlefield A: "Blood Artist"
   battlefield A: "Silvercoat Lion"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bone Splinters" any_cost targeting any "Pillarfield Ox"
   answer A: "Silvercoat Lion"
   target A: player B
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Bone Splinters"
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard B contains 1 "Pillarfield Ox"
@@ -45,10 +49,12 @@ scenario "BloodArtistTest.testWithBoneSplinters2" {
   hand A: "Bone Splinters"
   battlefield A: "Blood Artist"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bone Splinters" any_cost targeting any "Pillarfield Ox"
   answer A: "Blood Artist"
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Bone Splinters"
   assert graveyard A contains 1 "Blood Artist"
   assert graveyard B contains 1 "Pillarfield Ox"
@@ -64,11 +70,13 @@ scenario "BloodArtistTest.testWithBoneSplinters3" {
   battlefield A: "Blood Artist"
   battlefield B: "Pillarfield Ox"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bone Splinters" any_cost targeting any "Pillarfield Ox"
   answer A: "Blood Artist"
   target A: player B
   turn 1 precombat_main A: cast "Terror" any_cost targeting any "Silvercoat Lion" in response to "Bone Splinters"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Bone Splinters"
   assert graveyard A contains 1 "Terror"
   assert graveyard A contains 1 "Blood Artist"

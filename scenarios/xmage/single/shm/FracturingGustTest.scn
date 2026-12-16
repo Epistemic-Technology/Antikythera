@@ -7,8 +7,10 @@ scenario "FracturingGustTest.testWithTriggerdAbility" {
   battlefield A: 5 "Forest"
   hand A: "Fracturing Gust"
   battlefield A: "Guardian Automaton"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Fracturing Gust" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Fracturing Gust"
   assert graveyard A contains 1 "Guardian Automaton"
   assert life A 25
@@ -20,8 +22,10 @@ scenario "FracturingGustTest.testWithIndestructible" {
   battlefield A: 5 "Forest"
   hand A: "Fracturing Gust"
   battlefield B: "Darksteel Gargoyle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Fracturing Gust" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Fracturing Gust"
   assert battlefield B contains 1 "Darksteel Gargoyle"
   assert life A 20
@@ -34,8 +38,10 @@ scenario "FracturingGustTest.testWithRestInPeace" {
   hand A: "Fracturing Gust"
   battlefield B: "Ornithopter"
   battlefield B: "Rest in Peace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Fracturing Gust" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Fracturing Gust"
   assert graveyard B lacks "Ornithopter"
   assert exile B contains 1 "Ornithopter"

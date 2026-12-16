@@ -7,8 +7,10 @@ scenario "DrownerOfTruthTest.test_Cast_NoColorless" {
   hand A: "Drowner of Truth"
   battlefield A: 4 "Forest"
   battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Drowner of Truth" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A count 8
 }
 
@@ -18,7 +20,9 @@ scenario "DrownerOfTruthTest.test_Cast_Colorless" {
   battlefield A: 2 "Forest"
   battlefield A: 2 "Wastes"
   battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Drowner of Truth" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A count 10
 }

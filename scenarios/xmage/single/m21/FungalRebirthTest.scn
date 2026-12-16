@@ -9,10 +9,12 @@ scenario "FungalRebirthTest.createToken" {
   battlefield A: 5 "Swamp"
   battlefield A: 5 "Forest"
   hand A: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Terror" any_cost targeting any "Grizzly Bears"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Fungal Rebirth" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 2 "Saproling"
 }

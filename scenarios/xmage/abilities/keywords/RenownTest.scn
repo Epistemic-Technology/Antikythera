@@ -4,13 +4,16 @@
 
 scenario "RenownTest.testKnightOfThePilgrimsRoad" {
   # from cards/abilities/keywords/RenownTest.java
+  lenient combat
   battlefield A: 3 "Plains"
   hand A: "Knight of the Pilgrim's Road"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Knight of the Pilgrim's Road" any_cost targeting auto
   turn 3 A: attack "Knight of the Pilgrim's Road"
   turn 5 A: attack "Knight of the Pilgrim's Road"
   turn 7 A: attack "Knight of the Pilgrim's Road"
-  run_to turn 7 postcombat_main
+  run_through turn 7 postcombat_main
   assert pt any A "Knight of the Pilgrim's Road" 4 3
   assert life A 20
   assert life B 9
@@ -18,13 +21,15 @@ scenario "RenownTest.testKnightOfThePilgrimsRoad" {
 
 scenario "RenownTest.testRelicSeeker" {
   # from cards/abilities/keywords/RenownTest.java
+  lenient combat
   battlefield A: 2 "Plains"
   hand A: "Relic Seeker"
-  library A: "Veteran's Sidearm", 30 "Plains"
+  library A: "Veteran's Sidearm", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Relic Seeker" any_cost targeting auto
   turn 3 A: attack "Relic Seeker"
   turn 5 A: attack "Relic Seeker"
-  run_to turn 5 postcombat_main
+  run_through turn 5 postcombat_main
   assert pt any A "Relic Seeker" 3 3
   assert hand A contains 1 "Veteran's Sidearm"
   assert life A 20
@@ -33,13 +38,15 @@ scenario "RenownTest.testRelicSeeker" {
 
 scenario "RenownTest.testHonoredHierarch" {
   # from cards/abilities/keywords/RenownTest.java
+  lenient combat
   battlefield A: "Forest"
   hand A: "Honored Hierarch"
-  library A: "Veteran's Sidearm", 30 "Plains"
+  library A: "Veteran's Sidearm", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Honored Hierarch" any_cost targeting auto
   turn 3 A: attack "Honored Hierarch"
   turn 5 A: attack "Honored Hierarch"
-  run_to turn 5 postcombat_main
+  run_through turn 5 postcombat_main
   assert pt any A "Honored Hierarch" 2 2
   assert untapped all "Honored Hierarch"
   assert has any A "Honored Hierarch" vigilance
@@ -49,13 +56,16 @@ scenario "RenownTest.testHonoredHierarch" {
 
 scenario "RenownTest.testRhoxMaulers" {
   # from cards/abilities/keywords/RenownTest.java
+  lenient combat
   battlefield A: 5 "Forest"
   hand A: "Rhox Maulers"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rhox Maulers" any_cost targeting auto
   turn 3 A: attack "Rhox Maulers"
   turn 5 A: attack "Rhox Maulers"
   turn 7 A: attack "Rhox Maulers"
-  run_to turn 7 postcombat_main
+  run_through turn 7 postcombat_main
   assert pt any A "Rhox Maulers" 6 6
   assert life A 20
   assert life B 4

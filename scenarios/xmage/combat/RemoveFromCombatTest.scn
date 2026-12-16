@@ -4,13 +4,16 @@
 
 scenario "RemoveFromCombatTest.test_RemoveAttackerWithDefendingPlayerTriggeredAbilityOnStack" {
   # from combat/RemoveFromCombatTest.java
+  lenient combat
   hand A: "Swords to Plowshares"
   battlefield A: "Agate-Blade Assassin"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Agate-Blade Assassin" at player B
   turn 1 declare_attackers A: cast "Swords to Plowshares" any_cost targeting auto
   target A: "Agate-Blade Assassin"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 19
   assert life A 22
 }

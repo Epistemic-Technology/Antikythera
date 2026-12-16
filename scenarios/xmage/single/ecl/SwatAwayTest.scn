@@ -4,13 +4,16 @@
 
 scenario "SwatAwayTest.test_CostReducedWhileOpponentCreatureAttacksYou" {
   # from cards/single/ecl/SwatAwayTest.java
+  lenient combat
   hand A: "Swat Away"
   battlefield A: 2 "Island"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Grizzly Bears" at player A
   turn 2 declare_blockers A: cast "Swat Away" any_cost targeting any "Grizzly Bears"
   answer B: yes
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield B lacks "Grizzly Bears"
   assert library B contains 1 "Grizzly Bears"
   assert life A 20

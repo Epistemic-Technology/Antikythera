@@ -9,6 +9,8 @@ scenario "IntrepidPaleontologistTest.test_recast" {
   battlefield A: 9 "Volcanic Island"
   hand A: "Unsummon"
   graveyard A: "Frenzied Raptor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Intrepid Paleontologist" targeting any "Frenzied Raptor"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -21,7 +23,7 @@ scenario "IntrepidPaleontologistTest.test_recast" {
   turn 1 postcombat_main A: cast "Frenzied Raptor" from graveyard any_cost targeting auto
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Frenzied Raptor"
   assert counters any "Frenzied Raptor" finality 0
 }
@@ -33,6 +35,8 @@ scenario "IntrepidPaleontologistTest.test_double" {
   battlefield A: 10 "Mountain"
   graveyard A: "Frenzied Raptor"
   graveyard A: "Scytheclaw Raptor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Intrepid Paleontologist" targeting any "Frenzied Raptor"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -45,7 +49,7 @@ scenario "IntrepidPaleontologistTest.test_double" {
   turn 1 precombat_main A: cast "Scytheclaw Raptor" from graveyard any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Frenzied Raptor"
   assert battlefield A contains 1 "Scytheclaw Raptor"
   assert counters any "Frenzied Raptor" finality 1

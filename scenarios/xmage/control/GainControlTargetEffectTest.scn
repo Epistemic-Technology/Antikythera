@@ -6,10 +6,12 @@ scenario "GainControlTargetEffectTest.testPermanentControlEffect" {
   # from cards/control/GainControlTargetEffectTest.java
   hand A: "Smelt-Ward Gatekeepers"
   battlefield A: 4 "Mountain"
-  battlefield A: 2 "Boros Guildgate"
+  battlefield A: 2 "Boros Guildgate" tapped
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Smelt-Ward Gatekeepers" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Silvercoat Lion"
   assert has any A "Silvercoat Lion" haste
 }
@@ -21,10 +23,12 @@ scenario "GainControlTargetEffectTest.testKeepControlOfMutavault" {
   battlefield A: 3 "Island"
   battlefield B: "Island"
   battlefield B: "Mutavault"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: activate "Mutavault" ability 2 targeting auto
   turn 2 postcombat_main A: activate "Vedalken Shackles" targeting any "Mutavault"
   answer A: no
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert battlefield B lacks "Mutavault"
   assert battlefield A contains 1 "Mutavault"
 }
@@ -35,10 +39,12 @@ scenario "GainControlTargetEffectTest.testSkyfireKirinStealCreatureSameCMC" {
   hand A: "Ore Gorger"
   battlefield A: 5 "Mountain"
   battlefield B: "Angel of Light"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ore Gorger" any_cost targeting auto
   answer A: yes
   target A: "Angel of Light"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Ore Gorger"
   assert battlefield A contains 1 "Angel of Light"
   assert battlefield B lacks "Angel of Light"

@@ -6,10 +6,11 @@ scenario "PraetorsGraspTest.test_SimpleCast" {
   # from cards/continuous/PraetorsGraspTest.java
   hand A: "Praetor's Grasp"
   battlefield A: 3 "Swamp"
-  library B: "Mountain", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Mountain", 30 "Mountain"
   turn 1 precombat_main A: cast "Praetor's Grasp" any_cost targeting auto
   target A: player B
   target A: "Mountain"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Praetor's Grasp"
 }

@@ -4,11 +4,14 @@
 
 scenario "GravebladeMarauderTest.testTwoAttackers" {
   # from cards/triggers/damage/GravebladeMarauderTest.java
+  lenient combat
   graveyard B: 3 "Silvercoat Lion"
   battlefield B: 2 "Graveblade Marauder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Graveblade Marauder"
   turn 2 B: attack "Graveblade Marauder"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life A 12
   assert life B 20
 }

@@ -6,9 +6,10 @@ scenario "ElrondMoonReaderTest.test_ActivateAbilityOfCreature_Draw" {
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"
   battlefield A: "Prodigal Pyromancer"
-  library A: "Island", 30 "Plains"
+  library A: "Island", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 19
   assert hand A contains 1 "Island"
 }
@@ -17,9 +18,10 @@ scenario "ElrondMoonReaderTest.test_OpponentActivates_NoTrigger" {
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"
   battlefield B: "Prodigal Pyromancer"
-  library A: "Island", 30 "Plains"
+  library A: "Island", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: activate "Prodigal Pyromancer" targeting player A
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 19
   assert hand A lacks "Island"
 }
@@ -29,9 +31,10 @@ scenario "ElrondMoonReaderTest.test_AbilityOfCreatureCardInHand_NoTrigger" {
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"
   hand A: "Street Wraith"
-  library A: "Island", "Island", 30 "Plains"
+  library A: "Island", "Island", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Street Wraith" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Street Wraith"
   assert hand A contains 1 "Island"
 }
@@ -42,12 +45,14 @@ scenario "ElrondMoonReaderTest.test_Flicker_TokenDoesNotReturn" {
   battlefield A: 7 "Island"
   hand A: "Raise the Alarm"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Elrond, Moon-Reader" targeting auto
   target A: "Soldier"
   target A: none
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A contains 1 "Soldier"
 }

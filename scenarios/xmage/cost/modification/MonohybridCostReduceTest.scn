@@ -3,11 +3,13 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MonohybridCostReduceTest.test_CostReduction_First" {
-  skip "unadjudicated: cast 'Reaper King' is not legal for A at turn 1 precombat_main; legal options: [activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Bl"
+  skip "unadjudicated: cast 'Reaper King' is not legal for A at turn 1 precombat_main; legal options: [activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus"
   # from cards/cost/modification/MonohybridCostReduceTest.java
   battlefield A: "Etherium Sculptor"
   hand A: "Reaper King"
   battlefield A: 9 "Blinkmoth Nexus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reaper King" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
 }

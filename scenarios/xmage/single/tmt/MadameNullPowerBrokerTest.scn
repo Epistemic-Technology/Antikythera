@@ -3,14 +3,15 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MadameNullPowerBrokerTest.testBasic" {
-  skip "unadjudicated: power/toughness of 'Balduvian Bears' is [], expected 4/4"
   # from cards/single/tmt/MadameNullPowerBrokerTest.java
   battlefield A: "Madame Null, Power Broker"
   hand A: "Balduvian Bears"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Balduvian Bears" any_cost targeting auto
   answer A: yes
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert pt any A "Balduvian Bears" 4 4
   assert life A 18
 }

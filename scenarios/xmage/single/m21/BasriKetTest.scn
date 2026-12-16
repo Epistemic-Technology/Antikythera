@@ -6,28 +6,36 @@ scenario "BasriKetTest.addCounterOnCreature" {
   # from cards/single/m21/BasriKetTest.java
   battlefield A: "Basri Ket"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Basri Ket" targeting auto
   target A: "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Grizzly Bears" +1/+1 1
   assert has any A "Grizzly Bears" indestructible
 }
 
 scenario "BasriKetTest.attack" {
   # from cards/single/m21/BasriKetTest.java
+  lenient combat
   battlefield A: "Basri Ket"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: activate "Basri Ket" ability 2 targeting auto
   turn 3 A: attack "Grizzly Bears"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life B 17
   assert battlefield A contains 1 "Soldier"
 }
 
 scenario "BasriKetTest.emblem" {
   # from cards/single/m21/BasriKetTest.java
+  lenient combat
   battlefield A: "Basri Ket"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Basri Ket" targeting auto
   target A: "Grizzly Bears"
   turn 3 precombat_main A: activate "Basri Ket" targeting auto
@@ -36,7 +44,7 @@ scenario "BasriKetTest.emblem" {
   target A: "Grizzly Bears"
   turn 7 precombat_main A: activate "Basri Ket" ability 3 targeting auto
   turn 7 A: attack "Grizzly Bears"
-  run_to turn 7 postcombat_main
+  run_through turn 7 postcombat_main
   assert life B 14
   assert battlefield A contains 1 "Soldier"
 }

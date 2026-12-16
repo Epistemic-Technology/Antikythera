@@ -6,11 +6,12 @@ scenario "DoIfCostPaidTest.testCannotPay" {
   # from cards/conditional/DoIfCostPaidTest.java
   hand A: "Thirst for Meaning"
   battlefield A: 3 "Island"
-  library A: "Glory Seeker", "Runeclaw Bear", "Craw Wurm", 30 "Plains"
+  library A: "Glory Seeker", "Runeclaw Bear", "Craw Wurm", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thirst for Meaning" any_cost targeting auto
   answer A: "Runeclaw Bear"
   answer A: "Glory Seeker"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A count 3
   assert graveyard A contains 1 "Thirst for Meaning"
   assert graveyard A contains 1 "Runeclaw Bear"

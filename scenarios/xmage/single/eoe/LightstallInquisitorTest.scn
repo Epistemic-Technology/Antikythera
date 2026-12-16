@@ -7,10 +7,12 @@ scenario "LightstallInquisitorTest.test_Land" {
   hand A: "Lightstall Inquisitor"
   hand B: "Savannah"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightstall Inquisitor" any_cost targeting auto
   answer B: "Savannah"
   turn 2 precombat_main B: play "Savannah"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield B contains 1 "Savannah"
   assert tapped_count "Savannah" 1
 }
@@ -21,10 +23,12 @@ scenario "LightstallInquisitorTest.test_NonLand" {
   hand B: "Centaur Courser"
   battlefield A: "Plains"
   battlefield B: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightstall Inquisitor" any_cost targeting auto
   answer B: "Centaur Courser"
   turn 2 precombat_main B: cast "Centaur Courser" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield B contains 1 "Centaur Courser"
   assert tapped_count "Forest" 4
   assert untapped_count "Centaur Courser" 1

@@ -9,9 +9,11 @@ scenario "AwakenTest.testCastWithAwaken" {
   battlefield A: "Plains"
   hand A: "Ruinous Path"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ruinous Path" awakened targeting any "Silvercoat Lion"
   target A: "Plains"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Plains" 4 4
   assert graveyard B contains 1 "Silvercoat Lion"
 }
@@ -20,15 +22,17 @@ scenario "AwakenTest.testShamblingVentAndAnimation" {
   skip "unadjudicated: 'Scatter to the Winds' takes 2 target(s) but 1 were scripted"
   # from cards/abilities/keywords/AwakenTest.java
   battlefield A: 5 "Underground Sea"
-  battlefield A: "Shambling Vent"
+  battlefield A: "Shambling Vent" tapped
   hand A: "Scatter to the Winds"
   battlefield B: 2 "Plains"
   hand B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Silvercoat Lion" any_cost targeting auto
   turn 2 precombat_main A: cast "Scatter to the Winds" awakened targeting any "Silvercoat Lion"
   target A: "Shambling Vent"
   turn 3 precombat_main A: activate "Shambling Vent" targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard A contains 1 "Scatter to the Winds"
   assert pt any A "Shambling Vent" 5 6
   assert graveyard B contains 1 "Silvercoat Lion"
@@ -38,14 +42,16 @@ scenario "AwakenTest.testShamblingVent" {
   skip "unadjudicated: 'Scatter to the Winds' takes 2 target(s) but 1 were scripted"
   # from cards/abilities/keywords/AwakenTest.java
   battlefield A: 5 "Island"
-  battlefield A: "Shambling Vent"
+  battlefield A: "Shambling Vent" tapped
   hand A: "Scatter to the Winds"
   battlefield B: 2 "Plains"
   hand B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Silvercoat Lion" any_cost targeting auto
   turn 2 precombat_main A: cast "Scatter to the Winds" awakened targeting any "Silvercoat Lion"
   target A: "Shambling Vent"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard A contains 1 "Scatter to the Winds"
   assert pt any A "Shambling Vent" 3 3
   assert graveyard B contains 1 "Silvercoat Lion"
@@ -57,9 +63,11 @@ scenario "AwakenTest.testClutchOfCurrents" {
   battlefield A: 5 "Island"
   hand A: "Clutch of Currents"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clutch of Currents" awakened targeting any "Silvercoat Lion"
   target A: "Island"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Clutch of Currents"
   assert hand B contains 1 "Silvercoat Lion"
   assert battlefield A contains 5 "Island"
@@ -72,11 +80,13 @@ scenario "AwakenTest.test_CastNormalSpell" {
   battlefield A: 6 "Island"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Scatter to the Winds" any_cost targeting any "Lightning Bolt"
   turn 1 begin_combat B: check life B 20
   turn 1 begin_combat A: check hand A lacks "Lightning Bolt"
-  run_to turn 1 end
+  run_through turn 1 end
 }
 
 scenario "AwakenTest.test_CastAwakenSpell" {
@@ -86,10 +96,12 @@ scenario "AwakenTest.test_CastAwakenSpell" {
   battlefield A: 6 "Island"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Scatter to the Winds" awakened targeting any "Lightning Bolt"
   target A: "Island"
   turn 1 begin_combat B: check life B 20
   turn 1 begin_combat A: check hand A lacks "Lightning Bolt"
-  run_to turn 1 end
+  run_through turn 1 end
 }

@@ -7,10 +7,12 @@ scenario "ChiefOfTheFoundryTest.testBoostOtherFoundry" {
   battlefield A: 6 "Swamp"
   hand A: "Chief of the Foundry"
   hand A: "Chief of the Foundry"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chief of the Foundry" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Chief of the Foundry" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt all A "Chief of the Foundry" 3 4
 }

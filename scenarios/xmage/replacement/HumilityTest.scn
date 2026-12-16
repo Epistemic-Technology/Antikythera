@@ -7,6 +7,8 @@ scenario "HumilityTest.testHumilityAndMasumaro" {
   battlefield B: "Masumaro, First to Live"
   battlefield A: "Humility"
   hand B: 3 "Plains"
-  run_to turn 1 precombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
   assert pt any B "Masumaro, First to Live" 1 1
 }

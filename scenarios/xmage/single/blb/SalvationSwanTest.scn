@@ -7,10 +7,12 @@ scenario "SalvationSwanTest.test_Simple" {
   battlefield A: 4 "Plains"
   battlefield A: "Grizzly Bears"
   hand A: "Salvation Swan"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Salvation Swan" any_cost targeting auto
   target A: "Grizzly Bears"
   turn 1 postcombat_main A: check exile A contains 1 "Grizzly Bears"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A contains 1 "Grizzly Bears"
   assert counters any "Grizzly Bears" flying 1
 }

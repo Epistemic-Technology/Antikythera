@@ -8,8 +8,10 @@ scenario "RetraceTest.SimpleRetrace" {
   graveyard A: "Raven's Crime"
   hand A: "Swamp"
   hand B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raven's Crime" from graveyard any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Raven's Crime"
   assert graveyard A contains 1 "Swamp"
   assert graveyard B contains 1 "Silvercoat Lion"
@@ -22,8 +24,10 @@ scenario "RetraceTest.RetraceCostIncreaseCanPay" {
   hand A: "Swamp"
   battlefield B: "Thalia, Guardian of Thraben"
   hand B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raven's Crime" from graveyard any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Raven's Crime"
   assert graveyard A contains 1 "Swamp"
   assert graveyard B contains 1 "Silvercoat Lion"
@@ -35,8 +39,10 @@ scenario "RetraceTest.RetraceCastFromGraveyard" {
   graveyard A: "Worm Harvest"
   graveyard A: 2 "Swamp"
   hand A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Worm Harvest" from graveyard any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 3 "Worm"
   assert graveyard A contains 1 "Mountain"
 }

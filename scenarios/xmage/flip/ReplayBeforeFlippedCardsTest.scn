@@ -7,8 +7,10 @@ scenario "ReplayBeforeFlippedCardsTest.testHanweirMilitiaCaptain" {
   battlefield A: 2 "Plains"
   hand A: "Hanweir Militia Captain"
   battlefield A: 4 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hanweir Militia Captain" any_cost targeting auto
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert battlefield A lacks "Hanweir Militia Captain"
   assert battlefield A contains 1 "Westvale Cult Leader"
   assert pt any A "Westvale Cult Leader" 5 5
@@ -21,10 +23,12 @@ scenario "ReplayBeforeFlippedCardsTest.testHanweirMilitiaCaptainReturned" {
   battlefield A: 4 "Silvercoat Lion"
   battlefield B: 2 "Island"
   hand B: "Just the Wind"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hanweir Militia Captain" any_cost targeting auto
   turn 3 draw B: cast "Just the Wind" any_cost targeting any "Westvale Cult Leader"
   turn 3 precombat_main A: cast "Hanweir Militia Captain" any_cost targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard B contains 1 "Just the Wind"
   assert battlefield A contains 1 "Hanweir Militia Captain"
   assert pt any A "Hanweir Militia Captain" 2 2

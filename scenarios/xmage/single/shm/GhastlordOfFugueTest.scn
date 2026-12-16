@@ -4,12 +4,15 @@
 
 scenario "GhastlordOfFugueTest.test_ExileChosenCard" {
   # from cards/single/shm/GhastlordOfFugueTest.java
+  lenient combat
   battlefield A: "Ghastlord of Fugue"
   hand B: "Grizzly Bears"
   hand B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Ghastlord of Fugue"
   answer A: "Plains"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 16
   assert exile B contains 1 "Plains"
   assert hand B contains 1 "Grizzly Bears"
@@ -18,9 +21,12 @@ scenario "GhastlordOfFugueTest.test_ExileChosenCard" {
 
 scenario "GhastlordOfFugueTest.test_EmptyHand_NothingToChoose" {
   # from cards/single/shm/GhastlordOfFugueTest.java
+  lenient combat
   battlefield A: "Ghastlord of Fugue"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Ghastlord of Fugue"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 16
   assert exile B count 0
 }

@@ -8,10 +8,12 @@ scenario "SilverquillTheDisputantTest.test_Simple" {
   battlefield A: "Squire"
   hand A: "Chaplain's Blessing"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chaplain's Blessing" any_cost targeting auto
   answer A: yes
   answer A: "Squire"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 30
   assert graveyard A contains 1 "Squire"
 }

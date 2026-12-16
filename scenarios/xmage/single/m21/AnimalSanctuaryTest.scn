@@ -7,8 +7,10 @@ scenario "AnimalSanctuaryTest.boostBird" {
   battlefield A: "Animal Sanctuary"
   battlefield A: 2 "Plains"
   battlefield A: "Birds of Paradise"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Birds of Paradise"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Birds of Paradise" +1/+1 1
 }
 
@@ -17,8 +19,10 @@ scenario "AnimalSanctuaryTest.boostCat" {
   battlefield A: "Animal Sanctuary"
   battlefield A: 2 "Plains"
   battlefield A: "Ajani's Pridemate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Ajani's Pridemate"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Ajani's Pridemate" +1/+1 1
 }
 
@@ -27,8 +31,10 @@ scenario "AnimalSanctuaryTest.boostDog" {
   battlefield A: "Animal Sanctuary"
   battlefield A: 2 "Plains"
   battlefield A: "Wild Mongrel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Wild Mongrel"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Wild Mongrel" +1/+1 1
 }
 
@@ -37,8 +43,10 @@ scenario "AnimalSanctuaryTest.boostGoat" {
   battlefield A: "Animal Sanctuary"
   battlefield A: 2 "Plains"
   battlefield A: "Mountain Goat"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Mountain Goat"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Mountain Goat" +1/+1 1
 }
 
@@ -47,8 +55,10 @@ scenario "AnimalSanctuaryTest.boostOx" {
   battlefield A: "Animal Sanctuary"
   battlefield A: 2 "Plains"
   battlefield A: "Raging Bull"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Raging Bull"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Raging Bull" +1/+1 1
 }
 
@@ -57,7 +67,9 @@ scenario "AnimalSanctuaryTest.boostSnake" {
   battlefield A: "Animal Sanctuary"
   battlefield A: 2 "Plains"
   battlefield A: "Anaconda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Anaconda"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert counters any "Anaconda" +1/+1 1
 }

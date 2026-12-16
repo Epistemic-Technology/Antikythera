@@ -6,9 +6,11 @@ scenario "SacrificeTargetCostTest.testSimpleCost" {
   # from cards/cost/sacrifice/SacrificeTargetCostTest.java
   battlefield A: "Marrow-Gnawer"
   battlefield A: "Karumonix, the Rat King"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Marrow-Gnawer" targeting auto
   answer A: "Karumonix, the Rat King"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Marrow-Gnawer"
   assert battlefield A contains 1 "Rat"
   assert graveyard A contains 1 "Karumonix, the Rat King"
@@ -20,6 +22,8 @@ scenario "SacrificeTargetCostTest.testDoUnlessSacrificeTrigger" {
   hand A: 2 "Demanding Dragon"
   battlefield A: 5 "Mountain"
   battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Demanding Dragon" any_cost targeting auto
   target A: player B
   answer B: no
@@ -27,7 +31,7 @@ scenario "SacrificeTargetCostTest.testDoUnlessSacrificeTrigger" {
   target A: player B
   answer B: yes
   answer B: "Memnite"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard B contains 1 "Memnite"
 }
 
@@ -38,6 +42,8 @@ scenario "SacrificeTargetCostTest.testDoUnlessSacrificeActivated" {
   battlefield B: "Memnite"
   hand A: "Tergrid, God of Fright // Tergrid's Lantern"
   hand B: "Memnarch"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tergrid's Lantern" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -49,7 +55,7 @@ scenario "SacrificeTargetCostTest.testDoUnlessSacrificeActivated" {
   answer B: yes
   answer B: yes
   answer B: "Memnite"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 17
   assert battlefield B lacks "Memnite"
   assert graveyard B contains 1 "Memnite"

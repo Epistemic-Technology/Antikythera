@@ -7,8 +7,10 @@ scenario "ZulaportCutthroatTest.testDiesAndControllerDamage" {
   battlefield A: "Zulaport Cutthroat"
   battlefield B: "Mountain"
   hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Zulaport Cutthroat"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Zulaport Cutthroat"
   assert life A 21
@@ -22,12 +24,14 @@ scenario "ZulaportCutthroatTest.testTriggersWhenDevoured" {
   battlefield A: "Grizzly Bears"
   battlefield A: 3 "Forest"
   hand A: "Gluttonous Slime"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Gluttonous Slime" any_cost targeting auto
   answer A: yes
   target A: "Zulaport Cutthroat"
   target A: "Grizzly Bears"
   answer A: "Whenever {this}"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 22
   assert life B 18
 }

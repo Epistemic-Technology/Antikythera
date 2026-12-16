@@ -4,13 +4,16 @@
 
 scenario "AbattoirGhoulTest.testAbattoirGhoulEffect" {
   # from cards/triggers/AbattoirGhoulTest.java
+  lenient combat
   battlefield A: "Abattoir Ghoul"
   battlefield B: "Memnite"
   battlefield B: "Shivan Dragon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Abattoir Ghoul"
   turn 1 B: block "Abattoir Ghoul" with "Memnite"
   turn 1 B: block "Abattoir Ghoul" with "Shivan Dragon"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 21
   assert life B 20
 }

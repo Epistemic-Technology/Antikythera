@@ -3,34 +3,36 @@
 # Do not edit: rerun the converter instead.
 
 scenario "EnthrallingHoldTest.testTappedTarget_untapped_doesNotFizzle" {
-  skip "unadjudicated: cast 'Enthralling Hold' is not legal for A at turn 1 precombat_main; legal options: [cast 'Twiddle'; pass]"
   # from cards/single/m21/EnthrallingHoldTest.java
-  battlefield B: "Traxos, Scourge of Kroog"
+  battlefield B: "Traxos, Scourge of Kroog" tapped
   battlefield A: 6 "Island"
   hand A: "Enthralling Hold"
   hand A: "Twiddle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Enthralling Hold" any_cost targeting auto
   target A: "Traxos, Scourge of Kroog"
   turn 1 precombat_main A: cast "Twiddle" any_cost targeting auto
   target A: "Traxos, Scourge of Kroog"
   answer A: yes
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield B lacks "Traxos, Scourge of Kroog"
   assert battlefield A contains 1 "Traxos, Scourge of Kroog"
   assert battlefield A contains 1 "Enthralling Hold"
 }
 
 scenario "EnthrallingHoldTest.testTappedTarget_becomesIllegal_fizzles" {
-  skip "unadjudicated: cast 'Enthralling Hold' is not legal for A at turn 1 precombat_main; legal options: [cast 'Doom Blade'; pass]"
   # from cards/single/m21/EnthrallingHoldTest.java
-  battlefield B: "Traxos, Scourge of Kroog"
+  battlefield B: "Traxos, Scourge of Kroog" tapped
   battlefield A: 5 "Swamp"
   battlefield A: 2 "Island"
   hand A: "Enthralling Hold"
   hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Enthralling Hold" any_cost targeting any "Traxos, Scourge of Kroog"
   turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Traxos, Scourge of Kroog"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert battlefield B lacks "Traxos, Scourge of Kroog"
   assert battlefield A lacks "Traxos, Scourge of Kroog"
   assert graveyard B contains 1 "Traxos, Scourge of Kroog"

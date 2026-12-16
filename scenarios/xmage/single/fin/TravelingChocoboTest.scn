@@ -8,9 +8,11 @@ scenario "TravelingChocoboTest.test_OneOrMoreBirdsEnter_TriggersAdditionalTime" 
   battlefield A: "Kambal, Profiteering Mayor"
   hand A: "Battle Screech"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Battle Screech" any_cost targeting auto
   answer A: "Whenever one or more tokens you control enter"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Bird"
   assert life A 22
   assert life B 18

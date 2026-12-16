@@ -11,12 +11,14 @@ scenario "DestinedConfrontationTest.test_SacrificesCreaturesNotChosen" {
   battlefield A: "Hill Giant"
   battlefield B: "Grizzly Bears"
   battlefield B: "Centaur Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Destined Confrontation" any_cost targeting auto
   answer A: "Silvercoat Lion"
   answer A: done
   answer B: "Grizzly Bears"
   answer B: done
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Silvercoat Lion"
   assert graveyard A contains 1 "Hill Giant"
   assert battlefield B contains 1 "Grizzly Bears"

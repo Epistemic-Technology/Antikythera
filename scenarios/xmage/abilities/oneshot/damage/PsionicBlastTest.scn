@@ -9,8 +9,10 @@ scenario "PsionicBlastTest.testDamageInPlayer" {
   battlefield A: "Island"
   battlefield A: "Island"
   hand A: "Psionic Blast"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Psionic Blast" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 18
   assert life B 16
 }

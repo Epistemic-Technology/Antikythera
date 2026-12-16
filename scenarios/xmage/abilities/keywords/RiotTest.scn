@@ -6,9 +6,11 @@ scenario "RiotTest.RiotBoost" {
   # from cards/abilities/keywords/RiotTest.java
   battlefield A: 5 "Forest"
   hand A: "Rampaging Rendhorn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rampaging Rendhorn" any_cost targeting auto
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Rampaging Rendhorn"
   assert pt any A "Rampaging Rendhorn" 5 5
   assert has not any A "Rampaging Rendhorn" haste
@@ -18,9 +20,11 @@ scenario "RiotTest.RiotHaste" {
   # from cards/abilities/keywords/RiotTest.java
   battlefield A: 5 "Forest"
   hand A: "Rampaging Rendhorn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rampaging Rendhorn" any_cost targeting auto
   answer A: no
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Rampaging Rendhorn"
   assert pt any A "Rampaging Rendhorn" 4 4
   assert has any A "Rampaging Rendhorn" haste

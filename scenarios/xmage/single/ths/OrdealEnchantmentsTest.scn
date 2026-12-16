@@ -4,14 +4,17 @@
 
 scenario "OrdealEnchantmentsTest.testOrdealofHeliod" {
   # from cards/single/ths/OrdealEnchantmentsTest.java
+  lenient combat
   battlefield B: 2 "Plains"
   hand B: "Ordeal of Heliod"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Ordeal of Heliod" any_cost targeting any "Silvercoat Lion"
   turn 2 B: attack "Silvercoat Lion"
   turn 4 B: attack "Silvercoat Lion"
   turn 6 B: attack "Silvercoat Lion"
-  run_to turn 6 end_combat
+  run_through turn 6 end_combat
   assert life A 8
   assert life B 30
   assert graveyard B contains 1 "Ordeal of Heliod"

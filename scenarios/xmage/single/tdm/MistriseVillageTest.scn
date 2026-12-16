@@ -12,9 +12,10 @@ scenario "MistriseVillageTest.testCounter" {
   hand B: 2 "Counterspell"
   hand A: "Bear Cub"
   hand A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Mistrise Village" targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Bear Cub" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -23,7 +24,7 @@ scenario "MistriseVillageTest.testCounter" {
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Balduvian Bears" in response to "Balduvian Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Bear Cub"
   assert graveyard A contains 1 "Balduvian Bears"
   assert graveyard B contains 2 "Counterspell"
@@ -37,22 +38,20 @@ scenario "MistriseVillageTest.testCastCounterAfterCastingSpell" {
   hand A: "Aether Spellbomb"
   battlefield B: 3 "Island"
   hand B: "Force of Negation"
-  library A: "Stock Up", 30 "Plains"
+  library A: "Stock Up", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Mistrise Village" targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Narset, Parter of Veils" any_cost targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Narset, Parter of Veils" targeting auto
   answer A: yes
   target A: "Stock Up"
   turn 1 postcombat_main A: cast "Stock Up" any_cost targeting auto
   turn 1 postcombat_main B: cast "Force of Negation" any_cost targeting any "Stock Up"
   turn 1 postcombat_main A: wait
-  turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: cast "Aether Spellbomb" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Narset, Parter of Veils"
   assert battlefield A contains 1 "Aether Spellbomb"
   assert graveyard B contains 1 "Force of Negation"
@@ -67,23 +66,23 @@ scenario "MistriseVillageTest.testMultipleMistriseNotConsecutive" {
   hand A: "Narset, Parter of Veils"
   battlefield B: 6 "Island"
   hand B: 2 "Force of Negation"
-  library A: "Aether Spellbomb", 30 "Plains"
+  library A: "Aether Spellbomb", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Mistrise Village" targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main A: cast "Narset, Parter of Veils" any_cost targeting auto
   turn 1 precombat_main B: cast "Force of Negation" alternative targeting any "Narset, Parter of Veils"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Narset, Parter of Veils" targeting auto
   answer A: yes
   target A: "Aether Spellbomb"
   turn 1 postcombat_main A: activate "Mistrise Village" targeting auto
-  turn 1 postcombat_main A: wait
-  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: wait one
+  turn 1 postcombat_main B: wait one
   turn 1 postcombat_main A: cast "Aether Spellbomb" any_cost targeting auto
   turn 1 postcombat_main B: cast "Force of Negation" any_cost targeting any "Aether Spellbomb"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Narset, Parter of Veils"
   assert graveyard B contains 2 "Force of Negation"
   assert battlefield A contains 1 "Aether Spellbomb"
@@ -98,18 +97,20 @@ scenario "MistriseVillageTest.testCastingMultipleSpells" {
   hand A: "Hieroglyphic Illumination"
   battlefield B: 6 "Island"
   hand B: 2 "Force of Negation"
-  library A: "Aether Spellbomb", 30 "Plains"
+  library A: "Aether Spellbomb", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Mistrise Village" targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main A: cast "Narset, Parter of Veils" any_cost targeting auto
   turn 1 precombat_main A: cast "Hieroglyphic Illumination" any_cost targeting auto
   turn 1 precombat_main B: cast "Force of Negation" alternative targeting any "Narset, Parter of Veils"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 postcombat_main A: cast "Aether Spellbomb" any_cost targeting auto
   turn 1 postcombat_main B: cast "Force of Negation" any_cost targeting any "Aether Spellbomb"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Narset, Parter of Veils"
   assert graveyard B contains 2 "Force of Negation"
   assert exile A contains 1 "Aether Spellbomb"

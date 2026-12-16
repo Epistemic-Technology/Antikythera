@@ -7,9 +7,11 @@ scenario "BuybackTest.testNormal_User" {
   battlefield A: 5 "Forest"
   battlefield A: "Silvercoat Lion"
   hand A: "Elvish Fury"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elvish Fury" any_cost targeting any "Silvercoat Lion"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Silvercoat Lion" 4 4
   assert hand A contains 1 "Elvish Fury"
 }
@@ -21,10 +23,12 @@ scenario "BuybackTest.testBuybackSpellFizzles" {
   hand A: "Elvish Fury"
   battlefield B: 2 "Island"
   hand B: "Boomerang"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elvish Fury" any_cost targeting any "Silvercoat Lion"
   answer A: yes
   turn 1 precombat_main B: cast "Boomerang" any_cost targeting any "Silvercoat Lion" in response to "Elvish Fury"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Boomerang"
   assert hand A contains 1 "Silvercoat Lion"
   assert hand A lacks "Elvish Fury"
@@ -38,10 +42,12 @@ scenario "BuybackTest.testBuybackSpellWasCountered" {
   hand A: "Elvish Fury"
   battlefield B: 2 "Island"
   hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elvish Fury" any_cost targeting any "Silvercoat Lion"
   answer A: yes
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Elvish Fury" in response to "Elvish Fury"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Counterspell"
   assert pt any A "Silvercoat Lion" 2 2
   assert hand A lacks "Elvish Fury"

@@ -7,8 +7,10 @@ scenario "ChandrasIncineratorTest.testCostReduction" {
   hand A: "Chandra's Incinerator"
   hand A: "Lightning Bolt"
   battlefield A: 6 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main A: cast "Chandra's Incinerator" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped_count "Mountain" 4
 }

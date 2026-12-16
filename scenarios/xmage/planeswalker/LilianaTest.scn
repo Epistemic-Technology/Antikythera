@@ -10,6 +10,8 @@ scenario "LilianaTest.testCreatureGainsZombieAsAdditionalType" {
   graveyard A: "Winged Shepherd"
   battlefield A: 5 "Swamp"
   battlefield B: "Yoked Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Liliana, Death's Majesty" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -17,7 +19,7 @@ scenario "LilianaTest.testCreatureGainsZombieAsAdditionalType" {
   target A: "Winged Shepherd"
   answer A: yes
   target A: "Yoked Ox"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Binding Mummy"
   assert battlefield A contains 1 "Liliana, Death's Majesty"
   assert battlefield A contains 1 "Winged Shepherd"
@@ -36,12 +38,14 @@ scenario "LilianaTest.testCastingCreaturesFromGraveTriggerDesecratedTomb" {
   hand A: "Liliana, Untouched by Death"
   graveyard A: "Carrion Feeder"
   battlefield A: "Desecrated Tomb"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Liliana, Untouched by Death" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Liliana, Untouched by Death" ability 3 targeting auto
   turn 1 postcombat_main A: cast "Carrion Feeder" from graveyard any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Liliana, Untouched by Death"
   assert counters any "Liliana, Untouched by Death" loyalty 1
   assert battlefield A contains 1 "Carrion Feeder"

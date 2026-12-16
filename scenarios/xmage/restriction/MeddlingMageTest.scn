@@ -8,13 +8,15 @@ scenario "MeddlingMageTest.testMeddlingMageDefaultScenario" {
   hand A: "Savannah Lions"
   battlefield A: "Island"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Savannah Lions"
   turn 1 precombat_main A: cast "Meddling Mage" any_cost targeting auto
   answer A: "Savannah Lions"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check cannot_cast "Savannah Lions"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Meddling Mage"
   assert battlefield A lacks "Savannah Lions"
   assert hand A lacks "Meddling Mage"
@@ -27,12 +29,14 @@ scenario "MeddlingMageTest.testMeddlingMageFaceDownCreature" {
   hand A: "Ainok Tracker"
   battlefield A: "Island"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Meddling Mage" any_cost targeting auto
   answer A: "Ainok Tracker"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Ainok Tracker" face_down targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Meddling Mage"
   assert battlefield A contains 1 "face-down creature"
   assert hand A lacks "Meddling Mage"

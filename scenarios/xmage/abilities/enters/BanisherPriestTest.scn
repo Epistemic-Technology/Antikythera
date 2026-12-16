@@ -10,13 +10,15 @@ scenario "BanisherPriestTest.testDoNotExileIfBanisherPriestLeavesBattlefieldBefo
   hand A: "Banisher Priest"
   hand B: "Incinerate"
   battlefield B: "Rockslide Elemental"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Banisher Priest" any_cost targeting auto
   target A: "Rockslide Elemental"
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main B: cast "Incinerate" any_cost targeting any "Banisher Priest"
   answer B: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert battlefield B contains 1 "Rockslide Elemental"
@@ -31,14 +33,15 @@ scenario "BanisherPriestTest.testReturningTargetDoesNotTriggerDieEventOfBanisher
   hand A: "Banisher Priest"
   hand B: "Incinerate"
   battlefield B: "Rockslide Elemental"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Banisher Priest" any_cost targeting auto
   target A: "Rockslide Elemental"
   turn 1 postcombat_main B: cast "Incinerate" any_cost targeting any "Banisher Priest"
   turn 1 postcombat_main B: check stack count 1
-  turn 1 postcombat_main A: wait
-  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: wait one
   turn 1 postcombat_main B: check stack count 0
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert battlefield B contains 1 "Rockslide Elemental"

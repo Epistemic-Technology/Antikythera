@@ -8,20 +8,25 @@ scenario "FinalPunishmentTest.lifelossBecauseOfDirectDamage" {
   battlefield A: "Mountain"
   hand A: "Final Punishment"
   hand A: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting player B
   turn 1 postcombat_main A: cast "Final Punishment" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 16
 }
 
 scenario "FinalPunishmentTest.lifelossBecauseOfCombat" {
   # from cards/single/scg/FinalPunishmentTest.java
+  lenient combat
   battlefield A: 5 "Swamp"
   hand A: "Final Punishment"
   battlefield A: "Dark Confidant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Dark Confidant" at player B
   turn 1 postcombat_main A: cast "Final Punishment" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 16
 }
 
@@ -31,8 +36,10 @@ scenario "FinalPunishmentTest.nolifelossInNextTurn" {
   battlefield A: "Mountain"
   hand A: "Final Punishment"
   hand A: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: cast "Shock" any_cost targeting player B
   turn 3 postcombat_main A: cast "Final Punishment" any_cost targeting player B
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 18
 }

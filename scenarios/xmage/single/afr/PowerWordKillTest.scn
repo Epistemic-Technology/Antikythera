@@ -7,7 +7,9 @@ scenario "PowerWordKillTest.killGrizzlyBears" {
   hand A: "Power Word Kill"
   battlefield A: 2 "Swamp"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Power Word Kill" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard B contains 1 "Grizzly Bears"
 }

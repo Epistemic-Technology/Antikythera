@@ -7,8 +7,10 @@ scenario "ProtectionSacrificeTest.gethVerdictVersusProtectionFromBlack" {
   battlefield A: 2 "Swamp"
   hand A: "Geth's Verdict"
   battlefield B: "White Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Geth's Verdict" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B lacks "White Knight"
   assert life B 19
 }

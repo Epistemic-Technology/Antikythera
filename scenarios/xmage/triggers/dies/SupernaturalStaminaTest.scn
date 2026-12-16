@@ -10,12 +10,14 @@ scenario "SupernaturalStaminaTest.testChanneler" {
   hand A: "Channeler Initiate"
   hand A: "Supernatural Stamina"
   hand A: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Channeler Initiate" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Supernatural Stamina" any_cost targeting any "Channeler Initiate"
   turn 1 begin_combat A: cast "Shock" any_cost targeting any "Channeler Initiate"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Supernatural Stamina"
   assert graveyard A contains 1 "Shock"
   assert battlefield A contains 1 "Channeler Initiate"

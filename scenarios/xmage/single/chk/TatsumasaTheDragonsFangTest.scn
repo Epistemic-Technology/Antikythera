@@ -7,9 +7,11 @@ scenario "TatsumasaTheDragonsFangTest.testTatsumasa" {
   battlefield A: 9 "Swamp"
   battlefield A: "Tatsumasa, the Dragon's Fang"
   hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Tatsumasa, the Dragon's Fang" targeting auto
   turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Dragon Spirit"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Tatsumasa, the Dragon's Fang"
   assert graveyard A contains 1 "Murder"
 }

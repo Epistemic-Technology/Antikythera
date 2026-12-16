@@ -8,12 +8,14 @@ scenario "SplitSecondTest.testCopiedSpell" {
   hand A: "Doublecast"
   hand A: "Sudden Shock"
   hand A: "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Doublecast" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Sudden Shock" any_cost targeting player B
   turn 1 postcombat_main A: cast "Raging Goblin" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 16
   assert battlefield A contains 1 "Raging Goblin"
 }
@@ -28,12 +30,14 @@ scenario "SplitSecondTest.testMoltenDisasterUnkicked" {
   battlefield A: "Bottle Gnomes"
   battlefield B: "Runeclaw Bear"
   battlefield B: "Seacoast Drake"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Molten Disaster" any_cost targeting auto
   answer A: no
   answer A: x 1
   turn 1 precombat_main B: cast "Shock" any_cost targeting any "Fortress Crab"
   turn 1 precombat_main A: activate "Bottle Gnomes" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 22
   assert life B 19
   assert damage any A "Fortress Crab" 3

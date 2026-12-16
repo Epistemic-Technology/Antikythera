@@ -3,14 +3,15 @@
 # Do not edit: rerun the converter instead.
 
 scenario "FlameshadowConjuringTest.testCopyAndItsEffectsRemoved" {
-  skip "unadjudicated: life of A is 20, expected 18"
   # from cards/copy/FlameshadowConjuringTest.java
   battlefield A: 4 "Mountain"
   battlefield A: 2 "Swamp"
   battlefield A: "Flameshadow Conjuring"
   hand A: "Priest of the Blood Rite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Priest of the Blood Rite" any_cost targeting auto
-  run_to turn 3 upkeep
+  run_through turn 3 upkeep
   assert battlefield A contains 1 "Priest of the Blood Rite"
   assert battlefield A contains 2 "Demon"
   assert life B 20
@@ -18,18 +19,21 @@ scenario "FlameshadowConjuringTest.testCopyAndItsEffectsRemoved" {
 }
 
 scenario "FlameshadowConjuringTest.testWurmcoilEngine" {
-  skip "unadjudicated: attacking with 'Wurmcoil Engine' is not legal; legal declarations: [attack with nothing; attack with 'Wurmcoil Engine']"
+  skip "unadjudicated: cast 'Kill Shot' is not legal for B at turn 1 end_combat; legal options: [pass]"
   # from cards/copy/FlameshadowConjuringTest.java
+  lenient combat
   battlefield A: 7 "Mountain"
   battlefield A: "Flameshadow Conjuring"
   hand A: "Wurmcoil Engine"
   battlefield B: 3 "Plains"
   hand B: "Kill Shot"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wurmcoil Engine" any_cost targeting auto
   answer A: yes
   turn 1 A: attack "Wurmcoil Engine"
   turn 1 end_combat B: cast "Kill Shot" any_cost targeting any "Wurmcoil Engine"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Kill Shot"
   assert battlefield A contains 1 "Wurmcoil Engine"
   assert life B 14

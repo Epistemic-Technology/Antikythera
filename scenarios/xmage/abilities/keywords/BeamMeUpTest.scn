@@ -6,8 +6,10 @@ scenario "BeamMeUpTest.testNormalCastDoesNotRequireReturningACreatureOrExile" {
   # from cards/abilities/keywords/BeamMeUpTest.java
   battlefield A: "Island"
   hand A: "Open Communications"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Open Communications" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A count 1
   assert graveyard A contains 1 "Open Communications"
   assert exile A lacks "Open Communications"

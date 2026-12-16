@@ -8,11 +8,13 @@ scenario "ModularTest.testModularEnters" {
   battlefield A: 4 "Swamp"
   hand A: "Arcbound Bruiser"
   hand A: "Arcbound Hybrid"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Arcbound Bruiser" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Arcbound Hybrid" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Arcbound Bruiser"
   assert battlefield A contains 1 "Arcbound Hybrid"
   assert pt any A "Arcbound Bruiser" 3 3
@@ -26,6 +28,8 @@ scenario "ModularTest.testModularLeaves" {
   hand A: "Arcbound Bruiser"
   hand A: "Arcbound Hybrid"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Arcbound Bruiser" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -34,7 +38,7 @@ scenario "ModularTest.testModularLeaves" {
   turn 1 precombat_main B: wait
   turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Arcbound Bruiser"
   answer A: yes
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert battlefield A lacks "Arcbound Bruiser"
   assert battlefield A contains 1 "Arcbound Hybrid"
   assert graveyard A contains 1 "Arcbound Bruiser"
@@ -48,10 +52,12 @@ scenario "ModularTest.testInkmothNexus" {
   hand A: "Arcbound Ravager"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Arcbound Ravager" any_cost targeting auto
   turn 1 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Arcbound Ravager"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Arcbound Ravager"
   assert graveyard B contains 1 "Lightning Bolt"
   assert counters any "Inkmoth Nexus" +1/+1 1
@@ -64,9 +70,11 @@ scenario "ModularTest.testMinusCounters" {
   battlefield A: "Arcbound Bruiser"
   battlefield A: "Memnite"
   hand A: "Puncture Blast"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Puncture Blast" any_cost targeting any "Arcbound Bruiser"
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Arcbound Bruiser"
   assert graveyard A contains 1 "Puncture Blast"
   assert counters any "Memnite" +1/+1 3

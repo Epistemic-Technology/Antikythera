@@ -12,6 +12,7 @@ scenario "GandalfGoblinsBaneTest.testFlameshapeWizardRequirement" {
   hand A: "Murder"
   hand A: "Gandalf, Goblins' Bane"
   library A: "Lightning Bolt", "Shock"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flameshape" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -38,7 +39,7 @@ scenario "GandalfGoblinsBaneTest.testFlameshapeWizardRequirement" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check exile A lacks "Lightning Bolt"
   turn 1 precombat_main A: check graveyard A contains 1 "Lightning Bolt"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }
 
 scenario "GandalfGoblinsBaneTest.testFlameshapeCardLeavesAndReturnsToExile" {
@@ -50,6 +51,7 @@ scenario "GandalfGoblinsBaneTest.testFlameshapeCardLeavesAndReturnsToExile" {
   hand A: "Gandalf, Goblins' Bane"
   hand A: "Shred Memory"
   library A: "Lightning Bolt", "Shock"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flameshape" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -68,5 +70,5 @@ scenario "GandalfGoblinsBaneTest.testFlameshapeCardLeavesAndReturnsToExile" {
   turn 1 precombat_main A: check exile A contains 1 "Shock"
   turn 1 precombat_main A: check cannot_cast "Shock"
   turn 1 precombat_main A: check can_cast "Lightning Bolt"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
 }

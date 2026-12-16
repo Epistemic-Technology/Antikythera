@@ -4,13 +4,16 @@
 
 scenario "KnightOfDuskTest.testRegular" {
   # from cards/single/tmp/KnightOfDuskTest.java
+  lenient combat
   battlefield A: 2 "Swamp"
   battlefield A: "Knight of Dusk"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Knight of Dusk"
   turn 1 B: block "Knight of Dusk" with "Silvercoat Lion"
   turn 1 declare_blockers A: activate "Knight of Dusk" targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Knight of Dusk"
   assert battlefield B lacks "Silvercoat Lion"
   assert graveyard A lacks "Knight of Dusk"
@@ -19,15 +22,18 @@ scenario "KnightOfDuskTest.testRegular" {
 
 scenario "KnightOfDuskTest.testLeavesBattlefield" {
   # from cards/single/tmp/KnightOfDuskTest.java
+  lenient combat
   battlefield A: 5 "Swamp"
   battlefield A: "Knight of Dusk"
   battlefield B: "Silvercoat Lion"
   hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Knight of Dusk"
   turn 1 B: block "Knight of Dusk" with "Silvercoat Lion"
   turn 1 declare_blockers A: activate "Knight of Dusk" targeting any "Silvercoat Lion"
   turn 1 declare_blockers A: cast "Murder" any_cost targeting any "Knight of Dusk"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Knight of Dusk"
   assert battlefield B lacks "Silvercoat Lion"
   assert graveyard A contains 1 "Knight of Dusk"
@@ -36,15 +42,18 @@ scenario "KnightOfDuskTest.testLeavesBattlefield" {
 
 scenario "KnightOfDuskTest.testLeavesBattlefieldReturns" {
   # from cards/single/tmp/KnightOfDuskTest.java
+  lenient combat
   battlefield A: 4 "Scrubland"
   battlefield A: "Knight of Dusk"
   battlefield B: "Silvercoat Lion"
   hand A: "Momentary Blink"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Knight of Dusk"
   turn 1 B: block "Knight of Dusk" with "Silvercoat Lion"
   turn 1 declare_blockers A: activate "Knight of Dusk" targeting any "Silvercoat Lion"
   turn 1 declare_blockers A: cast "Momentary Blink" any_cost targeting any "Knight of Dusk"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Knight of Dusk"
   assert battlefield B lacks "Silvercoat Lion"
   assert graveyard A lacks "Knight of Dusk"

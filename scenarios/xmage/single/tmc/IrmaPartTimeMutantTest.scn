@@ -7,9 +7,11 @@ scenario "IrmaPartTimeMutantTest.testCopyCreatureKeepsAbility" {
   battlefield A: "Irma, Part-Time Mutant"
   battlefield A: "Grizzly Bears"
   battlefield A: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: "Grizzly Bears"
   target A: "Craw Wurm"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A contains 1 "Irma, Part-Time Mutant"
   assert pt any A "Irma, Part-Time Mutant" 8 6
   assert is any "Irma, Part-Time Mutant" wurm
@@ -22,11 +24,13 @@ scenario "IrmaPartTimeMutantTest.testCopyCloneCopyingCreature" {
   hand A: "Clone"
   battlefield A: 4 "Island"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clone" any_cost targeting auto
   answer A: yes
   answer A: "Craw Wurm"
   target A: "Craw Wurm"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Irma, Part-Time Mutant"
   assert pt any A "Irma, Part-Time Mutant" 7 5
   assert is any "Irma, Part-Time Mutant" wurm
@@ -40,11 +44,13 @@ scenario "IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature" {
   hand A: "Synth Infiltrator"
   battlefield A: 5 "Island"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Synth Infiltrator" any_cost targeting auto
   answer A: yes
   answer A: "Craw Wurm"
   target A: "Craw Wurm"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Irma, Part-Time Mutant"
   assert pt any A "Irma, Part-Time Mutant" 7 5
   assert is any "Irma, Part-Time Mutant" artifact

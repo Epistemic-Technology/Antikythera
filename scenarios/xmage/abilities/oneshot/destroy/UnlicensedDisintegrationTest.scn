@@ -9,8 +9,10 @@ scenario "UnlicensedDisintegrationTest.testDestroyCreatureLifeLoss" {
   battlefield A: "Mountain"
   battlefield A: 2 "Swamp"
   battlefield A: "Sol Ring"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unlicensed Disintegration" any_cost targeting any "Balduvian Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert graveyard A contains 1 "Unlicensed Disintegration"
   assert life B 17
@@ -25,8 +27,10 @@ scenario "UnlicensedDisintegrationTest.testDestroyCreatureLifeLossIndestructible
   battlefield A: "Mountain"
   battlefield A: 2 "Swamp"
   battlefield A: "Sol Ring"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unlicensed Disintegration" any_cost targeting any "Balduvian Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert graveyard A contains 1 "Unlicensed Disintegration"
   assert life B 17
@@ -40,8 +44,10 @@ scenario "UnlicensedDisintegrationTest.testDestroyCreatureNoLifeLossNoArtifact" 
   battlefield B: "Balduvian Bears"
   battlefield A: "Mountain"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unlicensed Disintegration" any_cost targeting any "Balduvian Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert graveyard A contains 1 "Unlicensed Disintegration"
   assert life B 20
@@ -55,8 +61,10 @@ scenario "UnlicensedDisintegrationTest.testDestroyCreatureNoLifeLossNoArtifactIn
   hand A: "Unlicensed Disintegration"
   battlefield B: "Balduvian Bears"
   battlefield B: "Avacyn, Angel of Hope"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unlicensed Disintegration" any_cost targeting any "Balduvian Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert graveyard A contains 1 "Unlicensed Disintegration"
   assert life B 20

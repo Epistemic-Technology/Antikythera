@@ -8,9 +8,11 @@ scenario "ManaWasSpentToCastTest.testArtifactWillBeDestroyed" {
   battlefield A: "Forest"
   battlefield A: "Mountain"
   battlefield B: "Abzan Banner"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tin Street Hooligan" any_cost targeting auto
   target A: "Abzan Banner"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Tin Street Hooligan"
   assert battlefield B lacks "Abzan Banner"
 }
@@ -20,8 +22,10 @@ scenario "ManaWasSpentToCastTest.testArtifactWontBeDestroyed" {
   hand A: "Tin Street Hooligan"
   battlefield A: 2 "Mountain"
   battlefield B: "Abzan Banner"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tin Street Hooligan" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Tin Street Hooligan"
 }
 
@@ -33,12 +37,14 @@ scenario "ManaWasSpentToCastTest.testArtifactWillBeDestroyedAfterDeath" {
   hand B: "Lightning Bolt"
   battlefield B: "Abzan Banner"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tin Street Hooligan" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Tin Street Hooligan"
   target A: "Abzan Banner"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Tin Street Hooligan"
   assert battlefield B lacks "Abzan Banner"
   assert graveyard A count 1
@@ -51,9 +57,11 @@ scenario "ManaWasSpentToCastTest.testSnowMana3" {
   battlefield A: 4 "Island"
   battlefield B: "Silvercoat Lion"
   hand A: "Berg Strider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Berg Strider" any_cost targeting auto
   target A: "Silvercoat Lion"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert tapped all "Silvercoat Lion"
 }
 
@@ -61,8 +69,10 @@ scenario "ManaWasSpentToCastTest.testTreasureMana2" {
   # from cards/conditional/ManaWasSpentToCastTest.java
   battlefield A: 4 "Mountain"
   hand A: "Jaded Sell-Sword"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Jaded Sell-Sword" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert has not any A "Jaded Sell-Sword" first_strike
   assert has not any A "Jaded Sell-Sword" haste
 }
@@ -72,9 +82,11 @@ scenario "ManaWasSpentToCastTest.testVerazol" {
   battlefield A: 2 "Island"
   battlefield A: 2 "Forest"
   hand A: "Verazol, the Split Current"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: x 2
   turn 1 precombat_main A: cast "Verazol, the Split Current" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Verazol, the Split Current" +1/+1 4
   assert pt any A "Verazol, the Split Current" 4 4
 }
@@ -84,22 +96,25 @@ scenario "ManaWasSpentToCastTest.testRitualManaNormal" {
   battlefield A: 2 "Mountain"
   hand A: "Pyretic Ritual"
   hand A: "Gray Ogre"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pyretic Ritual" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Pyretic Ritual"
   assert battlefield A contains 1 "Gray Ogre"
 }
 
 scenario "ManaWasSpentToCastTest.testRitualManaCopied" {
-  skip "unadjudicated: queued answer Text('Pyretic Ritual') was never used; decisions it could not answer: YouMay { def: CardRef(12370) } [[accept; decline]] | CastFromExile { card: ObjId(42v3) } [[accept; decline]]"
   # from cards/conditional/ManaWasSpentToCastTest.java
   battlefield A: 6 "Mountain"
   hand A: "Isochron Scepter"
   hand A: "Pyretic Ritual"
   hand A: "Gray Ogre"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
   answer A: yes
   answer A: "Pyretic Ritual"
@@ -111,7 +126,7 @@ scenario "ManaWasSpentToCastTest.testRitualManaCopied" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Isochron Scepter"
   assert exile A contains 1 "Pyretic Ritual"
   assert battlefield A contains 1 "Gray Ogre"

@@ -9,10 +9,11 @@ scenario "DredgeTest.testSultaiSoothsayerWithSidisiBroodTyrant" {
   battlefield A: "Island"
   battlefield A: "Sidisi, Brood Tyrant"
   hand A: "Sultai Soothsayer"
-  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sultai Soothsayer" any_cost targeting auto
   target A: "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert hand A contains 1 "Silvercoat Lion"
@@ -25,9 +26,10 @@ scenario "DredgeTest.testDredgeWithSidisiBroodTyrant" {
   # from cards/abilities/keywords/DredgeTest.java
   battlefield B: "Sidisi, Brood Tyrant"
   graveyard B: "Stinkweed Imp"
-  library B: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
   answer B: yes
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert life A 20
   assert life B 20
   assert hand B contains 1 "Stinkweed Imp"

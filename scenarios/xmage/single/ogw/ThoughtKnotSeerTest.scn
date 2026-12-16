@@ -9,8 +9,10 @@ scenario "ThoughtKnotSeerTest.testThoughtKnotSeerBouncedReflectorMage" {
   battlefield A: 2 "Island"
   battlefield B: "Thought-Knot Seer"
   battlefield B: 4 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reflector Mage" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Reflector Mage"
   assert hand B contains 1 "Thought-Knot Seer"
   assert hand A count 1
@@ -22,8 +24,10 @@ scenario "ThoughtKnotSeerTest.testThoughtKnotSeerBouncedUnsummon" {
   battlefield A: 2 "Island"
   battlefield B: "Thought-Knot Seer"
   battlefield B: 4 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unsummon" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Unsummon"
   assert hand B contains 1 "Thought-Knot Seer"
   assert hand A count 1
@@ -35,8 +39,10 @@ scenario "ThoughtKnotSeerTest.testThoughtKnotSeerDestroyed" {
   battlefield A: 2 "Swamp"
   battlefield B: "Thought-Knot Seer"
   battlefield B: 4 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Doom Blade" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Thought-Knot Seer"
   assert hand A count 1
 }

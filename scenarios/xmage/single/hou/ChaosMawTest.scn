@@ -8,8 +8,10 @@ scenario "ChaosMawTest.testChaosMaw" {
   battlefield A: 10 "Mountain"
   battlefield A: "Grizzly Bears"
   battlefield B: "Savannah Lions"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chaos Maw" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard B contains 1 "Savannah Lions"
 }

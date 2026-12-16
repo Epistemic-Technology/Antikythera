@@ -6,8 +6,10 @@ scenario "KamiOfJealousThirstTest.test_Activate_NoReduction" {
   # from cards/single/mh3/KamiOfJealousThirstTest.java
   battlefield A: "Kami of Jealous Thirst"
   battlefield A: 5 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Kami of Jealous Thirst" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped_count "Swamp" 5
   assert life A 22
   assert life B 18
@@ -18,11 +20,13 @@ scenario "KamiOfJealousThirstTest.test_Activate_Reduction" {
   battlefield A: "Kami of Jealous Thirst"
   battlefield A: 4 "Island"
   hand A: "Concentrate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Concentrate" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Kami of Jealous Thirst" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped_count "Island" 4
   assert life A 22
   assert life B 18

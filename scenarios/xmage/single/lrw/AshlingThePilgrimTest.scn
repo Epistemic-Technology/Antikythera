@@ -6,10 +6,12 @@ scenario "AshlingThePilgrimTest.testAshling" {
   # from cards/single/lrw/AshlingThePilgrimTest.java
   battlefield A: 6 "Mountain"
   battlefield A: "Ashling the Pilgrim"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Ashling the Pilgrim"
   assert life A 17
 }
@@ -18,11 +20,13 @@ scenario "AshlingThePilgrimTest.testAshlingMultipleTurns" {
   # from cards/single/lrw/AshlingThePilgrimTest.java
   battlefield A: 8 "Mountain"
   battlefield A: "Ashling the Pilgrim"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 2 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 2 precombat_main A: activate "Ashling the Pilgrim" targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Ashling the Pilgrim"
   assert counters any "Ashling the Pilgrim" +1/+1 4
   assert life A 20
@@ -32,6 +36,8 @@ scenario "AshlingThePilgrimTest.testAshlingMultipleTurns2" {
   # from cards/single/lrw/AshlingThePilgrimTest.java
   battlefield A: 14 "Mountain"
   battlefield A: "Ashling the Pilgrim"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 2 precombat_main A: activate "Ashling the Pilgrim" targeting auto
@@ -39,7 +45,7 @@ scenario "AshlingThePilgrimTest.testAshlingMultipleTurns2" {
   turn 3 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 3 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 3 precombat_main A: activate "Ashling the Pilgrim" targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A lacks "Ashling the Pilgrim"
   assert life A 13
 }
@@ -49,13 +55,15 @@ scenario "AshlingThePilgrimTest.testBlinkedAshling" {
   battlefield A: 7 "Plateau"
   battlefield A: "Ashling the Pilgrim"
   hand A: "Cloudshift"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Ashling the Pilgrim"
   turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Ashling the Pilgrim"
   assert counters any "Ashling the Pilgrim" +1/+1 2
   assert life A 20
@@ -66,6 +74,8 @@ scenario "AshlingThePilgrimTest.testBlinkedAshling2" {
   battlefield A: 9 "Plateau"
   battlefield A: "Ashling the Pilgrim"
   hand A: "Cloudshift"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -75,7 +85,7 @@ scenario "AshlingThePilgrimTest.testBlinkedAshling2" {
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Ashling the Pilgrim"
   assert life A 17
 }
@@ -84,12 +94,14 @@ scenario "AshlingThePilgrimTest.testAshlingExtraActivations" {
   # from cards/single/lrw/AshlingThePilgrimTest.java
   battlefield A: 10 "Mountain"
   battlefield A: "Ashling the Pilgrim"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Ashling the Pilgrim"
   assert life A 17
 }
@@ -99,6 +111,8 @@ scenario "AshlingThePilgrimTest.testAshlingSoulbright" {
   battlefield A: 6 "Mountain"
   battlefield A: "Ashling the Pilgrim"
   battlefield A: "Soulbright Flamekin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Soulbright Flamekin" targeting any "Ashling the Pilgrim"
   turn 1 precombat_main A: activate "Soulbright Flamekin" targeting any "Ashling the Pilgrim"
   turn 1 precombat_main A: activate "Soulbright Flamekin" targeting any "Ashling the Pilgrim"
@@ -107,7 +121,7 @@ scenario "AshlingThePilgrimTest.testAshlingSoulbright" {
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Ashling the Pilgrim"
   assert battlefield A lacks "Soulbright Flamekin"
   assert life A 17
@@ -118,11 +132,13 @@ scenario "AshlingThePilgrimTest.testAshlingStifle" {
   battlefield A: 8 "Volcanic Island"
   battlefield A: "Ashling the Pilgrim"
   hand A: "Squelch"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: activate "Ashling the Pilgrim" targeting auto
   turn 1 precombat_main A: cast "Squelch" any_cost targeting auto
   turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Ashling the Pilgrim"
   assert counters any "Ashling the Pilgrim" +1/+1 2
   assert life A 20

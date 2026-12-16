@@ -9,9 +9,10 @@ scenario "UnshakableTailTest.test_CreatureCardsMilled_OneTrigger" {
   battlefield A: "Island"
   battlefield A: "Swamp"
   library A: "Forest", "Grizzly Bears", "Grizzly Bears"
+  library B: 30 "Mountain"
   target A: none
   turn 1 precombat_main A: cast "Glimpse the Unthinkable" any_cost targeting player A
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 2 "Grizzly Bears"
   assert battlefield A contains 1 "Clue"
 }
@@ -22,9 +23,11 @@ scenario "UnshakableTailTest.test_CreatureCardsFromHand_NoTrigger" {
   hand A: "Mind Rot"
   battlefield A: 3 "Swamp"
   hand A: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: none
   turn 1 precombat_main A: cast "Mind Rot" any_cost targeting player A
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 2 "Grizzly Bears"
   assert battlefield A lacks "Clue"
 }

@@ -7,7 +7,9 @@ scenario "DeathbloomThallidTest.diesTrigger" {
   battlefield A: "Deathbloom Thallid"
   battlefield A: 2 "Mountain"
   hand A: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shock" any_cost targeting any "Deathbloom Thallid"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Saproling"
 }

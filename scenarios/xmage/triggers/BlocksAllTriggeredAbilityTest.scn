@@ -4,41 +4,50 @@
 
 scenario "BlocksAllTriggeredAbilityTest.test_TargetPlayer_CarnageGladiator" {
   # from cards/triggers/BlocksAllTriggeredAbilityTest.java
+  lenient combat
   battlefield A: "Carnage Gladiator"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Carnage Gladiator"
   turn 1 B: block "Carnage Gladiator" with "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 19
 }
 
 scenario "BlocksAllTriggeredAbilityTest.test_Filter_PerimeterCaptain" {
   # from cards/triggers/BlocksAllTriggeredAbilityTest.java
+  lenient combat
   battlefield B: "Perimeter Captain"
   battlefield B: "Silvercoat Lion"
   battlefield A: "Grizzly Bears"
   battlefield A: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears"
   turn 1 A: attack "Llanowar Elves"
   turn 1 B: block "Grizzly Bears" with "Perimeter Captain"
   turn 1 B: block "Llanowar Elves" with "Silvercoat Lion"
   answer B: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 22
 }
 
 scenario "BlocksAllTriggeredAbilityTest.test_FilterAndTargetPlayer_TetsukoUmezawaPursuer" {
   # from cards/triggers/BlocksAllTriggeredAbilityTest.java
+  lenient combat
   battlefield A: "Tetsuko Umezawa, Pursuer"
   battlefield A: "Grizzly Bears"
   battlefield B: "Llanowar Elves"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Tetsuko Umezawa, Pursuer"
   turn 1 A: attack "Grizzly Bears"
   turn 1 B: block "Tetsuko Umezawa, Pursuer" with "Llanowar Elves"
   turn 1 B: block "Grizzly Bears" with "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 19
 }

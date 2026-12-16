@@ -8,9 +8,11 @@ scenario "CopyEnchantmentTest.copyNonAuraEnchantment" {
   battlefield A: 3 "Island"
   battlefield A: 3 "Furnace Whelp"
   battlefield B: "Crucible of Fire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Copy Enchantment" any_cost targeting auto
   answer A: "Crucible of Fire"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert graveyard A lacks "Copy Enchantment"
@@ -27,12 +29,14 @@ scenario "CopyEnchantmentTest.copyAuraEnchantment" {
   hand B: "Copy Enchantment"
   battlefield B: 3 "Island"
   battlefield B: 3 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Inferno Fist" any_cost targeting any "Geist of the Moors"
   turn 2 precombat_main B: cast "Copy Enchantment" any_cost targeting auto
   answer B: yes
   answer B: "Inferno Fist"
   answer B: "Silvercoat Lion"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life A 20
   assert life B 20
   assert hand A lacks "Inferno Fist"
@@ -48,10 +52,12 @@ scenario "CopyEnchantmentTest.copySagaLandTest" {
   # from cards/copy/CopyEnchantmentTest.java
   graveyard A: "Urza's Saga"
   hand A: "Echoing Deeps"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Echoing Deeps"
   answer A: yes
   answer A: "Urza's Saga"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert is any "Urza's Saga" land
   assert is any "Urza's Saga" cave
   assert is any "Urza's Saga" land

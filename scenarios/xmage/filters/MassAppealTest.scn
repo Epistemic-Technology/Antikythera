@@ -6,8 +6,10 @@ scenario "MassAppealTest.testNoDraw" {
   # from cards/filters/MassAppealTest.java
   battlefield A: 3 "Island"
   hand A: "Mass Appeal"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mass Appeal" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert hand A count 0
@@ -21,8 +23,10 @@ scenario "MassAppealTest.testDrawingCards" {
   battlefield A: 3 "Alabaster Mage"
   hand A: "Mass Appeal"
   battlefield B: 6 "Ana Disciple"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mass Appeal" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert hand A count 5

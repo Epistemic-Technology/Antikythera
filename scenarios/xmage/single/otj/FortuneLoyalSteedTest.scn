@@ -5,16 +5,18 @@
 scenario "FortuneLoyalSteedTest.test_Saddling" {
   skip "unadjudicated: queued answer Text('When {this} enters, you gain 4 life') was never used"
   # from cards/single/otj/FortuneLoyalSteedTest.java
+  lenient combat
   battlefield A: "Fortune, Loyal Steed"
   battlefield A: "Lone Missionary"
-  library A: "Taiga", "Taiga", 30 "Plains"
+  library A: "Taiga", "Taiga", 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Lone Missionary"
   turn 1 precombat_main A: activate "Fortune, Loyal Steed" targeting auto
   turn 1 A: attack "Fortune, Loyal Steed" at player B
   answer A: "Lone Missionary"
   answer A: "When {this} enters, you gain 4 life"
   target A: "Taiga"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 24
   assert hand A count 0
   assert untapped all "Fortune, Loyal Steed"
@@ -22,37 +24,40 @@ scenario "FortuneLoyalSteedTest.test_Saddling" {
 }
 
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneDies" {
-  skip "unadjudicated: queued answer Text('Lone Missionary') was never used"
   # from cards/single/otj/FortuneLoyalSteedTest.java
+  lenient combat
   battlefield A: "Fortune, Loyal Steed"
   battlefield A: "Lone Missionary"
   battlefield B: "Ankle Biter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Lone Missionary"
   turn 1 precombat_main A: activate "Fortune, Loyal Steed" targeting auto
   turn 1 A: attack "Fortune, Loyal Steed" at player B
   turn 1 B: block "Fortune, Loyal Steed" with "Ankle Biter"
   answer A: "Lone Missionary"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 24
   assert graveyard A contains 1 "Fortune, Loyal Steed"
   assert untapped all "Lone Missionary"
 }
 
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinks" {
-  skip "unadjudicated: queued answer Text('Lone Missionary') was never used"
   # from cards/single/otj/FortuneLoyalSteedTest.java
+  lenient combat
   battlefield A: "Fortune, Loyal Steed"
   battlefield A: "Lone Missionary"
   battlefield A: "Plains"
   hand A: "Ephemerate"
-  library A: "Taiga", "Taiga", 30 "Plains"
+  library A: "Taiga", "Taiga", 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Lone Missionary"
   turn 1 precombat_main A: activate "Fortune, Loyal Steed" targeting auto
   turn 1 A: attack "Fortune, Loyal Steed" at player B
   turn 1 declare_attackers A: cast "Ephemerate" any_cost targeting any "Fortune, Loyal Steed"
   target A: "Taiga"
   answer A: "Lone Missionary"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 24
   assert untapped all "Fortune, Loyal Steed"
   assert untapped all "Lone Missionary"
@@ -61,12 +66,14 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinks" {
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksBefore" {
   skip "unadjudicated: scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 declare_blockers)"
   # from cards/single/otj/FortuneLoyalSteedTest.java
+  lenient combat
   battlefield A: "Fortune, Loyal Steed"
   battlefield A: "Fervor"
   battlefield A: "Lone Missionary"
   battlefield A: 2 "Plains"
   hand A: 2 "Ephemerate"
-  library A: "Taiga", "Taiga", 30 "Plains"
+  library A: "Taiga", "Taiga", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: cast "Ephemerate" any_cost targeting any "Fortune, Loyal Steed"
   target A: "Taiga"
   answer A: "Lone Missionary"
@@ -75,29 +82,29 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksBefore" {
   turn 1 declare_attackers A: cast "Ephemerate" any_cost targeting any "Fortune, Loyal Steed"
   target A: "Taiga"
   answer A: "Lone Missionary"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 24
   assert untapped all "Fortune, Loyal Steed"
   assert untapped all "Lone Missionary"
 }
 
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksAfterSaddlingBeforeCombat" {
-  skip "unadjudicated: queued answer Text('Lone Missionary') was never used"
   # from cards/single/otj/FortuneLoyalSteedTest.java
+  lenient combat
   battlefield A: "Fortune, Loyal Steed"
   battlefield A: "Fervor"
   battlefield A: "Lone Missionary"
   battlefield A: "Plains"
   hand A: "Ephemerate"
-  library A: "Taiga", "Taiga", 30 "Plains"
+  library A: "Taiga", "Taiga", 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Lone Missionary"
   turn 1 precombat_main A: activate "Fortune, Loyal Steed" targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Fortune, Loyal Steed"
   target A: "Taiga"
   turn 1 A: attack "Fortune, Loyal Steed" at player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 20
   assert tapped all "Fortune, Loyal Steed"
   assert tapped all "Lone Missionary"
@@ -106,18 +113,20 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksAfterSaddlingBeforeCo
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling" {
   skip "unadjudicated: 0 of 1 'Fortune, Loyal Steed' on the battlefield are tapped"
   # from cards/single/otj/FortuneLoyalSteedTest.java
+  lenient combat
   battlefield A: "Fortune, Loyal Steed"
   battlefield A: "Fervor"
   battlefield A: "Lone Missionary"
   battlefield A: "Plains"
   hand A: "Ephemerate"
-  library A: "Taiga", "Taiga", 30 "Plains"
+  library A: "Taiga", "Taiga", 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Lone Missionary"
   turn 1 precombat_main A: activate "Fortune, Loyal Steed" targeting auto
   turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Fortune, Loyal Steed"
   target A: "Taiga"
   turn 1 A: attack "Fortune, Loyal Steed" at player B
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 20
   assert tapped all "Fortune, Loyal Steed"
   assert tapped all "Lone Missionary"
@@ -126,11 +135,13 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling"
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksTwice" {
   skip "unadjudicated: scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
   # from cards/single/otj/FortuneLoyalSteedTest.java
+  lenient combat
   battlefield A: "Fortune, Loyal Steed"
   battlefield A: "Lone Missionary"
   battlefield A: 2 "Plains"
   hand A: 2 "Ephemerate"
-  library A: "Taiga", "Taiga", 30 "Plains"
+  library A: "Taiga", "Taiga", 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Lone Missionary"
   turn 1 precombat_main A: activate "Fortune, Loyal Steed" targeting auto
   turn 1 A: attack "Fortune, Loyal Steed" at player B
@@ -141,7 +152,7 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksTwice" {
   turn 1 declare_attackers A: cast "Ephemerate" any_cost targeting any "Fortune, Loyal Steed"
   target A: "Taiga"
   answer A: "Lone Missionary"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 24
   assert untapped all "Fortune, Loyal Steed"
   assert untapped all "Lone Missionary"

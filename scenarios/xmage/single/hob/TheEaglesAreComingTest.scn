@@ -8,11 +8,13 @@ scenario "TheEaglesAreComingTest.testKicked" {
   battlefield A: "Grizzly Bears"
   hand A: "The Eagles Are Coming!"
   battlefield A: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Eagles Are Coming!" any_cost targeting auto
   answer A: yes
   target A: "Balduvian Bears"
   target A: "Grizzly Bears"
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert battlefield A contains 2 "Bird Soldier"
   assert hand A contains 1 "Balduvian Bears"
   assert hand A contains 1 "Grizzly Bears"

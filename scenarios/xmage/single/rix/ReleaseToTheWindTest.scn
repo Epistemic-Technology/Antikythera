@@ -7,6 +7,8 @@ scenario "ReleaseToTheWindTest.test_Exile_PermanentCard" {
   hand A: "Release to the Wind"
   battlefield A: 3 "Island"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Release to the Wind" any_cost targeting any "Grizzly Bears"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -15,6 +17,6 @@ scenario "ReleaseToTheWindTest.test_Exile_PermanentCard" {
   turn 2 precombat_main A: check cannot_cast "Grizzly Bears"
   turn 2 precombat_main B: check can_cast "Grizzly Bears"
   turn 2 precombat_main B: cast "Grizzly Bears" any_cost targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield B contains 1 "Grizzly Bears"
 }

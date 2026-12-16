@@ -4,8 +4,11 @@
 
 scenario "CumulativeUpkeepTest.basicTest" {
   # from cards/abilities/keywords/CumulativeUpkeepTest.java
+  lenient combat
   battlefield A: 3 "Swamp"
   hand A: "Phobian Phantasm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phobian Phantasm" any_cost targeting auto
   answer A: yes
   turn 3 A: attack "Phobian Phantasm"
@@ -14,7 +17,7 @@ scenario "CumulativeUpkeepTest.basicTest" {
   turn 5 A: attack "Phobian Phantasm"
   turn 5 precombat_main A: check counters A "Phobian Phantasm" age 2
   answer A: no
-  run_to turn 7 begin_combat
+  run_through turn 7 begin_combat
   assert graveyard A contains 1 "Phobian Phantasm"
   assert life A 20
   assert life B 14

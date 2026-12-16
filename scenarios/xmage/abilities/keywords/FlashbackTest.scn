@@ -8,8 +8,10 @@ scenario "FlashbackTest.battleScreechFlashback" {
   battlefield A: "Elite Vanguard"
   battlefield A: "Yoked Ox"
   battlefield A: "White Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Battle Screech" from graveyard targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Elite Vanguard"
   assert tapped all "Yoked Ox"
   assert tapped all "White Knight"

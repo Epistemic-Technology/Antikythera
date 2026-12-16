@@ -4,13 +4,16 @@
 
 scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedThreeTimes" {
   # from cards/abilities/other/LimitedCountedActivationsTest.java
+  lenient combat
   battlefield A: 3 "Mountain"
   battlefield A: "Dragon Whelp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 A: attack "Dragon Whelp"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A contains 1 "Dragon Whelp"
   assert life A 20
   assert life B 15
@@ -18,14 +21,17 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedThreeTimes" {
 
 scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedFourTimes" {
   # from cards/abilities/other/LimitedCountedActivationsTest.java
+  lenient combat
   battlefield A: 4 "Mountain"
   battlefield A: "Dragon Whelp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 A: attack "Dragon Whelp"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A lacks "Dragon Whelp"
   assert graveyard A contains 1 "Dragon Whelp"
   assert life A 20
@@ -34,15 +40,18 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedFourTimes" {
 
 scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedFiveTimes" {
   # from cards/abilities/other/LimitedCountedActivationsTest.java
+  lenient combat
   battlefield A: 5 "Mountain"
   battlefield A: "Dragon Whelp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 precombat_main A: activate "Dragon Whelp" targeting auto
   turn 1 A: attack "Dragon Whelp"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert battlefield A lacks "Dragon Whelp"
   assert graveyard A contains 1 "Dragon Whelp"
   assert life A 20
@@ -51,6 +60,7 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpActivatedFiveTimes" {
 
 scenario "LimitedCountedActivationsTest.testDragonWhelpTwoObjects" {
   # from cards/abilities/other/LimitedCountedActivationsTest.java
+  lenient combat
   battlefield A: 5 "Mountain"
   battlefield A: "Swamp"
   battlefield A: "Dragon Whelp"
@@ -58,6 +68,8 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpTwoObjects" {
   hand A: "Unnatural Speed"
   battlefield B: 2 "Swamp"
   hand B: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: activate "Dragon Whelp" targeting auto
   turn 1 upkeep B: cast "Terror" any_cost targeting any "Dragon Whelp"
   turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Dragon Whelp"
@@ -66,7 +78,7 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpTwoObjects" {
   turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
   turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
   turn 1 A: attack "Dragon Whelp"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert graveyard A contains 1 "Unnatural Speed"
   assert graveyard A contains 1 "Reanimate"
   assert graveyard B contains 1 "Terror"
@@ -80,6 +92,7 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpTwoObjects" {
 scenario "LimitedCountedActivationsTest.testDragonWhelpDontSacrificeNewObject" {
   skip "unadjudicated: A's Graveyard contains 'Dragon Whelp' but should not"
   # from cards/abilities/other/LimitedCountedActivationsTest.java
+  lenient combat
   battlefield A: 8 "Mountain"
   battlefield A: "Swamp"
   battlefield A: "Dragon Whelp"
@@ -87,6 +100,8 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpDontSacrificeNewObject" {
   hand A: "Unnatural Speed"
   battlefield B: 2 "Swamp"
   hand B: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: activate "Dragon Whelp" targeting auto
   turn 1 upkeep A: activate "Dragon Whelp" targeting auto
   turn 1 upkeep A: activate "Dragon Whelp" targeting auto
@@ -102,7 +117,7 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpDontSacrificeNewObject" {
   turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
   turn 1 declare_attackers A: activate "Dragon Whelp" targeting auto
   turn 1 A: attack "Dragon Whelp"
-  run_to turn 2 upkeep
+  run_through turn 2 upkeep
   assert graveyard A contains 1 "Unnatural Speed"
   assert graveyard A contains 1 "Reanimate"
   assert graveyard B contains 1 "Terror"

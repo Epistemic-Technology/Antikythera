@@ -7,11 +7,13 @@ scenario "MetallicMiminTest.testMetallicMimic" {
   # from cards/continuous/MetallicMiminTest.java
   battlefield A: 4 "Forest"
   hand A: 2 "Metallic Mimic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
   answer A: "Dwarf"
   turn 1 postcombat_main A: cast "Metallic Mimic" any_cost targeting auto
   answer A: "Dwarf"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Metallic Mimic"
   assert pt any A "Metallic Mimic" 2 1
   assert pt any A "Metallic Mimic" 3 2
@@ -23,9 +25,11 @@ scenario "MetallicMiminTest.testMetallicMimicBramblewoodParagon" {
   battlefield A: 2 "Forest"
   hand A: 2 "Metallic Mimic"
   battlefield A: "Bramblewood Paragon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
   answer A: "Warrior"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Metallic Mimic"
   assert pt any A "Metallic Mimic" 3 2
 }
@@ -35,9 +39,11 @@ scenario "MetallicMiminTest.testMetallicLasts" {
   battlefield A: 2 "Forest"
   hand A: 2 "Metallic Mimic"
   battlefield A: "Howlpack Resurgence"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Metallic Mimic" any_cost targeting auto
   answer A: "Wolf"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Metallic Mimic"
   assert pt any A "Metallic Mimic" 3 2
 }

@@ -7,8 +7,10 @@ scenario "ExcessDamageTest.testExcessDamageRegular" {
   battlefield A: 3 "Mountain"
   battlefield A: "Grizzly Bears"
   hand A: "Flame Spill"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flame Spill" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert battlefield A lacks "Grizzly Bears"
   assert life A 18
@@ -20,9 +22,11 @@ scenario "ExcessDamageTest.testExcessDamageAlreadyDamaged" {
   battlefield A: "Grizzly Bears"
   hand A: "Flame Spill"
   hand A: "Flame Jab"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flame Jab" any_cost targeting any "Grizzly Bears"
   turn 1 postcombat_main A: cast "Flame Spill" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert battlefield A lacks "Grizzly Bears"
   assert life A 17
@@ -35,8 +39,10 @@ scenario "ExcessDamageTest.testExcessDamageDeathtouch" {
   battlefield A: "Grizzly Bears"
   battlefield A: "Pestilent Spirit"
   hand A: "Flame Spill"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: cast "Flame Spill" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert battlefield A lacks "Grizzly Bears"
   assert life A 17
@@ -47,8 +53,10 @@ scenario "ExcessDamageTest.testExcessDamageIndestructible" {
   battlefield A: 3 "Mountain"
   battlefield A: "Darksteel Myr"
   hand A: "Flame Spill"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Flame Spill" any_cost targeting any "Darksteel Myr"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A lacks "Darksteel Myr"
   assert battlefield A contains 1 "Darksteel Myr"
   assert life A 17
@@ -60,8 +68,10 @@ scenario "ExcessDamageTest.testMagmaticGalleon" {
   battlefield A: "Magmatic Galleon"
   hand A: "Storm's Wrath"
   battlefield B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Storm's Wrath" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Treasure"
   assert graveyard B contains 2 "Grizzly Bears"
 }

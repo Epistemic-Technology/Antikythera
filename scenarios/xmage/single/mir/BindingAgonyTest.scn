@@ -5,17 +5,20 @@
 scenario "BindingAgonyTest.test_Trigger_Once_DoubleBlocked" {
   skip "unadjudicated: queued answer Done was never used; decisions it could not answer: OrderTriggers [[trigger of 'Binding Agony'; trigger of 'Binding Agony']]"
   # from cards/single/mir/BindingAgonyTest.java
+  lenient combat
   battlefield A: "Grizzly Bears"
   hand A: "Binding Agony"
   battlefield A: 2 "Swamp"
   battlefield B: "Memnite"
   battlefield B: "Centaur Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Binding Agony" any_cost targeting any "Grizzly Bears"
   turn 1 A: attack "Grizzly Bears"
   turn 1 B: block "Grizzly Bears" with "Centaur Courser"
   turn 1 B: block "Grizzly Bears" with "Memnite"
   answer A: done
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert life A 16
 }
@@ -26,11 +29,13 @@ scenario "BindingAgonyTest.test_NonCombat_NoTrigger" {
   hand A: "Binding Agony"
   battlefield A: 3 "Badlands"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Binding Agony" any_cost targeting any "Grizzly Bears"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Grizzly Bears"
   assert life B 17
 }

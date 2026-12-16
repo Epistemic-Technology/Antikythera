@@ -4,46 +4,58 @@
 
 scenario "FirstStrikeTest.firstStrikeAttacker" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "White Knight"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "White Knight" at player B
   turn 1 B: block "White Knight" with "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard B contains 1 "Grizzly Bears"
   assert graveyard A lacks "White Knight"
 }
 
 scenario "FirstStrikeTest.firstStrikeBlocker" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield B: "White Knight"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
   turn 1 B: block "Grizzly Bears" with "White Knight"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard B lacks "White Knight"
 }
 
 scenario "FirstStrikeTest.doubleStrikePump" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "Markov Blademaster"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Markov Blademaster" at player B
   turn 1 first_strike_damage B: check life B 19
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 17
   assert pt any A "Markov Blademaster" 3 3
 }
 
 scenario "FirstStrikeTest.firstStrikeGainedAttacker" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "Goblin Piker"
   battlefield B: "Grizzly Bears"
   battlefield A: "Mountain"
   hand A: "Kindled Fury"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Goblin Piker" at player B
   turn 1 B: block "Goblin Piker" with "Grizzly Bears"
   turn 1 declare_blockers A: cast "Kindled Fury" any_cost targeting any "Goblin Piker"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard B contains 1 "Grizzly Bears"
   assert graveyard A lacks "Goblin Piker"
   assert has any A "Goblin Piker" first_strike
@@ -51,14 +63,17 @@ scenario "FirstStrikeTest.firstStrikeGainedAttacker" {
 
 scenario "FirstStrikeTest.firstStrikeGainedBlocker" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield B: "Goblin Piker"
   battlefield A: "Grizzly Bears"
   battlefield B: "Mountain"
   hand B: "Kindled Fury"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears" at player B
   turn 1 B: block "Grizzly Bears" with "Goblin Piker"
   turn 1 declare_blockers B: cast "Kindled Fury" any_cost targeting any "Goblin Piker"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard B lacks "Goblin Piker"
   assert has any B "Goblin Piker" first_strike
@@ -66,14 +81,17 @@ scenario "FirstStrikeTest.firstStrikeGainedBlocker" {
 
 scenario "FirstStrikeTest.firstStrikeGainedBothDie" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "White Knight"
   battlefield B: "Grizzly Bears"
   battlefield B: "Mountain"
   hand B: "Kindled Fury"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "White Knight" at player B
   turn 1 B: block "White Knight" with "Grizzly Bears"
   turn 1 declare_blockers B: cast "Kindled Fury" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard B contains 1 "Grizzly Bears"
   assert graveyard A contains 1 "White Knight"
 }
@@ -81,32 +99,38 @@ scenario "FirstStrikeTest.firstStrikeGainedBothDie" {
 scenario "FirstStrikeTest.firstStrikeGainedMidCombat" {
   skip "unadjudicated: life of B is 18, expected 14"
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "White Knight"
   battlefield A: "Warpath Ghoul"
   battlefield A: "Mountain"
   hand A: "Kindled Fury"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "White Knight" at player B
   turn 1 A: attack "Warpath Ghoul" at player B
   turn 1 first_strike_damage B: check life B 18
   turn 1 first_strike_damage A: cast "Kindled Fury" any_cost targeting any "Warpath Ghoul"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 14
 }
 
 scenario "FirstStrikeTest.firstStrikeLostMidCombat" {
   skip "unadjudicated: life of B is 10, expected 15"
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "Centaur Courser"
   battlefield A: "Bile Urchin"
   battlefield A: 3 "Mountain"
   hand A: "Mardu Runemark"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mardu Runemark" any_cost targeting any "Centaur Courser"
   turn 1 begin_combat A: check has A "Centaur Courser" first_strike
   turn 1 A: attack "Centaur Courser" at player B
   turn 1 first_strike_damage B: check life B 15
   turn 1 first_strike_damage A: activate "Bile Urchin" targeting auto
   target A: player A
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 19
   assert life B 15
   assert has not any A "Centaur Courser" first_strike
@@ -114,13 +138,16 @@ scenario "FirstStrikeTest.firstStrikeLostMidCombat" {
 
 scenario "FirstStrikeTest.doubleStrikeGainedMidCombat" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "White Knight"
   battlefield A: 2 "Mountain"
   hand A: "Double Cleave"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "White Knight" at player B
   turn 1 first_strike_damage B: check life B 18
   turn 1 first_strike_damage A: cast "Double Cleave" any_cost targeting any "White Knight"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 16
   assert has any A "White Knight" double_strike
 }
@@ -128,28 +155,34 @@ scenario "FirstStrikeTest.doubleStrikeGainedMidCombat" {
 scenario "FirstStrikeTest.doubleStrikeLostMidCombat" {
   skip "unadjudicated: life of B is 14, expected 17"
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "Spelleater Wolverine"
   graveyard A: "Lightning Bolt"
   graveyard A: "Divination"
   graveyard A: "Prey Upon"
   battlefield A: "Heap Doll"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 begin_combat A: check has A "Spelleater Wolverine" double_strike
   turn 1 A: attack "Spelleater Wolverine" at player B
   turn 1 first_strike_damage B: check life B 17
   turn 1 first_strike_damage A: activate "Heap Doll" targeting auto
   target A: "Divination"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 17
   assert has not any A "Spelleater Wolverine" double_strike
 }
 
 scenario "FirstStrikeTest.firstStrikeLostDoubleStrikeGained" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "Centaur Courser"
   battlefield A: "Bile Urchin"
   battlefield A: 5 "Mountain"
   hand A: "Mardu Runemark"
   hand A: "Double Cleave"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mardu Runemark" any_cost targeting any "Centaur Courser"
   turn 1 begin_combat A: check has A "Centaur Courser" first_strike
   turn 1 begin_combat A: check has not A "Centaur Courser" double_strike
@@ -160,7 +193,7 @@ scenario "FirstStrikeTest.firstStrikeLostDoubleStrikeGained" {
   turn 1 first_strike_damage A: wait
   turn 1 first_strike_damage B: wait
   turn 1 first_strike_damage A: cast "Double Cleave" any_cost targeting any "Centaur Courser"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 19
   assert life B 10
   assert has not any A "Centaur Courser" first_strike
@@ -169,45 +202,54 @@ scenario "FirstStrikeTest.firstStrikeLostDoubleStrikeGained" {
 
 scenario "FirstStrikeTest.damageDealtInBetween" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "White Knight"
   battlefield A: "Warpath Ghoul"
   battlefield B: "Kraken Hatchling"
   battlefield A: 2 "Mountain"
   hand A: "Fall of the Hammer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "White Knight" at player B
   turn 1 A: attack "Warpath Ghoul" at player B
   turn 1 first_strike_damage B: check life B 18
   turn 1 first_strike_damage A: cast "Fall of the Hammer" any_cost targeting auto
   target A: "Warpath Ghoul"
   target A: "Kraken Hatchling"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 15
   assert damage any B "Kraken Hatchling" 3
 }
 
 scenario "FirstStrikeTest.firstStrikeDamagePrevented" {
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "White Knight"
   battlefield A: "Warpath Ghoul"
   battlefield A: 2 "Plains"
   hand A: "Dazzling Reflection"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "White Knight" at player B
   turn 1 A: attack "Warpath Ghoul" at player B
   turn 1 declare_blockers A: cast "Dazzling Reflection" any_cost targeting any "White Knight"
   turn 1 first_strike_damage A: check life A 22
   turn 1 first_strike_damage B: check life B 20
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life B 17
 }
 
 scenario "FirstStrikeTest.ninjutsuTwice" {
   skip "unadjudicated: life of B is 17, expected 14"
   # from combat/FirstStrikeTest.java
+  lenient combat
   battlefield A: "Moonblade Shinobi"
   battlefield A: 5 "Underground Sea"
   hand A: "Mukotai Ambusher"
   battlefield A: "Celebrity Fencer"
   battlefield A: "Knighthood"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Moonblade Shinobi" at player B
   turn 1 first_strike_damage B: check life B 17
   turn 1 first_strike_damage A: activate "Mukotai Ambusher" targeting auto
@@ -216,7 +258,7 @@ scenario "FirstStrikeTest.ninjutsuTwice" {
   turn 1 first_strike_damage B: wait
   turn 1 first_strike_damage A: activate "Moonblade Shinobi" targeting auto
   answer A: "Mukotai Ambusher"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert life A 20
   assert life B 14
   assert battlefield A contains 2 "Illusion"

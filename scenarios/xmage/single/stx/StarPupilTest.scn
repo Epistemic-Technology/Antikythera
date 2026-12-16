@@ -8,8 +8,10 @@ scenario "StarPupilTest.testPupil" {
   battlefield A: "Silvercoat Lion"
   hand A: "Star Pupil"
   hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Star Pupil" any_cost targeting auto
   turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Star Pupil"
-  run_to turn 1 end
+  run_through turn 1 end
   assert counters any "Silvercoat Lion" +1/+1 1
 }

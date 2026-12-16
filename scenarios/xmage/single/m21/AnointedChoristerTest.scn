@@ -4,11 +4,14 @@
 
 scenario "AnointedChoristerTest.buff" {
   # from cards/single/m21/AnointedChoristerTest.java
+  lenient combat
   battlefield A: "Anointed Chorister"
   battlefield A: 10 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 precombat_main A: activate "Anointed Chorister" targeting auto
   turn 3 A: attack "Anointed Chorister"
-  run_to turn 4 precombat_main
+  run_through turn 4 precombat_main
   assert life A 24
   assert life B 16
   assert pt any A "Anointed Chorister" 1 1

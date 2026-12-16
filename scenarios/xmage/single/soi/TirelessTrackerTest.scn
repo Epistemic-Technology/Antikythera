@@ -7,9 +7,11 @@ scenario "TirelessTrackerTest.landfallUnderOwnControlTriggers" {
   battlefield A: "Tireless Tracker"
   hand A: 3 "Forest"
   hand B: 3 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Forest"
   turn 2 precombat_main B: play "Wastes"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert battlefield A contains 1 "Forest"
   assert battlefield B contains 1 "Wastes"
   assert battlefield A contains 1 "Clue"

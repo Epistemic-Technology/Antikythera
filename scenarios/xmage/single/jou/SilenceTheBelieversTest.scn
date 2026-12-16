@@ -12,11 +12,13 @@ scenario "SilenceTheBelieversTest.test_ExileAtSameTime_OneOrMore_KetramoseTheNew
   battlefield A: "Plains"
   battlefield B: "Grizzly Bears"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Grizzly Bears"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 postcombat_main A: cast "Silence the Believers" any_cost targeting any "Grizzly Bears", any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile B contains 1 "Grizzly Bears"
   assert exile B contains 1 "Silvercoat Lion"
   assert exile A contains 1 "Holy Strength"

@@ -9,10 +9,12 @@ scenario "SecondGuessTest.testCounterSecondSpell" {
   battlefield A: 2 "Mountain"
   battlefield A: 2 "Island"
   hand A: "Second Guess"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Shock" any_cost targeting player B
   turn 1 precombat_main A: cast "Second Guess" any_cost targeting any "Shock"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 17
   assert hand A count 0
@@ -27,10 +29,12 @@ scenario "SecondGuessTest.testOverallCount" {
   battlefield A: 2 "Island"
   hand B: "Shock"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 postcombat_main B: cast "Shock" any_cost targeting player A
   turn 1 postcombat_main A: cast "Second Guess" any_cost targeting any "Shock" in response to "Shock"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 17
   assert hand A count 0

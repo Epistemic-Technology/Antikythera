@@ -7,8 +7,10 @@ scenario "ChandrasEmbercatTest.testCanCastElementalWithMana" {
   battlefield A: "Plains"
   battlefield A: "Chandra's Embercat"
   hand A: "Chandra's Embercat"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chandra's Embercat" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Chandra's Embercat"
 }
 
@@ -17,8 +19,10 @@ scenario "ChandrasEmbercatTest.testCanCastChandraPlaneswalkerWithMana" {
   battlefield A: 3 "Plains"
   battlefield A: "Chandra's Embercat"
   hand A: "Chandra, Novice Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chandra, Novice Pyromancer" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Chandra, Novice Pyromancer"
 }
 
@@ -27,7 +31,9 @@ scenario "ChandrasEmbercatTest.testCantCastNonChandraPlaneswalkerWithMana" {
   battlefield A: 3 "Island"
   battlefield A: "Chandra's Embercat"
   hand A: "Jace, the Mind Sculptor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Jace"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A lacks "Jace, the Mind Sculptor"
 }

@@ -8,9 +8,11 @@ scenario "BanewaspAfflictionTest.testController" {
   battlefield A: 5 "Swamp"
   hand A: "Banewasp Affliction"
   hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Banewasp Affliction" any_cost targeting any "Walking Corpse"
   turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Walking Corpse"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Murder"
   assert graveyard A contains 1 "Banewasp Affliction"
   assert graveyard B contains 1 "Walking Corpse"

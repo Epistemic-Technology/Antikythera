@@ -7,8 +7,10 @@ scenario "ClergyOfTheHolyNimbusTest.testBasicRegeneration" {
   battlefield B: "Clergy of the Holy Nimbus"
   hand A: "Doom Blade"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Clergy of the Holy Nimbus"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Doom Blade"
   assert battlefield B contains 1 "Clergy of the Holy Nimbus"
 }
@@ -18,8 +20,10 @@ scenario "ClergyOfTheHolyNimbusTest.testCannotBeRegeneratedSpell" {
   battlefield B: "Clergy of the Holy Nimbus"
   hand A: "Wrath of God"
   battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Wrath of God"
   assert graveyard B contains 1 "Clergy of the Holy Nimbus"
 }

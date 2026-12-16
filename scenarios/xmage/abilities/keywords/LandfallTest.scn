@@ -7,12 +7,14 @@ scenario "LandfallTest.testNormalUse" {
   battlefield A: 3 "Plains"
   hand A: "Plains"
   hand A: 2 "Rest for the Weary"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Plains"
   turn 1 precombat_main A: cast "Rest for the Weary" any_cost targeting auto
   target A: player A
   turn 2 precombat_main A: cast "Rest for the Weary" any_cost targeting auto
   target A: player A
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 4 "Plains"
   assert graveyard A contains 2 "Rest for the Weary"
   assert life A 32
@@ -24,10 +26,12 @@ scenario "LandfallTest.testHiveMind" {
   battlefield A: 2 "Plains"
   battlefield B: "Hive Mind"
   hand A: "Rest for the Weary"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rest for the Weary" any_cost targeting player A
   answer B: yes
   target B: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Rest for the Weary"
   assert life A 24
   assert life B 24
@@ -39,11 +43,13 @@ scenario "LandfallTest.testSearingBlaze" {
   battlefield A: "Mountain"
   hand A: "Mountain"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Mountain"
   turn 1 precombat_main A: cast "Searing Blaze" any_cost targeting auto
   target A: player B
   target A: "Silvercoat Lion"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Mountain"
   assert graveyard A contains 1 "Searing Blaze"
   assert life A 20
@@ -53,12 +59,15 @@ scenario "LandfallTest.testSearingBlaze" {
 
 scenario "LandfallTest.testGroundswellWithoutLandfall" {
   # from cards/abilities/keywords/LandfallTest.java
+  lenient combat
   hand B: "Groundswell"
   battlefield B: "Forest"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 declare_attackers B: cast "Groundswell" any_cost targeting any "Silvercoat Lion"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert battlefield B contains 1 "Forest"
   assert graveyard B contains 1 "Groundswell"
   assert battlefield B contains 1 "Silvercoat Lion"
@@ -69,15 +78,18 @@ scenario "LandfallTest.testGroundswellWithoutLandfall" {
 
 scenario "LandfallTest.testGroundswellWithLandfall" {
   # from cards/abilities/keywords/LandfallTest.java
+  lenient combat
   hand B: "Groundswell"
   battlefield B: "Forest"
   hand B: "Twilight Mire"
   battlefield B: "Wild Defiance"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: play "Twilight Mire"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 declare_attackers B: cast "Groundswell" any_cost targeting any "Silvercoat Lion"
-  run_to turn 2 end_combat
+  run_through turn 2 end_combat
   assert battlefield B contains 1 "Twilight Mire"
   assert graveyard B contains 1 "Groundswell"
   assert battlefield B contains 1 "Silvercoat Lion"

@@ -4,17 +4,20 @@
 
 scenario "TurnToFrogTest.testCard" {
   # from cards/single/m12/TurnToFrogTest.java
+  lenient combat
   battlefield A: 3 "Mountain"
   battlefield A: "Forest"
-  battlefield A: "Raging Ravine"
+  battlefield A: "Raging Ravine" tapped
   battlefield B: 2 "Island"
   hand B: "Turn to Frog"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Turn to Frog" any_cost targeting any "Raging Ravine"
   turn 1 A: attack "Raging Ravine"
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life A 20
   assert life B 19
   assert pt any A "Raging Ravine" 1 1
@@ -23,18 +26,21 @@ scenario "TurnToFrogTest.testCard" {
 
 scenario "TurnToFrogTest.testCard2" {
   # from cards/single/m12/TurnToFrogTest.java
+  lenient combat
   battlefield A: 3 "Mountain"
   battlefield A: "Forest"
-  battlefield A: "Raging Ravine"
+  battlefield A: "Raging Ravine" tapped
   battlefield B: 2 "Island"
   hand B: "Turn to Frog"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Turn to Frog" any_cost targeting any "Raging Ravine"
   turn 3 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
   turn 3 A: attack "Raging Ravine"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert life A 20
   assert life B 16
   assert pt any A "Raging Ravine" 4 4
@@ -49,9 +55,11 @@ scenario "TurnToFrogTest.testCard3" {
   hand A: "Turn to Frog"
   battlefield B: "Llanowar Elves"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Public Execution" any_cost targeting any "Llanowar Elves"
   turn 1 postcombat_main A: cast "Turn to Frog" any_cost targeting any "Craw Wurm"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield B lacks "Llanowar Elves"
   assert pt any B "Craw Wurm" -1 1
 }

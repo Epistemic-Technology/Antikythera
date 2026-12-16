@@ -7,7 +7,9 @@ scenario "HomicidalSeclusionTest.testNoSingleCard" {
   battlefield A: "Homicidal Seclusion"
   battlefield A: "Air Elemental"
   battlefield A: "Horned Turtle"
-  run_to turn 1 begin_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert pt all A "Air Elemental" 4 4
@@ -18,7 +20,9 @@ scenario "HomicidalSeclusionTest.testMultiInstances" {
   # from cards/single/avr/HomicidalSeclusionTest.java
   battlefield A: 2 "Homicidal Seclusion"
   battlefield A: "Horned Turtle"
-  run_to turn 1 begin_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert pt all A "Horned Turtle" 7 6

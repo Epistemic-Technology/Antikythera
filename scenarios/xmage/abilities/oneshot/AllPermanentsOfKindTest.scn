@@ -8,9 +8,11 @@ scenario "AllPermanentsOfKindTest.test_DestroyAllOtherCreatures_WhiteSunsTwiligh
   battlefield A: 7 "Plains"
   battlefield A: "Grizzly Bears"
   battlefield B: "Centaur Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "White Sun's Twilight" any_cost targeting auto
   answer A: x 5
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 5 "Phyrexian Mite"
   assert battlefield A lacks "Grizzly Bears"
   assert battlefield B lacks "Centaur Courser"
@@ -19,12 +21,15 @@ scenario "AllPermanentsOfKindTest.test_DestroyAllOtherCreatures_WhiteSunsTwiligh
 
 scenario "AllPermanentsOfKindTest.test_AttackingCreaturesBecomeBlocked_FogPatch" {
   # from cards/abilities/oneshot/AllPermanentsOfKindTest.java
+  lenient combat
   hand B: "Fog Patch"
   battlefield B: 2 "Forest"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Grizzly Bears"
   turn 1 declare_blockers B: cast "Fog Patch" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 20
 }
 
@@ -34,8 +39,10 @@ scenario "AllPermanentsOfKindTest.test_DamageByNonbasicLandsOfEachPlayer_Sunspin
   battlefield A: 4 "Mountain"
   battlefield A: "Evolving Wilds"
   battlefield B: 2 "Evolving Wilds"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sunspine Lynx" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 19
   assert life B 18
 }

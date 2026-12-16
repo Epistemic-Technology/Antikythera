@@ -8,8 +8,9 @@ scenario "OmenCardsTest.testDirgurIslandDragonShuffle" {
   battlefield A: 2 "Island"
   battlefield B: "Bear Cub"
   library A: "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Skimming Strike" any_cost targeting any "Bear Cub"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert library A contains 1 "Dirgur Island Dragon"
   assert tapped all "Bear Cub"
   assert hand A count 1
@@ -21,23 +22,27 @@ scenario "OmenCardsTest.testDirgurIslandDragonShuffleAndPlay" {
   battlefield B: "Bear Cub"
   hand A: "Dirgur Island Dragon"
   library A: "Mountain"
+  library B: 30 "Mountain"
   turn 2 begin_combat A: cast "Skimming Strike" any_cost targeting any "Bear Cub"
   turn 3 precombat_main A: cast "Dirgur Island Dragon" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A contains 1 "Dirgur Island Dragon"
 }
 
 scenario "OmenCardsTest.testCounteredInGraveyard" {
   # from cards/cost/omen/OmenCardsTest.java
+  lenient combat
   battlefield A: 2 "Island"
   battlefield B: 4 "Island"
   battlefield B: "Bear Cub"
   hand A: "Dirgur Island Dragon"
   hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 begin_combat A: cast "Skimming Strike" any_cost targeting any "Bear Cub"
   turn 2 begin_combat B: cast "Counterspell" any_cost targeting any "Skimming Strike" in response to "Skimming Strike"
   turn 2 B: attack "Bear Cub"
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard A contains 1 "Dirgur Island Dragon"
   assert life A 18
 }
@@ -49,7 +54,9 @@ scenario "OmenCardsTest.testGraveyardCast" {
   battlefield A: "Kess, Dissident Mage"
   graveyard A: "Dirgur Island Dragon"
   battlefield B: "Bear Cub"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Skimming Strike" any_cost targeting any "Bear Cub"
-  run_to turn 1 end
+  run_through turn 1 end
   assert library A contains 1 "Dirgur Island Dragon"
 }

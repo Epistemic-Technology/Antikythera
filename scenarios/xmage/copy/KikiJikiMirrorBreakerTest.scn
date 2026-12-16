@@ -9,10 +9,12 @@ scenario "KikiJikiMirrorBreakerTest.testTokenNotSacrificedIfNotControlled" {
   hand A: "Blustersquall"
   battlefield B: "Kiki-Jiki, Mirror Breaker"
   battlefield B: "Humble Defector"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: cast "Blustersquall" any_cost targeting any "Humble Defector"
   turn 2 precombat_main B: activate "Kiki-Jiki, Mirror Breaker" targeting auto
   turn 2 postcombat_main B: activate "Humble Defector" targeting auto
-  run_to turn 3 upkeep
+  run_through turn 3 upkeep
   assert life A 20
   assert life B 20
   assert hand B count 3

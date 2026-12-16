@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AetherspoutsTest.testAllToTop" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Balduvian Bears', pick: None }) was never used; decisions it could not answer: TopOrBottom { def: CardRef(471) } [[accept; decline]]"
   # from cards/single/mic/AetherspoutsTest.java
+  lenient combat
   hand B: "Aetherspouts"
   battlefield A: "Balduvian Bears"
   battlefield A: "Grizzly Bears"
@@ -12,6 +12,8 @@ scenario "AetherspoutsTest.testAllToTop" {
   battlefield B: 5 "Island"
   hand A: "Beast Attack"
   battlefield A: 5 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Beast Attack" any_cost targeting auto
   turn 3 A: attack "Balduvian Bears" at player B
   turn 3 A: attack "Grizzly Bears" at player B
@@ -23,7 +25,7 @@ scenario "AetherspoutsTest.testAllToTop" {
   answer A: yes
   target A: "Balduvian Bears"
   target A: "Grizzly Bears"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A lacks "Balduvian Bears"
   assert battlefield A lacks "Grizzly Bears"
   assert battlefield A lacks "Kalonian Behemoth"
@@ -35,8 +37,8 @@ scenario "AetherspoutsTest.testAllToTop" {
 }
 
 scenario "AetherspoutsTest.testSomeToBottom" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Grizzly Bears', pick: None }) was never used; decisions it could not answer: TopOrBottom { def: CardRef(471) } [[accept; decline]]"
   # from cards/single/mic/AetherspoutsTest.java
+  lenient combat
   hand B: "Aetherspouts"
   battlefield A: "Balduvian Bears"
   battlefield A: "Grizzly Bears"
@@ -44,6 +46,8 @@ scenario "AetherspoutsTest.testSomeToBottom" {
   battlefield B: 5 "Island"
   hand A: "Beast Attack"
   battlefield A: 5 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Beast Attack" any_cost targeting auto
   turn 3 A: attack "Balduvian Bears" at player B
   turn 3 A: attack "Grizzly Bears" at player B
@@ -54,7 +58,7 @@ scenario "AetherspoutsTest.testSomeToBottom" {
   answer A: no
   answer A: no
   target A: "Grizzly Bears"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert battlefield A lacks "Balduvian Bears"
   assert battlefield A lacks "Grizzly Bears"
   assert battlefield A lacks "Kalonian Behemoth"

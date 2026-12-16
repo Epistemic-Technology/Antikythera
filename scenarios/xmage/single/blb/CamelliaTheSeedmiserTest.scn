@@ -7,6 +7,8 @@ scenario "CamelliaTheSeedmiserTest.TestTokensAreCreated" {
   battlefield A: "Camellia, the Seedmiser"
   battlefield A: "Witch's Oven"
   battlefield A: "Cauldron Familiar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Witch's Oven" targeting auto
   answer A: "Cauldron Familiar"
   turn 1 precombat_main A: wait
@@ -15,6 +17,6 @@ scenario "CamelliaTheSeedmiserTest.TestTokensAreCreated" {
   answer A: "Food"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Squirrel"
 }

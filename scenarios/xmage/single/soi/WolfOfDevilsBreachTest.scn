@@ -4,29 +4,35 @@
 
 scenario "WolfOfDevilsBreachTest.attackChooseToPay" {
   # from cards/single/soi/WolfOfDevilsBreachTest.java
+  lenient combat
   battlefield A: "Wolf of Devil's Breach"
   battlefield A: 2 "Mountain"
   hand A: "Bronze Sable"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Wolf of Devil's Breach"
   answer A: yes
   answer A: "Bronze Sable"
   target A: "Grizzly Bears"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Bronze Sable"
   assert graveyard B contains 1 "Grizzly Bears"
 }
 
 scenario "WolfOfDevilsBreachTest.attackDoNotPay" {
   # from cards/single/soi/WolfOfDevilsBreachTest.java
+  lenient combat
   battlefield A: "Wolf of Devil's Breach"
   battlefield A: 2 "Mountain"
   hand A: "Bronze Sable"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Wolf of Devil's Breach"
   target A: "Grizzly Bears"
   answer A: no
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert hand A contains 1 "Bronze Sable"
   assert graveyard A lacks "Bronze Sable"
   assert graveyard B lacks "Grizzly Bears"

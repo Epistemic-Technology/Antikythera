@@ -3,16 +3,18 @@
 # Do not edit: rerun the converter instead.
 
 scenario "KickerWithAnyNumberModesAbilityTest.test_WithoutKicker" {
-  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: ChooseMode { spell: ObjId(41v3) } [[mode 1; mode 2]]"
+  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: ChooseMode { spell: ObjId(31v3) } [[mode 1; mode 2]]"
   # from cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java
   hand A: "Inscription of Abundance"
   battlefield A: 2 "Forest"
   battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Inscription of Abundance" any_cost targeting auto
   answer A: no
   answer A: "1"
   target A: "Balduvian Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Balduvian Bears" 4 4
   assert life A 20
   assert tapped_count "Forest" 2

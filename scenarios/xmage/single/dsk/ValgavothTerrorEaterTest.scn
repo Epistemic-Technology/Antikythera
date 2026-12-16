@@ -9,10 +9,12 @@ scenario "ValgavothTerrorEaterTest.testOwnBolts" {
   battlefield A: 3 "Mountain"
   battlefield B: "Elite Vanguard"
   battlefield A: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Elite Vanguard"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Goblin Piker"
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile B contains 1 "Elite Vanguard"
   assert graveyard A contains 3 "Lightning Bolt"
   assert graveyard A contains 1 "Goblin Piker"
@@ -26,10 +28,12 @@ scenario "ValgavothTerrorEaterTest.testOpponentBolts" {
   battlefield B: 3 "Mountain"
   battlefield B: "Elite Vanguard"
   battlefield A: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Elite Vanguard"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Goblin Piker"
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile B contains 1 "Elite Vanguard"
   assert exile B contains 3 "Lightning Bolt"
   assert graveyard A contains 1 "Goblin Piker"
@@ -41,8 +45,10 @@ scenario "ValgavothTerrorEaterTest.testMillSelf" {
   battlefield A: "Valgavoth, Terror Eater"
   hand A: "Tome Scour"
   battlefield A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tome Scour" any_cost targeting player A
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A count 0
   assert exile B count 0
   assert graveyard A count 6
@@ -53,8 +59,10 @@ scenario "ValgavothTerrorEaterTest.testMillOpponent" {
   battlefield A: "Valgavoth, Terror Eater"
   hand A: "Tome Scour"
   battlefield A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Tome Scour" any_cost targeting player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A count 0
   assert exile B count 5
   assert graveyard A count 1
@@ -66,27 +74,24 @@ scenario "ValgavothTerrorEaterTest.testCastMDFC" {
   battlefield A: "Valgavoth, Terror Eater"
   hand A: "Tome Scour"
   battlefield A: "Island"
-  library B: "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", "Akoum Warrior // Akoum Teeth", 30 "Mountain"
   turn 1 precombat_main A: cast "Tome Scour" any_cost targeting player B
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: check can_cast "Akoum Warrior"
   turn 1 precombat_main A: check can_cast "Akoum Teeth"
   turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Akoum Warrior" any_cost targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: check cannot_cast "Akoum Warrior"
   turn 1 precombat_main A: check can_cast "Akoum Teeth"
   turn 1 precombat_main A: play "Akoum Teeth"
   turn 1 precombat_main A: check cannot_cast "Akoum Warrior"
   turn 1 precombat_main A: check cannot_cast "Akoum Teeth"
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A count 0
   assert exile B count 1
   assert life A 2

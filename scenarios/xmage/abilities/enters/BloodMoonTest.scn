@@ -8,10 +8,11 @@ scenario "BloodMoonTest.testBloodMoonFlagstonesOfTrokair" {
   battlefield B: "Blood Moon"
   battlefield B: 3 "Mountain"
   hand B: "Stone Rain"
-  library A: "Plains", 30 "Plains"
+  library A: "Plains", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Flagstones of Trokair"
   turn 2 precombat_main B: cast "Stone Rain" any_cost targeting any "Flagstones of Trokair"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield B contains 1 "Blood Moon"
   assert graveyard B contains 1 "Stone Rain"
   assert battlefield A lacks "Flagstones of Trokair"

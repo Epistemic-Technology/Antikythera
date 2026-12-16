@@ -10,7 +10,9 @@ scenario "HybridManaTest.testCastReaperKingMonoHybrid" {
   battlefield A: "Swamp"
   battlefield A: "Plains"
   hand A: "Reaper King"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reaper King" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Reaper King"
 }

@@ -8,6 +8,8 @@ scenario "ThePrincessTakesFlightTest.test_SimplePlay" {
   battlefield A: "Grizzly Bears"
   battlefield B: "Memnite"
   battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Princess Takes Flight" any_cost targeting auto
   target A: "Memnite"
   turn 1 postcombat_main B: check exile B contains 1 "Memnite"
@@ -19,7 +21,7 @@ scenario "ThePrincessTakesFlightTest.test_SimplePlay" {
   turn 4 postcombat_main A: check power A "Grizzly Bears" 2
   turn 4 postcombat_main A: check toughness A "Grizzly Bears" 2
   turn 4 postcombat_main A: check has not A "Grizzly Bears" flying
-  run_to turn 5 postcombat_main
+  run_through turn 5 postcombat_main
   assert exile B lacks "Memnite"
   assert battlefield B contains 1 "Memnite"
 }
@@ -32,20 +34,24 @@ scenario "ThePrincessTakesFlightTest.testFlicker" {
   hand A: "Flicker of Fate"
   battlefield A: "Grizzly Bears"
   battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Princess Takes Flight" any_cost targeting auto
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   target A: "Grizzly Bears"
   turn 1 precombat_main A: cast "Flicker of Fate" any_cost targeting any "The Princess Takes Flight"
   target A: "Memnite"
-  turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
   turn 1 precombat_main A: check exile A contains 1 "Memnite"
   turn 1 precombat_main A: check exile A lacks "Grizzly Bears"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check exile A contains 1 "Grizzly Bears"
-  run_to turn 5 end
+  run_through turn 5 end
   assert exile A contains 1 "Grizzly Bears"
   assert battlefield A contains 1 "Memnite"
   assert graveyard A contains 1 "The Princess Takes Flight"

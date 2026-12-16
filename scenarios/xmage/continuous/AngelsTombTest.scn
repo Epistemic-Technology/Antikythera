@@ -10,12 +10,14 @@ scenario "AngelsTombTest.testUnsummonToAnimatedArtifact" {
   battlefield A: "Angel's Tomb"
   hand A: "Llanowar Elves"
   hand A: "Unsummon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Llanowar Elves" any_cost targeting auto
   turn 1 postcombat_main A: cast "Unsummon" any_cost targeting any "Angel's Tomb"
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: cast "Angel's Tomb" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Unsummon"
   assert battlefield A contains 1 "Llanowar Elves"
   assert battlefield A contains 1 "Angel's Tomb"

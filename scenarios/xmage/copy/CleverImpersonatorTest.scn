@@ -10,14 +10,15 @@ scenario "CleverImpersonatorTest.testCopyCreatureOfFlipPlaneswalker" {
   hand A: "Clever Impersonator"
   graveyard A: 4 "Mountain"
   battlefield B: "Pillarfield Ox"
-  library A: "Swamp", 30 "Plains"
+  library A: "Swamp", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Clever Impersonator" any_cost targeting auto
   answer A: yes
   answer A: "Jace, Vryn's Prodigy"
   answer A: "Jace, Vryn's Prodigy[only copy]"
   turn 3 precombat_main A: activate "Jace, Vryn's Prodigy" targeting auto
   answer A: "Swamp"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert graveyard A contains 1 "Jace, Vryn's Prodigy"
   assert battlefield A lacks "Pillarfield Ox"
   assert exile A contains 1 "Clever Impersonator"

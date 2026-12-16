@@ -9,10 +9,12 @@ scenario "EntersTheBattlefieldTriggerTest.testDrawCardsAddedCounters" {
   hand A: "Soul Warden"
   hand B: "Clever Impersonator"
   battlefield B: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Soul Warden" any_cost targeting auto
   turn 2 precombat_main B: cast "Clever Impersonator" any_cost targeting auto
   answer B: "Silvercoat Lion"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Soul Warden"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield B contains 1 "Silvercoat Lion"
@@ -28,12 +30,14 @@ scenario "EntersTheBattlefieldTriggerTest.testScionOfVituGhaziConditionNotTrue" 
   hand A: "Reanimate"
   battlefield B: 2 "Swamp"
   hand B: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Scion of Vitu-Ghazi" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Terror" any_cost targeting any "Scion of Vitu-Ghazi"
   turn 1 postcombat_main A: cast "Reanimate" any_cost targeting any "Scion of Vitu-Ghazi"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Terror"
   assert graveyard A contains 1 "Reanimate"
   assert battlefield A contains 1 "Scion of Vitu-Ghazi"
@@ -49,8 +53,10 @@ scenario "EntersTheBattlefieldTriggerTest.testDreadCacodemonConditionTrue" {
   battlefield B: 2 "Swamp"
   battlefield A: 2 "Black Knight"
   battlefield B: 2 "Typhoid Rats"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dread Cacodemon" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield B lacks "Typhoid Rats"
   assert battlefield A contains 1 "Dread Cacodemon"
   assert battlefield A contains 2 "Black Knight"
@@ -66,8 +72,10 @@ scenario "EntersTheBattlefieldTriggerTest.testDreadCacodemonConditionFalse" {
   battlefield B: 2 "Swamp"
   battlefield A: 2 "Black Knight"
   battlefield B: 2 "Typhoid Rats"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Dread Cacodemon"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield B contains 2 "Typhoid Rats"
   assert graveyard A contains 1 "Reanimate"
   assert battlefield A contains 1 "Dread Cacodemon"
@@ -83,10 +91,11 @@ scenario "EntersTheBattlefieldTriggerTest.testWildPair" {
   battlefield A: "Wild Pair"
   hand A: "Silvercoat Lion"
   battlefield A: 2 "Plains"
-  library A: "Silvercoat Lion", 30 "Plains"
+  library A: "Silvercoat Lion", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 2 "Silvercoat Lion"
 }
 
@@ -97,8 +106,10 @@ scenario "EntersTheBattlefieldTriggerTest.testNoxiousGhoul1" {
   battlefield B: "Zephyr Falcon"
   battlefield B: "Silvercoat Lion"
   battlefield B: "Scathe Zombies"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Noxious Ghoul" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Noxious Ghoul"
   assert pt any B "Silvercoat Lion" 1 1
   assert pt any B "Scathe Zombies" 2 2
@@ -109,8 +120,10 @@ scenario "EntersTheBattlefieldTriggerTest.testHearthcageGiant" {
   # from cards/triggers/EntersTheBattlefieldTriggerTest.java
   hand A: "Hearthcage Giant"
   battlefield A: 8 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hearthcage Giant" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Hearthcage Giant"
   assert battlefield A contains 2 "Elemental Shaman"
   assert pt any A "Elemental Shaman" 3 1
@@ -122,8 +135,10 @@ scenario "EntersTheBattlefieldTriggerTest.testReanimateHarmonicSliver" {
   hand A: "Reanimate"
   battlefield A: "Swamp"
   battlefield B: "Juggernaut"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Harmonic Sliver"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Harmonic Sliver"
   assert graveyard A contains 1 "Reanimate"
   assert graveyard B contains 1 "Juggernaut"
@@ -137,8 +152,10 @@ scenario "EntersTheBattlefieldTriggerTest.testReanimateHarmonicSliverOther" {
   hand A: "Reanimate"
   battlefield A: "Swamp"
   battlefield B: "Juggernaut"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Battle Sliver"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Harmonic Sliver" 3 1
   assert pt any A "Battle Sliver" 5 3
   assert graveyard A contains 1 "Reanimate"

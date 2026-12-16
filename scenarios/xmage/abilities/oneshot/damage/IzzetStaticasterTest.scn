@@ -7,8 +7,10 @@ scenario "IzzetStaticasterTest.testAllReceiveDamage" {
   battlefield A: "Izzet Staticaster"
   battlefield A: 2 "Birds of Paradise"
   battlefield B: 2 "Birds of Paradise"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Izzet Staticaster" targeting any "Birds of Paradise"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 2 "Birds of Paradise"
   assert graveyard B contains 2 "Birds of Paradise"
 }

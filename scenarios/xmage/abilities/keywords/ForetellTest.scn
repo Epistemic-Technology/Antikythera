@@ -18,7 +18,7 @@ scenario "ForetellTest.testForetellWatcherPlayerB" {
   turn 2 precombat_main B: check exile B contains 1 "Poison the Cup"
   turn 4 precombat_main B: foretell "Poison the Cup"
   target B: "Devilthorn Fox"
-  run_to turn 4 end
+  run_through turn 4 end
   assert pt any A "Scorn Effigy" 2 3
   assert graveyard B contains 1 "Poison the Cup"
   assert graveyard A contains 1 "Flamespeaker Adept"
@@ -30,7 +30,9 @@ scenario "ForetellTest.testCosmosCharger" {
   battlefield A: "Cosmos Charger"
   hand A: "Scorn Effigy"
   battlefield A: "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 upkeep A: foretell "Scorn Effigy"
-  run_to turn 2 end
+  run_through turn 2 end
   assert exile A contains 1 "Scorn Effigy"
 }

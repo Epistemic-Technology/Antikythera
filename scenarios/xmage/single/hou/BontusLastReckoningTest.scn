@@ -9,8 +9,10 @@ scenario "BontusLastReckoningTest.testDelayedUntap" {
   battlefield A: "Adorned Pouncer"
   battlefield B: "Angel of Condemnation"
   battlefield B: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bontu's Last Reckoning" any_cost targeting auto
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert tapped_count "Swamp" 3
   assert untapped_count "Island" 1
   assert graveyard A contains 1 "Adorned Pouncer"

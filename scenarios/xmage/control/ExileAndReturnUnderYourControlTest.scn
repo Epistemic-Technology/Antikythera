@@ -9,20 +9,23 @@ scenario "ExileAndReturnUnderYourControlTest.testPermanentControlEffect" {
   battlefield A: 3 "Plains"
   battlefield A: 3 "Mountain"
   battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Elite Vanguard"
   turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Elite Vanguard"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Elite Vanguard"
 }
 
 scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
-  skip "unadjudicated: copies of 'Villainous Wealth' in A's Graveyard is 0, expected 1"
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: CastFromExile { card: ObjId(70v1) } [[accept; decline]] | CastFromExile { card: ObjId(69v1) } [[accept; decline]] | CastFromExile { card: ObjId(68v1) } [[accept; decline]]"
   # from cards/control/ExileAndReturnUnderYourControlTest.java
   hand A: "Villainous Wealth"
   battlefield A: 2 "Swamp"
   battlefield A: 2 "Forest"
   battlefield A: 2 "Island"
-  library B: "Mox Sapphire", "Quicken", "Mox Emerald", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Mox Sapphire", "Quicken", "Mox Emerald", 30 "Mountain"
   turn 1 precombat_main A: cast "Villainous Wealth" any_cost targeting player B
   answer A: x 3
   answer A: "Mox Emerald"
@@ -30,7 +33,7 @@ scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
   answer A: "Mox Sapphire"
   answer A: yes
   answer A: yes
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert graveyard A contains 1 "Villainous Wealth"
   assert exile B count 0
   assert battlefield A contains 1 "Mox Emerald"

@@ -8,10 +8,12 @@ scenario "SuspendTest.test_Single_Epochrasite" {
   hand A: "Epochrasite"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Epochrasite" any_cost targeting auto
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Epochrasite"
   answer A: yes
-  run_to turn 7 precombat_main
+  run_through turn 7 precombat_main
   assert graveyard B contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Epochrasite"
   assert pt any A "Epochrasite" 4 4
@@ -26,12 +28,14 @@ scenario "SuspendTest.test_Single_Epochrasite_Recast_After_Suspend" {
   hand B: "Boomerang"
   battlefield B: "Mountain"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Epochrasite" any_cost targeting auto
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Epochrasite"
   turn 7 draw B: cast "Boomerang" any_cost targeting any "Epochrasite"
   turn 7 precombat_main A: cast "Epochrasite" any_cost targeting auto
   answer A: yes
-  run_to turn 7 postcombat_main
+  run_through turn 7 postcombat_main
   assert graveyard B contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Epochrasite"
   assert pt any A "Epochrasite" 1 1
@@ -44,10 +48,12 @@ scenario "SuspendTest.test_Single_Delay" {
   hand A: "Silvercoat Lion"
   hand B: "Delay"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
   turn 1 precombat_main B: cast "Delay" any_cost targeting any "Silvercoat Lion"
   answer A: yes
-  run_to turn 7 begin_combat
+  run_through turn 7 begin_combat
   assert graveyard B contains 1 "Delay"
   assert battlefield A contains 1 "Silvercoat Lion"
 }
@@ -57,8 +63,10 @@ scenario "SuspendTest.test_CostManipulation" {
   hand A: "Rift Bolt"
   battlefield A: "Mountain"
   battlefield B: "Suppression Field"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: suspend "Rift Bolt"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert hand A lacks "Rift Bolt"
 }
 
@@ -68,6 +76,8 @@ scenario "SuspendTest.test_Delay_SimpleSpell" {
   battlefield A: 2 "Island"
   hand A: "Lightning Bolt"
   battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: cast "Delay" any_cost targeting any "Lightning Bolt" in response to "Lightning Bolt"
   turn 1 precombat_main A: wait
@@ -78,7 +88,7 @@ scenario "SuspendTest.test_Delay_SimpleSpell" {
   target A: player B
   turn 7 precombat_main B: check life B 17
   turn 7 precombat_main A: check graveyard A contains 1 "Lightning Bolt"
-  run_to turn 7 end
+  run_through turn 7 end
 }
 
 scenario "SuspendTest.test_Delay_SplitSingle" {
@@ -91,6 +101,8 @@ scenario "SuspendTest.test_Delay_SplitSingle" {
   battlefield A: 5 "Plains"
   battlefield B: "Bident of Thassa"
   battlefield B: "Bow of Nylea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wear" any_cost targeting any "Bident of Thassa"
   turn 1 precombat_main A: cast "Delay" any_cost targeting any "Wear" in response to "Wear"
   turn 1 precombat_main A: wait
@@ -104,5 +116,5 @@ scenario "SuspendTest.test_Delay_SplitSingle" {
   turn 7 precombat_main B: check battlefield B lacks "Bident of Thassa"
   turn 7 precombat_main B: check battlefield B contains 1 "Bow of Nylea"
   turn 7 precombat_main A: check graveyard A contains 1 "Wear // Tear"
-  run_to turn 7 end
+  run_through turn 7 end
 }

@@ -9,8 +9,10 @@ scenario "HideousEndTest.testWithValidTarget" {
   battlefield A: "Swamp"
   hand A: "Hideous End"
   battlefield B: "Copper Myr"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hideous End" any_cost targeting any "Copper Myr"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield B lacks "Copper Myr"
   assert life B 18
 }
@@ -25,10 +27,12 @@ scenario "HideousEndTest.testWithPossibleProtection" {
   battlefield B: "Plains"
   battlefield B: "Copper Myr"
   hand B: "Blessed Breath"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Hideous End" any_cost targeting any "Copper Myr"
   turn 1 precombat_main B: cast "Blessed Breath" any_cost targeting any "Copper Myr"
   answer B: "Black"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Hideous End"
   assert battlefield B contains 1 "Copper Myr"
   assert life B 20

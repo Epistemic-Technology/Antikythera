@@ -9,10 +9,12 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_TwoCardsReturnToHand_OneT
   hand A: "Morbid Plunder"
   battlefield A: 3 "Swamp"
   graveyard A: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Morbid Plunder" any_cost targeting auto
   target A: "Grizzly Bears"
   target A: "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A contains 2 "Grizzly Bears"
   assert counters any "Willow Geist" +1/+1 1
 }
@@ -22,8 +24,10 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_CastFromGraveyard" {
   battlefield A: "Willow Geist"
   graveyard A: "Think Twice"
   battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Think Twice" from graveyard targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile A contains 1 "Think Twice"
   assert counters any "Willow Geist" +1/+1 1
 }
@@ -33,9 +37,11 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_OpponentGraveyard_NoTrigg
   battlefield A: "Willow Geist"
   hand A: "Bojuka Bog"
   graveyard B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Bojuka Bog"
   target A: player B
-  run_to turn 1 end
+  run_through turn 1 end
   assert exile B count 2
   assert counters any "Willow Geist" +1/+1 0
 }
@@ -48,6 +54,8 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_Filter_CreatureCards" {
   hand A: "Shock"
   battlefield A: "Mountain"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Bojuka Bog"
   target A: player A
   turn 1 begin_combat A: check exile A contains 2 "Forest"
@@ -57,7 +65,7 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_Filter_CreatureCards" {
   turn 3 precombat_main B: wait
   turn 3 precombat_main A: play "Bojuka Bog"
   target A: player A
-  run_to turn 3 end
+  run_through turn 3 end
   assert exile A contains 1 "Grizzly Bears"
   assert battlefield A contains 1 "Bat"
 }
@@ -72,6 +80,8 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_DuringYourTurn" {
   hand A: "Shock"
   battlefield A: "Mountain"
   battlefield A: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: play "Bojuka Bog"
   target B: player A
   turn 2 begin_combat A: check exile A contains 1 "Grizzly Bears"
@@ -81,7 +91,7 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_DuringYourTurn" {
   turn 3 precombat_main B: wait
   turn 3 precombat_main A: play "Bojuka Bog"
   target A: player A
-  run_to turn 3 end
+  run_through turn 3 end
   assert exile A contains 1 "Ornithopter"
   assert battlefield A contains 1 "Treasure"
 }

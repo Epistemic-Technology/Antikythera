@@ -12,12 +12,13 @@ scenario "KorDirgeTest.testCastTwiceChoosesNewSource" {
   battlefield B: "Rod of Ruin"
   battlefield B: 3 "Mountain"
   battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kor Dirge" any_cost targeting auto
   target A: "Grizzly Bears"
   target A: "Hill Giant"
   answer A: "Prodigal Pyromancer"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Regrowth" any_cost targeting any "Kor Dirge"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -26,12 +27,10 @@ scenario "KorDirgeTest.testCastTwiceChoosesNewSource" {
   target A: "Hill Giant"
   answer A: "Rod of Ruin"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 postcombat_main B: activate "Prodigal Pyromancer" targeting any "Grizzly Bears"
-  turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main B: activate "Rod of Ruin" targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert damage any A "Grizzly Bears" 0
   assert damage any B "Hill Giant" 2
 }
@@ -44,17 +43,18 @@ scenario "KorDirgeTest.testRedirectToFlickeredCreatureDoesNothing" {
   battlefield A: "Grizzly Bears"
   battlefield A: "Hill Giant"
   battlefield B: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kor Dirge" any_cost targeting auto
   target A: "Grizzly Bears"
   target A: "Hill Giant"
   answer A: "Prodigal Pyromancer"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Hill Giant"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 postcombat_main B: activate "Prodigal Pyromancer" targeting any "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert damage any A "Grizzly Bears" 1
   assert damage any A "Hill Giant" 0
 }

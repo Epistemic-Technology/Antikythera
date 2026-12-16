@@ -8,7 +8,9 @@ scenario "SarekFederationAmbassadorTest.test_FourTypes_NoDraw" {
   battlefield A: "Grizzly Bears"
   battlefield A: "Craw Wurm"
   battlefield B: "Memnite"
-  run_to turn 1 postcombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 postcombat_main
   assert hand A count 0
 }
 
@@ -18,7 +20,9 @@ scenario "SarekFederationAmbassadorTest.test_FiveTypes_DrawOne_NoCounters" {
   battlefield A: "Grizzly Bears"
   battlefield A: "Craw Wurm"
   battlefield A: "Memnite"
-  run_to turn 2 end
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 end
   assert hand A count 1
   assert counters any "Sarek, Federation Ambassador" +1/+1 0
 }
@@ -37,7 +41,9 @@ scenario "SarekFederationAmbassadorTest.test_FourteenTypes_DrawTwo_NoCounters" {
   battlefield A: "Llanowar Elves"
   battlefield A: "Elite Vanguard"
   battlefield A: "Runeclaw Bear"
-  run_to turn 1 postcombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 postcombat_main
   assert hand A count 2
   assert counters any "Sarek, Federation Ambassador" +1/+1 0
 }
@@ -57,7 +63,9 @@ scenario "SarekFederationAmbassadorTest.test_FifteenTypes_DrawThree_CountersOnEa
   battlefield A: "Elite Vanguard"
   battlefield A: "Ambush Viper"
   battlefield B: "Kraken Hatchling"
-  run_to turn 1 postcombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 postcombat_main
   assert hand A count 3
   assert pt any A "Sarek, Federation Ambassador" 2 7
   assert pt any A "Grizzly Bears" 4 4
@@ -80,7 +88,9 @@ scenario "SarekFederationAmbassadorTest.test_BorgAndChangelingTypesNotCounted" {
   battlefield A: "Elite Vanguard"
   battlefield A: "Free Borg Revolutionaries"
   battlefield A: "Changeling Outcast"
-  run_to turn 1 postcombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 postcombat_main
   assert hand A count 2
   assert counters any "Sarek, Federation Ambassador" +1/+1 0
 }
@@ -100,7 +110,9 @@ scenario "SarekFederationAmbassadorTest.test_DrawnLessThanThree_NoCounters" {
   battlefield A: "Elite Vanguard"
   battlefield A: "Ambush Viper"
   battlefield B: "Spirit of the Labyrinth"
-  run_to turn 1 postcombat_main
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 postcombat_main
   assert hand A count 1
   assert counters any "Sarek, Federation Ambassador" +1/+1 0
 }

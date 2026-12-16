@@ -9,8 +9,10 @@ scenario "BurnBrightTest.boostControlledCreatures" {
   battlefield A: "Scryb Sprites"
   battlefield B: "Grizzly Bears"
   hand A: "Burn Bright"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Burn Bright" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert pt any A "Raging Goblin" 3 1
   assert pt any A "Scryb Sprites" 3 1
   assert pt any B "Grizzly Bears" 2 2

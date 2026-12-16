@@ -9,11 +9,13 @@ scenario "SoulWardenTest.testDisabledEffectOnChangeZone" {
   hand A: "Lightning Bolt"
   hand A: 2 "Elite Vanguard"
   hand A: "Raise the Alarm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
   turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
   turn 1 declare_attackers A: cast "Lightning Bolt" any_cost targeting any "Soul Warden"
   turn 1 postcombat_main A: cast "Elite Vanguard" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Lightning Bolt"
   assert graveyard A contains 1 "Soul Warden"
   assert battlefield A contains 2 "Soldier"

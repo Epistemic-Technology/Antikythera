@@ -7,6 +7,8 @@ scenario "TreasureCoveTest.test_CanDrawAfterSacrifice" {
   # from cards/single/xln/TreasureCoveTest.java
   battlefield A: "Treasure Cove"
   battlefield A: "Forging the Tyrite Sword"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check hand A count 0
@@ -17,5 +19,5 @@ scenario "TreasureCoveTest.test_CanDrawAfterSacrifice" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check hand A count 1
   turn 1 precombat_main A: check battlefield A contains 1 "Treasure"
-  run_to turn 1 end
+  run_through turn 1 end
 }

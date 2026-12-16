@@ -6,10 +6,12 @@ scenario "MuYanlingWindRiderTest.testToken" {
   # from cards/single/dft/MuYanlingWindRiderTest.java
   battlefield A: 4 "Island"
   hand A: "Mu Yanling, Wind Rider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Mu Yanling, Wind Rider" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Mu Yanling, Wind Rider"
   assert battlefield A contains 1 "Vehicle"
   assert has any A "Vehicle" flying

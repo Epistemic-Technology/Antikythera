@@ -4,11 +4,13 @@
 
 scenario "BattletideAlchemistTest.testBattletideAlchemist" {
   # from cards/prevention/BattletideAlchemistTest.java
-  battlefield A: 7 "Mystic Monastery"
+  battlefield A: 7 "Mystic Monastery" tapped
   hand A: 3 "Boltwave"
   hand A: "Ego Erasure"
   hand A: "Battletide Alchemist"
   battlefield A: "Battletide Alchemist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Boltwave" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -26,9 +28,8 @@ scenario "BattletideAlchemistTest.testBattletideAlchemist" {
   turn 1 end B: check life B 17
   turn 3 precombat_main A: cast "Ego Erasure" any_cost targeting player A
   turn 3 precombat_main A: wait
-  turn 3 precombat_main B: wait
   turn 3 precombat_main A: cast "Boltwave" any_cost targeting auto
   answer B: "Battletide Alchemist"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert life B 14
 }

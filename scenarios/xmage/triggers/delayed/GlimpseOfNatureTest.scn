@@ -10,6 +10,8 @@ scenario "GlimpseOfNatureTest.testCardsAreDrawnFromCreatureCasting" {
   battlefield A: 4 "Plains"
   hand B: "Benalish Knight"
   battlefield B: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Glimpse of Nature" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -20,7 +22,7 @@ scenario "GlimpseOfNatureTest.testCardsAreDrawnFromCreatureCasting" {
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main B: cast "Benalish Knight" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Glimpse of Nature"
   assert battlefield A contains 2 "Silvercoat Lion"
   assert battlefield B contains 1 "Benalish Knight"

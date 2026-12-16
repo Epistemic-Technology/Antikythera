@@ -4,8 +4,10 @@
 
 scenario "WardenOfTheWallTest.testCard" {
   # from cards/single/dka/WardenOfTheWallTest.java
-  battlefield A: "Warden of the Wall"
-  run_to turn 1 begin_combat
+  battlefield A: "Warden of the Wall" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert pt all A "Warden of the Wall" 0 0
@@ -13,8 +15,10 @@ scenario "WardenOfTheWallTest.testCard" {
 
 scenario "WardenOfTheWallTest.testCard1" {
   # from cards/single/dka/WardenOfTheWallTest.java
-  battlefield A: "Warden of the Wall"
-  run_to turn 2 begin_combat
+  battlefield A: "Warden of the Wall" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 begin_combat
   assert life A 20
   assert life B 20
   assert pt all A "Warden of the Wall" 2 3

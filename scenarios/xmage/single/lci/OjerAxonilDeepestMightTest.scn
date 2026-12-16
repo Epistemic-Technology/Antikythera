@@ -7,8 +7,10 @@ scenario "OjerAxonilDeepestMightTest.testReplacement_BoltFace" {
   battlefield A: "Ojer Axonil, Deepest Might"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 16
 }
 
@@ -17,8 +19,10 @@ scenario "OjerAxonilDeepestMightTest.testReplacement_NotControlled" {
   battlefield A: "Ojer Axonil, Deepest Might"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 17
 }
 
@@ -27,8 +31,10 @@ scenario "OjerAxonilDeepestMightTest.testReplacement_BoltOwnFace" {
   battlefield A: "Ojer Axonil, Deepest Might"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 17
 }
 
@@ -37,27 +43,35 @@ scenario "OjerAxonilDeepestMightTest.testReplacement_BoltOjer" {
   battlefield A: "Ojer Axonil, Deepest Might"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Ojer Axonil, Deepest Might"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert damage any A "Ojer Axonil, Deepest Might" 3
 }
 
 scenario "OjerAxonilDeepestMightTest.testReplacement_CombatDamageNotReplaced" {
   # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  lenient combat
   battlefield A: "Ojer Axonil, Deepest Might"
   battlefield A: "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Raging Goblin" at player B
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 19
 }
 
 scenario "OjerAxonilDeepestMightTest.testReplacement_Hellrider" {
   # from cards/single/lci/OjerAxonilDeepestMightTest.java
+  lenient combat
   battlefield A: "Ojer Axonil, Deepest Might"
   battlefield A: "Hellrider"
   battlefield A: "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Raging Goblin" at player B
-  run_to turn 1 end_combat
+  run_through turn 1 end_combat
   assert life B 15
 }
 
@@ -66,8 +80,10 @@ scenario "OjerAxonilDeepestMightTest.testReplacement_LavaAxeFace" {
   battlefield A: "Ojer Axonil, Deepest Might"
   hand A: "Lava Axe"
   battlefield A: 5 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lava Axe" any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 15
 }
 
@@ -77,9 +93,11 @@ scenario "OjerAxonilDeepestMightTest.testReplacement_GiantGrowth_LavaAxeFace" {
   hand A: "Lava Axe"
   hand A: "Giant Growth"
   battlefield A: 6 "Taiga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lava Axe" any_cost targeting player B
   turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Ojer Axonil, Deepest Might"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 13
 }
 
@@ -89,6 +107,8 @@ scenario "OjerAxonilDeepestMightTest.test_CloneDoNotTransform" {
   hand A: "Sakashima the Impostor"
   battlefield A: 6 "Underground Sea"
   hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Sakashima the Impostor" any_cost targeting auto
   answer A: yes
   answer A: "Ojer Axonil, Deepest Might"
@@ -96,7 +116,7 @@ scenario "OjerAxonilDeepestMightTest.test_CloneDoNotTransform" {
   turn 1 begin_combat A: check power A "Sakashima the Impostor" 4
   turn 1 begin_combat A: check toughness A "Sakashima the Impostor" 4
   turn 1 postcombat_main A: cast "Doom Blade" any_cost targeting any "Sakashima the Impostor"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Ojer Axonil, Deepest Might"
   assert graveyard A contains 1 "Sakashima the Impostor"
 }

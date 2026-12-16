@@ -8,8 +8,10 @@ scenario "ReconfigureTest.testAttach" {
   battlefield A: 5 "Mountain"
   battlefield A: "Silvercoat Lion"
   battlefield A: "Bronzeplate Boar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Bronzeplate Boar" ability 2 targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert is not any "Bronzeplate Boar" creature
   assert is any "Bronzeplate Boar" equipment
   assert attached any "Bronzeplate Boar" to any "Silvercoat Lion"
@@ -23,10 +25,12 @@ scenario "ReconfigureTest.testSigardasAid" {
   battlefield A: "Silvercoat Lion"
   battlefield A: "Sigarda's Aid"
   hand A: "Bronzeplate Boar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bronzeplate Boar" any_cost targeting auto
   target A: "Silvercoat Lion"
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert is not any "Bronzeplate Boar" creature
   assert is any "Bronzeplate Boar" equipment
   assert attached any "Bronzeplate Boar" to any "Silvercoat Lion"
@@ -40,8 +44,10 @@ scenario "ReconfigureTest.testPuresteelPaladin" {
   battlefield A: "Bronzeplate Boar"
   battlefield A: "Puresteel Paladin"
   battlefield A: 2 "Darksteel Relic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Bronzeplate Boar" targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert is not any "Bronzeplate Boar" creature
   assert is any "Bronzeplate Boar" equipment
   assert attached any "Bronzeplate Boar" to any "Silvercoat Lion"

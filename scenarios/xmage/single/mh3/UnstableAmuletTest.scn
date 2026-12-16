@@ -6,7 +6,8 @@ scenario "UnstableAmuletTest.test_Simple" {
   # from cards/single/mh3/UnstableAmuletTest.java
   battlefield A: 2 "Taiga"
   hand A: "Unstable Amulet"
-  library A: "Grizzly Bears", 30 "Plains"
+  library A: "Grizzly Bears", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unstable Amulet" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -15,7 +16,7 @@ scenario "UnstableAmuletTest.test_Simple" {
   turn 1 postcombat_main A: check exile A contains 1 "Grizzly Bears"
   turn 3 precombat_main A: check can_cast "Grizzly Bears"
   turn 3 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert life B 19
   assert battlefield A contains 1 "Grizzly Bears"
 }
@@ -26,7 +27,8 @@ scenario "UnstableAmuletTest.test_ExileAnother_EndPreviousPlay" {
   battlefield A: "Island"
   hand A: "Unstable Amulet"
   hand A: "Tune the Narrative"
-  library A: "Grizzly Bears", "Plains", "Plains", "Balduvian Bears", 30 "Plains"
+  library A: "Grizzly Bears", "Plains", "Plains", "Balduvian Bears", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unstable Amulet" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -43,18 +45,19 @@ scenario "UnstableAmuletTest.test_ExileAnother_EndPreviousPlay" {
   turn 3 postcombat_main A: check cannot_cast "Grizzly Bears"
   turn 3 postcombat_main A: check can_cast "Balduvian Bears"
   turn 3 postcombat_main A: cast "Balduvian Bears" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 19
   assert exile A contains 1 "Grizzly Bears"
   assert battlefield A contains 1 "Balduvian Bears"
 }
 
 scenario "UnstableAmuletTest.test_Split" {
-  skip "unadjudicated: cast 'Fire' is not legal for A; legal options: [play 'Plains'; cast face 0 of 'Fire // Ice'; cast face 1 of 'Fire // Ice'; pass]"
+  skip "unadjudicated: 'Ice' is not in A's hand (hand: 'Mountain')"
   # from cards/single/mh3/UnstableAmuletTest.java
   battlefield A: 2 "Volcanic Island"
   hand A: "Unstable Amulet"
-  library A: "Fire // Ice", 30 "Plains"
+  library A: "Fire // Ice", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unstable Amulet" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -65,7 +68,7 @@ scenario "UnstableAmuletTest.test_Split" {
   turn 3 precombat_main A: check can_cast "Fire"
   turn 3 precombat_main A: check can_cast "Ice"
   turn 3 precombat_main A: cast "Ice" any_cost targeting any "Unstable Amulet"
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert life B 19
   assert hand A count 2
   assert tapped all "Unstable Amulet"
@@ -73,11 +76,12 @@ scenario "UnstableAmuletTest.test_Split" {
 }
 
 scenario "UnstableAmuletTest.test_Adventure" {
-  skip "unadjudicated: cast 'Treats to Share' is not legal for A; legal options: [play 'Plains'; cast face 0 of 'Curious Pair'; cast 'Curious Pair'; pass]"
+  skip "unadjudicated: 'Treats to Share' is not in A's hand (hand: 'Mountain')"
   # from cards/single/mh3/UnstableAmuletTest.java
   battlefield A: 2 "Taiga"
   hand A: "Unstable Amulet"
-  library A: "Curious Pair", 30 "Plains"
+  library A: "Curious Pair", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Unstable Amulet" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -94,7 +98,7 @@ scenario "UnstableAmuletTest.test_Adventure" {
   turn 5 precombat_main A: check can_cast "Curious Pair"
   turn 5 precombat_main A: check cannot_cast "Treats to Share"
   turn 5 precombat_main A: cast "Curious Pair" any_cost targeting auto
-  run_to turn 5 begin_combat
+  run_through turn 5 begin_combat
   assert life B 18
   assert tapped_count "Taiga" 2
   assert battlefield A contains 1 "Food"

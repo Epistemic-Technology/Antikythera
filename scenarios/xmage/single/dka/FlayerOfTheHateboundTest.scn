@@ -8,8 +8,10 @@ scenario "FlayerOfTheHateboundTest.testCard" {
   battlefield A: "Flayer of the Hatebound"
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Flayer of the Hatebound"
-  run_to turn 2 draw
+  run_through turn 2 draw
   assert life A 20
   assert life B 15
   assert battlefield A contains 1 "Flayer of the Hatebound"
@@ -22,8 +24,10 @@ scenario "FlayerOfTheHateboundTest.testCard1" {
   battlefield A: "Flayer of the Hatebound"
   battlefield A: 2 "Swamp"
   graveyard A: "Reassembling Skeleton"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Reassembling Skeleton" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 19
   assert battlefield A contains 1 "Flayer of the Hatebound"
@@ -36,8 +40,10 @@ scenario "FlayerOfTheHateboundTest.testCard2" {
   battlefield A: "Flayer of the Hatebound"
   battlefield B: 2 "Swamp"
   graveyard B: "Reassembling Skeleton"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: activate "Reassembling Skeleton" targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Flayer of the Hatebound"

@@ -6,8 +6,10 @@ scenario "SpendOnlyManaProducedByTest.testImperiosaurPlayable" {
   # from cards/abilities/mana/SpendOnlyManaProducedByTest.java
   hand A: "Imperiosaur"
   battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Imperiosaur" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Imperiosaur"
 }
 
@@ -16,20 +18,23 @@ scenario "SpendOnlyManaProducedByTest.castMyrSuperion" {
   # from cards/abilities/mana/SpendOnlyManaProducedByTest.java
   hand A: "Myr Superion"
   battlefield A: "Palladium Myr"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Myr Superion" any_cost targeting auto
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Myr Superion"
 }
 
 scenario "SpendOnlyManaProducedByTest.castMyrSuperionWithConvoke" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Chief Engineer', pick: None }) was never used"
   # from cards/abilities/mana/SpendOnlyManaProducedByTest.java
   hand A: "Myr Superion"
   battlefield A: "Silver Myr"
   battlefield A: "Chief Engineer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Myr Superion" any_cost targeting auto
   target A: "Chief Engineer"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Myr Superion"
 }
 
@@ -39,11 +44,13 @@ scenario "SpendOnlyManaProducedByTest.castSecurityRhox" {
   hand A: "Rapacious Dragon"
   hand A: "Security Rhox"
   battlefield A: 5 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rapacious Dragon" any_cost targeting auto
   turn 1 postcombat_main A: cast "Security Rhox" alternative targeting auto
   answer A: "Red"
   answer A: "Green"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Rapacious Dragon"
   assert battlefield A contains 1 "Security Rhox"
 }

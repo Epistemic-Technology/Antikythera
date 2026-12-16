@@ -7,6 +7,8 @@ scenario "ElvishRefuelerTest.testExhaustPrevention" {
   battlefield A: "Elvish Refueler"
   hand A: "Elvish Refueler"
   battlefield A: 7 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check can_activate "Elvish Refueler"
   turn 1 precombat_main A: activate "Elvish Refueler" targeting auto
   turn 1 precombat_main A: wait
@@ -25,5 +27,5 @@ scenario "ElvishRefuelerTest.testExhaustPrevention" {
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
   turn 3 precombat_main A: check cannot_activate "Elvish Refueler"
-  run_to turn 3 end
+  run_through turn 3 end
 }

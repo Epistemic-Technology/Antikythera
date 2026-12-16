@@ -6,8 +6,10 @@ scenario "CelebrationTest.testBasic1" {
   # from cards/abilities/keywords/CelebrationTest.java
   battlefield A: 2 "Plains"
   hand A: "Armory Mice"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Armory Mice" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Armory Mice" 3 1
   assert graveyard A count 0
 }

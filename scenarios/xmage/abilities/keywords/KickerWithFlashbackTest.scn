@@ -3,12 +3,13 @@
 # Do not edit: rerun the converter instead.
 
 scenario "KickerWithFlashbackTest.test_SimpleKicker" {
-  skip "unadjudicated: scripted check at turn 1 was never reached (add a run_to past it, or the player never got that decision)"
   # from cards/abilities/keywords/KickerWithFlashbackTest.java
   battlefield A: 5 "Mountain"
   hand A: "Burst Lightning"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Burst Lightning" any_cost targeting player B
   answer A: yes
   turn 1 end B: check life B 16
-  run_to turn 1 end
+  run_through turn 1 end
 }

@@ -8,8 +8,10 @@ scenario "FaceDownDoubleFacedTest.test_TransformingDoubleFaced_StaysFaceUp" {
   hand A: "Ixidron"
   battlefield A: 5 "Island"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ixidron" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield B lacks "Grizzly Bears"
   assert battlefield B contains 1 "face-down creature"
   assert battlefield A lacks "face-down creature"
@@ -25,8 +27,10 @@ scenario "FaceDownDoubleFacedTest.test_ModalDoubleFaced_StaysFaceUp" {
   hand A: "Ixidron"
   battlefield A: 5 "Island"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ixidron" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield B lacks "Grizzly Bears"
   assert battlefield B contains 1 "face-down creature"
   assert battlefield A lacks "face-down creature"
@@ -43,9 +47,11 @@ scenario "FaceDownDoubleFacedTest.test_Melded_StaysFaceUp" {
   hand A: "Ixidron"
   battlefield A: 5 "Island"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Bruna, the Fading Light"
   turn 3 precombat_main A: cast "Ixidron" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield B lacks "Grizzly Bears"
   assert battlefield B contains 1 "face-down creature"
   assert battlefield A lacks "face-down creature"
@@ -63,10 +69,12 @@ scenario "FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp" {
   hand A: "Ixidron"
   battlefield A: 5 "Island"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting any "Kazandu Mammoth"
   answer A: no
   turn 3 precombat_main A: cast "Ixidron" any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield B lacks "Grizzly Bears"
   assert battlefield B contains 1 "face-down creature"
   assert battlefield A lacks "face-down creature"

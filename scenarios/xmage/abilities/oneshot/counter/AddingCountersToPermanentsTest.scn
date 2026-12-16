@@ -10,9 +10,11 @@ scenario "AddingCountersToPermanentsTest.testBlackSunsZenith" {
   hand A: "Black Sun's Zenith"
   battlefield B: "Silvercoat Lion"
   battlefield B: "Witch's Familiar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Black Sun's Zenith" any_cost targeting auto
   answer A: x 2
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard B contains 1 "Silvercoat Lion"
   assert battlefield A contains 1 "Witch's Familiar"
@@ -27,9 +29,11 @@ scenario "AddingCountersToPermanentsTest.testFairgroundsTrumpeter" {
   battlefield A: 7 "Forest"
   hand A: "Fairgrounds Trumpeter"
   hand A: "Woodland Wanderer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Woodland Wanderer" any_cost targeting auto
   turn 1 postcombat_main A: cast "Fairgrounds Trumpeter" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Woodland Wanderer" 3 3
   assert pt any A "Fairgrounds Trumpeter" 3 3
 }
@@ -41,9 +45,11 @@ scenario "AddingCountersToPermanentsTest.testSoulstingerNormal" {
   battlefield B: 5 "Mountain"
   hand B: "Turn to Slag"
   battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Soulstinger" any_cost targeting auto
   turn 2 precombat_main B: cast "Turn to Slag" any_cost targeting any "Soulstinger"
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard A contains 1 "Soulstinger"
   assert graveyard B contains 1 "Turn to Slag"
   assert pt any B "Pillarfield Ox" 0 2
@@ -57,10 +63,12 @@ scenario "AddingCountersToPermanentsTest.testSoulstinger" {
   battlefield B: 5 "Mountain"
   hand B: "Turn to Slag"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Soulstinger" any_cost targeting auto
   target A: "Silvercoat Lion"
   turn 2 precombat_main B: cast "Turn to Slag" any_cost targeting any "Soulstinger"
-  run_to turn 2 end
+  run_through turn 2 end
   assert graveyard A contains 1 "Silvercoat Lion"
   assert graveyard A contains 1 "Soulstinger"
   assert graveyard B contains 1 "Turn to Slag"
@@ -74,9 +82,11 @@ scenario "AddingCountersToPermanentsTest.HapatraVizierOfPoisons" {
   battlefield A: "Kitchen Finks"
   hand B: "Lightning Bolt"
   battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Kitchen Finks"
   answer A: "When "
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Lightning Bolt"
   assert pt any A "Kitchen Finks" 2 1
   assert battlefield A contains 1 "Snake"

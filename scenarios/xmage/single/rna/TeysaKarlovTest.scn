@@ -8,10 +8,12 @@ scenario "TeysaKarlovTest.testTriggers" {
   battlefield B: "Revel in Riches"
   battlefield A: "Bloodthrone Vampire"
   battlefield A: "Ministrant of Obligation"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Bloodthrone Vampire" targeting auto
   answer A: "Ministrant of Obligation"
   answer A: "Afterlife"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Bloodthrone Vampire" 3 3
   assert graveyard A contains 1 "Ministrant of Obligation"
   assert battlefield A contains 4 "Spirit"
@@ -26,11 +28,13 @@ scenario "TeysaKarlovTest.test_OneOrMoreCreaturesDie_TriggersAdditionalTime" {
   battlefield A: "Swamp"
   battlefield A: "Grizzly Bears"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Innocent Blood" any_cost targeting auto
   answer A: "Grizzly Bears"
   answer B: "Grizzly Bears"
   answer A: "Whenever one or more creatures die"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard B contains 1 "Grizzly Bears"
   assert counters any "Chainsaw" rev 2
@@ -43,9 +47,11 @@ scenario "TeysaKarlovTest.test_DiesAtSameTimeAsOtherCreatures_TriggersAdditional
   hand A: "Wrath of God"
   battlefield A: 4 "Plains"
   battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
   answer A: "Whenever one or more creatures die"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Teysa Karlov"
   assert graveyard A contains 1 "Grizzly Bears"
   assert counters any "Chainsaw" rev 2

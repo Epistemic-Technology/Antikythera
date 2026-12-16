@@ -6,10 +6,12 @@ scenario "OscorpIndustriesTest.testOscorpIndustries" {
   # from cards/single/spm/OscorpIndustriesTest.java
   hand A: "Oscorp Industries"
   battlefield A: "Thought Courier"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Thought Courier" targeting auto
   answer A: "Oscorp Industries"
   turn 1 postcombat_main A: play "Oscorp Industries"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 18
   assert battlefield A contains 1 "Oscorp Industries"
 }
@@ -18,8 +20,10 @@ scenario "OscorpIndustriesTest.testOscorpIndustriesNoMayhem" {
   # from cards/single/spm/OscorpIndustriesTest.java
   hand A: "Oscorp Industries"
   battlefield A: "Thought Courier"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 postcombat_main A: play "Oscorp Industries"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert battlefield A contains 1 "Oscorp Industries"
 }
@@ -27,21 +31,24 @@ scenario "OscorpIndustriesTest.testOscorpIndustriesNoMayhem" {
 scenario "OscorpIndustriesTest.testCantPlayWithoutDiscard" {
   # from cards/single/spm/OscorpIndustriesTest.java
   graveyard A: "Oscorp Industries"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: check cannot_cast "Oscorp Industries"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert battlefield A lacks "Oscorp Industries"
 }
 
 scenario "OscorpIndustriesTest.testOscorpIndustriesNextTurn" {
-  skip "unadjudicated: scripted check at turn 3 was never reached (add a run_to past it, or the player never got that decision)"
   # from cards/single/spm/OscorpIndustriesTest.java
   hand A: "Oscorp Industries"
   battlefield A: "Thought Courier"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Thought Courier" targeting auto
   answer A: "Oscorp Industries"
   turn 3 precombat_main A: check cannot_cast "Oscorp Industries"
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert life A 20
   assert battlefield A lacks "Oscorp Industries"
 }

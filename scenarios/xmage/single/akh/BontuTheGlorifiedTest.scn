@@ -4,13 +4,16 @@
 
 scenario "BontuTheGlorifiedTest.testBontuAttack" {
   # from cards/single/akh/BontuTheGlorifiedTest.java
+  lenient combat
   battlefield A: "Bontu the Glorified"
   battlefield A: 10 "Swamp"
   battlefield A: "Grizzly Bears"
   hand A: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Terror" any_cost targeting any "Grizzly Bears"
   turn 1 A: attack "Bontu the Glorified"
-  run_to turn 4 postcombat_main
+  run_through turn 4 postcombat_main
   assert life B 16
 }
 
@@ -20,21 +23,26 @@ scenario "BontuTheGlorifiedTest.testBontuSacAbility" {
   battlefield A: 10 "Swamp"
   battlefield A: "Grizzly Bears"
   hand A: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Bontu the Glorified" targeting auto
-  run_to turn 4 postcombat_main
+  run_through turn 4 postcombat_main
   assert life B 19
   assert battlefield A lacks "Grizzly Bears"
 }
 
 scenario "BontuTheGlorifiedTest.testBontuSacAbilityTriggersAttack" {
   # from cards/single/akh/BontuTheGlorifiedTest.java
+  lenient combat
   battlefield A: "Bontu the Glorified"
   battlefield A: 10 "Swamp"
   battlefield A: "Grizzly Bears"
   hand A: "Terror"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Bontu the Glorified" targeting auto
   turn 1 A: attack "Bontu the Glorified"
-  run_to turn 4 postcombat_main
+  run_through turn 4 postcombat_main
   assert life B 15
   assert battlefield A lacks "Grizzly Bears"
 }

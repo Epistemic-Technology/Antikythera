@@ -4,11 +4,14 @@
 
 scenario "ArrogantBloodlordTest.testCardBlocked" {
   # from cards/single/roe/ArrogantBloodlordTest.java
+  lenient combat
   battlefield A: "Arrogant Bloodlord"
   battlefield B: "Wall of Air"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Arrogant Bloodlord"
   turn 1 B: block "Arrogant Bloodlord" with "Wall of Air"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Arrogant Bloodlord"
@@ -17,11 +20,14 @@ scenario "ArrogantBloodlordTest.testCardBlocked" {
 
 scenario "ArrogantBloodlordTest.testCardBlocker" {
   # from cards/single/roe/ArrogantBloodlordTest.java
+  lenient combat
   battlefield A: "Caravan Hurda"
   battlefield B: "Arrogant Bloodlord"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Caravan Hurda"
   turn 1 B: block "Caravan Hurda" with "Arrogant Bloodlord"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 21
   assert life B 20
   assert battlefield A contains 1 "Caravan Hurda"
@@ -30,11 +36,14 @@ scenario "ArrogantBloodlordTest.testCardBlocker" {
 
 scenario "ArrogantBloodlordTest.testCardBlockedNonTrigger" {
   # from cards/single/roe/ArrogantBloodlordTest.java
+  lenient combat
   battlefield A: "Arrogant Bloodlord"
   battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Arrogant Bloodlord"
   turn 1 B: block "Arrogant Bloodlord" with "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Arrogant Bloodlord"
@@ -43,11 +52,14 @@ scenario "ArrogantBloodlordTest.testCardBlockedNonTrigger" {
 
 scenario "ArrogantBloodlordTest.testCardBlocksNonTrigger" {
   # from cards/single/roe/ArrogantBloodlordTest.java
+  lenient combat
   battlefield A: "Acid Web Spider"
   battlefield B: "Arrogant Bloodlord"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 A: attack "Acid Web Spider"
   turn 1 B: block "Acid Web Spider" with "Arrogant Bloodlord"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Acid Web Spider"

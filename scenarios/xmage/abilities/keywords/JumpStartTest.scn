@@ -8,11 +8,13 @@ scenario "JumpStartTest.testNormalUse" {
   battlefield A: 6 "Mountain"
   hand A: "Disenchant"
   battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Direct Current" any_cost targeting any "Silvercoat Lion"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Direct Current" from graveyard any_cost targeting player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Silvercoat Lion"
   assert hand A count 0
   assert exile A contains 1 "Direct Current"
@@ -28,12 +30,14 @@ scenario "JumpStartTest.testCastFromGraveyardCountered" {
   battlefield B: "Silvercoat Lion"
   hand B: "Counterspell"
   battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Direct Current" any_cost targeting any "Silvercoat Lion"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 postcombat_main A: cast "Direct Current" from graveyard any_cost targeting player B
   turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Direct Current"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard B contains 1 "Silvercoat Lion"
   assert graveyard B contains 1 "Counterspell"
   assert hand A count 0

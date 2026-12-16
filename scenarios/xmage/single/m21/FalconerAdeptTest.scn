@@ -4,8 +4,11 @@
 
 scenario "FalconerAdeptTest.createTokenTriger" {
   # from cards/single/m21/FalconerAdeptTest.java
+  lenient combat
   battlefield A: "Falconer Adept"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Falconer Adept"
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life B 17
 }

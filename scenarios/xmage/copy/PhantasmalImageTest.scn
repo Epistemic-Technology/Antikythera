@@ -7,10 +7,12 @@ scenario "PhantasmalImageTest.testCopyCreature" {
   battlefield A: 2 "Island"
   hand A: "Phantasmal Image"
   battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Craw Wurm"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Craw Wurm"
@@ -22,10 +24,12 @@ scenario "PhantasmalImageTest.testCopyEntersBattlefieldTriggeredAbility" {
   battlefield A: 2 "Island"
   hand A: "Phantasmal Image"
   battlefield B: "Howling Banshee"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Howling Banshee"
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield A contains 1 "Howling Banshee"
   assert battlefield B contains 1 "Howling Banshee"
   assert life A 17
@@ -38,6 +42,8 @@ scenario "PhantasmalImageTest.testCopyBecomesTargetTriggeredAbility" {
   battlefield A: 4 "Island"
   hand A: 2 "Phantasmal Image"
   battlefield A: "Illusionary Servant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -46,7 +52,7 @@ scenario "PhantasmalImageTest.testCopyBecomesTargetTriggeredAbility" {
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Illusionary Servant-M10"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life A 20
   assert life B 20
   assert graveyard A count 0
@@ -63,6 +69,8 @@ scenario "PhantasmalImageTest.testCopyAlreadyTransformed" {
   hand B: "Titanic Growth"
   hand A: "Asceticism"
   battlefield A: "Huntmaster of the Fells"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   target A: player B
   target A: none
   turn 2 precombat_main B: cast "Phantasmal Image" any_cost targeting auto
@@ -70,7 +78,7 @@ scenario "PhantasmalImageTest.testCopyAlreadyTransformed" {
   answer B: "Ravager of the Fells"
   turn 3 precombat_main A: cast "Asceticism" any_cost targeting auto
   turn 3 postcombat_main B: cast "Titanic Growth" any_cost targeting any "Ravager of the Fells"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 18
   assert pt any A "Ravager of the Fells" 4 4
   assert graveyard B contains 1 "Titanic Growth"
@@ -84,13 +92,15 @@ scenario "PhantasmalImageTest.testCopyAsEntersBattlefieldAbility" {
   battlefield A: "Llanowar Elves"
   hand A: "Phantasmal Image"
   hand A: "Lurebound Scarecrow"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lurebound Scarecrow" any_cost targeting auto
   answer A: "Green"
   turn 1 postcombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Lurebound Scarecrow"
   answer A: "Red"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Lurebound Scarecrow"
 }
 
@@ -101,25 +111,29 @@ scenario "PhantasmalImageTest.testCopyAsEntersBattlefieldAbility2" {
   battlefield A: "Raging Goblin"
   hand A: "Phantasmal Image"
   hand A: "Lurebound Scarecrow"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lurebound Scarecrow" any_cost targeting auto
   answer A: "Green"
   turn 1 postcombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Lurebound Scarecrow"
   answer A: "Red"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Lurebound Scarecrow"
 }
 
 scenario "PhantasmalImageTest.testCopiedFlyingWorks" {
-  skip "unadjudicated: blocking 'Azure Drake' with 'Llanowar Elves' is not legal; legal declarations: [block nothing; block 'Azure Drake' with 'Azure Drake']"
   # from cards/copy/PhantasmalImageTest.java
+  lenient combat
   battlefield A: 2 "Island"
   hand A: "Phantasmal Image"
   battlefield A: "Fervor"
   battlefield A: "Elite Vanguard"
   battlefield B: "Azure Drake"
   battlefield B: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Azure Drake"
@@ -127,22 +141,25 @@ scenario "PhantasmalImageTest.testCopiedFlyingWorks" {
   turn 1 B: block "Azure Drake" with "Llanowar Elves"
   turn 2 B: attack "Azure Drake"
   turn 2 A: block "Azure Drake" with "Elite Vanguard"
-  run_to turn 2 end
+  run_through turn 2 end
   assert life B 18
   assert life A 18
 }
 
 scenario "PhantasmalImageTest.testDiesTriggered2" {
   # from cards/copy/PhantasmalImageTest.java
+  lenient combat
   battlefield B: "Wurmcoil Engine"
   battlefield A: 2 "Island"
   hand A: "Phantasmal Image"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Wurmcoil Engine"
   turn 2 B: attack "Wurmcoil Engine"
   turn 2 A: block "Wurmcoil Engine" with "Wurmcoil Engine"
-  run_to turn 2 postcombat_main
+  run_through turn 2 postcombat_main
   assert life B 26
   assert life A 26
   assert graveyard A contains 1 "Phantasmal Image"
@@ -152,11 +169,13 @@ scenario "PhantasmalImageTest.testDiesTriggered2" {
 }
 
 scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Normal" {
-  skip "unadjudicated: copies of 'Mountain' in A's Hand is 0, expected 1"
+  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: LegendRule [[keep 'Sidisi, Undead Vizier' #1; keep 'Sidisi, Undead Vizier' #2]] | Edict [[sacrifice 'Sidisi, Undead Vizier'; decline]] | YouMay { def: CardRef(20982) } [[accept; decline]]"
   # from cards/copy/PhantasmalImageTest.java
   hand A: "Phantasmal Image"
   battlefield A: 2 "Island"
   battlefield A: "Sidisi, Undead Vizier"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Sidisi, Undead Vizier"
@@ -165,17 +184,19 @@ scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Normal" {
   answer A: "Sidisi, Undead Vizier[only copy]"
   answer A: yes
   target A: "Mountain"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A contains 1 "Mountain"
 }
 
 scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Exile" {
-  skip "unadjudicated: copies of 'Mountain' in A's Hand is 0, expected 1"
+  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: LegendRule [[keep 'Sidisi, Undead Vizier' #1; keep 'Sidisi, Undead Vizier' #2]] | Edict [[sacrifice 'Sidisi, Undead Vizier'; decline]] | YouMay { def: CardRef(20982) } [[accept; decline]]"
   # from cards/copy/PhantasmalImageTest.java
   hand A: "Phantasmal Image"
   battlefield A: 2 "Island"
   battlefield A: "Sidisi, Undead Vizier"
   battlefield A: "Rest in Peace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
   answer A: "Sidisi, Undead Vizier"
@@ -184,6 +205,6 @@ scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Exile" {
   answer A: "Sidisi, Undead Vizier[only copy]"
   answer A: yes
   target A: "Mountain"
-  run_to turn 1 end
+  run_through turn 1 end
   assert hand A contains 1 "Mountain"
 }

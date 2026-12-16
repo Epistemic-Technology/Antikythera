@@ -4,12 +4,14 @@
 
 scenario "CastOtherPlayersCardFromExileTest.testCastWithThadaAdelAcquisitorReturnedFromBattlefield" {
   # from cards/control/CastOtherPlayersCardFromExileTest.java
+  lenient combat
   battlefield A: 3 "Swamp"
   battlefield A: "Thada Adel, Acquisitor"
   battlefield B: 3 "Swamp"
   battlefield B: "Island"
   hand B: "Saving Grasp"
-  library B: "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", 30 "Plains"
+  library A: 30 "Mountain"
+  library B: "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", 30 "Mountain"
   turn 1 A: attack "Thada Adel, Acquisitor"
   target A: "Bottle Gnomes"
   turn 1 postcombat_main A: cast "Bottle Gnomes" any_cost targeting auto
@@ -17,7 +19,7 @@ scenario "CastOtherPlayersCardFromExileTest.testCastWithThadaAdelAcquisitorRetur
   turn 2 precombat_main A: wait
   turn 2 precombat_main B: wait
   turn 2 precombat_main B: cast "Bottle Gnomes" any_cost targeting auto
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert life B 18
   assert life A 20
   assert graveyard B contains 1 "Saving Grasp"

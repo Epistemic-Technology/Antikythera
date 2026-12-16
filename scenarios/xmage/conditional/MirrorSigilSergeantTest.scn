@@ -8,8 +8,9 @@ scenario "MirrorSigilSergeantTest.testTokenEffect" {
   battlefield A: "Merfolk Spy"
   battlefield A: 10 "Plains"
   battlefield B: "Memnite"
-  library B: "Plains", 30 "Plains"
-  run_to turn 2 end
+  library A: 30 "Mountain"
+  library B: "Plains", 30 "Mountain"
+  run_through turn 2 end
   assert battlefield A contains 2 "Mirror-Sigil Sergeant"
 }
 
@@ -18,7 +19,8 @@ scenario "MirrorSigilSergeantTest.testTokenEffect2" {
   battlefield A: "Mirror-Sigil Sergeant"
   battlefield A: 10 "Plains"
   battlefield B: "Memnite"
-  library B: "Plains", 30 "Plains"
-  run_to turn 2 end
+  library A: 30 "Mountain"
+  library B: "Plains", 30 "Mountain"
+  run_through turn 2 end
   assert battlefield A contains 1 "Mirror-Sigil Sergeant"
 }

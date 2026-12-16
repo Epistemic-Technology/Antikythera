@@ -8,8 +8,10 @@ scenario "ImodaneThePyrohammerTest.boltTheBear" {
   battlefield B: "Grizzly Bears"
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert life B 17
   assert battlefield B lacks "Grizzly Bears"
 }
@@ -21,8 +23,10 @@ scenario "ImodaneThePyrohammerTest.flamesOfTheRazeBoarTheBear" {
   battlefield B: 4 "Silvercoat Lion"
   hand A: "Flames of the Raze-Boar"
   battlefield A: 6 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: cast "Flames of the Raze-Boar" any_cost targeting any "Grizzly Bears"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert life B 16
   assert battlefield B lacks "Grizzly Bears"
   assert battlefield B lacks "Silvercoat Lion"
@@ -35,8 +39,10 @@ scenario "ImodaneThePyrohammerTest.pyroclasmDoesNotTriggerImodane" {
   battlefield B: 4 "Silvercoat Lion"
   hand A: "Pyroclasm"
   battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Pyroclasm" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert life B 20
   assert battlefield B lacks "Grizzly Bears"
   assert battlefield B lacks "Silvercoat Lion"
@@ -48,10 +54,12 @@ scenario "ImodaneThePyrohammerTest.targetTowThingsDoesNotTriggerImodane" {
   battlefield B: "Grizzly Bears"
   hand A: "Shower of Sparks"
   battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 upkeep A: cast "Shower of Sparks" any_cost targeting auto
   target A: "Grizzly Bears"
   target A: player B
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert life B 19
   assert battlefield B contains 1 "Grizzly Bears"
   assert damage any B "Grizzly Bears" 1

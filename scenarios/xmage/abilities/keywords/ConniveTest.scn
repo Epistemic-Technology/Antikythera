@@ -7,9 +7,11 @@ scenario "ConniveTest.test_OnLandDiscard" {
   battlefield A: "Hypnotic Grifter"
   battlefield A: 3 "Swamp"
   hand A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Hypnotic Grifter" targeting auto
   answer A: "Plains"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Hypnotic Grifter" 1 2
   assert hand A count 1
   assert graveyard A contains 1 "Plains"
@@ -20,9 +22,11 @@ scenario "ConniveTest.test_OnCreatureDiscard" {
   battlefield A: "Hypnotic Grifter"
   battlefield A: 3 "Swamp"
   hand A: "Ledger Shredder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Hypnotic Grifter" targeting auto
   answer A: "Ledger Shredder"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Hypnotic Grifter" 2 3
   assert hand A count 1
   assert graveyard A contains 1 "Ledger Shredder"
@@ -33,11 +37,13 @@ scenario "ConniveTest.test_Madness" {
   battlefield A: "Hypnotic Grifter"
   battlefield A: 4 "Swamp"
   hand A: "Alms of the Vein"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Hypnotic Grifter" targeting auto
   answer A: "Alms of the Vein"
   answer A: yes
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Hypnotic Grifter" 2 3
   assert hand A count 1
   assert graveyard A contains 1 "Alms of the Vein"
@@ -50,9 +56,11 @@ scenario "ConniveTest.test_LKI_Source_Normal" {
   hand A: "Raffine's Silencer"
   battlefield A: 3 "Swamp"
   hand A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Raffine's Silencer" any_cost targeting auto
   answer A: "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert pt any A "Raffine's Silencer" 2 2
   assert graveyard A contains 1 "Grizzly Bears"
 }

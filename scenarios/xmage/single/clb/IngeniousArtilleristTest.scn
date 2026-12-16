@@ -7,8 +7,10 @@ scenario "IngeniousArtilleristTest.test_TwoArtifactsEnter_ThatMuchDamage" {
   battlefield A: "Ingenious Artillerist"
   hand A: "Servo Exhibition"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Servo Exhibition" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Servo"
   assert life B 18
 }
@@ -18,8 +20,10 @@ scenario "IngeniousArtilleristTest.test_NonArtifactEnter_NoTrigger" {
   battlefield A: "Ingenious Artillerist"
   hand A: "Grizzly Bears"
   battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Grizzly Bears"
   assert life B 20
 }
@@ -29,8 +33,10 @@ scenario "IngeniousArtilleristTest.test_OpponentArtifactsEnter_NoTrigger" {
   battlefield A: "Ingenious Artillerist"
   hand B: "Servo Exhibition"
   battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Servo Exhibition" any_cost targeting auto
-  run_to turn 2 end
+  run_through turn 2 end
   assert battlefield B contains 2 "Servo"
   assert life A 20
   assert life B 20
@@ -40,8 +46,10 @@ scenario "IngeniousArtilleristTest.test_EachPlayerArtifactsEnter_OnlyYoursCount"
   # from cards/single/clb/IngeniousArtilleristTest.java
   battlefield A: "Ingenious Artillerist"
   battlefield A: "Kibo, Uktabi Prince"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Kibo, Uktabi Prince" targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Banana"
   assert battlefield B contains 1 "Banana"
   assert life B 19
@@ -53,9 +61,11 @@ scenario "IngeniousArtilleristTest.test_Panharmonicon_TriggersAdditionalTime" {
   battlefield A: "Panharmonicon"
   hand A: "Servo Exhibition"
   battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Servo Exhibition" any_cost targeting auto
   answer A: "Whenever one or more artifacts"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 2 "Servo"
   assert life B 16
 }

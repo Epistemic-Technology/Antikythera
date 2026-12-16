@@ -4,6 +4,7 @@
 
 scenario "MasterOfThePearlTridentTest.testLordAbilityGone" {
   # from cards/continuous/MasterOfThePearlTridentTest.java
+  lenient combat
   battlefield A: 2 "Island"
   hand A: "Master of the Pearl Trident"
   battlefield A: "Merfolk of the Pearl Trident"
@@ -11,11 +12,13 @@ scenario "MasterOfThePearlTridentTest.testLordAbilityGone" {
   battlefield B: "Llanowar Elves"
   battlefield B: "Island"
   hand B: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Master of the Pearl Trident" any_cost targeting auto
   turn 3 declare_attackers B: cast "Murder" any_cost targeting any "Master of the Pearl Trident"
   turn 3 A: attack "Merfolk of the Pearl Trident"
   turn 3 B: block "Merfolk of the Pearl Trident" with "Llanowar Elves"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 20
   assert battlefield A lacks "Merfolk of the Pearl Trident"
   assert battlefield B lacks "Llanowar Elves"
@@ -23,17 +26,20 @@ scenario "MasterOfThePearlTridentTest.testLordAbilityGone" {
 
 scenario "MasterOfThePearlTridentTest.testTurnToFrog" {
   # from cards/continuous/MasterOfThePearlTridentTest.java
+  lenient combat
   battlefield A: 2 "Island"
   hand A: "Master of the Pearl Trident"
   battlefield A: "Merfolk of the Pearl Trident"
   battlefield B: 2 "Island"
   battlefield B: "Llanowar Elves"
   hand B: "Turn to Frog"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Master of the Pearl Trident" any_cost targeting auto
   turn 3 precombat_main B: cast "Turn to Frog" any_cost targeting any "Master of the Pearl Trident"
   turn 3 A: attack "Merfolk of the Pearl Trident"
   turn 3 B: block "Merfolk of the Pearl Trident" with "Llanowar Elves"
-  run_to turn 3 end
+  run_through turn 3 end
   assert life B 20
   assert battlefield A lacks "Merfolk of the Pearl Trident"
   assert battlefield B lacks "Llanowar Elves"
@@ -41,6 +47,7 @@ scenario "MasterOfThePearlTridentTest.testTurnToFrog" {
 
 scenario "MasterOfThePearlTridentTest.testTurnToFrogAndMurder" {
   # from cards/continuous/MasterOfThePearlTridentTest.java
+  lenient combat
   battlefield A: 2 "Island"
   hand A: "Master of the Pearl Trident"
   battlefield A: "Merfolk of the Pearl Trident"
@@ -49,12 +56,14 @@ scenario "MasterOfThePearlTridentTest.testTurnToFrogAndMurder" {
   battlefield B: "Llanowar Elves"
   hand B: "Turn to Frog"
   hand B: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Master of the Pearl Trident" any_cost targeting auto
   turn 3 begin_combat B: cast "Turn to Frog" any_cost targeting any "Master of the Pearl Trident"
   turn 3 declare_attackers B: cast "Murder" any_cost targeting any "Master of the Pearl Trident"
   turn 3 A: attack "Merfolk of the Pearl Trident"
   turn 3 B: block "Merfolk of the Pearl Trident" with "Llanowar Elves"
-  run_to turn 3 end
+  run_through turn 3 end
   assert graveyard B contains 1 "Turn to Frog"
   assert graveyard B contains 1 "Murder"
   assert life B 20
@@ -69,9 +78,11 @@ scenario "MasterOfThePearlTridentTest.testLooseAndGainControl" {
   hand A: "Merfolk of the Pearl Trident"
   battlefield B: 5 "Mountain"
   hand B: "Zealous Conscripts"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Zealous Conscripts" any_cost targeting auto
   turn 3 precombat_main A: cast "Merfolk of the Pearl Trident" any_cost targeting auto
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life A 20
   assert life B 20
   assert battlefield A contains 1 "Master of the Pearl Trident"

@@ -7,9 +7,11 @@ scenario "ReadAheadTest.testElderDragonWarChapter1" {
   # from cards/enchantments/ReadAheadTest.java
   hand A: "The Elder Dragon War"
   battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Elder Dragon War" any_cost targeting auto
   answer A: x 1
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 18
   assert battlefield A contains 1 "The Elder Dragon War"
   assert graveyard A lacks "The Elder Dragon War"
@@ -21,10 +23,12 @@ scenario "ReadAheadTest.testElderDragonWarChapter2" {
   hand A: "The Elder Dragon War"
   hand A: "Ancestral Recall"
   battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Elder Dragon War" any_cost targeting auto
   answer A: x 2
   answer A: "Ancestral Recall"
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 20
   assert graveyard A contains 1 "Ancestral Recall"
   assert hand A lacks "Ancestral Recall"
@@ -37,9 +41,11 @@ scenario "ReadAheadTest.testElderDragonWarChapter3" {
   # from cards/enchantments/ReadAheadTest.java
   hand A: "The Elder Dragon War"
   battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Elder Dragon War" any_cost targeting auto
   answer A: x 3
-  run_to turn 1 end
+  run_through turn 1 end
   assert life B 20
   assert battlefield A contains 1 "Dragon"
   assert battlefield A lacks "The Elder Dragon War"

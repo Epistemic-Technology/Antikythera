@@ -4,12 +4,15 @@
 
 scenario "ShadowPuppeteersTest.testSublayer" {
   # from cards/single/woc/ShadowPuppeteersTest.java
+  lenient combat
   battlefield A: "Glen Elendra Liege"
   battlefield A: 7 "Island"
   hand A: "Shadow Puppeteers"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Shadow Puppeteers" any_cost targeting auto
   turn 3 A: attack "Faerie Rogue"
   answer A: yes
-  run_to turn 3 postcombat_main
+  run_through turn 3 postcombat_main
   assert life B 15
 }

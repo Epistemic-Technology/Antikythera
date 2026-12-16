@@ -10,12 +10,14 @@ scenario "BruenorBattlehammerTest.testModifyOnce" {
   battlefield A: "Bruenor Battlehammer"
   battlefield A: "Bonesplitter"
   battlefield A: "Vulshok Morningstar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Vulshok Morningstar" targeting any "Silvercoat Lion"
   answer A: yes
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Bonesplitter" targeting any "Silvercoat Lion"
-  run_to turn 1 end
+  run_through turn 1 end
   assert tapped all "Plains"
   assert battlefield A contains 1 "Bruenor Battlehammer"
   assert battlefield A contains 1 "Bonesplitter"

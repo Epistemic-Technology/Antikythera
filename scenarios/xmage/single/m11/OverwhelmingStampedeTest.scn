@@ -11,6 +11,8 @@ scenario "OverwhelmingStampedeTest.test_simple" {
   battlefield A: 5 "Forest"
   battlefield B: "Goblin Piker"
   battlefield B: "Merfolk of the Pearl Trident"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Overwhelming Stampede" any_cost targeting auto
   turn 1 postcombat_main A: check has A "Borderland Minotaur" trample
   turn 1 postcombat_main A: check has A "Elite Vanguard" trample
@@ -27,7 +29,7 @@ scenario "OverwhelmingStampedeTest.test_simple" {
   turn 1 postcombat_main B: check toughness B "Goblin Piker" 1
   turn 1 postcombat_main B: check power B "Merfolk of the Pearl Trident" 1
   turn 1 postcombat_main B: check toughness B "Merfolk of the Pearl Trident" 1
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert pt any A "Borderland Minotaur" 4 3
   assert pt any A "Elite Vanguard" 2 1
   assert has not any A "Borderland Minotaur" trample

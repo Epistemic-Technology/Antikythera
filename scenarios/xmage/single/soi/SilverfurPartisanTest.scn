@@ -9,11 +9,13 @@ scenario "SilverfurPartisanTest.playerTargetsSilverfurTest" {
   hand A: "Giant Growth"
   hand A: "Enlarge"
   battlefield A: 6 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Silverfur Partisan"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Enlarge" any_cost targeting any "Howlpack Wolf"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard A contains 1 "Giant Growth"
   assert graveyard A contains 1 "Enlarge"
   assert pt any A "Silverfur Partisan" 5 5
@@ -28,11 +30,13 @@ scenario "SilverfurPartisanTest.opponentTargetsSilverfurTest" {
   hand B: "Lightning Bolt"
   hand B: "Arrow Storm"
   battlefield B: 6 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Howlpack Wolf"
   turn 2 precombat_main A: wait
   turn 2 precombat_main B: wait
   turn 2 precombat_main B: cast "Arrow Storm" any_cost targeting any "Silverfur Partisan"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert graveyard B contains 1 "Lightning Bolt"
   assert graveyard B contains 1 "Arrow Storm"
   assert graveyard A contains 1 "Howlpack Wolf"

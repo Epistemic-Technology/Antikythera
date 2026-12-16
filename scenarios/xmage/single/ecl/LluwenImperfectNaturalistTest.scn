@@ -3,14 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "LluwenImperfectNaturalistTest.testBasic" {
-  skip "unadjudicated: scripted cast at turn 1 was never reached (add a run_to past it, or the player never got that decision)"
   # from cards/single/ecl/LluwenImperfectNaturalistTest.java
   hand A: "Lluwen, Imperfect Naturalist"
   battlefield A: 2 "Swamp"
-  library A: "Balduvian Bears", 30 "Plains"
+  library A: "Balduvian Bears", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lluwen, Imperfect Naturalist" any_cost targeting auto
   answer A: "Balduvian Bears"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert library A contains 1 "Balduvian Bears"
 }
 
@@ -20,8 +20,10 @@ scenario "LluwenImperfectNaturalistTest.testCards" {
   battlefield A: "Balduvian Bears"
   hand A: "Lluwen, Imperfect Naturalist"
   battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lluwen, Imperfect Naturalist" any_cost targeting auto
   answer A: "Balduvian Bears"
-  run_to turn 1 precombat_main
+  run_through turn 1 precombat_main
   assert library A contains 1 "Balduvian Bears"
 }

@@ -8,9 +8,11 @@ scenario "CripplingFearTest.testChooseElf" {
   battlefield A: "Silvercoat Lion"
   battlefield A: "Cylian Elf"
   hand A: "Crippling Fear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Elf"
   turn 1 precombat_main A: cast "Crippling Fear" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Silvercoat Lion"
   assert battlefield A contains 1 "Cylian Elf"
   assert graveyard A contains 1 "Silvercoat Lion"
@@ -23,9 +25,11 @@ scenario "CripplingFearTest.testChooseCat" {
   battlefield A: "Silvercoat Lion"
   battlefield A: "Cylian Elf"
   hand A: "Crippling Fear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Cat"
   turn 1 precombat_main A: cast "Crippling Fear" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield A lacks "Cylian Elf"
   assert graveyard A lacks "Silvercoat Lion"
@@ -38,9 +42,11 @@ scenario "CripplingFearTest.testChooseGoblin" {
   battlefield A: "Silvercoat Lion"
   battlefield A: "Cylian Elf"
   hand A: "Crippling Fear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   answer A: "Goblin"
   turn 1 precombat_main A: cast "Crippling Fear" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Silvercoat Lion"
   assert battlefield A lacks "Cylian Elf"
   assert graveyard A contains 1 "Silvercoat Lion"

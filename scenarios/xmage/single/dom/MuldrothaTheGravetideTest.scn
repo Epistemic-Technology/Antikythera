@@ -10,6 +10,8 @@ scenario "MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature
   graveyard A: "Ornithopter"
   graveyard A: "Mox Jet"
   graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Ornithopter" from graveyard any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -19,7 +21,7 @@ scenario "MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check cannot_cast "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Ornithopter"
   assert battlefield A contains 1 "Mox Jet"
   assert graveyard A contains 1 "Grizzly Bears"
@@ -32,6 +34,8 @@ scenario "MuldrothaTheGravetideTest.test_SameCardBackInGraveyard" {
   battlefield A: 2 "Mountain"
   graveyard A: "Grizzly Bears"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" from graveyard any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -39,19 +43,21 @@ scenario "MuldrothaTheGravetideTest.test_SameCardBackInGraveyard" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check cannot_cast "Grizzly Bears"
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard A contains 1 "Lightning Bolt"
 }
 
 scenario "MuldrothaTheGravetideTest.test_CastCardGainsType_MustNotFreeUsedType" {
-  skip "unadjudicated: queued answer Text('Silvercoat Lion') was never used"
+  skip "unadjudicated: queued answer Done was never used"
   # from cards/single/dom/MuldrothaTheGravetideTest.java
   battlefield A: "Muldrotha, the Gravetide"
   battlefield A: 3 "Island"
   battlefield A: "Silvercoat Lion"
   graveyard A: "Smuggler's Copter"
   graveyard A: "Sol Ring"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Smuggler's Copter" from graveyard any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -62,7 +68,7 @@ scenario "MuldrothaTheGravetideTest.test_CastCardGainsType_MustNotFreeUsedType" 
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check cannot_cast "Sol Ring"
-  run_to turn 1 end
+  run_through turn 1 end
   assert is any "Smuggler's Copter" creature
   assert tapped all "Silvercoat Lion"
   assert graveyard A contains 1 "Sol Ring"
@@ -75,6 +81,8 @@ scenario "MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType
   battlefield A: 7 "Plains"
   graveyard A: "Heliod, God of the Sun"
   graveyard A: "Glorious Anthem"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Heliod, God of the Sun" from graveyard any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -82,7 +90,7 @@ scenario "MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType
   turn 1 precombat_main A: cast "Glorious Anthem" from graveyard any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  run_to turn 1 end
+  run_through turn 1 end
   assert is not any "Heliod, God of the Sun" creature
   assert battlefield A contains 1 "Glorious Anthem"
 }
@@ -92,9 +100,11 @@ scenario "MuldrothaTheGravetideTest.test_OpponentTurn_CantCast" {
   battlefield A: "Muldrotha, the Gravetide"
   battlefield A: 2 "Forest"
   graveyard A: "Ambush Viper"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 2 precombat_main A: check cannot_cast "Ambush Viper"
   turn 2 end A: check cannot_cast "Ambush Viper"
   turn 3 precombat_main A: cast "Ambush Viper" from graveyard any_cost targeting auto
-  run_to turn 3 end
+  run_through turn 3 end
   assert battlefield A contains 1 "Ambush Viper"
 }

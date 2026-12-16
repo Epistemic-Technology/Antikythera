@@ -9,11 +9,13 @@ scenario "DependentEffectsTest.testLandsAreDestroyed" {
   battlefield A: "War Horn"
   hand A: "Enchanted Evening"
   battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Opalescence" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Enchanted Evening" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Enchanted Evening" 5 5
   assert pt any A "War Horn" 3 3
   assert battlefield A lacks "Island"
@@ -29,11 +31,13 @@ scenario "DependentEffectsTest.testTokensAreDestroyed" {
   battlefield B: "Cobblebrute"
   battlefield B: 2 "Plains"
   hand B: "Raise the Alarm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rite of Replication" any_cost targeting any "Cobblebrute"
   answer A: no
   turn 1 precombat_main B: cast "Raise the Alarm" any_cost targeting auto
   turn 1 postcombat_main A: cast "Enchanted Evening" any_cost targeting auto
-  run_to turn 1 end
+  run_through turn 1 end
   assert graveyard A contains 1 "Rite of Replication"
   assert graveyard B contains 1 "Raise the Alarm"
   assert pt any A "Enchanted Evening" 5 5

@@ -7,10 +7,12 @@ scenario "SoulbondKeywordTest.testPairOnCast" {
   battlefield A: "Elite Vanguard"
   hand A: "Trusted Forcemage"
   battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   answer A: yes
   answer A: "Elite Vanguard"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Trusted Forcemage"
   assert pt any A "Trusted Forcemage" 3 3
   assert pt any A "Elite Vanguard" 3 2
@@ -21,9 +23,11 @@ scenario "SoulbondKeywordTest.testPairOnEntersBattlefield" {
   hand A: "Elite Vanguard"
   battlefield A: "Trusted Forcemage"
   battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Trusted Forcemage"
   assert pt any A "Trusted Forcemage" 3 3
   assert pt any A "Elite Vanguard" 3 2
@@ -34,13 +38,15 @@ scenario "SoulbondKeywordTest.testTwoSoulbondCreaturesFirstAbility" {
   hand A: "Trusted Forcemage"
   hand A: "Geist Trappers"
   battlefield A: 8 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Geist Trappers" any_cost targeting auto
   answer A: "Geist Trappers"
   answer A: yes
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Trusted Forcemage" 3 3
   assert pt any A "Geist Trappers" 4 6
   assert has any A "Trusted Forcemage" reach
@@ -52,6 +58,8 @@ scenario "SoulbondKeywordTest.testTwoSoulbondCreaturesSecondAbility" {
   hand A: "Trusted Forcemage"
   hand A: "Geist Trappers"
   battlefield A: 8 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -59,7 +67,7 @@ scenario "SoulbondKeywordTest.testTwoSoulbondCreaturesSecondAbility" {
   answer A: "Trusted Forcemage"
   answer A: yes
   answer A: "Trusted Forcemage"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Trusted Forcemage" 3 3
   assert pt any A "Geist Trappers" 4 6
   assert has any A "Trusted Forcemage" reach
@@ -70,8 +78,10 @@ scenario "SoulbondKeywordTest.testNoPairOnSingleCreature" {
   # from cards/abilities/keywords/SoulbondKeywordTest.java
   hand A: "Trusted Forcemage"
   battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert battlefield A contains 1 "Trusted Forcemage"
   assert pt any A "Trusted Forcemage" 2 2
 }
@@ -83,11 +93,13 @@ scenario "SoulbondKeywordTest.testChangeControllerForSoulbondCreature" {
   battlefield A: 3 "Forest"
   hand B: "Act of Treason"
   battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   answer A: yes
   answer A: "Elite Vanguard"
   turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Trusted Forcemage"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A lacks "Trusted Forcemage"
   assert battlefield A contains 1 "Elite Vanguard"
   assert pt any A "Elite Vanguard" 2 1
@@ -102,11 +114,13 @@ scenario "SoulbondKeywordTest.testChangeControllerForAnotherCreature" {
   battlefield A: 3 "Forest"
   hand B: "Act of Treason"
   battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   answer A: yes
   answer A: "Elite Vanguard"
   turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Elite Vanguard"
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A contains 1 "Trusted Forcemage"
   assert battlefield A lacks "Elite Vanguard"
   assert pt any A "Trusted Forcemage" 2 2
@@ -121,11 +135,13 @@ scenario "SoulbondKeywordTest.testChangeControllerAndGettingBack" {
   battlefield A: 3 "Forest"
   hand B: "Act of Treason"
   battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   answer A: yes
   answer A: "Elite Vanguard"
   turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Trusted Forcemage"
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert battlefield A contains 1 "Trusted Forcemage"
   assert pt any A "Trusted Forcemage" 2 2
   assert battlefield A contains 1 "Elite Vanguard"
@@ -140,13 +156,15 @@ scenario "SoulbondKeywordTest.testSoulbondWorksOnControllerSide" {
   battlefield B: 3 "Mountain"
   hand B: "Elite Vanguard"
   battlefield B: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Trusted Forcemage"
   turn 2 precombat_main A: wait
   turn 2 precombat_main B: wait
   turn 2 precombat_main B: cast "Elite Vanguard" any_cost targeting auto
   answer B: yes
-  run_to turn 2 begin_combat
+  run_through turn 2 begin_combat
   assert battlefield A lacks "Trusted Forcemage"
   assert pt any B "Trusted Forcemage" 3 3
   assert pt any B "Elite Vanguard" 3 2
@@ -160,13 +178,15 @@ scenario "SoulbondKeywordTest.testReturnBack" {
   battlefield B: 3 "Mountain"
   hand B: "Elite Vanguard"
   battlefield B: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   turn 2 precombat_main B: cast "Act of Treason" any_cost targeting any "Trusted Forcemage"
   turn 2 precombat_main A: wait
   turn 2 precombat_main B: wait
   turn 2 precombat_main B: cast "Elite Vanguard" any_cost targeting auto
   answer B: yes
-  run_to turn 3 precombat_main
+  run_through turn 3 precombat_main
   assert battlefield A contains 1 "Trusted Forcemage"
   assert pt any A "Trusted Forcemage" 2 2
   assert pt any B "Elite Vanguard" 2 1
@@ -179,6 +199,8 @@ scenario "SoulbondKeywordTest.testUnsummon" {
   battlefield A: 3 "Forest"
   battlefield A: 3 "Island"
   hand A: "Unsummon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   answer A: yes
   answer A: "Elite Vanguard"
@@ -187,7 +209,7 @@ scenario "SoulbondKeywordTest.testUnsummon" {
   turn 1 begin_combat A: check power A "Elite Vanguard" 3
   turn 1 begin_combat A: check toughness A "Elite Vanguard" 2
   turn 1 declare_attackers A: cast "Unsummon" any_cost targeting any "Elite Vanguard"
-  run_to turn 1 postcombat_main
+  run_through turn 1 postcombat_main
   assert battlefield A lacks "Elite Vanguard"
   assert pt any A "Trusted Forcemage" 2 2
 }
@@ -197,13 +219,15 @@ scenario "SoulbondKeywordTest.testPairOnAnimatedLand" {
   hand A: "Trusted Forcemage"
   battlefield A: 4 "Forest"
   battlefield A: "Blinkmoth Nexus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Blinkmoth Nexus" ability 2 targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   answer A: yes
   answer A: "Blinkmoth Nexus"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert pt any A "Trusted Forcemage" 3 3
   assert pt any A "Blinkmoth Nexus" 2 2
 }
@@ -213,6 +237,8 @@ scenario "SoulbondKeywordTest.testUnpairWhenNoLongerCreature" {
   hand A: "Trusted Forcemage"
   battlefield A: 4 "Forest"
   battlefield A: "Blinkmoth Nexus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Blinkmoth Nexus" ability 2 targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -220,7 +246,7 @@ scenario "SoulbondKeywordTest.testUnpairWhenNoLongerCreature" {
   answer A: yes
   answer A: "Blinkmoth Nexus"
   turn 3 precombat_main A: activate "Blinkmoth Nexus" ability 2 targeting auto
-  run_to turn 3 begin_combat
+  run_through turn 3 begin_combat
   assert pt any A "Trusted Forcemage" 2 2
   assert pt any A "Blinkmoth Nexus" 1 1
 }
@@ -230,9 +256,11 @@ scenario "SoulbondKeywordTest.testPairOnPostAnimatedLand" {
   hand A: "Trusted Forcemage"
   battlefield A: 4 "Forest"
   battlefield A: "Blinkmoth Nexus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   turn 1 begin_combat A: activate "Blinkmoth Nexus" ability 2 targeting auto
-  run_to turn 1 declare_attackers
+  run_through turn 1 declare_attackers
   assert pt any A "Trusted Forcemage" 2 2
   assert pt any A "Blinkmoth Nexus" 1 1
 }
@@ -242,6 +270,8 @@ scenario "SoulbondKeywordTest.testCreatureTypeLoss" {
   hand A: "Trusted Forcemage"
   battlefield A: 4 "Forest"
   battlefield A: "Blinkmoth Nexus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Blinkmoth Nexus" ability 2 targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -252,7 +282,7 @@ scenario "SoulbondKeywordTest.testCreatureTypeLoss" {
   turn 1 begin_combat A: check toughness A "Trusted Forcemage" 3
   turn 1 begin_combat A: check power A "Blinkmoth Nexus" 2
   turn 1 begin_combat A: check toughness A "Blinkmoth Nexus" 2
-  run_to turn 2 precombat_main
+  run_through turn 2 precombat_main
   assert pt any A "Trusted Forcemage" 2 2
 }
 
@@ -266,6 +296,8 @@ scenario "SoulbondKeywordTest.testRebondOnNextCreature" {
   battlefield A: 3 "Plains"
   battlefield A: 3 "Island"
   hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -280,7 +312,7 @@ scenario "SoulbondKeywordTest.testRebondOnNextCreature" {
   turn 1 end_combat A: check toughness A "Trusted Forcemage" 2
   turn 1 postcombat_main A: cast "Phantasmal Bear" any_cost targeting auto
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A lacks "Elite Vanguard"
   assert battlefield A contains 1 "Phantasmal Bear"
   assert pt any A "Trusted Forcemage" 3 3
@@ -292,9 +324,11 @@ scenario "SoulbondKeywordTest.testAngelsTombOnly" {
   battlefield A: "Angel's Tomb"
   hand A: "Trusted Forcemage"
   battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   answer A: yes
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Trusted Forcemage"
   assert pt any A "Trusted Forcemage" 2 2
   assert is any "Angel's Tomb" creature
@@ -309,12 +343,14 @@ scenario "SoulbondKeywordTest.testAngelsTombAndAnother" {
   battlefield A: "Elite Vanguard"
   hand A: "Trusted Forcemage"
   battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
   answer A: "Soulbond"
   answer A: yes
   answer A: yes
   answer A: "Angel's Tomb"
-  run_to turn 1 end
+  run_through turn 1 end
   assert battlefield A contains 1 "Trusted Forcemage"
   assert pt any A "Trusted Forcemage" 3 3
   assert is any "Angel's Tomb" creature

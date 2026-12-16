@@ -7,8 +7,10 @@ scenario "SeedshipImpactTest.test_NoLander" {
   hand A: "Seedship Impact"
   battlefield A: 2 "Forest"
   battlefield B: "Crucible of Worlds"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Seedship Impact" any_cost targeting any "Crucible of Worlds"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Crucible of Worlds"
   assert battlefield A lacks "Lander"
 }
@@ -18,8 +20,10 @@ scenario "SeedshipImpactTest.test_Lander" {
   hand A: "Seedship Impact"
   battlefield A: 2 "Forest"
   battlefield B: "Anthem of Champions"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Seedship Impact" any_cost targeting any "Anthem of Champions"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Anthem of Champions"
   assert battlefield A contains 1 "Lander"
 }

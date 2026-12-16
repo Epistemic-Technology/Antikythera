@@ -7,11 +7,13 @@ scenario "OmnathLocusOfRageTest.testDiesTriggeredAbility" {
   battlefield A: "Omnath, Locus of Rage"
   hand B: "Diabolic Edict"
   battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Diabolic Edict" any_cost targeting auto
   target B: player A
   answer A: "Omnath, Locus of Rage"
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Diabolic Edict"
   assert graveyard A contains 1 "Omnath, Locus of Rage"
   assert life A 20
@@ -25,10 +27,12 @@ scenario "OmnathLocusOfRageTest.testDiesTriggeredAbilityOnlyIfPresent" {
   hand B: "Blastfire Bolt"
   hand B: "Lightning Bolt"
   battlefield B: 7 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Lightning Elemental"
   turn 1 precombat_main B: cast "Blastfire Bolt" any_cost targeting any "Omnath, Locus of Rage"
   target A: player B
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert graveyard B contains 1 "Lightning Bolt"
   assert graveyard B contains 1 "Blastfire Bolt"
   assert graveyard A contains 1 "Omnath, Locus of Rage"

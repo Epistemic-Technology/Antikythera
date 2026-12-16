@@ -13,6 +13,8 @@ scenario "EstridsInvocationTest.testCopyAura" {
   battlefield A: 2 "Plains"
   battlefield A: 3 "Island"
   battlefield A: "Impact Tremors"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Feather of Flight" any_cost targeting auto
   target A: "Balduvian Bears"
   turn 3 precombat_main A: cast "Estrid's Invocation" any_cost targeting auto
@@ -23,7 +25,7 @@ scenario "EstridsInvocationTest.testCopyAura" {
   answer A: yes
   answer A: "Feather of Flight"
   answer A: "Grizzly Bears"
-  run_to turn 5 precombat_main
+  run_through turn 5 precombat_main
   assert pt any A "Balduvian Bears" 3 2
   assert pt any A "Grizzly Bears" 3 2
   assert pt any A "Bear Cub" 2 2

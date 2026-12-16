@@ -5,7 +5,9 @@
 scenario "HinterlandScourgeTest.testCard" {
   # from cards/single/dka/HinterlandScourgeTest.java
   battlefield A: "Hinterland Hermit"
-  run_to turn 2 begin_combat
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 begin_combat
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Hinterland Hermit"
@@ -14,10 +16,13 @@ scenario "HinterlandScourgeTest.testCard" {
 
 scenario "HinterlandScourgeTest.testCard1" {
   # from cards/single/dka/HinterlandScourgeTest.java
+  lenient combat
   battlefield A: "Hinterland Hermit"
   battlefield B: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Hinterland Scourge"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert life A 20
   assert life B 20
   assert battlefield A lacks "Hinterland Hermit"
@@ -27,9 +32,12 @@ scenario "HinterlandScourgeTest.testCard1" {
 
 scenario "HinterlandScourgeTest.testCard2" {
   # from cards/single/dka/HinterlandScourgeTest.java
+  lenient combat
   battlefield A: "Hinterland Hermit"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 3 A: attack "Hinterland Scourge"
-  run_to turn 3 end_combat
+  run_through turn 3 end_combat
   assert life A 20
   assert life B 17
   assert battlefield A lacks "Hinterland Hermit"

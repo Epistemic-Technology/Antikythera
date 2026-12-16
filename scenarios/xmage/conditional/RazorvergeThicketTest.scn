@@ -6,8 +6,10 @@ scenario "RazorvergeThicketTest.testEntersTappedForThreeLands" {
   # from cards/conditional/RazorvergeThicketTest.java
   battlefield A: 3 "Island"
   hand A: "Razorverge Thicket"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Razorverge Thicket"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert tapped all "Razorverge Thicket"
 }
 
@@ -15,7 +17,9 @@ scenario "RazorvergeThicketTest.testEntersUntappedForTwoLands" {
   # from cards/conditional/RazorvergeThicketTest.java
   battlefield A: 2 "Island"
   hand A: "Razorverge Thicket"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: play "Razorverge Thicket"
-  run_to turn 1 begin_combat
+  run_through turn 1 begin_combat
   assert untapped all "Razorverge Thicket"
 }

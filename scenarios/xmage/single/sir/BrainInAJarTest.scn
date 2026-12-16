@@ -8,7 +8,8 @@ scenario "BrainInAJarTest.test_scry2" {
   battlefield A: "Brain in a Jar"
   battlefield A: "Dragon Appeasement"
   battlefield A: 3 "Island"
-  library A: "Baleful Strix", "Ancient Amphitheater", 30 "Plains"
+  library A: "Baleful Strix", "Ancient Amphitheater", 30 "Mountain"
+  library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Brain in a Jar" targeting auto
   turn 3 precombat_main A: activate "Brain in a Jar" targeting auto
   turn 5 precombat_main A: activate "Brain in a Jar" targeting auto
@@ -17,6 +18,6 @@ scenario "BrainInAJarTest.test_scry2" {
   target A: "Baleful Strix"
   target A: "Ancient Amphitheater"
   answer A: "Ancient Amphitheater"
-  run_to turn 7 postcombat_main
+  run_through turn 7 postcombat_main
   assert counters any "Brain in a Jar" charge 1
 }
