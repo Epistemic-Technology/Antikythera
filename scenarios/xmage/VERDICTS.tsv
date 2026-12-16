@@ -15,62 +15,37 @@ CopySpellTest.ZadaHedronGrinderAndSplicedSpell	engine	A copy of a spell loses wh
 ManifestTest.test_ManifestSorceryAndBlinkIt	engine	An instant or sorcery card can be put onto the battlefield
 MeldTest.testMeld3	engine	A melded permanent that is exiled and returned comes back as one card
 SalvationSwanTest.test_Meld	engine	A melded permanent that is exiled and returned comes back as one card
-MutateTest.testSpellMultipleSameTargetOnStackMutateOver	engine	Separate "target" instances can't name the same object
-BeamsplitterMageTest.testSeedsOfStrength	engine	Separate "target" instances can't name the same object
-BecomesTargetTriggerTest.testAngelicCubDoubleTarget	engine	Separate "target" instances can't name the same object
-BecomesTargetTriggerTest.testBattleMammothSameTarget	engine	Separate "target" instances can't name the same object
 MutateTest.setupTestMutateDiesReturnToHandOver	engine	A merged permanent's lower cards' dies triggers don't trigger
 MutateTest.testMutateCardOverUndyingCard	engine	A merged permanent's lower cards' dies triggers don't trigger
-PrepareTest.canChoosePrepareSpellAsCardName	engine	A card name choice offers only front-face names
-ModalDoubleFacedCardsTest.test_ChooseName_AsLand	engine	A card name choice offers only front-face names
+PrepareTest.canChoosePrepareSpellAsCardName	engine	A prepared permanent has no copy of its spell in exile
 PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost	engine	A prepared permanent has no copy of its spell in exile
 PrepareTest.cannotBecomePreparedTwiceAtTheSameTime	engine	A prepared permanent has no copy of its spell in exile
 PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCopy	engine	A prepared permanent has no copy of its spell in exile
 PrepareTest.prepareCardAndPrepareSpellReturnTheirOwnNames	engine	A prepared permanent has no copy of its spell in exile
 PrepareTest.prepareCopySurvivesStateBasedActions	engine	A prepared permanent has no copy of its spell in exile
 PrepareTest.test_Blink_OldPreparedCopyCeasesToExist	engine	A prepared permanent has no copy of its spell in exile
-SuspendTest.test_Delay_SplitSingle	engine	A card cast or played by an effect is always its front face
-TaigamMasterOpportunistTest.testMDFC2	engine	A card cast or played by an effect is always its front face
-TaigamMasterOpportunistTest.testMDFC	engine	A card cast or played by an effect is always its front face
-TaigamMasterOpportunistTest.test	engine	A card cast or played by an effect is always its front face
-ScholarOfTheLostTroveTest.test_Target_Split	engine	A card cast or played by an effect is always its front face
-AdventureCardsTest.test_Cascade_CuriousPair	engine	A card cast or played by an effect is always its front face
-AdventureCardsTest.test_SramsExpertise_CuriousPair	engine	A card cast or played by an effect is always its front face
-AdventureCardsTest.test_SramsExpertise_LonesomeUnicorn	engine	A card cast or played by an effect is always its front face
+TaigamMasterOpportunistTest.testMDFC2	engine	Suspend never plays a modal double-faced card's land face
+TaigamMasterOpportunistTest.testMDFC	engine	Suspend never plays a modal double-faced card's land face
 OmenCardsTest.testGraveyardCast	engine	A graveyard permission for instants and sorceries misses other faces
 KessDissidentMageTest.testKessCastAdventureAfterDeath	engine	A graveyard permission for instants and sorceries misses other faces
 KessDissidentMageTest.testKessCastAdventure	engine	A graveyard permission for instants and sorceries misses other faces
 KessDissidentMageTest.test_Split_OnePart	engine	A graveyard permission for instants and sorceries misses other faces
 TransformTest.LilianaHereticalHealer2	engine	Liliana, Heretical Healer returns after dying with the other creature
-UndyingTest.testUndyingMikaeusAndTatterkite	engine	"Enters with a counter" ignores "can't have counters put on it"
-UndyingTest.testUndyingMikaeusAndTatterkiteSacrifice	engine	"Enters with a counter" ignores "can't have counters put on it"
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast with {C}{C} from one creature
 AddingCountersToPermanentsTest.testFairgroundsTrumpeter	engine	Counters a permanent enters with aren't counters put on it this turn
 ChiefEngineerTest.testGainsConvoke	engine	Chief Engineer's convoke misses a spell made an artifact by an effect
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 MonohybridCostReduceTest.test_CostReduction_First	engine	A generic cost reduction doesn't reach a monohybrid symbol
 RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a door unlocked
-EnchantedPermanentLKITest.testAuraFlickered	engine	An Aura put onto the battlefield without being cast enters unattached
-ParadoxHazeTest.testCopied	engine	An Aura put onto the battlefield without being cast enters unattached
-ItThatBetraysTest.testExileItThatBetraysEffectEnchantment	engine	An Aura put onto the battlefield without being cast enters unattached
-CleverImpersonatorTest.dawnsReflectionCopiedByImpersonator	engine	An Aura put onto the battlefield without being cast enters unattached
-CopyEnchantmentTest.copyAuraEnchantment	engine	An Aura put onto the battlefield without being cast enters unattached
-EstridsInvocationTest.testCopyAura	engine	An Aura put onto the battlefield without being cast enters unattached
-AttachmentTest.testAuraMoveFromExileWithNoAttachableObject	engine	An Aura put onto the battlefield without being cast enters unattached
-AttachmentTest.testAuraMoveFromHandWithNoAttachableObject	engine	An Aura put onto the battlefield without being cast enters unattached
-RoleTest.testProtectionNotCreated	engine	A Role token is created on a creature it can't enchant
-CurseOfTheWerefoxTest.noTokenCreated	engine	A Role token is created on a creature it can't enchant
 CurseOfTheWerefoxTest.usualBehavior	engine	Curse of the Werefox's fight is with the Role token
 FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp	engine	A merged permanent with a double-faced card in it can be turned face down
 SetBasePTSourceTest.testCDAsetPT	engine	A search by power or toughness ignores a characteristic-defining ability
 WildPairTest.testMemniteMaro	engine	A search by power or toughness ignores a characteristic-defining ability
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
-KikiJikiMirrorBreakerTest.testTokenNotSacrificedIfNotControlled	engine	Kiki-Jiki's token is sacrificed though another player controls it
 PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked	engine	A prevention shield with a rider runs once for each source
 PhantomWurmTest.test_Simultanous_NonCombat	engine	A prevention shield with a rider runs once for each source
 DontUntapTest.testExhaustionEffect	engine	"Don't untap during their next untap step" is fixed to the permanents present
 DontUntapTest.testIcebreakerKrakenEffect	engine	"Don't untap during their next untap step" is fixed to the permanents present
-ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureSacrificedAsCost_NoCopy	engine	Illusionist's Bracers copies an ability whose cost sacrificed the creature
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	engine	X is capped at 30
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
 CorrosiveOozeTest.testEatAttacking	engine	What was attached to a creature is forgotten once it dies
@@ -83,11 +58,8 @@ MuragandaPetroglyphsTest.animateBasicLandTest	engine	"Creatures with no abilitie
 MuragandaPetroglyphsTest.cdaTest	engine	"Creatures with no abilities" is misjudged
 MuragandaPetroglyphsTest.cipherTest	engine	"Creatures with no abilities" is misjudged
 MuragandaPetroglyphsTest.grantAbilitiesTest	engine	"Creatures with no abilities" is misjudged
-ElrondMoonReaderTest.test_AbilityOfCreatureCardInHand_NoTrigger	engine	Elrond, Moon-Reader triggers on a creature card's ability in hand
 WizardsStaffTest.testWizard	engine	Printed and granted prowess trigger as one
 WizardsStaffTest.testTwoWizards	engine	Printed and granted prowess trigger as one
-TheOzolithTest.testTheOzolithCantGiveAnyCounters	engine	Moving counters removes them when they can't be put
-TheOzolithTest.testTheOzolithCantGiveSomeCounters	engine	Moving counters removes them when they can't be put
 SilenceTheBelieversTest.test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn	engine	Parts of one instruction happen one after another
 KambalProfiteeringMayorTest.Test_BestialMenace	engine	Parts of one instruction happen one after another
 VampireScrivenerTest.test_RakdosCharm	engine	Parts of one instruction happen one after another
@@ -97,14 +69,11 @@ OcelotPrideTest.test_Trigger_CitysBlessing	engine	The city's blessing arrives af
 RisenReefTest.croakingCounterPartCountsForTrigger	engine	"This or another X enters" applies the filter to this
 SatoruTheInfiltratorTest.test_CopySatoruOnStack	engine	"This or another X enters" applies the filter to this
 GhaltaAndMavrenTest.test_ghalta_attack_alone_dinosaur	engine	Ghalta and Mavren's Dinosaur is 3/3 when X is 0
-FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling	engine	Saddle and crew follow their source to a new object
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature
-ArchangelAvacynTest.TransformOnlyOnceTest	engine	A delayed transform ignores a transformation since
 AmbitiousAugmenterTest.test_MultiTokens	engine	"That token" is the last token created
 IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	engine	A copy of a copy drops the first copy's exceptions
 KiraNerysFirebrandTest.test_EnterAttacking_HanweirGarrison	engine	A token put onto the battlefield attacking by two effects attacks twice
 MindbreakTrapTest.mindBreakTrap_Exile_All_Spells	engine	Storm is one trigger for each copy
-ElendaTheDuskRoseTest.testKillMultipleAndReanimate	engine	Angelic Renewal returns a second creature without being sacrificed
 UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	engine	A face-down permanent's "put into a graveyard from anywhere" doesn't trigger
 MutateTest.setupTestMutateDiesReturnToHandUnder	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
 MutateTest.setupTestMutateDiesReturnToLibraryOver	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves

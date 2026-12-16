@@ -17255,6 +17255,14 @@ pub struct CardDef {
     /// Filled in by `CardPool::add`; see `cast_targets()`.
     #[serde(skip)]
     cast_targets: Vec<TargetSpec>,
+    /// Filled in by `CardPool::add`: bit `i` set when the spell's `i`th
+    /// target is a "target" word of its own that another such word names
+    /// alike ("Target creature gets +1/+1 until end of turn. Target
+    /// creature gets +1/+1 until end of turn.", Seeds of Strength): the
+    /// same object may be chosen for each (CR 115.3). Set by the card
+    /// compiler, which still has the words apart.
+    #[serde(default)]
+    pub free_targets: u16,
     /// Filled in by `CardPool::add`: facts the engine checks on hot paths.
     #[serde(skip)]
     flags: DefFlags,
@@ -20673,6 +20681,7 @@ impl Builder {
             except_watch_mask: 0,
             printed: None,
             cast_targets: Vec::new(),
+            free_targets: 0,
             flags: DefFlags::default(),
             final_chapter: 0,
         })
@@ -21120,6 +21129,13 @@ impl Builder {
     #[must_use]
     pub fn mutate_graveyard(mut self) -> Self {
         self.0.mutate_graveyard = true;
+        self
+    }
+
+    /// `CardDef::free_targets`.
+    #[must_use]
+    pub fn free_targets(mut self, bits: u16) -> Self {
+        self.0.free_targets = bits;
         self
     }
 

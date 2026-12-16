@@ -1123,7 +1123,6 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverOverCard" {
 }
 
 scenario "MutateTest.testSpellMultipleSameTargetOnStackMutateOver" {
-  skip "known issue: Separate 'target' instances can't name the same object (ran: cast 'Seeds of Strength' is not legal for A at turn 1 precombat_main; legal options: [cast 'Sea-Dasher Octopus'; cast 'Sea-Dasher Octopus' mutated; pass])"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"

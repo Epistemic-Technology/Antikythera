@@ -167,7 +167,6 @@ scenario "BecomesTargetTriggerTest.testBattleMammothSeparateTargets" {
 }
 
 scenario "BecomesTargetTriggerTest.testBattleMammothSameTarget" {
-  skip "known issue: Separate 'target' instances can't name the same object (ran: Object(ObjRef { player: None, name: 'Runeclaw Bear', pick: Some(Any) }) is not a legal target; legal targets: ['Battle Mammoth'])"
   # from cards/triggers/BecomesTargetTriggerTest.java
   battlefield A: "Battle Mammoth"
   battlefield A: "Runeclaw Bear"
@@ -201,7 +200,6 @@ scenario "BecomesTargetTriggerTest.testBattleMammothRepeatAbility" {
 }
 
 scenario "BecomesTargetTriggerTest.testAngelicCubDoubleTarget" {
-  skip "known issue: Separate 'target' instances can't name the same object (ran: cast 'Common Bond' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/triggers/BecomesTargetTriggerTest.java
   battlefield A: "Angelic Cub"
   battlefield A: 3 "Savannah"

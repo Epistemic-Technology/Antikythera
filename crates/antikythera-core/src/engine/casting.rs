@@ -8991,8 +8991,101 @@ impl GameState {
     }
 
     pub(super) fn offer_exile_cast_by(&mut self, card: ObjId, alt: AltCast, p: PlayerId) -> bool {
-        let face = self.objects[card].def;
-        self.offer_exile_cast_as(card, alt, p, face, card)
+        self.offer_exile_cast_where(card, alt, p, &|_, _| true)
+    }
+
+    /// The faces a card may be cast as when an effect lets it be cast: as
+    /// printed on its front, as its Adventure or Omen (CR 715.3, 720.3a),
+    /// or, a split card, as either half (CR 709.3; never the whole card,
+    /// and not an aftermath half, which is cast only from a graveyard).
+    pub(super) fn effect_cast_faces(&self, card: ObjId) -> SmallVec<[crate::card::CardRef; 3]> {
+        let main = self.objects[card].def;
+        let d = self.pool.get(main);
+        let mut out = SmallVec::new();
+        if d.layout != Layout::Split || d.faces.is_empty() {
+            out.push(main);
+        }
+        if matches!(d.layout, Layout::Adventure | Layout::Omen | Layout::Split) {
+            for (i, f) in d.faces.iter().enumerate() {
+                if (d.layout == Layout::Split && i >= 2)
+                    || self.pool.get(*f).keywords.contains(Keyword::Aftermath)
+                {
+                    continue;
+                }
+                out.push(*f);
+            }
+        }
+        out
+    }
+
+    /// The face `p` casts `card` as, of `faces` (asked when there are
+    /// several); another than its front is remembered for the cast
+    /// (`ExileCasts::transformed`).
+    pub(super) fn choose_cast_face(
+        &mut self,
+        p: PlayerId,
+        card: ObjId,
+        faces: &[crate::card::CardRef],
+    ) -> crate::card::CardRef {
+        let main = self.objects[card].def;
+        let face = match faces {
+            [] => main,
+            [f] => *f,
+            _ => {
+                let labels = faces
+                    .iter()
+                    .map(|f| format!("cast {}", self.pool.get(*f).name))
+                    .collect();
+                let k = self.choose_mid_labeled(
+                    p,
+                    DecisionKind::ChooseOption { def: main },
+                    (0..faces.len()).map(Choice::Mode).collect(),
+                    labels,
+                );
+                faces[k.min(faces.len() - 1)]
+            }
+        };
+        if face != main {
+            self.exile_casts
+                .get_or_insert_with(Box::default)
+                .transformed
+                .push((card, face));
+        }
+        face
+    }
+
+    /// `offer_exile_cast_by`, as one of the faces `fits` allows (a
+    /// cascade's "lesser mana value" is the spell's, CR 702.85a).
+    pub(super) fn offer_exile_cast_where(
+        &mut self,
+        card: ObjId,
+        alt: AltCast,
+        p: PlayerId,
+        fits: &dyn Fn(&Self, crate::card::CardRef) -> bool,
+    ) -> bool {
+        let main = self.objects[card].def;
+        let mut faces = self.effect_cast_faces(card);
+        if faces.as_slice() == [main] {
+            return fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, card);
+        }
+        faces.retain(|f| fits(self, *f) && self.exile_castable_as(p, card, alt, *f));
+        if faces.is_empty() {
+            return false;
+        }
+        let k = self.choose_mid(
+            p,
+            DecisionKind::CastFromExile { card },
+            vec![Choice::Accept, Choice::Decline],
+        );
+        if k != 0 {
+            return false;
+        }
+        self.choose_cast_face(p, card, &faces);
+        self.exile_casts
+            .get_or_insert_with(Box::default)
+            .pending
+            .push((p, card, alt));
+        true
     }
 
     /// `offer_exile_cast_by`, the decision naming `shown` (the encoded card
@@ -9077,8 +9170,11 @@ impl GameState {
                 log.discovered = Some(mv);
             }
         }
+        // The spell cast has the lesser mana value, whichever face it
+        // is (CR 702.85a; discover, CR 701.57a).
+        let below = |st: &Self, f: crate::card::CardRef| st.pool.get(f).mana_cost.mana_value() < mv;
         if let Some(h) = hit
-            && !self.offer_exile_cast_by(h, AltCast::Free, p)
+            && !self.offer_exile_cast_where(h, AltCast::Free, p, &below)
         {
             if discover.is_some() {
                 self.move_object(h, Zone::Hand, false);
@@ -11121,6 +11217,25 @@ impl GameState {
             return self.plain_targets_in_parts(p, specs, &[usize::from(t)], Some(id))
                 && self.related_targets_available(p, specs, Some(id), None);
         }
+        // Separate "target" words that may name one object (CR 115.3):
+        // each needs one legal target, the others as usual.
+        if def.free_targets != 0 {
+            let specs = def.cast_targets();
+            let free = |i: usize| i < 16 && def.free_targets & (1 << i) != 0;
+            let rest: Vec<TargetSpec> = specs
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !free(*i))
+                .map(|(_, s)| *s)
+                .collect();
+            return specs.iter().enumerate().all(|(i, s)| {
+                if free(i) {
+                    self.plain_target_available(p, &[*s], *s, Some(id))
+                } else {
+                    self.plain_target_available(p, &rest, *s, Some(id))
+                }
+            }) && self.related_targets_available(p, specs, Some(id), None);
+        }
         self.targets_available(p, def.unkicked_cast_targets(), Some(id))
             || (def.gift.is_some()
                 && def.kicked_drops.is_some()
@@ -11479,15 +11594,17 @@ impl GameState {
                 self.emit(Event::PlayerTargeted { player, by: obj });
             }
         }
-        let targets: SmallVec<[ObjId; 2]> = self.objects[obj]
-            .targets
-            .iter()
-            .filter(|t| !t.is_none())
-            .filter_map(|t| match t {
-                Target::Object(id) => Some(*id),
-                Target::Player(_) => None,
-            })
-            .collect();
+        // One that it targets twice ("target creature" and "target
+        // creature", Common Bond) becomes its target once.
+        let mut targets: SmallVec<[ObjId; 2]> = SmallVec::new();
+        for t in &self.objects[obj].targets {
+            if let Target::Object(id) = t
+                && !t.is_none()
+                && !targets.contains(id)
+            {
+                targets.push(*id);
+            }
+        }
         for target in targets {
             self.emit(Event::Targeted { target, by: obj });
             // Valiant: the first time each turn its controller targets it
@@ -17176,6 +17293,25 @@ impl GameState {
                         seen.push((d.name.as_str(), id, o.card));
                     }
                 }
+                // The names of a card's other faces too: a back face, a
+                // split half, an Adventure, an Omen, a prepare spell (CR
+                // 201.4, 712.19, 722.5).
+                for (id, o) in &self.objects {
+                    if o.kind != ObjKind::Card
+                        || (revealed && (o.zone != Zone::Hand || o.owner == p))
+                    {
+                        continue;
+                    }
+                    for f in &self.pool.get(o.card).faces {
+                        let fd = self.pool.get(*f);
+                        if !fd.name.is_empty()
+                            && allowed(fd)
+                            && !seen.iter().any(|(n, _, _)| *n == fd.name)
+                        {
+                            seen.push((fd.name.as_str(), id, *f));
+                        }
+                    }
+                }
                 // The entering card itself, which is between zones (no
                 // object stands for it; the choice is read by its name).
                 let own = self.pool.get(def);
@@ -19137,6 +19273,46 @@ impl GameState {
             }
             st.exile_castable(p, id, alt)
         };
+        // The same for another face of the card: its Adventure, Omen or
+        // split half is judged by what that spell would be (CR 715.3a,
+        // 709.3a).
+        let face_fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
+            let Some(o) = st.objects.get(id) else {
+                return false;
+            };
+            if face == o.def && st.pool.get(face).layout != Layout::Split {
+                return fits(st, id);
+            }
+            if !matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+                || more.owned && o.owner != p
+            {
+                return false;
+            }
+            let fd = st.pool.get(face);
+            let mv = fd.mana_cost.mana_value();
+            if cap.is_some_and(|c| if more.exact_mv { mv != c } else { mv > c }) {
+                return false;
+            }
+            if let Some(f) = filter {
+                if !(mv_fits(f, mv)
+                    && crate::card::generic_cost_fits(f, &fd.mana_cost)
+                    && f.matches(id, p, &st.printed(face), Some(source), Some(p)))
+                {
+                    return false;
+                }
+                if more.from == CastFreeFrom::Exile && !st.status_ok(f, id) {
+                    return false;
+                }
+            }
+            st.exile_castable_as(p, id, alt, face)
+        };
+        let any_face = |st: &Self, id: ObjId| -> bool {
+            st.objects.contains_key(id)
+                && st
+                    .effect_cast_faces(id)
+                    .iter()
+                    .any(|f| face_fits(st, id, *f))
+        };
         // The cards it may cast: those `what` names, or the zone's.
         let named = what.is_some();
         let mut cards: Vec<ObjId> = match what {
@@ -19193,7 +19369,7 @@ impl GameState {
             if resolving.is_some() {
                 self.stack.pop();
             }
-            let castable: Vec<ObjId> = group.into_iter().filter(|id| fits(self, *id)).collect();
+            let castable: Vec<ObjId> = group.into_iter().filter(|id| any_face(self, *id)).collect();
             if let Some(t) = resolving {
                 self.stack.push(t);
             }
@@ -19203,7 +19379,7 @@ impl GameState {
             // A target: "you may cast it" (each target in turn).
             if named && !matches!(what, Some(Recipient::ExiledWith(_))) {
                 for id in castable {
-                    if self.offer_exile_cast_by(id, alt, p) {
+                    if self.offer_exile_cast_where(id, alt, p, &|st, f| face_fits(st, id, f)) {
                         chosen.push(id);
                     }
                 }
@@ -19232,6 +19408,9 @@ impl GameState {
             let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
             if let Some(&card) = castable.get(k) {
                 chosen.push(card);
+                let mut faces = self.effect_cast_faces(card);
+                faces.retain(|f| face_fits(self, card, *f));
+                self.choose_cast_face(p, card, &faces);
                 self.exile_casts
                     .get_or_insert_with(Box::default)
                     .pending
@@ -20086,6 +20265,7 @@ impl GameState {
                         };
                         host
                     };
+                    self.aura_hosted = true;
                     let new = self.put_onto_battlefield_with(
                         id,
                         p,
@@ -21657,8 +21837,25 @@ impl GameState {
                 }
             }
             Effect::Transform { what } => {
+                // CR 701.27f: an ability of a permanent transforms it only
+                // if it hasn't transformed since the ability was put on
+                // the stack, or, a delayed one, since it was created
+                // (three "transform Archangel Avacyn" at one upkeep).
+                let face_then = self
+                    .stack
+                    .last()
+                    .and_then(|s| self.objects.get(*s))
+                    .and_then(|o| o.ability)
+                    .filter(|a| a.source == ctx.source)
+                    .map(|a| a.def);
                 for t in self.recipients(ctx, *what) {
                     if let Target::Object(id) = t {
+                        if id == ctx.source
+                            && face_then
+                                .is_some_and(|d| self.objects.get(id).is_some_and(|o| o.def != d))
+                        {
+                            continue;
+                        }
                         self.transform_by_effect(id);
                     }
                 }
@@ -24538,10 +24735,30 @@ impl GameState {
                 let mut ts = self.recipients(ctx, *what);
                 // CR 701.21a: a player can sacrifice only a permanent they
                 // control ("you may sacrifice Sunfire Torch").
-                if *what == Recipient::Granter {
-                    ts.retain(|t| {
-                        matches!(t, Target::Object(id)
-                            if self.objects[*id].controller == ctx.controller)
+                // (Kiki-Jiki's token under another player's control at
+                // the end step stays.)
+                // ("Sacrifice target creature" and the like are written
+                // for its controller and stay.)
+                if matches!(
+                    what,
+                    Recipient::Granter
+                        | Recipient::SameObject
+                        | Recipient::CreatedObject
+                        | Recipient::CreatedTokens
+                )
+                    // The Ring's "its controller sacrifices it" (CR
+                    // 701.54c) is written the same way.
+                    && self
+                        .objects
+                        .get(ctx.source)
+                        .is_none_or(|o| o.def != self.pool.desig().ring)
+                {
+                    ts.retain(|t| match t {
+                        Target::Object(id) => self
+                            .objects
+                            .get(*id)
+                            .is_none_or(|o| o.controller == ctx.controller),
+                        Target::Player(_) => true,
                     });
                 }
                 let together = self.begin_together(ts.len());
@@ -24597,8 +24814,22 @@ impl GameState {
                             .unwrap_or(TargetSpec::Creature);
                         let mut hosts: SmallVec<[Option<ObjId>; 2]> = SmallVec::new();
                         for t in self.recipients(ctx, *r) {
+                            // CR 303.4i: nor attached to something with
+                            // protection from it (a Role and protection
+                            // from enchantments).
+                            let protected = |st: &Self, h: ObjId| {
+                                st.characteristics(h).is_some_and(|c| {
+                                    c.protected_from(
+                                        &st.printed(*token),
+                                        st.objects[h].controller != ctx.controller,
+                                        &st.pool,
+                                        false,
+                                    )
+                                })
+                            };
                             if let Some(h) = on_battlefield(self, t)
                                 && self.is_legal_attachment(spec, h)
+                                && !protected(self, h)
                                 && !hosts.contains(&Some(h))
                             {
                                 hosts.push(Some(h));
@@ -25603,13 +25834,17 @@ impl GameState {
                 // (Leatherhead, Swamp Stalker).
                 // "You may sacrifice Sunfire Torch. When you do, ...": with
                 // the Equipment gone, or another player's, it can't be done.
+                // "You may sacrifice this enchantment. If you do, ...": the
+                // same when it has already gone (Angelic Renewal's second
+                // trigger).
                 if inner.iter().any(|e| {
-                    matches!(
-                        e,
-                        Effect::Sacrifice {
-                            what: Recipient::Granter
-                        }
-                    ) && !self.recipients(ctx, Recipient::Granter).iter().any(|t| {
+                    let Effect::Sacrifice {
+                        what: what @ (Recipient::Granter | Recipient::Source),
+                    } = e
+                    else {
+                        return false;
+                    };
+                    !self.recipients(ctx, *what).iter().any(|t| {
                         on_battlefield(self, *t)
                             .is_some_and(|id| self.objects[id].controller == ctx.controller)
                     })
@@ -26875,6 +27110,8 @@ impl GameState {
                         Some((k, crate::card::RETURN_X)) => (ctx.x > 0).then_some((*k, ctx.x)),
                         c => *c,
                     };
+                    // Attached by this effect when it names a host.
+                    self.aura_hosted = attached.is_some();
                     let new = self.put_onto_battlefield_with(
                         id,
                         controller,
@@ -29102,6 +29339,7 @@ impl GameState {
                     let Ok(host) = self.aura_host_for(id, owner) else {
                         continue;
                     };
+                    self.aura_hosted = true;
                     let new = self.put_onto_battlefield_with(
                         id,
                         owner,
@@ -30401,7 +30639,9 @@ impl GameState {
                 }
             }
             Effect::BecomeSaddled => {
-                if let Some(id) = self.current_object(ctx.source)
+                // The Mount whose ability this is; one blinked in response
+                // is a new object (CR 400.7).
+                if let Some(id) = Some(ctx.source).filter(|id| self.objects.contains_key(*id))
                     && self.objects[id].zone == Zone::Battlefield
                     && !self.saddled.contains(&id)
                 {
@@ -30671,7 +30911,11 @@ impl GameState {
     /// enchant: `Ok(Some(host))`; `Ok(None)` for a card that isn't an
     /// Aura; `Err(())` when there is nothing to enchant (it stays where it
     /// is, CR 303.4g).
-    fn aura_host_for(&mut self, card: ObjId, chooser: PlayerId) -> Result<Option<ObjId>, ()> {
+    pub(super) fn aura_host_for(
+        &mut self,
+        card: ObjId,
+        chooser: PlayerId,
+    ) -> Result<Option<ObjId>, ()> {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return Ok(None);
         };
@@ -31044,9 +31288,8 @@ impl GameState {
                     }
                 };
                 let k = kinds[i.min(kinds.len() - 1)];
-                self.remove_counters(id, k, 1);
-                for d in dest {
-                    self.add_counters(*d, k, 1);
+                if self.put_moved_counters(dest, k, 1) {
+                    self.remove_counters(id, k, 1);
                 }
             }
             return;
@@ -31061,13 +31304,25 @@ impl GameState {
                 continue;
             }
             left -= m;
-            if let Some(id) = src {
+            if self.put_moved_counters(dest, k, m)
+                && let Some(id) = src
+            {
                 self.remove_counters(id, k, m);
             }
-            for d in dest {
-                self.add_counters(*d, k, m);
-            }
         }
+    }
+
+    /// Put `n` moved counters of `kind` on each of `dest`; whether any
+    /// took them. CR 122.5: a counter that can't be put where it is moved
+    /// to isn't removed from where it was (The Ozolith onto Tatterkite).
+    fn put_moved_counters(&mut self, dest: &[ObjId], kind: CounterKind, n: u32) -> bool {
+        let mut took = false;
+        for d in dest {
+            let before = self.objects.get(*d).map_or(0, |o| o.counters(kind));
+            self.add_counters(*d, kind, n);
+            took |= self.objects.get(*d).map_or(0, |o| o.counters(kind)) > before;
+        }
+        took
     }
 
     /// Reveal a card where it is in a library (CR 701.20): every player
@@ -31539,6 +31794,7 @@ impl GameState {
                     let Ok(host) = self.aura_host_for(id, ctx.controller) else {
                         continue;
                     };
+                    self.aura_hosted = true;
                     let new = self.put_onto_battlefield_with(
                         id,
                         ctx.controller,

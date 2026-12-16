@@ -17,7 +17,6 @@ scenario "ItThatBetraysTest.testExileItThatBetraysEffect" {
 }
 
 scenario "ItThatBetraysTest.testExileItThatBetraysEffectEnchantment" {
-  skip "known issue: An Aura put onto the battlefield without being cast enters unattached (ran: A's Graveyard contains 'Spreading Seas' but should not)"
   # from cards/control/ItThatBetraysTest.java
   lenient combat
   battlefield A: 2 "Island"

@@ -373,7 +373,6 @@ scenario "AdventureCardsTest.test_HostageTaker_CastFromExileAllParts" {
 }
 
 scenario "AdventureCardsTest.test_Cascade_CuriousPair" {
-  skip "known issue: A card cast or played by an effect is always its front face (ran: A's Battlefield contains 'Curious Pair' but should not)"
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Bloodbraid Elf"
   battlefield A: 3 "Mountain"
@@ -404,7 +403,6 @@ scenario "AdventureCardsTest.test_Cascade_FlaxenIntruder" {
 }
 
 scenario "AdventureCardsTest.test_SramsExpertise_CuriousPair" {
-  skip "known issue: A card cast or played by an effect is always its front face (ran: A's Battlefield contains 'Curious Pair' but should not)"
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Sram's Expertise"
   hand A: "Curious Pair"
@@ -437,7 +435,6 @@ scenario "AdventureCardsTest.test_SramsExpertise_FlaxenIntruder" {
 }
 
 scenario "AdventureCardsTest.test_SramsExpertise_LonesomeUnicorn" {
-  skip "known issue: A card cast or played by an effect is always its front face (ran: copies of 'Knight' in A's Battlefield is 0, expected 1)"
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Sram's Expertise"
   hand A: "Lonesome Unicorn"

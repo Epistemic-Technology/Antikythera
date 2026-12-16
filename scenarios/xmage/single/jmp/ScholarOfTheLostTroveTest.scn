@@ -46,7 +46,6 @@ scenario "ScholarOfTheLostTroveTest.test_Target_Sorcery" {
 }
 
 scenario "ScholarOfTheLostTroveTest.test_Target_Split" {
-  skip "known issue: A card cast or played by an effect is always its front face (ran: cards in A's Hand is 0, expected 1)"
   # from cards/single/jmp/ScholarOfTheLostTroveTest.java
   battlefield A: 7 "Island"
   hand A: "Scholar of the Lost Trove"

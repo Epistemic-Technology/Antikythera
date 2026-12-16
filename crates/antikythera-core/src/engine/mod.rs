@@ -641,6 +641,7 @@ impl GameState {
             harmonized: Vec::new(),
             conspire_taps: Vec::new(),
             exerted: Vec::new(),
+            aura_hosted: false,
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
             bargains: Vec::new(),
@@ -1038,10 +1039,17 @@ impl GameState {
                                 }
                                 continue;
                             }
+                            // An Adventure or Omen chosen for it (CR 715.3).
+                            let adventure = face.is_some()
+                                && matches!(
+                                    self.pool.get(self.objects[card].def).layout,
+                                    crate::card::Layout::Adventure | crate::card::Layout::Omen
+                                );
                             self.begin_way(
                                 p,
                                 cast_way::CastWay {
                                     face,
+                                    adventure,
                                     ..cast_way::CastWay::new(card, alt)
                                 },
                             );
@@ -1736,6 +1744,14 @@ impl GameState {
                     let seg = self
                         .splice_segment(spell, next_target)
                         .max(self.mode_segment(spell, next_target));
+                    // Separate "target" words of a spell may name the same
+                    // object (`CardDef::free_targets`).
+                    let free_targets = if is_ability {
+                        0
+                    } else {
+                        self.pool.get(def).free_targets
+                    };
+                    let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
                     let mut options: Vec<Choice> = self
                         .legal_targets(caster, spec, source)
                         .into_iter()
@@ -1746,7 +1762,9 @@ impl GameState {
                                     i >= seg
                                         && c == t
                                         && crate::card::spec_for(&specs, i).is_some_and(|s| {
-                                            s == spec || another || other_before(s)
+                                            (s == spec && !(free(i) && free(next_target)))
+                                                || another
+                                                || other_before(s)
                                         })
                                 })
                         })

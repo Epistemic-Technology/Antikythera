@@ -2805,6 +2805,10 @@ pub struct GameState {
     /// untap during that player's next untap step, whoever controls it
     /// in between), until that untap step.
     pub exerted: Vec<(ObjId, PlayerId)>,
+    /// The effect putting the next permanent onto the battlefield attaches
+    /// it itself (an Aura "attached to that creature", or to a host
+    /// already chosen): `put_onto_battlefield_with` asks for none.
+    pub aura_hosted: bool,
     /// Spells being cast and the hand cards chosen for their "you may
     /// exile any number of white cards from your hand" additional cost
     /// (`CardDef::hand_exile_less`), exiled as the costs are paid.

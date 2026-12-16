@@ -21,7 +21,6 @@ scenario "CopyEnchantmentTest.copyNonAuraEnchantment" {
 }
 
 scenario "CopyEnchantmentTest.copyAuraEnchantment" {
-  skip "known issue: An Aura put onto the battlefield without being cast enters unattached (ran: B's Graveyard contains 'Copy Enchantment' but should not)"
   # from cards/copy/CopyEnchantmentTest.java
   hand A: "Inferno Fist"
   battlefield A: 3 "Mountain"

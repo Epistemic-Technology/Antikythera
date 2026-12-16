@@ -68,7 +68,6 @@ scenario "ElrondMoonReaderTest.test_OpponentActivates_NoTrigger" {
 }
 
 scenario "ElrondMoonReaderTest.test_AbilityOfCreatureCardInHand_NoTrigger" {
-  skip "known issue: Elrond, Moon-Reader triggers on a creature card's ability in hand (ran: copies of 'Island' in A's Hand is 2, expected 1)"
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"
   hand A: "Street Wraith"

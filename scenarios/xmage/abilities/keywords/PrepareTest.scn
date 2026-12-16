@@ -246,7 +246,7 @@ scenario "PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCop
 }
 
 scenario "PrepareTest.canChoosePrepareSpellAsCardName" {
-  skip "known issue: A card name choice offers only front-face names (ran: cast 'Goblin Glasswright' is not legal for A at turn 1 precombat_main; legal options: [pass])"
+  skip "known issue: A prepared permanent has no copy of its spell in exile (ran: copies of 'Craft with Pride' in A's Exile is 0, expected 1)"
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
   hand A: "Meddling Mage"

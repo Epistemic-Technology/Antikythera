@@ -43,7 +43,6 @@ scenario "EnchantedPermanentLKITest.testAuraRemovedDamaging" {
 }
 
 scenario "EnchantedPermanentLKITest.testAuraFlickered" {
-  skip "known issue: An Aura put onto the battlefield without being cast enters unattached (ran: 'Thran Golem' has trample is false, expected true)"
   # from cards/enchantments/EnchantedPermanentLKITest.java
   battlefield A: 8 "Tundra"
   battlefield A: "Skyrider Trainee"

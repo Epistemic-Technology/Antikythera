@@ -3755,10 +3755,18 @@ impl GameState {
                         let d = self.objects.get(w.source)?.chosen.card_ref()?;
                         self.name_of_or_lki(*source) == self.pool.get(d).name
                     }
-                    crate::card::ActivationKind::OfCreature => self
-                        .characteristics(*source)
-                        .or_else(|| self.lki.get(source).map(|l| l.characteristics))
-                        .is_some_and(|c| c.is_creature()),
+                    // A creature is a permanent (CR 109.2): not a creature
+                    // card cycled from a hand.
+                    crate::card::ActivationKind::OfCreature => match self.objects.get(*source) {
+                        Some(s) if s.zone == Zone::Battlefield => self.characteristics(*source),
+                        Some(_) => None,
+                        None => self
+                            .lki
+                            .get(source)
+                            .filter(|l| l.object.zone == Zone::Battlefield)
+                            .map(|l| l.characteristics),
+                    }
+                    .is_some_and(|c| c.is_creature()),
                     // "Whenever you activate an ability that targets a
                     // creature or player, copy that ability.": the ability.
                     crate::card::ActivationKind::TargetsCreatureOrPlayer => {
@@ -3809,7 +3817,14 @@ impl GameState {
                     }
                     crate::card::ActivationKind::OfEquippedNonMana => {
                         let host = self.objects.get(w.source)?.attached_to?;
-                        return (*source == host && !ab.is_mana_ability())
+                        // The ability is activated once its costs are paid
+                        // (CR 602.2b): a creature sacrificed for them is
+                        // equipped no longer.
+                        let there = self
+                            .objects
+                            .get(host)
+                            .is_some_and(|h| h.zone == Zone::Battlefield);
+                        return (*source == host && there && !ab.is_mana_ability())
                             .then_some((Some(*obj), Some(activator)));
                     }
                 };

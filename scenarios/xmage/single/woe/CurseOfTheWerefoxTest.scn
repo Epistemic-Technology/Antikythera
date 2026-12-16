@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CurseOfTheWerefoxTest.noTokenCreated" {
-  skip "known issue: A Role token is created on a creature it can't enchant (ran: life of A is 22, expected 20)"
   # from cards/single/woe/CurseOfTheWerefoxTest.java
   hand A: "Curse of the Werefox"
   battlefield A: 3 "Forest"

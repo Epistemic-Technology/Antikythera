@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TaigamMasterOpportunistTest.testMDFC" {
-  skip "known issue: A card cast or played by an effect is always its front face (ran: copies of 'Akoum Teeth' in A's Battlefield is 0, expected 1)"
+  skip "known issue: Suspend never plays a modal double-faced card's land face (ran: copies of 'Akoum Teeth' in A's Battlefield is 0, expected 1)"
   # from cards/single/tdm/TaigamMasterOpportunistTest.java
   battlefield A: "Taigam, Master Opportunist"
   battlefield A: 6 "Plateau"
@@ -23,7 +23,7 @@ scenario "TaigamMasterOpportunistTest.testMDFC" {
 }
 
 scenario "TaigamMasterOpportunistTest.testMDFC2" {
-  skip "known issue: A card cast or played by an effect is always its front face (ran: copies of 'Akoum Teeth' in A's Battlefield is 0, expected 1)"
+  skip "known issue: Suspend never plays a modal double-faced card's land face (ran: copies of 'Akoum Teeth' in A's Battlefield is 0, expected 1)"
   # from cards/single/tdm/TaigamMasterOpportunistTest.java
   battlefield A: 6 "Plateau"
   battlefield B: 2 "Island"
@@ -41,7 +41,6 @@ scenario "TaigamMasterOpportunistTest.testMDFC2" {
 }
 
 scenario "TaigamMasterOpportunistTest.test" {
-  skip "known issue: A card cast or played by an effect is always its front face (ran: queued answer Text('Cast Charring Bite') was never used)"
   # from cards/single/tdm/TaigamMasterOpportunistTest.java
   battlefield A: 6 "Plateau"
   battlefield B: 2 "Island"

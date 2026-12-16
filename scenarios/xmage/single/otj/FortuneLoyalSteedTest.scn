@@ -111,7 +111,6 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksAfterSaddlingBeforeCo
 }
 
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling" {
-  skip "known issue: Saddle and crew follow their source to a new object (ran: 0 of 1 'Fortune, Loyal Steed' on the battlefield are tapped)"
   # from cards/single/otj/FortuneLoyalSteedTest.java
   lenient combat
   battlefield A: "Fortune, Loyal Steed"

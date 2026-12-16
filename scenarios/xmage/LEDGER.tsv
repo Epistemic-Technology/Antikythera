@@ -1100,7 +1100,7 @@ known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateD
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverUnderCard	cast "Brokkos, Apex of Forever" is not legal for A at turn 1 precombat_main; legal options: [cast "Brokkos, Apex of Forever" mutated; pass]
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverOverCard	cast "Brokkos, Apex of Forever" is not legal for A at turn 1 precombat_main; legal options: [cast "Brokkos, Apex of Forever" mutated; pass]
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testContinuousEffectAfterMutateOver	castSpell form
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.testSpellMultipleSameTargetOnStackMutateOver	Separate "target" instances can't name the same object (ran: cast "Seeds of Strength" is not legal for A at turn 1 precombat_main; legal options: [cast "Sea-Dasher Octopus"; cast "Sea-Dasher Octopus" mutated; pass])
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testSpellMultipleSameTargetOnStackMutateOver	
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateFaceDownUnderCard	expression: true ? CORAL_TRICKSTER : DREAMTAIL_HERON; expression: creature; activateAbility source: 0 match(es) for "{U}: Turn this"
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateFaceDownOverCard	expression: false ? CORAL_TRICKSTER : DREAMTAIL_HERON; expression: creature; activateAbility source: 0 match(es) for "{U}: Turn this"
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateGodEternalUnderCard	unsupported: setChoiceAmount
@@ -1192,7 +1192,7 @@ uncovered	cards/abilities/keywords/PrepareTest.java	PrepareTest.phasingPreparedC
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.counteredPrepareSpellStillConsumesPreparedDesignation	internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.tomekeeperCanUnprepareCreatureWithPrepareSpell	internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.tomekeeperCannotPrepareCreatureWithoutPrepareSpell	internals: raw Java
-known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.canChoosePrepareSpellAsCardName	A card name choice offers only front-face names (ran: cast "Goblin Glasswright" is not legal for A at turn 1 precombat_main; legal options: [pass])
+known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.canChoosePrepareSpellAsCardName	A prepared permanent has no copy of its spell in exile (ran: copies of "Craft with Pride" in A's Exile is 0, expected 1)
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.cancelPreparedCastStillAvailable	unsupported: disableManaAutoPayment; expression: TestPlayer.MANA_CANCEL; expression: TestPlayer.SKIP_FAILED_COMMAND; internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.preparedCopyHasPrepareSpellAsNormalCharacteristics	internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.croakingCounterpartExceptionDoesNotAffectPreparedCopy	internals: raw Java
@@ -1381,7 +1381,7 @@ untranslated	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Single_A
 pass	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_CostManipulation	
 uncovered	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_ThatNotCastFromHand	uncovered card: Knowledge Pool
 pass	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Delay_SimpleSpell	
-known-issue	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Delay_SplitSingle	A card cast or played by an effect is always its front face (ran: B's Battlefield contains "Bident of Thassa" but should not)
+pass	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Delay_SplitSingle	
 untranslated	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Delay_SplitFused	unknown name: fused Wear // Tear; unknown name: Cast fused Wear // Tear
 untranslated	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_OnlyOwnerCanActivateSuspend	activateAbility source: 0 match(es) for "Suspend 5"; activateAbility source: 0 match(es) for "Suspend 3"
 untranslated	cards/abilities/keywords/TransformTest.java	TransformTest.NissaVastwoodSeerTest	activateAbility source: 0 match(es) for "+1: Reveal"
@@ -1418,8 +1418,8 @@ pass	cards/abilities/keywords/UndyingTest.java	UndyingTest.testUndyingControlled
 uncovered	cards/abilities/keywords/UndyingTest.java	UndyingTest.testReplacementEffectPreventsReturnOfUndying	uncovered card: Anafenza, the Foremost
 uncovered	cards/abilities/keywords/UndyingTest.java	UndyingTest.testReplacementEffectPreventsReturnOfUndyingWrath	uncovered card: Anafenza, the Foremost
 pass	cards/abilities/keywords/UndyingTest.java	UndyingTest.testUndyingMikaeusTheUnhallowed	
-known-issue	cards/abilities/keywords/UndyingTest.java	UndyingTest.testUndyingMikaeusAndTatterkite	"Enters with a counter" ignores "can't have counters put on it" (ran: +1/+1 counters on "Tatterkite" is 1, expected 0)
-known-issue	cards/abilities/keywords/UndyingTest.java	UndyingTest.testUndyingMikaeusAndTatterkiteSacrifice	"Enters with a counter" ignores "can't have counters put on it" (ran: +1/+1 counters on "Tatterkite" is 1, expected 0)
+pass	cards/abilities/keywords/UndyingTest.java	UndyingTest.testUndyingMikaeusAndTatterkite	
+pass	cards/abilities/keywords/UndyingTest.java	UndyingTest.testUndyingMikaeusAndTatterkiteSacrifice	
 pass	cards/abilities/keywords/UndyingTest.java	UndyingTest.testUndyingCreatureReturnsUnderOwnersControl	
 pass	cards/abilities/keywords/UnearthTest.java	UnearthTest.testUnearthAttackExile	
 pass	cards/abilities/keywords/UnearthTest.java	UnearthTest.testUndeadLeotau	
@@ -2193,7 +2193,7 @@ untranslated	cards/control/GontiLordOfLuxuryEffectTest.java	GontiLordOfLuxuryEff
 untranslated	cards/control/GontiLordOfLuxuryEffectTest.java	GontiLordOfLuxuryEffectTest.test_ZoeticCavern_CanMorphButNotPlay	unknown name: Zoetic
 untranslated	cards/control/ItThatBetraysTest.java	ItThatBetraysTest.testPermanentControlEffect	activateAbility source: 0 match(es) for "{T}, Pay 1 life, Sacrifice"
 pass	cards/control/ItThatBetraysTest.java	ItThatBetraysTest.testExileItThatBetraysEffect	
-known-issue	cards/control/ItThatBetraysTest.java	ItThatBetraysTest.testExileItThatBetraysEffectEnchantment	An Aura put onto the battlefield without being cast enters unattached (ran: A's Graveyard contains "Spreading Seas" but should not)
+pass	cards/control/ItThatBetraysTest.java	ItThatBetraysTest.testExileItThatBetraysEffectEnchantment	
 pass	cards/control/ItThatBetraysTest.java	ItThatBetraysTest.testExileAttackedPlaneswalker	
 internals	cards/control/PlayerUnderControlTest.java	PlayerUnderControlTest.test_ClientSideDataMustBeHidden	uncovered card: Emrakul, the Promised End; internals: raw Java
 internals	cards/control/PutIntoPlayEffectsTest.java	PutIntoPlayEffectsTest.testLordOfTheVoidDirectFromDeck	internals: raw Java
@@ -2224,7 +2224,7 @@ uncovered	cards/copy/CleverImpersonatorTest.java	CleverImpersonatorTest.testCopy
 untranslated	cards/copy/CleverImpersonatorTest.java	CleverImpersonatorTest.testCopyPlaneswalker	activateAbility source: 0 match(es) for "+2: Each player discards a card"
 untranslated	cards/copy/CleverImpersonatorTest.java	CleverImpersonatorTest.testCopyPlaneswalkerFromGraveyard	activateAbility source: 0 match(es) for "+2: Each player discards a card"
 fail	cards/copy/CleverImpersonatorTest.java	CleverImpersonatorTest.testCopyCreatureOfFlipPlaneswalker	copies of "Jace, Vryn's Prodigy" in A's Graveyard is 0, expected 1
-known-issue	cards/copy/CleverImpersonatorTest.java	CleverImpersonatorTest.dawnsReflectionCopiedByImpersonator	An Aura put onto the battlefield without being cast enters unattached (ran: copies of "Dawn's Reflection" in A's Battlefield is 1, expected 2)
+pass	cards/copy/CleverImpersonatorTest.java	CleverImpersonatorTest.dawnsReflectionCopiedByImpersonator	
 uncovered	cards/copy/CleverImpersonatorTest.java	CleverImpersonatorTest.testKindredDiscovery	uncovered card: Kindred Discovery
 fail	cards/copy/CloneTest.java	CloneTest.testCloneTriggered	life of A is 17, expected 18
 pass	cards/copy/CloneTest.java	CloneTest.testCloneSacrifice	
@@ -2237,7 +2237,7 @@ ignored	cards/copy/CopyCreatureCardToTokenImplTest.java	CopyCreatureCardToTokenI
 uncovered	cards/copy/CopyCreatureCardToTokenImplTest.java	CopyCreatureCardToTokenImplTest.testFaerieArtisans	uncovered card: Faerie Artisans
 internals	cards/copy/CopyCreatureCardToTokenImplTest.java	CopyCreatureCardToTokenImplTest.testTokenCopyTransformedHasSecondFaceWithModifications	uncovered card: Faerie Artisans; activateAbility source: 0 match(es) for "Cast Hook-Haunt Drifter using Disturb"; internals: raw Java; unsupported: assertTrue
 pass	cards/copy/CopyEnchantmentTest.java	CopyEnchantmentTest.copyNonAuraEnchantment	
-known-issue	cards/copy/CopyEnchantmentTest.java	CopyEnchantmentTest.copyAuraEnchantment	An Aura put onto the battlefield without being cast enters unattached (ran: B's Graveyard contains "Copy Enchantment" but should not)
+pass	cards/copy/CopyEnchantmentTest.java	CopyEnchantmentTest.copyAuraEnchantment	
 fail	cards/copy/CopyEnchantmentTest.java	CopyEnchantmentTest.copySagaLandTest	unknown type, subtype, or color `urzas`
 pass	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_EntersAsCopyOfCardInGraveyard_SuperiorSpiderMan	
 uncovered	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_EntersAsCopyOfCardPutIntoGraveyard_ActivatedSleeper	uncovered card: Activated Sleeper
@@ -2309,7 +2309,7 @@ untranslated	cards/copy/EssenceOfTheWildCopyTest.java	EssenceOfTheWildCopyTest.t
 internals	cards/copy/EssenceOfTheWildTest.java	EssenceOfTheWildTest.test_CopyCreature	internals: raw Java
 internals	cards/copy/EssenceOfTheWildTest.java	EssenceOfTheWildTest.test_CopyCreatureByCopied	ignored in XMage; internals: raw Java
 internals	cards/copy/EssenceOfTheWildTest.java	EssenceOfTheWildTest.test_CopyCreatureWithContinuusEffect	internals: raw Java
-known-issue	cards/copy/EstridsInvocationTest.java	EstridsInvocationTest.testCopyAura	An Aura put onto the battlefield without being cast enters unattached (ran: power/toughness of "Grizzly Bears" is [(2, 2)], expected 3/2)
+fail	cards/copy/EstridsInvocationTest.java	EstridsInvocationTest.testCopyAura	power/toughness of "Grizzly Bears" is [(2, 2)], expected 3/2
 internals	cards/copy/FeldonOfTheThirdPathTest.java	FeldonOfTheThirdPathTest.testETBEffect	uncovered card: Feldon of the Third Path; activateAbility source: 0 match(es) for "{2}{R}, {T}: Create a token"; internals: raw Java
 uncovered	cards/copy/FeldonOfTheThirdPathTest.java	FeldonOfTheThirdPathTest.testETB2Effect	uncovered card: Feldon of the Third Path; activateAbility source: 0 match(es) for "{2}{R}, {T}: Create a token that's a copy of target creature card in your graveyard, except it's an artifact in addition to its other types. It gains haste. Sacrifice it at the beginning of the next end step."
 internals	cards/copy/FelhideSpiritbinderTest.java	FelhideSpiritbinderTest.testTokenCopy	internals: raw Java
@@ -2337,7 +2337,7 @@ untranslated	cards/copy/IsochronScepterTest.java	IsochronScepterTest.testSimulta
 uncovered	cards/copy/KikiJikiMirrorBreakerTest.java	KikiJikiMirrorBreakerTest.testSimpleCopy	uncovered card: Voice of Resurgence
 uncovered	cards/copy/KikiJikiMirrorBreakerTest.java	KikiJikiMirrorBreakerTest.testSimpleCopySacrificeAtEnd	uncovered card: Voice of Resurgence
 uncovered	cards/copy/KikiJikiMirrorBreakerTest.java	KikiJikiMirrorBreakerTest.testCopyAndCopiedTokenDies	uncovered card: Voice of Resurgence
-known-issue	cards/copy/KikiJikiMirrorBreakerTest.java	KikiJikiMirrorBreakerTest.testTokenNotSacrificedIfNotControlled	Kiki-Jiki's token is sacrificed though another player controls it (ran: copies of "Humble Defector" in A's Battlefield is 0, expected 1)
+pass	cards/copy/KikiJikiMirrorBreakerTest.java	KikiJikiMirrorBreakerTest.testTokenNotSacrificedIfNotControlled	
 internals	cards/copy/KikiJikiMirrorBreakerTest.java	KikiJikiMirrorBreakerTest.testCopyBodyDouble	internals: raw Java
 internals	cards/copy/LazavDimirMastermindTest.java	LazavDimirMastermindTest.testCopySimpleCreature	uncovered card: Lazav, Dimir Mastermind; internals: raw Java
 internals	cards/copy/LazavDimirMastermindTest.java	LazavDimirMastermindTest.testRatsHaveDeathtouch	uncovered card: Lazav, Dimir Mastermind; internals: raw Java
@@ -2512,11 +2512,11 @@ pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Playab
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_PlayableAbiities_All	
 uncovered	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_BonecrusherGiant_Stopm	uncovered card: Bonecrusher Giant; alias: @storm.1; uncovered card: Stomp; alias: @storm.2
 fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_HostageTaker_CastFromExileAllParts	"Treats to Share" is not in A's hand (hand: "Mountain")
-known-issue	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Cascade_CuriousPair	A card cast or played by an effect is always its front face (ran: A's Battlefield contains "Curious Pair" but should not)
+pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Cascade_CuriousPair	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Cascade_FlaxenIntruder	
-known-issue	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_CuriousPair	A card cast or played by an effect is always its front face (ran: A's Battlefield contains "Curious Pair" but should not)
+pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_CuriousPair	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_FlaxenIntruder	
-known-issue	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_LonesomeUnicorn	A card cast or played by an effect is always its front face (ran: copies of "Knight" in A's Battlefield is 0, expected 1)
+pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_LonesomeUnicorn	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_ZanarkandRegularPlay	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_ZanarkandAdventure	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_ZanarkandAdventurePlusPlay	
@@ -2574,7 +2574,7 @@ pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFaced
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_ExileAndReturnToBattlefield_AsLand	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_ExileAsSecondSideAndReturnAsMainSide	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_ChooseName_AsCreature	
-known-issue	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_ChooseName_AsLand	A card name choice offers only front-face names (ran: cast "Akoum Warrior" is not legal for A; legal options: [cast face 0 of "Akoum Warrior"; play "Mountain"; pass])
+pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_ChooseName_AsLand	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Single_MalakirRebirth	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Single_GlasspoolMimic_NormalPlay	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Single_GlasspoolMimic_PutToHand	
@@ -2909,7 +2909,7 @@ internals	cards/enchantments/ClassTest.java	ClassTest.test_DruidClass__SecondLev
 internals	cards/enchantments/ClassTest.java	ClassTest.test_DruidClass__ThirdLevel	internals: raw Java
 pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraRemoved	
 fail	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraRemovedDamaging	life of A is 20, expected 17
-known-issue	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraFlickered	An Aura put onto the battlefield without being cast enters unattached (ran: "Thran Golem" has trample is false, expected true)
+pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraFlickered	
 fail	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraMoved	"Aura Finesse" takes 2 target(s) but 1 were scripted
 internals	cards/enchantments/EnchantingGraveyardCardsTest.java	EnchantingGraveyardCardsTest.testSpellweaverVoluteNormal	uncovered card: Spellweaver Volute; internals: raw Java
 internals	cards/enchantments/EnchantingGraveyardCardsTest.java	EnchantingGraveyardCardsTest.testSpellweaverVoluteAndSorcery	uncovered card: Spellweaver Volute; internals: raw Java
@@ -2938,7 +2938,7 @@ uncovered	cards/enchantments/OathOfLiegesTest.java	OathOfLiegesTest.testOath_Dou
 uncovered	cards/enchantments/OathOfLiegesTest.java	OathOfLiegesTest.testOath_OwnNormalAndOwnCopy	uncovered card: Oath of Lieges; uncovered card: Replenish
 uncovered	cards/enchantments/OathOfLiegesTest.java	OathOfLiegesTest.testOath_OwnNormalAndOpponentCopy	uncovered card: Oath of Lieges; uncovered card: Replenish
 pass	cards/enchantments/ParadoxHazeTest.java	ParadoxHazeTest.testNormal	
-known-issue	cards/enchantments/ParadoxHazeTest.java	ParadoxHazeTest.testCopied	An Aura put onto the battlefield without being cast enters unattached (ran: copies of "Paradox Haze" in A's Battlefield is 1, expected 2)
+pass	cards/enchantments/ParadoxHazeTest.java	ParadoxHazeTest.testCopied	
 fail	cards/enchantments/ReadAheadTest.java	ReadAheadTest.testElderDragonWarChapter1	queued answer X(1) was never used; decisions it could not answer: ChooseOption { def: CardRef(23840) } [[mode 1; mode 2; mode 3]]
 fail	cards/enchantments/ReadAheadTest.java	ReadAheadTest.testElderDragonWarChapter2	life of B is 18, expected 20
 fail	cards/enchantments/ReadAheadTest.java	ReadAheadTest.testElderDragonWarChapter3	life of B is 18, expected 20
@@ -2950,7 +2950,7 @@ pass	cards/enchantments/RoleTest.java	RoleTest.testReplace
 pass	cards/enchantments/RoleTest.java	RoleTest.testReplaceResponse	
 pass	cards/enchantments/RoleTest.java	RoleTest.testSeparatePlayer	
 pass	cards/enchantments/RoleTest.java	RoleTest.testDoesntEnter	
-known-issue	cards/enchantments/RoleTest.java	RoleTest.testProtectionNotCreated	A Role token is created on a creature it can't enchant (ran: life of A is 22, expected 20)
+pass	cards/enchantments/RoleTest.java	RoleTest.testProtectionNotCreated	
 pass	cards/enchantments/RoleTest.java	RoleTest.testBecomeBrutes	
 pass	cards/enchantments/SagaTest.java	SagaTest.testRiteOfBelzenlok	
 uncovered	cards/enchantments/SagaTest.java	SagaTest.testRiteOfBelzenlokFlicker	uncovered card: Flicker
@@ -3585,9 +3585,9 @@ uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalPl
 uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalCardAuraTarget	uncovered card: Codsworth, Handy Helper; uncovered card: Spellweaver Volute; assertAttachedTo form
 uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testCurseFallsOffFromGainedProtection	uncovered card: Curse of Opulence; uncovered card: Runed Halo
 pass	cards/rules/AttachmentTest.java	AttachmentTest.testCastAuraIllegalTarget	
-known-issue	cards/rules/AttachmentTest.java	AttachmentTest.testAuraMoveFromHandWithNoAttachableObject	An Aura put onto the battlefield without being cast enters unattached (ran: A's Graveyard contains "Aether Tunnel" but should not)
+pass	cards/rules/AttachmentTest.java	AttachmentTest.testAuraMoveFromHandWithNoAttachableObject	
 uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testAuraMoveFromGraveyardWithNoAttachableObject	uncovered card: Replenish
-known-issue	cards/rules/AttachmentTest.java	AttachmentTest.testAuraMoveFromExileWithNoAttachableObject	An Aura put onto the battlefield without being cast enters unattached (ran: A's Graveyard contains "Divine Favor" but should not)
+pass	cards/rules/AttachmentTest.java	AttachmentTest.testAuraMoveFromExileWithNoAttachableObject	
 ignored	cards/rules/AttachmentTest.java	AttachmentTest.testDreamLeashNoUntappedPermanents	ignored in XMage
 uncovered	cards/rules/CantBeEnchantedTest.java	CantBeEnchantedTest.testConsecrateLand	uncovered card: Consecrate Land
 uncovered	cards/rules/CantBeEnchantedTest.java	CantBeEnchantedTest.testConsecrateLandEnchantedBefore	uncovered card: Consecrate Land
@@ -3647,7 +3647,7 @@ pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTri
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_BattlemagesBracers_EquippedCreatureAbility_Copy	uncovered card: Battlemage's Bracers; activateAbility source: 0 match(es) for "Equip {2}"
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureAbility_Copy	
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_NotEquippedCreatureAbility_NoCopy	
-known-issue	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureSacrificedAsCost_NoCopy	Illusionist's Bracers copies an ability whose cost sacrificed the creature (ran: life of A is 26, expected 23)
+pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureSacrificedAsCost_NoCopy	
 fail	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureManaAbility_NoCopy	0 of 1 "Llanowar Elves" on the battlefield are tapped
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_UnboundFlourishing_ManaAbilityWithX_TriggersWithoutCopy	uncovered card: Unbound Flourishing; unsupported: activateManaAbility; unsupported: checkStackObject
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_MagusLuceaKane_ManaAbilityWithX_UsesUpDelayedTrigger	uncovered card: Magus Lucea Kane; unsupported: activateManaAbility; unsupported: setChoiceAmount
@@ -4674,7 +4674,7 @@ pass	cards/single/gpt/DjinnIlluminatusTest.java	DjinnIlluminatusTest.testYourSpe
 pass	cards/single/gpt/DjinnIlluminatusTest.java	DjinnIlluminatusTest.testYourSpellNotYourTurn	
 pass	cards/single/gpt/DjinnIlluminatusTest.java	DjinnIlluminatusTest.testOthersSpell	
 pass	cards/single/grn/BeamsplitterMageTest.java	BeamsplitterMageTest.testLightningBolt	
-known-issue	cards/single/grn/BeamsplitterMageTest.java	BeamsplitterMageTest.testSeedsOfStrength	Separate "target" instances can't name the same object (ran: cast "Seeds of Strength" is not legal for A at turn 1 precombat_main; legal options: [pass])
+fail	cards/single/grn/BeamsplitterMageTest.java	BeamsplitterMageTest.testSeedsOfStrength	power/toughness of "Beamsplitter Mage" is [(7, 7)], expected 5/5
 pass	cards/single/grn/DarkbladeAgentTest.java	DarkbladeAgentTest.test_Surveilled	
 pass	cards/single/grn/DarkbladeAgentTest.java	DarkbladeAgentTest.test_OpponentSurveilled	
 uncovered	cards/single/grn/PeltCollectorTest.java	PeltCollectorTest.test_Simple	uncovered card: Pelt Collector
@@ -4723,7 +4723,7 @@ known-issue	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_OnlyOnceEachTurn	
 fail	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger	0 of 1 "Forest" on the battlefield are tapped
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_OpponentActivates_NoTrigger	
-known-issue	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_AbilityOfCreatureCardInHand_NoTrigger	Elrond, Moon-Reader triggers on a creature card's ability in hand (ran: copies of "Island" in A's Hand is 2, expected 1)
+pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_AbilityOfCreatureCardInHand_NoTrigger	
 untranslated	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_Flicker_ReturnNewObjects	unsupported: addCounters
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_Flicker_TokenDoesNotReturn	
 internals	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_Flicker_OnlyOtherPermanents	internals: raw Java; unsupported: catch
@@ -4770,8 +4770,8 @@ pass	cards/single/iko/SkycatSovereignTest.java	SkycatSovereignTest.test_NoBoostI
 untranslated	cards/single/iko/SkycatSovereignTest.java	SkycatSovereignTest.test_BoostFromToken	unsupported: assertColor
 pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithGetCounters	
 pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithGiveCounters	
-known-issue	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithCantGiveAnyCounters	Moving counters removes them when they can't be put (ran: +1/+1 counters on "The Ozolith" is 0, expected 2)
-known-issue	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithCantGiveSomeCounters	Moving counters removes them when they can't be put (ran: +1/+1 counters on "The Ozolith" is 0, expected 2)
+pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithCantGiveAnyCounters	
+pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithCantGiveSomeCounters	
 pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithMultiples	
 fail	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithMinusPlus	"The Ozolith" is creature is false, expected true
 pass	cards/single/iko/UnbreakableBondTest.java	UnbreakableBondTest.testLifelinkCounter	
@@ -4812,7 +4812,7 @@ uncovered	cards/single/j22/RunadiBehemothCallerTest.java	RunadiBehemothCallerTes
 pass	cards/single/jmp/ScholarOfTheLostTroveTest.java	ScholarOfTheLostTroveTest.test_Target_Artifact	
 pass	cards/single/jmp/ScholarOfTheLostTroveTest.java	ScholarOfTheLostTroveTest.test_Target_Artifact_ChooseNotToCast	
 pass	cards/single/jmp/ScholarOfTheLostTroveTest.java	ScholarOfTheLostTroveTest.test_Target_Sorcery	
-known-issue	cards/single/jmp/ScholarOfTheLostTroveTest.java	ScholarOfTheLostTroveTest.test_Target_Split	A card cast or played by an effect is always its front face (ran: cards in A's Hand is 0, expected 1)
+pass	cards/single/jmp/ScholarOfTheLostTroveTest.java	ScholarOfTheLostTroveTest.test_Target_Split	
 untranslated	cards/single/jmp/ThrivingMoorTest.java	ThrivingMoorTest.test_EntersTappedAndChosenColorWorks	unsupported: checkPermanentTapped
 untranslated	cards/single/jou/DeicideTest.java	DeicideTest.targetNonCreatureeGod	unsupported: assertExiledCardSubtype
 untranslated	cards/single/jou/KruphixGodOfHorizonsTest.java	KruphixGodOfHorizonsTest.testKruphixNormal	unsupported: activateManaAbility; unsupported: assertManaPool
@@ -6006,7 +6006,7 @@ pass	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Sadd
 pass	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinks	
 fail	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinksBefore	scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 declare_blockers)
 pass	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinksAfterSaddlingBeforeCombat	
-known-issue	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling	Saddle and crew follow their source to a new object (ran: 0 of 1 "Fortune, Loyal Steed" on the battlefield are tapped)
+pass	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling	
 fail	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinksTwice	scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)
 pass	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_RegularCast	
 pass	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_PlotCast	
@@ -6217,7 +6217,7 @@ uncovered	cards/single/soc/SpiritOfResilienceTest.java	SpiritOfResilienceTest.te
 uncovered	cards/single/soc/SpiritOfResilienceTest.java	SpiritOfResilienceTest.test_CardsLeaveGraveyard_BecomeCopy	uncovered card: Spirit of Resilience
 uncovered	cards/single/soc/SpiritOfResilienceTest.java	SpiritOfResilienceTest.test_OpponentCardsLeaveGraveyard_NoTrigger	uncovered card: Spirit of Resilience
 internals	cards/single/soi/ArchangelAvacynTest.java	ArchangelAvacynTest.basicTransformTest	internals: raw Java
-known-issue	cards/single/soi/ArchangelAvacynTest.java	ArchangelAvacynTest.TransformOnlyOnceTest	A delayed transform ignores a transformation since (ran: copies of "Wall of Roots" in A's Battlefield is 0, expected 1)
+pass	cards/single/soi/ArchangelAvacynTest.java	ArchangelAvacynTest.TransformOnlyOnceTest	
 pass	cards/single/soi/AsylumVisitorTest.java	AsylumVisitorTest.testNoCardsInOwnHand	
 pass	cards/single/soi/AsylumVisitorTest.java	AsylumVisitorTest.testCardsInOwnHand	
 pass	cards/single/soi/AsylumVisitorTest.java	AsylumVisitorTest.testNoCardsInOpponentsHand	
@@ -6395,9 +6395,9 @@ pass	cards/single/tdm/NewWayForwardTest.java	NewWayForwardTest.test_DamageOnYou_
 pass	cards/single/tdm/NewWayForwardTest.java	NewWayForwardTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent	
 uncovered	cards/single/tdm/StalwartSuccessorTest.java	StalwartSuccessorTest.testStalwartSuccessor	uncovered card: Purestrain Genestealer
 uncovered	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testCardWithSpellOption	uncovered card: Yawgmoth's Bargain; unsupported: checkCardCounters
-known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC	A card cast or played by an effect is always its front face (ran: copies of "Akoum Teeth" in A's Battlefield is 0, expected 1)
-known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC2	A card cast or played by an effect is always its front face (ran: copies of "Akoum Teeth" in A's Battlefield is 0, expected 1)
-known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.test	A card cast or played by an effect is always its front face (ran: queued answer Text("Cast Charring Bite") was never used)
+known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC	Suspend never plays a modal double-faced card's land face (ran: copies of "Akoum Teeth" in A's Battlefield is 0, expected 1)
+known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC2	Suspend never plays a modal double-faced card's land face (ran: copies of "Akoum Teeth" in A's Battlefield is 0, expected 1)
+pass	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.test	
 multiplayer	cards/single/thb/AshiokSculptorOfFearsTest.java	AshiokSculptorOfFearsTest.test_Minus11	multiplayer
 pass	cards/single/thb/AspectOfManticoreTest.java	AspectOfManticoreTest.test_GivesFirstStrikeTemporary	
 pass	cards/single/thb/DevourerOfMemoryTest.java	DevourerOfMemoryTest.test_CardsMilled_OneTrigger	
@@ -6708,7 +6708,7 @@ internals	cards/single/woe/AshiokWickedManipulatorTest.java	AshiokWickedManipula
 pass	cards/single/woe/AshiokWickedManipulatorTest.java	AshiokWickedManipulatorTest.ReplacementPoet	
 untranslated	cards/single/woe/AshiokWickedManipulatorTest.java	AshiokWickedManipulatorTest.TokensTrigger	activateAbility source: 0 match(es) for "-2:"
 uncovered	cards/single/woe/AshiokWickedManipulatorTest.java	AshiokWickedManipulatorTest.Ultimate	uncovered card: Lurking Evil; activateAbility source: 0 match(es) for "-7:"
-known-issue	cards/single/woe/CurseOfTheWerefoxTest.java	CurseOfTheWerefoxTest.noTokenCreated	A Role token is created on a creature it can't enchant (ran: life of A is 22, expected 20)
+pass	cards/single/woe/CurseOfTheWerefoxTest.java	CurseOfTheWerefoxTest.noTokenCreated	
 known-issue	cards/single/woe/CurseOfTheWerefoxTest.java	CurseOfTheWerefoxTest.usualBehavior	Curse of the Werefox's fight is with the Role token (ran: damage on "Nexus Wardens" is 0, expected 1)
 uncovered	cards/single/woe/DecadentDragonTest.java	DecadentDragonTest.test_MDFC_And_Split	uncovered card: Abandon Hope
 pass	cards/single/woe/FaerieFencingTest.java	FaerieFencingTest.testEffect	
@@ -6925,9 +6925,9 @@ pass	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testI
 pass	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testFracturedLoyalty	
 untranslated	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testDormantGomazoa	unsupported: checkPermanentTapped
 pass	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testBattleMammothSeparateTargets	
-known-issue	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testBattleMammothSameTarget	Separate "target" instances can't name the same object (ran: Object(ObjRef { player: None, name: "Runeclaw Bear", pick: Some(Any) }) is not a legal target; legal targets: ["Battle Mammoth"])
+pass	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testBattleMammothSameTarget	
 pass	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testBattleMammothRepeatAbility	
-known-issue	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testAngelicCubDoubleTarget	Separate "target" instances can't name the same object (ran: cast "Common Bond" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testAngelicCubDoubleTarget	
 fail	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testUnsettledMarinerFieldOfRuin	queued answer YesNo(false) was never used
 fail	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testCounterAbilitySacrificedSource	queued answer YesNo(false) was never used
 uncovered	cards/triggers/BecomesTargetTriggerTest.java	BecomesTargetTriggerTest.testFirstMode	uncovered card: Angelic Protector
@@ -7202,7 +7202,7 @@ pass	cards/triggers/dies/ChronozoaTest.java	ChronozoaTest.testTriggerOtherCreatu
 pass	cards/triggers/dies/ElendaTheDuskRoseTest.java	ElendaTheDuskRoseTest.testAddCounter	
 pass	cards/triggers/dies/ElendaTheDuskRoseTest.java	ElendaTheDuskRoseTest.testCreateVampireTokens	
 pass	cards/triggers/dies/ElendaTheDuskRoseTest.java	ElendaTheDuskRoseTest.testKillAndReanimate	
-known-issue	cards/triggers/dies/ElendaTheDuskRoseTest.java	ElendaTheDuskRoseTest.testKillMultipleAndReanimate	Angelic Renewal returns a second creature without being sacrificed (ran: A's Battlefield contains "Silvercoat Lion" but should not)
+pass	cards/triggers/dies/ElendaTheDuskRoseTest.java	ElendaTheDuskRoseTest.testKillMultipleAndReanimate	
 pass	cards/triggers/dies/FecundityTest.java	FecundityTest.testOpponentDrawsACard	
 pass	cards/triggers/dies/FlagstonesOfTrokairTest.java	FlagstonesOfTrokairTest.testDontTriggerIfIsland	
 pass	cards/triggers/dies/FootlightFiendTest.java	FootlightFiendTest.test_GrizzlyBearBlocksFootlightFiend_BothDie	

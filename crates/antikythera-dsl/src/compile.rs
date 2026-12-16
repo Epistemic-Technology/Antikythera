@@ -946,6 +946,9 @@ impl Compiler<'_> {
         }) {
             b = b.granted_once();
         }
+        if let Some(bits) = separate_target_words(card) {
+            b = b.free_targets(bits);
+        }
         for a in &card.abilities {
             match unlabeled(a) {
                 Ability::SelfCost {
@@ -15802,6 +15805,99 @@ fn same_damage_recipients(effects: &[Sentence], before: &Sentence) -> Vec<Senten
 /// up to X cards. Then they draw a card for each card discarded this way."
 /// (Mishra's Command): "they" is that player, the first target (CR
 /// 608.2c), as there is no triggering player.
+/// `CardDef::free_targets` for a spell: its targets that are a "target"
+/// word of their own, written alike by another such word ("Target
+/// creature gets +1/+1 until end of turn. Target creature gets +1/+1
+/// until end of turn.", Seeds of Strength); the same object may be
+/// chosen for each (CR 115.3). "Two target creatures" is one word: one
+/// instruction names both. Only a spell with plain targets and no
+/// kicker, where the compiled targets keep the written order.
+fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
+    if card.kicked_drops.is_some()
+        || card.unkicked_targets.is_some()
+        || card.kicker_targets.is_some()
+    {
+        return None;
+    }
+    let (targets, effects) = card.abilities.iter().find_map(|a| match unlabeled(a) {
+        Ability::Spell { targets, effects } => Some((targets, effects)),
+        _ => None,
+    })?;
+    if !(2..=16).contains(&targets.len())
+        || targets
+            .iter()
+            .any(|t| matches!(t, Target::UpTo(_) | Target::Many { .. }))
+    {
+        return None;
+    }
+    let mut free = 0u16;
+    for (i, s) in targets.iter().enumerate() {
+        let text = format!("{s:?}");
+        if !text.contains("Other")
+            && !text.contains("Random")
+            && targets.iter().enumerate().any(|(j, t)| j != i && t == s)
+        {
+            free |= 1 << i;
+        }
+    }
+    if free == 0 {
+        return None;
+    }
+    let mut named = 0u16;
+    for e in effects.iter().flat_map(|s| &s.effects) {
+        let (single, ranged) = target_refs(&format!("{e:?}"), targets.len());
+        // A range, or two like targets in one instruction: one word.
+        free &= !ranged;
+        for i in 0..targets.len() {
+            if single & (1 << i) != 0
+                && (0..targets.len())
+                    .any(|j| j != i && single & (1 << j) != 0 && targets[j] == targets[i])
+            {
+                free &= !(1 << i);
+            }
+        }
+        named |= single;
+    }
+    Some(free & named).filter(|b| *b != 0)
+}
+
+/// The targets an instruction refers to, read from its debug form: those
+/// it names one at a time (`Target(i)` and its kin, `ThatTarget(i)`), and
+/// those in a range (`Targets(first, count)`), as bit sets over `len`
+/// targets.
+fn target_refs(text: &str, len: usize) -> (u16, u16) {
+    let (mut single, mut ranged) = (0u16, 0u16);
+    let bytes = text.as_bytes();
+    let number = |from: usize| -> Option<(usize, usize)> {
+        let end = (from..bytes.len()).find(|k| !bytes[*k].is_ascii_digit())?;
+        text[from..end].parse().ok().map(|n| (n, end))
+    };
+    let mut at = 0;
+    while let Some(k) = text[at..].find("Target") {
+        at += k + "Target".len();
+        let rest = &text[at..];
+        if rest.starts_with('(') {
+            if let Some((i, _)) = number(at + 1)
+                && i < len
+            {
+                single |= 1 << i;
+            }
+        } else if rest.starts_with("s(") {
+            let Some((first, end)) = number(at + 2) else {
+                continue;
+            };
+            let count = text[end..]
+                .strip_prefix(", ")
+                .and_then(|_| number(end + 2))
+                .map_or(usize::MAX, |(n, _)| n);
+            for i in first..len.min(first.saturating_add(count)) {
+                ranged |= 1 << i;
+            }
+        }
+    }
+    (single, ranged)
+}
+
 fn chooses_player_first(targets: &[Target], effects: &[Sentence]) -> bool {
     // "Target opponent reveals their hand. You choose a nonland card from
     // it. Exile that card. If ..., they lose 1 life." (Check for Traps):

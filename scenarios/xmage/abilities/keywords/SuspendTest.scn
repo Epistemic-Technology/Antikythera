@@ -92,7 +92,6 @@ scenario "SuspendTest.test_Delay_SimpleSpell" {
 }
 
 scenario "SuspendTest.test_Delay_SplitSingle" {
-  skip "known issue: A card cast or played by an effect is always its front face (ran: B's Battlefield contains 'Bident of Thassa' but should not)"
   # from cards/abilities/keywords/SuspendTest.java
   hand A: "Delay"
   battlefield A: 5 "Island"

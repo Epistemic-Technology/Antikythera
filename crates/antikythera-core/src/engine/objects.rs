@@ -242,6 +242,87 @@ impl GameState {
         &mut self,
         id: ObjId,
         controller: PlayerId,
+        enter: Enter,
+    ) -> ObjId {
+        // CR 303.4f: an Aura put onto the battlefield without being cast
+        // is attached to an object its controller chooses that it could
+        // enchant; with none it stays where it is (CR 303.4g). An effect
+        // that attaches it itself says so (`aura_hosted`); "enchant
+        // player" is that effect's to place.
+        let hosted = std::mem::take(&mut self.aura_hosted);
+        let host = match self.objects.get(id) {
+            Some(o)
+                if !hosted
+                    // (A token is attached by what creates it.)
+                    && o.kind != ObjKind::Token
+                    && o.zone != Zone::Stack
+                    && o.zone != Zone::Battlefield
+                    && self.pool.get(o.def).enchant().is_some_and(|s| {
+                        !matches!(
+                            s,
+                            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent
+                        )
+                    }) =>
+            {
+                match self.aura_host_for(id, controller) {
+                    Ok(h) => h,
+                    Err(()) => return id,
+                }
+            }
+            _ => None,
+        };
+        // A permanent spell resolving as a copy of an Aura (Copy
+        // Enchantment) has no target: its controller chooses what it
+        // enchants as it enters, an object or a player.
+        if !hosted
+            && let Some(o) = self.objects.get(id)
+            && o.zone == Zone::Stack
+            && o.targets.is_empty()
+            && let Some(spec) = self.pool.get(o.def).enchant()
+        {
+            let players = match spec {
+                crate::card::TargetSpec::Player => Some(false),
+                crate::card::TargetSpec::Opponent => Some(true),
+                _ => None,
+            };
+            if let Some(opponents) = players {
+                let options: Vec<crate::decision::Choice> = self
+                    .players_in_game()
+                    .filter(|p| !opponents || *p != controller)
+                    .map(|p| crate::decision::Choice::Target(Target::Player(p)))
+                    .collect();
+                if !options.is_empty() {
+                    let k = self.choose_mid(
+                        controller,
+                        crate::decision::DecisionKind::ChooseCard,
+                        options.clone(),
+                    );
+                    if let Some(crate::decision::Choice::Target(t)) = options.get(k) {
+                        self.objects[id].targets.push(*t);
+                    }
+                }
+            } else if let Ok(Some(h)) = self.aura_host_for(id, controller) {
+                self.objects[id].targets.push(Target::Object(h));
+            }
+        }
+        let new = self.put_onto_battlefield_inner(id, controller, enter);
+        if let Some(h) = host
+            && self
+                .objects
+                .get(new)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            && self.objects.contains_key(h)
+        {
+            self.objects[new].attached_to = Some(h);
+            self.cbump();
+        }
+        new
+    }
+
+    fn put_onto_battlefield_inner(
+        &mut self,
+        id: ObjId,
+        controller: PlayerId,
         mut enter: Enter,
     ) -> ObjId {
         // "You may have this land enter tapped as a copy of any land on
@@ -1118,6 +1199,18 @@ impl GameState {
             from: old.zone,
             to,
         });
+        // A permanent that can't have counters put on it enters with none
+        // (Tatterkite returned by undying; Solemnity).
+        if to == Zone::Battlefield
+            && self.counter_deniers > 0
+            && self.objects[new].counters.iter().any(|(_, n)| *n > 0)
+            && self
+                .characteristics(new)
+                .is_some_and(|c| c.has(Keyword::CantHaveCounters))
+        {
+            self.objects[new].counters = SmallVec::default();
+            self.cbump();
+        }
         // CR 122.6: counters a permanent enters with are put on it, so a
         // Saga's first lore counter triggers its chapter I (CR 714.3a).
         if to == Zone::Battlefield && self.objects[new].counters.iter().any(|(_, n)| *n > 0) {
