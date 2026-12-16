@@ -1196,33 +1196,15 @@ wrong thing in some case.
   asking (CR 702.78a), and a spell with two instances (Burn Trail under
   Wort, the Raidmother; two Worts) is asked and copied once (CR 702.78b).
   `scenarios/xmage/abilities/keywords/ConspireTest.scn`.
-- **A bestowed Aura is still an Aura when its host's death is judged.**
-  It reverts to a creature one state-based check after the host leaves
-  (`sba.rs`, `unbestow`), and that check still reads it as an Aura, so a
-  creature counting creatures (Crusader of Odric with damage marked)
-  dies when the reverted Auras should have kept it alive (CR 702.103f).
-  `BestowTest.testBestowSBATiming`.
-- **A dies trigger that moves "it" follows the card back onto the
-  battlefield.** Murderous Rider, returned by Graceful Reprieve before
-  its own trigger resolves, is put on the bottom of the library; the
-  returned permanent is a new object and should stay (CR 400.7).
-  Probably every "when this dies, put it ..." effect.
-  `MurderousRiderTest.testAlreadyMoved`.
-- **Excess damage ignores deathtouch.** Flame Spill from a source with
-  deathtouch (Pestilent Spirit) splits its damage by toughness; any
-  damage above 1 is excess (CR 120.4a).
-  `ExcessDamageTest.testExcessDamageDeathtouch`.
-- **Double strike lost during the first combat damage step still deals
-  damage in the second** (Spelleater Wolverine after a graveyard card
-  is exiled; CR 702.4c). `FirstStrikeTest.doubleStrikeLostMidCombat`.
-- **A flickered token comes back.** A token exiled by "exile, then
-  return it" (Cloudshift) returns and its enters triggers fire again; it
-  can't leave exile (CR 111.8).
-  `scenarios/xmage/abilities/flicker/TokenCopyFlickerTest.scn`.
 - **Casting from the top of the library offers only the front face.**
   Bolas's Citadel with Giant Killer on top offers Giant Killer and not
   Chop Down (CR 715.3; `casting.rs`, the `top_permissions` block pushes
   only `Choice::Cast`). `BolassCitadelTest`.
+- **Fortune, Loyal Steed blinked before its attack trigger resolves
+  flickers nothing.** The delayed "exile it and up to one creature that
+  saddled it" is tied to Fortune; when Fortune has become a new object
+  (CR 400.7) the creature that saddled it should still be flickered.
+  `FortuneLoyalSteedTest.test_Saddling_FortuneBlinks`.
 - **Multiversal Passage asks for the life payment before the land
   type**, where its text chooses the type first. The result is the same.
   `MultiversalPassageTest.testMultiversalPassage`.

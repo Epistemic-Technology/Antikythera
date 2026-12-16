@@ -71,7 +71,6 @@ scenario "PheliaExuberantShepherdTest.test_Killed_AfterTrigger" {
 }
 
 scenario "PheliaExuberantShepherdTest.test_Blink_OnTrigger" {
-  skip "unadjudicated: power/toughness of 'Phelia, Exuberant Shepherd' is [(3, 3)], expected 2/2"
   # from cards/single/mh3/PheliaExuberantShepherdTest.java
   lenient combat
   battlefield A: "Phelia, Exuberant Shepherd"
@@ -91,7 +90,6 @@ scenario "PheliaExuberantShepherdTest.test_Blink_OnTrigger" {
 }
 
 scenario "PheliaExuberantShepherdTest.test_Blink_AfterTrigger" {
-  skip "unadjudicated: power/toughness of 'Phelia, Exuberant Shepherd' is [(3, 3)], expected 2/2"
   # from cards/single/mh3/PheliaExuberantShepherdTest.java
   lenient combat
   battlefield A: "Phelia, Exuberant Shepherd"

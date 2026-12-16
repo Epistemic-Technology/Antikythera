@@ -90,7 +90,6 @@ scenario "LimitedCountedActivationsTest.testDragonWhelpTwoObjects" {
 }
 
 scenario "LimitedCountedActivationsTest.testDragonWhelpDontSacrificeNewObject" {
-  skip "unadjudicated: A's Graveyard contains 'Dragon Whelp' but should not"
   # from cards/abilities/other/LimitedCountedActivationsTest.java
   lenient combat
   battlefield A: 8 "Mountain"

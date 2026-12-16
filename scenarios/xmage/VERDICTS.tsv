@@ -12,12 +12,7 @@ ConspireTest.testWortTheRaidmotherWithConspireSpellOnce	engine	Conspire: the eng
 ConspireTest.testWortTheRaidmotherWithConspireSpellTwice	engine	Conspire: the engine picks the creatures, and several instances are one
 ConspireTest.testWortTheRaidmotherWithSakashimaOnce	engine	Conspire: the engine picks the creatures, and several instances are one
 ConspireTest.testWortTheRaidmotherWithSakashimaTwice	engine	Conspire: the engine picks the creatures, and several instances are one
-BestowTest.testBestowSBATiming	engine	A bestowed Aura is still an Aura when its host's death is judged
-MurderousRiderTest.testAlreadyMoved	engine	A dies trigger that moves 'it' follows the card back onto the battlefield
-ExcessDamageTest.testExcessDamageDeathtouch	engine	Excess damage ignores deathtouch
-FirstStrikeTest.doubleStrikeLostMidCombat	engine	Double strike lost during the first combat damage step still deals damage in the second
-TokenCopyFlickerTest.testNonCopyTokenFlicker	engine	A flickered token comes back
-TokenCopyFlickerTest.testCopyTokenFlicker	engine	A flickered token comes back
 BolassCitadelTest.testCastAdventure	engine	Casting from the top of the library offers only the front face
 BolassCitadelTest.testCardWithAdventure	engine	Casting from the top of the library offers only the front face
 MultiversalPassageTest.testMultiversalPassage	engine	Multiversal Passage asks for the life payment before the land type
+FortuneLoyalSteedTest.test_Saddling_FortuneBlinks	engine	Fortune, Loyal Steed blinked before its attack trigger resolves flickers nothing

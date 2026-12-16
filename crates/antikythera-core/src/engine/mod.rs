@@ -4068,8 +4068,22 @@ impl GameState {
                     .as_ref()
                     .is_some_and(|c| !c.attackers.is_empty());
                 if any_attackers && self.any_first_strike_in_combat() {
+                    let struck: Vec<ObjId> = self
+                        .combat
+                        .as_ref()
+                        .map(|c| {
+                            c.attackers
+                                .iter()
+                                .flat_map(|a| {
+                                    std::iter::once(a.id).chain(a.blockers.iter().copied())
+                                })
+                                .filter(|id| self.deals_damage_this_step(*id, true))
+                                .collect()
+                        })
+                        .unwrap_or_default();
                     if let Some(c) = self.combat.as_mut() {
                         c.had_first_strike_step = true;
+                        c.struck_first = struck;
                     }
                     self.start_damage_assignment(true);
                 } else {

@@ -287,8 +287,8 @@ pass	cards/abilities/flicker/CloudshiftTest.java	CloudshiftTest.testEntersSubtyp
 pass	cards/abilities/flicker/CloudshiftTest.java	CloudshiftTest.testEntersTriggerNotSuppressedDelayed	
 pass	cards/abilities/flicker/GisaGloriousResurrectorBlinkedTest.java	GisaGloriousResurrectorBlinkedTest.testNormalCastAndRetrieve	
 uncovered	cards/abilities/flicker/GisaGloriousResurrectorBlinkedTest.java	GisaGloriousResurrectorBlinkedTest.testBlinkedGisa	uncovered card: Flicker
-known-issue	cards/abilities/flicker/TokenCopyFlickerTest.java	TokenCopyFlickerTest.testNonCopyTokenFlicker	A flickered token comes back (ran: A's Battlefield contains "Zombie" but should not)
-known-issue	cards/abilities/flicker/TokenCopyFlickerTest.java	TokenCopyFlickerTest.testCopyTokenFlicker	A flickered token comes back (ran: A's Battlefield contains "Gilded Goose" but should not)
+pass	cards/abilities/flicker/TokenCopyFlickerTest.java	TokenCopyFlickerTest.testNonCopyTokenFlicker	
+pass	cards/abilities/flicker/TokenCopyFlickerTest.java	TokenCopyFlickerTest.testCopyTokenFlicker	
 pass	cards/abilities/flicker/TokenCopyFlickerTest.java	TokenCopyFlickerTest.testCopyTokenSlowFlicker	
 pass	cards/abilities/keywords/AffinityForArtifactsTest.java	AffinityForArtifactsTest.testCastForCheaperCost	
 pass	cards/abilities/keywords/AffinityForArtifactsTest.java	AffinityForArtifactsTest.testCorrectCostReduction	
@@ -380,7 +380,7 @@ fail	cards/abilities/keywords/BestowTest.java	BestowTest.testCastBestowFlash	cas
 uncovered	cards/abilities/keywords/BestowTest.java	BestowTest.testCastBestowFlashRootwaterShaman	uncovered card: Rootwater Shaman
 internals	cards/abilities/keywords/BestowTest.java	BestowTest.bestowCopiesTest	uncovered card: Mythos of Illuna; unsupported: assertTokenCount; internals: raw Java
 pass	cards/abilities/keywords/BestowTest.java	BestowTest.testBestowSubtype	
-known-issue	cards/abilities/keywords/BestowTest.java	BestowTest.testBestowSBATiming	A bestowed Aura is still an Aura when its host's death is judged (ran: copies of "Crusader of Odric" in A's Battlefield is 0, expected 1)
+pass	cards/abilities/keywords/BestowTest.java	BestowTest.testBestowSBATiming	
 internals	cards/abilities/keywords/BlitzTest.java	BlitzTest.testBlitz	internals: raw Java
 pass	cards/abilities/keywords/BlitzTest.java	BlitzTest.testBlitzSacrificed	
 uncovered	cards/abilities/keywords/BlitzTest.java	BlitzTest.test_Rollback_MustNotLostBlitz_ManaAbilityFailedWhilePaying	uncovered card: Wand of the Worldsoul; activateAbility source: 0 match(es) for "{T}: The next spell you cast this turn"
@@ -1657,7 +1657,7 @@ pass	cards/abilities/other/LimitedCountedActivationsTest.java	LimitedCountedActi
 pass	cards/abilities/other/LimitedCountedActivationsTest.java	LimitedCountedActivationsTest.testDragonWhelpActivatedFourTimes	
 pass	cards/abilities/other/LimitedCountedActivationsTest.java	LimitedCountedActivationsTest.testDragonWhelpActivatedFiveTimes	
 pass	cards/abilities/other/LimitedCountedActivationsTest.java	LimitedCountedActivationsTest.testDragonWhelpTwoObjects	
-fail	cards/abilities/other/LimitedCountedActivationsTest.java	LimitedCountedActivationsTest.testDragonWhelpDontSacrificeNewObject	A's Graveyard contains "Dragon Whelp" but should not
+pass	cards/abilities/other/LimitedCountedActivationsTest.java	LimitedCountedActivationsTest.testDragonWhelpDontSacrificeNewObject	
 pass	cards/abilities/other/MachinateTest.java	MachinateTest.checkDrawCount	
 pass	cards/abilities/other/MachinateTest.java	MachinateTest.checkNoDraw	
 fail	cards/abilities/other/MultipleAsThoughEffectsTest.java	MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	cast "Abzan Beastmaster" is not legal for A at turn 3 precombat_main; legal options: [cast "Grizzly Bears"; activate "Vivien, Monsters' Advocate"; activate "Vivien, Monsters' Advocate"; pass]
@@ -2765,7 +2765,7 @@ internals	cards/damage/AssignDamageTest.java	AssignDamageTest.test_ThornElementa
 internals	cards/damage/AssignDamageTest.java	AssignDamageTest.test_ThornElemental_AI	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamageRegular	
 pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamageAlreadyDamaged	
-known-issue	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamageDeathtouch	Excess damage ignores deathtouch (ran: life of A is 18, expected 17)
+pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamageDeathtouch	
 pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamageIndestructible	
 uncovered	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamagePlaneswalker	uncovered card: Gideon Jura; activateAbility source: 0 match(es) for "0:"
 uncovered	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testAegarTheFreezingFlame	uncovered card: Aegar, the Freezing Flame
@@ -5425,8 +5425,8 @@ pass	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTe
 pass	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTest.test_Simple_Owned	
 pass	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTest.test_Killed_OnTrigger	
 pass	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTest.test_Killed_AfterTrigger	
-fail	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTest.test_Blink_OnTrigger	power/toughness of "Phelia, Exuberant Shepherd" is [(3, 3)], expected 2/2
-fail	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTest.test_Blink_AfterTrigger	power/toughness of "Phelia, Exuberant Shepherd" is [(3, 3)], expected 2/2
+pass	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTest.test_Blink_OnTrigger	
+pass	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTest.test_Blink_AfterTrigger	
 uncovered	cards/single/mh3/PheliaExuberantShepherdTest.java	PheliaExuberantShepherdTest.test_Stifle	uncovered card: Stifle
 uncovered	cards/single/mh3/PrimalPrayersTest.java	PrimalPrayersTest.test_DoesntGiveFlash_RegularCast	uncovered card: Primal Prayers
 internals	cards/single/mh3/PrimalPrayersTest.java	PrimalPrayersTest.test_GiveFlash_EnergyAlternativeCost	uncovered card: Primal Prayers; internals: raw Java
@@ -6003,7 +6003,7 @@ uncovered	cards/single/otj/FblthpLostOnTheRangeTest.java	FblthpLostOnTheRangeTes
 uncovered	cards/single/otj/FblthpLostOnTheRangeTest.java	FblthpLostOnTheRangeTest.Test_Plot_FromTop_Split	uncovered card: Life // Death; activateAbility source: 0 match(es) for "Plot"
 fail	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling	queued answer Text("When {this} enters, you gain 4 life") was never used
 pass	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneDies	
-pass	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinks	
+known-issue	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinks	Fortune, Loyal Steed blinked before its attack trigger resolves flickers nothing (ran: life of A is 20, expected 24)
 fail	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinksBefore	scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 declare_blockers)
 pass	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinksAfterSaddlingBeforeCombat	
 fail	cards/single/otj/FortuneLoyalSteedTest.java	FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling	0 of 1 "Fortune, Loyal Steed" on the battlefield are tapped
@@ -7213,7 +7213,7 @@ pass	cards/triggers/dies/JinxedRingTest.java	JinxedRingTest.testShatterstorm
 uncovered	cards/triggers/dies/JinxedRingTest.java	JinxedRingTest.testShatterstormControlledByOpponent	uncovered card: Legerdemain
 pass	cards/triggers/dies/KravenTheHunterTest.java	KravenTheHunterTest.testKraven	
 fail	cards/triggers/dies/MoonshadowTest.java	MoonshadowTest.testTriggerFromAllZones	-1/-1 counters on "Moonshadow" is 0, expected 3
-known-issue	cards/triggers/dies/MurderousRiderTest.java	MurderousRiderTest.testAlreadyMoved	A dies trigger that moves 'it' follows the card back onto the battlefield (ran: copies of "Murderous Rider" in A's Battlefield is 0, expected 1)
+pass	cards/triggers/dies/MurderousRiderTest.java	MurderousRiderTest.testAlreadyMoved	
 pass	cards/triggers/dies/MurderousRiderTest.java	MurderousRiderTest.testStandard	
 pass	cards/triggers/dies/OmnathLocusOfRageTest.java	OmnathLocusOfRageTest.testDiesTriggeredAbility	
 pass	cards/triggers/dies/OmnathLocusOfRageTest.java	OmnathLocusOfRageTest.testDiesTriggeredAbilityOnlyIfPresent	
@@ -7446,15 +7446,15 @@ pass	combat/FirstStrikeTest.java	FirstStrikeTest.doubleStrikePump
 pass	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeGainedAttacker	
 pass	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeGainedBlocker	
 pass	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeGainedBothDie	
-fail	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeGainedMidCombat	life of B is 18, expected 14
-fail	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeLostMidCombat	life of B is 10, expected 15
+pass	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeGainedMidCombat	
+pass	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeLostMidCombat	
 pass	combat/FirstStrikeTest.java	FirstStrikeTest.doubleStrikeGainedMidCombat	
-known-issue	combat/FirstStrikeTest.java	FirstStrikeTest.doubleStrikeLostMidCombat	Double strike lost during the first combat damage step still deals damage in the second (ran: life of B is 14, expected 17)
+pass	combat/FirstStrikeTest.java	FirstStrikeTest.doubleStrikeLostMidCombat	
 pass	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeLostDoubleStrikeGained	
 pass	combat/FirstStrikeTest.java	FirstStrikeTest.damageDealtInBetween	
 pass	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeDamagePrevented	
 uncovered	combat/FirstStrikeTest.java	FirstStrikeTest.firstStrikeZeroDamage	uncovered card: Rograkh, Son of Rohgahh
-fail	combat/FirstStrikeTest.java	FirstStrikeTest.ninjutsuTwice	life of B is 17, expected 14
+pass	combat/FirstStrikeTest.java	FirstStrikeTest.ninjutsuTwice	
 internals	combat/FlyersCantBeBlockedTest.java	FlyersCantBeBlockedTest.testFlyingVsNonFlying	internals: raw Java
 internals	combat/FlyersCantBeBlockedTest.java	FlyersCantBeBlockedTest.testFlyingVsNonFlying2	internals: raw Java
 uncovered	combat/LifelinkInCombatTest.java	LifelinkInCombatTest.testOneBlockerTrample	uncovered card: Elderwood Scion

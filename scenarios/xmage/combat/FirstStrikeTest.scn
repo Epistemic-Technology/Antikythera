@@ -97,7 +97,6 @@ scenario "FirstStrikeTest.firstStrikeGainedBothDie" {
 }
 
 scenario "FirstStrikeTest.firstStrikeGainedMidCombat" {
-  skip "unadjudicated: life of B is 18, expected 14"
   # from combat/FirstStrikeTest.java
   lenient combat
   battlefield A: "White Knight"
@@ -115,7 +114,6 @@ scenario "FirstStrikeTest.firstStrikeGainedMidCombat" {
 }
 
 scenario "FirstStrikeTest.firstStrikeLostMidCombat" {
-  skip "unadjudicated: life of B is 10, expected 15"
   # from combat/FirstStrikeTest.java
   lenient combat
   battlefield A: "Centaur Courser"
@@ -153,7 +151,6 @@ scenario "FirstStrikeTest.doubleStrikeGainedMidCombat" {
 }
 
 scenario "FirstStrikeTest.doubleStrikeLostMidCombat" {
-  skip "known issue: Double strike lost during the first combat damage step still deals damage in the second (ran: life of B is 14, expected 17)"
   # from combat/FirstStrikeTest.java
   lenient combat
   battlefield A: "Spelleater Wolverine"
@@ -240,7 +237,6 @@ scenario "FirstStrikeTest.firstStrikeDamagePrevented" {
 }
 
 scenario "FirstStrikeTest.ninjutsuTwice" {
-  skip "unadjudicated: life of B is 17, expected 14"
   # from combat/FirstStrikeTest.java
   lenient combat
   battlefield A: "Moonblade Shinobi"

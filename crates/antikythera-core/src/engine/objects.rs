@@ -58,6 +58,17 @@ impl GameState {
                 {
                     return None;
                 }
+                // CR 111.8: a token that has left the battlefield stays
+                // where it is until it ceases to exist.
+                if self.objects.get(obj).is_some_and(|o| {
+                    o.kind == ObjKind::Token
+                        && matches!(
+                            o.zone,
+                            Zone::Exile | Zone::Graveyard | Zone::Hand | Zone::Library
+                        )
+                }) {
+                    return None;
+                }
                 // "Lands you control enter untapped." (Spelunking).
                 if enter.tapped
                     && to == Zone::Battlefield

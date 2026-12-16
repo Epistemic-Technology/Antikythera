@@ -1344,6 +1344,10 @@ pub struct CombatState {
     pub bands: Vec<Vec<ObjId>>,
     /// Whether a first-strike combat damage step occurred this combat (CR 510.4).
     pub had_first_strike_step: bool,
+    /// The creatures with first strike or double strike as that step
+    /// began: of these only one with double strike now assigns damage in
+    /// the second step (CR 510.4, 702.4c, 702.7c).
+    pub struck_first: Vec<ObjId>,
     /// Creatures that attacked or blocked and have since been removed
     /// from combat, or whose attacker has ("if this creature attacked or
     /// blocked this combat").
@@ -4062,6 +4066,31 @@ impl GameState {
             id = self.lki.get(&id)?.moved_to?;
         }
         None
+    }
+
+    /// Whether the card `id` was has, since it first moved, been moved
+    /// on out of a graveyard or exile (CR 400.7): a creature that died
+    /// and was returned, not a card exiled from the graveyard as a cost.
+    pub fn left_graveyard_since(&self, id: ObjId) -> bool {
+        let Some(mut at) = self.lki.get(&id).and_then(|l| l.moved_to) else {
+            return false;
+        };
+        for _ in 0..8 {
+            if self.objects.contains_key(at) {
+                return false;
+            }
+            let Some(l) = self.lki.get(&at) else {
+                return false;
+            };
+            if matches!(l.object.zone, Zone::Graveyard | Zone::Exile) {
+                return true;
+            }
+            let Some(next) = l.moved_to else {
+                return false;
+            };
+            at = next;
+        }
+        false
     }
 
     /// Like `current_object`, but a move out of a graveyard or exile

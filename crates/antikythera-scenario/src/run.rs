@@ -710,14 +710,16 @@ impl Runner {
                         .collect();
                     let reads = |c: &Choice| {
                         let Choice::Trigger(t) = c else { return false };
-                        let Some(o) = st
-                            .pending_triggers
-                            .get(*t)
-                            .and_then(|p| st.objects.get(p.ability.source))
-                        else {
+                        let Some(def) = st.pending_triggers.get(*t).and_then(|p| {
+                            let id = p.ability.source;
+                            st.objects
+                                .get(id)
+                                .or_else(|| st.lki.get(&id).map(|l| &l.object))
+                                .map(|o| o.def)
+                        }) else {
                             return false;
                         };
-                        st.pool.get(o.def).oracle_text.to_lowercase().lines().any(|l| {
+                        st.pool.get(def).oracle_text.to_lowercase().lines().any(|l| {
                             let mut at = 0;
                             pieces.iter().all(|piece| {
                                 l[at..].find(piece.as_str()).is_some_and(|i| {

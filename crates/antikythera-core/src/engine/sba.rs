@@ -108,6 +108,30 @@ impl GameState {
     /// Skipped when nothing a state-based action looks at has changed
     /// (`sba_dirty`); in debug builds the skipped check runs anyway and
     /// must find nothing, which catches a change that forgot to mark it.
+    /// A bestowed Aura stops being one (CR 702.103f): an enchantment
+    /// creature again, attached to nothing.
+    fn unbestow(&mut self, id: ObjId) {
+        // The board counts follow the definition it has now.
+        let (old_flags, old_legend) = {
+            let o = &self.objects[id];
+            (self.flags_of(o), self.pool.get(o.def).is_legendary())
+        };
+        self.count_sources(old_flags, old_legend, false);
+        let o = &mut self.objects[id];
+        o.def = o.card;
+        let (flags, legend) = {
+            let o = &self.objects[id];
+            (self.flags_of(o), self.pool.get(o.def).is_legendary())
+        };
+        self.count_sources(flags, legend, true);
+        let o = &mut self.objects[id];
+        let was_attached = o.attached_to.take();
+        self.cbump();
+        if let Some(from) = was_attached {
+            self.emit(Event::Unattached { obj: id, from });
+        }
+    }
+
     pub(super) fn sba_loop(&mut self) -> bool {
         // CR 309.6 waits on a room ability leaving the stack, which marks
         // nothing.
@@ -183,8 +207,31 @@ impl GameState {
                     acted = true;
                 }
             }
-            // 704.5d, 704.5f, 704.5g, 704.5h, 704.5m, 704.5q: collect first,
-            // act simultaneously.
+            // CR 702.103f: a bestowed Aura whose permanent is gone is
+            // already a creature when the rest is judged (a creature that
+            // counts creatures, Crusader of Odric).
+            {
+                let loose: Vec<ObjId> = self
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        o.def != o.card
+                            && self.pool.get(o.card).bestow_face == Some(o.def)
+                            && o.attached_player().is_none()
+                            && o.attached_to.is_none_or(|h| {
+                                self.objects
+                                    .get(h)
+                                    .is_none_or(|h| h.zone != Zone::Battlefield)
+                            })
+                    })
+                    .collect();
+                for id in loose {
+                    self.unbestow(id);
+                    acted = true;
+                }
+            }
             let mut to_graveyard = Vec::new();
             let mut to_destroy = Vec::new();
             let mut annihilate = Vec::new();
@@ -349,25 +396,7 @@ impl GameState {
                 acted = true;
             }
             for id in unbestow {
-                // The board counts follow the definition it has now.
-                let (old_flags, old_legend) = {
-                    let o = &self.objects[id];
-                    (self.flags_of(o), self.pool.get(o.def).is_legendary())
-                };
-                self.count_sources(old_flags, old_legend, false);
-                let o = &mut self.objects[id];
-                o.def = o.card;
-                let (flags, legend) = {
-                    let o = &self.objects[id];
-                    (self.flags_of(o), self.pool.get(o.def).is_legendary())
-                };
-                self.count_sources(flags, legend, true);
-                let o = &mut self.objects[id];
-                let was_attached = o.attached_to.take();
-                self.cbump();
-                if let Some(from) = was_attached {
-                    self.emit(Event::Unattached { obj: id, from });
-                }
+                self.unbestow(id);
                 acted = true;
             }
             // The zone changes below are simultaneous: leaves-the-battlefield

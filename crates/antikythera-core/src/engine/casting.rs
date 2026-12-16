@@ -17624,8 +17624,15 @@ impl GameState {
                 );
             }
             Recipient::Source => {
+                // CR 400.7: once something else has moved the card out
+                // of the graveyard or exile it is a new object, not this
+                // one (Murderous Rider returned by Graceful Reprieve
+                // before its own trigger resolves).
                 if let Some(id) = self.current_object(ctx.source)
                     && !(ctx.source_left && id != ctx.source && !self.moved_this_way(id))
+                    && (id == ctx.source
+                        || self.moved_this_way(id)
+                        || !self.left_graveyard_since(ctx.source))
                 {
                     out.push(Target::Object(id));
                 }
@@ -20549,8 +20556,8 @@ impl GameState {
                         self.eval_num(*amount, ctx)
                     };
                     // CR 120.4a: "Excess damage is dealt to that
-                    // creature's controller instead" (a spell's damage,
-                    // never deathtouch).
+                    // creature's controller instead"; from a source with
+                    // deathtouch (Pestilent Spirit's spells) all but 1.
                     if excess_away
                         && let Target::Object(id) = t
                         && let Some(c) = self.characteristics(id)
@@ -20560,7 +20567,15 @@ impl GameState {
                             .get(id)
                             .is_some_and(|o| o.zone == Zone::Battlefield)
                     {
-                        let lethal = self.lethal_left(id, &c, false);
+                        let deathtouch = self
+                            .characteristics_or_lki(ctx.source)
+                            .is_some_and(|s| s.has(crate::card::Keyword::Deathtouch))
+                            || (((self.pool.stack_grants && self.cost_change_sources > 0)
+                                || !self.spell_gains.is_empty())
+                                && self
+                                    .stack_spell_keywords(ctx.source)
+                                    .contains(crate::card::Keyword::Deathtouch));
+                        let lethal = self.lethal_left(id, &c, deathtouch);
                         let ctl = self.objects[id].controller;
                         self.deal_damage(ctx.source, t, n.min(lethal), false);
                         if n > lethal {

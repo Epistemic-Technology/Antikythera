@@ -1165,7 +1165,12 @@ impl GameState {
         if first_strike_step {
             fs || ds
         } else if had_fs_step {
-            ds || !fs
+            // CR 510.4: those with double strike now, and those that had
+            // neither as the first step began.
+            ds || !self
+                .combat
+                .as_ref()
+                .is_some_and(|c| c.struck_first.contains(&id))
         } else {
             true
         }

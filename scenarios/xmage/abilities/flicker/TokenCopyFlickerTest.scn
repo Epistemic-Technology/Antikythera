@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TokenCopyFlickerTest.testNonCopyTokenFlicker" {
-  skip "known issue: A flickered token comes back (ran: A's Battlefield contains 'Zombie' but should not)"
   # from cards/abilities/flicker/TokenCopyFlickerTest.java
   battlefield A: "Champion of the Perished"
   battlefield A: 3 "Swamp"
@@ -22,7 +21,6 @@ scenario "TokenCopyFlickerTest.testNonCopyTokenFlicker" {
 }
 
 scenario "TokenCopyFlickerTest.testCopyTokenFlicker" {
-  skip "known issue: A flickered token comes back (ran: A's Battlefield contains 'Gilded Goose' but should not)"
   # from cards/abilities/flicker/TokenCopyFlickerTest.java
   battlefield A: "Gilded Goose"
   battlefield A: 5 "Plains"
