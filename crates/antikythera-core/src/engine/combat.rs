@@ -1278,18 +1278,22 @@ impl GameState {
     }
 
     /// Lethal damage for a blocker from this source (CR 702.19b, 702.2c).
-    pub(super) fn lethal_for(&self, source: ObjId, blocker: ObjId) -> u32 {
-        if self
-            .characteristics(source)
-            .is_some_and(|c| c.has(Keyword::Deathtouch))
-        {
-            return 1;
-        }
+    pub fn lethal_for(&self, source: ObjId, blocker: ObjId) -> u32 {
+        // CR 702.19b: damage already marked counts; a creature with
+        // lethal damage on it needs none.
         let o = &self.objects[blocker];
         let t = self
             .characteristics(blocker)
             .map_or(0, |c| u32::try_from(c.toughness).unwrap_or(0));
-        t.saturating_sub(o.damage).max(1)
+        let left = t.saturating_sub(o.damage);
+        if left > 0
+            && self
+                .characteristics(source)
+                .is_some_and(|c| c.has(Keyword::Deathtouch))
+        {
+            return 1;
+        }
+        left
     }
 
     /// The attackers still on the battlefield that `blocker` blocks.

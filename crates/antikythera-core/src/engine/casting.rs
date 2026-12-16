@@ -634,8 +634,49 @@ impl GameState {
                     if sorcery_timing && self.may_play_another_land(p) {
                         options.push(Choice::PlayLand(top));
                     }
-                } else if self.top_castable(p, top, &perms, sorcery_timing, &sources, &changers) {
+                } else if self.top_castable(
+                    p,
+                    top,
+                    &perms,
+                    None,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                ) {
                     options.push(Choice::Cast(top));
+                }
+            }
+            // CR 715.3, 709.3: its Adventure, Omen, or other half, when a
+            // permission covers the spell that face would be.
+            let def = self.pool.get(self.objects[top].def);
+            if !def.faces.is_empty()
+                && matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split)
+            {
+                for (i, f) in def.faces.iter().enumerate() {
+                    // CR 702.127a, 702.102a: an aftermath half only from a
+                    // graveyard, fused halves only from a hand.
+                    if self.pool.get(*f).keywords.contains(Keyword::Aftermath)
+                        || (def.layout == Layout::Split && i >= 2)
+                    {
+                        continue;
+                    }
+                    let perms = self.top_permissions_as(p, top, Some(*f));
+                    if !perms.is_empty()
+                        && self.top_castable(
+                            p,
+                            top,
+                            &perms,
+                            Some(*f),
+                            sorcery_timing,
+                            &sources,
+                            &changers,
+                        )
+                    {
+                        options.push(Choice::CastFace {
+                            card: top,
+                            face: u8::try_from(i).unwrap_or(0),
+                        });
+                    }
                 }
             }
         }
@@ -5901,6 +5942,10 @@ impl GameState {
         if let Some((_, c, _)) = self.harmonized.iter().find(|(sp, ..)| *sp == spell) {
             s.retain(|(id, _)| id != c);
         }
+        // The same for the creatures chosen for conspire (CR 702.78a).
+        if !self.conspire_taps.is_empty() {
+            s.retain(|(id, _)| !self.conspire_taps.contains(&(spell, *id)));
+        }
         s
     }
 
@@ -5911,6 +5956,18 @@ impl GameState {
     /// of turn (`Effect::TopPermission`). A once-each-turn permission
     /// already used this turn is left out.
     pub(super) fn top_permissions(&self, p: PlayerId, card: ObjId) -> SmallVec<[TopPerm; 2]> {
+        self.top_permissions_as(p, card, None)
+    }
+
+    /// `top_permissions` for `card` cast as `face`, one of its other faces
+    /// (CR 715.3, 709.3: an Adventure or a split half is judged by the
+    /// characteristics the spell would have).
+    pub(super) fn top_permissions_as(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        face: Option<crate::card::CardRef>,
+    ) -> SmallVec<[TopPerm; 2]> {
         let mut out = SmallVec::new();
         if (self.top_play_sources == 0 && self.top_grants.is_empty())
             || self.player(p).library.last() != Some(&card)
@@ -5918,9 +5975,16 @@ impl GameState {
             return out;
         }
         let o = &self.objects[card];
-        let def = self.pool.get(o.def);
+        let def = self.pool.get(face.unwrap_or(o.def));
         let land = def.is_land();
-        let chars = self.base_characteristics(o);
+        let chars = match face {
+            Some(f) => self.printed(f),
+            None => self.base_characteristics(o),
+        };
+        let mv = match face {
+            Some(_) => def.mana_cost.mana_value(),
+            None => self.mana_value(o),
+        };
         let fits = |lands: bool,
                     spells: Option<&crate::card::ObjFilter>,
                     src: Option<ObjId>,
@@ -5929,7 +5993,7 @@ impl GameState {
                 // The mana value isn't a characteristic `matches` sees.
                 spells.is_some_and(|f| {
                     f.mana_value
-                        .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
+                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
                         && f.matches(card, p, &chars, src, Some(p))
                 })
             };
@@ -6001,22 +6065,27 @@ impl GameState {
     /// permission that doesn't ask for life (with flash if one gives it,
     /// CR 702.8a), else paying life equal to its mana value (CR 118.9,
     /// 119.4; `AltCast::PayLife`). The way `cast_way_of` casts it.
+    #[allow(clippy::too_many_arguments)] // the castable arguments and the face
     pub(super) fn top_castable(
         &self,
         p: PlayerId,
         top: ObjId,
         perms: &[TopPerm],
+        face: Option<crate::card::CardRef>,
         sorcery_timing: bool,
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        let def = self.pool.get(self.objects[top].def);
+        let def = self.pool.get(face.unwrap_or(self.objects[top].def));
         if perms.iter().any(|t| !t.life) {
             let flash = perms.iter().any(|t| !t.life && t.flash);
             return self.castable(p, def, top, sorcery_timing || flash, sources, changers);
         }
         let instant_speed = def.is_instant() || self.has_flash(p, def, top);
-        let mv = self.mana_value(&self.objects[top]);
+        let mv = match face {
+            Some(_) => def.mana_cost.mana_value(),
+            None => self.mana_value(&self.objects[top]),
+        };
         (instant_speed || sorcery_timing || perms.iter().any(|t| t.flash))
             && self.payable_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
             && self.alt_payable(p, top, def, AltCast::PayLife, sources, changers)
@@ -7006,16 +7075,19 @@ impl GameState {
         n
     }
 
-    /// Whether the spell `spell` being cast has conspire (CR 702.78a): its
-    /// own, or given ("Each noncreature spell you cast has conspire").
-    pub(super) fn spell_conspire(&self, spell: ObjId) -> bool {
+    /// How many instances of conspire the spell `spell` being cast has
+    /// (CR 702.78a, b): its own, and each one given ("Each noncreature
+    /// spell you cast has conspire").
+    pub(super) fn spell_conspire(&self, spell: ObjId) -> u8 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let mut on = def.conspire;
-        if !on && self.cost_change_sources > 0 {
-            self.for_spell_grants(o.controller, def, spell, |g| on |= g.conspire);
+        let mut n = u8::from(def.conspire);
+        if self.cost_change_sources > 0 {
+            self.for_spell_grants(o.controller, def, spell, |g| {
+                n = n.saturating_add(u8::from(g.conspire));
+            });
         }
-        on
+        n
     }
 
     /// Calls `f` with each grant of a static ability that applies to the
@@ -8409,6 +8481,20 @@ impl GameState {
         let Some(other) = d.faces.first().copied() else {
             return false;
         };
+        // CR 701.27c: only a permanent represented by a double-faced card
+        // or token transforms; a copy of one (Clone) doesn't.
+        if !matches!(
+            self.pool.get(o.card).layout,
+            Layout::Transform | Layout::ModalDfc
+        ) {
+            return false;
+        }
+        // CR 701.27d: it doesn't transform into an instant or sorcery
+        // face.
+        let od = self.pool.get(other);
+        if od.is_instant() || od.is_sorcery() {
+            return false;
+        }
         // "Enchanted creature can't attack, block, or transform."
         if self
             .characteristics(id)
@@ -13294,6 +13380,8 @@ impl GameState {
             && let Some(o) = self.objects.get_mut(this)
         {
             o.marks |= crate::state::OBJ_SKIP_UNTAP;
+            let by = o.controller;
+            self.exerted.push((this, by));
             self.note_exert(this);
         }
         if cost.discard_hand {
@@ -15111,15 +15199,29 @@ impl GameState {
             }
         }
         // CR 702.78a: conspire taps two creatures with the costs.
+        // Each pair chosen (CR 702.78b), while both can still be tapped.
+        let mut conspired = 0usize;
         if self.objects[spell].cast.conspired() {
-            let two: Vec<ObjId> = self.conspirators(spell).into_iter().take(2).collect();
-            if two.len() == 2 {
-                for c in two {
-                    self.tap(c);
+            let chosen: Vec<ObjId> = self
+                .conspire_taps
+                .iter()
+                .filter(|(s, _)| *s == spell)
+                .map(|(_, c)| *c)
+                .collect();
+            self.conspire_taps.retain(|(s, _)| *s != spell);
+            for pair in chosen.as_chunks::<2>().0 {
+                if pair.iter().all(|c| {
+                    self.objects
+                        .get(*c)
+                        .is_some_and(|o| o.zone == Zone::Battlefield && !o.tapped)
+                }) {
+                    for c in pair {
+                        self.tap(*c);
+                    }
+                    conspired += 1;
                 }
-            } else {
-                self.objects[spell].cast.set_conspired(false);
             }
+            self.objects[spell].cast.set_conspired(conspired > 0);
         }
         // "The next spell you cast this turn costs {1} less": used up by
         // this spell, its total cost paid (CR 601.2f-h).
@@ -15270,9 +15372,7 @@ impl GameState {
         // before it this turn; CR 702.56a: replicate once for each time
         // its cost was paid. (Each copy is its own trigger here.)
         let mut copies = self.objects.get(spell).map_or(0, |o| {
-            usize::from(o.cast.conspired())
-                + usize::from(o.cast.casualty())
-                + o.cast.replicated() as usize
+            conspired + usize::from(o.cast.casualty()) + o.cast.replicated() as usize
         });
         if storm {
             copies += self.cast_this_turn.len().saturating_sub(1);
@@ -17681,9 +17781,12 @@ impl GameState {
             // CR 506.2: the active player is the attacking player.
             Recipient::AttackingPlayer => out.push(Target::Player(self.active_player)),
             Recipient::DefendingPlayer => {
+                // CR 508.5: the player attacked, or the controller of the
+                // planeswalker (the protector of the battle) attacked.
                 let attacked = ctx
                     .trigger_obj
-                    .and_then(|a| self.combat.as_ref()?.attacker(a).map(|at| at.attacking));
+                    .and_then(|a| self.defending_player_of(a, ctx.controller))
+                    .map(Target::Player);
                 // If the attacker already left combat, the player it was
                 // attacking is the only opponent in a two-player game.
                 out.push(attacked.unwrap_or(Target::Player(self.opponent(ctx.controller))));
@@ -20542,7 +20645,19 @@ impl GameState {
                     .this_way
                     .as_ref()
                     .is_some_and(|l| l.excess_to_controller);
-                for t in self.recipients(ctx, *to) {
+                let mut recipients = self.recipients(ctx, *to);
+                // Damage "to defending player" is printed today as "to the
+                // player or planeswalker that creature is attacking" (Raid
+                // Bombardment): the planeswalker or battle attacked.
+                if *to == Recipient::DefendingPlayer
+                    && let Some(at) = ctx
+                        .trigger_obj
+                        .and_then(|a| self.combat.as_ref()?.attacker(a).map(|at| at.attacking))
+                {
+                    recipients.clear();
+                    recipients.push(at);
+                }
+                for t in recipients {
                     // "deals damage to each player equal to the number of
                     // nonbasic lands that player controls": a player's
                     // amount is read for them.
@@ -26370,10 +26485,22 @@ impl GameState {
                             }
                         )
                     });
-                let abouts: SmallVec<[Target; 2]> = match ctx.trigger_obj {
+                let mut abouts: SmallVec<[Target; 2]> = match ctx.trigger_obj {
                     Some(o) if lki_copy => smallvec::smallvec![Target::Object(o)],
                     _ => self.recipients(ctx, *about).into_iter().collect(),
                 };
+                // A source that has left since the ability triggered: the
+                // delayed trigger is still made, about the object it was
+                // (CR 400.7, 603.7c), so the rest of what it does happens
+                // ("exile it and up to one creature that saddled it",
+                // Fortune blinked in response).
+                if abouts.is_empty()
+                    && *about == Recipient::Source
+                    && !self.objects.contains_key(ctx.source)
+                    && self.lki.contains_key(&ctx.source)
+                {
+                    abouts.push(Target::Object(ctx.source));
+                }
                 // "... for each of those cards that are still exiled": the
                 // cards this resolution exiled, remembered for it.
                 let remembered = if self.pool.get(def).counts.iter().any(|c| {
@@ -27065,9 +27192,14 @@ impl GameState {
                         continue;
                     };
                     let o = &self.objects[id];
-                    // CR 708.2b, 712.16: nothing happens.
+                    // CR 708.2b, 712.16: nothing happens (a double-faced
+                    // or melded permanent can't be turned face down).
                     if self.pool.is_face_down(o.def)
-                        || self.pool.get(o.card).layout == Layout::Transform
+                        || matches!(
+                            self.pool.get(o.card).layout,
+                            Layout::Transform | Layout::ModalDfc
+                        )
+                        || self.melded.iter().any(|(m, _)| *m == id)
                     {
                         continue;
                     }
@@ -27374,10 +27506,18 @@ impl GameState {
                 for _ in 0..times {
                     for t in self.recipients(ctx, *what) {
                         if let Target::Object(id) = t {
+                            let nothing = self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| self.player(o.controller).library.is_empty());
                             let land = self.explore(ctx, id);
                             // CR 701.44c: it explored, whatever was revealed
                             // and even if it has left the battlefield.
-                            self.emit(Event::Explored { obj: id, land });
+                            self.emit(Event::Explored {
+                                obj: id,
+                                land,
+                                nothing,
+                            });
                         }
                     }
                 }
@@ -28405,6 +28545,7 @@ impl GameState {
                     && o.zone == Zone::Battlefield
                 {
                     o.marks |= crate::state::OBJ_SKIP_UNTAP;
+                    self.exerted.push((ctx.source, ctx.controller));
                     self.note_exert(ctx.source);
                 }
             }
@@ -28511,7 +28652,10 @@ impl GameState {
                     }
                     let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
                     if let Choice::Target(Target::Object(id)) = options[k] {
+                        // CR 701.68a: the blighting player puts them.
+                        let was = self.effect_controller.replace(p);
                         self.add_counters(id, CounterKind::MinusOneMinusOne, *n);
+                        self.effect_controller = was;
                     }
                 }
             }

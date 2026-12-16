@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod" {
-  skip "unadjudicated: cast 'Abzan Beastmaster' is not legal for A at turn 3 precombat_main; legal options: [cast 'Grizzly Bears'; activate 'Vivien, Monsters' Advocate'; activate 'Vivien, Monsters' Advocate'; pass]"
+  skip "known issue: Two permissions for the top card of the library: only one is used (ran: cast 'Abzan Beastmaster' is not legal for A at turn 3 precombat_main; legal options: [cast 'Grizzly Bears'; activate 'Vivien, Monsters' Advocate'; activate 'Vivien, Monsters' Advocate'; pass])"
   # from cards/abilities/other/MultipleAsThoughEffectsTest.java
   hand A: "Vivien, Monsters' Advocate"
   battlefield A: "Bolas's Citadel"

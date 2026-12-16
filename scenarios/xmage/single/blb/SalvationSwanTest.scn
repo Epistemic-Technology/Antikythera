@@ -18,7 +18,7 @@ scenario "SalvationSwanTest.test_Simple" {
 }
 
 scenario "SalvationSwanTest.test_Meld" {
-  skip "unadjudicated: copies of 'Hanweir Garrison' in A's Battlefield is 0, expected 1"
+  skip "known issue: A melded permanent that is exiled and returned comes back as one card (ran: copies of 'Hanweir Garrison' in A's Battlefield is 0, expected 1)"
   # from cards/single/blb/SalvationSwanTest.java
   battlefield A: 9 "Plateau"
   battlefield A: "Hanweir Battlements"

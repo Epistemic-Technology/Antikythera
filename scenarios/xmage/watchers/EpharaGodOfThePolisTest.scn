@@ -20,7 +20,7 @@ scenario "EpharaGodOfThePolisTest.testDrawCard" {
 }
 
 scenario "EpharaGodOfThePolisTest.testNotDrawCard" {
-  skip "unadjudicated: cards in A's Hand is 2, expected 1"
+  skip "known issue: Ephara counts itself as another creature that entered (ran: cards in A's Hand is 2, expected 1)"
   # from cards/watchers/EpharaGodOfThePolisTest.java
   battlefield A: 2 "Island"
   battlefield A: 2 "Plains"

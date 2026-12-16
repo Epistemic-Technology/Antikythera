@@ -26,7 +26,7 @@ scenario "BruenorBattlehammerTest.testModifyOnce" {
 }
 
 scenario "BruenorBattlehammerTest.testHauberk" {
-  skip "unadjudicated: power/toughness of 'Silvercoat Lion' is [], expected 8/4"
+  skip "known issue: Bruenor Battlehammer's free equip waives only the mana (ran: power/toughness of 'Silvercoat Lion' is [], expected 8/4)"
   # from cards/single/afr/BruenorBattlehammerTest.java
   battlefield A: "Silvercoat Lion"
   battlefield A: "Bruenor Battlehammer"

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SilenceTheBelieversTest.test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn" {
-  skip "unadjudicated: life of A is 18, expected 19"
+  skip "known issue: Parts of one instruction happen one after another (ran: life of A is 18, expected 19)"
   # from cards/single/jou/SilenceTheBelieversTest.java
   battlefield A: "Ketramose, the New Dawn"
   hand A: "Silence the Believers"

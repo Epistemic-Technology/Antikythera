@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CurseOfTheWerefoxTest.noTokenCreated" {
-  skip "unadjudicated: life of A is 22, expected 20"
+  skip "known issue: A Role token is created on a creature it can't enchant (ran: life of A is 22, expected 20)"
   # from cards/single/woe/CurseOfTheWerefoxTest.java
   hand A: "Curse of the Werefox"
   battlefield A: 3 "Forest"
@@ -22,7 +22,7 @@ scenario "CurseOfTheWerefoxTest.noTokenCreated" {
 }
 
 scenario "CurseOfTheWerefoxTest.usualBehavior" {
-  skip "unadjudicated: damage on 'Nexus Wardens' is 0, expected 1"
+  skip "known issue: Curse of the Werefox's fight is with the Role token (ran: damage on 'Nexus Wardens' is 0, expected 1)"
   # from cards/single/woe/CurseOfTheWerefoxTest.java
   hand A: "Curse of the Werefox"
   battlefield A: 3 "Forest"

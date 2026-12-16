@@ -116,7 +116,7 @@ scenario "ModalDoubleFacedCardsTest.test_ChooseName_AsCreature" {
 }
 
 scenario "ModalDoubleFacedCardsTest.test_ChooseName_AsLand" {
-  skip "unadjudicated: cast 'Akoum Warrior' is not legal for A; legal options: [cast face 0 of 'Akoum Warrior'; play 'Mountain'; pass]"
+  skip "known issue: A card name choice offers only front-face names (ran: cast 'Akoum Warrior' is not legal for A; legal options: [cast face 0 of 'Akoum Warrior'; play 'Mountain'; pass])"
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   hand A: "Conjurer's Ban"
   battlefield A: "Plains"
@@ -237,7 +237,6 @@ scenario "ModalDoubleFacedCardsTest.test_ETB_OnlyActualSideCardCanRaiseTriggers"
 }
 
 scenario "ModalDoubleFacedCardsTest.test_Copy_AsSpell" {
-  skip "unadjudicated: objects on the stack is 1, expected 2"
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   hand A: "Akoum Warrior"
   battlefield A: 6 "Mountain"

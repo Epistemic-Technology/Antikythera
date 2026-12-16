@@ -2391,9 +2391,15 @@ pub enum Flow {
     ChoosingOptionalCost {
         spell: ObjId,
     },
-    /// Choosing whether to conspire a spell (CR 702.78a), after bargain.
+    /// Choosing whether to conspire a spell (CR 702.78a), after bargain:
+    /// once for each instance (CR 702.78b), `asked` of them so far, then
+    /// (`picking`) the `left` creatures still to choose, two for each
+    /// instance taken.
     ChoosingConspire {
         spell: ObjId,
+        asked: u8,
+        left: u8,
+        picking: bool,
     },
     /// Choosing how many Phyrexian mana symbols of a spell to pay with
     /// life (CR 601.2b), as its total cost is paid, with the permanent or
@@ -2792,6 +2798,13 @@ pub struct GameState {
     /// creature chosen to tap, and its power then: the generic mana the
     /// cost is reduced by.
     pub harmonized: Vec<(ObjId, ObjId, u32)>,
+    /// Spells being cast and the creatures chosen to tap for conspire (CR
+    /// 702.78a), two for each instance paid.
+    pub conspire_taps: Vec<(ObjId, ObjId)>,
+    /// Exerted permanents and who exerted each (CR 701.43a: it won't
+    /// untap during that player's next untap step, whoever controls it
+    /// in between), until that untap step.
+    pub exerted: Vec<(ObjId, PlayerId)>,
     /// Spells being cast and the hand cards chosen for their "you may
     /// exile any number of white cards from your hand" additional cost
     /// (`CardDef::hand_exile_less`), exiled as the costs are paid.

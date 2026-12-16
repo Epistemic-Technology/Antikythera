@@ -49,7 +49,7 @@ scenario "TaskmasterMercenaryMimicTest.test_CopyEndsOnYourNextTurn" {
 }
 
 scenario "TaskmasterMercenaryMimicTest.test_CopyArtifactCreatureCard_OnlyCreatureTypes" {
-  skip "unadjudicated: 'Taskmaster, Mercenary Mimic' is artifact is true, expected false"
+  skip "known issue: `exactly` in a copy exception keeps the copied card types (ran: 'Taskmaster, Mercenary Mimic' is artifact is true, expected false)"
   # from cards/single/msh/TaskmasterMercenaryMimicTest.java
   battlefield A: "Taskmaster, Mercenary Mimic"
   graveyard B: "Lizard Blades"

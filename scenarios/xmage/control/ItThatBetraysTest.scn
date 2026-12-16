@@ -17,7 +17,7 @@ scenario "ItThatBetraysTest.testExileItThatBetraysEffect" {
 }
 
 scenario "ItThatBetraysTest.testExileItThatBetraysEffectEnchantment" {
-  skip "unadjudicated: A's Graveyard contains 'Spreading Seas' but should not"
+  skip "known issue: An Aura put onto the battlefield without being cast enters unattached (ran: A's Graveyard contains 'Spreading Seas' but should not)"
   # from cards/control/ItThatBetraysTest.java
   lenient combat
   battlefield A: 2 "Island"
@@ -43,7 +43,6 @@ scenario "ItThatBetraysTest.testExileItThatBetraysEffectEnchantment" {
 }
 
 scenario "ItThatBetraysTest.testExileAttackedPlaneswalker" {
-  skip "unadjudicated: copies of 'Venser, the Sojourner' in B's Battlefield is 0, expected 1"
   # from cards/control/ItThatBetraysTest.java
   lenient combat
   battlefield A: "Mountain"

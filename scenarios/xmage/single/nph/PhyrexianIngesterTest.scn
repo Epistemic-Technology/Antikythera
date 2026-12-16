@@ -58,7 +58,6 @@ scenario "PhyrexianIngesterTest.test_DestroyInResponse" {
 }
 
 scenario "PhyrexianIngesterTest.test_BlinkInResponse" {
-  skip "unadjudicated: power/toughness of 'Phyrexian Ingester' is [(5, 4)], expected 3/3"
   # from cards/single/nph/PhyrexianIngesterTest.java
   hand A: "Phyrexian Ingester"
   battlefield A: 8 "Tundra"

@@ -35,7 +35,6 @@ scenario "MarchOfTheMachinesTest.testArtifactsRevertBack" {
 }
 
 scenario "MarchOfTheMachinesTest.testEquipmentDetaches" {
-  skip "unadjudicated: power/toughness of 'Ornithopter' is [(1, 2)], expected 0/2"
   # from cards/continuous/MarchOfTheMachinesTest.java
   battlefield A: 6 "Island"
   battlefield A: "Avacyn's Collar"

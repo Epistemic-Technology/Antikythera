@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "UmezawasJitteTest.testTrampleSingleDamageTrigger" {
-  skip "unadjudicated: life of B is 20, expected 18"
+  skip "unadjudicated: charge counters on 'Umezawa's Jitte' is 6, expected 2"
   # from cards/single/bok/UmezawasJitteTest.java
   lenient combat
   battlefield A: "Umezawa's Jitte"

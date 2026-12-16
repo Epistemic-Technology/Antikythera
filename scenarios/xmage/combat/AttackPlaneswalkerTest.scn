@@ -58,7 +58,6 @@ scenario "AttackPlaneswalkerTest.testAttackPlaneswalkerWithHexproofPrivilegedPos
 }
 
 scenario "AttackPlaneswalkerTest.testAttackPlaneswalkerTriggers" {
-  skip "unadjudicated: life of A is 20, expected 18"
   # from combat/AttackPlaneswalkerTest.java
   lenient combat
   battlefield A: "Kiora, the Crashing Wave"

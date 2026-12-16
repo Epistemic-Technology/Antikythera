@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PhantomWurmTest.test_DoubleBlocked" {
-  skip "unadjudicated: copies of 'Eager Cadet' in B's Graveyard is 0, expected 1"
+  skip "unadjudicated: +1/+1 counters on 'Phantom Wurm' is 2, expected 3"
   # from cards/single/tsp/PhantomWurmTest.java
   lenient combat
   battlefield A: "Phantom Wurm" with 4 +1/+1
@@ -73,7 +73,7 @@ scenario "PhantomWurmTest.test_DoubleStrike" {
 }
 
 scenario "PhantomWurmTest.test_DoubleBlocked_OneFirstStrikeOneNormal" {
-  skip "unadjudicated: copies of 'Goblin Striker' in B's Graveyard is 0, expected 1"
+  skip "unadjudicated: queued answer Done was never used"
   # from cards/single/tsp/PhantomWurmTest.java
   lenient combat
   battlefield A: "Phantom Wurm" with 4 +1/+1
@@ -93,7 +93,7 @@ scenario "PhantomWurmTest.test_DoubleBlocked_OneFirstStrikeOneNormal" {
 }
 
 scenario "PhantomWurmTest.test_DoubleBlocked_TwoFirstStrike" {
-  skip "unadjudicated: copies of 'Goblin Striker' in B's Graveyard is 0, expected 1"
+  skip "unadjudicated: +1/+1 counters on 'Phantom Wurm' is 2, expected 3"
   # from cards/single/tsp/PhantomWurmTest.java
   lenient combat
   battlefield A: "Phantom Wurm" with 4 +1/+1
@@ -149,7 +149,7 @@ scenario "PhantomWurmTest.test_Blocked_FirstStrike_ThenBolt" {
 }
 
 scenario "PhantomWurmTest.test_Simultanous_NonCombat" {
-  skip "unadjudicated: +1/+1 counters on 'Phantom Wurm' is 2, expected 3"
+  skip "known issue: A prevention shield with a rider runs once for each source (ran: +1/+1 counters on 'Phantom Wurm' is 2, expected 3)"
   # from cards/single/tsp/PhantomWurmTest.java
   battlefield A: "Phantom Wurm" with 4 +1/+1
   battlefield A: "Memnite"

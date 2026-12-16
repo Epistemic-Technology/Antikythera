@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CorrosiveOozeTest.testTradeAttacking" {
-  skip "unadjudicated: copies of 'Short Sword' in B's Graveyard is 0, expected 1"
+  skip "known issue: What was attached to a creature is forgotten once it dies (ran: copies of 'Short Sword' in B's Graveyard is 0, expected 1)"
   # from cards/single/dom/CorrosiveOozeTest.java
   lenient combat
   battlefield A: "Corrosive Ooze"
@@ -22,7 +22,7 @@ scenario "CorrosiveOozeTest.testTradeAttacking" {
 }
 
 scenario "CorrosiveOozeTest.testTradeBlocking" {
-  skip "unadjudicated: copies of 'Short Sword' in B's Graveyard is 0, expected 1"
+  skip "known issue: What was attached to a creature is forgotten once it dies (ran: copies of 'Short Sword' in B's Graveyard is 0, expected 1)"
   # from cards/single/dom/CorrosiveOozeTest.java
   lenient combat
   battlefield A: "Corrosive Ooze"
@@ -113,7 +113,7 @@ scenario "CorrosiveOozeTest.testEatenBlocking" {
 }
 
 scenario "CorrosiveOozeTest.testEatAttacking" {
-  skip "unadjudicated: copies of 'Short Sword' in B's Graveyard is 0, expected 1"
+  skip "known issue: What was attached to a creature is forgotten once it dies (ran: copies of 'Short Sword' in B's Graveyard is 0, expected 1)"
   # from cards/single/dom/CorrosiveOozeTest.java
   lenient combat
   battlefield A: "Corrosive Ooze"
@@ -132,7 +132,7 @@ scenario "CorrosiveOozeTest.testEatAttacking" {
 }
 
 scenario "CorrosiveOozeTest.testEatBlocking" {
-  skip "unadjudicated: copies of 'Short Sword' in B's Graveyard is 0, expected 1"
+  skip "known issue: What was attached to a creature is forgotten once it dies (ran: copies of 'Short Sword' in B's Graveyard is 0, expected 1)"
   # from cards/single/dom/CorrosiveOozeTest.java
   lenient combat
   battlefield A: "Corrosive Ooze"

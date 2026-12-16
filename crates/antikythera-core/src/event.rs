@@ -39,10 +39,14 @@ pub enum Event {
         obj: ObjId,
     },
     /// A creature explored (CR 701.44), after its reveal and its result;
-    /// `land`: the card it revealed was a land card.
+    /// `land`: the card it revealed was a land card; `nothing`: its
+    /// controller's library was empty and no card was revealed (CR
+    /// 701.44b).
     Explored {
         obj: ObjId,
         land: bool,
+        #[serde(default)]
+        nothing: bool,
     },
     /// `crew` was tapped to pay the cost of `vehicle`'s crew or saddle
     /// ability: it "crews a Vehicle" or "saddles a Mount" (CR 702.122b,

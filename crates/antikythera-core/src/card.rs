@@ -10798,6 +10798,8 @@ impl Effect {
                 | Effect::FixAmount { .. }
                 | Effect::ChooseAct { .. }
                 | Effect::ChooseExiledPlay { .. }
+                // Which of the cards exiled with it (Muse Vessel).
+                | Effect::ChooseLinked(_)
                 | Effect::Forage
                 | Effect::OneOf(_)
                 | Effect::DiscardUnless { .. }

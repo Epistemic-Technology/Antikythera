@@ -18,7 +18,7 @@ scenario "AttachmentTest.testCastAuraIllegalTarget" {
 }
 
 scenario "AttachmentTest.testAuraMoveFromHandWithNoAttachableObject" {
-  skip "unadjudicated: A's Graveyard contains 'Aether Tunnel' but should not"
+  skip "known issue: An Aura put onto the battlefield without being cast enters unattached (ran: A's Graveyard contains 'Aether Tunnel' but should not)"
   # from cards/rules/AttachmentTest.java
   hand A: "Show and Tell"
   hand A: "Aether Tunnel"
@@ -35,7 +35,7 @@ scenario "AttachmentTest.testAuraMoveFromHandWithNoAttachableObject" {
 }
 
 scenario "AttachmentTest.testAuraMoveFromExileWithNoAttachableObject" {
-  skip "unadjudicated: A's Graveyard contains 'Divine Favor' but should not"
+  skip "known issue: An Aura put onto the battlefield without being cast enters unattached (ran: A's Graveyard contains 'Divine Favor' but should not)"
   # from cards/rules/AttachmentTest.java
   hand A: "Sudden Disappearance"
   hand A: "Spiritual Visit"

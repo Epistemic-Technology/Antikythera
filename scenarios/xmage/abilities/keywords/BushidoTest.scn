@@ -31,7 +31,7 @@ scenario "BushidoTest.testBlocking" {
 }
 
 scenario "BushidoTest.testMultipleBlocker" {
-  skip "unadjudicated: A's Battlefield contains 'Elvish Mystic' but should not"
+  skip "unadjudicated: queued answer Done was never used"
   # from cards/abilities/keywords/BushidoTest.java
   lenient combat
   battlefield A: "Llanowar Elves"

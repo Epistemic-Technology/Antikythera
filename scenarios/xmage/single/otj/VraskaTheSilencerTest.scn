@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "VraskaTheSilencerTest.test_CorrectTypes" {
-  skip "unadjudicated: life of A is 21, expected 20"
+  skip "known issue: Vraska, the Silencer's returned card enters as a creature (ran: life of A is 21, expected 20)"
   # from cards/single/otj/VraskaTheSilencerTest.java
   battlefield A: "Vraska, the Silencer"
   battlefield A: 3 "Swamp"

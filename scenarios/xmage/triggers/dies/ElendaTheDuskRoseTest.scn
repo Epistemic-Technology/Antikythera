@@ -76,7 +76,7 @@ scenario "ElendaTheDuskRoseTest.testKillAndReanimate" {
 }
 
 scenario "ElendaTheDuskRoseTest.testKillMultipleAndReanimate" {
-  skip "unadjudicated: A's Battlefield contains 'Silvercoat Lion' but should not"
+  skip "known issue: Angelic Renewal returns a second creature without being sacrificed (ran: A's Battlefield contains 'Silvercoat Lion' but should not)"
   # from cards/triggers/dies/ElendaTheDuskRoseTest.java
   battlefield A: 2 "Plains"
   battlefield A: 2 "Swamp"

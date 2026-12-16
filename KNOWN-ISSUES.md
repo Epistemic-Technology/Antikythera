@@ -1191,23 +1191,202 @@ wrong thing in some case.
     ended", Premature Burial); `choose done` isn't asked after every
     candidate of a `tap any number ... chosen` is picked.
 
-- **Conspire: the engine picks the creatures, and several instances are
-  one.** Paying conspire taps the first two eligible creatures without
-  asking (CR 702.78a), and a spell with two instances (Burn Trail under
-  Wort, the Raidmother; two Worts) is asked and copied once (CR 702.78b).
-  `scenarios/xmage/abilities/keywords/ConspireTest.scn`.
-- **Casting from the top of the library offers only the front face.**
-  Bolas's Citadel with Giant Killer on top offers Giant Killer and not
-  Chop Down (CR 715.3; `casting.rs`, the `top_permissions` block pushes
-  only `Choice::Cast`). `BolassCitadelTest`.
-- **Fortune, Loyal Steed blinked before its attack trigger resolves
-  flickers nothing.** The delayed "exile it and up to one creature that
-  saddled it" is tied to Fortune; when Fortune has become a new object
-  (CR 400.7) the creature that saddled it should still be flickered.
-  `FortuneLoyalSteedTest.test_Saddling_FortuneBlinks`.
 - **Multiversal Passage asks for the life payment before the land
   type**, where its text chooses the type first. The result is the same.
   `MultiversalPassageTest.testMultiversalPassage`.
+- **A bestowed Aura can't be cast with flash another card gives it.**
+  Sigarda's Aid ("You may cast Aura and Equipment spells as though they had
+  flash") does not offer Nylea's Emissary bestowed at instant speed (CR
+  601.3b). `BestowTest`.
+- **A flash permission is not judged on a face-down spell.** Liberator,
+  Urza's Battlethopter lets colorless spells be cast as though they had
+  flash; a face-down spell is colorless (CR 708.4, 601.3b) and is not
+  offered at instant speed. `MorphTest`.
+- **A copy of a spell loses what was true of its casting.** A copy of an
+  epic spell gets no upkeep copies (CR 702.50a, 707.10); a copy of a blitzed
+  creature spell is not sacrificed and draws nothing (CR 702.152a); a copy
+  of a spell with a card spliced onto it loses the spliced text.
+  `BlitzTest`, `CopySpellTest`, `EpicTest`.
+- **An instant or sorcery card can be put onto the battlefield.** A
+  manifested Lightning Bolt flickered by Cloudshift returns to the
+  battlefield face up, where it should stay in exile (CR 304.4, 307.4).
+  `ManifestTest`.
+- **A melded permanent that is exiled and returned comes back as one card.**
+  An effect that follows a melded permanent to its new zone finds only one
+  of its two cards (CR 712.21c): Brisela flickered returns Gisela alone;
+  Salvation Swan returns one of Hanweir's cards. `MeldTest`,
+  `SalvationSwanTest`.
+- **Separate "target" instances can't name the same object.** A spell with
+  several separate "target creature" (Seeds of Strength, Common Bond) must
+  be given different creatures, and can't be cast with fewer; the same
+  creature may be chosen once for each instance (CR 115.3, 601.2c).
+  `BeamsplitterMageTest`, `BecomesTargetTriggerTest`, `MutateTest`.
+- **A merged permanent's lower cards' dies triggers don't trigger.** When a
+  mutated permanent dies, a leaves-the-battlefield ability from a card that
+  isn't on top (Mortus Strider's, undying, persist) does not trigger (CR
+  702.140e, 603.10a). `MutateTest`.
+- **A card name choice offers only front-face names.** "Choose a card name"
+  lists the front names of cards in the game: not a modal double-faced
+  card's back (CR 712.19), not a prepare spell's name (CR 722.5), and not a
+  card absent from the game (CR 201.4). `ModalDoubleFacedCardsTest`,
+  `PrepareTest`.
+- **A prepared permanent has no copy of its spell in exile.** The engine
+  keeps a `prepared` mark and makes the copy as it is cast, where CR 722.3c
+  keeps a copy in exile while the permanent is prepared. Play is the same; a
+  count of exiled cards is one short. `PrepareTest`.
+- **A card cast or played by an effect is always its front face.** Suspend's
+  last counter, cascade, Sram's Expertise and Scholar of the Lost Trove cast
+  the card as printed on its front: a split card with no half and no
+  targets, never the Adventure or Omen, never a modal double-faced card's
+  land face (CR 709.3, 715.3, 720.3a, 712.12). `AdventureCardsTest`,
+  `ScholarOfTheLostTroveTest`, `SuspendTest`, `TaigamMasterOpportunistTest`.
+- **A graveyard permission for instants and sorceries misses other faces.**
+  Kess, Dissident Mage does not offer a creature card's sorcery Adventure,
+  an Omen, or a split sorcery card from the graveyard (CR 715.3a, 720.3a,
+  709.3a). `KessDissidentMageTest`, `OmenCardsTest`.
+- **Liliana, Heretical Healer returns after dying with the other creature.**
+  When Liliana dies alongside another creature, her trigger still exiles her
+  from the graveyard and returns her transformed (CR 400.7).
+  `TransformTest`.
+- **"Enters with a counter" ignores "can't have counters put on it".**
+  Tatterkite under Mikaeus's undying, or Young Wolf under Solemnity, returns
+  with its +1/+1 counter (CR 614.12, 101.2). `UndyingTest`.
+- **Myr Superion can't be cast with {C}{C} from one creature.** Palladium
+  Myr's two mana, or creature mana already in the pool, is not accepted for
+  "spend only mana produced by creatures" (CR 106.6).
+  `SpendOnlyManaProducedByTest`.
+- **Counters a permanent enters with aren't counters put on it this turn.**
+  Fairgrounds Trumpeter does not see Woodland Wanderer's entering counters
+  (CR 122.6). `AddingCountersToPermanentsTest`.
+- **Chief Engineer's convoke misses a spell made an artifact by an effect.**
+  With Encroaching Mycosynth, a nonartifact spell is an artifact spell and
+  should have convoke. `ChiefEngineerTest`.
+- **Two permissions for the top card of the library: only one is used.**
+  With Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card
+  is cast for mana only; the player isn't offered the life payment (CR
+  601.2b). `MultipleAsThoughEffectsTest`.
+- **A generic cost reduction doesn't reach a monohybrid symbol.** Reaper
+  King with Etherium Sculptor costs 10 where it should cost 9: the {2} half
+  of {2/W} is generic once chosen (CR 601.2f, 118.7a).
+  `MonohybridCostReduceTest`.
+- **A copy of a Room enters with a door unlocked.** Sakashima copying a Room
+  unlocks door 1 and its trigger fires; a Room that enters without being
+  cast has neither door unlocked (CR 709.5d). `RoomCardTest`.
+- **An Aura put onto the battlefield without being cast enters unattached.**
+  An Aura returned by a flicker or put onto the battlefield by an effect,
+  and a permanent spell that enters as a copy of an Aura (Copy Enchantment,
+  Clever Impersonator, Estrid's Invocation), is not attached to anything its
+  controller chooses and dies (CR 303.4f); with nothing to enchant it should
+  stay where it was (CR 303.4g). Only a token copy of an Aura is handled.
+  `AttachmentTest`, `CleverImpersonatorTest`, `CopyEnchantmentTest`,
+  `EnchantedPermanentLKITest`, `EstridsInvocationTest`, `ItThatBetraysTest`,
+  `ParadoxHazeTest`.
+- **A Role token is created on a creature it can't enchant.** A Role for a
+  creature with protection from enchantments is created, attached, and put
+  into the graveyard, so constellation and "when you do" happen; it should
+  not be created (CR 303.4i). `CurseOfTheWerefoxTest`, `RoleTest`.
+- **Curse of the Werefox's fight is with the Role token.** "When you do,
+  that creature fights" takes the created Role as its creature.
+  `CurseOfTheWerefoxTest`.
+- **A merged permanent with a double-faced card in it can be turned face
+  down.** Ixidron turns it face down (CR 730.2j). `FaceDownDoubleFacedTest`.
+- **A search by power or toughness ignores a characteristic-defining
+  ability.** Rootless Yew does not find Enigma Drake, nor Wild Pair Maro:
+  their power in the library is read as printed (CR 604.3).
+  `SetBasePTSourceTest`, `WildPairTest`.
+- **A copy of a face-down creature counts as face down.** Face-down status
+  is modelled as the definition, which a Clone copies (CR 707.2: status
+  isn't copied). `CloneTest`.
+- **Kiki-Jiki's token is sacrificed though another player controls it.** The
+  delayed "sacrifice it" sacrifices a token its creator no longer controls
+  (CR 701.21a). `KikiJikiMirrorBreakerTest`.
+- **A prevention shield with a rider runs once for each source.**
+  Simultaneous damage from two sources to Undergrowth Champion or Phantom
+  Wurm removes a counter for each source, where one prevention covers the
+  event (CR 615.13); the Champion then dies to the second blocker.
+  `PhantomWurmTest`, `PreventDamageRemoveCountersTest`.
+- **"Don't untap during their next untap step" is fixed to the permanents
+  present.** Exhaustion and Icebreaker Kraken lock the permanents there as
+  the effect begins; one that arrives before the untap step untaps (CR
+  611.2c). `DontUntapTest`.
+- **Illusionist's Bracers copies an ability whose cost sacrificed the
+  creature.** The ability is activated once its costs are paid (CR 602.2b),
+  when the Bracers equips nothing. `ManaAbilityActivationTriggersTest`.
+- **X is capped at 30.** `MAX_X` in `casting.rs`: a larger X that could be
+  paid is not offered. `TokenLimitTest`.
+- **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0}
+  rather than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be
+  paid (CR 118.9). `BruenorBattlehammerTest`.
+- **What was attached to a creature is forgotten once it dies.** Corrosive
+  Ooze's delayed "destroy all Equipment attached to that creature" destroys
+  nothing when the creature died in combat; Kemba, Kha Regent destroyed in
+  response makes no Cats (CR 608.2h). `CorrosiveOozeTest`,
+  `KembaKhaRegentTest`.
+- **"Becomes a copy of this creature" from a dead copy copies its card.** A
+  creature that was a copy of Permeating Mass and died makes its victim a
+  copy of the dead card as printed (CR 608.2h, 707.2). `PermeatingMassTest`.
+- **"Creatures with no abilities" is misjudged.** Muraganda Petroglyphs
+  boosts an animated basic land (its mana ability, CR 305.6) and a creature
+  with a card encoded on it (CR 702.99a), and not a vanilla creature under
+  Dehydration, whose "doesn't untap" is kept as a keyword on the creature.
+  Quicksilver Gargantuan copying Tarmogoyf keeps the copied power-defining
+  ability (CR 707.9d). `MuragandaPetroglyphsTest`.
+- **Elrond, Moon-Reader triggers on a creature card's ability in hand.**
+  Cycling Street Wraith is not an ability of a creature (CR 109.2).
+  `ElrondMoonReaderTest`.
+- **Printed and granted prowess trigger as one.** A creature with prowess
+  that is also given prowess triggers once (CR 702.108b).
+  `WizardsStaffTest`.
+- **Moving counters removes them when they can't be put.** The Ozolith
+  moving counters onto a creature that can't have them loses the counters
+  (CR 122.5). `TheOzolithTest`.
+- **Parts of one instruction happen one after another.** Things a card does
+  at once are done in sequence, and what watches sees several events:
+  Silence the Believers exiles the Auras after the creatures; Bestial
+  Menace's tokens enter one by one; Rakdos Charm's damage is one event per
+  creature; Morbid Plunder returns its cards one by one; devour sacrifices
+  one creature at a time, so one devoured creature does not see the other
+  die. `CardsLeaveGraveyardTriggeredAbilityTest`,
+  `KambalProfiteeringMayorTest`, `SilenceTheBelieversTest`,
+  `VampireScrivenerTest`, `ZulaportCutthroatTest`.
+- **The city's blessing arrives after the ability that earned it.** Ocelot
+  Pride's "then if you have the city's blessing" misses the blessing its own
+  token brings (CR 702.131b). `OcelotPrideTest`.
+- **"This or another X enters" applies the filter to this.** A Frog copy of
+  Risen Reef does not trigger for itself; a token Satoru does not trigger
+  its own "Satoru and/or other nontoken creatures". `RisenReefTest`,
+  `SatoruTheInfiltratorTest`.
+- **Ghalta and Mavren's Dinosaur is 3/3 when X is 0.** Attacking alone, the
+  token should be 0/0. `GhaltaAndMavrenTest`.
+- **Saddle and crew follow their source to a new object.** Fortune blinked
+  in response to its saddle ability comes back saddled (CR 400.7).
+  `FortuneLoyalSteedTest`.
+- **Vraska, the Silencer's returned card enters as a creature.** It becomes
+  a Treasure after it has entered, so "whenever another creature enters"
+  triggers. `VraskaTheSilencerTest`.
+- **A delayed transform ignores a transformation since.** Three delayed
+  "transform Archangel Avacyn" triggers transform her three times (CR
+  701.27f). `ArchangelAvacynTest`.
+- **"That token" is the last token created.** With Chatterfang adding a
+  Squirrel, Ambitious Augmenter's counters go on the Squirrel and its
+  Fractal dies. `AmbitiousAugmenterTest`.
+- **A copy of a copy drops the first copy's exceptions.** Irma copying Synth
+  Infiltrator (a Craw Wurm "except it's a Synth artifact") is not a Synth or
+  an artifact (CR 707.9b). `IrmaPartTimeMutantTest`.
+- **A token put onto the battlefield attacking by two effects attacks
+  twice.** Hanweir Garrison's tokens under Kira Nerys are in combat twice
+  and deal their damage twice. `KiraNerysFirebrandTest`.
+- **Storm is one trigger for each copy.** Storm, replicate and gravestorm
+  put a trigger on the stack for each copy, where one trigger makes them all
+  (CR 702.40a); the copies are never on the stack together.
+  `MindbreakTrapTest`.
+- **Angelic Renewal returns a second creature without being sacrificed.**
+  "You may sacrifice this. If you do" is taken as done when the enchantment
+  has already gone. `ElendaTheDuskRoseTest`.
+- **A face-down permanent's "put into a graveyard from anywhere" doesn't
+  trigger.** Kozilek turned face down and destroyed does not shuffle its
+  owner's graveyard: the ability triggers from the graveyard, not by looking
+  back (CR 603.6c). `UlamogTheInfiniteGyreTest`.
 
 ## 2. Forms that pass the gate with the wrong meaning
 

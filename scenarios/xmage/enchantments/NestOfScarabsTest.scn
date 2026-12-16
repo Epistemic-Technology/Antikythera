@@ -79,7 +79,6 @@ scenario "NestOfScarabsTest.scarabsForBothPlayers_BlackSunsZenithTargettingSelfA
 }
 
 scenario "NestOfScarabsTest.scarab_infectDamageTriggers" {
-  skip "unadjudicated: copies of 'Insect' in A's Battlefield is 0, expected 1"
   # from cards/enchantments/NestOfScarabsTest.java
   lenient combat
   battlefield A: "Nest of Scarabs"
@@ -98,7 +97,6 @@ scenario "NestOfScarabsTest.scarab_infectDamageTriggers" {
 }
 
 scenario "NestOfScarabsTest.scarab_witherDamageTriggers" {
-  skip "unadjudicated: copies of 'Insect' in A's Battlefield is 0, expected 2"
   # from cards/enchantments/NestOfScarabsTest.java
   lenient combat
   battlefield A: "Nest of Scarabs"
@@ -145,7 +143,6 @@ scenario "NestOfScarabsTest.scarabs_OpponentETBWithCountersNoTriggers" {
 }
 
 scenario "NestOfScarabsTest.noTriggerOpponentBlight" {
-  skip "unadjudicated: A's Battlefield contains 'Insect' but should not"
   # from cards/enchantments/NestOfScarabsTest.java
   hand A: "High Perfect Morcant"
   battlefield A: "Nest of Scarabs"

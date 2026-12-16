@@ -49,7 +49,7 @@ scenario "UlamogTheInfiniteGyreTest.testControlledByOtherPlayer" {
 }
 
 scenario "UlamogTheInfiniteGyreTest.testFaceDownToGraveyard" {
-  skip "unadjudicated: cards in A's Graveyard is 2, expected 0"
+  skip "known issue: A face-down permanent's 'put into a graveyard from anywhere' doesn't trigger (ran: cards in A's Graveyard is 2, expected 0)"
   # from cards/triggers/UlamogTheInfiniteGyreTest.java
   battlefield A: 5 "Island"
   battlefield A: "Kozilek, Butcher of Truth"

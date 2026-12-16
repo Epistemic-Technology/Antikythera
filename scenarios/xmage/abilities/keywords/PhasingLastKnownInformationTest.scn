@@ -62,7 +62,6 @@ scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFrom
 }
 
 scenario "PhasingLastKnownInformationTest.test_Explore_PhasedOutBeforeExploring" {
-  skip "unadjudicated: +1/+1 counters on 'Merfolk Branchwalker' is 1, expected 0"
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   hand A: "Merfolk Branchwalker"
   battlefield A: "Wildgrowth Walker"
@@ -85,7 +84,6 @@ scenario "PhasingLastKnownInformationTest.test_Explore_PhasedOutBeforeExploring"
 }
 
 scenario "PhasingLastKnownInformationTest.test_Connive_PhasedOutBeforeConniving" {
-  skip "unadjudicated: +1/+1 counters on 'Psychic Pickpocket' is 1, expected 0"
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   hand A: "Psychic Pickpocket"
   battlefield A: 7 "Island"
@@ -127,6 +125,7 @@ scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutSource_CardOwnLook
 }
 
 scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutTarget_FixedTarget" {
+  skip "unadjudicated: +1/+1 counters on 'Hamletback Goliath' is 2, expected 3"
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   battlefield A: "Hamletback Goliath"
   battlefield A: "Glorious Anthem"

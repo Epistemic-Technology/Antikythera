@@ -42,7 +42,7 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler" {
 }
 
 scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked" {
-  skip "unadjudicated: life of B is 19, expected 17"
+  skip "unadjudicated: copies of 'Magma Pummeler' in A's Battlefield is 0, expected 1"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
   lenient combat
   battlefield A: 8 "Mountain"
@@ -107,7 +107,7 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_D
 }
 
 scenario "PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked" {
-  skip "unadjudicated: cards in B's Graveyard is 1, expected 2"
+  skip "known issue: A prevention shield with a rider runs once for each source (ran: power/toughness of 'Undergrowth Champion' is [], expected 2/2)"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
   lenient combat
   battlefield A: "Undergrowth Champion"

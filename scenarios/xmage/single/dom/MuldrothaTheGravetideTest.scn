@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature" {
-  skip "unadjudicated: cast 'Mox Jet' is not legal for A; legal options: [cast 'Grizzly Bears'; pass]"
+  skip "known issue: Muldrotha's type pick is the engine's (ran: cast 'Mox Jet' is not legal for A; legal options: [cast 'Grizzly Bears'; pass])"
   # from cards/single/dom/MuldrothaTheGravetideTest.java
   battlefield A: "Muldrotha, the Gravetide"
   battlefield A: 2 "Forest"
@@ -75,7 +75,7 @@ scenario "MuldrothaTheGravetideTest.test_CastCardGainsType_MustNotFreeUsedType" 
 }
 
 scenario "MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType" {
-  skip "unadjudicated: cast 'Glorious Anthem' is not legal for A; legal options: [pass]"
+  skip "known issue: Muldrotha's type pick is the engine's (ran: cast 'Glorious Anthem' is not legal for A; legal options: [pass])"
   # from cards/single/dom/MuldrothaTheGravetideTest.java
   battlefield A: "Muldrotha, the Gravetide"
   battlefield A: 7 "Plains"

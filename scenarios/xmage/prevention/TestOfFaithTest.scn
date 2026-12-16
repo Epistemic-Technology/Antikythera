@@ -21,7 +21,6 @@ scenario "TestOfFaithTest.testOneAttackerOneBlockerUsingFaith" {
 }
 
 scenario "TestOfFaithTest.testOneAttackerTwoBlockerOneUsingFaith" {
-  skip "unadjudicated: power/toughness of 'Soulmender' is [(4, 4)], expected 2/2"
   # from cards/prevention/TestOfFaithTest.java
   lenient combat
   battlefield A: 2 "Plains"
@@ -43,7 +42,6 @@ scenario "TestOfFaithTest.testOneAttackerTwoBlockerOneUsingFaith" {
 }
 
 scenario "TestOfFaithTest.testOneAttackerTwoBlockerTwoUsingFaith" {
-  skip "unadjudicated: power/toughness of 'Soulmender' is [(4, 4)], expected 2/2"
   # from cards/prevention/TestOfFaithTest.java
   lenient combat
   battlefield A: 4 "Plains"

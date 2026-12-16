@@ -101,7 +101,6 @@ scenario "ThousandYearStormTest.test_CalcAfterStormOnDiffStep" {
 }
 
 scenario "ThousandYearStormTest.test_OpponentDontCounts" {
-  skip "unadjudicated: scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
   # from cards/single/grn/ThousandYearStormTest.java
   battlefield A: 5 "Mountain"
   hand A: 10 "Lightning Bolt"
@@ -142,7 +141,7 @@ scenario "ThousandYearStormTest.test_WaitStackResolvedWithBolts" {
 }
 
 scenario "ThousandYearStormTest.test_GetControlNotCounts" {
-  skip "unadjudicated: scripted cast for A at turn 2 declare_attackers was never offered a decision there (now at turn 2 end_combat)"
+  skip "unadjudicated: cast 'Lightning Bolt' is not legal for B at turn 2 end; legal options: [pass]"
   # from cards/single/grn/ThousandYearStormTest.java
   battlefield A: 5 "Mountain"
   hand A: 2 "Lightning Bolt"

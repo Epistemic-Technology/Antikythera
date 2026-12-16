@@ -3630,7 +3630,13 @@ impl GameState {
             }
             // CR 701.44c: the creature explores even if it has left the
             // battlefield; then it is judged as it last existed.
-            (TriggerSpec::Explores(_, Some(l)), Event::Explored { land, .. }) if l != land => None,
+            // CR 701.44b: with no card revealed, neither a land nor a
+            // nonland card was explored.
+            (TriggerSpec::Explores(_, Some(l)), Event::Explored { land, nothing, .. })
+                if l != land || *nothing =>
+            {
+                None
+            }
             (TriggerSpec::Explores(what, _), Event::Explored { obj, .. }) => match what {
                 crate::card::TriggerObj::This => {
                     (*obj == w.source).then_some((Some(*obj), Some(w.controller)))

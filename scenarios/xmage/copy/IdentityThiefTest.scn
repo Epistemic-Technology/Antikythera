@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "IdentityThiefTest.testCopyPrimalClay" {
-  skip "unadjudicated: copies of 'Primal Clay' in B's Battlefield is 0, expected 1"
+  skip "known issue: the as-enters choice is not a copiable value (ran: copies of 'Primal Clay' in B's Battlefield is 0, expected 1)"
   # from cards/copy/IdentityThiefTest.java
   lenient combat
   battlefield A: 4 "Mountain"

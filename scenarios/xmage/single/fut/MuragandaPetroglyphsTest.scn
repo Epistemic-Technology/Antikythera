@@ -78,7 +78,7 @@ scenario "MuragandaPetroglyphsTest.CyclingAbilityTest" {
 }
 
 scenario "MuragandaPetroglyphsTest.animateBasicLandTest" {
-  skip "unadjudicated: power/toughness of 'Forest' is [(8, 6), (0, 0), (0, 0), (0, 0), (0, 0)], expected 6/4"
+  skip "known issue: 'Creatures with no abilities' is misjudged (ran: power/toughness of 'Forest' is [(8, 6), (0, 0), (0, 0), (0, 0), (0, 0)], expected 6/4)"
   # from cards/single/fut/MuragandaPetroglyphsTest.java
   battlefield A: 5 "Forest"
   battlefield A: "Muraganda Petroglyphs"
@@ -91,7 +91,7 @@ scenario "MuragandaPetroglyphsTest.animateBasicLandTest" {
 }
 
 scenario "MuragandaPetroglyphsTest.grantAbilitiesTest" {
-  skip "unadjudicated: power/toughness of 'Runeclaw Bear' is [(2, 2)], expected 4/4"
+  skip "known issue: 'Creatures with no abilities' is misjudged (ran: power/toughness of 'Runeclaw Bear' is [(2, 2)], expected 4/4)"
   # from cards/single/fut/MuragandaPetroglyphsTest.java
   battlefield A: 5 "Forest"
   battlefield A: 5 "Island"
@@ -112,7 +112,7 @@ scenario "MuragandaPetroglyphsTest.grantAbilitiesTest" {
 }
 
 scenario "MuragandaPetroglyphsTest.cipherTest" {
-  skip "unadjudicated: power/toughness of 'Grizzly Bears' is [(4, 4)], expected 2/2"
+  skip "known issue: 'Creatures with no abilities' is misjudged (ran: power/toughness of 'Grizzly Bears' is [(4, 4)], expected 2/2)"
   # from cards/single/fut/MuragandaPetroglyphsTest.java
   battlefield A: 6 "Swamp"
   battlefield A: "Muraganda Petroglyphs"
@@ -128,7 +128,7 @@ scenario "MuragandaPetroglyphsTest.cipherTest" {
 }
 
 scenario "MuragandaPetroglyphsTest.cdaTest" {
-  skip "unadjudicated: power/toughness of 'Tarmogoyf' is [(3, 4), (3, 4)], expected 9/9"
+  skip "known issue: 'Creatures with no abilities' is misjudged (ran: power/toughness of 'Tarmogoyf' is [(3, 4), (3, 4)], expected 9/9)"
   # from cards/single/fut/MuragandaPetroglyphsTest.java
   battlefield A: 7 "Island"
   battlefield A: "Muraganda Petroglyphs"

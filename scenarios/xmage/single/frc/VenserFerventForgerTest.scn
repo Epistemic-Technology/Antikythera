@@ -26,7 +26,7 @@ scenario "VenserFerventForgerTest.testCopyOpponentSpellTwiceWithFlash" {
 }
 
 scenario "VenserFerventForgerTest.testCantCopyOwnSpell" {
-  skip "unadjudicated: queued answer Text('1') was never used; decisions it could not answer: ChooseMode { spell: ObjId(71v1) } [[mode 2]]"
+  skip "adjudicated: CR 700.2a: a mode that can't be given legal targets can't be chosen; the test picks one (ran: queued answer Text('1') was never used; decisions it could not answer: ChooseMode { spell: ObjId(71v1) } [[mode 2]])"
   # from cards/single/frc/VenserFerventForgerTest.java
   hand A: "Venser, Fervent Forger"
   hand A: "Shock"

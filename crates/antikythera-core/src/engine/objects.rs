@@ -2804,8 +2804,14 @@ impl GameState {
                 });
                 // CR 702.80c, 702.90c: damage to a creature from a source
                 // with wither or infect is -1/-1 counters.
+                // CR 120.3d: the source's controller puts them.
                 if wither && c.is_creature() {
+                    let was = self.effect_controller;
+                    if controller.is_some() {
+                        self.effect_controller = controller;
+                    }
                     self.add_counters(id, CounterKind::MinusOneMinusOne, amount);
+                    self.effect_controller = was;
                 }
             }
         }

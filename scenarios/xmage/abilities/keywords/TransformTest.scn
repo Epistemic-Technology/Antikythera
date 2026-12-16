@@ -23,7 +23,7 @@ scenario "TransformTest.LilianaHereticalHealer" {
 }
 
 scenario "TransformTest.LilianaHereticalHealer2" {
-  skip "unadjudicated: A's Battlefield contains 'Liliana, Defiant Necromancer' but should not"
+  skip "known issue: Liliana, Heretical Healer returns after dying with the other creature (ran: A's Battlefield contains 'Liliana, Defiant Necromancer' but should not)"
   # from cards/abilities/keywords/TransformTest.java
   battlefield A: "Silvercoat Lion"
   battlefield A: "Liliana, Heretical Healer"
@@ -92,7 +92,6 @@ scenario "TransformTest.testPersistentNightmareTrigger" {
 }
 
 scenario "TransformTest.testStartledAwakeMoonmist" {
-  skip "unadjudicated: copies of 'Persistent Nightmare' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/TransformTest.java
   hand A: "Startled Awake"
   hand A: "Moonmist"
@@ -114,7 +113,6 @@ scenario "TransformTest.testStartledAwakeMoonmist" {
 }
 
 scenario "TransformTest.testTransformCopy" {
-  skip "unadjudicated: copies of 'Lambholt Pacifist' in B's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/TransformTest.java
   battlefield A: 2 "Forest"
   hand A: "Lambholt Pacifist"

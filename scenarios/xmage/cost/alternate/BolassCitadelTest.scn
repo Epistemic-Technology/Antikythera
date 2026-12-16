@@ -17,7 +17,6 @@ scenario "BolassCitadelTest.testCastEagerCadet" {
 }
 
 scenario "BolassCitadelTest.testCastAdventure" {
-  skip "known issue: Casting from the top of the library offers only the front face (ran: 'Treats to Share' is not in A's hand (hand: nothing))"
   # from cards/cost/alternate/BolassCitadelTest.java
   battlefield A: "Bolas's Citadel"
   library A: "Curious Pair"
@@ -54,7 +53,6 @@ scenario "BolassCitadelTest.testCardWithCycling" {
 }
 
 scenario "BolassCitadelTest.testCardWithAdventure" {
-  skip "known issue: Casting from the top of the library offers only the front face (ran: 'Chop Down' is not in A's hand (hand: nothing))"
   # from cards/cost/alternate/BolassCitadelTest.java
   battlefield A: "Bolas's Citadel"
   battlefield A: "Ferocious Zheng"

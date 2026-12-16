@@ -25,7 +25,6 @@ scenario "ThragtuskTest.testPhyrexianMetamorph" {
 }
 
 scenario "ThragtuskTest.testPhyrexianMetamorphTurnToFrog" {
-  skip "unadjudicated: scripted cast for B at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
   # from cards/triggers/dies/ThragtuskTest.java
   battlefield A: 4 "Island"
   hand A: "Phyrexian Metamorph"

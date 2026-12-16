@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "EldraziTempleTest.TestWithoutDampingSphere" {
-  skip "unadjudicated: cast 'Barrage Tyrant' is not legal for A at turn 1 precombat_main; legal options: [activate 'Eldrazi Temple'; pass]"
+  skip "known issue: restricted and rider mana can't pay a cost an effect asks for (ran: cast 'Barrage Tyrant' is not legal for A at turn 1 precombat_main; legal options: [activate 'Eldrazi Temple'; pass])"
   # from cards/mana/EldraziTempleTest.java
   battlefield A: "Eldrazi Temple"
   battlefield A: 3 "Mountain"

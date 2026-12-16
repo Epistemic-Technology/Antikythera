@@ -61,7 +61,7 @@ scenario "CloneTest.testCard3" {
 }
 
 scenario "CloneTest.testCloningFaceDownCreature" {
-  skip "unadjudicated: power/toughness of 'Ixidron' is [(2, 2)], expected 1/1"
+  skip "known issue: A copy of a face-down creature counts as face down (ran: power/toughness of 'Ixidron' is [(2, 2)], expected 1/1)"
   # from cards/copy/CloneTest.java
   battlefield A: 5 "Island"
   hand A: "Ixidron"

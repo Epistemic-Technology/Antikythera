@@ -1607,9 +1607,8 @@ impl Conv<'_> {
                     .map(|m| m.trim_end_matches('.'))
                     .is_some_and(|m| {
                         !m.is_empty()
-                            && m.split_inclusive('}').all(|s| {
-                                matches!(s, "{W}" | "{U}" | "{B}" | "{R}" | "{G}" | "{C}")
-                            })
+                            && m.split_inclusive('}')
+                                .all(|s| matches!(s, "{W}" | "{U}" | "{B}" | "{R}" | "{G}" | "{C}"))
                     });
                 if plain {
                     Ok(())

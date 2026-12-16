@@ -25,7 +25,7 @@ scenario "CleverImpersonatorTest.testCopyCreatureOfFlipPlaneswalker" {
 }
 
 scenario "CleverImpersonatorTest.dawnsReflectionCopiedByImpersonator" {
-  skip "unadjudicated: copies of 'Dawn's Reflection' in A's Battlefield is 1, expected 2"
+  skip "known issue: An Aura put onto the battlefield without being cast enters unattached (ran: copies of 'Dawn's Reflection' in A's Battlefield is 1, expected 2)"
   # from cards/copy/CleverImpersonatorTest.java
   hand A: "Dawn's Reflection"
   battlefield A: 4 "Forest"

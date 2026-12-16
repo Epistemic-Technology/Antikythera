@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ConspireTest.testConspire" {
-  skip "unadjudicated: life of B is 17, expected 14"
   # from cards/abilities/keywords/ConspireTest.java
   battlefield A: 4 "Mountain"
   battlefield A: "Goblin Roughrider"
@@ -41,7 +40,6 @@ scenario "ConspireTest.testConspireNotUsed" {
 }
 
 scenario "ConspireTest.testWortTheRaidmother" {
-  skip "known issue: Conspire: the engine picks the creatures, and several instances are one (ran: life of B is 17, expected 14)"
   # from cards/abilities/keywords/ConspireTest.java
   battlefield A: 7 "Mountain"
   hand A: "Wort, the Raidmother"
@@ -61,7 +59,6 @@ scenario "ConspireTest.testWortTheRaidmother" {
 }
 
 scenario "ConspireTest.testWortTheRaidmotherTwoSpells" {
-  skip "known issue: Conspire: the engine picks the creatures, and several instances are one (ran: 0 of 2 'Raging Goblin' on the battlefield are untapped)"
   # from cards/abilities/keywords/ConspireTest.java
   battlefield A: 8 "Mountain"
   battlefield A: 2 "Raging Goblin"
@@ -86,7 +83,6 @@ scenario "ConspireTest.testWortTheRaidmotherTwoSpells" {
 }
 
 scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellOnce" {
-  skip "known issue: Conspire: the engine picks the creatures, and several instances are one (ran: queued answer Text('Goblin Warrior') was never used)"
   # from cards/abilities/keywords/ConspireTest.java
   battlefield A: 10 "Mountain"
   hand A: "Wort, the Raidmother"
@@ -108,7 +104,6 @@ scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellOnce" {
 }
 
 scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellTwice" {
-  skip "known issue: Conspire: the engine picks the creatures, and several instances are one (ran: life of B is 17, expected 11)"
   # from cards/abilities/keywords/ConspireTest.java
   battlefield A: 10 "Mountain"
   battlefield A: 2 "Raging Goblin"
@@ -135,7 +130,6 @@ scenario "ConspireTest.testWortTheRaidmotherWithConspireSpellTwice" {
 }
 
 scenario "ConspireTest.testWortTheRaidmotherWithSakashimaOnce" {
-  skip "known issue: Conspire: the engine picks the creatures, and several instances are one (ran: queued answer Text('Goblin Warrior') was never used)"
   # from cards/abilities/keywords/ConspireTest.java
   battlefield A: 11 "Volcanic Island"
   hand A: "Wort, the Raidmother"
@@ -164,7 +158,6 @@ scenario "ConspireTest.testWortTheRaidmotherWithSakashimaOnce" {
 }
 
 scenario "ConspireTest.testWortTheRaidmotherWithSakashimaTwice" {
-  skip "known issue: Conspire: the engine picks the creatures, and several instances are one (ran: life of B is 17, expected 11)"
   # from cards/abilities/keywords/ConspireTest.java
   battlefield A: 11 "Volcanic Island"
   hand A: "Wort, the Raidmother"
@@ -197,7 +190,6 @@ scenario "ConspireTest.testWortTheRaidmotherWithSakashimaTwice" {
 }
 
 scenario "ConspireTest.testConspire_User" {
-  skip "unadjudicated: life of B is 17, expected 14"
   # from cards/abilities/keywords/ConspireTest.java
   hand A: "Burn Trail"
   battlefield A: 4 "Mountain"

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MonohybridCostReduceTest.test_CostReduction_First" {
-  skip "unadjudicated: cast 'Reaper King' is not legal for A at turn 1 precombat_main; legal options: [activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus"
+  skip "known issue: A generic cost reduction doesn't reach a monohybrid symbol (ran: cast 'Reaper King' is not legal for A at turn 1 precombat_main; legal options: [activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmoth Nexus'; activate 'Blinkmot"
   # from cards/cost/modification/MonohybridCostReduceTest.java
   battlefield A: "Etherium Sculptor"
   hand A: "Reaper King"

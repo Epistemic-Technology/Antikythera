@@ -17,7 +17,7 @@ scenario "KessDissidentMageTest.test_Simple" {
 }
 
 scenario "KessDissidentMageTest.test_Split_OnePart" {
-  skip "unadjudicated: cast 'Alive' is not legal for A; legal options: [pass]"
+  skip "known issue: A graveyard permission for instants and sorceries misses other faces (ran: cast 'Alive' is not legal for A; legal options: [pass])"
   # from cards/single/c17/KessDissidentMageTest.java
   battlefield A: "Kess, Dissident Mage"
   graveyard A: "Alive // Well"
@@ -33,7 +33,7 @@ scenario "KessDissidentMageTest.test_Split_OnePart" {
 }
 
 scenario "KessDissidentMageTest.testKessCastAdventure" {
-  skip "unadjudicated: cast 'Rider in Need' is not legal for A; legal options: [cast 'Chaplain's Blessing'; pass]"
+  skip "known issue: A graveyard permission for instants and sorceries misses other faces (ran: cast 'Rider in Need' is not legal for A; legal options: [cast 'Chaplain's Blessing'; pass])"
   # from cards/single/c17/KessDissidentMageTest.java
   battlefield A: "Kess, Dissident Mage"
   graveyard A: "Chaplain's Blessing"
@@ -52,7 +52,7 @@ scenario "KessDissidentMageTest.testKessCastAdventure" {
 }
 
 scenario "KessDissidentMageTest.testKessCastAdventureAfterDeath" {
-  skip "unadjudicated: cast 'Rider in Need' is not legal for A; legal options: [play 'Mountain'; cast 'Chaplain's Blessing'; activate 'Blood Bairn' sacrificing 'Kess, Dissident Mage'; pass]"
+  skip "known issue: A graveyard permission for instants and sorceries misses other faces (ran: cast 'Rider in Need' is not legal for A; legal options: [play 'Mountain'; cast 'Chaplain's Blessing'; activate 'Blood Bairn' sacrificing 'Kess, Dissident Mage'; pass])"
   # from cards/single/c17/KessDissidentMageTest.java
   battlefield A: "Kess, Dissident Mage"
   graveyard A: "Chaplain's Blessing"

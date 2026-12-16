@@ -30,7 +30,7 @@ scenario "MeldTest.testMeldAndStopRestrictIfMeldCreatureLeftBattlefield" {
 }
 
 scenario "MeldTest.testMeld3" {
-  skip "unadjudicated: A's Exile contains 'Bruna, the Fading Light' but should not"
+  skip "known issue: A melded permanent that is exiled and returned comes back as one card (ran: A's Exile contains 'Bruna, the Fading Light' but should not)"
   # from cards/abilities/keywords/MeldTest.java
   battlefield A: 7 "Plains"
   hand A: "Bruna, the Fading Light"

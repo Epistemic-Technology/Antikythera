@@ -719,15 +719,20 @@ impl Runner {
                         }) else {
                             return false;
                         };
-                        st.pool.get(def).oracle_text.to_lowercase().lines().any(|l| {
-                            let mut at = 0;
-                            pieces.iter().all(|piece| {
-                                l[at..].find(piece.as_str()).is_some_and(|i| {
-                                    at += i + piece.len();
-                                    true
+                        st.pool
+                            .get(def)
+                            .oracle_text
+                            .to_lowercase()
+                            .lines()
+                            .any(|l| {
+                                let mut at = 0;
+                                pieces.iter().all(|piece| {
+                                    l[at..].find(piece.as_str()).is_some_and(|i| {
+                                        at += i + piece.len();
+                                        true
+                                    })
                                 })
                             })
-                        })
                     };
                     d.options
                         .iter()
@@ -1855,13 +1860,10 @@ impl Runner {
             }
         }
         let candidates = self.matching(d.player, pos, false, |a| match a {
-            Action::Activate { respond_to, .. } => respond_to
-                .as_ref()
-                .is_none_or(|n| stack_names.contains(n)),
-            Action::Play(_)
-            | Action::Wait
-            | Action::WaitOne
-            | Action::Check(_) => true,
+            Action::Activate { respond_to, .. } => {
+                respond_to.as_ref().is_none_or(|n| stack_names.contains(n))
+            }
+            Action::Play(_) | Action::Wait | Action::WaitOne | Action::Check(_) => true,
             // A card waiting in exile (suspend, rebound) is cast by its
             // trigger, not at priority.
             Action::Cast {
@@ -1936,11 +1938,38 @@ impl Runner {
                 continue;
             }
             if matches!(a.action, Action::WaitOne) {
-                // The stack's size when the wait began; done once it is
-                // smaller.
-                let now = self.state().stack.len();
-                let began = *self.wait_from.entry(i).or_insert(now);
-                if now == 0 || now < began {
+                // How many objects had left the stack (resolved, fizzled
+                // or countered) when the wait began; done once one more
+                // has, whatever it put there in its place.
+                let stack = self.state().stack.len();
+                let now = self
+                    .state()
+                    .log
+                    .iter()
+                    .filter(|e| {
+                        matches!(
+                            e,
+                            antikythera_core::event::Event::Resolve { .. }
+                                | antikythera_core::event::Event::Fizzle { .. }
+                                | antikythera_core::event::Event::Countered { .. }
+                        )
+                    })
+                    .count();
+                // `A: wait one` and `B: wait one` written together are one
+                // wait (XMage's `waitStackResolved`): the second counts
+                // from where the first began.
+                let paired = i
+                    .checked_sub(1)
+                    .filter(|j| {
+                        let (p, q) = (&self.actions[*j], &self.actions[i]);
+                        matches!(p.action, Action::WaitOne)
+                            && p.turn == q.turn
+                            && p.step == q.step
+                            && p.player != q.player
+                    })
+                    .and_then(|j| self.wait_from.get(&j).copied());
+                let began = *self.wait_from.entry(i).or_insert(paired.unwrap_or(now));
+                if stack == 0 || now > began {
                     self.fired[i] = true;
                     continue;
                 }
@@ -1964,7 +1993,6 @@ impl Runner {
                 discard,
                 targets,
                 ..
-
             } = &a.action
             {
                 match self.activation(
@@ -3047,6 +3075,70 @@ impl Runner {
         })
     }
 
+    /// The unscripted division of an attacker's combat damage: lethal
+    /// damage to each blocker in order, and what is left over to the
+    /// player or planeswalker (trample), else to the last blocker.
+    fn default_division(&self, d: &Decision, attacker: ObjId) -> ChoiceId {
+        let st = self.state();
+        let Some(at) = st.combat.as_ref().and_then(|c| c.attacker(attacker)) else {
+            return 0;
+        };
+        let total = d
+            .options
+            .iter()
+            .find_map(|c| match c {
+                Choice::Division(div) => Some(div.iter().map(|(_, n)| *n).sum::<u32>()),
+                _ => None,
+            })
+            .unwrap_or(0);
+        let mut left = total;
+        let mut want: Vec<(Target, u32)> = Vec::new();
+        for b in &at.blockers {
+            if st
+                .objects
+                .get(*b)
+                .is_none_or(|o| o.zone != Zone::Battlefield)
+            {
+                continue;
+            }
+            let give = st.lethal_for(attacker, *b).min(left);
+            left -= give;
+            want.push((Target::Object(*b), give));
+        }
+        let blockers: Vec<Target> = want.iter().map(|(t, _)| *t).collect();
+        let blocker = |t: &Target| blockers.contains(t);
+        let fits = |div: &[(Target, u32)], want: &[(Target, u32)]| {
+            want.iter()
+                .all(|(t, n)| div.iter().find(|(x, _)| x == t).map_or(0, |(_, k)| *k) == *n)
+        };
+        // The rest beyond the blockers, where that is offered.
+        let through = d.options.iter().position(|c| match c {
+            Choice::Division(div) => {
+                fits(div, &want)
+                    && div
+                        .iter()
+                        .filter(|(t, _)| !blocker(t))
+                        .map(|(_, n)| *n)
+                        .sum::<u32>()
+                        == left
+            }
+            _ => false,
+        });
+        if let Some(i) = through {
+            return idx_u32(i);
+        }
+        if let Some(last) = want.last_mut() {
+            last.1 += left;
+        }
+        d.options
+            .iter()
+            .position(|c| match c {
+                Choice::Division(div) => fits(div, &want) && div.iter().all(|(t, _)| blocker(t)),
+                _ => false,
+            })
+            .map_or(0, idx_u32)
+    }
+
     fn assign_damage(&mut self, d: &Decision, pos: Position, attacker: ObjId) -> Res<ChoiceId> {
         let name = self.state().name_of(attacker).to_string();
         let idxs = self.matching(
@@ -3056,7 +3148,12 @@ impl Runner {
             |a| matches!(a, Action::Assign { attacker, .. } if *attacker == name),
         );
         let Some(&i) = idxs.first() else {
-            return Ok(0);
+            // XMage's default division, for its tests.
+            return Ok(if self.lenient_combat {
+                self.default_division(d, attacker)
+            } else {
+                0
+            });
         };
         self.fired[i] = true;
         let a = self.actions[i].clone();
@@ -3108,11 +3205,14 @@ impl Runner {
             };
             division.push((t, *amount));
         }
+        // A recipient written with 0 is one assigned nothing.
         let mut want = division.clone();
+        want.retain(|(_, n)| *n > 0);
         want.sort_by_key(|(t, n)| (format!("{t:?}"), *n));
         let found = d.options.iter().position(|c| match c {
             Choice::Division(div) => {
                 let mut have = div.clone();
+                have.retain(|(_, n)| *n > 0);
                 have.sort_by_key(|(t, n)| (format!("{t:?}"), *n));
                 have == want
             }
@@ -3197,10 +3297,12 @@ impl Runner {
     // ----- name resolution ---------------------------------------------------
 
     /// `cast "Stomp"`: a card in hand one of whose other faces has that
-    /// name (an adventure, a split card's half).
+    /// name (an adventure, a split card's half); failing that, the top
+    /// card of the library (Bolas's Citadel).
     fn face_in_hand(&self, p: PlayerId, name: &str) -> Option<Choice> {
         let st = self.state();
-        st.player(p).hand.iter().find_map(|id| {
+        let pl = st.player(p);
+        pl.hand.iter().chain(pl.library.last()).find_map(|id| {
             let def = st.pool.get(st.objects[*id].def);
             def.faces
                 .iter()

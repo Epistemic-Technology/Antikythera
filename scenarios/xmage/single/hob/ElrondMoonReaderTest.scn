@@ -15,7 +15,7 @@ scenario "ElrondMoonReaderTest.test_ActivateAbilityOfCreature_Draw" {
 }
 
 scenario "ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw" {
-  skip "unadjudicated: 0 of 1 'Llanowar Elves' on the battlefield are tapped"
+  skip "known issue: Elrond misses a creature's mana ability (ran: 0 of 1 'Llanowar Elves' on the battlefield are tapped)"
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"
   battlefield A: "Llanowar Elves"
@@ -68,7 +68,7 @@ scenario "ElrondMoonReaderTest.test_OpponentActivates_NoTrigger" {
 }
 
 scenario "ElrondMoonReaderTest.test_AbilityOfCreatureCardInHand_NoTrigger" {
-  skip "unadjudicated: copies of 'Island' in A's Hand is 2, expected 1"
+  skip "known issue: Elrond, Moon-Reader triggers on a creature card's ability in hand (ran: copies of 'Island' in A's Hand is 2, expected 1)"
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"
   hand A: "Street Wraith"

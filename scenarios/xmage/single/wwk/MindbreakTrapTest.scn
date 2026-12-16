@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MindbreakTrapTest.mindBreakTrap_Exile_All_Spells" {
-  skip "unadjudicated: life of A is 14, expected 16"
+  skip "known issue: Storm is one trigger for each copy (ran: life of A is 15, expected 16)"
   # from cards/single/wwk/MindbreakTrapTest.java
   battlefield B: 4 "Mountain"
   hand A: "Mindbreak Trap"

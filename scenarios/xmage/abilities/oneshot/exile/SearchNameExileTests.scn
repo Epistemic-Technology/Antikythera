@@ -26,7 +26,7 @@ scenario "SearchNameExileTests.testSearchAndExileSplitCards" {
 }
 
 scenario "SearchNameExileTests.testSearchAndExileSplitSpell" {
-  skip "unadjudicated: B's Graveyard contains 'Ready // Willing' but should not"
+  skip "known issue: same-name filters compare definitions (a split card's halves) (ran: B's Graveyard contains 'Ready // Willing' but should not)"
   # from cards/abilities/oneshot/exile/SearchNameExileTests.java
   hand A: "Test of Talents"
   battlefield A: 2 "Island"

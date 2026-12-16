@@ -43,7 +43,6 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneDies" {
 }
 
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinks" {
-  skip "known issue: Fortune, Loyal Steed blinked before its attack trigger resolves flickers nothing (ran: life of A is 20, expected 24)"
   # from cards/single/otj/FortuneLoyalSteedTest.java
   lenient combat
   battlefield A: "Fortune, Loyal Steed"
@@ -112,7 +111,7 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksAfterSaddlingBeforeCo
 }
 
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling" {
-  skip "unadjudicated: 0 of 1 'Fortune, Loyal Steed' on the battlefield are tapped"
+  skip "known issue: Saddle and crew follow their source to a new object (ran: 0 of 1 'Fortune, Loyal Steed' on the battlefield are tapped)"
   # from cards/single/otj/FortuneLoyalSteedTest.java
   lenient combat
   battlefield A: "Fortune, Loyal Steed"

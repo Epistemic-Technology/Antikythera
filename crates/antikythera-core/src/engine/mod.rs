@@ -639,6 +639,8 @@ impl GameState {
             granters: Vec::new(),
             ninjutsu: Vec::new(),
             harmonized: Vec::new(),
+            conspire_taps: Vec::new(),
+            exerted: Vec::new(),
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
             bargains: Vec::new(),
@@ -1397,15 +1399,25 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::ChoosingConspire { spell } => {
+                Flow::ChoosingConspire { spell, picking, .. } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
                         continue;
                     };
+                    // CR 702.78a: whether to pay it, then the two
+                    // creatures to tap.
+                    let options = if picking {
+                        self.conspirators(spell)
+                            .into_iter()
+                            .map(|c| Choice::Target(Target::Object(c)))
+                            .collect()
+                    } else {
+                        vec![Choice::Accept, Choice::Decline]
+                    };
                     return StepResult::Decision(Decision {
                         player: obj.controller,
                         kind: DecisionKind::Conspire { spell },
-                        options: vec![Choice::Accept, Choice::Decline],
+                        options,
                         labels: Vec::new(),
                     });
                 }
@@ -2971,12 +2983,40 @@ impl GameState {
                 }
             }
             // CR 702.78a: the creatures are tapped as the costs are paid.
-            (Flow::ChoosingConspire { spell }, Choice::Accept) => {
-                self.objects[spell].cast.set_conspired(true);
-                self.flow = self.after_conspire(spell);
+            (
+                Flow::ChoosingConspire {
+                    spell, asked, left, ..
+                },
+                Choice::Accept,
+            ) => {
+                self.flow = self.conspire_flow(spell, asked.saturating_add(1), left + 2);
             }
-            (Flow::ChoosingConspire { spell }, Choice::Decline) => {
-                self.flow = self.after_conspire(spell);
+            (
+                Flow::ChoosingConspire {
+                    spell, asked, left, ..
+                },
+                Choice::Target(Target::Object(c)),
+            ) => {
+                self.conspire_taps.push((spell, c));
+                self.objects[spell].cast.set_conspired(true);
+                self.flow = if left > 1 {
+                    Flow::ChoosingConspire {
+                        spell,
+                        asked,
+                        left: left - 1,
+                        picking: true,
+                    }
+                } else {
+                    self.after_conspire(spell)
+                };
+            }
+            (
+                Flow::ChoosingConspire {
+                    spell, asked, left, ..
+                },
+                Choice::Decline,
+            ) => {
+                self.flow = self.conspire_flow(spell, asked.saturating_add(1), left);
             }
             // CR 702.47a: the card is revealed and stays in hand; the spell
             // has its effects and targets, its splice cost paid with the
@@ -3459,15 +3499,38 @@ impl GameState {
 
     fn after_optional_cost(&self, spell: ObjId) -> Flow {
         // CR 702.78a: conspire, with two creatures to tap.
-        if self.spell_conspire(spell) && self.conspirators(spell).len() >= 2 {
-            return Flow::ChoosingConspire { spell };
+        self.conspire_flow(spell, 0, 0)
+    }
+
+    /// CR 702.78b: each instance of conspire is paid for separately. The
+    /// next one to ask about after `asked` of them, while there are two
+    /// creatures to tap; then the creatures for the instances taken,
+    /// `left` in all, as many pairs as there are creatures for.
+    fn conspire_flow(&self, spell: ObjId, asked: u8, left: u8) -> Flow {
+        let n = self.conspirators(spell).len();
+        if asked < self.spell_conspire(spell) && n >= 2 {
+            return Flow::ChoosingConspire {
+                spell,
+                asked,
+                left,
+                picking: false,
+            };
+        }
+        let left = left.min(u8::try_from(n / 2 * 2).unwrap_or(u8::MAX));
+        if left > 0 {
+            return Flow::ChoosingConspire {
+                spell,
+                asked,
+                left,
+                picking: true,
+            };
         }
         self.after_conspire(spell)
     }
 
     /// CR 702.78a: the untapped creatures `spell`'s caster controls that
-    /// share a color with it, the ones to tap first first (least power,
-    /// those that don't make mana last).
+    /// share a color with it and aren't chosen for it already, the ones to
+    /// tap first first (least power, those that don't make mana last).
     pub(super) fn conspirators(&self, spell: ObjId) -> Vec<ObjId> {
         let Some(colors) = self.characteristics(spell).map(|c| c.colors) else {
             return Vec::new();
@@ -3475,7 +3538,7 @@ impl GameState {
         let p = self.objects[spell].controller;
         let mut out: Vec<(bool, i16, ObjId)> = self
             .creatures_of(p)
-            .filter(|id| !self.objects[*id].tapped)
+            .filter(|id| !self.objects[*id].tapped && !self.conspire_taps.contains(&(spell, *id)))
             .filter_map(|id| {
                 let c = self.characteristics(id)?;
                 c.colors.intersects(colors).then(|| {
@@ -3909,6 +3972,23 @@ impl GameState {
     /// judged before any untaps ("for as long as this creature remains
     /// tapped"). `keep` stay tapped by their controller's choice.
     fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
+        // CR 701.43a: an exerted permanent stays tapped through the untap
+        // step of the player who exerted it, not another controller's.
+        if !self.exerted.is_empty() {
+            for (id, p) in std::mem::take(&mut self.exerted) {
+                let Some(o) = self.objects.get_mut(id) else {
+                    continue;
+                };
+                if p == active {
+                    o.marks |= crate::state::OBJ_SKIP_UNTAP;
+                } else {
+                    if o.controller == active {
+                        o.marks &= !crate::state::OBJ_SKIP_UNTAP;
+                    }
+                    self.exerted.push((id, p));
+                }
+            }
+        }
         let phased_in =
             if self.phased_out.is_empty() || self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
                 smallvec::SmallVec::new()
@@ -4041,8 +4121,10 @@ impl GameState {
                         incremental: false,
                     };
                 } else {
-                    // CR 508.8: no attackers, skip blockers and damage steps.
-                    self.flow = Flow::EndStep;
+                    // CR 508.2: the active player gets priority though
+                    // nothing can attack; CR 508.8 skips only the blockers
+                    // and damage steps.
+                    self.give_priority(active);
                 }
             }
             Step::DeclareBlockers => {
@@ -4188,6 +4270,7 @@ impl GameState {
             self.divisions.retain(|(id, _)| *id != spell);
             self.bargains.retain(|(id, _)| *id != spell);
             self.harmonized.retain(|(id, ..)| *id != spell);
+            self.conspire_taps.retain(|(id, _)| *id != spell);
             self.hand_exile_picks.retain(|(id, _)| *id != spell);
             self.phyrexian_life.retain(|(id, _)| *id != spell);
             self.splices.retain(|s| s.spell != spell);

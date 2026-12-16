@@ -195,7 +195,7 @@ scenario "ManifestTest.testDiesTriggeredAbilitiesOfManifestedCreatures" {
 }
 
 scenario "ManifestTest.test_ManifestSorceryAndBlinkIt" {
-  skip "unadjudicated: B's Battlefield contains 'Lightning Bolt' but should not"
+  skip "known issue: An instant or sorcery card can be put onto the battlefield (ran: B's Battlefield contains 'Lightning Bolt' but should not)"
   # from cards/abilities/keywords/ManifestTest.java
   battlefield B: "Swamp"
   battlefield B: 2 "Plains"

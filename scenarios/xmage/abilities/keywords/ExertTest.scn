@@ -140,7 +140,6 @@ scenario "ExertTest.exertNotUsedRegularAttack" {
 }
 
 scenario "ExertTest.stolenExertCreatureShouldUntapDuringOwnersUntapStep" {
-  skip "unadjudicated: 0 of 1 'Glory-Bound Initiate' on the battlefield are untapped"
   # from cards/abilities/keywords/ExertTest.java
   lenient combat
   hand A: "Glory-Bound Initiate"

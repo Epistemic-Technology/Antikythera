@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BanisherPriestTest.testDoNotExileIfBanisherPriestLeavesBattlefieldBeforeResolve" {
-  skip "unadjudicated: power/toughness of 'Rockslide Elemental' is [(1, 1)], expected 2/2"
   # from cards/abilities/enters/BanisherPriestTest.java
   battlefield A: 3 "Plains"
   battlefield B: 2 "Mountain"

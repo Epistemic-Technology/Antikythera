@@ -21,7 +21,7 @@ scenario "ParadoxHazeTest.testNormal" {
 }
 
 scenario "ParadoxHazeTest.testCopied" {
-  skip "unadjudicated: copies of 'Paradox Haze' in A's Battlefield is 1, expected 2"
+  skip "known issue: An Aura put onto the battlefield without being cast enters unattached (ran: copies of 'Paradox Haze' in A's Battlefield is 1, expected 2)"
   # from cards/enchantments/ParadoxHazeTest.java
   battlefield A: 6 "Island"
   battlefield A: 8 "Forest"

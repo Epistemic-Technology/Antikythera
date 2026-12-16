@@ -48,7 +48,7 @@ scenario "OmenCardsTest.testCounteredInGraveyard" {
 }
 
 scenario "OmenCardsTest.testGraveyardCast" {
-  skip "unadjudicated: 'Skimming Strike' is not in A's hand (hand: nothing)"
+  skip "known issue: A graveyard permission for instants and sorceries misses other faces (ran: 'Skimming Strike' is not in A's hand (hand: nothing))"
   # from cards/cost/omen/OmenCardsTest.java
   battlefield A: 2 "Island"
   battlefield A: "Kess, Dissident Mage"

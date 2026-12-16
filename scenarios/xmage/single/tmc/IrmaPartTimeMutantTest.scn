@@ -38,7 +38,7 @@ scenario "IrmaPartTimeMutantTest.testCopyCloneCopyingCreature" {
 }
 
 scenario "IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature" {
-  skip "unadjudicated: 'Irma, Part-Time Mutant' is artifact is false, expected true"
+  skip "known issue: A copy of a copy drops the first copy's exceptions (ran: 'Irma, Part-Time Mutant' is artifact is false, expected true)"
   # from cards/single/tmc/IrmaPartTimeMutantTest.java
   battlefield A: "Irma, Part-Time Mutant"
   hand A: "Synth Infiltrator"

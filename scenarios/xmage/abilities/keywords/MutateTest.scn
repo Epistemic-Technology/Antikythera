@@ -401,7 +401,7 @@ scenario "MutateTest.testMutateCardOverTokenToLibrary" {
 }
 
 scenario "MutateTest.testMutateCardUnderCardToExileAndBack" {
-  skip "unadjudicated: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1"
+  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -438,7 +438,7 @@ scenario "MutateTest.testMutateCardUnderCardToExileAndBack" {
 }
 
 scenario "MutateTest.testMutateCardOverCardToExileAndBack" {
-  skip "unadjudicated: copies of 'Beastcaller Savant' in A's Battlefield is 0, expected 1"
+  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Beastcaller Savant' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -514,7 +514,7 @@ scenario "MutateTest.testMutateCardUnderTokenToExileAndBack" {
 }
 
 scenario "MutateTest.testMutateCardOverTokenToExileAndBack" {
-  skip "unadjudicated: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1"
+  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -871,7 +871,7 @@ scenario "MutateTest.testTripleMutateUnderUnderUnder" {
 }
 
 scenario "MutateTest.testMutateCardUnderPersistCard" {
-  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1"
+  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -921,7 +921,7 @@ scenario "MutateTest.testMutateCardOverPersistCard" {
 }
 
 scenario "MutateTest.testMutateCardUnderUndyingCard" {
-  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1"
+  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -949,7 +949,7 @@ scenario "MutateTest.testMutateCardUnderUndyingCard" {
 }
 
 scenario "MutateTest.testMutateCardOverUndyingCard" {
-  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1"
+  skip "known issue: A merged permanent's lower cards' dies triggers don't trigger (ran: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -977,7 +977,7 @@ scenario "MutateTest.testMutateCardOverUndyingCard" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToHandUnder" {
-  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Hand is 0, expected 1"
+  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Brokkos, Apex of Forever' in A's Hand is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1003,7 +1003,7 @@ scenario "MutateTest.setupTestMutateDiesReturnToHandUnder" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToHandOver" {
-  skip "unadjudicated: copies of 'Mortus Strider' in A's Hand is 0, expected 1"
+  skip "known issue: A merged permanent's lower cards' dies triggers don't trigger (ran: copies of 'Mortus Strider' in A's Hand is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1029,7 +1029,7 @@ scenario "MutateTest.setupTestMutateDiesReturnToHandOver" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToLibraryUnder" {
-  skip "unadjudicated: copies of 'Brokkos, Apex of Forever' in A's Library is 0, expected 1"
+  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Brokkos, Apex of Forever' in A's Library is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1057,7 +1057,7 @@ scenario "MutateTest.setupTestMutateDiesReturnToLibraryUnder" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToLibraryOver" {
-  skip "unadjudicated: copies of 'Banehound' in A's Library is 0, expected 1"
+  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Banehound' in A's Library is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1123,7 +1123,7 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverOverCard" {
 }
 
 scenario "MutateTest.testSpellMultipleSameTargetOnStackMutateOver" {
-  skip "unadjudicated: cast 'Seeds of Strength' is not legal for A at turn 1 precombat_main; legal options: [cast 'Sea-Dasher Octopus'; cast 'Sea-Dasher Octopus' mutated; pass]"
+  skip "known issue: Separate 'target' instances can't name the same object (ran: cast 'Seeds of Strength' is not legal for A at turn 1 precombat_main; legal options: [cast 'Sea-Dasher Octopus'; cast 'Sea-Dasher Octopus' mutated; pass])"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"

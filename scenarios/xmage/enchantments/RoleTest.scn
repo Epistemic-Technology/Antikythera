@@ -38,7 +38,6 @@ scenario "RoleTest.testReplace" {
 }
 
 scenario "RoleTest.testReplaceResponse" {
-  skip "unadjudicated: copies of 'Cursed' in A's Battlefield is 0, expected 1"
   # from cards/enchantments/RoleTest.java
   battlefield A: 4 "Plateau"
   battlefield A: "Nexus Wardens"
@@ -84,7 +83,6 @@ scenario "RoleTest.testSeparatePlayer" {
 }
 
 scenario "RoleTest.testDoesntEnter" {
-  skip "unadjudicated: life of A is 22, expected 20"
   # from cards/enchantments/RoleTest.java
   battlefield A: 6 "Scrubland"
   battlefield A: "Nexus Wardens"
@@ -104,7 +102,7 @@ scenario "RoleTest.testDoesntEnter" {
 }
 
 scenario "RoleTest.testProtectionNotCreated" {
-  skip "unadjudicated: life of A is 22, expected 20"
+  skip "known issue: A Role token is created on a creature it can't enchant (ran: life of A is 22, expected 20)"
   # from cards/enchantments/RoleTest.java
   battlefield A: "Azorius First-Wing"
   battlefield A: "Nexus Wardens"

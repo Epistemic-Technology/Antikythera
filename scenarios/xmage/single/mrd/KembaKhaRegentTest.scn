@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "KembaKhaRegentTest.testKembaRemovedInResponse" {
-  skip "unadjudicated: copies of 'Cat' in A's Battlefield is 0, expected 2"
+  skip "known issue: What was attached to a creature is forgotten once it dies (ran: copies of 'Cat' in A's Battlefield is 0, expected 2)"
   # from cards/single/mrd/KembaKhaRegentTest.java
   battlefield A: 3 "Scrubland"
   battlefield A: "Kemba, Kha Regent"

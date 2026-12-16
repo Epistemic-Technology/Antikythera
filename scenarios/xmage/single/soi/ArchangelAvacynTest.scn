@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ArchangelAvacynTest.TransformOnlyOnceTest" {
-  skip "unadjudicated: copies of 'Wall of Roots' in A's Battlefield is 0, expected 1"
+  skip "known issue: A delayed transform ignores a transformation since (ran: copies of 'Wall of Roots' in A's Battlefield is 0, expected 1)"
   # from cards/single/soi/ArchangelAvacynTest.java
   battlefield A: "Archangel Avacyn"
   battlefield A: "Wall of Roots"

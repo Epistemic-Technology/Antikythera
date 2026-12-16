@@ -80,7 +80,6 @@ scenario "ExploreTest.exploreLandToBattlefield" {
 }
 
 scenario "ExploreTest.exploreEmptyLibrary" {
-  skip "unadjudicated: +1/+1 counters on 'Nicanzil, Current Conductor' is 1, expected 0"
   # from cards/abilities/keywords/ExploreTest.java
   battlefield A: "Wildgrowth Walker"
   battlefield A: "Nicanzil, Current Conductor"

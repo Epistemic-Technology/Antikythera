@@ -18,7 +18,6 @@ scenario "OneShotNonTargetTest.BlackSunsTwilightAdjusterWithTargetTest" {
 }
 
 scenario "OneShotNonTargetTest.MuseVesselTest" {
-  skip "unadjudicated: engine panicked: internal error: entered unreachable code: choice Target(Object(ObjId(97v3))) does not fit flow Priority"
   # from cards/abilities/oneshot/OneShotNonTargetTest.java
   hand A: "Muse Vessel"
   battlefield A: 30 "Plains"

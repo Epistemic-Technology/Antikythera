@@ -20,7 +20,6 @@ scenario "TwoFacedCardEffectsTest.testCopyCardWithTransform" {
 }
 
 scenario "TwoFacedCardEffectsTest.testCopyCantTransform" {
-  skip "unadjudicated: copies of 'Mayor of Avabruck' in B's Battlefield is 0, expected 1"
   # from cards/conditional/twofaced/TwoFacedCardEffectsTest.java
   hand A: "Mayor of Avabruck"
   battlefield A: 2 "Forest"

@@ -43,7 +43,7 @@ scenario "TheOzolithTest.testTheOzolithGiveCounters" {
 }
 
 scenario "TheOzolithTest.testTheOzolithCantGiveAnyCounters" {
-  skip "unadjudicated: +1/+1 counters on 'The Ozolith' is 0, expected 2"
+  skip "known issue: Moving counters removes them when they can't be put (ran: +1/+1 counters on 'The Ozolith' is 0, expected 2)"
   # from cards/single/iko/TheOzolithTest.java
   battlefield A: 3 "Swamp"
   battlefield A: "The Ozolith"
@@ -61,7 +61,7 @@ scenario "TheOzolithTest.testTheOzolithCantGiveAnyCounters" {
 }
 
 scenario "TheOzolithTest.testTheOzolithCantGiveSomeCounters" {
-  skip "unadjudicated: +1/+1 counters on 'The Ozolith' is 0, expected 2"
+  skip "known issue: Moving counters removes them when they can't be put (ran: +1/+1 counters on 'The Ozolith' is 0, expected 2)"
   # from cards/single/iko/TheOzolithTest.java
   battlefield A: 6 "Bayou"
   battlefield A: "The Ozolith"

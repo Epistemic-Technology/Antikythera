@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TokenLimitTest.testOnePlayerHitsLimit" {
-  skip "unadjudicated: copies of 'Warrior' in A's Battlefield is 512, expected 500"
+  skip "adjudicated: no rule caps the number of tokens; the test asserts XMage's limit of 500 (ran: copies of 'Warrior' in A's Battlefield is 512, expected 500)"
   # from cards/rules/TokenLimitTest.java
   battlefield A: 4 "Anointed Procession"
   battlefield A: 34 "Plains"
@@ -19,7 +19,7 @@ scenario "TokenLimitTest.testOnePlayerHitsLimit" {
 }
 
 scenario "TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer" {
-  skip "unadjudicated: copies of 'Warrior' in A's Battlefield is 0, expected 500"
+  skip "known issue: X is capped at 30 (ran: copies of 'Warrior' in A's Battlefield is 0, expected 500)"
   # from cards/rules/TokenLimitTest.java
   hand A: "Secure the Wastes"
   battlefield A: 33 "Plains"

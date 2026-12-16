@@ -126,7 +126,7 @@ scenario "SatoruTheInfiltratorTest.test_Tokens" {
 }
 
 scenario "SatoruTheInfiltratorTest.test_CopySatoruOnStack" {
-  skip "unadjudicated: cards in A's Hand is 0, expected 1"
+  skip "known issue: 'This or another X enters' applies the filter to this (ran: cards in A's Hand is 0, expected 1)"
   # from cards/single/otj/SatoruTheInfiltratorTest.java
   hand A: "Satoru, the Infiltrator"
   battlefield A: 3 "Tropical Island"

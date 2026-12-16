@@ -33,7 +33,7 @@ scenario "WildPairTest.testShimmererCourser" {
 }
 
 scenario "WildPairTest.testMemniteMaro" {
-  skip "unadjudicated: copies of 'Maro' in A's Battlefield is 0, expected 1"
+  skip "known issue: A search by power or toughness ignores a characteristic-defining ability (ran: copies of 'Maro' in A's Battlefield is 0, expected 1)"
   # from cards/single/plc/WildPairTest.java
   battlefield A: "Wild Pair"
   hand A: "Wastes"

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GhaltaAndMavrenTest.test_ghalta_attack_alone_dinosaur" {
-  skip "unadjudicated: A's Battlefield contains 'Dinosaur' but should not"
+  skip "known issue: Ghalta and Mavren's Dinosaur is 3/3 when X is 0 (ran: A's Battlefield contains 'Dinosaur' but should not)"
   # from cards/single/mom/GhaltaAndMavrenTest.java
   lenient combat
   battlefield A: "Ghalta and Mavren"

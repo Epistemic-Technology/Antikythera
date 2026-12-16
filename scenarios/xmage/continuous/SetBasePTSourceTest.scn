@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SetBasePTSourceTest.testCDAsetPT" {
-  skip "unadjudicated: copies of 'Enigma Drake' in A's Hand is 0, expected 1"
+  skip "known issue: A search by power or toughness ignores a characteristic-defining ability (ran: copies of 'Enigma Drake' in A's Hand is 0, expected 1)"
   # from cards/continuous/SetBasePTSourceTest.java
   graveyard A: 6 "Shock"
   battlefield A: "Rootless Yew"

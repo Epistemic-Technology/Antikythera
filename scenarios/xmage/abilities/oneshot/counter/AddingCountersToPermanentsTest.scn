@@ -24,7 +24,7 @@ scenario "AddingCountersToPermanentsTest.testBlackSunsZenith" {
 }
 
 scenario "AddingCountersToPermanentsTest.testFairgroundsTrumpeter" {
-  skip "unadjudicated: power/toughness of 'Fairgrounds Trumpeter' is [(2, 2)], expected 3/3"
+  skip "known issue: Counters a permanent enters with aren't counters put on it this turn (ran: power/toughness of 'Fairgrounds Trumpeter' is [(2, 2)], expected 3/3)"
   # from cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java
   battlefield A: 7 "Forest"
   hand A: "Fairgrounds Trumpeter"

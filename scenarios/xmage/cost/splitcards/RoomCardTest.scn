@@ -42,7 +42,7 @@ scenario "RoomCardTest.testCopyOnStack" {
 }
 
 scenario "RoomCardTest.testNameMatchOnStack" {
-  skip "unadjudicated: activating 'Mindreaver' is not legal for A at turn 1 precombat_main; legal options: [cast 'Mindreaver'; pass]"
+  skip "known issue: same-name filters compare definitions (a split card's halves) (ran: activating 'Mindreaver' is not legal for A at turn 1 precombat_main; legal options: [cast 'Mindreaver'; pass])"
   # from cards/cost/splitcards/RoomCardTest.java
   hand A: "Bottomless Pool // Locker Room"
   hand A: "Twiddle"
@@ -65,7 +65,7 @@ scenario "RoomCardTest.testNameMatchOnStack" {
 }
 
 scenario "RoomCardTest.testSakashimaCopiesRoomCard" {
-  skip "unadjudicated: A's Battlefield contains 'Sakashima the Impostor' but should not"
+  skip "known issue: A copy of a Room enters with a door unlocked (ran: A's Battlefield contains 'Sakashima the Impostor' but should not)"
   # from cards/cost/splitcards/RoomCardTest.java
   hand A: "Bottomless Pool // Locker Room"
   battlefield A: 10 "Island"

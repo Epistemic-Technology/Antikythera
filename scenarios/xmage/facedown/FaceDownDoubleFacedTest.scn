@@ -21,7 +21,6 @@ scenario "FaceDownDoubleFacedTest.test_TransformingDoubleFaced_StaysFaceUp" {
 }
 
 scenario "FaceDownDoubleFacedTest.test_ModalDoubleFaced_StaysFaceUp" {
-  skip "unadjudicated: A's Battlefield contains 'face-down creature' but should not"
   # from cards/facedown/FaceDownDoubleFacedTest.java
   battlefield A: "Kazandu Mammoth"
   hand A: "Ixidron"
@@ -40,7 +39,6 @@ scenario "FaceDownDoubleFacedTest.test_ModalDoubleFaced_StaysFaceUp" {
 }
 
 scenario "FaceDownDoubleFacedTest.test_Melded_StaysFaceUp" {
-  skip "unadjudicated: A's Battlefield contains 'face-down creature' but should not"
   # from cards/facedown/FaceDownDoubleFacedTest.java
   battlefield A: "Bruna, the Fading Light"
   battlefield A: "Gisela, the Broken Blade"
@@ -61,7 +59,7 @@ scenario "FaceDownDoubleFacedTest.test_Melded_StaysFaceUp" {
 }
 
 scenario "FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp" {
-  skip "unadjudicated: A's Battlefield contains 'face-down creature' but should not"
+  skip "known issue: A merged permanent with a double-faced card in it can be turned face down (ran: A's Battlefield contains 'face-down creature' but should not)"
   # from cards/facedown/FaceDownDoubleFacedTest.java
   hand A: "Dreamtail Heron"
   battlefield A: 4 "Island"

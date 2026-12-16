@@ -120,11 +120,24 @@ impl GameState {
                     return None;
                 }
                 let main = def_of(card);
+                let f = main.faces.get(usize::from(face)).copied();
+                // From the top of the library, by the permission that
+                // covers this face: for life when none takes mana.
+                let alt = if self.objects[card].zone == Zone::Library {
+                    let perms = self.top_permissions_as(player, card, f);
+                    if !perms.is_empty() && perms.iter().all(|t| t.life) {
+                        AltCast::PayLife
+                    } else {
+                        AltCast::None
+                    }
+                } else {
+                    AltCast::None
+                };
                 CastWay {
                     adventure: matches!(main.layout, Layout::Adventure | Layout::Omen),
-                    ..CastWay::new(card, AltCast::None)
+                    ..CastWay::new(card, alt)
                 }
-                .face(main.faces.get(usize::from(face)).copied())
+                .face(f)
             }
             Choice::Cast(id) => self.cast_way_of(player, id),
             _ => return None,
@@ -347,6 +360,21 @@ impl GameState {
                 // enters with an additional +1/+1 counter on it."
                 top_counter = perms.iter().any(|t| t.counter)
                     && self.pool.get(self.objects[id].def).is_creature();
+            }
+            // The same for its Adventure or other half.
+            Choice::CastFace { card, face } if self.objects[card].zone == Zone::Library => {
+                let f = self
+                    .pool
+                    .get(self.objects[card].def)
+                    .faces
+                    .get(usize::from(face))
+                    .copied();
+                let perms = self.top_permissions_as(player, card, f);
+                if !perms.iter().any(|t| !t.once)
+                    && let Some((src, a)) = perms.first().and_then(|t| t.src)
+                {
+                    self.activated_once.push((src, a));
+                }
             }
             // "Once each turn, you may cast a spell ... from among cards
             // exiled with Maralen this turn": that permission is used.

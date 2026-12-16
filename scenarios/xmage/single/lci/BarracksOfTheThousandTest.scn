@@ -28,7 +28,7 @@ scenario "BarracksOfTheThousandTest.trigger_simple" {
 }
 
 scenario "BarracksOfTheThousandTest.trigger_onceTwice_doublemana" {
-  skip "unadjudicated: copies of 'Gnome Soldier' in A's Battlefield is 2, expected 3"
+  skip "known issue: 'using mana produced by this' ignores mana left in the pool (ran: copies of 'Gnome Soldier' in A's Battlefield is 2, expected 3)"
   # from cards/single/lci/BarracksOfTheThousandTest.java
   battlefield A: "Mana Reflection"
   hand A: "Armored Warhorse"

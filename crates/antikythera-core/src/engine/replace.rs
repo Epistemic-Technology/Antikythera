@@ -1642,6 +1642,8 @@ impl GameState {
         f.matches(src, ctl, &c, Some(source), Some(controller))
             && (!f.needs_state_any()
                 || ((on_battlefield || mana_value_only) && self.status_ok(f, src)))
+            // "by creatures blocking it" (Armored Transport).
+            && self.combat_with_ok(f.combat_with, Some(source), src)
     }
 
     /// Whether damage (combat damage, with `combat`) dealt now can't be

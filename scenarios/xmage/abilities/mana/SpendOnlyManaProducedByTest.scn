@@ -14,7 +14,7 @@ scenario "SpendOnlyManaProducedByTest.testImperiosaurPlayable" {
 }
 
 scenario "SpendOnlyManaProducedByTest.castMyrSuperion" {
-  skip "unadjudicated: cast 'Myr Superion' is not legal for A at turn 1 precombat_main; legal options: [activate 'Palladium Myr'; pass]"
+  skip "known issue: Myr Superion can't be cast with {C}{C} from one creature (ran: cast 'Myr Superion' is not legal for A at turn 1 precombat_main; legal options: [activate 'Palladium Myr'; pass])"
   # from cards/abilities/mana/SpendOnlyManaProducedByTest.java
   hand A: "Myr Superion"
   battlefield A: "Palladium Myr"

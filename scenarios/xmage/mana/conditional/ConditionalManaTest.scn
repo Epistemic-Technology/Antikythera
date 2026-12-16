@@ -58,7 +58,7 @@ scenario "ConditionalManaTest.CultivatorDroneColorlessAbility" {
 }
 
 scenario "ConditionalManaTest.CultivatorDroneColorlessCost" {
-  skip "unadjudicated: 'Cultivator Drone' has flying is false, expected true"
+  skip "known issue: restricted and rider mana can't pay a cost an effect asks for (ran: 'Cultivator Drone' has flying is false, expected true)"
   # from cards/mana/conditional/ConditionalManaTest.java
   lenient combat
   battlefield A: "Cultivator Drone"
@@ -85,7 +85,7 @@ scenario "ConditionalManaTest.DictateOfKarametra_AutoPay" {
 }
 
 scenario "ConditionalManaTest.testConditionalManaSoftCounter" {
-  skip "unadjudicated: copies of 'Gigantosaurus' in A's Battlefield is 0, expected 1"
+  skip "known issue: restricted and rider mana can't pay a cost an effect asks for (ran: copies of 'Gigantosaurus' in A's Battlefield is 0, expected 1)"
   # from cards/mana/conditional/ConditionalManaTest.java
   hand A: "Fallaji Excavation"
   hand A: "Gigantosaurus"
@@ -104,7 +104,7 @@ scenario "ConditionalManaTest.testConditionalManaSoftCounter" {
 }
 
 scenario "ConditionalManaTest.testConditionalManaCantSoftCounter" {
-  skip "unadjudicated: cast 'Mana Leak' is not legal for B at turn 1 precombat_main; legal options: [pass]"
+  skip "unadjudicated: queued answer YesNo(true) was never used"
   # from cards/mana/conditional/ConditionalManaTest.java
   battlefield A: "Jaya Ballard"
   hand A: "Gigantosaurus"

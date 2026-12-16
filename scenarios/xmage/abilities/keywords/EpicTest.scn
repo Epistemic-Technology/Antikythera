@@ -16,7 +16,7 @@ scenario "EpicTest.testEndlessSwarm" {
 }
 
 scenario "EpicTest.testEndlessSwarmCopied" {
-  skip "unadjudicated: copies of 'Snake' in A's Battlefield is 18, expected 30"
+  skip "known issue: A copy of a spell loses what was true of its casting (ran: copies of 'Snake' in A's Battlefield is 18, expected 30)"
   # from cards/abilities/keywords/EpicTest.java
   battlefield A: 10 "Tropical Island"
   hand A: 3 "Forest"

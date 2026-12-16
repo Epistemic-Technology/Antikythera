@@ -84,7 +84,7 @@ scenario "UndyingTest.testUndyingMikaeusTheUnhallowed" {
 }
 
 scenario "UndyingTest.testUndyingMikaeusAndTatterkite" {
-  skip "unadjudicated: +1/+1 counters on 'Tatterkite' is 1, expected 0"
+  skip "known issue: 'Enters with a counter' ignores 'can't have counters put on it' (ran: +1/+1 counters on 'Tatterkite' is 1, expected 0)"
   # from cards/abilities/keywords/UndyingTest.java
   hand A: "Lightning Bolt"
   battlefield A: "Mountain"
@@ -102,7 +102,7 @@ scenario "UndyingTest.testUndyingMikaeusAndTatterkite" {
 }
 
 scenario "UndyingTest.testUndyingMikaeusAndTatterkiteSacrifice" {
-  skip "unadjudicated: +1/+1 counters on 'Tatterkite' is 1, expected 0"
+  skip "known issue: 'Enters with a counter' ignores 'can't have counters put on it' (ran: +1/+1 counters on 'Tatterkite' is 1, expected 0)"
   # from cards/abilities/keywords/UndyingTest.java
   battlefield A: "Ashnod's Altar"
   battlefield A: "Mikaeus, the Unhallowed"

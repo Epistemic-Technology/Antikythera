@@ -22,7 +22,6 @@ scenario "TargetRestrictionsTest.testDreamLeashWorks" {
 }
 
 scenario "TargetRestrictionsTest.testDreamLeashUntappingAsResponseToCast" {
-  skip "unadjudicated: scripted cast for B at turn 1 precombat_main was never offered a decision there (now at turn 1 begin_combat)"
   # from cards/targets/TargetRestrictionsTest.java
   battlefield A: 6 "Island"
   hand A: "Dream Leash"

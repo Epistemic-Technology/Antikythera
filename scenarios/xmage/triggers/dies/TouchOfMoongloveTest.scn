@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TouchOfMoongloveTest.testDiesAndControllerDamage" {
-  skip "unadjudicated: copies of 'Cleric of the Forward Order' in A's Graveyard is 0, expected 1"
   # from cards/triggers/dies/TouchOfMoongloveTest.java
   lenient combat
   battlefield A: 2 "Plains"

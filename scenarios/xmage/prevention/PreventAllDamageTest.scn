@@ -53,7 +53,6 @@ scenario "PreventAllDamageTest.test_EtherealHaze" {
 }
 
 scenario "PreventAllDamageTest.test_ArmoredTransport" {
-  skip "unadjudicated: copies of 'Armored Transport' in B's Graveyard is 0, expected 1"
   # from cards/prevention/PreventAllDamageTest.java
   lenient combat
   battlefield A: "Armored Transport"

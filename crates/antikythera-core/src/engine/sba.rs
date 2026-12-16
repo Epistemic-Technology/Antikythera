@@ -306,12 +306,16 @@ impl GameState {
                 }
                 // 704.5n: an Equipment attached to something it cannot
                 // equip becomes unattached.
+                // CR 301.5c: so does an Equipment that is also a creature.
                 if def.is_equipment()
                     && o.attached_to.is_some_and(|t| {
                         !self.is_legal_attachment(TargetSpec::Creature, t)
                             || self.protected_attachment(id, t)
                             || !self.can_be_equipped(t)
                             || !self.attach_only_ok(id, t)
+                            || chars
+                                .get(id, o)
+                                .is_some_and(crate::state::Characteristics::is_creature)
                     })
                 {
                     unattach.push(id);

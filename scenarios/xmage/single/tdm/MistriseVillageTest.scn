@@ -59,7 +59,7 @@ scenario "MistriseVillageTest.testCastCounterAfterCastingSpell" {
 }
 
 scenario "MistriseVillageTest.testMultipleMistriseNotConsecutive" {
-  skip "unadjudicated: cast 'Force of Negation' is not legal for B at turn 1 precombat_main; legal options: [pass]"
+  skip "unadjudicated: scripted cast for B at turn 1 postcombat_main was never offered a decision there (now at turn 1 end)"
   # from cards/single/tdm/MistriseVillageTest.java
   battlefield A: 2 "Mistrise Village"
   battlefield A: 8 "Island"
@@ -89,7 +89,7 @@ scenario "MistriseVillageTest.testMultipleMistriseNotConsecutive" {
 }
 
 scenario "MistriseVillageTest.testCastingMultipleSpells" {
-  skip "unadjudicated: cast 'Force of Negation' is not legal for B at turn 1 precombat_main; legal options: [pass]"
+  skip "unadjudicated: scripted cast for B at turn 1 postcombat_main was never offered a decision there (now at turn 1 end)"
   # from cards/single/tdm/MistriseVillageTest.java
   battlefield A: 2 "Mistrise Village"
   battlefield A: 13 "Island"

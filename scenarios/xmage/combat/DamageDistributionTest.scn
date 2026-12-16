@@ -28,7 +28,6 @@ scenario "DamageDistributionTest.testNotAttackingVersusDoubleStrike" {
 }
 
 scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructible" {
-  skip "unadjudicated: life of A is 20, expected 17"
   # from combat/DamageDistributionTest.java
   lenient combat
   battlefield A: "Darksteel Gargoyle"
@@ -73,7 +72,6 @@ scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructibleGod"
 }
 
 scenario "DamageDistributionTest.testTrampleDeathtouch" {
-  skip "unadjudicated: life of B is 20, expected 15"
   # from combat/DamageDistributionTest.java
   lenient combat
   battlefield A: 2 "Swamp"

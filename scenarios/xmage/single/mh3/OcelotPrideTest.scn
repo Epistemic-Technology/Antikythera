@@ -36,7 +36,7 @@ scenario "OcelotPrideTest.test_Trigger_NoCitysBlessing" {
 }
 
 scenario "OcelotPrideTest.test_Trigger_CitysBlessing" {
-  skip "unadjudicated: copies of 'Crab' in A's Battlefield is 1, expected 2"
+  skip "known issue: The city's blessing arrives after the ability that earned it (ran: copies of 'Crab' in A's Battlefield is 1, expected 2)"
   # from cards/single/mh3/OcelotPrideTest.java
   lenient combat
   battlefield A: "Ocelot Pride"

@@ -55,7 +55,7 @@ scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_NotEquipped
 }
 
 scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureSacrificedAsCost_NoCopy" {
-  skip "unadjudicated: life of A is 26, expected 23"
+  skip "known issue: Illusionist's Bracers copies an ability whose cost sacrificed the creature (ran: life of A is 26, expected 23)"
   # from cards/rules/ManaAbilityActivationTriggersTest.java
   battlefield A: "Illusionist's Bracers"
   battlefield A: 3 "Mountain"
