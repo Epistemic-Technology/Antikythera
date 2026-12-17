@@ -212,7 +212,7 @@ scenario "Nethergoyf in play grows as its owner's graveyard gains a card type" {
 }
 
 scenario "Lurrus: one permanent spell of mana value 2 or less from the graveyard each turn" {
-  battlefield A: "Lurrus of the Dream-Den", 4 "Plains"
+  battlefield A: "Lurrus of the Dream-Den", 3 "Plains", "Forest"
   graveyard A: "Grizzly Bears", "Ornithopter"
   library A: 30 "Plains"
   library B: 30 "Plains"

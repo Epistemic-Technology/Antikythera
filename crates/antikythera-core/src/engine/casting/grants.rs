@@ -250,7 +250,9 @@ impl GameState {
             };
             if g.zone != Zone::Graveyard
                 || !(g.players || o.owner == who)
-                || !g.cards.matches(spell, o.owner, &chars, Some(src), Some(who))
+                || !g
+                    .cards
+                    .matches(spell, o.owner, &chars, Some(src), Some(who))
                 || (r.once && !self.activated_once.contains(&(src, a)))
             {
                 continue;
@@ -378,14 +380,22 @@ impl GameState {
             Some(f) => self.printed(f),
             None => self.base_characteristics(o),
         });
+        // "with mana value 2 or less" (Lurrus of the Dream-Den): the
+        // card's mana value, X as 0 (CR 202.3e; `grave_cast_x_cap` bounds
+        // the X of a spell cast this way). `ObjFilter::matches` leaves a
+        // mana value to the state.
+        let mv = o.map(|o| self.pool.get(face.unwrap_or(o.def)).mana_cost.mana_value());
         self.card_grants_in_force()
             .filter(move |(src, who, _, g)| {
-                let (Some(o), Some(zone), Some(c)) = (o, zone, chars.as_ref()) else {
+                let (Some(o), Some(zone), Some(c), Some(mv)) = (o, zone, chars.as_ref(), mv) else {
                     return false;
                 };
                 g.zone == zone
                     && (g.players || o.owner == *who)
                     && g.cards.matches(card, o.owner, c, Some(*src), Some(*who))
+                    && g.cards
+                        .mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
             })
             .map(|(src, _, a, g)| (src, a, &g.grant))
     }
