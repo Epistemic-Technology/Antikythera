@@ -59,7 +59,6 @@ scenario "FaceDownDoubleFacedTest.test_Melded_StaysFaceUp" {
 }
 
 scenario "FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp" {
-  skip "known issue: A merged permanent with a double-faced card in it can be turned face down (ran: A's Battlefield contains 'face-down creature' but should not)"
   # from cards/facedown/FaceDownDoubleFacedTest.java
   hand A: "Dreamtail Heron"
   battlefield A: 4 "Island"

@@ -1215,7 +1215,10 @@ impl GameState {
         let components = if self.merged.is_empty() {
             SmallVec::new()
         } else {
-            self.merged_zone_change(id)
+            let before = self.merged.len();
+            let c = self.merged_zone_change(id);
+            self.merged_leaving = self.merged.len() < before;
+            c
         };
         self.emit(Event::ZoneChange {
             old: id,
@@ -1224,6 +1227,7 @@ impl GameState {
             from: old.zone,
             to,
         });
+        self.merged_leaving = false;
         // A permanent that can't have counters put on it enters with none
         // (Tatterkite returned by undying; Solemnity).
         if to == Zone::Battlefield
@@ -1305,14 +1309,26 @@ impl GameState {
         if old.zone == Zone::Battlefield && !self.linked_exiles.is_empty() {
             self.return_exiled_until(id);
         }
-        for c in components {
-            if self
-                .objects
-                .get(c)
-                .is_some_and(|o| o.zone == Zone::PhasedOut)
-            {
-                let owner = self.objects[c].owner;
-                self.move_object_now(c, to, to_top, owner, Enter::default());
+        if !components.is_empty() {
+            let mut siblings: SmallVec<[ObjId; 3]> = SmallVec::new();
+            for c in components {
+                if self
+                    .objects
+                    .get(c)
+                    .is_some_and(|o| o.zone == Zone::PhasedOut)
+                {
+                    let owner = self.objects[c].owner;
+                    siblings.push(self.move_object_now(c, to, to_top, owner, Enter::default()));
+                }
+            }
+            if to != Zone::Battlefield && !siblings.is_empty() {
+                let objects = &self.objects;
+                self.merged_left.retain(|(top, _)| {
+                    objects
+                        .get(*top)
+                        .is_some_and(|o| o.zone != Zone::Battlefield)
+                });
+                self.merged_left.push((new, siblings));
             }
         }
         // CR 712.21: a melded permanent leaving the battlefield puts both

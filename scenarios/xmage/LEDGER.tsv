@@ -1002,10 +1002,10 @@ pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCard
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardToLibrary	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenToLibrary	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenToLibrary	
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardToExileAndBack	mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of "Dreamtail Heron" in A's Battlefield is 0, expected 1)
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardToExileAndBack	mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of "Beastcaller Savant" in A's Battlefield is 0, expected 1)
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderCardToExileAndBack	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardToExileAndBack	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderTokenToExileAndBack	
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenToExileAndBack	mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of "Dreamtail Heron" in A's Battlefield is 0, expected 1)
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverTokenToExileAndBack	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardUnderCard	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardOverCard	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCountCardUnderToken	
@@ -1089,14 +1089,14 @@ internals	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnde
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverCardFlip	ignored in XMage; expression: false ? AKKI_LAVARUNNER : DREAMTAIL_HERON; expression: creature; internals: raw Java
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderRegeneratedCard	expression: true ? CUDGEL_TROLL : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverRegeneratedCard	expression: false ? CUDGEL_TROLL : DREAMTAIL_HERON; expression: creature
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderPersistCard	mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of "Brokkos, Apex of Forever" in A's Battlefield is 0, expected 1)
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderPersistCard	
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverPersistCard	activating "Aerie Ouphes" is not legal for A at turn 1 postcombat_main; legal options: [activate "Brokkos, Apex of Forever"; pass]
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderUndyingCard	mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of "Brokkos, Apex of Forever" in A's Battlefield is 0, expected 1)
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverUndyingCard	A merged permanent's lower cards' dies triggers don't trigger (ran: copies of "Brokkos, Apex of Forever" in A's Battlefield is 0, expected 1)
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandUnder	mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of "Brokkos, Apex of Forever" in A's Hand is 0, expected 1)
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandOver	A merged permanent's lower cards' dies triggers don't trigger (ran: copies of "Mortus Strider" in A's Hand is 0, expected 1)
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryUnder	mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of "Brokkos, Apex of Forever" in A's Library is 0, expected 1)
-known-issue	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryOver	mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of "Banehound" in A's Library is 0, expected 1)
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderUndyingCard	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverUndyingCard	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandUnder	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandOver	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryUnder	
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryOver	
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverUnderCard	cast "Brokkos, Apex of Forever" is not legal for A at turn 1 precombat_main; legal options: [cast "Brokkos, Apex of Forever" mutated; pass]
 fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverOverCard	cast "Brokkos, Apex of Forever" is not legal for A at turn 1 precombat_main; legal options: [cast "Brokkos, Apex of Forever" mutated; pass]
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testContinuousEffectAfterMutateOver	castSpell form
@@ -2976,7 +2976,7 @@ pass	cards/facedown/BaneAlleyBrokerTest.java	BaneAlleyBrokerTest.testBaneAlleyBr
 pass	cards/facedown/FaceDownDoubleFacedTest.java	FaceDownDoubleFacedTest.test_TransformingDoubleFaced_StaysFaceUp	
 pass	cards/facedown/FaceDownDoubleFacedTest.java	FaceDownDoubleFacedTest.test_ModalDoubleFaced_StaysFaceUp	
 pass	cards/facedown/FaceDownDoubleFacedTest.java	FaceDownDoubleFacedTest.test_Melded_StaysFaceUp	
-known-issue	cards/facedown/FaceDownDoubleFacedTest.java	FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp	A merged permanent with a double-faced card in it can be turned face down (ran: A's Battlefield contains "face-down creature" but should not)
+pass	cards/facedown/FaceDownDoubleFacedTest.java	FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp	
 pass	cards/facedown/GhastlyConscriptionTest.java	GhastlyConscriptionTest.testGhastlyConscription	
 pass	cards/facedown/GrimHaruspexTest.java	GrimHaruspexTest.testMorphed	
 pass	cards/facedown/ObscuringAetherTest.java	ObscuringAetherTest.testTurnFaceDown	

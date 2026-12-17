@@ -200,6 +200,54 @@ impl GameState {
         m.cards
     }
 
+    /// CR 730.3: the objects the other components of a merged permanent
+    /// became as it left the battlefield, for an effect that found `id`,
+    /// the object its top card became, by following the permanent there
+    /// ("return it to the battlefield", "until this leaves the
+    /// battlefield"): those still in the zone `id` is in. None for an
+    /// object the effect targets where it is now.
+    pub(super) fn merged_siblings(&self, targets: &[Target], id: ObjId) -> SmallVec<[ObjId; 3]> {
+        if self.merged_left.is_empty() || targets.contains(&Target::Object(id)) {
+            return SmallVec::new();
+        }
+        let Some(zone) = self.objects.get(id).map(|o| o.zone) else {
+            return SmallVec::new();
+        };
+        self.merged_left
+            .iter()
+            .find(|(top, _)| *top == id)
+            .map(|(_, s)| {
+                s.iter()
+                    .copied()
+                    .filter(|c| self.objects.get(*c).is_some_and(|o| o.zone == zone))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// `ts` with the siblings of each object in it (`merged_siblings`).
+    pub(super) fn with_merged_siblings(
+        &self,
+        targets: &[Target],
+        ts: SmallVec<[Target; 2]>,
+    ) -> SmallVec<[Target; 2]> {
+        if self.merged_left.is_empty() {
+            return ts;
+        }
+        let mut out: SmallVec<[Target; 2]> = SmallVec::new();
+        for t in ts {
+            out.push(t);
+            if let Target::Object(id) = t {
+                out.extend(
+                    self.merged_siblings(targets, id)
+                        .into_iter()
+                        .map(Target::Object),
+                );
+            }
+        }
+        out
+    }
+
     /// CR 707.2, 730.2a: `to` became (or is becoming) a copy of `of`; a
     /// merged permanent's abilities from under its top card are copiable
     /// values, so `to` has them too. Anything `to` had from an earlier

@@ -401,7 +401,6 @@ scenario "MutateTest.testMutateCardOverTokenToLibrary" {
 }
 
 scenario "MutateTest.testMutateCardUnderCardToExileAndBack" {
-  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -438,7 +437,6 @@ scenario "MutateTest.testMutateCardUnderCardToExileAndBack" {
 }
 
 scenario "MutateTest.testMutateCardOverCardToExileAndBack" {
-  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Beastcaller Savant' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -514,7 +512,6 @@ scenario "MutateTest.testMutateCardUnderTokenToExileAndBack" {
 }
 
 scenario "MutateTest.testMutateCardOverTokenToExileAndBack" {
-  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Dreamtail Heron' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -871,7 +868,6 @@ scenario "MutateTest.testTripleMutateUnderUnderUnder" {
 }
 
 scenario "MutateTest.testMutateCardUnderPersistCard" {
-  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -921,7 +917,6 @@ scenario "MutateTest.testMutateCardOverPersistCard" {
 }
 
 scenario "MutateTest.testMutateCardUnderUndyingCard" {
-  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -949,7 +944,6 @@ scenario "MutateTest.testMutateCardUnderUndyingCard" {
 }
 
 scenario "MutateTest.testMutateCardOverUndyingCard" {
-  skip "known issue: A merged permanent's lower cards' dies triggers don't trigger (ran: copies of 'Brokkos, Apex of Forever' in A's Battlefield is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -977,7 +971,6 @@ scenario "MutateTest.testMutateCardOverUndyingCard" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToHandUnder" {
-  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Brokkos, Apex of Forever' in A's Hand is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1003,7 +996,6 @@ scenario "MutateTest.setupTestMutateDiesReturnToHandUnder" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToHandOver" {
-  skip "known issue: A merged permanent's lower cards' dies triggers don't trigger (ran: copies of 'Mortus Strider' in A's Hand is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1029,7 +1021,6 @@ scenario "MutateTest.setupTestMutateDiesReturnToHandOver" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToLibraryUnder" {
-  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Brokkos, Apex of Forever' in A's Library is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1057,7 +1048,6 @@ scenario "MutateTest.setupTestMutateDiesReturnToLibraryUnder" {
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToLibraryOver" {
-  skip "known issue: mutate leaves out a merged permanent's components when an effect finds it after it leaves (ran: copies of 'Banehound' in A's Library is 0, expected 1)"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"

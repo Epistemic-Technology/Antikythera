@@ -5816,6 +5816,7 @@ impl GameState {
             // A merged permanent's abilities from under its top card
             // (CR 702.140e).
             || !self.merged.is_empty()
+            || self.merged_leaving
     }
 
     /// Convoke and improvise (CR 702.51, 702.126): untapped creatures (each
@@ -21282,6 +21283,7 @@ impl GameState {
                     return;
                 }
                 let ts = self.recipients(ctx, *what);
+                let ts = self.with_merged_siblings(&ctx.targets, ts);
                 let together = self.begin_together(ts.len());
                 let mut returned = 0u32;
                 for t in ts {
@@ -23824,7 +23826,8 @@ impl GameState {
                 }
             }
             Effect::PutInLibrary { what, place } => {
-                for t in self.recipients(ctx, *what) {
+                let ts = self.recipients(ctx, *what);
+                for t in self.with_merged_siblings(&ctx.targets, ts) {
                     let Target::Object(id) = t else {
                         continue;
                     };
@@ -27090,6 +27093,9 @@ impl GameState {
                         ctx.created = Some(new);
                         if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                             self.link_exile(h, new, true);
+                            for c in self.merged_siblings(&[], new) {
+                                self.link_exile(h, c, true);
+                            }
                         }
                     }
                 }
@@ -27127,6 +27133,9 @@ impl GameState {
                         ctx.created = Some(new);
                         if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                             self.link_exile(ctx.source, new, *until);
+                            for c in self.merged_siblings(&[], new) {
+                                self.link_exile(ctx.source, c, *until);
+                            }
                         }
                     }
                 }
@@ -27203,6 +27212,9 @@ impl GameState {
                 } else {
                     self.recipients(ctx, *what)
                 };
+                // CR 730.3: with the other cards of a merged permanent it
+                // was, each a permanent of its own.
+                let found = self.with_merged_siblings(&ctx.targets, found);
                 // "Put all creature cards exiled with Gisa onto the
                 // battlefield under your control. They gain decayed.": the
                 // permanents they became are the group (CR 400.7).
@@ -27643,6 +27655,19 @@ impl GameState {
                             Layout::Transform | Layout::ModalDfc
                         )
                         || self.melded.iter().any(|(m, _)| *m == id)
+                        // CR 730.2j: nor a merged permanent with a
+                        // double-faced card among its components.
+                        || self.merged.iter().any(|m| {
+                            m.perm == id
+                                && m.cards.iter().any(|c| {
+                                    self.objects.get(*c).is_some_and(|o| {
+                                        matches!(
+                                            self.pool.get(o.card).layout,
+                                            Layout::Transform | Layout::ModalDfc
+                                        )
+                                    })
+                                })
+                        })
                     {
                         continue;
                     }

@@ -9,8 +9,6 @@
 MultiversalPassageTest.testMultiversalPassage	engine	Multiversal Passage asks for the life payment before the land type
 MeldTest.testMeld3	engine	A melded permanent that is exiled and returned comes back as one card
 SalvationSwanTest.test_Meld	engine	A melded permanent that is exiled and returned comes back as one card
-MutateTest.setupTestMutateDiesReturnToHandOver	engine	A merged permanent's lower cards' dies triggers don't trigger
-MutateTest.testMutateCardOverUndyingCard	engine	A merged permanent's lower cards' dies triggers don't trigger
 PrepareTest.canChoosePrepareSpellAsCardName	engine	A prepared permanent has no copy of its spell in exile
 PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost	engine	A prepared permanent has no copy of its spell in exile
 PrepareTest.cannotBecomePreparedTwiceAtTheSameTime	engine	A prepared permanent has no copy of its spell in exile
@@ -23,7 +21,6 @@ TaigamMasterOpportunistTest.testMDFC	engine	Suspend never plays a modal double-f
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast with {C}{C} from one creature
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a door unlocked
-FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp	engine	A merged permanent with a double-faced card in it can be turned face down
 SetBasePTSourceTest.testCDAsetPT	engine	A search by power or toughness ignores a characteristic-defining ability
 WildPairTest.testMemniteMaro	engine	A search by power or toughness ignores a characteristic-defining ability
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
@@ -42,14 +39,6 @@ GhaltaAndMavrenTest.test_ghalta_attack_alone_dinosaur	engine	Ghalta and Mavren's
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature
 IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	engine	A copy of a copy drops the first copy's exceptions
 UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	engine	A face-down permanent's "put into a graveyard from anywhere" doesn't trigger
-MutateTest.setupTestMutateDiesReturnToHandUnder	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
-MutateTest.setupTestMutateDiesReturnToLibraryOver	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
-MutateTest.setupTestMutateDiesReturnToLibraryUnder	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
-MutateTest.testMutateCardOverCardToExileAndBack	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
-MutateTest.testMutateCardUnderCardToExileAndBack	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
-MutateTest.testMutateCardOverTokenToExileAndBack	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
-MutateTest.testMutateCardUnderPersistCard	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
-MutateTest.testMutateCardUnderUndyingCard	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
 SurvivalTest.testExtraMainPhase	engine	"second main phase" triggers in every postcombat main phase
 SearchNameExileTests.testSearchAndExileSplitSpell	engine	same-name filters compare definitions (a split card's halves)
 RoomCardTest.testNameMatchOnStack	engine	same-name filters compare definitions (a split card's halves)

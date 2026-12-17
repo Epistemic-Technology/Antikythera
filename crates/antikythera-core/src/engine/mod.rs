@@ -829,6 +829,8 @@ impl GameState {
             delve_exiled: Vec::new(),
             melded: Vec::new(),
             merged: Vec::new(),
+            merged_left: Vec::new(),
+            merged_leaving: false,
             temp_copies: Vec::new(),
             linking: None,
             spent_mana: Vec::new(),

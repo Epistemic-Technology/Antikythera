@@ -1186,10 +1186,6 @@ wrong thing in some case.
   of its two cards (CR 712.21c): Brisela flickered returns Gisela alone;
   Salvation Swan returns one of Hanweir's cards. `MeldTest`,
   `SalvationSwanTest`.
-- **A merged permanent's lower cards' dies triggers don't trigger.** When a
-  mutated permanent dies, a leaves-the-battlefield ability from a card that
-  isn't on top (Mortus Strider's, undying, persist) does not trigger (CR
-  702.140e, 603.10a). `MutateTest`.
 - **A card name choice offers only the cards in the game.** "Choose a card
   name" lists the names, of every face, of the cards in the game; any card
   name may be chosen (CR 201.4).
@@ -1208,8 +1204,6 @@ wrong thing in some case.
 - **A copy of a Room enters with a door unlocked.** Sakashima copying a Room
   unlocks door 1 and its trigger fires; a Room that enters without being
   cast has neither door unlocked (CR 709.5d). `RoomCardTest`.
-- **A merged permanent with a double-faced card in it can be turned face
-  down.** Ixidron turns it face down (CR 730.2j). `FaceDownDoubleFacedTest`.
 - **A search by power or toughness ignores a characteristic-defining
   ability.** Rootless Yew does not find Enigma Drake, nor Wild Pair Maro:
   their power in the library is read as printed (CR 604.3).
@@ -1849,11 +1843,11 @@ by rejecting the form at compile time or by binding it correctly.
     Boiler's "or remove a plague counter from it" is chosen by counter
     kind in the `OneOf` renderer.
   - Simplifications the agents were unsure of, which change meaning in
-    some games: mutate leaves out a merged permanent's components
-    becoming separate permanents when an effect finds it after it
-    leaves, the owner ordering its cards in a library or graveyard,
-    face-down and flip or double-faced components, a token component's
-    kind, a copy of a mutating spell (untested), and a token copy's
+    some games: mutate leaves out the owner ordering a merged
+    permanent's cards in a library or graveyard, face-down and flip
+    components, a token component's kind, an effect other than a return
+    to the battlefield or hand, a put into a library or an exile linked
+    to its source finding every card of one that left (CR 730.3), a copy of a mutating spell (untested), and a token copy's
     enters triggers from under the top card (CR 730.2-730.3); a Clone a
     mutating spell goes over becomes the spell's card, its copy effect
     gone (CR 730.2c keeps it); spend-only-from spells (Imperiosaur, Myr

@@ -3358,6 +3358,16 @@ pub struct GameState {
     /// most boards: zone changes, copies and the layers check it only
     /// when it isn't.
     pub merged: Vec<Merged>,
+    /// Merged permanents that have left the battlefield: the object the
+    /// top card became and those its other components became (CR 730.3).
+    /// An effect that finds the object the permanent became finds them
+    /// all (`GameState::merged_siblings`). Kept while the top card's
+    /// object exists off the battlefield.
+    pub merged_left: Vec<(ObjId, SmallVec<[ObjId; 3]>)>,
+    /// Set while a merged permanent's zone change is announced: its entry
+    /// is gone, and its leaves-the-battlefield abilities from under the
+    /// top card still trigger (CR 702.140e, 603.10a).
+    pub merged_leaving: bool,
     /// Copy effects with a duration ("becomes a copy of ... until end of
     /// turn"): the permanent, the definition and `except` it had before,
     /// the definition the copy gave it, and when it ends (with the
@@ -4119,6 +4129,7 @@ impl GameState {
                 || self.graveyard_trigger_cards > 0
                 || self.exile_works_cards > 0
                 || self.lookback.is_some()
+                || self.merged_leaving
                 || self.trigger_grant_sources > 0
                 || self.eot_grants > 0)
             || ((!self.delayed_triggers.is_empty() || self.suspended_count > 0)
