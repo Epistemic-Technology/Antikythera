@@ -1195,11 +1195,6 @@ wrong thing in some case.
 - **Multiversal Passage asks for the life payment before the land
   type**, where its text chooses the type first. The result is the same.
   `MultiversalPassageTest.testMultiversalPassage`.
-- **A copy of a spell loses what was true of its casting.** A copy of an
-  epic spell gets no upkeep copies (CR 702.50a, 707.10); a copy of a blitzed
-  creature spell is not sacrificed and draws nothing (CR 702.152a); a copy
-  of a spell with a card spliced onto it loses the spliced text.
-  `BlitzTest`, `CopySpellTest`, `EpicTest`.
 - **A melded permanent that is exiled and returned comes back as one card.**
   An effect that follows a melded permanent to its new zone finds only one
   of its two cards (CR 712.21c): Brisela flickered returns Gisela alone;
@@ -1216,10 +1211,6 @@ wrong thing in some case.
   keeps a `prepared` mark and makes the copy as it is cast, where CR 722.3c
   keeps a copy in exile while the permanent is prepared. Play is the same; a
   count of exiled cards is one short. `PrepareTest`.
-- **A graveyard permission for instants and sorceries misses other faces.**
-  Kess, Dissident Mage does not offer a creature card's sorcery Adventure,
-  an Omen, or a split sorcery card from the graveyard (CR 715.3a, 720.3a,
-  709.3a). `KessDissidentMageTest`, `OmenCardsTest`.
 - **Myr Superion can't be cast with {C}{C} from one creature.** Palladium
   Myr's two mana, or creature mana already in the pool, is not accepted for
   "spend only mana produced by creatures" (CR 106.6).

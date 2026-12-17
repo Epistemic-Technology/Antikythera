@@ -7,9 +7,6 @@
 #           cites the rule
 #   engine  our bug; the note names its KNOWN-ISSUES.md entry
 MultiversalPassageTest.testMultiversalPassage	engine	Multiversal Passage asks for the life payment before the land type
-EpicTest.testEndlessSwarmCopied	engine	A copy of a spell loses what was true of its casting
-BlitzTest.testBlitzCopy	engine	A copy of a spell loses what was true of its casting
-CopySpellTest.ZadaHedronGrinderAndSplicedSpell	engine	A copy of a spell loses what was true of its casting
 MeldTest.testMeld3	engine	A melded permanent that is exiled and returned comes back as one card
 SalvationSwanTest.test_Meld	engine	A melded permanent that is exiled and returned comes back as one card
 MutateTest.setupTestMutateDiesReturnToHandOver	engine	A merged permanent's lower cards' dies triggers don't trigger
@@ -23,10 +20,6 @@ PrepareTest.prepareCopySurvivesStateBasedActions	engine	A prepared permanent has
 PrepareTest.test_Blink_OldPreparedCopyCeasesToExist	engine	A prepared permanent has no copy of its spell in exile
 TaigamMasterOpportunistTest.testMDFC2	engine	Suspend never plays a modal double-faced card's land face
 TaigamMasterOpportunistTest.testMDFC	engine	Suspend never plays a modal double-faced card's land face
-OmenCardsTest.testGraveyardCast	engine	A graveyard permission for instants and sorceries misses other faces
-KessDissidentMageTest.testKessCastAdventureAfterDeath	engine	A graveyard permission for instants and sorceries misses other faces
-KessDissidentMageTest.testKessCastAdventure	engine	A graveyard permission for instants and sorceries misses other faces
-KessDissidentMageTest.test_Split_OnePart	engine	A graveyard permission for instants and sorceries misses other faces
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast with {C}{C} from one creature
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a door unlocked

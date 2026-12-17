@@ -848,6 +848,7 @@ impl GameState {
             chosen_links: Vec::new(),
             paradigms: Vec::new(),
             epics: Vec::new(),
+            epic_made: Vec::new(),
             trigger_sources: 0,
             lookback: None,
             rng,

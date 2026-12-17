@@ -3434,6 +3434,10 @@ pub struct GameState {
     /// copies, its controller unable to cast spells for the rest of the
     /// game; empty in most games.
     pub epics: Vec<EpicSpell>,
+    /// The copies epic made that are on the stack: each is a copy "except
+    /// for its epic ability" (CR 702.50a), where any other copy of an
+    /// epic spell has epic.
+    pub epic_made: Vec<ObjId>,
     /// Battlefield objects whose definition has a triggered ability, so
     /// that events on trigger-free boards cost nothing to detect over.
     pub trigger_sources: u32,

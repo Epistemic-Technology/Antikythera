@@ -85,10 +85,23 @@ impl GameState {
     /// finality counter first (CR 601.3: the player chooses which
     /// permission to use). Judged where the card is or, on the stack,
     /// where it was cast from.
-    pub(in crate::engine) fn grave_permission<'a>(
+    pub(in crate::engine) fn grave_permission(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+    ) -> Option<&GraveRider> {
+        self.grave_permission_as(p, card, None)
+    }
+
+    /// `grave_permission` for `card` cast as `face` (an Adventure, an
+    /// Omen, a split card's half): a permission to cast spells of some
+    /// kind is judged on the spell it would be (CR 601.3e), so "an instant
+    /// or sorcery spell" covers a creature card's sorcery Adventure.
+    pub(in crate::engine) fn grave_permission_as<'a>(
         &'a self,
         p: PlayerId,
         card: ObjId,
+        face: Option<crate::card::CardRef>,
     ) -> Option<&'a GraveRider> {
         let o = self.objects.get(card)?;
         if o.owner != p {
@@ -110,7 +123,10 @@ impl GameState {
                 Some(o.zone)
             };
             if zone == Some(Zone::Graveyard) {
-                let chars = self.base_characteristics(o);
+                let chars = match face {
+                    Some(f) => self.printed(f),
+                    None => self.base_characteristics(o),
+                };
                 for (who, f, r) in &self.grave_turn_grants {
                     if *who == p && f.matches(card, o.owner, &chars, None, Some(p)) {
                         take(r, &mut found);
@@ -119,7 +135,7 @@ impl GameState {
             }
         }
         if self.pool.card_grants && self.player_static_sources > 0 {
-            for (src, a, g) in self.grants_with_source(card) {
+            for (src, a, g) in self.grants_with_source_as(card, face) {
                 if let GrantedWay::Cast(r) = g
                     && (!r.once || self.grave_once_open(p, src, a))
                     && (!r.each_type || self.grave_type_pick(p, src, a, card).is_some())
@@ -215,12 +231,13 @@ impl GameState {
         &self,
         p: PlayerId,
         card: ObjId,
+        face: Option<crate::card::CardRef>,
         rider: &GraveRider,
     ) -> Option<(ObjId, crate::card::AbilityId)> {
         if !rider.once {
             return None;
         }
-        self.grants_with_source(card)
+        self.grants_with_source_as(card, face)
             .find_map(|(src, a, g)| match g {
                 GrantedWay::Cast(r) if r == rider && self.grave_once_open(p, src, a) => {
                     Some((src, a))
@@ -293,6 +310,15 @@ impl GameState {
         &self,
         card: ObjId,
     ) -> impl Iterator<Item = (ObjId, crate::card::AbilityId, &GrantedWay)> + '_ {
+        self.grants_with_source_as(card, None)
+    }
+
+    /// `grants_with_source`, the card judged as its `face` when given.
+    fn grants_with_source_as(
+        &self,
+        card: ObjId,
+        face: Option<crate::card::CardRef>,
+    ) -> impl Iterator<Item = (ObjId, crate::card::AbilityId, &GrantedWay)> + '_ {
         let o = self.objects.get(card);
         let zone = o.and_then(|o| {
             if o.zone == Zone::Stack {
@@ -301,7 +327,10 @@ impl GameState {
                 Some(o.zone)
             }
         });
-        let chars = o.map(|o| self.base_characteristics(o));
+        let chars = o.map(|o| match face {
+            Some(f) => self.printed(f),
+            None => self.base_characteristics(o),
+        });
         self.card_grants_in_force()
             .filter(move |(src, who, _, g)| {
                 let (Some(o), Some(zone), Some(c)) = (o, zone, chars.as_ref()) else {
@@ -561,7 +590,10 @@ impl GameState {
             // (Noctis): for its costs and the rider's, with its usual
             // timing. A card's own way from the graveyard comes first
             // (`cast_way_of` takes the same order).
-            if self.grave_way_open(id, def)
+            let open = self.grave_way_open(id, def);
+            // CR 709.3: a split card is cast as one half, below.
+            if open
+                && def.layout != crate::card::Layout::Split
                 && let Some(r) = self.grave_permission(p, id)
                 && self.additional_payable(p, &r.cost(), id)
                 && self.granted_castable(
@@ -573,6 +605,35 @@ impl GameState {
                 )
             {
                 options.push(Choice::Cast(id));
+            }
+            // CR 715.3a, 720.3a, 709.3a: its Adventure, its Omen or one
+            // half, when the permission covers that spell (an aftermath
+            // half has its own way; fused halves only from a hand).
+            if open
+                && matches!(
+                    def.layout,
+                    crate::card::Layout::Adventure
+                        | crate::card::Layout::Omen
+                        | crate::card::Layout::Split
+                )
+            {
+                for (i, f) in def.faces.iter().enumerate() {
+                    let face = self.pool.get(*f);
+                    if face.keywords.contains(crate::card::Keyword::Aftermath)
+                        || (def.layout == crate::card::Layout::Split && i >= 2)
+                    {
+                        continue;
+                    }
+                    if let Some(r) = self.grave_permission_as(p, id, Some(*f))
+                        && self.additional_payable(p, &r.cost(), id)
+                        && self.castable(p, face, id, sorcery_timing, sources, changers)
+                    {
+                        options.push(Choice::CastFace {
+                            card: id,
+                            face: u8::try_from(i).unwrap_or(0),
+                        });
+                    }
+                }
             }
         }
         if !ps.outside.is_empty() {
@@ -738,7 +799,7 @@ impl GameState {
         let Some(r) = self.grave_permission(p, card).filter(|r| r.once).cloned() else {
             return;
         };
-        if let Some(key) = self.grave_once_source(p, card, &r) {
+        if let Some(key) = self.grave_once_source(p, card, None, &r) {
             self.activated_once.push(key);
         }
     }

@@ -416,18 +416,18 @@ impl GameState {
         // cost, a finality counter), kept for payment and resolution.
         let rider = if way.alt == AltCast::None
             && !way.flashback
-            && way.face.is_none()
             && self.objects[way.card].zone == Zone::Graveyard
             && self.card_grants_live()
             && self.grave_way_open(way.card, self.pool.get(self.objects[way.card].def))
         {
-            self.grave_permission(player, way.card).cloned()
+            self.grave_permission_as(player, way.card, way.face)
+                .cloned()
         } else {
             None
         };
         // "Once during each of your turns": that permission is used.
         if let Some(r) = &rider
-            && let Some(key) = self.grave_once_source(player, way.card, r)
+            && let Some(key) = self.grave_once_source(player, way.card, way.face, r)
         {
             self.activated_once.push(key);
         }

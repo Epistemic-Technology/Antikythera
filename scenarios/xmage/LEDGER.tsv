@@ -384,7 +384,7 @@ pass	cards/abilities/keywords/BestowTest.java	BestowTest.testBestowSBATiming
 internals	cards/abilities/keywords/BlitzTest.java	BlitzTest.testBlitz	internals: raw Java
 pass	cards/abilities/keywords/BlitzTest.java	BlitzTest.testBlitzSacrificed	
 uncovered	cards/abilities/keywords/BlitzTest.java	BlitzTest.test_Rollback_MustNotLostBlitz_ManaAbilityFailedWhilePaying	uncovered card: Wand of the Worldsoul; activateAbility source: 0 match(es) for "{T}: The next spell you cast this turn"
-known-issue	cards/abilities/keywords/BlitzTest.java	BlitzTest.testBlitzCopy	A copy of a spell loses what was true of its casting (ran: A's Battlefield contains "Riveteers Decoy" but should not)
+pass	cards/abilities/keywords/BlitzTest.java	BlitzTest.testBlitzCopy	
 pass	cards/abilities/keywords/BlitzTest.java	BlitzTest.testBlitzClone	
 internals	cards/abilities/keywords/BlitzTest.java	BlitzTest.testNoBlitz	internals: raw Java
 internals	cards/abilities/keywords/BlitzTest.java	BlitzTest.testTenaciousUnderdogNormal	internals: raw Java; unsupported: catch
@@ -658,7 +658,7 @@ internals	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastEntwine
 fail	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastEntwine_FreeFromHand	life of A is 20, expected 17
 fail	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_ToothAndNail	copies of "Silvercoat Lion" in A's Battlefield is 0, expected 1
 pass	cards/abilities/keywords/EpicTest.java	EpicTest.testEndlessSwarm	
-known-issue	cards/abilities/keywords/EpicTest.java	EpicTest.testEndlessSwarmCopied	A copy of a spell loses what was true of its casting (ran: copies of "Snake" in A's Battlefield is 18, expected 30)
+pass	cards/abilities/keywords/EpicTest.java	EpicTest.testEndlessSwarmCopied	
 untranslated	cards/abilities/keywords/EscalateTest.java	EscalateTest.testUseOneMode	unknown name: mode=2Silvercoat Lion
 pass	cards/abilities/keywords/EscalateTest.java	EscalateTest.testGaddockTeegInteraction_ThreeCMC_OneMode	
 untranslated	cards/abilities/keywords/EscalateTest.java	EscalateTest.testGaddockTeegInteraction_ThreeCMC_TwoModes	unknown name: mode=2Gaddock Teeg
@@ -2266,7 +2266,7 @@ uncovered	cards/copy/CopySpellTest.java	CopySpellTest.BonecrusherGiantChangeTarg
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetFirst	uncovered card: Bonecrusher Giant
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetSecond	uncovered card: Bonecrusher Giant
 untranslated	cards/copy/CopySpellTest.java	CopySpellTest.ZadaHedronGrinderBoostWithCharm	unknown name: mode=2Zada, Hedron Grinder
-known-issue	cards/copy/CopySpellTest.java	CopySpellTest.ZadaHedronGrinderAndSplicedSpell	A copy of a spell loses what was true of its casting (ran: cards in A's Hand is 2, expected 3)
+pass	cards/copy/CopySpellTest.java	CopySpellTest.ZadaHedronGrinderAndSplicedSpell	
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.testCurseOfEchoes	uncovered card: Curse of Echoes
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.testOnlyCopyFizzles	uncovered card: Atraxa, Praetors' Voice; uncovered card: Dualcaster Mage; activateAbility form
 pass	cards/copy/CopySpellTest.java	CopySpellTest.testSevinnesReclamation	
@@ -2700,7 +2700,7 @@ pass	cards/cost/modification/ThaliaGuardianOfThrabenTest.java	ThaliaGuardianOfTh
 pass	cards/cost/omen/OmenCardsTest.java	OmenCardsTest.testDirgurIslandDragonShuffle	
 pass	cards/cost/omen/OmenCardsTest.java	OmenCardsTest.testDirgurIslandDragonShuffleAndPlay	
 pass	cards/cost/omen/OmenCardsTest.java	OmenCardsTest.testCounteredInGraveyard	
-known-issue	cards/cost/omen/OmenCardsTest.java	OmenCardsTest.testGraveyardCast	A graveyard permission for instants and sorceries misses other faces (ran: "Skimming Strike" is not in A's hand (hand: nothing))
+pass	cards/cost/omen/OmenCardsTest.java	OmenCardsTest.testGraveyardCast	
 pass	cards/cost/sacrifice/MomentousFallTest.java	MomentousFallTest.testSacrificeCostAndLKI	
 pass	cards/cost/sacrifice/MomentousFallTest.java	MomentousFallTest.testSacrificeCostForProGreen	
 pass	cards/cost/sacrifice/OptionalSacrificeTests.java	OptionalSacrificeTests.testGlintHawkChooseArtifact	
@@ -4004,11 +4004,11 @@ multiplayer	cards/single/c17/CurseOfOpulenceTest.java	CurseOfOpulenceTest.oppone
 multiplayer	cards/single/c17/CurseOfOpulenceTest.java	CurseOfOpulenceTest.rangeOfInfluence	multiplayer
 multiplayer	cards/single/c17/CurseOfOpulenceTest.java	CurseOfOpulenceTest.doesNotTriggerMoreThanOnce	multiplayer
 pass	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.test_Simple	
-known-issue	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.test_Split_OnePart	A graveyard permission for instants and sorceries misses other faces (ran: cast "Alive" is not legal for A; legal options: [pass])
+pass	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.test_Split_OnePart	
 untranslated	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.test_Split_Check	unknown name: fused Alive // Well
 untranslated	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.test_Split_CantPlay	unknown name: fused Alive // Well
-known-issue	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.testKessCastAdventure	A graveyard permission for instants and sorceries misses other faces (ran: cast "Rider in Need" is not legal for A; legal options: [cast "Chaplain's Blessing"; pass])
-known-issue	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.testKessCastAdventureAfterDeath	A graveyard permission for instants and sorceries misses other faces (ran: cast "Rider in Need" is not legal for A; legal options: [play "Mountain"; cast "Chaplain's Blessing"; activate "Blood Bairn" sacrificing "Kess, Dissident Mage"; pass])
+pass	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.testKessCastAdventure	
+fail	cards/single/c17/KessDissidentMageTest.java	KessDissidentMageTest.testKessCastAdventureAfterDeath	queued answer Text("Kess, Dissident Mage") was never used
 pass	cards/single/c17/KindredDominanceTest.java	KindredDominanceTest.testDestroysCreaturesNotOfChosenType	
 pass	cards/single/c17/ScalelordReckonerTest.java	ScalelordReckonerTest.testScalelordReckoner	
 uncovered	cards/single/c17/TheUrDragonTest.java	TheUrDragonTest.test_basic	uncovered card: The Ur-Dragon

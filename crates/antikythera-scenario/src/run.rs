@@ -2123,7 +2123,10 @@ impl Runner {
                     } else if *from_graveyard {
                         // An Adventure half named from the graveyard ("you
                         // may cast it from your graveyard as an Adventure").
-                        match self.face_in_graveyard(d.player, name) {
+                        match self
+                            .face_in_graveyard(d.player, name)
+                            .or_else(|| self.offered_graveyard_face(d, name))
+                        {
                             Some(c) => c,
                             None => Choice::Cast(self.in_graveyard(a.line, d.player, name)?),
                         }
@@ -2134,7 +2137,10 @@ impl Runner {
                     } else {
                         match self.in_hand(a.line, d.player, name) {
                             Ok(id) => Choice::Cast(id),
-                            Err(e) => match self.prepared_face(d.player, name) {
+                            Err(e) => match self
+                                .offered_graveyard_face(d, name)
+                                .or_else(|| self.prepared_face(d.player, name))
+                            {
                                 Some(c) => c,
                                 None => Choice::Cast(
                                     self.playable_in_exile(d.player, name, true)
@@ -3330,6 +3336,23 @@ impl Runner {
                     card: *id,
                     face: u8::try_from(i).unwrap_or(0),
                 })
+        })
+    }
+
+    /// `cast "Rider in Need"`: that face of a card in the player's
+    /// graveyard, when a permission offers it now (Kess, Dissident Mage).
+    fn offered_graveyard_face(&self, d: &Decision, name: &str) -> Option<Choice> {
+        let st = self.state();
+        st.player(d.player).graveyard.iter().find_map(|id| {
+            let def = st.pool.get(st.objects[*id].def);
+            def.faces
+                .iter()
+                .position(|f| st.pool.get(*f).name == name)
+                .map(|i| Choice::CastFace {
+                    card: *id,
+                    face: u8::try_from(i).unwrap_or(0),
+                })
+                .filter(|c| d.options.contains(c))
         })
     }
 

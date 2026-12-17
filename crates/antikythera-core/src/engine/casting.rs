@@ -15994,10 +15994,14 @@ impl GameState {
                 self.apply_spliced(&ctx, sp, crate::state::targets_in(&pool, &obj).len());
             }
             self.end_this_way(outer);
-            // CR 702.50a: epic's two spell abilities, last; a copy has
-            // none.
-            if def.keywords.contains(Keyword::Epic) && !obj.cast.copy() {
-                self.epic(spell);
+            // CR 702.50a: epic's two spell abilities, last. A copy of the
+            // spell has them too (CR 707.10); the copies epic makes don't.
+            if def.keywords.contains(Keyword::Epic) {
+                if let Some(i) = self.epic_made.iter().position(|s| *s == spell) {
+                    self.epic_made.swap_remove(i);
+                } else {
+                    self.epic(spell);
+                }
             }
         } else {
             self.emit(Event::Resolve {
@@ -16900,8 +16904,14 @@ impl GameState {
             o.except = except.or(orig.except);
             o.controller = controller;
             o.cast = orig.cast.copied();
-            o.alt = if orig.alt == AltCast::Overload {
-                AltCast::Overload
+            // CR 707.10: the copy keeps the choices made as the spell was
+            // cast, an alternative cost among them (overload; blitz and
+            // prowl, cast for the card's alternative cost; dash).
+            o.alt = if matches!(
+                orig.alt,
+                AltCast::Overload | AltCast::AltCost | AltCast::Dash
+            ) {
+                orig.alt
             } else {
                 AltCast::None
             };
@@ -16918,6 +16928,14 @@ impl GameState {
         if let Some(d) = self.divisions.iter().find(|(s, _)| *s == of) {
             let d = d.1.clone();
             self.divisions.push((copy, d));
+        }
+        // CR 702.47c: text spliced onto the spell is copied with it.
+        if let Some(sp) = self.splices.iter().find(|s| s.spell == of) {
+            let sp = crate::state::Spliced {
+                spell: copy,
+                ..sp.clone()
+            };
+            self.splices.push(sp);
         }
         self.cbump();
         if new_targets {
@@ -17087,6 +17105,10 @@ impl GameState {
         if let Some(x) = e.x {
             self.x_values.push((copy, x));
         }
+        let objects = &self.objects;
+        self.epic_made
+            .retain(|s| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
+        self.epic_made.push(copy);
         self.cbump();
         self.choose_copy_targets(copy, e.controller, copy);
         let def = self.objects[copy].def;
