@@ -10495,6 +10495,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 filter_phrase(f, card, true)
             );
         }
+        CountExpr::GreatestManaValueInExile => {
+            return "the greatest mana value among cards in exile".to_string();
+        }
         CountExpr::GreatestManaValueInGraveyard(f) => {
             let cards = f
                 .as_ref()
@@ -13199,6 +13202,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "can't attack you or planeswalkers you control this turn".to_string(),
             )
         }
+        // CR 727 (Karn Liberated).
+        Effect::RestartGame => Clause::imperative(format!(
+            "restart the game, leaving in exile all non-Aura permanent cards exiled with {}. \
+             Then put those cards onto the battlefield under your control",
+            this_ref(ctx.card)
+        )),
         Effect::OpponentsCastFromHandOnly => Clause::imperative(
             "until your next turn, your opponents can't cast spells from anywhere other than \
              their hands"
@@ -13207,16 +13216,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "You control target opponent during their next turn." (CR 723).
         // "You control target player during that player's next turn."
         // (Mindslaver, Worst Fears): a target player, not an opponent.
-        Effect::ControlPlayer { who, combat_only } => {
+        // "You gain control of target opponent during that player's next
+        // turn. After that turn, that player takes an extra turn."
+        // (Emrakul, the Promised End).
+        Effect::ControlPlayer {
+            who,
+            combat_only,
+            gain,
+            then_extra,
+        } => {
             let o = ctx.obj(*who);
-            let whose = if o == "target player" && !*combat_only {
+            let whose = if (o == "target player" || *gain) && !*combat_only {
                 "that player's"
             } else {
                 "their"
             };
             Clause::imperative(format!(
-                "you control {o} during {whose} next {}",
-                if *combat_only { "combat phase" } else { "turn" }
+                "you {}{o} during {whose} next {}{}",
+                if *gain { "gain control of " } else { "control " },
+                if *combat_only { "combat phase" } else { "turn" },
+                if *then_extra {
+                    ". After that turn, that player takes an extra turn"
+                } else {
+                    ""
+                }
             ))
         }
         Effect::CrossReveal { who } => {
@@ -13446,6 +13469,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let what = if one {
                 format!("the top card of {whose} library")
+            } else if let Some(h) = half_text(*count, ctx)
+                .and_then(|h| h.strip_prefix("half their library").map(str::to_string))
+            {
+                // "exiles the top half of their library, rounded up"
+                // (Ulamog, the Defiler).
+                format!("the top half of {whose} library{h}")
             } else if *count == Num::ThatMuch
                 || matches!(count, Num::Count(i) if ctx.card.counts.get(usize::from(*i))
                     .is_some_and(|c| c.style == crate::ast::CountStyle::ThatMany))
@@ -42496,6 +42525,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Bushido(n) => format!("Bushido {n}"),
             // "Fumiko has bushido X, where X is the number of attacking
             // creatures."
+            // "Ulamog has annihilator X, where X is the number of +1/+1
+            // counters on it."
+            crate::ast::Mechanic::AnnihilatorX(amount) => {
+                let phrase = match amount {
+                    Num::Count(idx) => card
+                        .counts
+                        .get(usize::from(*idx))
+                        .map_or_else(String::new, |count| count_phrase(&count.expr, card, false)),
+                    _ => String::new(),
+                };
+                format!("{} has annihilator X, where X is {phrase}.", this_ref(card))
+            }
             crate::ast::Mechanic::BushidoX(amount) => {
                 let phrase = match amount {
                     Num::Count(idx) => card

@@ -4825,6 +4825,7 @@ impl Compiler<'_> {
             A::Total(stat, f) => C::Total(*stat, self.filter(f)),
             A::TargetLibrary(n) => C::TargetLibrary(target_index(self.tmap, *n)),
             A::GreatestManaValueOf(f) => C::GreatestManaValueOf(self.filter(f)),
+            A::GreatestManaValueInExile => C::GreatestManaValueInExile,
             A::GreatestManaValueInGraveyard(f) => {
                 C::GreatestManaValueInGraveyard(f.as_ref().map(|f| self.filter(f)))
             }
@@ -6538,6 +6539,7 @@ impl Compiler<'_> {
                 _ => return self.err("exchange control of two permanents"),
             },
             Effect::OpponentsCastFromHandOnly => out.push(CoreEffect::OpponentsCastFromHandOnly),
+            Effect::RestartGame => out.push(CoreEffect::RestartGame),
             // "If this spell was kicked, creatures can't attack this
             // turn." (Orim's Chant): no player's creatures may attack
             // anyone, those entering later included; a narrower group
@@ -6591,10 +6593,17 @@ impl Compiler<'_> {
                     to: owner,
                 }]));
             }
-            Effect::ControlPlayer { who, combat_only } => {
+            Effect::ControlPlayer {
+                who,
+                combat_only,
+                gain,
+                then_extra,
+            } => {
                 out.push(CoreEffect::ControlPlayer {
                     who: r(*who),
                     combat_only: *combat_only,
+                    gain: *gain,
+                    then_extra: *then_extra,
                 });
             }
             Effect::CrossReveal { who } => {
@@ -14880,6 +14889,19 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // CR 702.86a: "Whenever this creature attacks, defending player
         // sacrifices N permanents of their choice."
         Mechanic::Annihilator(n) => keyword_expansion(0, *n, None),
+        // CR 702.86a with X counted as the ability resolves (Ulamog, the
+        // Defiler).
+        Mechanic::AnnihilatorX(x) => {
+            let mut a = keyword_expansion(0, 1, None);
+            if let Ability::Triggered { effects, .. } = &mut a {
+                for e in effects.iter_mut().flat_map(|s| s.effects.iter_mut()) {
+                    if let Effect::SacrificeChosen { count, .. } = e {
+                        *count = *x;
+                    }
+                }
+            }
+            a
+        }
         // CR 702.59a: "When a creature is put into your graveyard from the
         // battlefield, you may pay [cost]. If you do, return this card
         // from your graveyard to your hand. Otherwise, exile this card."
@@ -15608,6 +15630,15 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
                 .iter()
                 .any(|e| matches!(e, CoreEffect::ExileTop { .. }))
         })
+    {
+        def.links_exile = true;
+    }
+    // "Restart the game, leaving in exile all non-Aura permanent cards
+    // exiled with Karn." (Karn Liberated): what its abilities exile.
+    if def
+        .abilities
+        .iter()
+        .any(|a| a.all_effects().contains(&&CoreEffect::RestartGame))
     {
         def.links_exile = true;
     }

@@ -417,6 +417,32 @@ pub fn parse(text: &str) -> Result<Vec<Scenario>, ParseError> {
 fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError> {
     let head = line.ident()?;
     match head.as_str() {
+        // `game 2 turn 1 A: attack "Hill Giant"`, `game 2 run_to turn 1
+        // upkeep`: a point in the game a restart began (CR 727; Karn
+        // Liberated), the first game being game 1.
+        "game" => {
+            let game = line.unsigned()?;
+            if game == 0 {
+                return line.fail("games are counted from 1");
+            }
+            let off = (game - 1) * crate::ast::GAME_TURNS;
+            let n = sc.statements.len();
+            parse_statement(line, sc)?;
+            let Some(s) = sc.statements.get_mut(n) else {
+                return line.fail("`game N` takes a scripted action, `run_to` or `run_through`");
+            };
+            match s {
+                Statement::Action(a) => a.turn += off,
+                Statement::RunTo {
+                    target: RunTarget::Position(p) | RunTarget::Through(p),
+                    ..
+                } => p.turn += off,
+                _ => {
+                    return line
+                        .fail("`game N` takes a scripted action, `run_to` or `run_through`");
+                }
+            }
+        }
         "skip" => {
             sc.skip = Some(line.string()?);
         }

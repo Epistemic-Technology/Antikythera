@@ -796,8 +796,10 @@ impl Runner {
     }
 
     fn position(&self) -> Position {
+        // After a restart (CR 727), the new game's turns come after the
+        // old one's (`game N` in a script).
         Position {
-            turn: self.state().turn_number,
+            turn: self.state().restarts * crate::ast::GAME_TURNS + self.state().turn_number,
             step: self.state().step,
         }
     }

@@ -1,0 +1,10 @@
+card "Ulamog, the Defiler" {
+  oracle_id 97836c48-8777-4b4e-98fb-e99204f38bdd
+  cost {10}
+  type Legendary Creature — Eldrazi
+  pt 7/7
+  triggered when you cast this: target opponent exiles top half up library
+  ward sacrifice 2 permanent
+  enters with count equal greatest mana value exile +1/+1 counters
+  annihilator count where +1/+1 counters on it
+}

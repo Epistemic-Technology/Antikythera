@@ -2602,6 +2602,7 @@ fn per_count(
         | CountExpr::DifferentPowers(_)
         | CountExpr::HappenedTo { .. }
         | CountExpr::DifferentManaValues { .. }
+        | CountExpr::GreatestManaValueInExile
         | CountExpr::TriggerPtDifference
         | CountExpr::PowerOverBase
         | CountExpr::ChosenPowerDifference

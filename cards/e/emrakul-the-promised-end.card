@@ -1,0 +1,10 @@
+card "Emrakul, the Promised End" {
+  oracle_id 4e7a8817-1a66-45c3-ade9-eac79b40b89f
+  cost {13}
+  type Legendary Creature — Eldrazi
+  pt 13/13
+  this spell costs {1} less count each card types in your graveyard
+  triggered when you cast this: you gain control of target opponent during their next turn then extra turn
+  keywords flying, trample
+  protection from instant
+}

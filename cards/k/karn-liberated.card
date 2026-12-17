@@ -1,0 +1,10 @@
+card "Karn Liberated" {
+  oracle_id 0ca233f4-1b7f-4807-ab6e-2b1f5439b3db
+  cost {7}
+  type Legendary Planeswalker — Karn
+  loyalty 6
+  short_name "Karn"
+  loyalty +4: target player exiles 1 card from hand
+  loyalty -3: exile target permanent
+  loyalty -14: restart the game
+}

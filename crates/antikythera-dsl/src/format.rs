@@ -2590,6 +2590,14 @@ impl Fmt {
                     antikythera_core::card::ExileFace::Down => " face down",
                     antikythera_core::card::ExileFace::Look => " face down look",
                 };
+                // `exiles top half up library` (Ulamog, the Defiler).
+                if let (Some(w), Some(h)) = (who, half(*count))
+                    && !*their
+                    && !*of
+                    && face.is_empty()
+                {
+                    return format!("{} exiles top {h}", self.recipient(*w, t));
+                }
                 match who {
                     Some(_) if *their => format!("exile top {n} {cs} of their{face}"),
                     Some(w) if *of => {
@@ -3586,13 +3594,22 @@ impl Fmt {
                 "{} can't attack you or planeswalkers this turn",
                 self.recipient(*who, t)
             ),
+            Effect::RestartGame => "restart the game".to_string(),
             Effect::OpponentsCastFromHandOnly => {
                 "opponents cast only from hand until your next turn".to_string()
             }
-            Effect::ControlPlayer { who, combat_only } => format!(
-                "you control {} during their next {}",
+            Effect::ControlPlayer {
+                who,
+                combat_only,
+                gain,
+                then_extra,
+            } => format!(
+                "you {}control {}{} during their next {}{}",
+                if *gain { "gain " } else { "" },
+                if *gain { "of " } else { "" },
                 self.recipient(*who, t),
-                if *combat_only { "combat phase" } else { "turn" }
+                if *combat_only { "combat phase" } else { "turn" },
+                if *then_extra { " then extra turn" } else { "" }
             ),
             Effect::CrossReveal { who } => {
                 format!("{} cross reveal top card", self.recipient(*who, t))
@@ -8327,6 +8344,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::Total(stat, f) => format!("total {} {}", stat_word(*stat), filter(f)),
         CountExpr::TargetLibrary(n) => format!("library of target {}", n + 1),
         CountExpr::GreatestManaValueOf(f) => format!("greatest mana value among {}", filter(f)),
+        CountExpr::GreatestManaValueInExile => "greatest mana value exile".to_string(),
         CountExpr::GreatestManaValueInGraveyard(None) => {
             "greatest mana value graveyard".to_string()
         }
@@ -14795,6 +14813,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Afflict(n) => format!("afflict {n}"),
                 crate::ast::Mechanic::Firebending(n) => format!("firebending {}", num(*n)),
                 crate::ast::Mechanic::BushidoX(n) => format!("bushido {}", num(*n)),
+                crate::ast::Mechanic::AnnihilatorX(n) => format!("annihilator {}", num(*n)),
                 crate::ast::Mechanic::BloodthirstX => "bloodthirst x".to_string(),
                 crate::ast::Mechanic::ModularSunburst => "modular sunburst".to_string(),
                 crate::ast::Mechanic::Poisonous(n) => format!("poisonous {n}"),

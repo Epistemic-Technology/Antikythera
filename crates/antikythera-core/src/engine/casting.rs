@@ -2303,6 +2303,20 @@ impl GameState {
             CountExpr::GreatestManaValueInGraveyard(f) => {
                 return self.greatest_mana_value_in_graveyard(you, f.as_ref());
             }
+            CountExpr::GreatestManaValueInExile => {
+                return self
+                    .players
+                    .iter()
+                    .flat_map(|p| p.exile.iter())
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        (o.kind == crate::state::ObjKind::Card
+                            && o.marks & crate::state::OBJ_FACE_DOWN_EXILE == 0)
+                            .then(|| self.mana_value(o))
+                    })
+                    .max()
+                    .unwrap_or(0);
+            }
             CountExpr::AtLeast(k, inner) => return (*k).max(self.eval_count(inner, ctx)),
             CountExpr::ThatSpellColors => ctx.trigger_obj.map_or(0, |t| {
                 self.characteristics_or_lki(t)
@@ -22117,7 +22131,7 @@ impl GameState {
                 }
             }
             Effect::ExileTop { who, count, face } => {
-                let n = self.eval_num(*count, ctx);
+                let n0 = self.eval_num(*count, ctx);
                 // "Exile the top card of your library face down and look at
                 // it. ... put the exiled card into your hand." (Ugin, the
                 // Ineffable; CR 607.2a): linked to a permanent that refers
@@ -22127,6 +22141,16 @@ impl GameState {
                 });
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
+                        // "exiles the top half of their library, rounded
+                        // up" (Ulamog, the Defiler): that player's count.
+                        let n = if matches!(count, crate::card::Num::Count(_)) {
+                            self.set_acting(Some(p));
+                            let n = self.eval_num(*count, ctx);
+                            self.set_acting(None);
+                            n
+                        } else {
+                            n0
+                        };
                         for _ in 0..n {
                             let Some(top) = self.player(p).library.last().copied() else {
                                 break;
@@ -29287,7 +29311,12 @@ impl GameState {
                     self.hand_only_casts.push(ctx.controller);
                 }
             }
-            Effect::ControlPlayer { who, combat_only } => {
+            Effect::ControlPlayer {
+                who,
+                combat_only,
+                then_extra,
+                ..
+            } => {
                 let Some(p) = self
                     .recipients(ctx, *who)
                     .into_iter()
@@ -29308,6 +29337,32 @@ impl GameState {
                     combat_only: *combat_only,
                     turn: None,
                 });
+                // "After that turn, that player takes an extra turn.": one
+                // for each such effect, whichever controls the turn.
+                if *then_extra {
+                    self.extra_after_next.push((p, None));
+                }
+            }
+            // CR 727: done once this resolution has finished
+            // (`restart_game`). What stays in exile is chosen now: the
+            // non-Aura permanent cards linked to the source (CR 607.2a,
+            // 727.5), whether or not the source is still on the
+            // battlefield.
+            Effect::RestartGame => {
+                let keep: Vec<ObjId> = self
+                    .exiled_with(ctx.source)
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        let d = self.pool.get(o.card);
+                        o.kind == ObjKind::Card
+                            && d.types.is_permanent_type()
+                            && !d.subtypes.iter().any(|t| t == "Aura")
+                    })
+                    .collect();
+                self.restart = Some(Box::new(crate::state::Restart {
+                    by: ctx.controller,
+                    keep,
+                }));
             }
             Effect::CrossReveal { who } => {
                 let ps: SmallVec<[PlayerId; 2]> = self
