@@ -13839,7 +13839,7 @@ impl GameState {
                         // for its own mana (a Treasure chosen for
                         // Disappearing Act's "return a permanent you
                         // control"): nothing is left to move. See
-                        // KNOWN-ISSUES section 1.
+                        // KNOWN-ISSUES.md.
                         if !self.objects.contains_key(s) {
                             continue;
                         }

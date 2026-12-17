@@ -1,0 +1,152 @@
+# Coverage wave process notes
+
+Lessons from past waves that `scripts/coverage/README.md` does not
+already hold.
+
+## Launching and budget
+
+- Start as early as the points left need. A build agent takes one to
+  two hours, so points left with an hour to go can only be spent on
+  agents that do not build. One wave started 65 minutes before the
+  weekly reset and lost about 10 of 26 points.
+- Budget about 0.8 points of the week for each Opus build agent, all
+  in (310 to 565k tokens). A Sonnet batch of 40 cards takes 185 to
+  275k tokens.
+- The limit of six builders does not bound card agents, which build
+  nothing. Their limit is memory: each gate process holds about 640 MB,
+  and about fifty at once filled the swap. The frozen binaries sit
+  behind a wrapper that runs at most twelve at a time; keep it.
+- Give every helper or batch agent its own scratch directory, and back
+  up the lists as soon as they exist. Two partition agents wrote
+  scripts of the same name into one directory and one deleted the
+  other's lists while agents were starting; batches sharing `agents/`
+  overwrote each other's helpers and one appended junk to another's
+  report.
+- Run one bug agent at a time and start it early. Three engine faults
+  were each fixed twice by bug-fixing agents working in parallel.
+- Do not share the main checkout's `target/` with a scratch worktree.
+  A build script left pointing at a deleted worktree embeds an empty
+  card pool until `cargo clean -p antikythera-dsl`.
+- Grep for a flag bit before assigning it in a prompt. A free-bit list
+  kept by hand went stale and a taken `DefFlags` bit was handed out as
+  free.
+
+## Agent kinds and what each yields
+
+- Sonnet batches on never-tried cards: 31% to 40% accepted for Modern
+  (11 to 21 of 40 a batch), 47% for the Arena pool, 31% for Legacy.
+  About a fifth of the cards tried come back as wording near-misses,
+  which become the wording agents' lists.
+- Opus card agents retrying 30 open cards each against forms added
+  since: 0 to 4 cards an agent (1.7 on average). They do not pay in
+  cards. Their value is the reports, which partition the rest of the
+  wave: in one wave 82 accepted, 48 wrong-meaning or engine faults,
+  271 wording near-misses and 1,066 notes naming the missing rule.
+- Wording agents: 21 to 47 cards on a first pass, 15 to 27 on a second
+  pass over what the first left. Give each a long list. Agents with 90
+  lines and about 70 minutes reached about 50 lines and added 11 cards
+  each, because every renderer change costs a release rebuild and a
+  full gate (about 2.5 minutes); card batches added about 13 cards
+  each for the same tokens.
+- Feature or rule-group agents: 15 to 51 cards on a first pass, 10 to
+  25 on a second pass.
+- A bug agent fed the batches' reports added 45 cards in one wave.
+- An accepted card whose report has an `ENGINE BUG:` line is a card
+  that misbehaves. Give those lines to a bug-fix agent in the same
+  wave. One such agent fixed the engine behind 14 accepted cards whose
+  agents had dropped a scenario.
+- Partition agents come first when every card has been tried once: one
+  for the `RENDER:` near-misses by kind of difference (about twelve
+  lists for 700 lines), one for the other reports by missing rule (ten
+  to fifteen groups for 2,000).
+- A new set's cards come in groups by mechanic, unlike a format's
+  tail, so one round does most of it. Refresh the snapshot (`aky-cards
+  ingest`, then `aky-cards legality`), run the gate (an old card's
+  Oracle text may have changed), run `author --write` for every format
+  (130 of one set's 294 cards), then partition what is left by
+  mechanic: six Opus agents took 156 of 162 cards in one round (22 to
+  32 each).
+- When a wrong-meaning card is fixed, rerun `aky-cards author` for the
+  cards written from the same rendered line, including those with
+  other colors, types, subtypes, keywords or counter kinds. The
+  template author copies statements from corpus cards whose line
+  matches, so the wrong form has spread.
+
+## Merging
+
+- Merge each branch as it reports (build, gate, scenarios; about
+  twelve minutes). Conflicts then stay at a hunk or two: a
+  syntax-table row, a field added to the same struct, an arm added to
+  the same match.
+- Build before committing a merge. A merge that is textually clean can
+  still fail to compile, and agents twice branched from a tip that did
+  not build.
+- Start new agents from a marker that moves only after a merge has
+  built, gated and passed the scenarios. With the marker no agent
+  started from a broken tip, though four merges did not build as first
+  committed.
+- Expect a clean merge not to build when one branch adds a field to
+  every triggered ability, delayed trigger or replacement while
+  another adds a new one of those, or when two branches define a
+  variant of the same name.
+- Expect a merge to change another branch's cards. Two branches will
+  read the same phrase differently, or a bug fix will refuse a form
+  that a wording branch has meanwhile made work. Narrow the rule or
+  rename the form.
+- Check the counts by hand after merging branches that add a turn
+  event, keyword or named counter kind. Three branches each added one
+  event and each set `TurnEvent::COUNT` to the same value; only
+  `CastInfo` is checked automatically.
+- A branch that changes a shared signature or walk breaks the others
+  silently: a new effect that nests effects must be added to the
+  shared nested-effects walk, and a new life cost must go through
+  `GameState::pay_life`. Tell agents which shared functions changed
+  earlier in the wave.
+- Build and run the debug CLI on the merged tree every few merges, not
+  only at the end. The parser's debug frames once outgrew the main
+  thread's stack on the merged tree while every agent's debug run had
+  passed on its smaller branch.
+- In scenarios, name a token by its description, not its bare name. A
+  bare name picks the first definition in file order, so a new token
+  named like an old one changes what four earlier scenarios set up.
+
+## Final verification
+
+- Faults the debug sweep finds are often older than the wave. The
+  random decks change with the card pool, so each wave's sweep reaches
+  games no earlier sweep played. Fix them anyway and add a scenario
+  for each.
+- Most sweep faults have been stale caches: a rule that reads state
+  without bumping or looking through a wrapper. Three of three in one
+  wave.
+- A sweep pair that does not finish in debug is not always a loop.
+  Check for token doubling before hunting one; a release build of the
+  same pair finishes.
+
+## Performance checks
+
+- Measure merge by merge in instructions, not games per second:
+  `perf stat -e instructions:u` of `--games N+1` less `--games 1`, on
+  the mono-red mirror (2,000 games, seed 11) and on the frozen random
+  decks `perf/r3.deck` v `perf/r4.deck` (100 games, seed 5). Wall-clock
+  A/B at load 20 or more means nothing on this machine.
+- Take games-per-second figures only on a quiet machine, pinned, best
+  of five. A reading under load said 2,352 against 2,500 where the
+  quiet reading was 2,656 against 2,684.
+- A card-only merge moves the mirror by under 1k instructions a game,
+  and random games by about 10k from codegen and pool jitter. Look at
+  any merge that moves more.
+- Without a perf agent a wave costs about 2% on the mirror, spread
+  thin. Almost all of a wave's cost is usually in one or two merges.
+- The usual causes: a check added to a path every object or every
+  advance takes (a comparison called out of line per object judged, a
+  per-object check on creation), a hot function grown too big to
+  inline, and anything that makes more actions snapshot the state.
+  `may_need_mid_decision` reads global counts, so one card can make
+  every action snapshot; check the snapshot count after adding a
+  condition there.
+- A flat instruction count with a slower binary means cache misses and
+  branch mispredicts from hot functions carrying rarely used code, or
+  a bigger start-up heap. Callgrind will not show it.
+- Check that the wins lines and fuzz output are identical to main for
+  every perf commit.

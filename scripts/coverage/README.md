@@ -88,12 +88,17 @@ pass. Everything here is about reaching that at less cost.
 7. **Clean up.** Delete `target/` in finished worktrees before the next
    wave, and kill wait loops finished agents left behind (`until !
    pgrep -f "<command>"` matches its own shell and never ends).
-8. **Keep `KNOWN-ISSUES.md` current.** It is the open-issue list. Read
-   it when partitioning (wrong behaviour in accepted cards goes to an
-   agent before new features do), and after merging delete the entries
-   the agents' notes list as fixed and add the engine bugs,
-   wrong-meaning forms, and missing features the notes and reports
-   name.
+8. **Keep `KNOWN-ISSUES.md` and `docs/coverage-backlog.md` current.**
+   `KNOWN-ISSUES.md` is the open-issue list, ordered by how much an
+   issue matters in play. Read it when partitioning (its sections 1 and
+   2, wrong behaviour in accepted cards, go to an agent before new
+   features do). After merging, delete the entries the agents' notes
+   list as fixed and add the engine bugs and wrong-meaning forms the
+   notes and reports name, each in the section and rules area it
+   belongs to, without saying which wave found it. Missing features go
+   in `docs/coverage-backlog.md`, the card under the feature it waits
+   for; delete from it the cards that now have files. Lessons about
+   running a wave go in `process-notes.md` here.
 
 ## When a format's tail is one rule a card (thirteenth wave)
 
@@ -119,7 +124,7 @@ still leaves more than half its list, with reasons.
 - `wordmerge.sh <file>` merges a conflicted file word by word: the
   long table lines of `SYNTAX.md` conflict in almost every merge and
   resolve cleanly that way.
-- No perf agent ran and throughput fell (KNOWN-ISSUES section 4): run
+- No perf agent ran and throughput fell (`process-notes.md`): run
   one every wave, or at least bench merge by merge.
 
 ## Card batches first for a format nobody has tried (fifteenth wave)

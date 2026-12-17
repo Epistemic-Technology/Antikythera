@@ -37,7 +37,7 @@ Follow `scripts/coverage/README.md`, `card-brief.md` and
 `feature-brief.md`. The wave of 2026-12-08 is the model for an
 Opus-only wave; its lists, notes and scripts are in
 `~/.local/state/coverage-wave/wave-2026-12-08/`, and its lessons are in
-`KNOWN-ISSUES.md` section 4.
+`scripts/coverage/process-notes.md`.
 
 1. You are in a worktree on branch `@BRANCH@`, cut from main. Build the
    release binaries, freeze a copy for the card agents, run
@@ -45,7 +45,7 @@ Opus-only wave; its lists, notes and scripts are in
    and legacy, and commit what gates.
 2. **Feature and wording agents (Opus)** on the uncovered cards of
    Modern, then the Arena pool, then Legacy. The inputs are the open
-   notes in `KNOWN-ISSUES.md` section 3 and every earlier wave's
+   entries in `docs/coverage-backlog.md` and every earlier wave's
    reports under `~/.local/state/coverage-wave/*/`. Start with one or
    two partition agents (each in its own scratch directory) that sort
    the `RENDER:` near-misses by kind of difference and the other
@@ -59,7 +59,7 @@ Opus-only wave; its lists, notes and scripts are in
    none, Legacy has a couple of thousand. Up to ten card agents at
    once, against the frozen binaries, each in its own draft directory.
 4. **Bug agents (Opus)** on `ENGINE BUG:` and `MEANING:` lines and on
-   `KNOWN-ISSUES.md` sections 1 and 2, whenever there is a list worth
+   `KNOWN-ISSUES.md` sections 1, 2 and 6, whenever there is a list worth
    one.
 5. If all of that is exhausted and budget remains, widen: Vintage,
    Commander-legal cards, scenarios for corpus cards that have none
@@ -92,8 +92,10 @@ Opus-only wave; its lists, notes and scripts are in
 - Work only on `@BRANCH@` and the agents' own branches. Do not commit
   to main, merge into main, push, or change the main checkout, which
   may hold uncommitted work.
-- Fold the agents' notes into `KNOWN-ISSUES.md` (a notes agent may do
-  it); nothing on a guess.
+- Fold the agents' notes into `KNOWN-ISSUES.md` (faults, by section and
+  rules area) and `docs/coverage-backlog.md` (missing features, the card
+  under its feature); a notes agent may do it. Nothing on a guess, and
+  no mention of the wave in either file.
 - Remove the agent worktrees whose work is merged, and their `target/`
   directories, as you go. Leave the wave worktree itself.
 
