@@ -4129,8 +4129,10 @@ impl GameState {
     /// by something else whose source has left the battlefield since.
     /// The source is a new object the ability can't find (CR 400.7).
     fn source_left_with_trigger(&self, ctx: &EffectCtx) -> bool {
+        // A batch trigger ("whenever one or more other Cats you control
+        // die", Ajani, Nacatl Pariah) may name no one object.
         !self.objects.contains_key(ctx.source)
-            && ctx.trigger_obj.is_some_and(|t| t != ctx.source)
+            && ctx.trigger_obj != Some(ctx.source)
             && self
                 .lki
                 .get(&ctx.source)
@@ -33550,52 +33552,129 @@ fn plain_payment_plan(
     pool: &crate::mana::ManaPool,
     req: &ManaRequirement,
 ) -> Option<Sources> {
-    let mut pool = *pool;
-    let mut sources: Sources = SmallVec::from_slice(sources);
-    let mut tapped = Sources::new();
-    let take = |sources: &mut Sources, pos: usize| -> (ObjId, Mana) {
-        let (id, mana) = sources[pos];
-        sources.retain(|(s, _)| *s != id);
-        (id, mana)
-    };
-    for (ci, need) in req.colored.iter().enumerate() {
-        let mut need = *need;
-        let from_pool = need.min(pool.colored[ci]);
-        pool.colored[ci] -= from_pool;
-        need -= from_pool;
-        while need > 0 {
-            let pos = sources
-                .iter()
-                .position(|(_, m)| matches!(m, Mana::Colored(c) if *c as usize == ci))
-                .or_else(|| sources.iter().position(|(_, m)| *m == Mana::Any))?;
-            let (id, mana) = take(&mut sources, pos);
-            // An any-color source pays as the color needed.
-            let mana = if mana == Mana::Any {
-                Mana::Colored(crate::mana::Color::ALL[ci])
-            } else {
-                mana
+    /// One source: the kinds it makes by name (a bit per color, then
+    /// colorless), whether it makes any color, and which need it pays.
+    struct Src {
+        id: ObjId,
+        exact: u8,
+        any: bool,
+        pays: Option<usize>,
+    }
+    const COLORLESS: usize = 5;
+    /// Kuhn's augmenting path: give need `u` a source, moving the need a
+    /// source already pays to another source where that frees one.
+    fn assign(
+        u: usize,
+        kinds: &[usize],
+        order: &[SmallVec<[usize; 8]>; 6],
+        srcs: &mut [Src],
+        seen: &mut [bool],
+    ) -> bool {
+        for &v in &order[kinds[u]] {
+            if seen[v] {
+                continue;
+            }
+            seen[v] = true;
+            let free = match srcs[v].pays {
+                None => true,
+                Some(w) => assign(w, kinds, order, srcs, seen),
             };
-            tapped.push((id, mana));
-            need -= 1;
+            if free {
+                srcs[v].pays = Some(u);
+                return true;
+            }
+        }
+        false
+    }
+    let mut pool = *pool;
+    // The colored and colorless symbols the pool doesn't cover, one need
+    // each, in color order.
+    let mut kinds: SmallVec<[usize; 8]> = SmallVec::new();
+    for (ci, need) in req.colored.iter().enumerate() {
+        let from_pool = (*need).min(pool.colored[ci]);
+        pool.colored[ci] -= from_pool;
+        for _ in from_pool..*need {
+            kinds.push(ci);
         }
     }
-    let mut need = req.colorless;
-    let from_pool = need.min(pool.colorless);
+    let from_pool = req.colorless.min(pool.colorless);
     pool.colorless -= from_pool;
-    need -= from_pool;
-    while need > 0 {
-        let pos = sources.iter().position(|(_, m)| *m == Mana::Colorless)?;
-        tapped.push(take(&mut sources, pos));
-        need -= 1;
+    for _ in from_pool..req.colorless {
+        kinds.push(COLORLESS);
     }
+    let mut srcs: SmallVec<[Src; 12]> = SmallVec::new();
+    if !kinds.is_empty() {
+        for &(id, mana) in sources {
+            let at = match srcs.iter().position(|s| s.id == id) {
+                Some(at) => at,
+                None => {
+                    srcs.push(Src {
+                        id,
+                        exact: 0,
+                        any: false,
+                        pays: None,
+                    });
+                    srcs.len() - 1
+                }
+            };
+            match mana {
+                Mana::Colored(c) => srcs[at].exact |= 1 << (c as usize),
+                Mana::Colorless => srcs[at].exact |= 1 << COLORLESS,
+                Mana::Any => srcs[at].any = true,
+                Mana::Chosen => {}
+            }
+        }
+        // The sources that can pay each kind, the least flexible first:
+        // a basic land before a dual land before a land of any color, so
+        // a source that could pay another symbol is kept for it and for
+        // the next spell. Ties stay in the order given.
+        let mut order: [SmallVec<[usize; 8]>; 6] = Default::default();
+        for (k, list) in order.iter_mut().enumerate() {
+            let mut named: SmallVec<[usize; 8]> = (0..srcs.len())
+                .filter(|v| srcs[*v].exact & (1 << k) != 0)
+                .collect();
+            named.sort_by_key(|v| (srcs[*v].any, srcs[*v].exact.count_ones()));
+            list.extend(named);
+            if k != COLORLESS {
+                list.extend(
+                    (0..srcs.len()).filter(|v| srcs[*v].any && srcs[*v].exact & (1 << k) == 0),
+                );
+            }
+        }
+        let mut seen: SmallVec<[bool; 12]> = smallvec::smallvec![false; srcs.len()];
+        for u in 0..kinds.len() {
+            seen.iter_mut().for_each(|s| *s = false);
+            if !assign(u, &kinds, &order, &mut srcs, &mut seen) {
+                return None;
+            }
+        }
+    }
+    let mut tapped = Sources::new();
+    for (u, k) in kinds.iter().enumerate() {
+        let s = srcs.iter().find(|s| s.pays == Some(u))?;
+        let mana = if *k == COLORLESS {
+            Mana::Colorless
+        } else {
+            Mana::Colored(crate::mana::Color::ALL[*k])
+        };
+        tapped.push((s.id, mana));
+    }
+    // Generic: what is left of the pool, then the remaining sources in
+    // the order given.
+    let mut rest: Sources = sources
+        .iter()
+        .copied()
+        .filter(|(id, _)| !srcs.iter().any(|s| s.pays.is_some() && s.id == *id))
+        .collect();
     let mut generic = req.generic;
     let from_pool = generic.min(pool.total());
     generic -= from_pool;
     while generic > 0 {
-        if sources.is_empty() {
+        if rest.is_empty() {
             return None;
         }
-        let (id, mana) = take(&mut sources, 0);
+        let (id, mana) = rest[0];
+        rest.retain(|(s, _)| *s != id);
         tapped.push((
             id,
             if mana == Mana::Any {

@@ -22,13 +22,17 @@ scenario "Blood Moon: a land that enters tapped enters untapped" {
   assert library A count 30
 }
 
-scenario "Blood Moon: Urza's Saga is sacrificed" {
+# CR 714.3c, 714.4: only a Saga with one or more chapter abilities gets
+# lore counters or is sacrificed for them. Under Blood Moon Urza's Saga has
+# none (CR 305.7): it stays, as a Mountain.
+scenario "Blood Moon: Urza's Saga stays as a Mountain" {
   battlefield A: "Blood Moon"
   hand A: "Urza's Saga"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   start turn 1 A precombat_main
   turn 1 A: play "Urza's Saga"
-  run_to turn 1 begin_combat
-  assert graveyard A contains "Urza's Saga"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Urza's Saga"
+  assert is "Urza's Saga" mountain
 }

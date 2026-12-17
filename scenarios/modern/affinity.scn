@@ -1,0 +1,749 @@
+# Modern Affinity / Urza's Saga artifact decks: main lines and the hate cards against them.
+
+scenario "Urza's Saga: chapter I gives mana the turn it is played" {
+  hand A: "Urza's Saga", "Springleaf Drum"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 1 A: cast "Springleaf Drum"
+  run_to turn 1 begin_combat
+  assert counters "Urza's Saga" lore 1
+  assert battlefield A contains "Springleaf Drum"
+  assert tapped "Urza's Saga"
+}
+
+scenario "Urza's Saga: a Construct made in response to chapter III, then the Saga is sacrificed and Shadowspear fetched" {
+  battlefield A: "Urza's Saga" with 1 lore, 2 "Island"
+  library A: "Island", "Island", "Island", "Shadowspear", "Island", "Island"
+  start turn 3 A upkeep
+  turn 5 A: check stack count 1
+  turn 5 A: activate "Urza's Saga"
+  turn 5 A: choose "Shadowspear"
+  run_to turn 5 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert battlefield A contains "Shadowspear"
+  assert battlefield A contains "Construct"
+  assert pt "Construct" 2 2
+}
+
+scenario "Urza's Saga: the Saga stays through turn two's combat and its Construct counts artifact lands" {
+  battlefield A: "Urza's Saga" with 1 lore, "Darksteel Citadel", "Vault of Whispers", "Mox Opal"
+  start turn 3 A upkeep
+  turn 3 A: activate "Urza's Saga"
+  run_to turn 3 end
+  assert battlefield A contains "Urza's Saga"
+  assert counters "Urza's Saga" lore 2
+  assert pt "Construct" 4 4
+}
+
+scenario "Tear on Urza's Saga in response to chapter III: the search still happens" {
+  battlefield A: "Urza's Saga" with 2 lore
+  battlefield B: "Plains"
+  hand B: "Wear // Tear"
+  library A: "Island", "Springleaf Drum", "Island"
+  start turn 3 A upkeep
+  turn 3 B: cast "Tear" targeting "Urza's Saga"
+  turn 3 A: choose "Springleaf Drum"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert battlefield A contains "Springleaf Drum"
+}
+
+scenario "Force of Vigor for free on the opponent's turn: the Saga and its Construct" {
+  battlefield A: "Urza's Saga" with 1 lore, 2 "Island"
+  hand B: "Force of Vigor", "Llanowar Elves"
+  start turn 3 A upkeep
+  turn 3 A: activate "Urza's Saga"
+  turn 3 A: wait
+  turn 3 begin_combat B: cast "Force of Vigor" alternative targeting "Urza's Saga", "Construct"
+  run_to turn 3 end
+  assert graveyard A contains "Urza's Saga"
+  assert battlefield A lacks "Construct"
+  assert exile B contains "Llanowar Elves"
+}
+
+scenario "Force of Vigor can't be cast for free on its controller's own turn" {
+  battlefield A: "Mox Opal"
+  hand A: "Force of Vigor", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Force of Vigor"
+  run_to turn 1 end
+}
+
+scenario "Stony Silence: no equip, no Ravager, no Ballista" {
+  battlefield A: "Cranial Plating", "Arcbound Ravager" with 1 +1/+1, "Walking Ballista" with 2 +1/+1, "Memnite", 3 "Swamp"
+  battlefield B: "Stony Silence"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Cranial Plating"
+  turn 1 A: check cannot_activate "Arcbound Ravager"
+  turn 1 A: check cannot_activate "Walking Ballista"
+  run_to turn 1 end
+}
+
+scenario "Karn, the Great Creator +1 on Mox Opal: a 0/0 dies" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mox Opal", "Darksteel Citadel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Mox Opal"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mox Opal"
+  assert counters "Karn, the Great Creator" loyalty 6
+}
+
+scenario "Karn, the Great Creator +1 on Darksteel Citadel: indestructible doesn't save a 0/0" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mox Opal", "Darksteel Citadel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Darksteel Citadel"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Darksteel Citadel"
+}
+
+scenario "Mox Opal: metalcraft needs three artifacts" {
+  battlefield A: "Mox Opal", "Darksteel Citadel" tapped
+  hand A: "Springleaf Drum", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Springleaf Drum"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Springleaf Drum"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Springleaf Drum"
+  assert tapped "Mox Opal"
+}
+
+scenario "Mox Opal: tap the first, play the second, keep the new one and tap it too" {
+  battlefield A: "Mox Opal", "Darksteel Citadel" tapped, "Memnite"
+  hand A: "Mox Opal", "Springleaf Drum", "Signal Pest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Springleaf Drum"
+  turn 1 A: wait
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: keep newest "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: cast "Signal Pest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Signal Pest"
+  assert battlefield A contains "Springleaf Drum"
+  assert battlefield A contains 1 "Mox Opal"
+  assert graveyard A contains "Mox Opal"
+}
+
+scenario "Stony Silence: artifact lands make no mana, Urza's Saga still makes Constructs" {
+  battlefield A: "Urza's Saga" with 1 lore, "Darksteel Citadel", "Seat of the Synod", "Memnite", "Island", "Swamp"
+  battlefield B: "Stony Silence"
+  hand A: "Myr Enforcer"
+  start turn 3 A upkeep
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Myr Enforcer"
+  turn 3 A: activate "Urza's Saga"
+  run_to turn 3 end
+  assert battlefield A contains "Construct"
+  assert untapped "Darksteel Citadel"
+  assert untapped "Seat of the Synod"
+  assert hand A contains "Myr Enforcer"
+}
+
+scenario "Karn, the Great Creator: the opponent's artifacts can't be activated, Karn's controller's can" {
+  battlefield A: "Karn, the Great Creator", "Walking Ballista" with 1 +1/+1
+  battlefield B: "Walking Ballista" with 2 +1/+1, "Great Furnace", "Memnite", "Ornithopter", "Springleaf Drum"
+  hand B: "Galvanic Blast"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 B: check cannot_activate "Walking Ballista"
+  turn 1 B: check cannot_activate "Springleaf Drum"
+  turn 1 B: check cannot_cast "Galvanic Blast"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 20
+}
+
+scenario "Springleaf Drum taps a creature that came in this turn" {
+  battlefield A: "Springleaf Drum"
+  hand A: "Ornithopter", "Signal Pest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: activate "Springleaf Drum"
+  turn 1 A: cast "Signal Pest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Signal Pest"
+  assert tapped "Ornithopter"
+  assert tapped "Springleaf Drum"
+}
+
+scenario "Affinity counts artifact lands and tokens: Thought Monitor for {U}, Frogmite free" {
+  battlefield A: "Seat of the Synod", "Darksteel Citadel" tapped, "Vault of Whispers" tapped, "Mox Opal" tapped, "Memnite", "0/0 colorless Construct artifact creature with artifact pump"
+  hand A: "Thought Monitor", "Frogmite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frogmite"
+  turn 1 A: wait
+  turn 1 A: cast "Thought Monitor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Frogmite"
+  assert battlefield A contains "Thought Monitor"
+  assert hand A count 2
+  assert pt "Construct" 8 8
+}
+
+scenario "Metallic Rebuke: improvise taps artifact creatures and an artifact land pays the blue" {
+  battlefield A: "Seat of the Synod", "Memnite", "Ornithopter"
+  battlefield B: 3 "Mountain"
+  hand A: "Metallic Rebuke"
+  hand B: "Blood Moon"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blood Moon"
+  turn 2 A: cast "Metallic Rebuke" targeting "Blood Moon" in response to "Blood Moon"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Blood Moon"
+  assert tapped "Memnite"
+  assert tapped "Ornithopter"
+  assert tapped "Seat of the Synod"
+}
+
+scenario "Cranial Plating moves at instant speed onto the unblocked attacker" {
+  battlefield A: "Ornithopter", "Memnite", "Cranial Plating" on "Memnite", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ornithopter", "Memnite"
+  turn 1 B: block "Memnite" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Cranial Plating" ability 1 targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert attached "Cranial Plating" to "Ornithopter"
+  assert life B 17
+  assert graveyard A contains "Memnite"
+}
+
+scenario "Kappa Cannoneer: improvised out, grows and is unblockable when an artifact enters" {
+  battlefield A: "Seat of the Synod", "Darksteel Citadel", "Memnite", "Ornithopter", "Springleaf Drum", "Welding Jar", "Kappa Cannoneer"
+  battlefield B: "Grizzly Bears"
+  hand A: "Mox Opal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: attack "Kappa Cannoneer"
+  illegal turn 1 B: block "Kappa Cannoneer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Kappa Cannoneer" +1/+1 1
+  assert life B 15
+}
+
+scenario "Kappa Cannoneer: cast with improvise, its own entering gives a counter" {
+  battlefield A: "Seat of the Synod", "Darksteel Citadel", "Memnite", "Ornithopter", "Springleaf Drum", "Welding Jar"
+  hand A: "Kappa Cannoneer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert pt "Kappa Cannoneer" 5 5
+  assert tapped "Welding Jar"
+  assert tapped "Springleaf Drum"
+}
+
+scenario "Kappa Cannoneer: ward {4} counters a Lightning Bolt its controller can't pay for" {
+  battlefield A: "Kappa Cannoneer"
+  battlefield B: 4 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Kappa Cannoneer"
+  run_to turn 2 begin_combat
+  assert damage "Kappa Cannoneer" 0
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Simulacrum Synthesizer: a Frogmite cast for nothing still has mana value 4; a Memnite doesn't count" {
+  battlefield A: "Simulacrum Synthesizer", "Darksteel Citadel", "Seat of the Synod", "Springleaf Drum"
+  hand A: "Frogmite", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Construct"
+  turn 1 A: cast "Frogmite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Construct"
+  assert pt "Construct" 7 7
+}
+
+scenario "Emry: taps to cast Mox Opal from the graveyard" {
+  battlefield A: "Emry, Lurker of the Loch", "Darksteel Citadel", "Memnite"
+  graveyard A: "Mox Opal"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: cast "Mox Opal" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mox Opal"
+  assert tapped "Emry, Lurker of the Loch"
+}
+
+scenario "Emry: costs {U} with two artifacts, and can't use her ability the turn she arrives" {
+  battlefield A: "Seat of the Synod", "Memnite"
+  hand A: "Emry, Lurker of the Loch"
+  graveyard A: "Mox Opal"
+  library A: "Island", "Island", "Welding Jar", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emry, Lurker of the Loch"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Emry, Lurker of the Loch"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Emry, Lurker of the Loch"
+  assert graveyard A count 5
+}
+
+scenario "Pinnacle Emissary: an artifact spell makes a Drone; warped, it is exiled at end of turn" {
+  battlefield A: "Steam Vents"
+  hand A: "Pinnacle Emissary", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Drone"
+  assert exile A contains "Pinnacle Emissary"
+}
+
+scenario "Galvanic Blast: metalcraft is checked on resolution" {
+  battlefield A: "Mountain", "Memnite", "Ornithopter", "Springleaf Drum"
+  battlefield B: "Mountain"
+  hand A: "Galvanic Blast"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Galvanic Blast" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting "Memnite" in response to "Galvanic Blast"
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "Hardened Scales: Ravager eats an artifact for two counters; Walking Ballista for X=1 enters with two" {
+  battlefield A: "Hardened Scales", "Arcbound Ravager" with 1 +1/+1, "Memnite", 2 "Forest"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 A: wait
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Memnite"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 3
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "Ravager sacrifices itself: modular moves its counters, plus one for Hardened Scales" {
+  battlefield A: "Hardened Scales", "Arcbound Ravager" with 3 +1/+1, "Walking Ballista" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Arcbound Ravager"
+  turn 1 A: trigger "Arcbound Ravager" targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Arcbound Ravager"
+  assert counters "Walking Ballista" +1/+1 5
+}
+
+scenario "Ravager and Inkmoth Nexus: everything goes onto the unblocked Inkmoth for ten poison" {
+  battlefield A: "Arcbound Ravager" with 1 +1/+1, "Inkmoth Nexus", "Forest", "Darksteel Citadel", "Mox Opal", "Springleaf Drum", "Welding Jar", "Memnite", "Ornithopter", "Mishra's Bauble", "Hangarback Walker" with 1 +1/+1
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: attack "Inkmoth Nexus"
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Darksteel Citadel"
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Mox Opal"
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Springleaf Drum"
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Welding Jar"
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Memnite"
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Ornithopter"
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Hangarback Walker"
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Mishra's Bauble"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: activate "Arcbound Ravager" sacrificing "Arcbound Ravager"
+  turn 1 declare_blockers A: trigger "Arcbound Ravager" targeting "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert poison B 10
+  assert winner A
+  assert battlefield A contains "Thopter"
+}
+
+scenario "Walking Ballista shoots in response to removal" {
+  battlefield A: "Walking Ballista" with 2 +1/+1
+  battlefield B: "Mountain", "Ragavan, Nimble Pilferer", "Memnite"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Walking Ballista"
+  turn 2 A: activate "Walking Ballista" ability 2 targeting "Ragavan, Nimble Pilferer" in response to "Lightning Bolt"
+  turn 2 A: activate "Walking Ballista" ability 2 targeting "Memnite" in response to "Lightning Bolt"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert graveyard B contains "Memnite"
+  assert graveyard A contains "Walking Ballista"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Ozolith, the Shattered Spire and Hardened Scales each add one" {
+  battlefield A: "Hardened Scales", "Ozolith, the Shattered Spire", "Steel Overseer", "Memnite", "Darksteel Citadel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Steel Overseer"
+  run_to turn 1 begin_combat
+  assert counters "Steel Overseer" +1/+1 3
+  assert counters "Memnite" +1/+1 3
+}
+
+scenario "The Ozolith keeps a dead Ravager's counters and modular moves them too" {
+  battlefield A: "The Ozolith", "Arcbound Ravager" with 2 +1/+1, "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Arcbound Ravager"
+  turn 1 A: trigger "Arcbound Ravager" targeting "Memnite"
+  run_to turn 1 begin_combat
+  assert counters "Memnite" +1/+1 2
+  assert counters "The Ozolith" +1/+1 2
+}
+
+scenario "Dress Down: Constructs are 0/0 and die; Ravager lives on its counters" {
+  battlefield A: "0/0 colorless Construct artifact creature with artifact pump", "Darksteel Citadel", "Arcbound Ravager" with 1 +1/+1, "Master of Etherium"
+  battlefield B: 2 "Island"
+  hand B: "Dress Down"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Dress Down"
+  run_to turn 1 precombat_main
+  assert battlefield A lacks "Construct"
+  assert battlefield A contains "Arcbound Ravager"
+  assert graveyard A contains "Master of Etherium"
+  assert no_abilities "Arcbound Ravager"
+}
+
+scenario "Vexing Bauble counters a Frogmite cast for nothing but not a Thought Monitor paid {U}" {
+  battlefield A: "Seat of the Synod", "Darksteel Citadel", "Springleaf Drum", "Welding Jar", "Memnite", "Ornithopter"
+  battlefield B: "Vexing Bauble"
+  hand A: "Thought Monitor", "Frogmite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frogmite"
+  turn 1 A: wait
+  turn 1 A: cast "Thought Monitor"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Frogmite"
+  assert battlefield A contains "Thought Monitor"
+}
+
+scenario "Chalice of the Void on zero counters Mox Opal, but Urza's Saga still fetches one" {
+  battlefield A: "Urza's Saga" with 2 lore
+  battlefield B: "Chalice of the Void"
+  hand A: "Mox Opal"
+  library A: "Island", "Mox Opal", "Island"
+  start turn 3 A upkeep
+  turn 3 A: choose "Mox Opal"
+  turn 3 A: wait
+  turn 3 A: cast "Mox Opal"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Mox Opal"
+  assert graveyard A contains "Mox Opal"
+}
+
+scenario "Consign to Memory counters chapter III: no search, and the Saga is sacrificed" {
+  battlefield A: "Urza's Saga" with 2 lore
+  battlefield B: "Island"
+  hand B: "Consign to Memory"
+  library A: "Island", "Springleaf Drum", "Island"
+  start turn 3 A upkeep
+  turn 3 B: cast "Consign to Memory" targeting "Urza's Saga" in response to trigger "Urza's Saga"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert battlefield A lacks "Springleaf Drum"
+  assert library A contains "Springleaf Drum"
+}
+
+scenario "Engineered Explosives on zero: Constructs, Mox Opal and Memnite, not artifact lands or Frogmite" {
+  battlefield A: 2 "0/0 colorless Construct artifact creature with artifact pump", "Mox Opal", "Memnite", "Seat of the Synod", "Frogmite"
+  battlefield B: "Engineered Explosives", 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Construct"
+  assert graveyard A contains "Mox Opal"
+  assert graveyard A contains "Memnite"
+  assert battlefield A contains "Seat of the Synod"
+  assert battlefield A contains "Frogmite"
+}
+
+scenario "Brotherhood's End: artifacts of mana value 3 or less, with artifact lands and tokens, not Darksteel Citadel or Frogmite" {
+  battlefield A: "0/0 colorless Construct artifact creature with artifact pump", "Cranial Plating", "Seat of the Synod", "Darksteel Citadel", "Frogmite", "Urza's Saga" with 1 lore
+  battlefield B: 3 "Mountain"
+  hand B: "Brotherhood's End"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Brotherhood's End" mode 2
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Construct"
+  assert graveyard A contains "Cranial Plating"
+  assert graveyard A contains "Seat of the Synod"
+  assert battlefield A contains "Darksteel Citadel"
+  assert battlefield A contains "Frogmite"
+  assert battlefield A contains "Urza's Saga"
+}
+
+scenario "Meltdown for zero: artifact lands, tokens and zero-drops" {
+  battlefield A: "0/0 colorless Construct artifact creature with artifact pump", "Mox Opal", "Vault of Whispers", "Darksteel Citadel", "Springleaf Drum"
+  battlefield B: "Mountain"
+  hand B: "Meltdown"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meltdown" x 0
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Construct"
+  assert graveyard A contains "Mox Opal"
+  assert graveyard A contains "Vault of Whispers"
+  assert battlefield A contains "Darksteel Citadel"
+  assert battlefield A contains "Springleaf Drum"
+}
+
+scenario "Boseiju on an artifact land: its controller may fetch a basic" {
+  battlefield A: "Seat of the Synod"
+  battlefield B: 2 "Forest"
+  hand B: "Boseiju, Who Endures"
+  library A: "Mox Opal", "Island", "Memnite"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Boseiju, Who Endures" targeting "Seat of the Synod"
+  turn 2 A: choose "Island"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Seat of the Synod"
+  assert battlefield A contains "Island"
+  assert graveyard B contains "Boseiju, Who Endures"
+}
+
+scenario "Shadowspear takes indestructible off Darksteel Citadel for a Wear" {
+  battlefield A: "Shadowspear", 3 "Mountain"
+  battlefield B: "Darksteel Citadel"
+  hand A: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shadowspear" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Wear" targeting "Darksteel Citadel"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Darksteel Citadel"
+}
+
+scenario "Shadowspear on a Construct: lifelink and trample over a chump blocker" {
+  battlefield A: "0/0 colorless Construct artifact creature with artifact pump", "Shadowspear" on "Construct", "Darksteel Citadel", "Seat of the Synod"
+  battlefield B: "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Construct"
+  turn 1 B: block "Construct" with "Memnite"
+  turn 1 A: assign "Construct" to "Memnite" 1, player B 4
+  run_to turn 1 postcombat_main
+  assert pt "Construct" 5 5
+  assert life B 16
+  assert life A 25
+}
+
+scenario "Harbinger of the Seas: Darksteel Citadel is an Island, still an artifact, and no longer indestructible" {
+  battlefield A: "Darksteel Citadel", "Memnite", "Ornithopter"
+  battlefield B: "Harbinger of the Seas", 2 "Mountain"
+  hand A: "Frogmite"
+  hand B: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frogmite"
+  turn 2 B: cast "Wear" targeting "Darksteel Citadel"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Frogmite"
+  assert graveyard A contains "Darksteel Citadel"
+}
+
+scenario "Urza's Saga fetches Pithing Needle, which names Karn" {
+  battlefield A: "Urza's Saga" with 2 lore
+  battlefield B: "Karn, the Great Creator"
+  library A: "Island", "Pithing Needle", "Island"
+  start turn 3 A upkeep
+  turn 3 A: choose "Pithing Needle"
+  turn 3 A: choose "Karn, the Great Creator"
+  turn 4 B: check cannot_activate "Karn, the Great Creator"
+  run_to turn 4 end
+  assert battlefield A contains "Pithing Needle"
+  assert counters "Karn, the Great Creator" loyalty 5
+}
+
+scenario "Pithing Needle on Urza's Saga: no Constructs, but it still taps for mana" {
+  battlefield A: "Urza's Saga" with 1 lore, 2 "Island"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  hand A: "Springleaf Drum"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Urza's Saga"
+  turn 3 A: wait
+  turn 3 A: check cannot_activate "Urza's Saga"
+  turn 3 A: cast "Springleaf Drum"
+  run_to turn 3 end
+  assert battlefield A lacks "Construct"
+  assert battlefield A contains "Springleaf Drum"
+}
+
+scenario "March of Otherworldly Light for zero exiles Urza's Saga" {
+  battlefield A: "Urza's Saga" with 1 lore
+  battlefield B: "Plains"
+  hand B: "March of Otherworldly Light"
+  start turn 2 B precombat_main
+  turn 2 B: cast "March of Otherworldly Light" x 0 targeting "Urza's Saga"
+  run_to turn 2 begin_combat
+  assert exile A contains "Urza's Saga"
+}
+
+scenario "Wrath of the Skies for zero: Urza's Saga, artifact lands, Constructs and Mox Opal all go" {
+  battlefield A: "Urza's Saga" with 1 lore, "Seat of the Synod", "Darksteel Citadel", "Mox Opal", "0/0 colorless Construct artifact creature with artifact pump", "Frogmite", "Island"
+  battlefield B: 2 "Plains"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 0
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert graveyard A contains "Seat of the Synod"
+  assert graveyard A contains "Mox Opal"
+  assert battlefield A lacks "Construct"
+  assert battlefield A contains "Darksteel Citadel"
+  assert battlefield A contains "Frogmite"
+  assert battlefield A contains "Island"
+}
+
+scenario "Orcish Bowmasters shoots twice for Thought Monitor's two draws" {
+  battlefield A: "Seat of the Synod", "Darksteel Citadel", "Springleaf Drum", "Welding Jar", "Memnite", "Ornithopter"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Thought Monitor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Monitor"
+  turn 1 B: trigger "Orcish Bowmasters" targeting "Memnite"
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Memnite"
+  assert life A 19
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "Nettlecyst's Germ counts Urza's Saga as an enchantment" {
+  battlefield A: "Urza's Saga" with 1 lore, "Darksteel Citadel", "Seat of the Synod", "Island"
+  hand A: "Nettlecyst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nettlecyst"
+  run_to turn 1 begin_combat
+  assert pt "Phyrexian Germ" 4 4
+}
+
+scenario "Etched Champion with metalcraft can't be Bolted; without it, it can" {
+  battlefield A: "Etched Champion", "Darksteel Citadel", "Springleaf Drum"
+  battlefield B: 3 "Mountain", "Plains"
+  hand B: "Lightning Bolt", "Wear // Tear"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Etched Champion"
+  turn 2 B: cast "Wear" targeting "Springleaf Drum"
+  turn 2 B: wait
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting "Etched Champion"
+  run_to turn 2 end
+  assert graveyard A contains "Etched Champion"
+}
+
+scenario "Welding Jar regenerates Cranial Plating from a Wear" {
+  battlefield A: "Welding Jar", "Memnite", "Cranial Plating" on "Memnite"
+  battlefield B: 2 "Mountain"
+  hand B: "Wear // Tear"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wear" targeting "Cranial Plating"
+  turn 2 A: activate "Welding Jar" targeting "Cranial Plating" in response to "Wear"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Cranial Plating"
+  assert tapped "Cranial Plating"
+  assert attached "Cranial Plating" to "Memnite"
+  assert graveyard A contains "Welding Jar"
+}
+
+scenario "Sojourner's Companion: artifact landcycling finds Darksteel Citadel" {
+  battlefield A: 2 "Island"
+  hand A: "Sojourner's Companion"
+  library A: "Island", "Darksteel Citadel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sojourner's Companion"
+  turn 1 A: choose "Darksteel Citadel"
+  run_to turn 1 begin_combat
+  assert hand A contains "Darksteel Citadel"
+  assert graveyard A contains "Sojourner's Companion"
+}
+
+scenario "Hurkyl's Recall: artifact lands go back, Construct tokens are gone" {
+  battlefield A: "Seat of the Synod", "Darksteel Citadel", "Frogmite", "0/0 colorless Construct artifact creature with artifact pump", "Urza's Saga" with 1 lore
+  battlefield B: 2 "Island"
+  hand B: "Hurkyl's Recall"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Hurkyl's Recall" targeting player A
+  run_to turn 1 draw
+  assert hand A contains "Seat of the Synod"
+  assert hand A contains "Darksteel Citadel"
+  assert hand A contains "Frogmite"
+  assert battlefield A lacks "Construct"
+  assert battlefield A contains "Urza's Saga"
+}
+
+scenario "Pinnacle Emissary warped is cast again from exile for its full cost" {
+  battlefield A: "Mountain", 2 "Island"
+  hand A: "Pinnacle Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  turn 3 A: cast "Pinnacle Emissary"
+  run_to turn 3 end
+  assert battlefield A contains "Pinnacle Emissary"
+  assert tapped_count "Island" 2
+}
+
+scenario "Tishana's Tidebinder counters Ravager's ability: the artifact is still sacrificed and Ravager loses modular" {
+  battlefield A: "Arcbound Ravager" with 1 +1/+1, "Memnite", "Ornithopter"
+  battlefield B: 3 "Island", "Mountain"
+  hand B: "Tishana's Tidebinder", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Memnite"
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Arcbound Ravager"
+  turn 1 B: wait
+  turn 1 B: cast "Lightning Bolt" targeting "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Memnite"
+  assert graveyard A contains "Arcbound Ravager"
+  assert counters "Ornithopter" +1/+1 0
+}
+
+scenario "Portable Hole exiles a Construct token for good" {
+  battlefield A: "0/0 colorless Construct artifact creature with artifact pump", "Darksteel Citadel"
+  battlefield B: "Plains", "Mountain", "Mountain"
+  hand B: "Portable Hole"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Portable Hole"
+  turn 2 B: trigger "Portable Hole" targeting "Construct"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Construct"
+  assert exile A lacks "Construct"
+}
+
+scenario "Mox Opal pays the off colour whichever order the mana sources came in (Opal first)" {
+  battlefield A: "Mox Opal", "Seat of the Synod", "Memnite"
+  hand A: "Izzet Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Izzet Charm" mode 3
+  run_to turn 1 end
+  assert graveyard A contains "Izzet Charm"
+}
+
+scenario "Mox Opal pays the off colour whichever order the mana sources came in (Opal last)" {
+  battlefield A: "Seat of the Synod", "Memnite", "Mox Opal"
+  hand A: "Izzet Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Izzet Charm" mode 3
+  run_to turn 1 end
+  assert graveyard A contains "Izzet Charm"
+}
+scenario "Thoughtcast for {U} with four artifacts, into Kolaghan's Command on the Plating" {
+  battlefield A: "Seat of the Synod", "Darksteel Citadel" tapped, "Memnite", "Cranial Plating" on "Memnite"
+  battlefield B: "Swamp", 2 "Mountain"
+  hand A: "Thoughtcast"
+  hand B: "Kolaghan's Command"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtcast"
+  turn 1 B: cast "Kolaghan's Command" mode 6 targeting "Cranial Plating", "Memnite" in response to "Thoughtcast"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert graveyard A contains "Cranial Plating"
+  assert graveyard A contains "Memnite"
+}
+
+scenario "Haywire Mite exiles Urza's Saga in response to chapter II; its controller gains 2" {
+  battlefield A: "Urza's Saga" with 1 lore
+  battlefield B: "Haywire Mite", "Forest"
+  start turn 3 A upkeep
+  turn 3 B: activate "Haywire Mite" targeting "Urza's Saga"
+  run_to turn 3 begin_combat
+  assert exile A contains "Urza's Saga"
+  assert life B 22
+}

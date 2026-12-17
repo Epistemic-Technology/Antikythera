@@ -1,0 +1,200 @@
+# Faults found by testing Modern archetypes, now fixed.
+
+# CR 704.5s / 714.4: only a Saga "with one or more chapter abilities" is
+# sacrificed for its lore count. Under Harbinger of the Seas Urza's Saga is
+# an Island with no chapter abilities (CR 305.7) and stays on the
+# battlefield. The engine sacrifices it at once (it takes the final chapter
+# number 0 of CR 714.2d and ignores the "one or more chapter abilities"
+# condition).
+scenario "Harbinger of the Seas: Urza's Saga becomes an Island and is not sacrificed" {
+  battlefield A: "Urza's Saga" with 1 lore
+  battlefield B: 3 "Island"
+  hand B: "Harbinger of the Seas"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Harbinger of the Seas"
+  run_to turn 2 end
+  assert battlefield A contains "Urza's Saga"
+  assert is "Urza's Saga" island
+}
+
+# The same under Blood Moon (scenarios/m5/blood-moon-lands.scn asserts the
+# opposite, the pre-2023 ruling), and CR 714.3c: it gets no lore counter
+# while it has no chapter abilities. The engine sacrifices it.
+scenario "Blood Moon: Urza's Saga stays as a Mountain and gets no lore counter" {
+  battlefield A: "Urza's Saga" with 1 lore
+  battlefield B: "Blood Moon"
+  start turn 3 A upkeep
+  run_to turn 3 end
+  assert battlefield A contains "Urza's Saga"
+  assert is "Urza's Saga" mountain
+  assert counters "Urza's Saga" lore 1
+}
+
+# CR 305.7: setting the land type "doesn't remove any abilities that were
+# granted to the land by other effects", so a Saga whose chapters I and II
+# have resolved still has "{T}: Add {C}" and the Construct ability as an
+# Island. The engine has sacrificed the Saga by then (the fault above), so
+# this can't be reached until that is fixed.
+scenario "Harbinger of the Seas: Urza's Saga that has resolved chapters I and II keeps the abilities they gave it" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Island"
+  hand B: "Harbinger of the Seas"
+  hand A: "Urza's Saga"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 4 B: cast "Harbinger of the Seas"
+  turn 5 A: activate "Urza's Saga"
+  run_to turn 5 end
+  assert battlefield A contains "Construct"
+  assert counters "Urza's Saga" lore 2
+}
+
+# Paying costs: a two-colour land that came in before a basic of its first
+# colour can pay {U}{R} with that basic (the dual makes red, the Island
+# blue). The engine does not offer the cast at all: it seems to give the
+# first source to the first coloured symbol and then finds nothing for the
+# second. With the lands in the other order (Island, then Steam Vents), or
+# Steam Vents with a Mountain, the cast is offered. Not an Affinity card,
+# but found on the way and it affects every two-colour deck.
+scenario "Steam Vents then Island pay {U}{R}" {
+  battlefield A: "Steam Vents", "Island"
+  hand A: "Izzet Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Izzet Charm" mode 3
+  run_to turn 1 end
+  assert graveyard A contains "Izzet Charm"
+}
+
+# The same with the deck's own lands: Silverbluff Bridge ({U} or {R}), then
+# Seat of the Synod ({U}). The cast is not offered.
+scenario "Silverbluff Bridge then Seat of the Synod pay {U}{R}" {
+  battlefield A: "Silverbluff Bridge", "Seat of the Synod"
+  hand A: "Izzet Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Izzet Charm" mode 3
+  run_to turn 1 end
+  assert graveyard A contains "Izzet Charm"
+}
+
+# The same with {B}{R}: Blood Crypt, then Swamp, can't cast Terminate.
+scenario "Blood Crypt then Swamp pay {B}{R}" {
+  battlefield A: "Blood Crypt", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Terminate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminate" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Should: Ajani's "whenever one or more other Cats you control die" triggers
+# when he dies together with a Cat (CR 603.10a), but the Ajani in the
+# graveyard is a new object the ability cannot find (CR 400.7), so he stays
+# in the graveyard (MH3 ruling on Ajani, Nacatl Pariah).
+# Does: the trigger exiles Ajani from the graveyard and returns him to the
+# battlefield transformed with 3 loyalty.
+scenario "boros energy: Ajani dying alongside his Cat does not come back" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", 2 "Plains"
+  hand A: "Wrath of the Skies"
+  energy A: 2
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 0
+  turn 1 A: choose "2"
+  run_to turn 1 end
+  assert graveyard A contains "Ajani, Nacatl Pariah"
+  assert battlefield A lacks "Ajani, Nacatl Avenger"
+  assert battlefield A lacks "Ajani, Nacatl Pariah"
+  assert battlefield A lacks "Cat Warrior"
+}
+
+# SHOULD: Young Wolf stays in the graveyard. It is 2/2 with a +1/+1 counter; two -1/-1 counters make it 0/0, and it is put into the graveyard in the same state-based check that would cancel the counter pair (CR 704.3, 704.5f, 704.5q), so it dies with a +1/+1 counter on it and undying doesn't trigger (undying ruling).
+# DOES: the engine removes the +1/+1 and -1/-1 pair first, then puts the Wolf into the graveyard with no +1/+1 counter; undying triggers and it returns.
+scenario "undying: enough -1/-1 counters at once kill a creature that still has its +1/+1 counter, and it stays dead" {
+  # Undying ruling: the creature goes to the graveyard with its +1/+1
+  # counter still on it (CR 704.3: state-based actions are simultaneous),
+  # so undying doesn't trigger.
+  battlefield A: "Young Wolf" with 1 +1/+1, 4 "Swamp"
+  hand A: "Black Sun's Zenith"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Black Sun's Zenith" x 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Young Wolf"
+  assert battlefield A lacks "Young Wolf"
+}
+
+# SHOULD: Strangleroot Geist stays in the graveyard: lethal damage (CR 704.5g) and the counter pair (704.5q) are handled in one simultaneous check, so it dies with its +1/+1 counter.
+# DOES: the counters are removed first, then it is destroyed; undying triggers and it returns. Same cause as the scenario above.
+scenario "undying: a damaged creature whose -1/-1 counter makes the damage lethal dies with its +1/+1 counter on" {
+  # Geist 2/1 with a +1/+1 counter is 3/2; 1 damage, then a
+  # -1/-1 counter: lethal damage and the counter pair are seen in the
+  # same state-based check (CR 704.3), so it dies with a +1/+1 counter.
+  battlefield A: "Strangleroot Geist" with 1 +1/+1
+  battlefield B: "Yawgmoth, Thran Physician", "Grizzly Bears", "Prodigal Sorcerer"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting "Strangleroot Geist"
+  turn 2 B: wait
+  turn 2 B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Grizzly Bears" targeting "Strangleroot Geist"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Strangleroot Geist"
+}
+
+# Should: Stomping Ground taps for {G} and the Mountain for {R}, so Territorial
+# Kavu ({R}{G}) can be cast (CR 601.2g-h; any combination of mana abilities
+# that makes the cost may be used).
+# Does: the cast is not offered ("legal options: [pass]"). The payment planner
+# walks the colours in WUBRG order and gives each the first source in
+# battlefield order that can make it; the shock land, listed first, is taken
+# for {R} and nothing is left for {G}. With the Mountain listed first it works.
+scenario "a dual land before a basic: Stomping Ground and a Mountain cast Territorial Kavu" {
+  battlefield A: "Stomping Ground", "Mountain"
+  hand A: "Territorial Kavu"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Territorial Kavu"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Territorial Kavu"
+}
+
+# Same fault through ordinary play: the shock land was already on the
+# battlefield and the basic is played this turn.
+# Should: Lightning Helix ({R}{W}) is cast, Sacred Foundry for {R}, Plains for {W}.
+# Does: the cast is not offered.
+scenario "a dual land before a basic: Sacred Foundry then a Plains cast Lightning Helix" {
+  battlefield A: "Sacred Foundry"
+  hand A: "Lightning Helix", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Plains"
+  turn 1 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert life A 23
+}
+
+# Same fault with a third land: Overgrown Tomb must make {G}, the Swamps {1}{B}.
+# Should: Kolaghan's-Command-sized costs are payable; here Putrefy ({1}{B}{G}).
+# Does: the cast is not offered.
+scenario "a dual land before basics: Overgrown Tomb and two Swamps cast Putrefy" {
+  battlefield A: "Overgrown Tomb", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Putrefy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Putrefy" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Should: the player chooses which lands pay (CR 601.2g): Mountain for Shock,
+# then Steam Vents for Opt, so both are cast.
+# Does: Shock is paid with the first land that can make {R}, the Steam Vents,
+# and the player is never asked; Opt can then not be cast. With the Mountain
+# listed first both are cast.
+scenario "the engine taps the dual land for the first spell and strands the second" {
+  battlefield A: "Steam Vents", "Mountain"
+  hand A: "Opt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard A contains "Opt"
+}

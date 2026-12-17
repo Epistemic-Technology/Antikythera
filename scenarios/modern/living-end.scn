@@ -1,0 +1,952 @@
+# Modern Living End and the other cascade decks: cascade into cards with no
+# mana cost, split cards and Adventures; Living End; cycling; evoke; and the
+# hate cards the deck meets.
+
+scenario "cascade: Shardless Agent skips a card of equal mana value and casts Living End, which has no mana cost" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder", "Curator of Mysteries"
+  graveyard B: "Serra Angel"
+  library A: "Forest", "Centaur Courser", "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield A contains "Striped Riverwinder"
+  assert battlefield A contains "Curator of Mysteries"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Living End"
+  assert library A contains "Centaur Courser"
+  assert library A count 4
+  assert exile A count 0
+}
+
+scenario "cascade: Violent Outburst in the opponent's declare attackers step makes the attackers Living End's sacrifice" {
+  battlefield A: "Forest", "Mountain", "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Violent Outburst"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Violent Outburst"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Violent Outburst"
+  assert graveyard A contains "Living End"
+}
+
+scenario "cascade: Demonic Dread can't be cast with no creature to target" {
+  battlefield A: "Swamp", "Mountain", "Forest"
+  hand A: "Demonic Dread"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Demonic Dread"
+  run_to turn 1 begin_combat
+  assert hand A contains "Demonic Dread"
+}
+
+scenario "cascade: Demonic Dread whose only target is gone still cascades (the trigger is independent of the spell)" {
+  battlefield A: "Swamp", "Mountain", "Forest"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Demonic Dread"
+  hand B: "Shock"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Demonic Dread" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Demonic Dread"
+}
+
+scenario "cascade: Ardent Plea casts Crashing Footfalls for two 4/4 trample Rhinos" {
+  battlefield A: "Plains", "Island", "Forest"
+  hand A: "Ardent Plea"
+  library A: "Subtlety", "Crashing Footfalls", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ardent Plea"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ardent Plea"
+  assert battlefield A contains 2 "Rhino"
+  assert pt all "Rhino" 4 4
+  assert has any "Rhino" trample
+  assert graveyard A contains "Crashing Footfalls"
+  assert library A contains "Subtlety"
+}
+
+scenario "cascade: a split card's mana value in the library is both halves (Shardless Agent skips Fire // Ice)" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  library A: "Fire // Ice", "Crashing Footfalls", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert library A contains "Fire // Ice"
+  assert life B 20
+}
+
+scenario "cascade: Bloodbraid Elf skips Fire // Ice (mana value 4 is not less than 4)" {
+  battlefield A: "Forest", "Mountain", 2 "Swamp"
+  hand A: "Bloodbraid Elf"
+  library A: "Fire // Ice", "Crashing Footfalls", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert library A contains "Fire // Ice"
+}
+
+scenario "cascade: Bituminous Blast finds Fire // Ice and casts Ice" {
+  battlefield A: "Swamp", "Mountain", 3 "Forest"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Bituminous Blast"
+  library A: "Fire // Ice", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bituminous Blast" targeting "Hill Giant"
+  answer A: "Cast Ice"
+  target A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert tapped "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Fire // Ice"
+  assert hand A count 1
+}
+
+scenario "cascade: Shardless Agent skips Brazen Borrower (mana value 3 whatever the Adventure costs)" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Shardless Agent"
+  library A: "Brazen Borrower", "Crashing Footfalls", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert library A contains "Brazen Borrower"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "cascade: Bloodbraid Elf finds Brazen Borrower and casts Petty Theft; the card goes on an adventure" {
+  battlefield A: "Forest", "Mountain", 2 "Swamp", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Bloodbraid Elf"
+  library A: "Brazen Borrower", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  answer A: "Cast Petty Theft"
+  target A: "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Brazen Borrower"
+  turn 1 A: cast "Brazen Borrower"
+  run_to turn 1 begin_combat
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains "Brazen Borrower"
+  assert battlefield A contains "Bloodbraid Elf"
+}
+
+scenario "cascade: Shardless Agent finds Fae of Wishes but may not cast Granted (mana value 4)" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  sideboard A: "Shock"
+  library A: "Fae of Wishes", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  illegal turn 1 A: cast "Granted"
+  run_to turn 1 begin_combat
+  assert hand A lacks "Shock"
+  assert battlefield A contains "Fae of Wishes"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "Living End: creatures enter at once, and an enters trigger can hit a creature that came back with it" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  graveyard A: "Deadshot Minotaur", "Generous Ent", "Dryad Arbor", "Forest"
+  graveyard B: "Wind Drake"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 A: trigger "Deadshot Minotaur" targeting "Wind Drake"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Deadshot Minotaur"
+  assert battlefield A contains "Generous Ent"
+  assert battlefield A contains "Dryad Arbor"
+  assert battlefield A contains "Food"
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Wind Drake"
+}
+
+scenario "Living End: each creature that enters sees the others enter (Blood Artist is too late, Soul Warden counts them)" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  graveyard A: "Soul Warden", "Striped Riverwinder", "Curator of Mysteries"
+  graveyard B: "Wind Drake"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  # Riverwinder, Curator, Wind Drake, then Shardless Agent itself: 4.
+  assert life A 24
+}
+
+scenario "Living End: a dies trigger of a sacrificed creature still happens" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Blood Artist", "Grizzly Bears"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert life B 22
+}
+
+scenario "cycling: Curator of Mysteries scries when another card is cycled" {
+  battlefield A: "Curator of Mysteries"
+  hand A: "Street Wraith"
+  library A: "Forest", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: scry "Forest"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert hand A contains "Island"
+  assert hand A lacks "Forest"
+}
+
+scenario "cycling: Horror of the Broken Lands triggers once for a card cycled (cycling is also a discard)" {
+  battlefield A: "Horror of the Broken Lands", "Island"
+  hand A: "Striped Riverwinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Striped Riverwinder"
+  run_to turn 1 begin_combat
+  assert pt "Horror of the Broken Lands" 6 5
+  assert graveyard A contains "Striped Riverwinder"
+}
+
+scenario "cycling: forestcycling Generous Ent finds a nonbasic Forest, and triggers 'whenever you cycle'" {
+  battlefield A: "Horror of the Broken Lands", "Island"
+  hand A: "Generous Ent"
+  library A: "Island", "Zagoth Triome", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Generous Ent"
+  turn 1 A: choose "Zagoth Triome"
+  run_to turn 1 begin_combat
+  assert hand A contains "Zagoth Triome"
+  assert graveyard A contains "Generous Ent"
+  assert pt "Horror of the Broken Lands" 6 5
+}
+
+scenario "cycling: Troll of Khazad-dum swampcycles for Blood Crypt" {
+  battlefield A: "Island"
+  hand A: "Troll of Khazad-dûm"
+  library A: "Island", "Blood Crypt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Troll of Khazad-dûm"
+  turn 1 A: choose "Blood Crypt"
+  run_to turn 1 begin_combat
+  assert hand A contains "Blood Crypt"
+  assert graveyard A contains "Troll of Khazad-dûm"
+}
+
+scenario "cycling: Street Wraith can be cycled at instant speed on the opponent's turn with no lands" {
+  hand A: "Street Wraith"
+  library A: "Forest", "Island"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Street Wraith"
+  run_to turn 2 draw
+  assert life A 18
+  assert hand A contains "Forest"
+}
+
+scenario "evoke: Solitude and Ephemerate in response to the sacrifice trigger exiles two creatures and keeps Solitude" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Solitude", "Ephemerate", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Serra Angel"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 1 A: cast "Ephemerate" targeting "Solitude" in response to trigger "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+  assert life B 29
+  assert exile A contains "Serra Angel"
+}
+
+scenario "evoke: Torpor Orb stops the enters trigger and the evoke sacrifice alike" {
+  battlefield A: "Forest", "Forest"
+  battlefield B: "Torpor Orb"
+  hand A: "Foundation Breaker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foundation Breaker" evoked
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Foundation Breaker"
+  assert battlefield B contains "Torpor Orb"
+}
+
+scenario "evoke: with the sacrifice resolving first, Leyline of the Void exiles Foundation Breaker and is then destroyed" {
+  battlefield A: "Forest", "Forest"
+  battlefield B: "Leyline of the Void"
+  hand A: "Foundation Breaker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foundation Breaker" evoked
+  turn 1 A: trigger "Foundation Breaker" targeting "Leyline of the Void"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Leyline of the Void"
+  assert exile A contains "Foundation Breaker"
+}
+
+scenario "Subtlety on Shardless Agent with the cascade trigger on the stack: Living End still resolves" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  hand B: "Subtlety", "Wind Drake"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Subtlety" alternative discarding "Wind Drake" in response to trigger "Shardless Agent"
+  turn 1 B: trigger "Subtlety" targeting "Shardless Agent"
+  turn 1 A: accept "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert battlefield A lacks "Shardless Agent"
+  assert library A contains "Shardless Agent"
+  assert graveyard A contains "Living End"
+}
+
+scenario "Force of Negation exiles Living End cast by cascade; it can't touch Shardless Agent" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Shardless Agent"
+  hand B: "Force of Negation", "Wind Drake"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  illegal turn 1 B: cast "Force of Negation" alternative discarding "Wind Drake" targeting "Shardless Agent"
+  turn 1 B: cast "Force of Negation" alternative discarding "Wind Drake" targeting "Living End" in response to "Living End"
+  run_to turn 1 begin_combat
+  assert exile A contains "Living End"
+  assert graveyard A contains "Striped Riverwinder"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "Counterspell on Violent Outburst with its cascade trigger on the stack doesn't stop the cascade" {
+  battlefield A: "Forest", "Mountain", "Swamp"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Violent Outburst"
+  hand B: "Counterspell"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: cast "Counterspell" targeting "Violent Outburst" in response to trigger "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Violent Outburst"
+}
+
+scenario "Mystical Dispute costs {U} against Force of Negation and saves Living End" {
+  battlefield A: "Forest", "Mountain", "Swamp", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Violent Outburst", "Mystical Dispute"
+  hand B: "Force of Negation", "Wind Drake"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: cast "Force of Negation" alternative discarding "Wind Drake" targeting "Living End" in response to "Living End"
+  turn 1 A: cast "Mystical Dispute" targeting "Force of Negation" in response to "Force of Negation"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Force of Negation"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Consign to Memory counters the cascade trigger: nothing is exiled or cast" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Island"
+  hand A: "Shardless Agent"
+  hand B: "Consign to Memory"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Consign to Memory" targeting "Shardless Agent" in response to trigger "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert graveyard A contains "Striped Riverwinder"
+  assert library A count 3
+}
+
+scenario "Chalice of the Void on 0 counters Living End cast by cascade" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Chalice of the Void", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Living End"
+  assert graveyard A contains "Striped Riverwinder"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "Chalice of the Void on 0 counters Crashing Footfalls coming off suspend" {
+  battlefield A: "Forest"
+  battlefield B: "Chalice of the Void"
+  hand A: "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  run_to turn 9 precombat_main
+  assert battlefield A lacks "Rhino"
+  assert graveyard A contains "Crashing Footfalls"
+}
+
+scenario "Chalice of the Void on 3 counters Shardless Agent; the cascade still casts Living End, which returns the countered Agent" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Chalice of the Void" with 3 charge, "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "Teferi, Time Raveler: the card cascade finds can't be cast and goes to the bottom" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Teferi, Time Raveler", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert graveyard A contains "Striped Riverwinder"
+  assert battlefield B contains "Hill Giant"
+  assert library A contains "Living End"
+  assert exile A count 0
+}
+
+scenario "Teferi, Time Raveler: Violent Outburst can't be cast on the opponent's turn" {
+  battlefield A: "Forest", "Mountain", "Swamp"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Violent Outburst"
+  library A: "Living End", "Island", "Island"
+  start turn 2 B upkeep
+  illegal turn 2 upkeep A: cast "Violent Outburst"
+  run_to turn 2 draw
+  assert hand A contains "Violent Outburst"
+}
+
+scenario "Teferi, Time Raveler: a suspended card can't be cast when its last counter comes off, and stays exiled" {
+  battlefield A: "Forest"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  run_to turn 9 precombat_main
+  assert battlefield A lacks "Rhino"
+  assert exile A contains "Crashing Footfalls"
+  assert counters "Crashing Footfalls" time 0
+}
+
+scenario "Petty Theft on Teferi at sorcery speed, then Violent Outburst cascades into Living End" {
+  battlefield A: 2 "Forest", 2 "Mountain", 2 "Island"
+  battlefield B: "Teferi, Time Raveler", "Hill Giant"
+  hand A: "Violent Outburst", "Brazen Borrower"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Teferi, Time Raveler"
+  turn 1 A: wait
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert hand B contains "Teferi, Time Raveler"
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Brazen Borrower"
+}
+
+scenario "Leyline of the Void: a cycled creature is exiled, and Living End brings back nothing for that player" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Leyline of the Void", "Hill Giant"
+  hand A: "Shardless Agent", "Street Wraith"
+  graveyard B: "Serra Angel"
+  library A: "Forest", "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Street Wraith"
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert exile A contains "Street Wraith"
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Living End"
+}
+
+scenario "Faerie Macabre in response to Living End exiles the two best creature cards" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  hand B: "Faerie Macabre"
+  graveyard A: "Striped Riverwinder", "Curator of Mysteries", "Street Wraith"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: activate "Faerie Macabre" targeting "Striped Riverwinder", "Curator of Mysteries" in response to "Living End"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Street Wraith"
+  assert battlefield A lacks "Striped Riverwinder"
+  assert exile A contains "Striped Riverwinder"
+  assert exile A contains "Curator of Mysteries"
+  assert graveyard B lacks "Faerie Macabre"
+  assert battlefield B contains "Faerie Macabre"
+}
+
+scenario "Drannith Magistrate: cascade can't cast the card from exile" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield B contains "Drannith Magistrate"
+  assert graveyard A contains "Striped Riverwinder"
+  assert library A contains "Living End"
+}
+
+scenario "Drannith Magistrate: a suspended Living End can't be cast when its last counter comes off" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Living End"
+  graveyard A: "Striped Riverwinder"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Living End"
+  run_to turn 7 precombat_main
+  assert battlefield B contains "Drannith Magistrate"
+  assert exile A contains "Living End"
+  assert graveyard A contains "Striped Riverwinder"
+}
+
+scenario "Void Mirror counters Living End cast by cascade (no mana spent), not Shardless Agent" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Void Mirror", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert graveyard A contains "Living End"
+  assert graveyard A contains "Striped Riverwinder"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Void Mirror counters an evoked Subtlety paid for by exiling a card" {
+  battlefield A: "Void Mirror"
+  battlefield B: 2 "Forest"
+  hand A: "Subtlety", "Wind Drake"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Subtlety" alternative discarding "Wind Drake" in response to "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Subtlety"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Vexing Bauble counters Living End cast by cascade" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Vexing Bauble", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Living End"
+  assert graveyard A contains "Striped Riverwinder"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "Grafdigger's Cage doesn't stop cascade (cast from exile) or Living End (creatures enter from exile)" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Grafdigger's Cage", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  graveyard B: "Serra Angel"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Containment Priest is sacrificed to Living End before the creatures return, so they return" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Containment Priest"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Containment Priest"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "Ethersworn Canonist: Shardless Agent is an artifact spell, so the cascade may still cast Living End" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Ethersworn Canonist"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Ethersworn Canonist"
+}
+
+scenario "Ethersworn Canonist: after Violent Outburst the cascade can't cast Living End" {
+  battlefield A: "Forest", "Mountain", "Swamp"
+  battlefield B: "Ethersworn Canonist"
+  hand A: "Violent Outburst"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Striped Riverwinder"
+  assert battlefield B contains "Ethersworn Canonist"
+  assert library A contains "Living End"
+}
+
+scenario "Trinisphere: Living End off cascade costs {3}, payable with three more lands" {
+  battlefield A: "Forest", "Island", 4 "Swamp"
+  battlefield B: "Trinisphere", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+  assert tapped_count "Swamp" 4
+}
+
+scenario "Trinisphere: with no mana left the cascade can't cast Living End" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Trinisphere", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Striped Riverwinder"
+  assert battlefield B contains "Hill Giant"
+  assert library A contains "Living End"
+}
+
+scenario "Meddling Mage naming Living End: cascade can't cast it" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Plains", "Island"
+  hand A: "Shardless Agent"
+  hand B: "Meddling Mage"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Living End"
+  turn 3 A: cast "Shardless Agent"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Striped Riverwinder"
+  assert battlefield B contains "Meddling Mage"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "As Foretold casts Living End for {0} with no time counters, at sorcery speed" {
+  battlefield A: "As Foretold"
+  battlefield B: "Hill Giant"
+  hand A: "Living End"
+  graveyard A: "Striped Riverwinder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Electrodominance with X=0 casts Living End from hand at instant speed" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Electrodominance", "Living End"
+  graveyard A: "Striped Riverwinder"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Electrodominance" x 0 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Living End can't be cast from hand: it has no mana cost" {
+  battlefield A: 4 "Swamp"
+  hand A: "Living End"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Living End"
+  run_to turn 1 begin_combat
+  assert hand A contains "Living End"
+}
+
+scenario "Shifting Woodland with delirium becomes a copy of Curator of Mysteries from the graveyard" {
+  battlefield A: "Shifting Woodland", 4 "Forest"
+  graveyard A: "Curator of Mysteries", "Architects of Will", "Violent Outburst", "Living End", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shifting Woodland" targeting "Curator of Mysteries"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Curator of Mysteries"
+  assert pt "Curator of Mysteries" 4 4
+  assert has "Curator of Mysteries" flying
+}
+
+scenario "Boseiju, Who Endures channels to destroy Chalice of the Void in response to its trigger: Living End is still countered" {
+  battlefield A: "Forest", "Island", "Swamp", 2 "Forest"
+  battlefield B: "Chalice of the Void", "Hill Giant"
+  hand A: "Shardless Agent", "Boseiju, Who Endures"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Chalice of the Void" in response to "Living End"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Chalice of the Void"
+  assert graveyard A contains "Living End"
+  assert graveyard A contains "Striped Riverwinder"
+}
+
+scenario "Architects of Will returned by Living End rearranges the top of a library" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  graveyard A: "Architects of Will"
+  library A: "Living End", "Island", "Swamp", "Forest", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 A: trigger "Architects of Will" targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Architects of Will"
+  assert known A "Forest"
+}
+
+scenario "cascade into cascade: Bloodbraid Elf finds Shardless Agent, whose cascade finds Living End" {
+  battlefield A: "Forest", "Mountain", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Bloodbraid Elf"
+  graveyard A: "Striped Riverwinder"
+  library A: "Island", "Shardless Agent", "Dryad Arbor", "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bloodbraid Elf"
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield A contains "Striped Riverwinder"
+  assert battlefield A lacks "Dryad Arbor"
+  assert library A contains "Dryad Arbor"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "cascade with nothing to find puts the whole library back" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  library A: "Island", "Forest", "Centaur Courser", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert library A count 4
+  assert exile A count 0
+}
+
+scenario "cascade: the player may decline to cast Living End; it goes to the bottom" {
+  battlefield A: "Forest", "Island", "Swamp", "Grizzly Bears"
+  hand A: "Shardless Agent"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  answer A: no
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert library A contains "Living End"
+  assert library A count 3
+}
+
+scenario "Tishana's Tidebinder counters the cascade trigger" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: 3 "Island"
+  hand A: "Shardless Agent"
+  hand B: "Tishana's Tidebinder"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Tishana's Tidebinder" in response to trigger "Shardless Agent"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield B contains "Tishana's Tidebinder"
+  assert graveyard A contains "Striped Riverwinder"
+  assert library A count 3
+}
+
+scenario "Nimble Obstructionist cycled counters the cascade trigger and draws" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: 3 "Island"
+  hand A: "Shardless Agent"
+  hand B: "Nimble Obstructionist"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: activate "Nimble Obstructionist" in response to "Shardless Agent"
+  turn 1 B: trigger "Nimble Obstructionist" targeting "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert graveyard A contains "Striped Riverwinder"
+  assert library A count 3
+  assert hand B contains "Forest"
+  assert graveyard B contains "Nimble Obstructionist"
+}
+
+scenario "Consign to Memory on the evoke sacrifice trigger keeps the creature" {
+  battlefield A: 2 "Forest", "Island"
+  hand A: "Foundation Breaker", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foundation Breaker" evoked
+  turn 1 A: cast "Consign to Memory" targeting "Foundation Breaker" in response to trigger "Foundation Breaker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Foundation Breaker"
+  assert graveyard A contains "Consign to Memory"
+}
+
+scenario "Teferi, Time Raveler: no evoking Subtlety and no Force of Negation on the opponent's turn" {
+  battlefield A: "Teferi, Time Raveler", 2 "Forest"
+  hand A: "Grizzly Bears", "Divination"
+  hand B: "Subtlety", "Force of Negation", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 B: cast "Subtlety" alternative discarding "Wind Drake" in response to "Grizzly Bears"
+  illegal turn 1 B: cast "Force of Negation" alternative discarding "Wind Drake" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B count 3
+}
+
+scenario "Waker of Waves discarded from hand digs two and triggers Curator of Mysteries" {
+  battlefield A: "Curator of Mysteries", 2 "Island"
+  hand A: "Waker of Waves"
+  library A: "Living End", "Forest", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Waker of Waves"
+  # The discard is a cost, so Curator's scry resolves before the dig.
+  turn 1 A: scry "Living End"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert hand A contains "Forest"
+  assert graveyard A contains "Waker of Waves"
+  assert graveyard A contains "Swamp"
+  assert library A contains "Living End"
+}
+
+scenario "opening hand Leyline of the Void exiles a cycled Street Wraith" {
+  opening hand
+  hand A: "Street Wraith"
+  hand B: "Leyline of the Void"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Leyline of the Void"
+  assert exile A contains "Street Wraith"
+  assert hand A contains "Forest"
+}
+
+scenario "Living End: a Clone that comes back can't copy a creature entering with it" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Clone", "Striped Riverwinder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Striped Riverwinder"
+  assert graveyard A contains "Clone"
+}
+
+scenario "Living End: Rhino tokens are sacrificed and gone; Living End's caster gets back what was cycled" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: 2 "Rhino"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Rhino"
+  assert graveyard B count 0
+  assert battlefield A contains "Striped Riverwinder"
+}
+
+scenario "Void Mirror counters Crashing Footfalls coming off suspend" {
+  battlefield A: "Forest"
+  battlefield B: "Void Mirror"
+  hand A: "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  run_to turn 9 precombat_main
+  assert battlefield A lacks "Rhino"
+  assert graveyard A contains "Crashing Footfalls"
+}
+
+scenario "Crashing Footfalls comes off suspend on the fourth upkeep and the Rhinos can attack next turn" {
+  battlefield A: "Forest"
+  hand A: "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  turn 7 A: check battlefield A lacks "Rhino"
+  run_to turn 9 precombat_main
+  assert battlefield A contains 2 "Rhino"
+  assert graveyard A contains "Crashing Footfalls"
+}

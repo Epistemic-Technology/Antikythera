@@ -1,0 +1,945 @@
+# Modern Golgari Yawgmoth and the other creature toolbox / combo decks:
+# undying and persist loops, sacrifice outlets, Chord and Evolution,
+# Agatha's Soul Cauldron, Heliod, Devoted Druid, Kiki-Jiki, and the hate
+# cards played against them.
+
+scenario "yawgmoth loop: two undying creatures, the -1/-1 counter cancels the +1/+1 counter" {
+  battlefield A: "Yawgmoth, Thran Physician", "Young Wolf", "Strangleroot Geist" with 1 +1/+1
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Strangleroot Geist"
+  turn 1 A: wait
+  turn 1 A: check counters "Strangleroot Geist" +1/+1 0
+  turn 1 A: check counters "Strangleroot Geist" -1/-1 0
+  turn 1 A: check counters "Young Wolf" +1/+1 1
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check counters "Young Wolf" +1/+1 0
+  turn 1 A: check counters "Strangleroot Geist" +1/+1 1
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Strangleroot Geist"
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting "Young Wolf"
+  run_to turn 1 begin_combat
+  assert life A 16
+  assert hand A count 4
+  assert battlefield A contains "Young Wolf"
+  assert battlefield A contains "Strangleroot Geist"
+  assert counters "Young Wolf" +1/+1 0
+  assert counters "Young Wolf" -1/-1 0
+  assert counters "Strangleroot Geist" +1/+1 1
+  assert pt "Strangleroot Geist" 3 2
+  assert pt "Young Wolf" 1 1
+}
+
+scenario "yawgmoth loop with blood artist drains the opponent out" {
+  life B 5
+  battlefield A: "Yawgmoth, Thran Physician", "Blood Artist", "Young Wolf", "Strangleroot Geist" with 1 +1/+1
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Strangleroot Geist"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting "Young Wolf"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Strangleroot Geist"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting "Young Wolf"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Strangleroot Geist"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to end
+  assert winner A
+  assert life A 20
+}
+
+scenario "yawgmoth: a -1/-1 counter kills a fresh undying creature and it returns with a +1/+1 counter" {
+  battlefield A: "Yawgmoth, Thran Physician", "Young Wolf", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Grizzly Bears" targeting "Young Wolf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+  assert counters "Young Wolf" -1/-1 0
+  assert pt "Young Wolf" 2 2
+}
+
+scenario "geralf's messenger sacrificed to yawgmoth returns tapped and drains two again" {
+  battlefield A: "Yawgmoth, Thran Physician", "Geralf's Messenger"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Geralf's Messenger" targeting none
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Geralf's Messenger"
+  assert tapped "Geralf's Messenger"
+  assert counters "Geralf's Messenger" +1/+1 1
+  assert life B 18
+  assert life A 19
+  assert hand A count 1
+}
+
+scenario "a sweeper: blood artist and zulaport cutthroat see each other and themselves die" {
+  battlefield A: "Blood Artist", "Zulaport Cutthroat", "Young Wolf"
+  battlefield B: 4 "Swamp", "Grizzly Bears"
+  hand B: "Damnation"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Damnation"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  turn 2 A: trigger "Blood Artist" targeting player B
+  turn 2 A: trigger "Blood Artist" targeting player B
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 begin_combat
+  # Blood Artist: four creatures died. Cutthroat: three of A's.
+  assert life B 13
+  assert life A 27
+  assert battlefield A contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+}
+
+scenario "chord of calling: convoke with summoning-sick creatures, at instant speed, finds yawgmoth" {
+  battlefield A: 7 "Forest"
+  hand A: "Chord of Calling", "Young Wolf", "Llanowar Elves"
+  library A: "Island", "Yawgmoth, Thran Physician", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 end A: cast "Chord of Calling" x 4
+  turn 1 end A: choose "Yawgmoth, Thran Physician"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+  assert graveyard A contains "Chord of Calling"
+}
+
+scenario "chord of calling: wall of roots both convokes and adds mana" {
+  # {1}{G}{G}{G} for X = 1: two Forests, the Wall's counter mana, and the
+  # Wall tapped for convoke.
+  battlefield A: 2 "Forest", "Wall of Roots"
+  hand A: "Chord of Calling"
+  library A: "Island", "Young Wolf", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 1
+  turn 1 A: choose "Young Wolf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Young Wolf"
+  assert tapped "Wall of Roots"
+  assert counters "Wall of Roots" -0/-1 1
+}
+
+scenario "eldritch evolution: sacrificing an undying two-drop finds yawgmoth, and the geist returns" {
+  battlefield A: 3 "Forest", "Strangleroot Geist"
+  hand A: "Eldritch Evolution"
+  library A: "Island", "Yawgmoth, Thran Physician", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Strangleroot Geist"
+  turn 1 A: choose "Yawgmoth, Thran Physician"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+  assert battlefield A contains "Strangleroot Geist"
+  assert counters "Strangleroot Geist" +1/+1 1
+  assert exile A contains "Eldritch Evolution"
+}
+
+scenario "eldritch evolution: a one-drop doesn't reach yawgmoth" {
+  battlefield A: 3 "Forest", "Young Wolf"
+  hand A: "Eldritch Evolution"
+  library A: "Island", "Yawgmoth, Thran Physician", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Young Wolf"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Yawgmoth, Thran Physician"
+  assert library A contains "Yawgmoth, Thran Physician"
+  assert battlefield A contains "Young Wolf"
+}
+
+scenario "eldritch evolution countered: the sacrificed creature is still gone, the evolution goes to the graveyard" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Eldritch Evolution"
+  hand B: "Counterspell"
+  library A: "Island", "Yawgmoth, Thran Physician", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Eldritch Evolution" in response to "Eldritch Evolution"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Eldritch Evolution"
+  assert battlefield A lacks "Yawgmoth, Thran Physician"
+}
+
+scenario "soul cauldron: an undying creature with its counter becomes yawgmoth" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf", "Grizzly Bears"
+  graveyard A: "Yawgmoth, Thran Physician"
+  battlefield B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Yawgmoth, Thran Physician"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Young Wolf" ability 1 sacrificing "Grizzly Bears" targeting "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Llanowar Elves"
+  assert life A 19
+  assert hand A count 1
+}
+
+scenario "soul cauldron: yawgmoth's counter on the cauldron creature takes the abilities away" {
+  battlefield A: "Agatha's Soul Cauldron", "Yawgmoth, Thran Physician", "Young Wolf" with 1 +1/+1, "Grizzly Bears", "Hill Giant"
+  exile A: "Prodigal Sorcerer"
+  graveyard A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Young Wolf"
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Grizzly Bears" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Young Wolf"
+  turn 1 A: check can_activate "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Young Wolf" +1/+1 0
+}
+
+scenario "soul cauldron: walking ballista exiled, a wolf shoots with its undying counter and yawgmoth reloads it" {
+  battlefield A: "Agatha's Soul Cauldron", "Yawgmoth, Thran Physician", "Young Wolf"
+  graveyard A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Young Wolf" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Young Wolf" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Young Wolf" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert life A 18
+  assert hand A count 2
+  assert counters "Young Wolf" +1/+1 0
+}
+
+scenario "soul cauldron: haywire mite exiles it and the granted abilities are gone" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf" with 1 +1/+1, "Grizzly Bears"
+  battlefield B: "Haywire Mite", "Forest"
+  graveyard A: "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Yawgmoth, Thran Physician"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Young Wolf"
+  turn 1 begin_combat B: activate "Haywire Mite" targeting "Agatha's Soul Cauldron"
+  turn 1 postcombat_main A: check cannot_activate "Young Wolf"
+  run_to turn 1 end
+  assert exile A contains "Agatha's Soul Cauldron"
+  assert life B 22
+}
+
+scenario "soul cauldron: the opponent's cauldron exiles the undying creature in response and it doesn't return" {
+  battlefield A: "Yawgmoth, Thran Physician", "Young Wolf"
+  battlefield B: "Agatha's Soul Cauldron", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 B: activate "Agatha's Soul Cauldron" targeting "Young Wolf"
+  run_to turn 1 begin_combat
+  assert exile A contains "Young Wolf"
+  assert battlefield A lacks "Young Wolf"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "orcish bowmasters answers yawgmoth's draw by shooting blood artist" {
+  battlefield A: "Yawgmoth, Thran Physician", "Blood Artist", "Grizzly Bears"
+  battlefield B: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Grizzly Bears" targeting "Orcish Bowmasters"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 B: trigger "Orcish Bowmasters" targeting "Blood Artist"
+  run_to turn 1 begin_combat
+  # Bears, Bowmasters and then Blood Artist itself die: three drains.
+  # The Bowmasters trigger still resolves from the graveyard's last
+  # known information (CR 113.7a) and amasses.
+  assert graveyard B contains "Orcish Bowmasters"
+  assert graveyard A contains "Blood Artist"
+  assert life B 17
+  assert life A 22
+  assert counters "Orc Army" +1/+1 1
+  assert hand A count 1
+}
+
+scenario "delighted halfling: yawgmoth cast with its mana can't be countered" {
+  battlefield A: "Delighted Halfling", 3 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Yawgmoth, Thran Physician"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yawgmoth, Thran Physician"
+  turn 1 B: cast "Counterspell" targeting "Yawgmoth, Thran Physician" in response to "Yawgmoth, Thran Physician"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "haywire mite: exiles grafdigger's cage, its death gains 2, and undying works again" {
+  battlefield A: "Haywire Mite", "Forest", "Yawgmoth, Thran Physician", "Young Wolf"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Haywire Mite" targeting "Grafdigger's Cage"
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  run_to turn 1 begin_combat
+  assert exile B contains "Grafdigger's Cage"
+  assert life A 21
+  assert battlefield A contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+}
+
+scenario "haywire mite can't target an artifact creature" {
+  battlefield A: "Haywire Mite", "Forest"
+  battlefield B: "Walking Ballista" with 1 +1/+1
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Haywire Mite" targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Walking Ballista"
+}
+
+scenario "grafdigger's cage: an undying creature stays in the graveyard, the death triggers still drain" {
+  battlefield A: "Yawgmoth, Thran Physician", "Young Wolf", "Blood Artist"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Young Wolf"
+  assert life B 19
+  assert life A 20
+}
+
+scenario "grafdigger's cage: chord of calling finds the creature but it can't enter" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Chord of Calling"
+  library A: "Island", "Young Wolf", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 2
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Young Wolf"
+  assert library A contains "Young Wolf"
+  assert graveyard A contains "Chord of Calling"
+}
+
+scenario "samwise, cauldron familiar and a sacrifice outlet: each loop drains one" {
+  battlefield A: "Samwise Gamgee", "Viscera Seer", "Cauldron Familiar", "Food"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert life A 23
+  assert battlefield A contains "Cauldron Familiar"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "grafdigger's cage: cauldron familiar's ability can be activated, the food is spent, the cat stays put" {
+  battlefield A: "Food"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Cauldron Familiar"
+  assert battlefield A lacks "Food"
+  assert life B 20
+}
+
+scenario "torpor orb: samwise makes no food and the familiar doesn't drain, so the loop stops" {
+  battlefield A: "Samwise Gamgee", "Food"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cauldron Familiar"
+  assert battlefield A lacks "Food"
+  assert life B 20
+  assert life A 20
+}
+
+scenario "torpor orb: geralf's messenger returns with undying but drains nothing" {
+  battlefield A: "Yawgmoth, Thran Physician", "Geralf's Messenger"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Geralf's Messenger" targeting none
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Geralf's Messenger"
+  assert counters "Geralf's Messenger" +1/+1 1
+  assert life B 20
+}
+
+scenario "cursed totem: the familiar still returns from the graveyard, but the seer can't sacrifice it" {
+  # Cursed Totem affects creatures on the battlefield only (CR 109.2);
+  # a creature card in a graveyard isn't a creature.
+  battlefield A: "Viscera Seer", "Food"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Cursed Totem"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Viscera Seer" sacrificing "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cauldron Familiar"
+  assert life B 19
+}
+
+scenario "heliod and spike feeder: each counter removed gains 2 and heliod puts it back" {
+  battlefield A: "Heliod, Sun-Crowned", "Spike Feeder" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spike Feeder" ability 2
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder" ability 2
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder" ability 2
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder" ability 2
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  run_to turn 1 begin_combat
+  assert life A 28
+  assert counters "Spike Feeder" +1/+1 2
+  assert is not "Heliod, Sun-Crowned" creature
+}
+
+scenario "heliod and spike feeder: removing the last counter kills the feeder before heliod can replace it" {
+  battlefield A: "Heliod, Sun-Crowned", "Spike Feeder" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spike Feeder" ability 2
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert graveyard A contains "Spike Feeder"
+  assert counters "Heliod, Sun-Crowned" +1/+1 1
+}
+
+scenario "heliod and spike feeder: a bolt in response to heliod's trigger ends the loop" {
+  battlefield A: "Heliod, Sun-Crowned", "Spike Feeder" with 2 +1/+1
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spike Feeder" ability 2
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  turn 1 B: cast "Lightning Bolt" targeting "Spike Feeder" in response to trigger "Heliod, Sun-Crowned"
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert graveyard A contains "Spike Feeder"
+}
+
+scenario "heliod and walking ballista: lifelink makes each shot pay for itself" {
+  life B 4
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 2 +1/+1, 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: check counters "Walking Ballista" +1/+1 2
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  run_to end
+  assert winner A
+  assert life A 24
+}
+
+scenario "solemnity: heliod's trigger puts no counter and spike feeder runs dry" {
+  battlefield A: "Heliod, Sun-Crowned", "Spike Feeder" with 2 +1/+1
+  battlefield B: "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spike Feeder" ability 2
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert counters "Spike Feeder" +1/+1 1
+}
+
+scenario "solemnity: an undying creature returns with no counter, again and again" {
+  battlefield A: "Yawgmoth, Thran Physician", "Young Wolf", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 0
+  assert hand A count 3
+  assert life A 17
+}
+
+scenario "devoted druid and vizier of remedies: the untap costs no counter, mana without end" {
+  battlefield A: "Devoted Druid", "Vizier of Remedies"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid"
+  turn 1 A: wait
+  turn 1 A: cast "Walking Ballista" x 0
+  run_to turn 1 begin_combat
+  assert counters "Devoted Druid" -1/-1 0
+  assert pt "Devoted Druid" 0 2
+}
+
+scenario "kiki-jiki and felidar guardian: each token blinks kiki-jiki, which comes back untapped" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Felidar Guardian"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 4 "Felidar Guardian"
+  turn 1 A: check untapped "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: attack "Felidar Guardian", "Felidar Guardian", "Felidar Guardian", "Felidar Guardian"
+  run_to turn 2 upkeep
+  # The original Guardian was there at the start of the turn; the three
+  # tokens have haste. All four attack; the tokens are sacrificed.
+  assert life B 16
+  assert battlefield A contains 1 "Felidar Guardian"
+}
+
+scenario "torpor orb: kiki-jiki's guardian token blinks nothing" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Felidar Guardian"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Felidar Guardian"
+  run_to turn 1 begin_combat
+  assert tapped "Kiki-Jiki, Mirror Breaker"
+  assert battlefield A contains 2 "Felidar Guardian"
+}
+
+scenario "kiki-jiki: a bolt on the guardian in response doesn't stop the copy, which enters undamaged" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Felidar Guardian"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Felidar Guardian"
+  turn 1 B: cast "Lightning Bolt" targeting "Felidar Guardian"
+  run_to turn 1 begin_combat
+  # Bolt on the 1/4 Guardian doesn't kill it: the token is still made.
+  assert battlefield A contains 2 "Felidar Guardian"
+  assert damage oldest "Felidar Guardian" 3
+}
+
+scenario "saheeli rai and felidar guardian: the token copy blinks saheeli back to three loyalty" {
+  battlefield A: "Saheeli Rai", "Felidar Guardian"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Saheeli Rai" ability 2 targeting "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Saheeli Rai"
+  turn 1 A: wait
+  turn 1 A: activate "Saheeli Rai" ability 2 targeting oldest "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Saheeli Rai"
+  turn 1 A: wait
+  turn 1 A: activate "Saheeli Rai" ability 2 targeting oldest "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Saheeli Rai"
+  turn 1 A: wait
+  turn 1 A: check counters "Saheeli Rai" loyalty 3
+  turn 1 A: attack "Felidar Guardian", "Felidar Guardian", "Felidar Guardian", "Felidar Guardian"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert battlefield A contains 1 "Felidar Guardian"
+  assert exile A lacks "Felidar Guardian"
+}
+
+scenario "pithing needle on yawgmoth: the cauldron creature with yawgmoth's abilities isn't named" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf", "Grizzly Bears"
+  graveyard A: "Yawgmoth, Thran Physician"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Agatha's Soul Cauldron" targeting "Yawgmoth, Thran Physician"
+  turn 2 upkeep A: trigger "Agatha's Soul Cauldron" targeting "Young Wolf"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Yawgmoth, Thran Physician"
+  turn 2 end A: activate "Young Wolf" ability 1 sacrificing "Grizzly Bears" targeting none
+  run_to turn 2 cleanup
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "collector ouphe: the cauldron can't exile, but what it already exiled is still granted" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf"
+  graveyard A: "Walking Ballista", "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  hand B: "Collector Ouphe"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 2 upkeep A: trigger "Agatha's Soul Cauldron" targeting "Young Wolf"
+  turn 2 B: cast "Collector Ouphe"
+  illegal turn 2 end A: activate "Agatha's Soul Cauldron" targeting "Grizzly Bears"
+  turn 2 end A: activate "Young Wolf" ability 2 targeting "Collector Ouphe"
+  run_through turn 2 end
+  assert damage "Collector Ouphe" 1
+  assert counters "Young Wolf" +1/+1 0
+}
+
+scenario "soul cauldron: a second cauldron under the legend rule doesn't know the first one's cards" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf", 2 "Forest"
+  hand A: "Agatha's Soul Cauldron"
+  graveyard A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Young Wolf"
+  turn 1 A: cast "Agatha's Soul Cauldron"
+  turn 1 A: keep newest "Agatha's Soul Cauldron"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Young Wolf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Agatha's Soul Cauldron"
+  assert counters "Young Wolf" +1/+1 1
+}
+
+scenario "linvala: walking ballista shoots in response, then is shut off" {
+  battlefield A: "Walking Ballista" with 3 +1/+1
+  battlefield B: 4 "Plains"
+  hand B: "Linvala, Keeper of Silence"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Linvala, Keeper of Silence"
+  turn 2 A: activate "Walking Ballista" ability 2 targeting player B in response to "Linvala, Keeper of Silence"
+  illegal turn 2 postcombat_main A: activate "Walking Ballista" ability 2 targeting player B
+  run_to turn 2 end
+  assert life B 19
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "rest in peace: the sacrificed undying creature is exiled, nothing died, nothing drains" {
+  battlefield A: "Yawgmoth, Thran Physician", "Young Wolf", "Blood Artist", "Zulaport Cutthroat"
+  battlefield B: "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  run_to turn 1 begin_combat
+  assert exile A contains "Young Wolf"
+  assert life B 20
+  assert life A 19
+  assert hand A count 1
+}
+
+scenario "kitchen finks, vizier of remedies and viscera seer: persist returns it with no counter each time" {
+  battlefield A: "Kitchen Finks", "Vizier of Remedies", "Viscera Seer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Kitchen Finks"
+  run_to turn 1 begin_combat
+  assert life A 26
+  assert battlefield A contains "Kitchen Finks"
+  assert counters "Kitchen Finks" -1/-1 0
+}
+
+scenario "murderous redcap, melira and viscera seer: two damage each time around" {
+  battlefield A: "Murderous Redcap", "Melira, Sylvok Outcast", "Viscera Seer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Murderous Redcap"
+  turn 1 A: trigger "Murderous Redcap" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Murderous Redcap"
+  turn 1 A: trigger "Murderous Redcap" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Murderous Redcap"
+  turn 1 A: trigger "Murderous Redcap" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 14
+  assert counters "Murderous Redcap" -1/-1 0
+}
+
+scenario "persist: a +1/+1 counter from the cauldron cancels the -1/-1 counter and the finks persists again" {
+  battlefield A: "Agatha's Soul Cauldron", "Kitchen Finks" with 1 -1/-1, "Viscera Seer"
+  graveyard A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: check counters "Kitchen Finks" -1/-1 0
+  turn 1 A: check counters "Kitchen Finks" +1/+1 0
+  turn 1 A: check cannot_activate "Kitchen Finks"
+  turn 1 A: activate "Viscera Seer" sacrificing "Kitchen Finks"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Kitchen Finks"
+  assert counters "Kitchen Finks" -1/-1 1
+  assert life A 22
+}
+
+scenario "rosie cotton and scurry oak: each squirrel puts a counter that makes another squirrel" {
+  battlefield A: "Scurry Oak", 3 "Plains"
+  hand A: "Rosie Cotton of South Lane"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rosie Cotton of South Lane"
+  turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Scurry Oak"
+  turn 1 A: accept "Scurry Oak"
+  turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Scurry Oak"
+  turn 1 A: accept "Scurry Oak"
+  turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Scurry Oak"
+  turn 1 A: accept "Scurry Oak"
+  turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Scurry Oak"
+  turn 1 A: decline "Scurry Oak"
+  run_to turn 1 begin_combat
+  assert counters "Scurry Oak" +1/+1 4
+  assert battlefield A contains 3 "Squirrel"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "solemnity: walking ballista enters with no counters and dies; bowmasters' army gets none either" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Solemnity"
+  hand A: "Walking Ballista", "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 A: wait
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+  assert life B 19
+  assert battlefield A lacks "Orc Army"
+}
+
+scenario "yawgmoth has protection from humans: thalia can't block it" {
+  battlefield A: "Yawgmoth, Thran Physician"
+  battlefield B: "Thalia, Guardian of Thraben"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Yawgmoth, Thran Physician"
+  illegal turn 1 B: block "Yawgmoth, Thran Physician" with "Thalia, Guardian of Thraben"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "yawgmoth: the only target dies in response, so no card is drawn" {
+  # CR 608.2b: every target illegal, the ability doesn't resolve.
+  battlefield A: "Yawgmoth, Thran Physician", "Grizzly Bears"
+  battlefield B: "Llanowar Elves", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Grizzly Bears" targeting "Llanowar Elves"
+  turn 1 B: cast "Lightning Bolt" targeting "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert life A 19
+}
+
+scenario "yawgmoth proliferates with green mana under the cauldron" {
+  battlefield A: "Agatha's Soul Cauldron", "Yawgmoth, Thran Physician", 2 "Forest", "Young Wolf" with 1 +1/+1
+  battlefield A: "Kitchen Finks" with 1 -1/-1
+  battlefield B: "Grizzly Bears" with 1 -1/-1
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Young Wolf" +1/+1 2
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Island"
+  assert counters "Kitchen Finks" -1/-1 1
+}
+
+scenario "cursed totem: devoted druid makes no mana and yawgmoth can't sacrifice" {
+  battlefield A: "Devoted Druid", "Yawgmoth, Thran Physician", "Young Wolf"
+  battlefield B: "Cursed Totem"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Llanowar Elves"
+  illegal turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  run_to turn 1 begin_combat
+  assert hand A contains "Llanowar Elves"
+}
+
+scenario "wall of roots adds mana on each player's turn" {
+  battlefield A: "Wall of Roots", "Swamp"
+  hand A: "Young Wolf", "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Young Wolf"
+  turn 2 upkeep A: cast "Orcish Bowmasters"
+  turn 2 upkeep A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 draw
+  assert battlefield A contains "Young Wolf"
+  assert battlefield A contains "Orcish Bowmasters"
+  assert counters "Wall of Roots" -0/-1 2
+  assert pt "Wall of Roots" 0 3
+  assert life B 19
+}
+
+scenario "soul cauldron: devoted druid exiled, a creature with a counter taps for mana and untaps by losing it" {
+  battlefield A: "Agatha's Soul Cauldron", "Grizzly Bears"
+  graveyard A: "Devoted Druid"
+  hand A: "Young Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Devoted Druid"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check tapped "Grizzly Bears"
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Young Wolf"
+  # The -1/-1 counter was the cost; it and the +1/+1 counter are gone,
+  # and with them the abilities. The untap still resolves.
+  assert untapped "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Grizzly Bears" -1/-1 0
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "torpor orb: bowmasters' enters trigger is stopped, its draw trigger isn't" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Torpor Orb", 3 "Island"
+  hand A: "Orcish Bowmasters"
+  hand B: "Divination"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Orcish Bowmasters"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: check life B 20
+  turn 2 B: cast "Divination"
+  turn 2 precombat_main A: trigger "Orcish Bowmasters" targeting player B
+  turn 2 precombat_main A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 begin_combat
+  assert life B 18
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "torpor orb doesn't stop walking ballista entering with its counters" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Torpor Orb"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "strangleroot geist returns from undying with haste and attacks" {
+  battlefield A: "Yawgmoth, Thran Physician", "Strangleroot Geist"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting none
+  turn 1 A: attack "Strangleroot Geist"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "pithing needle naming cauldron familiar stops its graveyard ability" {
+  battlefield A: "Food"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Cauldron Familiar"
+  illegal turn 2 end A: activate "Cauldron Familiar"
+  run_to turn 2 cleanup
+  assert graveyard A contains "Cauldron Familiar"
+  assert battlefield A contains "Food"
+}
+
+scenario "linvala: the opponent's cauldron familiar still returns from the graveyard" {
+  # Linvala ruling: only creatures on the battlefield are affected.
+  battlefield A: "Food"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Linvala, Keeper of Silence"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cauldron Familiar"
+  assert life B 19
+}
+
+scenario "devoted druid and vizier: with the vizier bolted, the second untap kills the druid" {
+  battlefield A: "Devoted Druid" tapped, "Vizier of Remedies"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid"
+  turn 1 B: cast "Lightning Bolt" targeting "Vizier of Remedies"
+  turn 1 A: wait
+  turn 1 A: check counters "Devoted Druid" -1/-1 0
+  turn 1 A: activate "Devoted Druid"
+  turn 1 A: wait
+  turn 1 A: check counters "Devoted Druid" -1/-1 1
+  turn 1 A: activate "Devoted Druid"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Devoted Druid"
+}
+
+scenario "kiki-jiki can't copy a legendary creature, and the copy of an undying creature doesn't come back" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Yawgmoth, Thran Physician", "Young Wolf"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Yawgmoth, Thran Physician"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Young Wolf"
+  run_to turn 2 upkeep
+  # The token is sacrificed at the end step; undying triggers but a
+  # token can't return from the graveyard (CR 111.8).
+  assert battlefield A contains 1 "Young Wolf"
+  assert counters "Young Wolf" +1/+1 0
+}
+
+scenario "blood artist: the opponent's creatures dying drain too, zulaport's don't" {
+  battlefield A: "Yawgmoth, Thran Physician", "Blood Artist", "Zulaport Cutthroat", "Grizzly Bears"
+  battlefield B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Grizzly Bears" targeting "Llanowar Elves"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 begin_combat
+  # Bears: Artist + Cutthroat. Elves: Artist only. One life paid.
+  assert life B 17
+  assert life A 22
+}
+
+scenario "soul cauldron: a noncreature card's abilities aren't granted" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf" with 1 +1/+1, 3 "Forest"
+  graveyard A: "Rod of Ruin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Rod of Ruin"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Young Wolf"
+  run_to turn 1 begin_combat
+  assert exile A contains "Rod of Ruin"
+}
+
+scenario "samwise: kiki-jiki's token makes no food, three foods return yawgmoth" {
+  battlefield A: "Samwise Gamgee", "Kiki-Jiki, Mirror Breaker", "Young Wolf", 3 "Food"
+  graveyard A: "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 3 "Food"
+  turn 1 A: activate "Samwise Gamgee" targeting "Yawgmoth, Thran Physician"
+  run_to turn 1 begin_combat
+  assert hand A contains "Yawgmoth, Thran Physician"
+  assert battlefield A lacks "Food"
+}
+

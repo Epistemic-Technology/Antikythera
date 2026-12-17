@@ -107,7 +107,6 @@ scenario "TheOzolithTest.testTheOzolithMultiples" {
 }
 
 scenario "TheOzolithTest.testTheOzolithMinusPlus" {
-  skip "unadjudicated: 'The Ozolith' is creature is false, expected true"
   # from cards/single/iko/TheOzolithTest.java
   battlefield A: 9 "Taiga"
   battlefield A: "The Ozolith"

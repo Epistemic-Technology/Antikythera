@@ -420,18 +420,6 @@ impl GameState {
                 self.move_object(id, Zone::Graveyard, true);
                 acted = true;
             }
-            for (id, n) in annihilate {
-                let o = &mut self.objects[id];
-                o.remove_counters(CounterKind::PlusOnePlusOne, n);
-                o.remove_counters(CounterKind::MinusOneMinusOne, n);
-                self.cbump();
-                // "Whenever a +1/+1 counter is removed from this creature"
-                // sees these too.
-                for kind in [CounterKind::PlusOnePlusOne, CounterKind::MinusOneMinusOne] {
-                    self.emit(Event::CountersRemoved { obj: id, kind, n });
-                }
-                acted = true;
-            }
             for id in to_graveyard {
                 self.move_object(id, Zone::Graveyard, true);
                 acted = true;
@@ -457,6 +445,29 @@ impl GameState {
                 } else {
                     acted = true;
                 }
+            }
+            // 704.5q, after the deaths of the same check (CR 704.3: they
+            // are simultaneous): a creature dying now dies with its
+            // counters, so one with a +1/+1 counter doesn't come back with
+            // undying.
+            for (id, n) in annihilate {
+                if !self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    continue;
+                }
+                let o = &mut self.objects[id];
+                o.remove_counters(CounterKind::PlusOnePlusOne, n);
+                o.remove_counters(CounterKind::MinusOneMinusOne, n);
+                self.cbump();
+                // "Whenever a +1/+1 counter is removed from this creature"
+                // sees these too.
+                for kind in [CounterKind::PlusOnePlusOne, CounterKind::MinusOneMinusOne] {
+                    self.emit(Event::CountersRemoved { obj: id, kind, n });
+                }
+                acted = true;
             }
             self.lookback = None;
             // 704.5s (CR 714.4): a Saga past its final chapter.
@@ -508,24 +519,13 @@ impl GameState {
                     return false;
                 }
                 // CR 714.2d: the greatest chapter number among the chapter
-                // abilities it has now; 0 with none (Urza's Saga under
-                // Blood Moon is sacrificed at once).
-                let last = self.characteristics(*id).map_or(0, |c| {
-                    c.abilities
-                        .iter()
-                        .filter_map(|a| match self.pool.ability(*a) {
-                            crate::card::AbilityDef::Triggered(t) => match t.trigger {
-                                crate::card::TriggerSpec::Chapter(mask) if mask != 0 => {
-                                    Some(u16::BITS - 1 - mask.leading_zeros())
-                                }
-                                _ => None,
-                            },
-                            _ => None,
-                        })
-                        .max()
-                        .unwrap_or(0)
-                });
-                o.counters(CounterKind::Lore) >= last && !self.chapter_waiting_from(*id)
+                // abilities it has now. With none it is not sacrificed
+                // (CR 714.4: "a Saga permanent with one or more chapter
+                // abilities"): Urza's Saga under Blood Moon stays, as a
+                // Mountain.
+                let last = self.final_chapter_now(*id);
+                last.is_some_and(|last| o.counters(CounterKind::Lore) >= last)
+                    && !self.chapter_waiting_from(*id)
             })
             .collect();
         if done.is_empty() {
@@ -537,6 +537,26 @@ impl GameState {
         }
         self.lookback = None;
         true
+    }
+
+    /// A Saga's final chapter number (CR 714.2d): the greatest among the
+    /// chapter abilities it has now; `None` with none, when it gets no
+    /// lore counters and isn't sacrificed (CR 714.3c, 714.4: Urza's Saga
+    /// under Blood Moon).
+    pub(super) fn final_chapter_now(&self, id: ObjId) -> Option<u32> {
+        let c = self.characteristics(id)?;
+        c.abilities
+            .iter()
+            .filter_map(|a| match self.pool.ability(*a) {
+                crate::card::AbilityDef::Triggered(t) => match t.trigger {
+                    crate::card::TriggerSpec::Chapter(mask) if mask != 0 => {
+                        Some(u16::BITS - 1 - mask.leading_zeros())
+                    }
+                    _ => None,
+                },
+                _ => None,
+            })
+            .max()
     }
 
     /// Whether a chapter ability of `source` has triggered but not left

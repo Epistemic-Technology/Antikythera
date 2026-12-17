@@ -1,0 +1,1008 @@
+# Dimir Frog / Oculus, Dimir Mill, Merfolk and Belcher-shell interactions
+# (Modern): manifest dread and turning face up, surveil and delirium,
+# milling under replacement effects, trap costs, islandwalk over Islands
+# made by other effects, Aether Vial, modal double-faced lands, suspend.
+
+scenario "psychic frog: two discards in response to a bolt save it" {
+  battlefield A: "Psychic Frog"
+  battlefield B: "Mountain"
+  hand A: "Island", "Swamp"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Psychic Frog"
+  turn 2 A: activate "Psychic Frog" ability 1 discarding "Island" in response to "Lightning Bolt"
+  turn 2 A: activate "Psychic Frog" ability 1 discarding "Swamp" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Psychic Frog"
+  assert counters "Psychic Frog" +1/+1 2
+  assert damage "Psychic Frog" 3
+  assert graveyard A count 2
+}
+
+scenario "psychic frog: rest in peace exiles the discard, the counter still comes, and there is nothing to fly with" {
+  battlefield A: "Psychic Frog"
+  battlefield B: "Rest in Peace"
+  hand A: "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Psychic Frog" ability 1 discarding "Island"
+  turn 1 A: activate "Psychic Frog" ability 1 discarding "Swamp"
+  turn 1 A: activate "Psychic Frog" ability 1 discarding "Forest"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Psychic Frog"
+  run_to turn 1 postcombat_main
+  assert counters "Psychic Frog" +1/+1 3
+  assert exile A count 3
+  assert graveyard A count 0
+}
+
+scenario "psychic frog: flying from three graveyard cards gets past a ground blocker and draws" {
+  battlefield A: "Psychic Frog"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Island", "Swamp", "Forest"
+  library A: "Counterspell", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Psychic Frog" ability 2
+  turn 3 A: attack "Psychic Frog"
+  illegal turn 3 B: block "Psychic Frog" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert hand A contains "Counterspell"
+  assert exile A count 3
+}
+
+scenario "manifest dread: a manifested creature card is turned face up for its mana cost, without an enters trigger" {
+  battlefield A: "Abhorrent Oculus", 2 "Forest"
+  library A: "Elvish Visionary", "Island", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 upkeep A: choose "Elvish Visionary"
+  turn 2 precombat_main A: unmorph "Elvish Visionary"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Elvish Visionary"
+  assert pt "Elvish Visionary" 1 1
+  assert graveyard A contains "Island"
+  assert hand A count 0
+  assert tapped_count "Forest" 2
+}
+
+scenario "manifest dread: a manifested instant can't be turned face up" {
+  battlefield A: "Abhorrent Oculus", 2 "Island"
+  library A: "Counterspell", "Island", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 upkeep A: choose "Counterspell"
+  illegal turn 2 precombat_main A: unmorph "Counterspell"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert pt "face-down creature" 2 2
+}
+
+scenario "manifest dread: a manifested modal double-faced instant can't be turned face up or played as a land" {
+  battlefield A: "Abhorrent Oculus", 3 "Island"
+  library A: "Sink into Stupor", "Island", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 upkeep A: choose "Sink into Stupor"
+  illegal turn 2 precombat_main A: unmorph "Sink into Stupor"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "manifest dread: a manifested modal double-faced creature turns face up as its front face" {
+  battlefield A: "Abhorrent Oculus", 3 "Island"
+  library A: "Hydroelectric Specimen", "Island", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 upkeep A: choose "Hydroelectric Specimen"
+  turn 2 precombat_main A: unmorph "Hydroelectric Specimen"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hydroelectric Specimen"
+  assert pt "Hydroelectric Specimen" 1 4
+  assert is "Hydroelectric Specimen" creature
+  assert is not "Hydroelectric Specimen" land
+}
+
+scenario "manifest dread: a face-down Merfolk lord is no Merfolk and no lord until turned up" {
+  battlefield A: "Abhorrent Oculus", 2 "Island", "Merfolk of the Pearl Trident"
+  library A: "Master of the Pearl Trident", "Island", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 upkeep A: choose "Master of the Pearl Trident"
+  turn 2 draw A: check pt "Merfolk of the Pearl Trident" 1 1
+  turn 2 draw A: check pt "face-down creature" 2 2
+  turn 2 precombat_main A: unmorph "Master of the Pearl Trident"
+  run_to turn 2 postcombat_main
+  assert pt "Merfolk of the Pearl Trident" 2 2
+  assert has "Merfolk of the Pearl Trident" islandwalk
+}
+
+scenario "manifest dread: under rest in peace the other card is exiled" {
+  battlefield A: "Abhorrent Oculus"
+  battlefield B: "Rest in Peace"
+  library A: "Grizzly Bears", "Island", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 upkeep A: choose "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "face-down creature"
+  assert exile A contains "Island"
+  assert graveyard A count 0
+}
+
+scenario "manifest dread: a face-down creature that dies goes to the graveyard as its card" {
+  battlefield A: "Abhorrent Oculus"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Counterspell", "Island", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 upkeep A: choose "Counterspell"
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Counterspell"
+  assert graveyard A contains "Island"
+}
+
+scenario "abhorrent oculus: countered, the six cards stay exiled" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Island"
+  graveyard A: 6 "Plains"
+  hand A: "Abhorrent Oculus"
+  hand B: "Counterspell"
+  turn 1 A: cast "Abhorrent Oculus"
+  turn 1 B: cast "Counterspell" targeting "Abhorrent Oculus" in response to "Abhorrent Oculus"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Abhorrent Oculus"
+  assert graveyard A count 1
+  assert exile A contains 6 "Plains"
+}
+
+scenario "subtlety evoked: exiling a blue modal double-faced card puts a creature spell on its owner's library" {
+  battlefield B: 3 "Island"
+  graveyard B: 6 "Plains"
+  hand A: "Subtlety", "Sink into Stupor"
+  hand B: "Abhorrent Oculus"
+  library B: "Swamp", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Abhorrent Oculus"
+  turn 2 A: cast "Subtlety" alternative in response to "Abhorrent Oculus"
+  turn 2 A: trigger "Subtlety" targeting "Abhorrent Oculus"
+  turn 2 B: accept "Abhorrent Oculus"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Sink into Stupor"
+  assert graveyard A contains "Subtlety"
+  assert library B count 3
+  assert battlefield B lacks "Abhorrent Oculus"
+  assert exile B contains 6 "Plains"
+}
+
+scenario "subtlety: an uncounterable creature spell cast with cavern of souls is still put on the library" {
+  battlefield A: 4 "Island"
+  battlefield B: "Island"
+  hand A: "Subtlety"
+  hand B: "Lord of Atlantis", "Cavern of Souls"
+  library B: "Swamp", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: play "Cavern of Souls"
+  turn 2 B: choose Merfolk
+  turn 2 B: cast "Lord of Atlantis"
+  turn 2 A: cast "Subtlety" in response to "Lord of Atlantis"
+  turn 2 A: trigger "Subtlety" targeting "Lord of Atlantis"
+  turn 2 B: decline "Lord of Atlantis"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Lord of Atlantis"
+  assert library B count 3
+  assert battlefield A contains "Subtlety"
+}
+
+scenario "sink into stupor: an uncounterable spell goes back to its owner's hand" {
+  battlefield A: 3 "Island"
+  battlefield B: "Island"
+  hand A: "Sink into Stupor"
+  hand B: "Lord of Atlantis", "Cavern of Souls"
+  start turn 2 B precombat_main
+  turn 2 B: play "Cavern of Souls"
+  turn 2 B: choose Merfolk
+  turn 2 B: cast "Lord of Atlantis"
+  turn 2 A: cast "Sink into Stupor" targeting "Lord of Atlantis" in response to "Lord of Atlantis"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Lord of Atlantis"
+  assert battlefield B lacks "Lord of Atlantis"
+  assert graveyard A contains "Sink into Stupor"
+}
+
+scenario "soporific springs: three life and it enters untapped" {
+  hand A: "Sink into Stupor"
+  turn 1 A: play "Soporific Springs"
+  turn 1 A: accept "Soporific Springs"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert untapped "Soporific Springs"
+  assert is "Soporific Springs" land
+}
+
+scenario "soporific springs: no life and it enters tapped" {
+  hand A: "Sink into Stupor"
+  turn 1 A: play "Soporific Springs"
+  turn 1 A: decline "Soporific Springs"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert tapped "Soporific Springs"
+}
+
+scenario "harbinger of the seas: a modal double-faced land enters untapped as an Island with no payment" {
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Sink into Stupor"
+  turn 1 A: play "Soporific Springs"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert untapped "Soporific Springs"
+  assert is "Soporific Springs" island
+}
+
+scenario "harbinger of the seas: a shock land is only an Island and enters untapped for free" {
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Watery Grave"
+  turn 1 A: play "Watery Grave"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert untapped "Watery Grave"
+  assert is "Watery Grave" island
+  assert is not "Watery Grave" swamp
+}
+
+scenario "harbinger of the seas: mutavault and a fetch land lose their abilities" {
+  battlefield A: "Harbinger of the Seas"
+  battlefield B: "Mutavault", "Polluted Delta", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: check cannot_activate "Mutavault"
+  turn 2 B: check cannot_activate "Polluted Delta"
+  run_to turn 2 postcombat_main
+  assert is "Mutavault" island
+  assert is not "Mutavault" creature
+}
+
+scenario "harbinger of the seas: vialed in after mutavault animates, the land stays a 2/2 creature and is an Island" {
+  battlefield A: "Aether Vial" with 3 charge
+  battlefield B: "Mutavault", "Island"
+  hand A: "Harbinger of the Seas"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mutavault"
+  turn 2 B: wait
+  turn 2 B: attack "Mutavault"
+  turn 2 declare_attackers A: activate "Aether Vial"
+  turn 2 declare_attackers A: wait
+  turn 2 declare_attackers A: check is "Mutavault" creature
+  turn 2 declare_attackers A: check is "Mutavault" island
+  turn 2 declare_attackers A: check pt "Mutavault" 2 2
+  turn 2 A: block "Mutavault" with "Harbinger of the Seas"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Harbinger of the Seas"
+  assert graveyard B contains "Mutavault"
+}
+
+scenario "harbinger of the seas: islandwalk from a lord works over the opponent's nonbasic land" {
+  battlefield A: "Harbinger of the Seas", "Lord of Atlantis"
+  battlefield B: "Mutavault", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Harbinger of the Seas"
+  illegal turn 3 B: block "Harbinger of the Seas" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "harbinger of the seas: cavern of souls no longer makes a spell uncounterable" {
+  battlefield A: "Harbinger of the Seas", 2 "Island"
+  battlefield B: "Island"
+  hand A: "Counterspell"
+  hand B: "Lord of Atlantis", "Cavern of Souls"
+  start turn 2 B precombat_main
+  turn 2 B: play "Cavern of Souls"
+  turn 2 B: cast "Lord of Atlantis"
+  turn 2 A: cast "Counterspell" targeting "Lord of Atlantis" in response to "Lord of Atlantis"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lord of Atlantis"
+}
+
+scenario "hedron crab: a fetch land is two landfalls" {
+  battlefield A: "Hedron Crab"
+  hand A: "Polluted Delta"
+  library A: "Swamp", "Island", "Swamp"
+  library B: 10 "Forest"
+  turn 1 A: play "Polluted Delta"
+  turn 1 A: trigger "Hedron Crab" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: choose "Island"
+  turn 1 A: trigger "Hedron Crab" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 6
+  assert battlefield A contains "Island"
+  assert life A 19
+}
+
+scenario "hedron crab: a modal double-faced card played as a land is a landfall" {
+  battlefield A: "Hedron Crab", "Ruin Crab"
+  hand A: "Sea Gate Restoration"
+  library B: 10 "Forest"
+  turn 1 A: play "Sea Gate, Reborn"
+  turn 1 A: decline "Sea Gate, Reborn"
+  turn 1 A: trigger "Hedron Crab" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 6
+  assert tapped "Sea Gate, Reborn"
+  assert life A 20
+}
+
+scenario "archive trap: free after your own field of ruin makes the opponent search" {
+  battlefield A: "Field of Ruin", 2 "Island"
+  battlefield B: "Mutavault"
+  hand A: "Archive Trap"
+  library A: "Island", 5 "Swamp"
+  library B: "Forest", 19 "Grizzly Bears"
+  turn 1 A: activate "Field of Ruin" targeting "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Archive Trap" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mutavault"
+  assert battlefield B contains "Forest"
+  assert graveyard B count 14
+}
+
+scenario "archive trap: an opponent searching your library is not searching theirs" {
+  battlefield B: "Swamp"
+  hand A: "Archive Trap"
+  hand B: "Surgical Extraction"
+  graveyard A: "Counterspell"
+  library A: "Counterspell", 10 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Surgical Extraction" targeting "Counterspell"
+  illegal turn 2 postcombat_main A: cast "Archive Trap" alternative targeting player B
+  run_to turn 2 end
+  assert exile A contains 2 "Counterspell"
+}
+
+scenario "archive trap: your own fetch land does not turn it on" {
+  battlefield A: "Polluted Delta"
+  hand A: "Archive Trap"
+  library A: "Island", 5 "Swamp"
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Archive Trap" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+}
+
+scenario "emrakul milled: surgical extraction in response to the shuffle trigger keeps those cards out" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Archive Trap", "Surgical Extraction"
+  library B: 4 "Grizzly Bears", "Emrakul, the Aeons Torn", 8 "Forest", 3 "Grizzly Bears", 4 "Forest"
+  turn 1 A: cast "Archive Trap" targeting player B
+  turn 1 A: cast "Surgical Extraction" targeting any "Grizzly Bears" in response to trigger "Emrakul, the Aeons Torn"
+  run_to turn 1 postcombat_main
+  assert exile B contains 7 "Grizzly Bears"
+  assert graveyard B count 0
+  assert library B count 13
+  assert library B contains "Emrakul, the Aeons Torn"
+}
+
+scenario "emrakul milled under leyline of the void: exiled, no shuffle" {
+  battlefield A: 5 "Island", "Leyline of the Void"
+  hand A: "Archive Trap"
+  library B: 4 "Grizzly Bears", "Emrakul, the Aeons Torn", 8 "Forest", 7 "Swamp"
+  turn 1 A: cast "Archive Trap" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B count 13
+  assert exile B contains "Emrakul, the Aeons Torn"
+  assert graveyard B count 0
+  assert library B count 7
+}
+
+scenario "nexus of fate milled under leyline of the void: its owner applies the shuffle" {
+  battlefield A: "Island", "Leyline of the Void"
+  hand A: "Thought Scour"
+  library A: 5 "Island"
+  library B: "Grizzly Bears", "Nexus of Fate", 5 "Forest"
+  turn 1 A: cast "Thought Scour" targeting player B
+  turn 1 B: apply "Nexus of Fate"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert exile B lacks "Nexus of Fate"
+  assert library B contains "Nexus of Fate"
+  assert library B count 6
+}
+
+scenario "nexus of fate milled under leyline of the void: its owner applies the exile" {
+  battlefield A: "Island", "Leyline of the Void"
+  hand A: "Thought Scour"
+  library A: 5 "Island"
+  library B: "Nexus of Fate", "Grizzly Bears", 5 "Forest"
+  turn 1 A: cast "Thought Scour" targeting player B
+  turn 1 B: apply "Leyline of the Void"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Nexus of Fate"
+  assert library B count 5
+}
+
+scenario "fractured sanity cycled: the mill trigger is countered, the card is still drawn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  hand A: "Fractured Sanity"
+  hand B: "Consign to Memory"
+  library A: "Counterspell", "Island"
+  library B: 10 "Forest"
+  turn 1 A: activate "Fractured Sanity"
+  turn 1 B: cast "Consign to Memory" targeting "Fractured Sanity" in response to trigger "Fractured Sanity"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 1
+  assert graveyard B contains "Consign to Memory"
+  assert hand A contains "Counterspell"
+  assert graveyard A contains "Fractured Sanity"
+}
+
+scenario "fractured sanity cycled: four cards and a draw" {
+  battlefield A: 2 "Island"
+  hand A: "Fractured Sanity"
+  library A: "Counterspell", "Island"
+  library B: 10 "Forest"
+  turn 1 A: activate "Fractured Sanity"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert hand A contains "Counterspell"
+}
+
+scenario "tasha's hideous laughter: a modal double-faced card counts its front face's mana value, lands and lotus bloom nothing" {
+  battlefield A: 3 "Island"
+  hand A: "Tasha's Hideous Laughter"
+  library B: "Island", "Sea Gate Restoration", "Lotus Bloom", "Lord of Atlantis", "Subtlety", "Hydroelectric Specimen", "Counterspell", "Thought Scour", "Island", "Consider", "Swamp", "Grizzly Bears"
+  turn 1 A: cast "Tasha's Hideous Laughter"
+  run_to turn 1 postcombat_main
+  assert exile B count 10
+  assert exile B contains "Consider"
+  assert library B count 2
+  assert library B contains "Swamp"
+}
+
+scenario "tasha's hideous laughter: emrakul is exiled, not put into a graveyard" {
+  battlefield A: 3 "Island"
+  hand A: "Tasha's Hideous Laughter"
+  graveyard B: "Forest"
+  library B: "Counterspell", "Emrakul, the Aeons Torn", "Lord of Atlantis", "Subtlety", "Swamp"
+  turn 1 A: cast "Tasha's Hideous Laughter"
+  run_to turn 1 postcombat_main
+  assert exile B count 4
+  assert graveyard B contains "Forest"
+  assert library B count 1
+}
+
+scenario "milling out: an empty library loses only at the next draw" {
+  battlefield A: 5 "Island"
+  hand A: "Archive Trap"
+  library B: 5 "Forest"
+  turn 1 A: cast "Archive Trap" targeting player B
+  run_to turn 1 end
+  assert library B count 0
+  assert graveyard B count 5
+  assert not game_over
+  run_to end
+  assert winner A
+  assert turn 2
+}
+
+scenario "shelldock isle: the opponent's small library lets emrakul be cast free, with its extra turn" {
+  battlefield A: "Island"
+  hand A: "Shelldock Isle"
+  library A: "Swamp", "Emrakul, the Aeons Torn", 30 "Plains"
+  library B: 21 "Forest"
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Emrakul, the Aeons Torn"
+  turn 3 A: activate "Shelldock Isle"
+  turn 4 A: attack "Emrakul, the Aeons Torn"
+  run_to turn 4 postcombat_main
+  assert battlefield A contains "Emrakul, the Aeons Torn"
+  assert life B 5
+}
+
+scenario "surgical extraction: unearth's target is gone and it does nothing" {
+  battlefield A: "Swamp"
+  battlefield B: "Swamp"
+  hand A: "Surgical Extraction"
+  hand B: "Unearth"
+  graveyard B: "Psychic Frog"
+  library B: "Psychic Frog", 5 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Unearth" targeting "Psychic Frog"
+  turn 2 A: cast "Surgical Extraction" paying_life 1 targeting "Psychic Frog" in response to "Unearth"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert untapped A "Swamp"
+  assert exile B contains 2 "Psychic Frog"
+  assert battlefield B lacks "Psychic Frog"
+  assert graveyard B contains "Unearth"
+}
+
+scenario "surgical extraction: a modal double-faced card in a graveyard is a legal target, a basic land is not" {
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  graveyard B: "Sink into Stupor", "Island"
+  hand B: "Sink into Stupor"
+  library B: "Sink into Stupor", 5 "Swamp"
+  illegal turn 1 A: cast "Surgical Extraction" targeting "Island"
+  turn 1 A: cast "Surgical Extraction" targeting "Sink into Stupor"
+  run_to turn 1 postcombat_main
+  assert exile B contains 3 "Sink into Stupor"
+}
+
+scenario "mind funeral: modal double-faced cards in the library are not land cards" {
+  battlefield A: "Island", "Swamp", "Island"
+  hand A: "Mind Funeral"
+  library B: 3 "Island", "Sink into Stupor", "Sea Gate Restoration", "Hydroelectric Specimen", "Island", "Swamp", "Forest"
+  turn 1 A: cast "Mind Funeral" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 7
+  assert library B count 2
+}
+
+scenario "leyline of the void from the opening hand exiles what the opponent surveils" {
+  opening hand
+  battlefield A: "Island"
+  hand A: "Consider"
+  hand B: "Leyline of the Void"
+  library A: "Swamp", "Counterspell", "Island"
+  turn 1 A: cast "Consider"
+  turn 1 A: surveil "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Leyline of the Void"
+  assert exile A contains "Swamp"
+  assert exile A contains "Consider"
+  assert graveyard A count 0
+  assert hand A contains "Counterspell"
+}
+
+scenario "delirium: undercity sewers surveils the fourth card type and unholy heat deals six" {
+  battlefield A: "Mountain"
+  battlefield B: "Abhorrent Oculus"
+  hand A: "Undercity Sewers", "Unholy Heat"
+  graveyard A: "Memnite", "Consider"
+  library A: "Swamp", "Island", "Island"
+  turn 1 A: play "Undercity Sewers"
+  turn 1 A: surveil "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Unholy Heat" targeting "Abhorrent Oculus"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Abhorrent Oculus"
+  assert tapped "Undercity Sewers"
+}
+
+scenario "delirium: checked as unholy heat resolves, after the graveyard is exiled in response" {
+  battlefield A: "Mountain"
+  battlefield B: "Abhorrent Oculus", "Nihil Spellbomb"
+  hand A: "Unholy Heat"
+  graveyard A: "Memnite", "Consider", "Swamp"
+  turn 1 A: cast "Unholy Heat" targeting "Abhorrent Oculus"
+  turn 1 B: activate "Nihil Spellbomb" targeting player A in response to "Unholy Heat"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Abhorrent Oculus"
+  assert damage "Abhorrent Oculus" 2
+  assert exile A count 3
+}
+
+scenario "delirium: a modal double-faced card in the graveyard has only its front face's types" {
+  battlefield A: "Mountain"
+  battlefield B: "Abhorrent Oculus"
+  hand A: "Unholy Heat"
+  graveyard A: "Memnite", "Sink into Stupor"
+  turn 1 A: cast "Unholy Heat" targeting "Abhorrent Oculus"
+  run_to turn 1 postcombat_main
+  assert damage "Abhorrent Oculus" 2
+}
+
+scenario "manifest dread fills the graveyard for delirium" {
+  battlefield A: "Abhorrent Oculus", "Mountain"
+  battlefield B: "Abhorrent Oculus"
+  hand A: "Unholy Heat"
+  graveyard A: "Memnite", "Consider"
+  library A: "Swamp", "Grizzly Bears", "Island", "Island"
+  library B: 6 "Forest"
+  start turn 2 B
+  turn 2 upkeep A: choose "Grizzly Bears"
+  turn 2 precombat_main A: cast "Unholy Heat" targeting B "Abhorrent Oculus"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Abhorrent Oculus"
+  assert graveyard A contains "Swamp"
+}
+
+scenario "islandwalk: tide shaper's kicker makes the defender's land an Island" {
+  battlefield A: 2 "Island", "Master of the Pearl Trident", "Merfolk of the Pearl Trident"
+  battlefield B: "Forest", "Grizzly Bears"
+  hand A: "Tide Shaper"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tide Shaper" kicked
+  turn 3 A: trigger "Tide Shaper" targeting B "Forest"
+  turn 3 A: attack "Merfolk of the Pearl Trident"
+  illegal turn 3 B: block "Merfolk of the Pearl Trident" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert pt "Tide Shaper" 3 3
+}
+
+scenario "islandwalk: with tide shaper killed before blocks the land is a Forest again and the Merfolk can be blocked" {
+  battlefield A: 2 "Island", "Master of the Pearl Trident", "Merfolk of the Pearl Trident"
+  battlefield B: "Forest", "Grizzly Bears", "Mountain"
+  hand A: "Tide Shaper"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tide Shaper" kicked
+  turn 3 A: trigger "Tide Shaper" targeting B "Forest"
+  turn 3 A: attack "Merfolk of the Pearl Trident"
+  turn 3 declare_attackers B: cast "Lightning Bolt" targeting "Tide Shaper"
+  turn 3 B: block "Merfolk of the Pearl Trident" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert is not B "Forest" island
+  assert graveyard A contains "Tide Shaper"
+  assert graveyard A contains "Merfolk of the Pearl Trident"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "islandwalk: spreading seas on the defender's land" {
+  battlefield A: 2 "Island", "Lord of Atlantis", "Merfolk of the Pearl Trident"
+  battlefield B: "Forest", "Grizzly Bears"
+  hand A: "Spreading Seas"
+  library A: "Counterspell", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Spreading Seas" targeting B "Forest"
+  turn 3 A: attack "Merfolk of the Pearl Trident"
+  illegal turn 3 B: block "Merfolk of the Pearl Trident" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert hand A contains "Counterspell"
+}
+
+scenario "mutavault: animated it is a Merfolk, gets both lords' bonuses and islandwalk" {
+  battlefield A: "Mutavault", "Island", "Lord of Atlantis", "Master of the Pearl Trident"
+  battlefield B: "Island", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mutavault"
+  turn 3 A: wait
+  turn 3 A: check pt "Mutavault" 4 4
+  turn 3 A: check has "Mutavault" islandwalk
+  turn 3 A: attack "Mutavault"
+  illegal turn 3 B: block "Mutavault" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+
+scenario "vodalian hexcatcher: an animated mutavault is a Merfolk to sacrifice" {
+  battlefield A: "Vodalian Hexcatcher", "Mutavault", "Island"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Vodalian Hexcatcher"
+  turn 2 A: activate "Mutavault" in response to "Lightning Bolt"
+  turn 2 A: wait one
+  turn 2 A: activate "Vodalian Hexcatcher" sacrificing "Mutavault" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Mutavault"
+  assert battlefield A contains "Vodalian Hexcatcher"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "vodalian hexcatcher: the spell's controller pays one and the spell resolves" {
+  battlefield A: "Vodalian Hexcatcher", "Merfolk of the Pearl Trident"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Vodalian Hexcatcher" sacrificing "Merfolk of the Pearl Trident" targeting "Lightning Bolt"
+  turn 2 B: accept "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert tapped_count "Mountain" 2
+  assert pt "Vodalian Hexcatcher" 1 1
+}
+
+scenario "vodalian hexcatcher: it can sacrifice itself, and a creature spell is no target" {
+  battlefield A: "Vodalian Hexcatcher"
+  battlefield B: 2 "Forest", "Mountain"
+  hand B: "Grizzly Bears", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 2 A: activate "Vodalian Hexcatcher" sacrificing "Vodalian Hexcatcher" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Vodalian Hexcatcher" sacrificing "Vodalian Hexcatcher" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Vodalian Hexcatcher"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "aether vial: under teferi, time raveler a flash creature can't be cast on the opponent's turn but the vial still works" {
+  battlefield A: "Aether Vial" with 2 charge, 2 "Island"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Vodalian Hexcatcher"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: check cannot_cast "Vodalian Hexcatcher"
+  turn 2 precombat_main A: activate "Aether Vial"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Vodalian Hexcatcher"
+  assert untapped_count "Island" 2
+}
+
+scenario "aether vial: chalice of the void counters the cast lord, not the vialed one" {
+  battlefield A: "Aether Vial" with 2 charge, 2 "Island"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Lord of Atlantis", "Master of the Pearl Trident"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lord of Atlantis"
+  turn 1 A: wait
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: choose "Master of the Pearl Trident"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lord of Atlantis"
+  assert battlefield A contains "Master of the Pearl Trident"
+}
+
+scenario "aether vial: a lord vialed in after blocks pumps the blocked Merfolk but islandwalk comes too late" {
+  battlefield A: "Aether Vial" with 2 charge, "Merfolk of the Pearl Trident"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Lord of Atlantis"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Merfolk of the Pearl Trident"
+  turn 3 B: block "Merfolk of the Pearl Trident" with "Grizzly Bears"
+  turn 3 declare_blockers A: activate "Aether Vial"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Merfolk of the Pearl Trident"
+  assert battlefield A contains "Lord of Atlantis"
+}
+
+scenario "aether vial: subtlety put in with a creature spell on the stack triggers and stays" {
+  battlefield A: "Aether Vial" with 4 charge
+  battlefield B: 2 "Forest"
+  hand A: "Subtlety"
+  hand B: "Grizzly Bears"
+  library B: "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: activate "Aether Vial" in response to "Grizzly Bears"
+  turn 2 A: trigger "Subtlety" targeting "Grizzly Bears"
+  turn 2 B: decline "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Subtlety"
+  assert battlefield B lacks "Grizzly Bears"
+  assert library B count 2
+  assert hand B count 0
+}
+
+scenario "aether vial: the mana value of a modal double-faced creature card is its front face's" {
+  battlefield A: "Aether Vial" with 3 charge
+  hand A: "Hydroelectric Specimen"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hydroelectric Specimen"
+  assert is "Hydroelectric Specimen" creature
+}
+
+scenario "svyelun: ward on the other Merfolk counters an unpaid bolt, and two other Merfolk make it indestructible" {
+  battlefield A: "Svyelun of Sea and Sky", "Merfolk of the Pearl Trident", "Lord of Atlantis"
+  battlefield B: 2 "Mountain", 2 "Swamp"
+  hand B: "Lightning Bolt", "Lightning Bolt", "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Merfolk of the Pearl Trident"
+  turn 2 B: decline "Lightning Bolt"
+  turn 2 B: wait
+  turn 2 B: cast "Doom Blade" targeting "Svyelun of Sea and Sky"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Merfolk of the Pearl Trident"
+  assert battlefield A contains "Svyelun of Sea and Sky"
+  assert graveyard B contains "Doom Blade"
+}
+
+scenario "dress down: the lords stop pumping and islandwalk is gone, so the block is legal" {
+  battlefield A: "Lord of Atlantis", "Master of the Pearl Trident", "Merfolk of the Pearl Trident"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand B: "Dress Down"
+  library B: 3 "Island"
+  start turn 3 A
+  turn 3 A: attack "Merfolk of the Pearl Trident"
+  turn 3 declare_attackers B: cast "Dress Down"
+  turn 3 B: block "Merfolk of the Pearl Trident" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Merfolk of the Pearl Trident"
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+  assert life B 20
+}
+
+scenario "lotus bloom: no cast from hand; suspended, it is cast on the third upkeep and pays for a three-drop" {
+  hand A: "Lotus Bloom", "Harbinger of the Seas"
+  illegal turn 1 A: cast "Lotus Bloom"
+  turn 1 A: suspend "Lotus Bloom"
+  turn 5 precombat_main A: check exile A contains "Lotus Bloom"
+  turn 7 precombat_main A: cast "Harbinger of the Seas"
+  run_to turn 7 postcombat_main
+  assert battlefield A contains "Harbinger of the Seas"
+  assert graveyard A contains "Lotus Bloom"
+}
+
+scenario "lotus bloom: under teferi, time raveler it can't be cast in the upkeep and stays exiled" {
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Lotus Bloom"
+  turn 1 A: suspend "Lotus Bloom"
+  run_to turn 7 postcombat_main
+  assert exile A contains "Lotus Bloom"
+  assert battlefield A lacks "Lotus Bloom"
+  assert counters "Lotus Bloom" time 0
+  run_to turn 9 postcombat_main
+  assert exile A contains "Lotus Bloom"
+}
+
+scenario "lotus bloom: consign to memory counters the colorless spell cast from suspend" {
+  battlefield B: "Island"
+  hand A: "Lotus Bloom"
+  hand B: "Consign to Memory"
+  turn 1 A: suspend "Lotus Bloom"
+  turn 7 upkeep B: wait one
+  turn 7 upkeep B: wait one
+  turn 7 upkeep B: cast "Consign to Memory" targeting "Lotus Bloom"
+  run_to turn 7 precombat_main
+  assert graveyard A contains "Lotus Bloom"
+  assert battlefield A lacks "Lotus Bloom"
+}
+
+scenario "lotus bloom: consign to memory on the upkeep trigger keeps the last time counter for a turn" {
+  battlefield B: "Island"
+  hand A: "Lotus Bloom"
+  hand B: "Consign to Memory"
+  turn 1 A: suspend "Lotus Bloom"
+  turn 7 upkeep B: cast "Consign to Memory" targeting "Lotus Bloom" in response to trigger "Lotus Bloom"
+  run_to turn 7 precombat_main
+  assert exile A contains "Lotus Bloom"
+  assert counters "Lotus Bloom" time 1
+  run_to turn 9 precombat_main
+  assert battlefield A contains "Lotus Bloom"
+}
+
+scenario "vodalian hexcatcher: the spell's controller declines to pay and the spell is countered" {
+  battlefield A: "Vodalian Hexcatcher", "Merfolk of the Pearl Trident"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Vodalian Hexcatcher" sacrificing "Merfolk of the Pearl Trident" targeting "Lightning Bolt"
+  turn 2 B: decline "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert tapped_count "Mountain" 1
+}
+
+scenario "lotus bloom: chalice of the void on zero counters it" {
+  battlefield B: "Chalice of the Void"
+  hand A: "Lotus Bloom"
+  turn 1 A: suspend "Lotus Bloom"
+  run_to turn 7 precombat_main
+  assert graveyard A contains "Lotus Bloom"
+}
+
+scenario "pact of negation: the upkeep payment unpaid loses the game" {
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to end
+  assert winner B
+  assert turn 3
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "sea gate restoration: seven mana for hand size plus one, or a land" {
+  battlefield A: 7 "Island"
+  hand A: "Sea Gate Restoration", "Counterspell", "Island"
+  turn 1 A: cast "Sea Gate Restoration"
+  run_to turn 1 postcombat_main
+  assert hand A count 5
+}
+
+scenario "force of negation: a blue modal double-faced card pays for it and the countered trap is exiled" {
+  battlefield B: 5 "Island"
+  hand A: "Force of Negation", "Sink into Stupor"
+  hand B: "Archive Trap"
+  library A: 20 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Archive Trap" targeting player A
+  turn 2 A: cast "Force of Negation" alternative targeting "Archive Trap" in response to "Archive Trap"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Sink into Stupor"
+  assert exile B contains "Archive Trap"
+  assert graveyard A count 1
+  assert library A count 20
+}
+
+scenario "unearth: abhorrent oculus comes back without its exile cost, subtlety is too big" {
+  battlefield A: "Swamp"
+  hand A: "Unearth"
+  graveyard A: "Abhorrent Oculus", "Subtlety"
+  illegal turn 1 A: cast "Unearth" targeting "Subtlety"
+  turn 1 A: cast "Unearth" targeting "Abhorrent Oculus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Abhorrent Oculus"
+  assert graveyard A contains "Subtlety"
+  assert graveyard A contains "Unearth"
+}
+
+scenario "jace, the perfected mind: compleated for two life it has three loyalty, and minus three mills nine" {
+  battlefield A: 3 "Island"
+  hand A: "Jace, the Perfected Mind"
+  library B: 15 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace, the Perfected Mind" paying_life 1
+  turn 1 A: wait
+  turn 1 A: check counters "Jace, the Perfected Mind" loyalty 3
+  turn 1 A: activate "Jace, the Perfected Mind" ability 3 x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard B count 9
+  assert graveyard A contains "Jace, the Perfected Mind"
+}
+
+scenario "jace, the perfected mind: minus two draws three once a graveyard holds twenty" {
+  battlefield A: "Jace, the Perfected Mind" with 5 loyalty
+  graveyard B: 17 "Forest"
+  library B: 5 "Forest"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, the Perfected Mind" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 20
+  assert hand A count 3
+  assert counters "Jace, the Perfected Mind" loyalty 3
+}
+
+scenario "crypt incursion: a modal double-faced creature card counts, an instant-fronted one does not" {
+  life A 10
+  battlefield A: 3 "Swamp"
+  hand A: "Crypt Incursion"
+  graveyard B: "Grizzly Bears", "Hydroelectric Specimen", "Sink into Stupor", "Island"
+  turn 1 A: cast "Crypt Incursion" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert exile B count 2
+  assert graveyard B count 2
+}
+
+scenario "fractured sanity and ruin crab: fourteen cards, then three more from the land" {
+  battlefield A: 3 "Island", "Ruin Crab"
+  hand A: "Fractured Sanity", "Island"
+  library B: 20 "Forest"
+  turn 1 A: cast "Fractured Sanity"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 17
+  assert library B count 3
+}
+
+scenario "spreading seas: mutavault under it can't animate" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mutavault", "Island"
+  hand A: "Spreading Seas"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spreading Seas" targeting "Mutavault"
+  turn 2 precombat_main B: check cannot_activate "Mutavault"
+  run_to turn 2 postcombat_main
+  assert is "Mutavault" island
+}
+
+scenario "harbinger of the tides: flashed in for two more, it returns the tapped attacker" {
+  battlefield A: 4 "Island"
+  battlefield B: "Abhorrent Oculus"
+  hand A: "Harbinger of the Tides"
+  start turn 2 B
+  turn 2 B: attack "Abhorrent Oculus"
+  turn 2 declare_attackers A: cast "Harbinger of the Tides"
+  turn 2 declare_attackers A: trigger "Harbinger of the Tides" targeting "Abhorrent Oculus"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Abhorrent Oculus"
+  assert life A 20
+  assert tapped_count "Island" 4
+}

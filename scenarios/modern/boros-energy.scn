@@ -1,0 +1,572 @@
+# Modern Boros Energy: Guide of Souls, Ocelot Pride, Ajani, Goblin
+# Bombardment, Static Prison, Seasoned Pyromancer, Voice of Victory,
+# Ranger-Captain, Arena of Glory, and the hate and sideboard cards around
+# them.
+
+scenario "boros energy: Ajani and his Cat Warrior each trigger Guide of Souls" {
+  battlefield A: "Guide of Souls", 2 "Plains"
+  hand A: "Ajani, Nacatl Pariah"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Nacatl Pariah"
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert energy A 2
+  assert battlefield A contains 1 "Cat Warrior"
+}
+
+scenario "boros energy: Ocelot Pride cast after Guide's life gain still makes a Cat, which triggers Guide again" {
+  battlefield A: "Guide of Souls", "Plains"
+  hand A: "Ocelot Pride"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ocelot Pride"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Cat"
+  assert life A 22
+  assert energy A 2
+}
+
+scenario "boros energy: Guide makes Ocelot Pride a flying lifelink Angel; the lifelink feeds the end step Cat" {
+  battlefield A: "Guide of Souls", "Ocelot Pride"
+  battlefield B: "Grizzly Bears"
+  energy A: 3
+  start turn 1 A
+  turn 1 A: attack "Ocelot Pride"
+  turn 1 A: trigger "Guide of Souls" targeting "Ocelot Pride"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert life A 24
+  assert energy A 1
+  assert battlefield A contains 1 "Cat"
+  assert is "Ocelot Pride" Angel
+}
+
+scenario "boros energy: with the city's blessing Ocelot Pride copies Ajani's Cat Warrior and its own Cat" {
+  battlefield A: "Guide of Souls", "Ocelot Pride", 8 "Plains"
+  hand A: "Ajani, Nacatl Pariah"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Nacatl Pariah"
+  run_to turn 2 upkeep
+  assert blessing A yes
+  assert battlefield A contains 2 "Cat Warrior"
+  assert battlefield A contains 2 "Cat"
+  assert life A 25
+  assert energy A 5
+}
+
+scenario "boros energy: Goblin Bombardment sacrifices the Cat Warrior to flip Ajani, whose 0 then counts creatures" {
+  battlefield A: "Goblin Bombardment", 2 "Plains"
+  hand A: "Ajani, Nacatl Pariah"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Nacatl Pariah"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  turn 1 A: accept "Ajani, Nacatl Pariah"
+  turn 1 A: wait
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
+  turn 1 A: trigger "Ajani, Nacatl Avenger" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Ajani, Nacatl Avenger"
+  assert counters "Ajani, Nacatl Avenger" loyalty 3
+  assert is not "Ajani, Nacatl Avenger" creature
+  assert battlefield A contains 1 "Cat Warrior"
+  assert life B 18
+}
+
+scenario "boros energy: a second Ajani dies to the legend rule and flips the first" {
+  battlefield A: "Ajani, Nacatl Pariah", 2 "Plains"
+  hand A: "Ajani, Nacatl Pariah"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Nacatl Pariah"
+  run_to turn 1 end
+  assert battlefield A contains "Ajani, Nacatl Avenger"
+  assert graveyard A contains "Ajani, Nacatl Pariah"
+  assert battlefield A lacks "Ajani, Nacatl Pariah"
+  assert battlefield A contains 1 "Cat Warrior"
+}
+
+scenario "boros energy: a new Ajani, Nacatl Pariah lives beside Ajani, Nacatl Avenger" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment", 2 "Plains"
+  hand A: "Ajani, Nacatl Pariah"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Ajani, Nacatl Pariah"
+  run_to turn 1 end
+  assert battlefield A contains "Ajani, Nacatl Avenger"
+  assert battlefield A contains "Ajani, Nacatl Pariah"
+  assert battlefield A contains 1 "Cat Warrior"
+}
+
+scenario "boros energy: flipping Ajani in response makes Galvanic Discharge fizzle with no energy" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment"
+  battlefield B: "Mountain"
+  hand B: "Galvanic Discharge"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Galvanic Discharge" targeting "Ajani, Nacatl Pariah"
+  turn 2 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B in response to "Galvanic Discharge"
+  run_to turn 2 end
+  assert battlefield A contains "Ajani, Nacatl Avenger"
+  assert counters "Ajani, Nacatl Avenger" loyalty 3
+  assert energy B 0
+  assert life B 19
+  assert graveyard B contains "Galvanic Discharge"
+}
+
+scenario "boros energy: Ajani's +2 puts counters on Ocelot Pride and the Cat tokens" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Ocelot Pride", "Goblin Bombardment", "Guide of Souls"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Guide of Souls" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Ajani, Nacatl Pariah"
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Ajani, Nacatl Avenger" loyalty 5
+  assert counters "Ocelot Pride" +1/+1 1
+  assert life B 18
+}
+
+scenario "boros energy: Ajani's -4 leaves the opponent one of each type and their lands" {
+  battlefield A: "Ajani, Nacatl Avenger" with 4 loyalty
+  battlefield B: 2 "Grizzly Bears", 2 "Mind Stone", "Glorious Anthem", "Jace Beleren", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 3
+  run_to turn 1 begin_combat
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Mind Stone"
+  assert battlefield B contains 1 "Glorious Anthem"
+  assert battlefield B contains 1 "Jace Beleren"
+  assert battlefield B contains 3 "Forest"
+}
+
+scenario "boros energy: Rest in Peace exiles the dying Cat token, so Ajani does not flip" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment"
+  battlefield B: "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Ajani, Nacatl Pariah"
+  assert battlefield A lacks "Ajani, Nacatl Avenger"
+  assert life B 19
+}
+
+scenario "boros energy: Leyline of the Void does not stop a Cat token dying, so Ajani flips" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment"
+  battlefield B: "Leyline of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Ajani, Nacatl Avenger"
+}
+
+scenario "boros energy: Leyline of the Void exiles Ocelot Pride, so Ajani does not flip" {
+  battlefield A: "Ajani, Nacatl Pariah", "Ocelot Pride", "Goblin Bombardment"
+  battlefield B: "Leyline of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Ocelot Pride" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Ajani, Nacatl Pariah"
+  assert exile A contains "Ocelot Pride"
+}
+
+scenario "boros energy: Static Prison destroyed in response to its trigger exiles nothing but still gives energy" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand A: "Static Prison"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Static Prison"
+  turn 1 A: trigger "Static Prison" targeting "Hill Giant"
+  turn 1 B: cast "Disenchant" targeting "Static Prison" in response to trigger "Static Prison"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Static Prison"
+  assert energy A 2
+}
+
+scenario "boros energy: Static Prison unpaid returns the creature without its counters" {
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Static Prison"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Static Prison"
+  turn 1 A: trigger "Static Prison" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: check exile B contains "Grizzly Bears"
+  turn 3 A: decline "Static Prison"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert graveyard A contains "Static Prison"
+  assert energy A 2
+}
+
+scenario "boros energy: a token exiled by Static Prison is gone for good" {
+  battlefield A: "Plains"
+  battlefield B: "Soldier"
+  hand A: "Static Prison"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Static Prison"
+  turn 1 A: trigger "Static Prison" targeting "Soldier"
+  turn 3 A: decline "Static Prison"
+  run_to turn 3 begin_combat
+  assert battlefield B lacks "Soldier"
+  assert graveyard A contains "Static Prison"
+}
+
+scenario "boros energy: Thraben Charm on Static Prison frees the exiled creature" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand A: "Static Prison"
+  hand B: "Thraben Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Static Prison"
+  turn 1 A: trigger "Static Prison" targeting "Hill Giant"
+  turn 2 B: cast "Thraben Charm" mode 2 targeting "Static Prison"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Static Prison"
+}
+
+scenario "boros energy: Thraben Charm deals twice the creature count" {
+  battlefield A: "Guide of Souls", "Ocelot Pride", "Cat", 2 "Plains"
+  battlefield B: "Craw Wurm"
+  hand A: "Thraben Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thraben Charm" mode 1 targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "boros energy: Thraben Charm exiles both graveyards" {
+  battlefield A: 2 "Plains"
+  graveyard A: "Shock"
+  graveyard B: "Grizzly Bears", "Forest"
+  hand A: "Thraben Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thraben Charm" mode 3 targeting player A, player B
+  run_to turn 1 begin_combat
+  assert graveyard B count 0
+  assert graveyard A count 1
+  assert exile A contains "Shock"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "boros energy: Seasoned Pyromancer under Rest in Peace still counts the discarded cards" {
+  battlefield A: 3 "Mountain", "Rest in Peace"
+  hand A: "Seasoned Pyromancer", "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Pyromancer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Elemental"
+  assert exile A contains "Shock"
+  assert hand A count 2
+}
+
+scenario "boros energy: Seasoned Pyromancer with an empty hand draws two and makes nothing" {
+  battlefield A: 3 "Mountain"
+  hand A: "Seasoned Pyromancer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Pyromancer"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Elemental"
+  assert hand A count 2
+}
+
+scenario "boros energy: Seasoned Pyromancer and its two Elementals trigger Guide of Souls three times" {
+  battlefield A: 3 "Mountain", "Guide of Souls"
+  hand A: "Seasoned Pyromancer", "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Pyromancer"
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert energy A 3
+}
+
+scenario "boros energy: Orcish Bowmasters shoots twice for Seasoned Pyromancer's draws" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Seasoned Pyromancer"
+  start turn 3 A upkeep
+  turn 3 A: cast "Seasoned Pyromancer"
+  turn 3 B: trigger "Orcish Bowmasters" targeting player A
+  turn 3 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 3 begin_combat
+  assert life A 18
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "boros energy: Seasoned Pyromancer exiles itself from the graveyard for two Elementals" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Seasoned Pyromancer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Seasoned Pyromancer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Elemental"
+  assert exile A contains "Seasoned Pyromancer"
+}
+
+scenario "boros energy: Voice of Victory's mobilize tokens pay for Guide's Angel trigger" {
+  battlefield A: "Guide of Souls", "Voice of Victory"
+  energy A: 1
+  start turn 1 A
+  turn 1 A: attack "Voice of Victory"
+  turn 1 declare_attackers A: trigger "Guide of Souls"
+  turn 1 declare_attackers A: trigger "Guide of Souls" targeting "Voice of Victory"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 2 "Warrior"
+  assert life A 22
+  assert energy A 0
+  assert pt "Voice of Victory" 3 5
+  assert has "Voice of Victory" flying
+}
+
+scenario "boros energy: mobilize Warriors are sacrificed at end step; Goblin Bombardment can use them first" {
+  battlefield A: "Voice of Victory", "Goblin Bombardment"
+  start turn 1 A
+  turn 1 A: attack "Voice of Victory"
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Warrior" targeting player B
+  run_to turn 2 upkeep
+  assert life B 16
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "boros energy: Ocelot Pride's copies of mobilize Warriors are not sacrificed" {
+  battlefield A: "Guide of Souls", "Ocelot Pride", "Voice of Victory", 7 "Plains"
+  start turn 1 A
+  turn 1 A: attack "Voice of Victory"
+  turn 1 end A: trigger "Voice of Victory"
+  turn 1 end A: trigger "Voice of Victory"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Warrior"
+  assert battlefield A contains 2 "Cat"
+  assert life A 26
+  assert energy A 6
+}
+
+scenario "boros energy: Ranger-Captain fetches Ocelot Pride, and sacrificed in response does not stop a spell already cast" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Ranger-Captain of Eos"
+  hand B: "Shock", "Lightning Bolt"
+  library A: "Plains", "Ocelot Pride", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ranger-Captain of Eos"
+  turn 1 A: choose "Ocelot Pride"
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  turn 1 postcombat_main A: activate "Ranger-Captain of Eos" in response to "Shock"
+  illegal turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 cleanup
+  assert hand A contains "Ocelot Pride"
+  assert life A 18
+}
+
+scenario "boros energy: Arena of Glory's two mana on two creature spells gives both haste, and the Arena stays tapped" {
+  battlefield A: "Arena of Glory", "Mountain"
+  hand A: 2 "Mons's Goblin Raiders"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Mons's Goblin Raiders"
+  turn 1 A: cast "Mons's Goblin Raiders"
+  turn 1 A: attack "Mons's Goblin Raiders", "Mons's Goblin Raiders"
+  run_to turn 3 upkeep
+  assert life B 18
+  assert tapped "Arena of Glory"
+  assert untapped "Mountain"
+}
+
+scenario "boros energy: under Blood Moon, Arena of Glory is only a Mountain" {
+  battlefield A: "Arena of Glory", "Mountain", "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Arena of Glory"
+  run_to turn 1 begin_combat
+  assert is "Arena of Glory" Mountain
+}
+
+scenario "boros energy: under Blood Moon, Sacred Foundry cannot cast a white spell" {
+  battlefield A: "Sacred Foundry", "Blood Moon"
+  hand A: "Guide of Souls", "Mons's Goblin Raiders"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Guide of Souls"
+  turn 1 A: check can_cast "Mons's Goblin Raiders"
+  run_to turn 1 begin_combat
+}
+
+scenario "boros energy: Arid Mesa fetches Elegant Parlor, which enters tapped and surveils" {
+  battlefield A: "Arid Mesa"
+  library A: "Shock", "Elegant Parlor", 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arid Mesa"
+  turn 1 A: choose "Elegant Parlor"
+  turn 1 A: surveil "Shock"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert tapped "Elegant Parlor"
+  assert graveyard A contains "Shock"
+}
+
+scenario "boros energy: Screaming Nemesis stops Guide's life gain but not its energy, and Ocelot Pride makes no Cat" {
+  battlefield A: "Screaming Nemesis", "Mountain"
+  battlefield B: "Guide of Souls", "Ocelot Pride", "Plains"
+  hand A: "Shock"
+  hand B: "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Screaming Nemesis"
+  turn 1 A: trigger "Screaming Nemesis" targeting player B
+  turn 2 B: cast "Savannah Lions"
+  turn 2 B: attack "Ocelot Pride"
+  run_to turn 3 upkeep
+  assert life B 18
+  assert life A 19
+  assert energy B 1
+  assert battlefield B lacks "Cat"
+}
+
+scenario "boros energy: Torpor Orb stops Ajani's token and Guide of Souls" {
+  battlefield A: "Guide of Souls", 2 "Plains"
+  battlefield B: "Torpor Orb"
+  hand A: "Ajani, Nacatl Pariah"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Nacatl Pariah"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Cat Warrior"
+  assert life A 20
+  assert energy A 0
+}
+
+scenario "boros energy: Chalice of the Void on one counters Guide of Souls but not Ajani" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Guide of Souls", "Ajani, Nacatl Pariah"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Guide of Souls"
+  turn 1 A: wait
+  turn 1 A: cast "Ajani, Nacatl Pariah"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Guide of Souls"
+  assert battlefield A contains "Ajani, Nacatl Pariah"
+}
+
+scenario "boros energy: Wrath of the Skies with stored energy sweeps for more than X" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel", "Soldier"
+  hand A: "Wrath of the Skies"
+  energy A: 3
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 1
+  turn 1 A: choose "4"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B lacks "Soldier"
+  assert battlefield A contains 3 "Plains"
+  assert energy A 0
+}
+
+scenario "boros energy: Obsidian Charmaw costs less for each colorless land and destroys one" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Urza's Tower", "Urza's Mine", "Urza's Power Plant", "Forest"
+  hand A: "Obsidian Charmaw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obsidian Charmaw"
+  turn 1 A: trigger "Obsidian Charmaw" targeting "Urza's Tower"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Obsidian Charmaw"
+  assert graveyard B contains "Urza's Tower"
+}
+
+
+scenario "boros energy: Surgical Extraction for 2 life takes every copy from graveyard, hand and library" {
+  graveyard B: "Grizzly Bears"
+  hand B: "Grizzly Bears", "Forest"
+  library B: "Forest", "Grizzly Bears", "Forest"
+  hand A: "Surgical Extraction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" paying_life 1 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert hand B count 1
+  assert library B lacks "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}
+
+scenario "boros energy: High Noon allows one spell a turn" {
+  battlefield A: "High Noon", 2 "Plains"
+  hand A: "Guide of Souls", "Ocelot Pride"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Guide of Souls"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Ocelot Pride"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Guide of Souls"
+}
+
+scenario "boros energy: Stony Silence shuts off an opposing Walking Ballista" {
+  battlefield A: "Stony Silence"
+  battlefield B: "Walking Ballista" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 B: check cannot_activate "Walking Ballista"
+  run_to turn 1 begin_combat
+}
+
+scenario "boros energy: The Legend of Roku exiles three; a card is still playable next turn" {
+  battlefield A: 4 "Mountain"
+  hand A: "The Legend of Roku"
+  library A: "Mons's Goblin Raiders", "Shock", "Mountain", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Legend of Roku"
+  turn 3 A: cast "Mons's Goblin Raiders"
+  turn 3 A: play "Mountain"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Mons's Goblin Raiders"
+  assert battlefield A contains 5 "Mountain"
+  assert exile A contains "Shock"
+  assert counters "The Legend of Roku" lore 2
+}
+
+scenario "boros energy: The Legend of Roku becomes Avatar Roku on chapter three" {
+  battlefield A: "The Legend of Roku" with 2 lore
+  start turn 3 A upkeep
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Avatar Roku"
+  assert pt "Avatar Roku" 4 4
+}
+
+scenario "boros energy: Galvanic Discharge on a planeswalker removes loyalty" {
+  battlefield A: "Mountain"
+  battlefield B: "Jace Beleren"
+  hand A: "Galvanic Discharge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Galvanic Discharge" targeting "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Jace Beleren"
+  assert energy A 0
+}
+
+scenario "boros energy: Solitude exiles Ajani; the Cat Warrior stays and Ajani's controller gains 1" {
+  battlefield A: 2 "Plains"
+  battlefield B: 5 "Plains"
+  hand A: "Ajani, Nacatl Pariah"
+  hand B: "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Nacatl Pariah"
+  turn 1 postcombat_main B: cast "Solitude"
+  turn 1 postcombat_main B: trigger "Solitude" targeting "Ajani, Nacatl Pariah"
+  run_to turn 1 end
+  assert exile A contains "Ajani, Nacatl Pariah"
+  assert battlefield A contains "Cat Warrior"
+  assert life A 21
+}
+
+scenario "boros energy: a flipped Ajani that loses his loyalty goes to the graveyard as Ajani, Nacatl Pariah" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  turn 2 B: cast "Lightning Bolt" targeting "Ajani, Nacatl Avenger"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Ajani, Nacatl Pariah"
+  assert battlefield A lacks "Ajani, Nacatl Avenger"
+}

@@ -1,0 +1,888 @@
+# Modern Amulet Titan: Amulet of Vigor with the bounce lands, Primeval
+# Titan's searches, Valakut with Dryad of the Ilysian Grove, Urza's Saga,
+# the Pacts, and the hate the deck meets (Blood Moon, Harbinger of the
+# Seas, Pithing Needle, Force of Vigor, Consign to Memory).
+#
+# Mana is tapped while a trigger waits by casting an instant `in response
+# to trigger`; `wait one` first lets Amulet's untap resolve. The bounce
+# land's trigger is put on the stack first (`trigger "..."`) so it
+# resolves last.
+
+scenario "amulet + bounce land: tap for mana with the return trigger on the stack, return itself" {
+  battlefield A: "Amulet of Vigor"
+  hand A: "Simic Growth Chamber", "Growth Spiral"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: wait one
+  turn 1 A: cast "Growth Spiral" in response to trigger "Simic Growth Chamber"
+  turn 1 A: decline "Growth Spiral"
+  turn 1 A: choose "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Growth Spiral"
+  assert hand A contains "Simic Growth Chamber"
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Simic Growth Chamber"
+}
+
+scenario "two amulets: a bounce land untaps twice and pays for two spells" {
+  battlefield A: 2 "Amulet of Vigor"
+  hand A: "Simic Growth Chamber", "Growth Spiral", "Impulse", "Opt"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: wait one
+  turn 1 A: cast "Growth Spiral" in response to trigger "Amulet of Vigor"
+  turn 1 A: decline "Growth Spiral"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: cast "Impulse" in response to trigger "Simic Growth Chamber"
+  turn 1 A: choose "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Growth Spiral"
+  assert graveyard A contains "Impulse"
+  assert hand A contains "Simic Growth Chamber"
+}
+
+scenario "one amulet: a bounce land pays for only one two-mana spell" {
+  battlefield A: "Amulet of Vigor"
+  hand A: "Simic Growth Chamber", "Growth Spiral", "Impulse"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: wait one
+  turn 1 A: cast "Growth Spiral" in response to trigger "Simic Growth Chamber"
+  turn 1 A: decline "Growth Spiral"
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Impulse"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Growth Spiral"
+  assert hand A contains "Impulse"
+}
+
+scenario "dryad's extra land drop: a bounce land returns itself, is played again and taps again" {
+  battlefield A: "Amulet of Vigor", "Dryad of the Ilysian Grove"
+  hand A: "Simic Growth Chamber", "Growth Spiral", "Impulse"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: wait one
+  turn 1 A: cast "Growth Spiral" in response to trigger "Simic Growth Chamber"
+  turn 1 A: decline "Growth Spiral"
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: wait
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: wait one
+  turn 1 A: cast "Impulse" in response to trigger "Simic Growth Chamber"
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Growth Spiral"
+  assert graveyard A contains "Impulse"
+  assert hand A contains "Simic Growth Chamber"
+}
+
+scenario "titan with amulet: fetched Garrison pays for Slayers' Stronghold, the hasty Titan attacks and fetches again" {
+  battlefield A: "Amulet of Vigor", 6 "Forest"
+  hand A: "Primeval Titan"
+  library A: "Slayers' Stronghold", "Boros Garrison", "Simic Growth Chamber", "Tolaria West", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Slayers' Stronghold"
+  turn 1 A: choose "Boros Garrison"
+  turn 1 A: trigger "Boros Garrison"
+  turn 1 A: activate "Slayers' Stronghold" targeting "Primeval Titan"
+  turn 1 A: choose "Boros Garrison"
+  turn 1 A: attack "Primeval Titan"
+  turn 1 declare_attackers A: choose "Simic Growth Chamber"
+  turn 1 declare_attackers A: choose "Tolaria West"
+  turn 1 declare_attackers A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert untapped "Primeval Titan"
+  assert hand A contains "Boros Garrison"
+  assert battlefield A contains "Tolaria West"
+  assert battlefield A contains "Simic Growth Chamber"
+  assert untapped "Tolaria West"
+}
+
+scenario "titan without amulet: the fetched lands stay tapped and Titan can't attack" {
+  battlefield A: 6 "Forest"
+  hand A: "Primeval Titan"
+  library A: "Slayers' Stronghold", "Boros Garrison", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Slayers' Stronghold"
+  turn 1 A: choose "Boros Garrison"
+  turn 1 A: choose "Forest"
+  illegal turn 1 A: activate "Slayers' Stronghold" targeting "Primeval Titan"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped "Slayers' Stronghold"
+  assert tapped "Boros Garrison"
+  assert battlefield A contains 5 "Forest"
+}
+
+scenario "titan with dryad: Valakut and another land fetched together each trigger Valakut" {
+  battlefield A: "Dryad of the Ilysian Grove", "Primeval Titan", 4 "Forest"
+  library A: "Valakut, the Molten Pinnacle", "Tolaria West", 10 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Primeval Titan"
+  turn 3 declare_attackers A: choose "Valakut, the Molten Pinnacle"
+  turn 3 declare_attackers A: choose "Tolaria West"
+  turn 3 declare_attackers A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 3 declare_attackers A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 8
+}
+
+scenario "titan with dryad: with only three other lands, Valakut and one more is five Mountains each, no trigger" {
+  battlefield A: "Dryad of the Ilysian Grove", "Primeval Titan", 3 "Forest"
+  library A: "Valakut, the Molten Pinnacle", "Tolaria West", 10 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Primeval Titan"
+  turn 3 declare_attackers A: choose "Valakut, the Molten Pinnacle"
+  turn 3 declare_attackers A: choose "Tolaria West"
+  run_to turn 3 postcombat_main
+  assert life B 14
+}
+
+scenario "valakut with dryad: the Dryad removed in response, the trigger does nothing" {
+  battlefield A: "Dryad of the Ilysian Grove", "Valakut, the Molten Pinnacle", 5 "Simic Growth Chamber"
+  hand A: "Tolaria West"
+  battlefield B: "Plains"
+  hand B: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: play "Tolaria West"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 B: cast "Path to Exile" targeting "Dryad of the Ilysian Grove" in response to trigger "Valakut, the Molten Pinnacle"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Dryad of the Ilysian Grove"
+}
+
+scenario "scapeshift: Valakut and six Mountains entering together make six triggers" {
+  battlefield A: 7 "Forest"
+  hand A: "Scapeshift"
+  library A: "Valakut, the Molten Pinnacle", 6 "Mountain", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 2
+  assert battlefield A contains 6 "Mountain"
+}
+
+scenario "blood moon: a bounce land enters untapped, returns nothing and taps only for red" {
+  battlefield A: "Forest", "Amulet of Vigor"
+  battlefield B: "Blood Moon"
+  hand A: "Simic Growth Chamber", "Opt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Opt"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Simic Growth Chamber"
+  assert is "Simic Growth Chamber" Mountain
+  assert life B 18
+  assert untapped "Forest"
+}
+
+scenario "blood moon: Valakut has no trigger" {
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain"
+  battlefield B: "Blood Moon"
+  hand A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+scenario "blood moon: the Pact can't be paid from nonbasic lands" {
+  battlefield A: 2 "Simic Growth Chamber", 2 "Gruul Turf"
+  battlefield B: 3 "Mountain"
+  hand A: "Summoner's Pact"
+  hand B: "Blood Moon"
+  library A: "Primeval Titan", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 2 B: cast "Blood Moon"
+  run_to turn 3 draw
+  assert winner B
+}
+
+scenario "pact: paid at the next upkeep from bounce lands" {
+  battlefield A: 2 "Simic Growth Chamber"
+  hand A: "Summoner's Pact"
+  library A: "Primeval Titan", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  run_to turn 3 draw
+  assert not game_over
+  assert hand A contains "Primeval Titan"
+  assert tapped all "Simic Growth Chamber"
+}
+
+scenario "pact: Consign to Memory counters the upkeep trigger" {
+  battlefield A: "Island"
+  hand A: "Summoner's Pact", "Consign to Memory"
+  library A: "Primeval Titan", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 3 upkeep A: cast "Consign to Memory" targeting "Summoner's Pact"
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert graveyard A contains "Consign to Memory"
+}
+
+scenario "harbinger of the seas: bounce lands are Islands, no green mana for Explore" {
+  battlefield A: "Gruul Turf"
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Simic Growth Chamber", "Explore", "Impulse"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Explore"
+  turn 1 A: cast "Impulse"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Gruul Turf"
+  assert battlefield A contains "Simic Growth Chamber"
+  assert graveyard A contains "Impulse"
+}
+
+scenario "otawara returns Harbinger of the Seas and the lands are themselves again" {
+  battlefield A: 3 "Island", "Simic Growth Chamber"
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Otawara, Soaring City", "Explore"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Harbinger of the Seas"
+  run_to turn 1 begin_combat
+  assert hand B contains "Harbinger of the Seas"
+  assert graveyard A contains "Otawara, Soaring City"
+  assert is not "Simic Growth Chamber" Island
+}
+
+scenario "tolaria west transmutes for Summoner's Pact, which finds the Titan to cast" {
+  battlefield A: 3 "Island", 6 "Forest"
+  hand A: "Tolaria West"
+  library A: "Forest", "Explore", "Summoner's Pact", "Primeval Titan", "Simic Growth Chamber", "Gruul Turf", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tolaria West"
+  turn 1 A: choose "Summoner's Pact"
+  turn 1 A: wait
+  turn 1 A: cast "Summoner's Pact"
+  turn 1 A: choose "Primeval Titan"
+  turn 1 A: wait
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: choose "Gruul Turf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Primeval Titan"
+  assert graveyard A contains "Tolaria West"
+  assert battlefield A contains "Simic Growth Chamber"
+  assert battlefield A contains "Gruul Turf"
+}
+
+scenario "urza's saga: a Construct made in response to chapter III, which finds Amulet of Vigor" {
+  battlefield A: "Urza's Saga" with 1 lore, 2 "Forest"
+  library A: "Forest", "Amulet of Vigor", 10 "Forest"
+  start turn 1 A upkeep
+  turn 3 A: activate "Urza's Saga"
+  turn 3 A: choose "Amulet of Vigor"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Construct"
+  assert battlefield A contains "Amulet of Vigor"
+  assert graveyard A contains "Urza's Saga"
+  assert power "Construct" 2
+}
+
+scenario "mycosynth gardens becomes a second Amulet" {
+  battlefield A: "Amulet of Vigor", "The Mycosynth Gardens", "Forest"
+  hand A: "Simic Growth Chamber", "Growth Spiral", "Impulse"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mycosynth Gardens" ability 2 x 1 targeting "Amulet of Vigor"
+  turn 1 A: wait
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: wait one
+  turn 1 A: cast "Growth Spiral" in response to trigger "Amulet of Vigor"
+  turn 1 A: decline "Growth Spiral"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: cast "Impulse" in response to trigger "Simic Growth Chamber"
+  turn 1 A: choose "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Amulet of Vigor"
+  assert graveyard A contains "Growth Spiral"
+  assert graveyard A contains "Impulse"
+}
+
+scenario "vesuva copies a bounce land: Amulet untaps it and it returns a land" {
+  battlefield A: "Amulet of Vigor", "Simic Growth Chamber" tapped
+  hand A: "Vesuva", "Growth Spiral"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: wait one
+  turn 1 A: cast "Growth Spiral" in response to trigger "Simic Growth Chamber"
+  turn 1 A: decline "Growth Spiral"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Growth Spiral"
+  assert battlefield A contains 1 "Simic Growth Chamber"
+}
+
+scenario "aftermath analyst with amulet: the returned lands untap, Lotus Field and the bounce land trigger" {
+  battlefield A: "Amulet of Vigor", "Aftermath Analyst", 4 "Forest"
+  graveyard A: "Lotus Field", "Simic Growth Chamber", "Tolaria West"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aftermath Analyst"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: trigger "Lotus Field"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Aftermath Analyst"
+  assert graveyard A contains 2 "Forest"
+  assert hand A contains "Forest"
+  assert untapped "Lotus Field"
+  assert untapped "Simic Growth Chamber"
+  assert untapped "Tolaria West"
+  assert battlefield A contains 1 "Forest"
+}
+
+scenario "pithing needle on Tolaria West stops transmute from hand, not its mana" {
+  battlefield A: 3 "Island", "Tolaria West"
+  hand A: "Tolaria West", "Opt"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  library A: "Summoner's Pact", 10 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Tolaria West"
+  illegal turn 3 A: activate "Tolaria West"
+  run_to turn 3 begin_combat
+  assert hand A contains "Tolaria West"
+}
+
+scenario "pithing needle on Boseiju stops channel" {
+  battlefield A: 2 "Forest"
+  hand A: "Boseiju, Who Endures"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Boseiju, Who Endures"
+  illegal turn 3 A: activate "Boseiju, Who Endures" targeting "Pithing Needle"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Pithing Needle"
+}
+
+scenario "pithing needle on Urza's Saga stops the Construct ability, not the mana" {
+  battlefield A: "Urza's Saga" with 1 lore, 3 "Forest"
+  hand A: "Explore"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  library A: 10 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Urza's Saga"
+  illegal turn 3 A: activate "Urza's Saga"
+  turn 3 A: cast "Explore"
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Construct"
+  assert graveyard A contains "Explore"
+}
+
+scenario "force of vigor on both Amulets in response: the untap triggers still resolve" {
+  battlefield A: 2 "Amulet of Vigor"
+  hand A: "Simic Growth Chamber", "Growth Spiral"
+  hand B: "Force of Vigor", "Grizzly Bears"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 B: cast "Force of Vigor" alternative targeting oldest A "Amulet of Vigor", newest A "Amulet of Vigor" in response to trigger "Amulet of Vigor"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: cast "Growth Spiral" in response to trigger "Simic Growth Chamber"
+  turn 1 A: decline "Growth Spiral"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 2 "Amulet of Vigor"
+  assert exile B contains "Grizzly Bears"
+  assert graveyard A contains "Growth Spiral"
+}
+
+scenario "arboreal grazer puts a bounce land in, Amulet untaps it, and the land drop is still there" {
+  battlefield A: "Amulet of Vigor", "Forest"
+  hand A: "Arboreal Grazer", "Simic Growth Chamber", "Tolaria West", "Impulse"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arboreal Grazer"
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: cast "Impulse" in response to trigger "Simic Growth Chamber"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Arboreal Grazer"
+  assert battlefield A contains "Simic Growth Chamber"
+  assert battlefield A contains "Forest"
+  assert graveyard A contains "Impulse"
+  assert hand A contains "Tolaria West"
+}
+
+scenario "spelunking: Titan's lands enter untapped though the search says tapped" {
+  battlefield A: "Spelunking", "Primeval Titan"
+  library A: "Simic Growth Chamber", "Tolaria West", 10 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Primeval Titan"
+  turn 3 declare_attackers A: choose "Simic Growth Chamber"
+  turn 3 declare_attackers A: choose "Tolaria West"
+  turn 3 declare_attackers A: choose "Tolaria West"
+  run_to turn 3 postcombat_main
+  assert untapped "Simic Growth Chamber"
+  assert hand A contains "Tolaria West"
+}
+
+scenario "spelunking: a non-Cave land put in gains no life; the land enters untapped" {
+  battlefield A: 3 "Forest"
+  hand A: "Spelunking", "Lotus Field"
+  library A: "Forest", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spelunking"
+  turn 1 A: choose "Lotus Field"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert untapped "Lotus Field"
+  assert battlefield A contains 1 "Forest"
+  assert hand A contains "Forest"
+}
+
+scenario "spelunking: Echoing Deeps copying a land is still a Cave, four life" {
+  battlefield A: 3 "Forest"
+  hand A: "Spelunking", "Echoing Deeps"
+  graveyard A: "Tolaria West"
+  library A: "Forest", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spelunking"
+  turn 1 A: choose "Echoing Deeps"
+  turn 1 A: copy "Tolaria West"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert battlefield A contains "Tolaria West"
+  assert untapped "Tolaria West"
+  assert is "Tolaria West" Cave
+}
+
+scenario "path to exile on the Titan in response to its trigger: the lands still come" {
+  battlefield A: 6 "Forest"
+  hand A: "Primeval Titan"
+  battlefield B: "Plains"
+  hand B: "Path to Exile"
+  library A: "Simic Growth Chamber", "Tolaria West", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 B: cast "Path to Exile" targeting "Primeval Titan" in response to trigger "Primeval Titan"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: choose "Tolaria West"
+  run_to turn 1 begin_combat
+  assert exile A contains "Primeval Titan"
+  assert battlefield A contains "Tolaria West"
+  assert battlefield A contains "Simic Growth Chamber"
+}
+
+scenario "consign to memory counters the Titan's enters trigger" {
+  battlefield A: 6 "Forest"
+  hand A: "Primeval Titan"
+  battlefield B: "Island"
+  hand B: "Consign to Memory"
+  library A: "Simic Growth Chamber", "Tolaria West", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 B: cast "Consign to Memory" targeting "Primeval Titan" in response to trigger "Primeval Titan"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Primeval Titan"
+  assert battlefield A lacks "Tolaria West"
+  assert battlefield A contains 6 "Forest"
+}
+
+scenario "dryad: a nonbasic land taps for any color" {
+  battlefield A: "Dryad of the Ilysian Grove", "Valakut, the Molten Pinnacle"
+  hand A: "Opt"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Opt"
+  assert is "Valakut, the Molten Pinnacle" Island
+}
+
+scenario "dryad cast after blood moon: nonbasic lands are every basic type but keep no abilities of their own" {
+  battlefield A: 3 "Forest", "Gruul Turf"
+  battlefield B: "Blood Moon"
+  hand A: "Dryad of the Ilysian Grove", "Simic Growth Chamber", "Opt"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dryad of the Ilysian Grove"
+  turn 1 A: wait
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 begin_combat
+  assert is "Gruul Turf" Mountain
+  assert is "Gruul Turf" Island
+  assert is "Simic Growth Chamber" Forest
+  assert battlefield A contains "Gruul Turf"
+  assert battlefield A contains 3 "Forest"
+  assert graveyard A contains "Opt"
+}
+
+scenario "blood moon after dryad: nonbasic lands are just Mountains" {
+  battlefield A: "Dryad of the Ilysian Grove", "Simic Growth Chamber", "Forest"
+  battlefield B: "Blood Moon"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 begin_combat
+  assert is "Simic Growth Chamber" Mountain
+  assert is not "Simic Growth Chamber" Island
+  assert is "Forest" Island
+  assert tapped "Forest"
+}
+
+scenario "shifting woodland becomes the Titan in the graveyard, attacks and searches" {
+  battlefield A: "Shifting Woodland", 4 "Forest"
+  graveyard A: "Primeval Titan", "Explore", "Summoner's Pact", "Tolaria West"
+  library A: "Simic Growth Chamber", "Gruul Turf", 10 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Shifting Woodland" targeting "Primeval Titan"
+  turn 3 A: attack "Primeval Titan"
+  turn 3 declare_attackers A: choose "Simic Growth Chamber"
+  turn 3 declare_attackers A: choose "Gruul Turf"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Simic Growth Chamber"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Shifting Woodland"
+  assert is not "Shifting Woodland" creature
+}
+
+scenario "lotus field with amulet: taps for three before its sacrifice resolves" {
+  battlefield A: "Amulet of Vigor", 2 "Forest" tapped
+  hand A: "Lotus Field", "Growth Spiral"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lotus Field"
+  turn 1 A: trigger "Lotus Field"
+  turn 1 A: wait one
+  illegal turn 1 A: cast "Growth Spiral" in response to trigger "Lotus Field"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Forest"
+  assert battlefield A contains "Lotus Field"
+}
+
+scenario "lotus field with amulet: three mana of one color with the sacrifice on the stack" {
+  battlefield A: "Amulet of Vigor", 2 "Forest" tapped
+  hand A: "Lotus Field", "Anticipate"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lotus Field"
+  turn 1 A: trigger "Lotus Field"
+  turn 1 A: wait one
+  turn 1 A: cast "Anticipate" in response to trigger "Lotus Field"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Anticipate"
+  assert battlefield A lacks "Forest"
+  assert untapped_count "Lotus Field" 0
+}
+scenario "trigger order: Amulet's untap put on the stack first resolves after the return" {
+  battlefield A: "Amulet of Vigor", "Forest"
+  hand A: "Simic Growth Chamber"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: trigger "Amulet of Vigor"
+  turn 1 A: choose "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+  assert hand A contains "Simic Growth Chamber"
+}
+
+scenario "harbinger of the seas: Urza's Saga stays, as an Island" {
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Urza's Saga"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Urza's Saga"
+}
+
+scenario "cultivator colossus: lands from hand one after another, each drawing, its size the land count" {
+  battlefield A: 7 "Forest", "Amulet of Vigor"
+  hand A: "Cultivator Colossus", "Tolaria West", "Boros Garrison"
+  library A: "Island", "Opt", "Explore", 5 "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cultivator Colossus"
+  turn 1 A: choose "Tolaria West"
+  turn 1 A: choose "Boros Garrison"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Boros Garrison"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Tolaria West"
+  assert hand A contains "Opt"
+  assert hand A contains "Boros Garrison"
+  assert hand A contains "Explore"
+  assert hand A count 3
+  assert pt "Cultivator Colossus" 9 9
+  assert untapped "Tolaria West"
+  assert untapped "Island"
+}
+
+scenario "boseiju channelled on Blood Moon gives the bounce land back its mana" {
+  battlefield A: "Forest", "Simic Growth Chamber"
+  battlefield B: "Blood Moon"
+  hand A: "Boseiju, Who Endures"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Blood Moon"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Blood Moon"
+  assert graveyard A contains "Boseiju, Who Endures"
+  assert is not "Simic Growth Chamber" Mountain
+}
+
+scenario "force of vigor: no free cast on your own turn" {
+  battlefield B: "Blood Moon"
+  hand A: "Force of Vigor", "Explore"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Force of Vigor" alternative targeting "Blood Moon"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Blood Moon"
+}
+
+scenario "force of vigor: free on the opponent's turn against their Blood Moon and Pithing Needle" {
+  battlefield B: "Blood Moon", "Pithing Needle"
+  hand A: "Force of Vigor", "Explore"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Force of Vigor" alternative targeting "Blood Moon", "Pithing Needle"
+  run_to turn 2 draw
+  assert graveyard B contains "Blood Moon"
+  assert graveyard B contains "Pithing Needle"
+  assert exile A contains "Explore"
+}
+
+scenario "two pacts: both upkeep payments are owed, one paid is not enough" {
+  battlefield A: 4 "Forest"
+  hand A: 2 "Summoner's Pact"
+  library A: "Primeval Titan", "Arboreal Grazer", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 1 A: wait
+  turn 1 A: cast "Summoner's Pact"
+  run_to turn 3 draw
+  assert winner B
+}
+
+scenario "vesuva copies Valakut with Dryad: both Valakuts see the new Mountain" {
+  battlefield A: "Dryad of the Ilysian Grove", "Valakut, the Molten Pinnacle", 4 "Forest"
+  hand A: "Vesuva"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Valakut, the Molten Pinnacle"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 14
+  assert battlefield A contains 2 "Valakut, the Molten Pinnacle"
+}
+
+scenario "urza's saga destroyed with chapter III on the stack: the search still happens" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Forest", "Amulet of Vigor", 10 "Forest"
+  hand B: "Force of Vigor", "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 precombat_main B: cast "Force of Vigor" alternative targeting "Urza's Saga"
+  turn 3 A: choose "Amulet of Vigor"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert battlefield A contains "Amulet of Vigor"
+  assert graveyard B contains "Force of Vigor"
+}
+
+scenario "hanweir battlements: Titan cast off seven lands gets haste, attacks and searches" {
+  battlefield A: 6 "Forest", "Mountain", "Hanweir Battlements"
+  hand A: "Primeval Titan"
+  library A: "Simic Growth Chamber", "Tolaria West", "Vesuva", "Boros Garrison", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: choose "Tolaria West"
+  turn 1 A: choose "Forest"
+  turn 1 A: activate "Hanweir Battlements" targeting "Primeval Titan"
+  turn 1 A: attack "Primeval Titan"
+  turn 1 declare_attackers A: choose "Vesuva"
+  turn 1 declare_attackers A: choose "Boros Garrison"
+  turn 1 declare_attackers A: copy "Tolaria West"
+  turn 1 declare_attackers A: choose "Boros Garrison"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 2 "Tolaria West"
+  assert hand A contains "Boros Garrison"
+}
+
+
+scenario "azusa and dryad: four land plays in a turn" {
+  battlefield A: "Azusa, Lost but Seeking", "Dryad of the Ilysian Grove"
+  hand A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 4 "Forest"
+}
+
+scenario "scapeshift: Valakut and only five Mountains, no trigger" {
+  battlefield A: 6 "Forest"
+  hand A: "Scapeshift"
+  library A: "Valakut, the Molten Pinnacle", 5 "Mountain", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert life A 20
+  assert battlefield A contains 5 "Mountain"
+}
+
+scenario "lotus field has hexproof: Boseiju can't target it" {
+  battlefield A: "Lotus Field"
+  battlefield B: 2 "Forest"
+  hand B: "Boseiju, Who Endures"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Boseiju, Who Endures" targeting "Lotus Field"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Lotus Field"
+}
+
+scenario "a bounce land as the only land returns itself" {
+  hand A: "Gruul Turf"
+  start turn 1 A precombat_main
+  turn 1 A: play "Gruul Turf"
+  run_to turn 1 begin_combat
+  assert hand A contains "Gruul Turf"
+  assert battlefield A lacks "Gruul Turf"
+}
+
+scenario "green sun's zenith finds Dryad and is shuffled into the library" {
+  battlefield A: 4 "Forest"
+  hand A: "Green Sun's Zenith"
+  library A: "Forest", "Primeval Titan", "Dryad of the Ilysian Grove", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 3
+  turn 1 A: choose "Dryad of the Ilysian Grove"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Dryad of the Ilysian Grove"
+  assert library A contains "Green Sun's Zenith"
+  assert graveyard A lacks "Green Sun's Zenith"
+}
+
+scenario "green sun's zenith for three can't find the Titan" {
+  battlefield A: 4 "Forest"
+  hand A: "Green Sun's Zenith"
+  library A: "Forest", "Primeval Titan", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 3
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Primeval Titan"
+}
+
+scenario "vesuva copying Urza's Saga enters with a lore counter and Amulet untaps it" {
+  battlefield A: "Amulet of Vigor", "Urza's Saga" with 1 lore
+  hand A: "Vesuva", "Ornithopter"
+  library A: 10 "Forest"
+  start turn 2 B end
+  turn 3 A: play "Vesuva"
+  turn 3 A: copy "Urza's Saga"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Urza's Saga"
+  assert counters oldest A "Urza's Saga" lore 2
+  assert counters newest A "Urza's Saga" lore 1
+  assert untapped newest A "Urza's Saga"
+}
+
+scenario "aftermath analyst returns Urza's Saga with one lore counter" {
+  battlefield A: "Aftermath Analyst", 4 "Forest"
+  graveyard A: "Urza's Saga"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aftermath Analyst"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Urza's Saga"
+  assert counters "Urza's Saga" lore 1
+  assert tapped "Urza's Saga"
+}
+
+scenario "titan fetches Urza's Saga: one lore counter, a second on the next turn" {
+  battlefield A: "Primeval Titan"
+  library A: "Urza's Saga", 10 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Primeval Titan"
+  turn 3 declare_attackers A: choose "Urza's Saga"
+  turn 3 declare_attackers A: choose "Forest"
+  run_to turn 3 postcombat_main
+  assert counters "Urza's Saga" lore 1
+  assert life B 14
+  run_to turn 5 begin_combat
+  assert counters "Urza's Saga" lore 2
+}

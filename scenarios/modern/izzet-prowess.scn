@@ -1,0 +1,1292 @@
+# Modern Izzet Prowess / Izzet Murktide: prowess with several spells and
+# flashback, Phyrexian mana, dash, plot, delirium, surveil, delve, flurry,
+# and the hate cards and answers the deck meets.
+
+scenario "prowess: Bolt and a life-paid Mutagenic Growth make an attacking Swiftspear 5/6" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  hand A: "Lightning Bolt", "Mutagenic Growth"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B
+  turn 1 declare_attackers A: cast "Mutagenic Growth" paying_life 1 targeting "Monastery Swiftspear"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: check pt "Monastery Swiftspear" 5 6
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert life A 18
+}
+
+scenario "prowess: Lava Dart from hand and its flashback are two spells, with one Mountain" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  hand A: "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_attackers A: cast "Lava Dart" targeting player B
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Lava Dart" from graveyard sacrificing "Mountain" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains "Lava Dart"
+  assert graveyard A contains "Mountain"
+}
+
+scenario "prowess: a countered spell still pumps" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B
+  turn 1 declare_attackers B: cast "Counterspell" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "prowess: artifact and enchantment spells count, a creature spell doesn't" {
+  battlefield A: "Monastery Swiftspear", "Mountain", "Island"
+  hand A: "Mishra's Bauble", "Stormchaser's Talent", "Dragon's Rage Channeler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: cast "Stormchaser's Talent"
+  turn 1 A: wait
+  turn 1 A: cast "Dragon's Rage Channeler"
+  turn 1 A: wait
+  turn 1 A: check pt "Monastery Swiftspear" 3 4
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Otter"
+  assert pt "Otter" 1 1
+}
+
+scenario "prowess on defence: an instant on the opponent's turn lets Swiftspear win the block" {
+  battlefield A: "Monastery Swiftspear", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Monastery Swiftspear"
+  turn 2 declare_blockers A: cast "Opt"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Monastery Swiftspear"
+}
+
+scenario "Mutagenic Growth in response to Bolt saves Swiftspear" {
+  battlefield A: "Monastery Swiftspear"
+  battlefield B: "Mountain"
+  hand A: "Mutagenic Growth"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Monastery Swiftspear"
+  turn 2 A: cast "Mutagenic Growth" paying_life 1 targeting "Monastery Swiftspear" in response to "Lightning Bolt"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Monastery Swiftspear"
+  assert pt "Monastery Swiftspear" 4 5
+  assert damage "Monastery Swiftspear" 3
+  assert life A 18
+}
+
+scenario "Mutagenic Growth: at 1 life the Phyrexian mana can't be paid with life" {
+  life A 1
+  battlefield A: "Monastery Swiftspear"
+  hand A: "Mutagenic Growth"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Mutagenic Growth"
+  run_to turn 1 begin_combat
+  assert hand A contains "Mutagenic Growth"
+}
+
+scenario "Mutagenic Growth: at 2 life the life can be paid, to 0" {
+  life A 2
+  battlefield A: "Monastery Swiftspear"
+  hand A: "Mutagenic Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mutagenic Growth" paying_life 1 targeting "Monastery Swiftspear"
+  run_to turn 1 begin_combat
+  assert winner B
+}
+
+scenario "Chalice on one counters a life-paid Mutagenic Growth, but prowess still triggers" {
+  battlefield A: "Monastery Swiftspear"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Mutagenic Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mutagenic Growth" paying_life 1 targeting "Monastery Swiftspear"
+  run_to turn 1 begin_combat
+  assert pt "Monastery Swiftspear" 2 3
+  assert life A 18
+}
+
+scenario "Thalia taxes Mutagenic Growth: life alone doesn't pay for it" {
+  battlefield A: "Monastery Swiftspear"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Mutagenic Growth"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Mutagenic Growth"
+  run_to turn 1 begin_combat
+  assert life A 20
+}
+
+scenario "Thalia: the one Mountain pays the tax and is then sacrificed for Lava Dart's flashback" {
+  battlefield A: "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" from graveyard sacrificing "Mountain" targeting "Thalia, Guardian of Thraben"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Thalia, Guardian of Thraben"
+  assert graveyard A contains "Mountain"
+  assert exile A contains "Lava Dart"
+}
+
+scenario "Eidolon of the Great Revel: a flashed-back Lava Dart and a life-paid Growth each cost 2 life more" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  battlefield B: "Eidolon of the Great Revel"
+  graveyard A: "Lava Dart"
+  hand A: "Mutagenic Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" from graveyard sacrificing "Mountain" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Mutagenic Growth" paying_life 1 targeting "Monastery Swiftspear"
+  run_to turn 1 begin_combat
+  assert life A 14
+  assert life B 19
+}
+
+scenario "Lava Dart's flashback: a Steam Vents is a Mountain to sacrifice" {
+  battlefield A: "Steam Vents"
+  graveyard A: "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" from graveyard sacrificing "Steam Vents" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A contains "Steam Vents"
+}
+
+scenario "Lava Dart's flashback: Spirebluff Canal isn't a Mountain" {
+  battlefield A: "Spirebluff Canal"
+  graveyard A: "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lava Dart"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+scenario "Lava Dart's flashback: under Blood Moon, Spirebluff Canal is a Mountain to sacrifice" {
+  battlefield A: "Spirebluff Canal"
+  battlefield B: "Blood Moon"
+  graveyard A: "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" from graveyard sacrificing "Spirebluff Canal" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A contains "Spirebluff Canal"
+}
+
+scenario "Blood Moon: Spirebluff Canal makes only red, so Counterspell can't be cast" {
+  battlefield A: 2 "Spirebluff Canal"
+  battlefield B: "Blood Moon", "Forest", "Forest"
+  hand A: "Counterspell", "Lightning Bolt"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 2 A: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 begin_combat A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Slickshot Show-Off: plotted on turn 1, cast free on turn 3 with haste and pumped twice" {
+  battlefield A: 2 "Mountain"
+  hand A: "Slickshot Show-Off", "Lightning Bolt", "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  turn 3 A: wait
+  turn 3 A: check untapped_count "Mountain" 2
+  turn 3 A: attack "Slickshot Show-Off"
+  turn 3 declare_attackers A: cast "Lightning Bolt" targeting player B
+  turn 3 declare_attackers A: cast "Lava Dart" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 11
+}
+
+scenario "Slickshot Show-Off: a plotted Show-Off is still a two-mana spell for Spell Snare" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island"
+  hand A: "Slickshot Show-Off"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  turn 3 B: cast "Spell Snare" targeting "Slickshot Show-Off" in response to "Slickshot Show-Off"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Slickshot Show-Off"
+  assert graveyard B contains "Spell Snare"
+}
+
+scenario "Slickshot Show-Off: the plotted card cast free takes 2 from Eidolon of the Great Revel" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Eidolon of the Great Revel"
+  hand A: "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 1 A: check life A 20
+  turn 3 A: cast "Slickshot Show-Off"
+  run_to turn 3 begin_combat
+  assert life A 18
+  assert battlefield A contains "Slickshot Show-Off"
+}
+
+scenario "Dragon's Rage Channeler: the surveil trigger fills the graveyard before Unholy Heat resolves, so it deals 6" {
+  battlefield A: "Dragon's Rage Channeler", "Mountain"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain"
+  hand A: "Unholy Heat"
+  library A: "Mishra's Bauble", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Heat" targeting "Craw Wurm"
+  turn 1 A: surveil "Mishra's Bauble"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Craw Wurm"
+  assert pt "Dragon's Rage Channeler" 3 3
+}
+
+scenario "Unholy Heat doesn't count itself toward delirium" {
+  battlefield A: "Mountain"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain"
+  hand A: "Unholy Heat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Heat" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Craw Wurm"
+  assert damage "Craw Wurm" 2
+}
+
+scenario "Unholy Heat: the graveyard is exiled in response, so it deals only 2" {
+  battlefield A: "Mountain"
+  battlefield B: "Craw Wurm", "Nihil Spellbomb"
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain", "Opt"
+  hand A: "Unholy Heat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Heat" targeting "Craw Wurm"
+  turn 1 B: activate "Nihil Spellbomb" targeting player A in response to "Unholy Heat"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Craw Wurm"
+  assert damage "Craw Wurm" 2
+  assert exile A contains "Opt"
+}
+
+scenario "Unholy Heat with delirium takes six loyalty off a planeswalker" {
+  battlefield A: "Mountain"
+  battlefield B: "Teferi, Time Raveler" with 6 loyalty
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain", "Opt"
+  hand A: "Unholy Heat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Heat" targeting "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Teferi, Time Raveler"
+}
+
+scenario "Dragon's Rage Channeler with delirium attacks though no attack is declared" {
+  battlefield A: "Dragon's Rage Channeler"
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain", "Opt"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Dragon's Rage Channeler"
+}
+
+scenario "Dragon's Rage Channeler: a damaged 3/3 dies when the graveyard is exiled" {
+  battlefield A: "Dragon's Rage Channeler"
+  battlefield B: "Mountain", "Relic of Progenitus", "Island"
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain", "Opt"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Dragon's Rage Channeler"
+  turn 2 B: wait
+  turn 2 B: check battlefield A contains "Dragon's Rage Channeler"
+  turn 2 B: activate "Relic of Progenitus" ability 2
+  run_to turn 2 begin_combat
+  assert graveyard A count 1
+  assert graveyard A contains "Dragon's Rage Channeler"
+  assert exile A contains "Opt"
+}
+
+scenario "Murktide Regent delving the only artifact card turns Dragon's Rage Channeler's delirium off" {
+  battlefield A: "Dragon's Rage Channeler", 2 "Island"
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain", "Opt", "Mishra's Bauble", "Lightning Bolt", "Consider"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Dragon's Rage Channeler" 3 3
+  turn 1 A: cast "Murktide Regent"
+  turn 1 A: choose "Mishra's Bauble"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Consider"
+  run_to turn 1 begin_combat
+  assert pt "Murktide Regent" 6 6
+  assert pt "Dragon's Rage Channeler" 1 1
+  assert has not "Dragon's Rage Channeler" flying
+}
+
+scenario "Ragavan: the exiled land can't be played" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Mountain"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  illegal turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert exile B contains "Forest"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Ragavan: the Treasure pays the off-colour mana of the exiled card" {
+  battlefield A: "Ragavan, Nimble Pilferer", 2 "Mountain"
+  library B: "Divination", "Forest"
+  library A: 10 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard B contains "Divination"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Ragavan: mana isn't of any type, so two blue pips need more than one Treasure" {
+  battlefield A: "Ragavan, Nimble Pilferer", 3 "Mountain"
+  library B: "Mahamoti Djinn", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check cannot_cast "Mahamoti Djinn"
+  run_to turn 1 end
+  assert exile B contains "Mahamoti Djinn"
+}
+
+scenario "Ragavan: the exiled card can't be cast on a later turn" {
+  battlefield A: "Ragavan, Nimble Pilferer", 3 "Mountain"
+  library B: "Shock", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 3 A: check cannot_cast "Shock"
+  run_to turn 3 begin_combat
+  assert exile B contains "Shock"
+}
+
+scenario "Ragavan dashed: casting the exiled spell is the second spell for Cori-Steel Cutter" {
+  battlefield A: "Cori-Steel Cutter", 3 "Mountain"
+  hand A: "Ragavan, Nimble Pilferer"
+  library B: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 16
+  assert battlefield A contains "Monk"
+  assert attached "Cori-Steel Cutter" to "Monk"
+  assert hand A contains "Ragavan, Nimble Pilferer"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Ragavan dashed and killed stays in the graveyard" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Ragavan, Nimble Pilferer"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Ragavan, Nimble Pilferer"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Ragavan, Nimble Pilferer"
+  assert hand A count 0
+}
+
+scenario "Ragavan: a second one dashed in sends one to the graveyard by the legend rule, and the hard-cast one stays" {
+  battlefield A: "Ragavan, Nimble Pilferer", 2 "Mountain"
+  hand A: "Ragavan, Nimble Pilferer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 A: keep oldest "Ragavan, Nimble Pilferer"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Ragavan, Nimble Pilferer"
+  assert graveyard A contains "Ragavan, Nimble Pilferer"
+  assert hand A count 0
+}
+
+scenario "Cori-Steel Cutter: cast as the second spell, it isn't on the battlefield to trigger; the third makes nothing" {
+  battlefield A: 4 "Mountain"
+  hand A: "Shock", "Cori-Steel Cutter", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Cori-Steel Cutter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert battlefield A lacks "Monk"
+}
+
+scenario "Cori-Steel Cutter: two instants on the opponent's turn make a Monk" {
+  battlefield A: "Cori-Steel Cutter", 2 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Shock" targeting player B
+  turn 2 end A: wait
+  turn 2 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 upkeep
+  assert life B 15
+  assert battlefield A contains 1 "Monk"
+}
+
+scenario "Cori-Steel Cutter: the Monk made by the second spell is pumped by the third, not the second" {
+  battlefield A: "Cori-Steel Cutter", 3 "Mountain"
+  hand A: "Shock", "Lightning Bolt", "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt "Monk" 2 2
+  turn 1 A: cast "Lava Dart" targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt "Monk" 3 3
+  turn 1 A: attack "Monk"
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+
+scenario "Cori-Steel Cutter: a Lava Dart and its flashback are two spells" {
+  battlefield A: "Cori-Steel Cutter", "Mountain"
+  hand A: "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Dart" from graveyard sacrificing "Mountain" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Monk"
+  assert life B 18
+}
+
+scenario "Cori-Steel Cutter: the next turn's Monk takes the Cutter from the first" {
+  battlefield A: "Cori-Steel Cutter", 2 "Mountain", "Monk"
+  hand A: "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Monk"
+  assert attached "Cori-Steel Cutter" to newest A "Monk"
+  assert has newest A "Monk" haste
+  assert has not oldest A "Monk" haste
+}
+
+scenario "Murktide Regent: flashing back Lava Dart takes it out of the graveyard, a counter" {
+  battlefield A: "Murktide Regent", "Mountain"
+  graveyard A: "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" from graveyard sacrificing "Mountain" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Murktide Regent" +1/+1 1
+  assert pt "Murktide Regent" 4 4
+}
+
+scenario "Murktide Regent: a second Regent's delve grows the first, one counter per instant or sorcery" {
+  battlefield A: "Murktide Regent", 2 "Island"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert pt oldest A "Murktide Regent" 6 6
+  assert pt newest A "Murktide Regent" 6 6
+}
+
+scenario "Murktide Regent: an opposing Relic exiling the graveyard gives a counter per instant or sorcery" {
+  battlefield A: "Murktide Regent"
+  battlefield B: "Relic of Progenitus", "Island"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Relic of Progenitus" ability 2
+  run_to turn 2 begin_combat
+  assert pt "Murktide Regent" 6 6
+  assert graveyard A count 0
+}
+
+scenario "Murktide Regent: Rest in Peace entering empties the graveyard and grows it" {
+  battlefield A: "Murktide Regent"
+  battlefield B: 2 "Plains"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears"
+  hand B: "Rest in Peace"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rest in Peace"
+  run_to turn 2 begin_combat
+  assert pt "Murktide Regent" 5 5
+}
+
+scenario "Murktide Regent: one Island can't pay the two blue, however many cards are delved" {
+  battlefield A: "Island", 4 "Mountain"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain", "Shock", "Consider"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert hand A contains "Murktide Regent"
+}
+
+scenario "Murktide Regent: its mana value is 7 however it was paid, so Spell Snare can't hit it" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain"
+  hand A: "Murktide Regent"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  illegal turn 1 B: cast "Spell Snare" targeting "Murktide Regent" in response to "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Murktide Regent"
+}
+
+scenario "Murktide Regent countered: the delved cards stay exiled" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain"
+  hand A: "Murktide Regent"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  turn 1 B: cast "Counterspell" targeting "Murktide Regent" in response to "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert graveyard A count 1
+  assert graveyard A contains "Murktide Regent"
+  assert exile A count 5
+}
+
+scenario "Murktide Regent under Dress Down: delve still pays, but it enters with no counters" {
+  battlefield A: 2 "Island", "Dress Down"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert pt "Murktide Regent" 3 3
+  assert has not "Murktide Regent" flying
+  run_to turn 2 upkeep
+  assert pt "Murktide Regent" 3 3
+  assert has "Murktide Regent" flying
+}
+
+scenario "Dress Down in response to the spell: the triggers already on the stack still resolve" {
+  battlefield A: "Monastery Swiftspear", "Slickshot Show-Off", "Dragon's Rage Channeler", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Dress Down"
+  library A: "Mishra's Bauble", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear", "Slickshot Show-Off"
+  turn 1 declare_attackers B: cast "Dress Down"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B
+  turn 1 declare_attackers A: surveil "Mishra's Bauble"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert graveyard A contains "Mishra's Bauble"
+}
+
+scenario "Dress Down on the battlefield: no prowess, no Show-Off pump, no surveil, no haste" {
+  battlefield A: "Slickshot Show-Off", "Dragon's Rage Channeler", 3 "Mountain"
+  battlefield B: "Dress Down"
+  hand A: "Lightning Bolt", "Monastery Swiftspear"
+  library A: "Mishra's Bauble", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monastery Swiftspear"
+  turn 1 A: attack "Slickshot Show-Off"
+  illegal turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A lacks "Mishra's Bauble"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Dress Down"
+  assert has "Monastery Swiftspear" haste
+}
+
+scenario "Solitude on a grown Murktide Regent: its controller gains life equal to its power" {
+  battlefield A: "Murktide Regent" with 3 +1/+1
+  battlefield B: 5 "Plains"
+  hand B: "Solitude"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude"
+  turn 2 B: trigger "Solitude" targeting "Murktide Regent"
+  run_to turn 2 begin_combat
+  assert exile A contains "Murktide Regent"
+  assert life A 26
+}
+
+scenario "Consign to Memory counters Solitude's exile trigger" {
+  battlefield A: "Murktide Regent", "Island"
+  battlefield B: 5 "Plains"
+  hand A: "Consign to Memory"
+  hand B: "Solitude"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude"
+  turn 2 B: trigger "Solitude" targeting "Murktide Regent"
+  turn 2 A: cast "Consign to Memory" targeting "Solitude" in response to trigger "Solitude"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Murktide Regent"
+  assert battlefield B contains "Solitude"
+  assert life A 20
+}
+
+scenario "Consign to Memory replicated: the spell counters a colorless spell and the copy a triggered ability" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Wastes", "Fountain of Renewal"
+  hand A: "Consign to Memory"
+  hand B: "Warping Wail"
+  start turn 2 B
+  turn 2 upkeep B: cast "Warping Wail" mode 3 in response to trigger "Fountain of Renewal"
+  turn 2 upkeep A: cast "Consign to Memory" replicated 1 targeting "Warping Wail" in response to "Warping Wail"
+  turn 2 upkeep A: choose "Fountain of Renewal"
+  run_to turn 2 draw
+  assert life B 20
+  assert graveyard B contains "Warping Wail"
+  assert battlefield B lacks "Eldrazi Scion"
+}
+
+scenario "Consign to Memory into Chalice on one: Chalice's second trigger counters Consign first" {
+  battlefield A: "Mountain", "Island"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Lightning Bolt", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Consign to Memory" targeting "Chalice of the Void" in response to trigger "Chalice of the Void"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Consign to Memory"
+}
+
+scenario "Expressive Iteration: the exiled Bolt is cast this turn and pumps Swiftspear twice in all" {
+  battlefield A: "Monastery Swiftspear", "Island", 2 "Mountain"
+  hand A: "Expressive Iteration"
+  library A: "Grizzly Bears", "Lightning Bolt", "Hill Giant", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expressive Iteration"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt "Monastery Swiftspear" 3 4
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Expressive Iteration: the exiled card can't be played on a later turn" {
+  battlefield A: "Island", 2 "Mountain"
+  hand A: "Expressive Iteration"
+  library A: "Grizzly Bears", "Lightning Bolt", "Hill Giant", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expressive Iteration"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 3 A: check cannot_cast "Lightning Bolt"
+  run_to turn 3 begin_combat
+  assert exile A contains "Lightning Bolt"
+  assert life B 20
+}
+
+scenario "Orcish Bowmasters: Preordain's draw is shot at, Expressive Iteration's card to hand isn't" {
+  battlefield A: "Dragon's Rage Channeler", "Monastery Swiftspear", 2 "Island", "Mountain"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Expressive Iteration", "Preordain"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expressive Iteration"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Dragon's Rage Channeler"
+  turn 1 A: check battlefield B lacks "Orc Army"
+  turn 1 A: cast "Preordain"
+  turn 1 B: trigger "Orcish Bowmasters" targeting "Dragon's Rage Channeler"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Dragon's Rage Channeler"
+  assert battlefield B contains "Orc Army"
+  assert counters "Orc Army" +1/+1 1
+}
+
+scenario "Orcish Bowmasters: Mishra's Bauble's draw in the opponent's upkeep is shot at, the draw-step draw isn't" {
+  battlefield A: "Mishra's Bauble"
+  battlefield B: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 2 upkeep B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 2 precombat_main
+  assert life A 19
+  assert hand A count 1
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert hand A count 2
+  assert counters "Orc Army" +1/+1 1
+}
+
+scenario "Teferi, Time Raveler: no pump spell in combat and no Counterspell on the opponent's turn" {
+  battlefield A: "Monastery Swiftspear", 2 "Island", "Mountain"
+  battlefield B: "Teferi, Time Raveler", 2 "Forest"
+  hand A: "Mutagenic Growth", "Counterspell", "Lightning Bolt"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear"
+  illegal turn 1 declare_attackers A: cast "Mutagenic Growth" targeting "Monastery Swiftspear"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Teferi, Time Raveler"
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 2 A: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert life B 19
+  assert counters "Teferi, Time Raveler" loyalty 1
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Leyline of the Void: Lava Dart is exiled so it has no flashback, and surveil exiles" {
+  battlefield A: "Dragon's Rage Channeler", "Murktide Regent", 2 "Mountain"
+  battlefield B: "Leyline of the Void"
+  hand A: "Lava Dart"
+  library A: "Opt", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" targeting player B
+  turn 1 A: surveil "Opt"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lava Dart"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A count 0
+  assert exile A contains "Lava Dart"
+  assert exile A contains "Opt"
+  assert pt "Murktide Regent" 3 3
+}
+
+scenario "Scalding Tarn for an untapped Steam Vents, then Lightning Bolt: 17 life on turn 1" {
+  hand A: "Scalding Tarn", "Lightning Bolt"
+  library A: "Island", "Steam Vents", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Scalding Tarn"
+  turn 1 A: activate "Scalding Tarn"
+  turn 1 A: choose "Steam Vents"
+  turn 1 A: accept "Steam Vents"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 17
+  assert life B 17
+  assert graveyard A contains "Scalding Tarn"
+  assert library A count 3
+}
+
+scenario "Scalding Tarn for Thundering Falls: it enters tapped and its surveil fills the graveyard" {
+  battlefield A: "Scalding Tarn"
+  library A: "Lightning Bolt", "Thundering Falls", "Lightning Bolt", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scalding Tarn"
+  turn 1 A: choose "Thundering Falls"
+  turn 1 A: surveil "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert tapped "Thundering Falls"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A count 2
+  assert life A 19
+}
+
+scenario "Spirebluff Canal: untapped as the third land, tapped as the fourth" {
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Spirebluff Canal"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Spirebluff Canal"
+  turn 1 A: check untapped "Spirebluff Canal"
+  turn 3 A: play "Spirebluff Canal"
+  run_to turn 3 begin_combat
+  assert tapped_count "Spirebluff Canal" 1
+}
+
+scenario "delirium line: fetch land, a surveilled creature, a cracked Bauble and a Bolt make the Channeler a 3/3 flier" {
+  battlefield A: "Dragon's Rage Channeler", "Mountain"
+  battlefield B: "Giant Spider"
+  graveyard A: "Scalding Tarn"
+  hand A: "Mishra's Bauble", "Lightning Bolt"
+  library A: "Grizzly Bears", "Island", "Swamp", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: surveil "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Mishra's Bauble" targeting player A
+  turn 1 A: wait
+  turn 1 A: check pt "Dragon's Rage Channeler" 1 1
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt "Dragon's Rage Channeler" 3 3
+  turn 1 A: attack "Dragon's Rage Channeler"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  run_to turn 2 draw
+  assert hand A count 1
+  assert hand A contains "Island"
+}
+
+scenario "Preordain with the Channeler out: surveil first, then scry 2 and draw what is left on top" {
+  battlefield A: "Dragon's Rage Channeler", "Island"
+  hand A: "Preordain"
+  library A: "Grizzly Bears", "Swamp", "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Preordain"
+  turn 1 A: surveil "Grizzly Bears"
+  turn 1 A: scry "Swamp"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Lightning Bolt"
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "Spell Pierce: not a creature spell; a tapped-out noncreature spell is countered" {
+  battlefield A: 2 "Island"
+  battlefield B: 7 "Plains"
+  hand A: 2 "Spell Pierce"
+  hand B: "Solitude", "Rest in Peace"
+  graveyard A: "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude"
+  illegal turn 2 A: cast "Spell Pierce" targeting "Solitude" in response to "Solitude"
+  turn 2 B: wait
+  turn 2 B: cast "Rest in Peace"
+  turn 2 A: cast "Spell Pierce" targeting "Rest in Peace" in response to "Rest in Peace"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Rest in Peace"
+  assert graveyard A contains "Opt"
+}
+
+scenario "Spell Pierce: with two lands left the opponent pays" {
+  battlefield A: "Island"
+  battlefield B: 4 "Plains"
+  hand A: "Spell Pierce"
+  hand B: "Rest in Peace"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rest in Peace"
+  turn 2 A: cast "Spell Pierce" targeting "Rest in Peace" in response to "Rest in Peace"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Rest in Peace"
+  assert tapped_count "Plains" 4
+}
+
+scenario "Spell Pierce: the opponent may decline to pay" {
+  battlefield A: "Island"
+  battlefield B: 4 "Plains"
+  hand A: "Spell Pierce"
+  hand B: "Rest in Peace"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rest in Peace"
+  turn 2 A: cast "Spell Pierce" targeting "Rest in Peace" in response to "Rest in Peace"
+  turn 2 B: decline "Rest in Peace"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Rest in Peace"
+  assert tapped_count "Plains" 2
+}
+
+scenario "Stormchaser's Talent level 2 returns Lightning Bolt and grows Murktide Regent" {
+  battlefield A: "Stormchaser's Talent", "Murktide Regent", 4 "Island", "Mountain"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stormchaser's Talent"
+  turn 1 A: trigger "Stormchaser's Talent" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert pt "Murktide Regent" 4 4
+}
+
+scenario "Subtlety evoked on Murktide Regent: back to the library, the delved cards stay exiled" {
+  battlefield A: 2 "Island"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain"
+  hand A: "Murktide Regent"
+  hand B: "Subtlety", "Counterspell"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  turn 1 B: cast "Subtlety" alternative in response to "Murktide Regent"
+  turn 1 B: trigger "Subtlety" targeting "Murktide Regent"
+  turn 1 A: accept "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert library A count 3
+  assert exile A count 5
+  assert graveyard A count 0
+  assert graveyard B contains "Subtlety"
+  assert exile B contains "Counterspell"
+  run_to turn 3 precombat_main
+  assert hand A contains "Murktide Regent"
+}
+
+
+scenario "Chalice on two counters a plotted Show-Off cast without paying" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Slickshot Show-Off"
+}
+
+scenario "Chalice on zero doesn't counter a plotted Show-Off cast without paying" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Chalice of the Void"
+  hand A: "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Slickshot Show-Off"
+}
+
+scenario "Force of Negation exiles the countered Bolt: no delirium card, but prowess already triggered" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Force of Negation", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Force of Negation" alternative targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+  assert exile B contains "Opt"
+  assert graveyard A count 0
+  assert pt "Monastery Swiftspear" 2 3
+}
+
+scenario "Engineered Explosives on zero destroys the Monk and Otter tokens and a Treasure, not the Cutter or Swiftspear" {
+  battlefield A: "Cori-Steel Cutter", "Monk", "Otter", "Treasure", "Monastery Swiftspear", "Mishra's Bauble"
+  battlefield B: "Engineered Explosives", 2 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Monk"
+  assert battlefield A lacks "Otter"
+  assert battlefield A lacks "Treasure"
+  assert graveyard A contains "Mishra's Bauble"
+  assert battlefield A contains "Cori-Steel Cutter"
+  assert battlefield A contains "Monastery Swiftspear"
+}
+
+scenario "Soul-Scar Mage: Bolt shrinks a 4/4 for good and Lava Dart finishes it" {
+  battlefield A: "Soul-Scar Mage", 2 "Mountain"
+  battlefield B: "Air Elemental"
+  hand A: "Lightning Bolt", "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Air Elemental"
+  turn 1 A: wait
+  turn 1 A: check counters "Air Elemental" -1/-1 3
+  turn 1 A: check damage "Air Elemental" 0
+  turn 1 A: cast "Lava Dart" targeting "Air Elemental"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Air Elemental"
+  assert pt "Soul-Scar Mage" 3 4
+}
+
+scenario "Chalice on zero: Mishra's Bauble is countered but still pumps Swiftspear" {
+  battlefield A: "Monastery Swiftspear"
+  battlefield B: "Chalice of the Void"
+  hand A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Bauble"
+  run_to turn 1 begin_combat
+  assert pt "Monastery Swiftspear" 2 3
+  assert graveyard A contains "Mishra's Bauble"
+}
+
+scenario "delirium counts each type of a two-type card: an artifact land, an instant and a sorcery" {
+  battlefield A: "Dragon's Rage Channeler"
+  graveyard A: "Darksteel Citadel", "Opt", "Preordain"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Dragon's Rage Channeler" 3 3
+}
+
+scenario "Consign to Memory replicated: the copy isn't cast, so one prowess trigger and no Monk" {
+  battlefield A: 2 "Island", "Monastery Swiftspear", "Cori-Steel Cutter"
+  battlefield B: 2 "Wastes", "Fountain of Renewal"
+  hand A: "Consign to Memory"
+  hand B: "Warping Wail"
+  start turn 2 B
+  turn 2 upkeep B: cast "Warping Wail" mode 3 in response to trigger "Fountain of Renewal"
+  turn 2 upkeep A: cast "Consign to Memory" replicated 1 targeting "Warping Wail" in response to "Warping Wail"
+  turn 2 upkeep A: choose "Fountain of Renewal"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: check pt "Monastery Swiftspear" 2 3
+  run_to turn 2 draw
+  assert life B 20
+  assert battlefield A lacks "Monk"
+}
+
+scenario "Cori-Steel Cutter: two spells countered by Chalice are still the first and second cast" {
+  battlefield A: "Cori-Steel Cutter", 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Lightning Bolt", "Lava Dart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Dart" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert battlefield A contains "Monk"
+}
+
+scenario "Cori-Steel Cutter destroyed with its flurry trigger on the stack: the Monk is still made" {
+  battlefield A: "Cori-Steel Cutter", 2 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Shock", "Shock"
+  hand B: "Shatter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Shatter" targeting "Cori-Steel Cutter" in response to trigger "Cori-Steel Cutter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Cori-Steel Cutter"
+  assert battlefield A contains "Monk"
+  assert pt "Monk" 1 1
+}
+
+scenario "Mystical Dispute for one blue against Murktide Regent, whose controller can't pay 3" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain"
+  hand A: "Murktide Regent"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  turn 1 B: cast "Mystical Dispute" targeting "Murktide Regent" in response to "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Murktide Regent"
+}
+
+scenario "Mystical Dispute costs three against a red spell" {
+  battlefield A: "Mountain"
+  battlefield B: "Island"
+  hand A: "Monastery Swiftspear"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monastery Swiftspear"
+  illegal turn 1 B: cast "Mystical Dispute" targeting "Monastery Swiftspear" in response to "Monastery Swiftspear"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Monastery Swiftspear"
+}
+
+scenario "Tishana's Tidebinder counters a fetch land's ability: the land is gone and nothing is found" {
+  battlefield A: 3 "Island"
+  battlefield B: "Scalding Tarn"
+  hand A: "Tishana's Tidebinder"
+  library B: "Mountain", "Mountain", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Scalding Tarn"
+  turn 2 A: cast "Tishana's Tidebinder" in response to trigger "Scalding Tarn"
+  turn 2 A: trigger "Tishana's Tidebinder" targeting "Scalding Tarn"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Scalding Tarn"
+  assert battlefield B lacks "Mountain"
+  assert life B 19
+  assert library B count 3
+}
+
+scenario "Lava Dart flashed back and countered is exiled, and Murktide Regent still grew" {
+  battlefield A: "Murktide Regent", "Mountain"
+  battlefield B: 2 "Island"
+  graveyard A: "Lava Dart"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" from graveyard sacrificing "Mountain" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lava Dart" in response to "Lava Dart"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Lava Dart"
+  assert pt "Murktide Regent" 4 4
+}
+
+scenario "Ragavan with Violent Urge and delirium: double strike, two triggers, two Treasures" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Mountain"
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain", "Mishra's Bauble"
+  hand A: "Violent Urge"
+  library B: "Forest", "Island", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 declare_attackers A: cast "Violent Urge" targeting "Ragavan, Nimble Pilferer"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 2 "Treasure"
+  assert exile B contains "Forest"
+  assert exile B contains "Island"
+  assert library B count 2
+}
+
+scenario "Ragavan mirror: the opponent's Murktide Regent is cast from exile delving your own graveyard" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Island"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Hill Giant", "Mountain"
+  library B: "Murktide Regent", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Murktide Regent"
+  run_to turn 1 end
+  assert battlefield A contains "Murktide Regent"
+  assert pt "Murktide Regent" 5 5
+  assert exile A count 5
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Stern Scolding counters a Channeler however full the graveyard is" {
+  battlefield A: "Mountain"
+  battlefield B: "Island"
+  graveyard A: "Mountain", "Grizzly Bears", "Preordain", "Mishra's Bauble"
+  hand A: "Dragon's Rage Channeler"
+  hand B: "Stern Scolding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragon's Rage Channeler"
+  turn 1 B: cast "Stern Scolding" targeting "Dragon's Rage Channeler" in response to "Dragon's Rage Channeler"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Dragon's Rage Channeler"
+}
+
+scenario "Stern Scolding can't target Murktide Regent, a 3/3 on the stack" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  graveyard A: "Opt", "Preordain", "Grizzly Bears", "Lightning Bolt", "Mountain"
+  hand A: "Murktide Regent"
+  hand B: "Stern Scolding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  illegal turn 1 B: cast "Stern Scolding" targeting "Murktide Regent" in response to "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Murktide Regent"
+}
+
+scenario "Fiery Islet: a life for the mana, then sacrificed for a card" {
+  battlefield A: "Fiery Islet"
+  hand A: "Lightning Bolt", "Mountain"
+  library A: "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: play "Mountain"
+  turn 3 A: activate "Fiery Islet"
+  run_to turn 3 begin_combat
+  assert life A 19
+  assert life B 17
+  assert graveyard A contains "Fiery Islet"
+  assert hand A count 2
+}
+
+scenario "Thalia with one Mountain: the land pays the tax and life pays Mutagenic Growth" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Mutagenic Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mutagenic Growth" paying_life 1 targeting "Monastery Swiftspear"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert pt "Monastery Swiftspear" 4 5
+  assert tapped "Mountain"
+}
+
+scenario "Cori-Steel Cutter: the opponent's spell doesn't count toward your second" {
+  battlefield A: "Cori-Steel Cutter", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Shock" targeting player B in response to "Shock"
+  run_to turn 2 begin_combat
+  assert life A 18
+  assert life B 18
+  assert battlefield A lacks "Monk"
+}
+
+scenario "Otawara's channel costs one less with Ragavan out" {
+  battlefield A: "Ragavan, Nimble Pilferer", 3 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert hand B contains "Craw Wurm"
+  assert graveyard A contains "Otawara, Soaring City"
+}
+
+scenario "Otawara's channel costs four without a legendary creature" {
+  battlefield A: "Monastery Swiftspear", 3 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Otawara, Soaring City" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "Expressive Iteration: with the land drop used, the exiled land can't be played" {
+  battlefield A: "Island", "Mountain"
+  hand A: "Expressive Iteration", "Mountain"
+  library A: "Grizzly Bears", "Forest", "Hill Giant", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Expressive Iteration"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert exile A contains "Forest"
+}
+
+scenario "Engineered Explosives for one colour destroys the one-drops, not the Show-Off, the Cutter or a token" {
+  battlefield A: "Monastery Swiftspear", "Dragon's Rage Channeler", "Ragavan, Nimble Pilferer", "Slickshot Show-Off", "Cori-Steel Cutter", "Monk"
+  battlefield B: 3 "Plains"
+  hand B: "Engineered Explosives"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Engineered Explosives" x 1
+  turn 2 B: wait
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Monastery Swiftspear"
+  assert graveyard A contains "Dragon's Rage Channeler"
+  assert graveyard A contains "Ragavan, Nimble Pilferer"
+  assert battlefield A contains "Slickshot Show-Off"
+  assert battlefield A contains "Cori-Steel Cutter"
+  assert battlefield A contains "Monk"
+}
+
+scenario "Prismatic Ending with one colour spent doesn't exile Cori-Steel Cutter" {
+  battlefield A: "Cori-Steel Cutter"
+  battlefield B: 3 "Plains"
+  hand B: "Prismatic Ending"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Prismatic Ending" x 2 targeting "Cori-Steel Cutter"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Cori-Steel Cutter"
+  assert graveyard B contains "Prismatic Ending"
+}
+
+scenario "Prismatic Ending with two colours spent exiles Cori-Steel Cutter" {
+  battlefield A: "Cori-Steel Cutter"
+  battlefield B: "Plains", "Island"
+  hand B: "Prismatic Ending"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Prismatic Ending" x 1 targeting "Cori-Steel Cutter"
+  run_to turn 2 begin_combat
+  assert exile A contains "Cori-Steel Cutter"
+}
+

@@ -1,0 +1,826 @@
+scenario "Tron: Tower, Mine and Power Plant alone make seven mana for Ugin, Eye of the Storms" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Ugin, Eye of the Storms"
+  turn 1 A: cast "Ugin, Eye of the Storms"
+  turn 1 A: trigger "Ugin, Eye of the Storms" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ugin, Eye of the Storms"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Tron: two Urza lands and a Wastes can't make seven" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Wastes", "Wastes"
+  hand A: "Ugin, Eye of the Storms"
+  illegal turn 1 A: cast "Ugin, Eye of the Storms"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ugin, Eye of the Storms"
+}
+
+scenario "Expedition Map finds the last Urza land; next turn Tron casts Ugin, the Spirit Dragon" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Expedition Map", "Wastes"
+  hand A: "Ugin, the Spirit Dragon"
+  library A: "Plains", "Urza's Power Plant", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: activate "Expedition Map"
+  turn 1 A: choose "Urza's Power Plant"
+  turn 1 A: wait
+  turn 1 A: play "Urza's Power Plant"
+  turn 3 A: cast "Ugin, the Spirit Dragon"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ugin, the Spirit Dragon"
+  assert graveyard A contains "Expedition Map"
+}
+
+scenario "Blood Moon: Urza lands and Eldrazi Temple are Mountains, so {C} can't be paid" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant", "Eldrazi Temple"
+  battlefield B: "Blood Moon"
+  hand A: "Thought-Knot Seer", "Hill Giant"
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thought-Knot Seer"
+  assert battlefield A contains "Hill Giant"
+  assert is "Urza's Tower" mountain
+  assert tapped_count "Urza's Tower" 1
+  assert tapped "Eldrazi Temple"
+}
+
+scenario "Blood Moon: a basic Wastes still pays {C}" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant", "Wastes"
+  battlefield B: "Blood Moon"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+}
+
+scenario "{C}: colored mana can't pay for Thought-Knot Seer" {
+  battlefield A: 5 "Forest"
+  hand A: "Thought-Knot Seer"
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thought-Knot Seer"
+}
+
+scenario "{C}: a Talisman's colorless mana pays it, and deals no damage" {
+  battlefield A: 3 "Forest", "Talisman of Impulse"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+  assert life A 20
+}
+
+scenario "Talisman of Impulse: colored mana costs a life" {
+  battlefield A: "Forest", "Wastes", "Talisman of Impulse"
+  hand A: "Eldrazi Linebreaker"
+  turn 1 A: cast "Eldrazi Linebreaker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eldrazi Linebreaker"
+  assert life A 19
+}
+
+scenario "{C}: an Eldrazi Spawn sacrificed for mana pays it" {
+  battlefield A: 3 "Forest", "Eldrazi Spawn"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+scenario "Eldrazi Temple pays {C}{C} of Kozilek's Command, a kindred Eldrazi instant" {
+  battlefield A: "Eldrazi Temple", "Wastes"
+  hand A: "Kozilek's Command"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: cast "Kozilek's Command" mode 1 x 1 targeting player A, player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert hand A count 1
+}
+
+scenario "Eldrazi Temple pays for an Eldrazi's activated ability" {
+  battlefield A: "Eldrazi Temple", "Endbringer"
+  turn 1 A: activate "Endbringer" ability 3
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert tapped "Eldrazi Temple"
+}
+
+scenario "Eldrazi Temple's two mana casts a devoid Eldrazi and its {1}{C} kicker" {
+  battlefield A: 2 "Eldrazi Temple", "Forest", "Wastes"
+  battlefield B: "Mutavault"
+  hand A: "Sowing Mycospawn"
+  library A: "Plains", "Urza's Tower", "Plains"
+  turn 1 A: cast "Sowing Mycospawn" kicked
+  turn 1 A: trigger "Sowing Mycospawn" targeting "Mutavault"
+  turn 1 A: choose "Urza's Tower"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sowing Mycospawn"
+  assert battlefield A contains "Urza's Tower"
+  assert untapped "Urza's Tower"
+  assert exile B contains "Mutavault"
+}
+
+scenario "Sowing Mycospawn unkicked: a land, and no land is exiled" {
+  battlefield A: 3 "Wastes", "Forest"
+  battlefield B: "Mutavault"
+  hand A: "Sowing Mycospawn"
+  library A: "Plains", "Urza's Tower", "Plains"
+  turn 1 A: cast "Sowing Mycospawn"
+  turn 1 A: choose "Urza's Tower"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza's Tower"
+  assert battlefield B contains "Mutavault"
+}
+
+scenario "Sowing Mycospawn countered: both cast triggers still resolve" {
+  battlefield A: 5 "Wastes", "Forest"
+  battlefield B: 2 "Island", "Mutavault"
+  hand A: "Sowing Mycospawn"
+  hand B: "Counterspell"
+  library A: "Plains", "Urza's Tower", "Plains"
+  turn 1 A: cast "Sowing Mycospawn" kicked
+  turn 1 A: trigger "Sowing Mycospawn" targeting "Mutavault"
+  turn 1 A: choose "Urza's Tower"
+  turn 1 B: cast "Counterspell" targeting "Sowing Mycospawn" in response to "Sowing Mycospawn"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sowing Mycospawn"
+  assert battlefield A contains "Urza's Tower"
+  assert exile B contains "Mutavault"
+}
+
+scenario "Ulamog, the Ceaseless Hunger countered: its cast trigger still exiles two permanents" {
+  battlefield A: 10 "Wastes"
+  battlefield B: 2 "Island", "Serra Angel", "Hill Giant"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  hand B: "Counterspell"
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting "Serra Angel", "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Ulamog, the Ceaseless Hunger" in response to "Ulamog, the Ceaseless Hunger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ulamog, the Ceaseless Hunger"
+  assert exile B contains "Serra Angel"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Ulamog, the Ceaseless Hunger attacks: the defending player exiles twenty cards" {
+  battlefield A: "Ulamog, the Ceaseless Hunger"
+  turn 1 A: attack "Ulamog, the Ceaseless Hunger"
+  run_to turn 1 postcombat_main
+  assert exile B contains 20 "Plains"
+  assert library B count 20
+  assert life B 10
+}
+
+scenario "Devourer of Destiny: cast trigger exiles a colored permanent before a counterspell can stop it" {
+  battlefield A: 7 "Wastes"
+  battlefield B: 2 "Island", "Blood Moon"
+  hand A: "Devourer of Destiny"
+  hand B: "Counterspell"
+  turn 1 A: cast "Devourer of Destiny"
+  turn 1 A: trigger "Devourer of Destiny" targeting "Blood Moon"
+  turn 1 B: cast "Counterspell" targeting "Devourer of Destiny" in response to "Devourer of Destiny"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Blood Moon"
+  assert graveyard A contains "Devourer of Destiny"
+}
+
+scenario "Karn, the Great Creator: +1 on an opponent's Mox Opal makes it a 0/0 that dies" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mox Opal"
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Mox Opal"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mox Opal"
+  assert counters "Karn, the Great Creator" loyalty 6
+}
+
+scenario "Karn, the Great Creator: Darksteel Citadel as a 0/0 dies despite indestructible" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Darksteel Citadel"
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Darksteel Citadel"
+}
+
+scenario "Karn and Liquimetal Coating: an opponent's land becomes an artifact, then a 0/0" {
+  battlefield A: "Karn, the Great Creator", "Liquimetal Coating"
+  battlefield B: "Island"
+  turn 1 A: activate "Liquimetal Coating" targeting "Island"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Island"
+}
+
+scenario "Karn, the Great Creator: an opponent's Walking Ballista can't remove counters" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Walking Ballista" with 2 +1/+1
+  start turn 2 B
+  illegal turn 2 B: activate "Walking Ballista" ability 2 targeting "Karn, the Great Creator"
+  run_to turn 2 postcombat_main
+  assert counters "Karn, the Great Creator" loyalty 5
+}
+
+scenario "Karn, the Great Creator: its controller's own artifacts still work" {
+  battlefield A: "Karn, the Great Creator", "Walking Ballista" with 2 +1/+1
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Karn, the Great Creator: -2 takes an artifact card from the sideboard" {
+  battlefield A: "Karn, the Great Creator"
+  sideboard A: "Serra Angel", "Ornithopter", "Wurmcoil Engine"
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  turn 1 A: choose "Wurmcoil Engine"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wurmcoil Engine"
+  assert counters "Karn, the Great Creator" loyalty 3
+}
+
+scenario "Ugin, the Spirit Dragon: -X leaves devoid creatures and artifacts alone" {
+  battlefield A: "Ugin, the Spirit Dragon", "Eldrazi Linebreaker", "Sowing Mycospawn"
+  battlefield B: "Grizzly Bears", "Ornithopter", "World Breaker", "Serra Angel"
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 2 x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eldrazi Linebreaker"
+  assert battlefield A contains "Sowing Mycospawn"
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B contains "World Breaker"
+  assert battlefield B contains "Serra Angel"
+  assert exile B contains "Grizzly Bears"
+  assert counters "Ugin, the Spirit Dragon" loyalty 4
+}
+
+scenario "All Is Dust: devoid creatures aren't colored; a colored enchantment is sacrificed" {
+  battlefield A: "Eldrazi Temple", 5 "Wastes", "Eldrazi Linebreaker"
+  battlefield B: "Glorious Anthem", "Sowing Mycospawn", "Jace Beleren"
+  hand A: "All Is Dust"
+  turn 1 A: cast "All Is Dust"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eldrazi Linebreaker"
+  assert battlefield B contains "Sowing Mycospawn"
+  assert graveyard B contains "Glorious Anthem"
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "Chalice on zero: Shardless Agent resolves, the cascaded Crashing Footfalls is countered" {
+  battlefield A: "Chalice of the Void"
+  battlefield B: "Forest", 2 "Island"
+  hand B: "Shardless Agent"
+  library B: "Forest", "Crashing Footfalls", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shardless Agent"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Shardless Agent"
+  assert battlefield B lacks "Rhino"
+  assert graveyard B contains "Crashing Footfalls"
+}
+
+scenario "Chalice on three: Shardless Agent is countered, but cascade still casts Crashing Footfalls" {
+  battlefield A: "Chalice of the Void" with 3 charge
+  battlefield B: "Forest", 2 "Island"
+  hand B: "Shardless Agent"
+  library B: "Forest", "Crashing Footfalls", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shardless Agent"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Shardless Agent"
+  assert battlefield B contains 2 "Rhino"
+}
+
+scenario "Chalice on zero counters a suspended Crashing Footfalls as it is cast" {
+  battlefield A: "Chalice of the Void"
+  battlefield B: "Forest"
+  hand B: "Crashing Footfalls"
+  start turn 2 B precombat_main
+  turn 2 B: suspend "Crashing Footfalls"
+  run_to turn 10 precombat_main
+  assert battlefield B lacks "Rhino"
+  assert graveyard B contains "Crashing Footfalls"
+}
+
+scenario "Chalice on zero: Walking Ballista with X=1 has mana value 2 on the stack and resolves" {
+  battlefield A: "Chalice of the Void", 2 "Wastes"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Walking Ballista"
+  assert counters "Walking Ballista" +1/+1 1
+}
+
+scenario "Chalice on two counters Walking Ballista cast with X=1" {
+  battlefield B: "Chalice of the Void" with 2 charge
+  battlefield A: 2 "Wastes"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Walking Ballista"
+}
+
+scenario "Chalice on zero counters a second Chalice cast with X=0" {
+  battlefield B: "Chalice of the Void"
+  hand A: "Chalice of the Void"
+  turn 1 A: cast "Chalice of the Void" x 0
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Chalice of the Void"
+}
+
+scenario "Chalice on one can't counter a creature cast with Cavern of Souls" {
+  battlefield A: "Chalice of the Void" with 1 charge
+  hand B: "Cavern of Souls", "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: play "Cavern of Souls"
+  turn 2 B: choose Elf
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Consign to Memory counters the Chalice trigger; the zero-cost spell resolves" {
+  battlefield A: "Chalice of the Void"
+  battlefield B: "Island"
+  hand B: "Memnite", "Consign to Memory"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Memnite"
+  turn 2 B: cast "Consign to Memory" targeting "Chalice of the Void" in response to trigger "Chalice of the Void"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Memnite"
+  assert graveyard B contains "Consign to Memory"
+}
+
+scenario "Chalice on one counters the Consign to Memory aimed at its own trigger" {
+  battlefield A: "Chalice of the Void" with 1 charge
+  battlefield B: "Forest", "Island"
+  hand B: "Llanowar Elves", "Consign to Memory"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Llanowar Elves"
+  turn 2 B: cast "Consign to Memory" targeting "Chalice of the Void" in response to trigger "Chalice of the Void"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard B contains "Consign to Memory"
+}
+
+scenario "Chalice on zero under Trinisphere: a Mox paid {3} for is still mana value 0 and countered" {
+  battlefield A: "Chalice of the Void", "Trinisphere", 3 "Wastes"
+  hand A: "Mox Opal"
+  turn 1 A: cast "Mox Opal"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mox Opal"
+  assert tapped_count "Wastes" 3
+}
+
+scenario "Trinisphere: a cascaded Crashing Footfalls costs {3}; with no mana left it can't be cast" {
+  battlefield A: "Trinisphere"
+  battlefield B: "Forest", 2 "Island"
+  hand B: "Shardless Agent"
+  library B: "Crashing Footfalls", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shardless Agent"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Shardless Agent"
+  assert battlefield B lacks "Rhino"
+  assert library B contains "Crashing Footfalls"
+}
+
+scenario "Trinisphere: with three more lands the cascaded Crashing Footfalls is cast for {3}" {
+  battlefield A: "Trinisphere"
+  battlefield B: 4 "Forest", 2 "Island"
+  hand B: "Shardless Agent"
+  library B: "Crashing Footfalls", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shardless Agent"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 2 "Rhino"
+  assert tapped_count "Forest" 4
+  assert tapped_count "Island" 2
+}
+
+scenario "Vexing Bauble counters a spell cast by cascade" {
+  battlefield A: "Vexing Bauble"
+  battlefield B: "Forest", 2 "Island"
+  hand B: "Shardless Agent"
+  library B: "Crashing Footfalls", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shardless Agent"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Shardless Agent"
+  assert battlefield B lacks "Rhino"
+  assert graveyard B contains "Crashing Footfalls"
+}
+
+scenario "Vexing Bauble counters a Solitude evoked by exiling a card" {
+  battlefield A: "Vexing Bauble", "Reality Smasher"
+  hand B: "Solitude", "Path to Exile"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" alternative
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Solitude"
+  assert exile B contains "Path to Exile"
+  assert battlefield A contains "Reality Smasher"
+}
+
+scenario "Reality Smasher: Solitude's trigger is an ability, so it is exiled with no discard" {
+  battlefield A: "Reality Smasher"
+  hand B: "Solitude", "Path to Exile", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" alternative
+  turn 2 B: trigger "Solitude" targeting "Reality Smasher"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Reality Smasher"
+  assert life A 25
+  assert hand B contains "Plains"
+  assert graveyard B contains "Solitude"
+}
+
+scenario "Oblivion Stone: lands, an indestructible Ulamog and a fate-countered Wurmcoil survive; a planeswalker doesn't" {
+  battlefield A: "Oblivion Stone", 5 "Wastes", "Wurmcoil Engine" with 1 fate
+  battlefield B: "Ulamog, the Ceaseless Hunger", "Jace Beleren", "Grizzly Bears", "Island"
+  turn 1 A: activate "Oblivion Stone" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wurmcoil Engine"
+  assert counters "Wurmcoil Engine" fate 0
+  assert battlefield B contains "Ulamog, the Ceaseless Hunger"
+  assert battlefield B contains "Island"
+  assert graveyard B contains "Jace Beleren"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Oblivion Stone"
+}
+
+scenario "Thought-Knot Seer killed in response to its enters trigger: the opponent draws first, then loses a card for good" {
+  battlefield A: 4 "Wastes"
+  battlefield B: 3 "Swamp"
+  hand A: "Thought-Knot Seer"
+  hand B: "Dismember", "Hill Giant"
+  library B: "Serra Angel", "Plains", "Plains"
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Dismember" targeting "Thought-Knot Seer" in response to trigger "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Thought-Knot Seer"
+  assert exile B contains "Hill Giant"
+  assert hand B count 1
+  assert hand B contains "Serra Angel"
+}
+
+scenario "Consign to Memory counters Thought-Knot Seer's enters trigger; its leaves trigger still draws" {
+  battlefield A: 4 "Wastes"
+  battlefield B: 3 "Swamp", "Island"
+  hand A: "Thought-Knot Seer"
+  hand B: "Consign to Memory", "Murder"
+  library B: "Serra Angel", "Plains", "Plains"
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Consign to Memory" targeting "Thought-Knot Seer" in response to trigger "Thought-Knot Seer"
+  turn 1 postcombat_main B: cast "Murder" targeting "Thought-Knot Seer"
+  run_to turn 1 end
+  assert graveyard A contains "Thought-Knot Seer"
+  assert graveyard B contains "Murder"
+  assert hand B contains "Serra Angel"
+  assert exile B count 0
+}
+
+scenario "Glaring Fleshraker: a zero-cost artifact makes a Spawn, and the Spawn entering pings" {
+  battlefield A: "Glaring Fleshraker"
+  hand A: "Mishra's Bauble"
+  turn 1 A: cast "Mishra's Bauble"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert life B 19
+  assert battlefield A contains "Mishra's Bauble"
+}
+
+scenario "Glaring Fleshraker: a spell countered by Chalice was still cast" {
+  battlefield A: "Glaring Fleshraker"
+  battlefield B: "Chalice of the Void"
+  hand A: "Mishra's Bauble"
+  turn 1 A: cast "Mishra's Bauble"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mishra's Bauble"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert life B 19
+}
+
+scenario "Glaring Fleshraker: a devoid red spell is a colorless spell" {
+  battlefield A: "Glaring Fleshraker", 3 "Mountain"
+  hand A: "Kozilek's Return"
+  turn 1 A: cast "Kozilek's Return"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Glaring Fleshraker"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+scenario "Glaring Fleshraker: Kozilek's Command for two Spawn deals three in all" {
+  battlefield A: "Glaring Fleshraker", 2 "Wastes", 2 "Forest"
+  hand A: "Kozilek's Command"
+  turn 1 A: cast "Kozilek's Command" mode 1 x 2 targeting player A, player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Eldrazi Spawn"
+  assert life B 17
+}
+
+scenario "Glaring Fleshraker: its own casting doesn't trigger it" {
+  battlefield A: 3 "Wastes"
+  hand A: "Glaring Fleshraker"
+  turn 1 A: cast "Glaring Fleshraker"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert life B 20
+}
+
+scenario "Kozilek's Command with X=0 exiles a Rhino token" {
+  battlefield A: 2 "Wastes"
+  battlefield B: "4/4 green Rhino creature with trample"
+  hand A: "Kozilek's Command"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Kozilek's Command" mode 4 x 0 targeting player A, "Rhino"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Rhino"
+  assert hand A count 1
+}
+
+scenario "Consign to Memory counters an annihilator trigger" {
+  battlefield A: "Ulamog's Crusher"
+  battlefield B: "Island", "Grizzly Bears"
+  hand B: "Consign to Memory"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 declare_attackers B: cast "Consign to Memory" targeting "Ulamog's Crusher" in response to trigger "Ulamog's Crusher"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Island"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 12
+}
+
+scenario "Emrakul, the Aeons Torn: can't be countered, takes the extra turn, annihilator 6" {
+  battlefield A: 15 "Wastes"
+  battlefield B: 2 "Island", 5 "Grizzly Bears"
+  hand A: "Emrakul, the Aeons Torn"
+  hand B: "Counterspell"
+  turn 1 A: cast "Emrakul, the Aeons Torn"
+  turn 1 B: cast "Counterspell" targeting "Emrakul, the Aeons Torn" in response to "Emrakul, the Aeons Torn"
+  turn 2 A: attack "Emrakul, the Aeons Torn"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Emrakul, the Aeons Torn"
+  assert life B 5
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "Kozilek, Butcher of Truth discarded: its owner's graveyard is shuffled into the library" {
+  battlefield B: 3 "Swamp"
+  hand A: "Kozilek, Butcher of Truth", "Plains"
+  graveyard A: "Lightning Bolt"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A count 0
+  assert library A contains "Kozilek, Butcher of Truth"
+  assert library A contains "Lightning Bolt"
+}
+
+scenario "Kozilek's Return in the graveyard triggers on an evoked Nulldrifter" {
+  battlefield A: "Island", 2 "Wastes"
+  battlefield B: "Serra Angel"
+  graveyard A: "Kozilek's Return"
+  hand A: "Nulldrifter"
+  turn 1 A: cast "Nulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert exile A contains "Kozilek's Return"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Nulldrifter"
+  assert hand A count 2
+}
+
+scenario "Sanctum of Ugin triggers on an evoked Nulldrifter paid for with its own mana" {
+  battlefield A: "Island", "Wastes", "Sanctum of Ugin"
+  hand A: "Nulldrifter"
+  library A: "Plains", "Plains", "Plains", "Devourer of Destiny", "Plains"
+  turn 1 A: cast "Nulldrifter" evoked
+  turn 1 A: choose "Devourer of Destiny"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sanctum of Ugin"
+  assert hand A contains "Devourer of Destiny"
+  assert hand A count 3
+}
+
+scenario "Ugin's Labyrinth: a devoid seven-drop is colorless in the hand and can be imprinted" {
+  hand A: "Ugin's Labyrinth", "World Breaker", "Mind Stone"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert exile A contains "World Breaker"
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Ugin's Labyrinth: a colored eight-drop can't be imprinted" {
+  hand A: "Ugin's Labyrinth", "Scaled Wurm", "Mind Stone"
+  turn 1 A: play "Ugin's Labyrinth"
+  illegal turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Scaled Wurm"
+}
+
+scenario "Ugin, Eye of the Storms: its three mana casts Thought-Knot Seer, which triggers Ugin" {
+  battlefield A: "Ugin, Eye of the Storms", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: activate "Ugin, Eye of the Storms" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 A: trigger "Ugin, Eye of the Storms" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "World Breaker: cast trigger exiles a land; it returns from the graveyard for {2}{C} and a land" {
+  battlefield A: 6 "Wastes", "Forest"
+  battlefield B: "Mutavault"
+  hand A: "World Breaker"
+  graveyard A: "World Breaker"
+  turn 1 A: cast "World Breaker"
+  turn 1 A: trigger "World Breaker" targeting "Mutavault"
+  turn 3 A: activate "World Breaker" sacrificing "Forest"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Mutavault"
+  assert battlefield A contains "World Breaker"
+  assert hand A contains "World Breaker"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Warping Wail counters a Living End cast by cascade" {
+  battlefield A: 2 "Wastes", "Thought-Knot Seer"
+  battlefield B: "Mountain", "Forest", "Island"
+  hand A: "Warping Wail"
+  hand B: "Violent Outburst"
+  graveyard B: "Craw Wurm"
+  library B: "Living End", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Violent Outburst"
+  turn 2 A: cast "Warping Wail" mode 2 targeting "Living End" in response to "Living End"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Living End"
+}
+
+scenario "It That Heralds the End: a seven-drop costs six, and other colorless creatures get +1/+1" {
+  battlefield A: "It That Heralds the End", 6 "Wastes", "Eldrazi Spawn"
+  hand A: "Devourer of Destiny"
+  turn 1 A: cast "Devourer of Destiny"
+  run_to turn 1 postcombat_main
+  assert pt "Devourer of Destiny" 7 7
+  assert pt "Eldrazi Spawn" 1 2
+  assert pt "It That Heralds the End" 2 2
+}
+
+scenario "Eldrazi Linebreaker gives a fresh Thought-Knot Seer haste and +1/+0 per Eldrazi" {
+  battlefield A: "Eldrazi Linebreaker", 4 "Wastes"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 A: trigger "Eldrazi Linebreaker" targeting "Thought-Knot Seer"
+  turn 1 A: attack "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Stone of Erech: an opponent's Wurmcoil Engine is exiled and leaves no tokens" {
+  battlefield A: "Wurmcoil Engine"
+  battlefield B: "Stone of Erech", 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Wurmcoil Engine"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Wurmcoil Engine"
+  assert battlefield A lacks "Phyrexian Wurm"
+}
+
+scenario "Dismember for one Wastes and four life kills Thought-Knot Seer's controller's blocker" {
+  battlefield A: "Wastes"
+  battlefield B: "Serra Angel"
+  hand A: "Dismember"
+  turn 1 A: cast "Dismember" paying_life 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life A 16
+}
+
+scenario "Karn, the Great Creator: an opponent's mana rock can't be tapped for mana" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mind Stone", "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  illegal turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Karn, the Great Creator: an opponent's Treasure can't be sacrificed for mana" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Treasure"
+  hand B: "Llanowar Elves"
+  start turn 2 B
+  illegal turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Llanowar Elves"
+}
+
+scenario "Stony Silence: Expedition Map and Oblivion Stone can't be activated; Karn's loyalty abilities can" {
+  battlefield B: "Stony Silence", "Mind Stone"
+  battlefield A: "Expedition Map", "Oblivion Stone", 5 "Wastes", "Karn, the Great Creator"
+  illegal turn 1 A: activate "Expedition Map"
+  illegal turn 1 A: activate "Oblivion Stone" ability 2
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Expedition Map"
+  assert is "Mind Stone" creature
+}
+
+scenario "Magus of the Moon: Tron makes three red mana; killing the Magus gives seven back" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  battlefield B: "Magus of the Moon"
+  hand A: "Kozilek's Return", "Ugin, Eye of the Storms"
+  turn 1 A: cast "Kozilek's Return"
+  turn 3 A: cast "Ugin, Eye of the Storms"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Magus of the Moon"
+  assert battlefield A contains "Ugin, Eye of the Storms"
+}
+
+scenario "Sowing Mycospawn: with only colored mana the {1}{C} kicker isn't paid" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Mutavault"
+  hand A: "Sowing Mycospawn"
+  library A: "Plains", "Urza's Tower", "Plains"
+  turn 1 A: cast "Sowing Mycospawn" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sowing Mycospawn"
+  assert battlefield B contains "Mutavault"
+  assert untapped_count "Forest" 2
+}
+
+scenario "Ugin's Labyrinth: once the exiled card is taken back, it makes only {C}" {
+  hand A: "Ugin's Labyrinth", "Devourer of Destiny", "Mind Stone"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: activate "Ugin's Labyrinth"
+  illegal turn 3 A: cast "Mind Stone"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Devourer of Destiny"
+  assert hand A contains "Mind Stone"
+}
+
+scenario "Karn, the Great Creator: a Chalice with two counters has mana value 0 and dies to +1" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Chalice of the Void" with 2 charge
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Chalice of the Void"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Chalice of the Void"
+}
+
+scenario "Endbringer untaps in the opponent's untap step and pings again" {
+  battlefield A: "Endbringer"
+  turn 1 A: activate "Endbringer" ability 1 targeting player B
+  turn 2 upkeep A: activate "Endbringer" ability 1 targeting player B
+  run_to turn 2 precombat_main
+  assert life B 18
+}
+
+scenario "Cavern of Souls on Eldrazi: its only {C} is the first ability, so Thought-Knot Seer can be countered" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Thought-Knot Seer"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Eldrazi
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Counterspell" targeting "Thought-Knot Seer" in response to "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Thought-Knot Seer"
+}
+
+scenario "Thought-Knot Seer exiled by Solitude: its controller's opponent draws" {
+  battlefield A: "Thought-Knot Seer"
+  hand B: "Solitude", "Path to Exile"
+  library B: "Serra Angel", "Plains", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" alternative
+  turn 2 B: trigger "Solitude" targeting "Thought-Knot Seer"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Thought-Knot Seer"
+  assert life A 24
+  assert hand B contains "Serra Angel"
+}
+
+scenario "Cavern of Souls on Eldrazi: a colorless Eldrazi with no {C} in its cost can't be countered" {
+  battlefield A: "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Eldrazi Mimic"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Eldrazi
+  turn 1 A: cast "Eldrazi Mimic"
+  turn 1 B: cast "Counterspell" targeting "Eldrazi Mimic" in response to "Eldrazi Mimic"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eldrazi Mimic"
+}

@@ -1,0 +1,791 @@
+# Modern control (Azorius, Jeskai, Esper Control and Blink).
+
+scenario "Teferi, Time Raveler: an opponent's cascade can't cast the card it finds" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: "Forest", "Island", "Mountain"
+  hand B: "Shardless Agent"
+  library B: "Forest", "Crashing Footfalls", "Island", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shardless Agent"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Shardless Agent"
+  assert battlefield B lacks "Rhino"
+  assert library B contains "Crashing Footfalls"
+  assert exile B lacks "Crashing Footfalls"
+}
+
+scenario "Teferi, Time Raveler: an opponent's suspended card stays exiled when its last counter comes off" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: "Forest"
+  hand B: "Crashing Footfalls"
+  start turn 2 B precombat_main
+  turn 2 B: suspend "Crashing Footfalls"
+  run_to turn 10 precombat_main
+  assert battlefield B lacks "Rhino"
+  assert exile B contains "Crashing Footfalls"
+}
+
+scenario "Crashing Footfalls suspended on turn two is cast four turns later" {
+  battlefield B: "Forest"
+  hand B: "Crashing Footfalls"
+  start turn 2 B precombat_main
+  turn 2 B: suspend "Crashing Footfalls"
+  run_to turn 10 precombat_main
+  assert battlefield B contains 2 "Rhino"
+}
+
+scenario "Teferi, Time Raveler: an opponent can't evoke Solitude at instant speed" {
+  battlefield A: "Teferi, Time Raveler", 4 "Mountain"
+  hand A: "Hill Giant"
+  hand B: "Solitude", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  illegal turn 1 B: cast "Solitude" alternative discarding "Savannah Lions" in response to "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand B contains "Solitude"
+}
+
+scenario "The Wandering Emperor flashed in exiles a creature attacking Teferi" {
+  battlefield A: "Teferi, Time Raveler", 4 "Plains"
+  hand A: "The Wandering Emperor"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant" at "Teferi, Time Raveler"
+  turn 2 B: attack "Grizzly Bears" at "Teferi, Time Raveler"
+  turn 2 declare_attackers A: cast "The Wandering Emperor"
+  turn 2 declare_attackers A: wait
+  turn 2 declare_attackers A: activate "The Wandering Emperor" ability 3 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert life A 22
+  assert counters "Teferi, Time Raveler" loyalty 2
+  assert counters "The Wandering Emperor" loyalty 1
+}
+
+scenario "Counterspell may target Supreme Verdict but doesn't counter it" {
+  battlefield A: 2 "Plains", 2 "Island", "Wall of Omens"
+  hand A: "Supreme Verdict"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Supreme Verdict"
+  turn 1 B: cast "Counterspell" targeting "Supreme Verdict" in response to "Supreme Verdict"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Counterspell"
+  assert graveyard A contains "Supreme Verdict"
+  assert graveyard A contains "Wall of Omens"
+}
+
+scenario "Dovin's Veto can't be countered and still counters its target" {
+  battlefield A: "Plains", "Island"
+  hand A: "Dovin's Veto"
+  battlefield B: 5 "Island"
+  hand B: "Divination", "Counterspell"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Dovin's Veto" targeting "Divination" in response to "Divination"
+  turn 2 B: cast "Counterspell" targeting "Dovin's Veto" in response to "Dovin's Veto"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Divination"
+  assert graveyard B contains "Counterspell"
+  assert graveyard A contains "Dovin's Veto"
+  assert hand B count 0
+}
+
+scenario "Subtlety puts a creature spell cast with Cavern of Souls on its owner's library" {
+  battlefield A: "Forest"
+  hand A: "Cavern of Souls", "Grizzly Bears"
+  battlefield B: 4 "Island"
+  hand B: "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Bear
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Subtlety" in response to "Grizzly Bears"
+  turn 1 B: trigger "Subtlety" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+  assert battlefield B contains "Subtlety"
+}
+
+scenario "Subtlety evoked puts a planeswalker spell on its owner's library" {
+  battlefield B: 3 "Island", 2 "Plains"
+  hand B: "Teferi, Hero of Dominaria"
+  hand A: "Subtlety", "Counterspell"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Teferi, Hero of Dominaria"
+  turn 2 A: cast "Subtlety" alternative discarding "Counterspell" in response to "Teferi, Hero of Dominaria"
+  turn 2 A: trigger "Subtlety" targeting "Teferi, Hero of Dominaria"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Teferi, Hero of Dominaria"
+  assert library B contains "Teferi, Hero of Dominaria"
+  assert graveyard A contains "Subtlety"
+  assert exile A contains "Counterspell"
+}
+
+scenario "Krosan Grip on Leyline Binding can't be answered, and the exiled creature returns" {
+  battlefield A: "Raugrin Triome", "Indatha Triome", 2 "Island"
+  hand A: "Leyline Binding", "Counterspell"
+  battlefield B: "Hill Giant", 3 "Forest"
+  hand B: "Krosan Grip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Hill Giant"
+  turn 1 postcombat_main A: check battlefield B lacks "Hill Giant"
+  turn 2 B: cast "Krosan Grip" targeting "Leyline Binding"
+  illegal turn 2 A: cast "Counterspell" targeting "Krosan Grip" in response to "Krosan Grip"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Leyline Binding"
+  assert hand A contains "Counterspell"
+}
+
+scenario "Leyline Binding destroyed in response to its trigger exiles nothing" {
+  battlefield A: "Raugrin Triome", "Indatha Triome"
+  hand A: "Leyline Binding"
+  battlefield B: "Hill Giant", 4 "Forest"
+  hand B: "Force of Vigor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Hill Giant"
+  turn 1 B: cast "Force of Vigor" targeting "Leyline Binding" in response to trigger "Leyline Binding"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert exile B lacks "Hill Giant"
+  assert graveyard A contains "Leyline Binding"
+}
+
+scenario "Detention Sphere destroyed in response to its trigger exiles for good" {
+  battlefield A: "Plains", 2 "Island"
+  hand A: "Detention Sphere"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detention Sphere"
+  turn 1 A: trigger "Detention Sphere" targeting "Hill Giant"
+  turn 1 B: cast "Disenchant" targeting "Detention Sphere" in response to trigger "Detention Sphere"
+  run_to turn 2 upkeep
+  assert exile B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  assert graveyard A contains "Detention Sphere"
+}
+
+scenario "Ephemerate in response to the evoke trigger keeps Solitude and exiles twice" {
+  battlefield A: "Plains"
+  hand A: "Solitude", "Savannah Lions", "Ephemerate"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 1 A: cast "Ephemerate" targeting "Solitude" in response to trigger "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Serra Angel"
+  assert life B 27
+  assert exile A contains "Ephemerate"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Solitude"
+  assert graveyard A contains "Ephemerate"
+}
+
+scenario "Phelia blinks your own Leyline Binding: the creature returns and another is exiled" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Raugrin Triome", "Indatha Triome"
+  hand A: "Leyline Binding"
+  battlefield B: "Hill Giant", "Storm Crow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Hill Giant"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Leyline Binding"
+  turn 1 postcombat_main A: check battlefield B contains "Hill Giant"
+  turn 1 postcombat_main A: check exile A contains "Leyline Binding"
+  turn 1 end A: trigger "Leyline Binding" targeting "Storm Crow"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Leyline Binding"
+  assert battlefield B contains "Hill Giant"
+  assert exile B contains "Storm Crow"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+  assert life B 18
+}
+
+scenario "domain: Leyline Binding costs {W} with two Triomes" {
+  battlefield A: "Raugrin Triome", "Indatha Triome" tapped
+  hand A: "Leyline Binding"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+scenario "domain: Leyline Binding costs {2}{W} with Hallowed Fountain and Steam Vents" {
+  battlefield A: "Hallowed Fountain", "Steam Vents", "Plains"
+  hand A: "Leyline Binding"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert tapped "Plains"
+  assert tapped "Steam Vents"
+  assert tapped "Hallowed Fountain"
+}
+
+scenario "domain: Leyline Binding costs {3}{W} with two basic land types" {
+  battlefield A: "Hallowed Fountain", "Island", "Plains"
+  hand A: "Leyline Binding"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Leyline Binding"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Leyline Binding"
+}
+
+scenario "domain under Blood Moon: Triomes are only Mountains, so Leyline Binding costs {3}{W}" {
+  battlefield A: "Raugrin Triome", "Indatha Triome", "Plains"
+  hand A: "Leyline Binding"
+  battlefield B: "Hill Giant", "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Leyline Binding"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Leyline Binding"
+  assert is "Raugrin Triome" Mountain
+  assert is not "Raugrin Triome" Island
+}
+
+scenario "domain under Blood Moon: four lands pay {3}{W}" {
+  battlefield A: "Raugrin Triome", "Indatha Triome", 2 "Plains"
+  hand A: "Leyline Binding"
+  battlefield B: "Hill Giant", "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Blood Moon"
+  assert is "Raugrin Triome" Island
+  assert tapped_count "Plains" 2
+}
+
+scenario "domain: Leyline of the Guildpact makes Leyline Binding cost {W}" {
+  battlefield A: "Leyline of the Guildpact", "Plains", "Plains" tapped
+  hand A: "Leyline Binding"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Leyline Binding can't take an animated Celestial Colonnade: it is still a land" {
+  battlefield A: "Hallowed Fountain", "Steam Vents", "Plains"
+  hand A: "Leyline Binding"
+  battlefield B: "Celestial Colonnade", 3 "Plains", 3 "Island", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Celestial Colonnade" ability 2
+  turn 2 B: attack "Celestial Colonnade"
+  turn 2 declare_attackers A: cast "Leyline Binding"
+  illegal turn 2 declare_attackers A: trigger "Leyline Binding" targeting "Celestial Colonnade"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B contains "Celestial Colonnade"
+  assert life A 16
+}
+
+scenario "Prismatic Ending can't target an animated creature land" {
+  battlefield A: "Celestial Colonnade", 4 "Plains", 3 "Island", "Ornithopter"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Celestial Colonnade" ability 2
+  turn 1 A: wait
+  illegal turn 1 A: cast "Prismatic Ending" targeting "Celestial Colonnade"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Celestial Colonnade"
+}
+
+scenario "Solitude exiles an attacking Celestial Colonnade and its controller gains 4" {
+  battlefield A: 5 "Plains"
+  hand A: "Solitude"
+  battlefield B: "Celestial Colonnade", 3 "Plains", 3 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Celestial Colonnade" ability 2
+  turn 2 B: attack "Celestial Colonnade"
+  turn 2 declare_attackers A: cast "Solitude"
+  turn 2 declare_attackers A: trigger "Solitude" targeting "Celestial Colonnade"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Celestial Colonnade"
+  assert life B 24
+  assert life A 20
+  assert battlefield A contains "Solitude"
+}
+
+scenario "Teferi +1 then Wrath of the Skies for X=0 on the opponent's turn destroys an animated Colonnade" {
+  battlefield A: "Teferi, Time Raveler", 2 "Plains"
+  hand A: "Wrath of the Skies"
+  battlefield B: "Celestial Colonnade", 3 "Plains", 3 "Island", "Hill Giant", "Soldier"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 1
+  turn 2 B: activate "Celestial Colonnade" ability 2
+  turn 2 B: attack "Celestial Colonnade"
+  turn 2 declare_attackers A: cast "Wrath of the Skies" x 0
+  turn 2 declare_attackers A: choose "0"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Celestial Colonnade"
+  assert battlefield B lacks "Soldier"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Teferi, Time Raveler"
+  assert life A 20
+}
+
+scenario "Isochron Scepter with Orim's Chant in the opponent's upkeep: no spells that turn" {
+  battlefield A: 4 "Plains"
+  hand A: "Isochron Scepter", "Orim's Chant"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 2 upkeep A: activate "Isochron Scepter"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Orim's Chant" targeting player B
+  turn 2 B: check cannot_cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B lacks "Grizzly Bears"
+  assert exile A contains "Orim's Chant"
+}
+
+scenario "Chalice of the Void on one counters the Scepter's copy of Orim's Chant" {
+  battlefield A: 4 "Plains"
+  hand A: "Isochron Scepter", "Orim's Chant"
+  battlefield B: 2 "Forest", "Chalice of the Void" with 1 charge
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 2 upkeep A: activate "Isochron Scepter"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Orim's Chant" targeting player B
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Narset: an opponent's Lórien Revealed after the turn's draw draws nothing" {
+  battlefield A: 5 "Island"
+  hand A: "Lórien Revealed"
+  battlefield B: "Narset, Parter of Veils"
+  start turn 3 A upkeep
+  turn 3 A: cast "Lórien Revealed"
+  run_to turn 3 postcombat_main
+  assert hand A count 1
+  assert graveyard A contains "Lórien Revealed"
+}
+
+scenario "Narset: Memory Deluge puts cards in hand without drawing" {
+  battlefield A: 4 "Island"
+  hand A: "Memory Deluge"
+  battlefield B: "Narset, Parter of Veils"
+  start turn 3 A upkeep
+  turn 3 A: cast "Memory Deluge"
+  run_to turn 3 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Lórien Revealed islandcycles for Hallowed Fountain, played untapped for 2 life" {
+  battlefield A: "Island"
+  hand A: "Lórien Revealed"
+  library A: "Plains", "Hallowed Fountain", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lórien Revealed"
+  turn 1 A: choose "Hallowed Fountain"
+  turn 1 A: wait
+  turn 1 A: play "Hallowed Fountain"
+  turn 1 A: accept "Hallowed Fountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hallowed Fountain"
+  assert untapped "Hallowed Fountain"
+  assert life A 18
+  assert graveyard A contains "Lórien Revealed"
+  assert hand A count 0
+}
+
+scenario "Orcish Bowmasters triggers three times for Lórien Revealed" {
+  battlefield A: 5 "Island"
+  hand A: "Lórien Revealed"
+  battlefield B: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lórien Revealed"
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert hand A count 3
+  assert counters "Orc Army" +1/+1 3
+}
+
+scenario "Orcish Bowmasters doesn't trigger for islandcycling" {
+  battlefield A: "Island"
+  hand A: "Lórien Revealed"
+  library A: "Plains", "Island", "Plains"
+  battlefield B: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lórien Revealed"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand A contains "Island"
+  assert battlefield B lacks "Orc Army"
+}
+
+scenario "Force of Negation pitched on the opponent's turn exiles a cascaded Crashing Footfalls" {
+  battlefield B: "Forest", "Island", "Mountain"
+  hand B: "Shardless Agent"
+  library B: "Forest", "Crashing Footfalls", "Island", "Island"
+  hand A: "Force of Negation", "Counterspell"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shardless Agent"
+  turn 2 A: cast "Force of Negation" alternative discarding "Counterspell" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Crashing Footfalls"
+  assert exile A contains "Counterspell"
+  assert graveyard A contains "Force of Negation"
+  assert battlefield B contains "Shardless Agent"
+  assert battlefield B lacks "Rhino"
+}
+
+scenario "Violent Outburst in your upkeep: Force of Negation can't be pitched on your own turn" {
+  battlefield A: "Island"
+  hand A: "Force of Negation", "Counterspell"
+  battlefield B: "Forest", "Mountain", "Forest"
+  hand B: "Violent Outburst"
+  library B: "Crashing Footfalls", "Forest", "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep B: cast "Violent Outburst"
+  illegal turn 3 upkeep A: cast "Force of Negation" alternative discarding "Counterspell" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 3 precombat_main
+  assert battlefield B contains 2 "Rhino"
+  assert hand A contains "Force of Negation"
+}
+
+scenario "Force of Negation on Supreme Verdict neither counters nor exiles it" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Force of Negation", "Counterspell"
+  battlefield B: 2 "Plains", 2 "Island"
+  hand B: "Supreme Verdict"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Supreme Verdict"
+  turn 2 A: cast "Force of Negation" alternative discarding "Counterspell" targeting "Supreme Verdict" in response to "Supreme Verdict"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Supreme Verdict"
+  assert exile B lacks "Supreme Verdict"
+}
+
+scenario "Spell Snare counters Prismatic Ending cast with X=1" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Spell Snare"
+  battlefield B: "Plains", "Island"
+  hand B: "Prismatic Ending"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Prismatic Ending" x 1 targeting "Grizzly Bears"
+  turn 2 A: cast "Spell Snare" targeting "Prismatic Ending" in response to "Prismatic Ending"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Prismatic Ending"
+}
+
+scenario "Spell Snare can't target Prismatic Ending cast with X=2" {
+  battlefield A: "Island", "Hill Giant"
+  hand A: "Spell Snare"
+  battlefield B: "Plains", "Island", "Mountain", "Swamp"
+  hand B: "Prismatic Ending"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Prismatic Ending" x 3 targeting "Hill Giant"
+  illegal turn 2 A: cast "Spell Snare" targeting "Prismatic Ending" in response to "Prismatic Ending"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Consign to Memory counters Solitude's evoke sacrifice" {
+  battlefield A: "Island"
+  hand A: "Solitude", "Savannah Lions", "Consign to Memory"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 A: cast "Consign to Memory" targeting "Solitude"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Tishana's Tidebinder counters Teferi's loyalty ability and he loses his abilities" {
+  battlefield A: "Teferi, Hero of Dominaria"
+  battlefield B: 3 "Island", "Hill Giant"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Hero of Dominaria" ability 2 targeting "Hill Giant"
+  turn 1 B: cast "Tishana's Tidebinder" in response to trigger "Teferi, Hero of Dominaria"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Teferi, Hero of Dominaria"
+  turn 3 A: check cannot_activate "Teferi, Hero of Dominaria"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert counters "Teferi, Hero of Dominaria" loyalty 1
+}
+
+scenario "Pithing Needle on Celestial Colonnade: it still taps for mana but can't animate" {
+  battlefield A: "Celestial Colonnade", 5 "Island"
+  hand A: "Air Elemental"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Celestial Colonnade"
+  illegal turn 3 A: activate "Celestial Colonnade" ability 2
+  turn 3 A: cast "Air Elemental"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Air Elemental"
+  assert is not "Celestial Colonnade" creature
+}
+
+scenario "Stern Scolding counters Solitude: its toughness is 2" {
+  battlefield A: "Island"
+  hand A: "Stern Scolding"
+  battlefield B: 5 "Plains"
+  hand B: "Solitude"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude"
+  turn 2 A: cast "Stern Scolding" targeting "Solitude" in response to "Solitude"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Solitude"
+}
+
+scenario "Stern Scolding can't target Subtlety" {
+  battlefield A: "Island"
+  hand A: "Stern Scolding"
+  battlefield B: 4 "Island"
+  hand B: "Subtlety"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Subtlety"
+  illegal turn 2 A: cast "Stern Scolding" targeting "Subtlety" in response to "Subtlety"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Subtlety"
+}
+
+scenario "Dress Down out, an evoked Solitude has no triggers and stays" {
+  battlefield A: 2 "Island"
+  hand A: "Dress Down", "Solitude", "Savannah Lions"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Solitude"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Dress Down"
+  assert has "Solitude" lifelink
+}
+
+scenario "Dress Down takes flying and vigilance from an animated Colonnade, which stays 4/4" {
+  battlefield A: "Celestial Colonnade", 3 "Plains", 3 "Island"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Celestial Colonnade" ability 2
+  turn 1 begin_combat B: cast "Dress Down"
+  turn 1 A: attack "Celestial Colonnade"
+  turn 1 B: block "Celestial Colonnade" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Celestial Colonnade" 4 4
+  assert has not "Celestial Colonnade" flying
+  assert tapped "Celestial Colonnade"
+  assert damage "Celestial Colonnade" 2
+}
+
+scenario "Memory Deluge countered while cast with flashback is exiled" {
+  battlefield A: 7 "Island"
+  graveyard A: "Memory Deluge"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memory Deluge" from graveyard
+  turn 1 B: cast "Counterspell" targeting "Memory Deluge" in response to "Memory Deluge"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Memory Deluge"
+  assert hand A count 0
+}
+
+scenario "Snapcaster Mage flashes back Prismatic Ending with X and converge" {
+  battlefield A: 3 "Island", 2 "Plains"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Prismatic Ending"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Prismatic Ending"
+  turn 1 A: wait
+  turn 1 A: cast "Prismatic Ending" from graveyard x 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert exile A contains "Prismatic Ending"
+}
+
+scenario "Rest in Peace: Supreme Verdict exiles Kitchen Finks and it doesn't persist" {
+  battlefield A: "Rest in Peace", 2 "Plains", 2 "Island"
+  hand A: "Supreme Verdict"
+  battlefield B: "Kitchen Finks"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Supreme Verdict"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Kitchen Finks"
+  assert battlefield B lacks "Kitchen Finks"
+  assert exile A contains "Supreme Verdict"
+}
+
+scenario "Lightning Bolt and an attacker finish Narset" {
+  battlefield A: "Narset, Parter of Veils"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Narset, Parter of Veils"
+  turn 2 B: attack "Grizzly Bears" at "Narset, Parter of Veils"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Narset, Parter of Veils"
+  assert life A 20
+}
+
+scenario "a trampler attacking Teferi assigns its excess to him, not the player" {
+  battlefield A: "Teferi, Hero of Dominaria", "Wall of Omens"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Colossal Dreadmaw" at "Teferi, Hero of Dominaria"
+  turn 2 A: block "Colossal Dreadmaw" with "Wall of Omens"
+  turn 2 combat_damage B: assign "Colossal Dreadmaw" to "Wall of Omens" 4, "Teferi, Hero of Dominaria" 2
+  run_to turn 2 postcombat_main
+  assert counters "Teferi, Hero of Dominaria" loyalty 2
+  assert life A 20
+  assert graveyard A contains "Wall of Omens"
+}
+
+scenario "Teferi, Hero of Dominaria tucks himself third from the top" {
+  battlefield A: "Teferi, Hero of Dominaria"
+  library A: "Plains", "Island", "Swamp", "Forest", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Hero of Dominaria" ability 2 targeting "Teferi, Hero of Dominaria"
+  run_to turn 5 precombat_main
+  assert battlefield A lacks "Teferi, Hero of Dominaria"
+  assert hand A contains "Plains"
+  assert hand A contains "Island"
+  assert hand A lacks "Teferi, Hero of Dominaria"
+  run_to turn 7 precombat_main
+  assert hand A contains "Teferi, Hero of Dominaria"
+}
+
+scenario "Teferi, Time Raveler bounces an opponent's Leyline Binding and the creature returns" {
+  battlefield A: "Teferi, Time Raveler", "Hill Giant"
+  battlefield B: "Raugrin Triome", "Indatha Triome"
+  hand B: "Leyline Binding"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Leyline Binding"
+  turn 2 B: trigger "Leyline Binding" targeting "Hill Giant"
+  turn 3 A: activate "Teferi, Time Raveler" ability 2 targeting "Leyline Binding"
+  run_to turn 3 postcombat_main
+  assert hand B contains "Leyline Binding"
+  assert battlefield A contains "Hill Giant"
+  assert counters "Teferi, Time Raveler" loyalty 1
+  assert hand A count 2
+}
+
+scenario "Counterspell on an evoked Solitude: no trigger, and the pitched card stays exiled" {
+  battlefield B: 2 "Island", "Hill Giant"
+  hand B: "Counterspell"
+  hand A: "Solitude", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 B: cast "Counterspell" targeting "Solitude" in response to "Solitude"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Solitude"
+  assert exile A contains "Savannah Lions"
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "The Wandering Emperor can't exile an attacking Colonnade: vigilance keeps it untapped" {
+  battlefield A: 4 "Plains"
+  hand A: "The Wandering Emperor"
+  battlefield B: "Celestial Colonnade", 3 "Plains", 3 "Island", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Celestial Colonnade" ability 2
+  turn 2 B: attack "Celestial Colonnade"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "The Wandering Emperor"
+  turn 2 declare_attackers A: wait
+  illegal turn 2 declare_attackers A: activate "The Wandering Emperor" ability 3 targeting "Celestial Colonnade"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Celestial Colonnade"
+  assert untapped "Celestial Colonnade"
+}
+
+scenario "Hall of Storm Giants' ward counters The Wandering Emperor's exile when {3} isn't paid" {
+  battlefield A: 4 "Plains"
+  hand A: "The Wandering Emperor"
+  battlefield B: "Hall of Storm Giants", 6 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Hall of Storm Giants" ability 2
+  turn 2 B: attack "Hall of Storm Giants"
+  turn 2 declare_attackers A: cast "The Wandering Emperor"
+  turn 2 declare_attackers A: wait
+  turn 2 declare_attackers A: activate "The Wandering Emperor" ability 3 targeting "Hall of Storm Giants"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hall of Storm Giants"
+  assert counters "The Wandering Emperor" loyalty 1
+  assert life A 13
+}
+
+scenario "Wrath of the Skies spends energy kept from earlier on top of X" {
+  energy A: 2
+  battlefield A: 3 "Plains"
+  hand A: "Wrath of the Skies"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel", "Oblivion Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 1
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Oblivion Ring"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert energy A 0
+}
+
+scenario "Galvanic Discharge deals its damage to a planeswalker" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: "Mountain"
+  hand B: "Galvanic Discharge"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Galvanic Discharge" targeting "Teferi, Time Raveler"
+  turn 2 B: choose "3"
+  run_to turn 2 postcombat_main
+  assert counters "Teferi, Time Raveler" loyalty 1
+  assert energy B 0
+}
+
+scenario "Teferi, Time Raveler bolted down to 1 loyalty can't pay for his -3" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: "Mountain", "Hill Giant"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Teferi, Time Raveler"
+  illegal turn 3 A: activate "Teferi, Time Raveler" ability 2 targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert counters "Teferi, Time Raveler" loyalty 1
+}

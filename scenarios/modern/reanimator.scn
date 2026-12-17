@@ -1,0 +1,1206 @@
+# Modern reanimator (Goryo's Vengeance / Esper and Dimir Reanimator).
+
+# ---- Goryo's Vengeance and Ephemerate ------------------------------------
+
+# CR 400.7, 603.7c: the delayed trigger exiles the object Goryo's returned.
+# Flickered, the creature is a new object and stays; it no longer has haste.
+scenario "goryo's + ephemerate in response to the end-step exile trigger: the creature stays" {
+  battlefield A: 2 "Swamp", "Plains"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: attack "Griselbrand"
+  turn 1 end A: cast "Ephemerate" targeting "Griselbrand" in response to trigger "Goryo's Vengeance"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert life A 27
+  run_to turn 2 upkeep
+  assert battlefield A contains "Griselbrand"
+  assert exile A lacks "Griselbrand"
+  assert has not "Griselbrand" haste
+  assert exile A contains "Ephemerate"
+}
+
+scenario "goryo's + ephemerate in the main phase: nothing to exile at the end step, and it rebounds" {
+  battlefield A: 2 "Swamp", "Plains"
+  graveyard A: "Atraxa, Grand Unifier"
+  hand A: "Goryo's Vengeance", "Ephemerate"
+  library A: "Island", "Shock", "Grizzly Bears", "Swamp", "Opt", "Hill Giant", "Forest", "Bonesplitter", "Divination", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Atraxa, Grand Unifier"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Atraxa, Grand Unifier"
+  run_to turn 1 postcombat_main
+  # Two enters triggers, each ten cards deep.
+  assert library A count 28
+  assert hand A count 6
+  run_to turn 2 upkeep
+  assert battlefield A contains "Atraxa, Grand Unifier"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Atraxa, Grand Unifier"
+  assert graveyard A contains "Ephemerate"
+}
+
+# The trigger is created as Goryo's resolves: cast in an end step, "the
+# next end step" is the following turn's (CR 603.7).
+scenario "goryo's cast in the opponent's end step: the creature lasts through your turn" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 3 A: attack "Griselbrand"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Griselbrand"
+  run_to turn 3 postcombat_main
+  assert life B 13
+  run_to turn 4 upkeep
+  assert exile A contains "Griselbrand"
+}
+
+scenario "goryo's can't target a nonlegendary creature card" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Archon of Cruelty"
+  hand A: "Goryo's Vengeance"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Goryo's Vengeance" targeting "Archon of Cruelty"
+  run_to turn 1 end
+  assert graveyard A contains "Archon of Cruelty"
+}
+
+scenario "griselbrand off goryo's: draw seven, attack, gain the life back, draw seven more" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: activate "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: activate "Griselbrand"
+  turn 1 A: attack "Griselbrand"
+  turn 1 postcombat_main A: activate "Griselbrand"
+  run_to turn 1 begin_combat
+  assert life A 6
+  assert hand A count 14
+  run_to turn 1 end
+  assert life A 6
+  assert life B 13
+  assert hand A count 21
+}
+
+scenario "griselbrand: seven life can be paid at exactly seven, not at six" {
+  life A 13
+  battlefield A: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: check life A 6
+  turn 1 A: check cannot_activate "Griselbrand"
+  run_to turn 1 end
+  assert hand A count 7
+}
+
+# Removal in response to Ephemerate: the spell has no legal target and
+# does not resolve, so it does not rebound (CR 608.2b, 702.88a).
+scenario "ephemerate fizzles to removal in response and does not rebound" {
+  battlefield A: "Plains", "Griselbrand"
+  battlefield B: "Plains"
+  hand A: "Ephemerate"
+  hand B: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Griselbrand"
+  turn 1 B: cast "Path to Exile" targeting "Griselbrand" in response to "Ephemerate"
+  run_to turn 1 end
+  assert exile A contains "Griselbrand"
+  assert graveyard A contains "Ephemerate"
+}
+
+# ---- evoke ----------------------------------------------------------------
+
+scenario "evoked solitude + ephemerate: it stays, exiles a second creature, and a third on the rebound" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm", "Serra Angel"
+  hand A: "Solitude", "Savannah Lions", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 1 A: cast "Ephemerate" targeting "Solitude" in response to trigger "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Craw Wurm"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep A: trigger "Solitude" targeting "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+  assert life B 29
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Serra Angel"
+  assert life B 33
+}
+
+# Torpor Orb stops both of an evoked creature's enters triggers, the
+# sacrifice included (CR 702.74a: "When this permanent enters, if its evoke
+# cost was paid, its controller sacrifices it").
+scenario "torpor orb: an evoked solitude exiles nothing and is not sacrificed" {
+  battlefield B: "Hill Giant", "Torpor Orb"
+  hand A: "Solitude", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  run_to turn 1 end
+  assert battlefield A contains "Solitude"
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "solitude answers a goryo'd griselbrand: its controller draws in response and gains seven" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 5 "Plains"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance"
+  hand B: "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 begin_combat B: cast "Solitude"
+  turn 1 begin_combat B: trigger "Solitude" targeting "Griselbrand"
+  turn 1 begin_combat A: activate "Griselbrand" in response to "Solitude"
+  run_to turn 1 end
+  assert exile A contains "Griselbrand"
+  assert hand A count 7
+  assert life A 20
+}
+
+scenario "evoked solitude with not dead after all: it returns tapped with a Wicked Role and exiles again" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Solitude", "Savannah Lions", "Not Dead After All"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 1 A: cast "Not Dead After All" targeting "Solitude" in response to trigger "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains "Solitude"
+  assert tapped "Solitude"
+  assert pt "Solitude" 4 3
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+}
+
+# ---- Persist, Unearth, the other reanimation -----------------------------
+
+scenario "persist: archon of cruelty returns 5/5 and its enters trigger drains" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Archon of Cruelty"
+  hand A: "Persist"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Persist" targeting "Archon of Cruelty"
+  run_to turn 1 end
+  assert pt "Archon of Cruelty" 5 5
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Forest"
+  assert life B 17
+  assert life A 23
+  assert hand A count 1
+}
+
+scenario "persist can't target a legendary creature card" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Atraxa, Grand Unifier"
+  hand A: "Persist"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Persist" targeting "Atraxa, Grand Unifier"
+  run_to turn 1 end
+}
+
+scenario "persist + ephemerate: the flickered archon loses the -1/-1 counter and triggers again" {
+  battlefield A: 2 "Swamp", "Plains"
+  graveyard A: "Archon of Cruelty"
+  hand A: "Persist", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Persist" targeting "Archon of Cruelty"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Archon of Cruelty"
+  run_to turn 1 end
+  assert pt "Archon of Cruelty" 6 6
+  assert life B 14
+  assert life A 26
+}
+
+scenario "unearth: mana value three or less only" {
+  battlefield A: "Swamp"
+  graveyard A: "Archon of Cruelty", "Psychic Frog"
+  hand A: "Unearth"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Unearth" targeting "Archon of Cruelty"
+  turn 1 A: cast "Unearth" targeting "Psychic Frog"
+  run_to turn 1 end
+  assert battlefield A contains "Psychic Frog"
+  assert graveyard A contains "Archon of Cruelty"
+}
+
+# ---- discard and looting outlets -----------------------------------------
+
+scenario "psychic frog discards griselbrand at instant speed, then goryo's returns it" {
+  battlefield A: 2 "Swamp", "Psychic Frog"
+  hand A: "Griselbrand", "Goryo's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Psychic Frog" discarding "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Griselbrand"
+  assert pt "Psychic Frog" 2 3
+}
+
+scenario "faithful mending discards the fatty, flashes back, and goryo's finds it" {
+  battlefield A: 2 "Swamp", 2 "Plains", 3 "Island"
+  hand A: "Faithful Mending", "Atraxa, Grand Unifier", "Goryo's Vengeance"
+  library A: "Island", "Swamp", "Plains", "Forest", "Mountain", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithful Mending"
+  turn 1 precombat_main A: discard "Atraxa, Grand Unifier"
+  turn 1 precombat_main A: discard "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Faithful Mending" from graveyard
+  turn 1 precombat_main A: discard "Plains"
+  turn 1 precombat_main A: discard "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Atraxa, Grand Unifier"
+  assert exile A contains "Faithful Mending"
+  assert life A 24
+}
+
+# Tainted Indulgence counts different mana values among cards in the
+# graveyard as it resolves; it is still on the stack then.
+scenario "tainted indulgence: four different mana values in the graveyard, so a card is discarded" {
+  battlefield A: "Island", "Swamp"
+  graveyard A: "Island", "Opt", "Grizzly Bears", "Hill Giant", "Shock"
+  hand A: "Tainted Indulgence"
+  library A: "Forest", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tainted Indulgence"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "tainted indulgence: five different mana values, no discard" {
+  battlefield A: "Island", "Swamp"
+  graveyard A: "Island", "Opt", "Grizzly Bears", "Hill Giant", "Griselbrand"
+  hand A: "Tainted Indulgence"
+  library A: "Forest", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tainted Indulgence"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "fallaji archaeologist mills the legend and keeps goryo's from the same three" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Fallaji Archaeologist"
+  library A: "Griselbrand", "Goryo's Vengeance", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fallaji Archaeologist"
+  turn 1 A: wait
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Griselbrand"
+  assert pt "Fallaji Archaeologist" 0 3
+  assert graveyard A contains "Island"
+}
+
+scenario "fallaji archaeologist: nothing taken, a +1/+1 counter" {
+  battlefield A: 2 "Island"
+  hand A: "Fallaji Archaeologist"
+  library A: "Griselbrand", "Grizzly Bears", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fallaji Archaeologist"
+  run_to turn 1 begin_combat
+  assert pt "Fallaji Archaeologist" 1 4
+  assert graveyard A count 3
+}
+
+# ---- hate cards -----------------------------------------------------------
+
+scenario "leyline of the void: discards and the spent spell are exiled; goryo's has nothing to target" {
+  battlefield A: 2 "Swamp", "Plains", "Island", "Psychic Frog"
+  battlefield B: "Leyline of the Void"
+  hand A: "Griselbrand", "Goryo's Vengeance", "Faithful Mending", "Atraxa, Grand Unifier"
+  library A: "Island", "Swamp", "Plains", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Psychic Frog" discarding "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Goryo's Vengeance"
+  turn 1 A: cast "Faithful Mending"
+  turn 1 precombat_main A: discard "Atraxa, Grand Unifier"
+  turn 1 precombat_main A: discard "Island"
+  run_to turn 1 end
+  assert exile A contains "Griselbrand"
+  assert exile A contains "Atraxa, Grand Unifier"
+  assert exile A contains "Faithful Mending"
+  assert graveyard A count 0
+}
+
+scenario "leyline of the void begins on the battlefield from the opening hand" {
+  opening hand
+  battlefield A: "Island", "Plains"
+  hand A: "Faithful Mending", "Griselbrand", "Swamp"
+  hand B: "Leyline of the Void"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithful Mending"
+  turn 1 precombat_main A: discard "Griselbrand"
+  turn 1 precombat_main A: discard "Swamp"
+  run_to turn 1 end
+  assert battlefield B contains "Leyline of the Void"
+  assert exile A contains "Griselbrand"
+}
+
+# Leyline only watches the opponent's graveyard: its controller's own
+# reanimation is unaffected.
+scenario "leyline of the void: ephemerate still rebounds under the opponent's leyline" {
+  battlefield A: "Plains", "Solitude"
+  battlefield B: "Leyline of the Void", "Hill Giant", "Craw Wurm"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep A: trigger "Solitude" targeting "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+  assert exile A contains "Ephemerate"
+  assert battlefield A contains "Solitude"
+}
+
+# Rest in Peace's enters trigger can be responded to: the graveyard is
+# still there. Goryo's itself is exiled as it resolves.
+scenario "rest in peace: goryo's in response to its enters trigger still returns the legend" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Plains"
+  graveyard A: "Griselbrand", "Opt"
+  hand A: "Goryo's Vengeance"
+  hand B: "Rest in Peace"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rest in Peace"
+  turn 2 A: cast "Goryo's Vengeance" targeting "Griselbrand" in response to trigger "Rest in Peace"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Griselbrand"
+  assert exile A contains "Goryo's Vengeance"
+  assert exile A contains "Opt"
+  run_to turn 3 upkeep
+  assert exile A contains "Griselbrand"
+}
+
+scenario "rest in peace: unmarked grave's card and the spell itself are exiled" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Rest in Peace"
+  hand A: "Unmarked Grave"
+  library A: "Archon of Cruelty", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unmarked Grave"
+  turn 1 A: choose "Archon of Cruelty"
+  run_to turn 1 end
+  assert exile A contains "Archon of Cruelty"
+  assert exile A contains "Unmarked Grave"
+  assert graveyard A count 0
+}
+
+# Relic's first ability: the targeted player chooses the card.
+scenario "relic of progenitus tap ability in response to goryo's: the reanimator player chooses what to exile" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Relic of Progenitus"
+  graveyard A: "Griselbrand", "Faithful Mending"
+  hand A: "Goryo's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 B: activate "Relic of Progenitus" targeting player A in response to "Goryo's Vengeance"
+  turn 1 A: choose "Faithful Mending"
+  run_to turn 1 begin_combat
+  assert exile A contains "Faithful Mending"
+  assert battlefield A contains "Griselbrand"
+}
+
+scenario "relic of progenitus cracked in response: goryo's does nothing, and its controller draws" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Relic of Progenitus", "Island"
+  graveyard A: "Griselbrand", "Faithful Mending"
+  graveyard B: "Opt"
+  hand A: "Goryo's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 B: activate "Relic of Progenitus" ability 2 in response to "Goryo's Vengeance"
+  run_to turn 1 begin_combat
+  assert exile A contains "Griselbrand"
+  assert exile A contains "Faithful Mending"
+  assert exile B contains "Opt"
+  assert exile B contains "Relic of Progenitus"
+  assert graveyard A contains "Goryo's Vengeance"
+  assert hand B count 1
+}
+
+scenario "surgical extraction for life in response to goryo's: every Griselbrand is gone" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance", "Griselbrand"
+  hand B: "Surgical Extraction"
+  library A: "Island", "Griselbrand", "Swamp", "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 B: cast "Surgical Extraction" paying_life 1 targeting "Griselbrand" in response to "Goryo's Vengeance"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains 4 "Griselbrand"
+  assert hand A count 0
+  assert library A count 2
+  assert graveyard A contains "Goryo's Vengeance"
+}
+
+scenario "surgical extraction can't target a basic land card" {
+  graveyard A: "Swamp"
+  hand B: "Surgical Extraction"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Surgical Extraction" paying_life 1 targeting "Swamp"
+  run_to turn 1 end
+}
+
+scenario "faerie macabre from hand in response to persist" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Archon of Cruelty", "Solitude"
+  hand A: "Persist"
+  hand B: "Faerie Macabre"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Persist" targeting "Archon of Cruelty"
+  turn 1 B: activate "Faerie Macabre" targeting "Archon of Cruelty", "Solitude" in response to "Persist"
+  run_to turn 1 begin_combat
+  assert exile A contains "Archon of Cruelty"
+  assert exile A contains "Solitude"
+  assert graveyard B contains "Faerie Macabre"
+  assert graveyard A contains "Persist"
+}
+
+scenario "containment priest: goryo's exiles the creature instead" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Containment Priest"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  run_to turn 1 begin_combat
+  assert exile A contains "Griselbrand"
+  assert battlefield A lacks "Griselbrand"
+}
+
+scenario "containment priest flashed in response to ephemerate: the flickered creature never returns" {
+  battlefield A: "Plains", "Atraxa, Grand Unifier"
+  battlefield B: 2 "Plains"
+  hand A: "Ephemerate"
+  hand B: "Containment Priest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Atraxa, Grand Unifier"
+  turn 1 B: cast "Containment Priest" in response to "Ephemerate"
+  run_to turn 1 end
+  assert exile A contains "Atraxa, Grand Unifier"
+  assert battlefield A lacks "Atraxa, Grand Unifier"
+  assert hand A count 0
+}
+
+scenario "containment priest: a hard-cast or evoked creature still enters" {
+  battlefield B: "Containment Priest", "Hill Giant"
+  hand A: "Solitude", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Containment Priest"
+  run_to turn 1 end
+  assert exile B contains "Containment Priest"
+  assert life B 22
+  assert graveyard A contains "Solitude"
+}
+
+# Cage stops creature cards entering from graveyards and libraries and
+# spells cast from them. A flicker returns from exile and rebound casts
+# from exile: both work.
+scenario "grafdigger's cage: goryo's and persist do nothing, flashback is off, ephemerate and its rebound work" {
+  battlefield A: 2 "Swamp", "Plains", 3 "Island", "Solitude"
+  battlefield B: "Grafdigger's Cage", "Hill Giant", "Craw Wurm"
+  graveyard A: "Griselbrand", "Faithful Mending"
+  hand A: "Goryo's Vengeance", "Ephemerate"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Faithful Mending" from graveyard
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep A: trigger "Solitude" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard A contains "Griselbrand"
+  assert graveyard A contains "Goryo's Vengeance"
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Hill Giant"
+  run_to turn 3 precombat_main
+  assert exile B contains "Craw Wurm"
+}
+
+# ---- counterspells and timing --------------------------------------------
+
+scenario "force of negation pitched on the reanimator's turn: goryo's is exiled, the creature stays put" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance"
+  hand B: "Force of Negation", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 B: cast "Force of Negation" alternative discarding "Opt" targeting "Goryo's Vengeance"
+  run_to turn 1 end
+  assert exile A contains "Goryo's Vengeance"
+  assert graveyard A contains "Griselbrand"
+  assert exile B contains "Opt"
+}
+
+scenario "force of negation exiles faithful mending: no flashback" {
+  battlefield A: "Plains", "Island"
+  hand A: "Faithful Mending"
+  hand B: "Force of Negation", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithful Mending"
+  turn 1 B: cast "Force of Negation" alternative discarding "Opt" targeting "Faithful Mending"
+  run_to turn 1 end
+  assert exile A contains "Faithful Mending"
+  assert life A 20
+}
+
+scenario "force of negation can't target solitude or atraxa on the stack" {
+  battlefield A: 5 "Plains"
+  hand A: "Solitude"
+  hand B: "Force of Negation", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude"
+  illegal turn 1 B: cast "Force of Negation" alternative discarding "Opt" targeting "Solitude"
+  run_to turn 1 end
+  assert battlefield A contains "Solitude"
+}
+
+# Teferi, Time Raveler: opponents cast only at sorcery timing, so no
+# Ephemerate with the exile trigger on the stack, no Goryo's in an end
+# step, and no rebound (cast during the upkeep trigger's resolution).
+scenario "teferi, time raveler: no ephemerate in response to the goryo's exile trigger" {
+  battlefield A: 2 "Swamp", "Plains"
+  battlefield B: "Teferi, Time Raveler"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  illegal turn 1 end A: cast "Ephemerate" targeting "Griselbrand" in response to trigger "Goryo's Vengeance"
+  run_to turn 2 upkeep
+  assert exile A contains "Griselbrand"
+  assert hand A contains "Ephemerate"
+}
+
+scenario "teferi, time raveler: ephemerate cast in the main phase can't be cast again by rebound" {
+  battlefield A: "Plains", "Solitude"
+  battlefield B: "Teferi, Time Raveler", "Hill Giant", "Craw Wurm"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+  assert exile A contains "Ephemerate"
+}
+
+scenario "consign to memory counters the goryo's exile trigger: the creature stays for good" {
+  battlefield A: 2 "Swamp", "Island"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 end A: cast "Consign to Memory" targeting "Goryo's Vengeance" in response to trigger "Goryo's Vengeance"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Griselbrand"
+}
+
+scenario "consign to memory counters atraxa's enters trigger" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Island"
+  graveyard A: "Atraxa, Grand Unifier"
+  hand A: "Goryo's Vengeance"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  turn 1 B: cast "Consign to Memory" targeting "Atraxa, Grand Unifier" in response to trigger "Atraxa, Grand Unifier"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert library A count 40
+}
+
+# ---- persist-style returns ------------------------------------------------
+
+# The creature that comes back is a new object: the Goryo's trigger does
+# not exile it (CR 400.7).
+scenario "undying malice on a goryo'd griselbrand: killed, it returns and is not exiled at the end step" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Swamp"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance", "Undying Malice"
+  hand B: "Go for the Throat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Go for the Throat" targeting "Griselbrand"
+  turn 1 begin_combat A: cast "Undying Malice" targeting "Griselbrand" in response to "Go for the Throat"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Griselbrand"
+  assert pt "Griselbrand" 8 8
+}
+
+scenario "kitchen finks persists back, and ephemerate clears the -1/-1 counter" {
+  battlefield A: "Plains", "Kitchen Finks"
+  battlefield B: "Mountain"
+  hand A: "Ephemerate"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Kitchen Finks"
+  turn 1 begin_combat A: check pt "Kitchen Finks" 2 1
+  turn 1 begin_combat A: cast "Ephemerate" targeting "Kitchen Finks"
+  run_to turn 1 end
+  assert pt "Kitchen Finks" 3 2
+  assert life A 24
+}
+
+scenario "leyline of the void: kitchen finks is exiled and does not persist" {
+  battlefield A: "Kitchen Finks"
+  battlefield B: "Mountain", "Leyline of the Void"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Kitchen Finks"
+  run_to turn 1 end
+  assert exile A contains "Kitchen Finks"
+  assert battlefield A lacks "Kitchen Finks"
+}
+
+# ---- warp and impending with Ephemerate ----------------------------------
+
+scenario "warped quantum riddler + ephemerate: the new object is not exiled at the end step" {
+  battlefield A: 2 "Island", "Plains"
+  hand A: "Quantum Riddler", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Quantum Riddler"
+}
+
+scenario "impending overlord of the balemurk is not a creature: ephemerate can't target it" {
+  battlefield A: 2 "Swamp", "Plains"
+  hand A: "Overlord of the Balemurk", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: wait
+  turn 1 A: check is not "Overlord of the Balemurk" creature
+  illegal turn 1 begin_combat A: cast "Ephemerate" targeting "Overlord of the Balemurk"
+  run_to turn 2 upkeep
+  assert counters "Overlord of the Balemurk" time 4
+  assert graveyard A count 4
+}
+
+# ---- Elesh Norn -----------------------------------------------------------
+
+scenario "the opponent's elesh norn, mother of machines: archon of cruelty's enters trigger doesn't happen" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Elesh Norn, Mother of Machines"
+  graveyard A: "Archon of Cruelty"
+  hand A: "Persist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Persist" targeting "Archon of Cruelty"
+  run_to turn 1 end
+  assert battlefield A contains "Archon of Cruelty"
+  assert battlefield B contains "Elesh Norn, Mother of Machines"
+  assert life B 20
+}
+
+scenario "thoughtseize takes the reanimation spell, not a land" {
+  battlefield B: "Swamp"
+  hand A: "Griselbrand", "Goryo's Vengeance", "Swamp"
+  hand B: "Thoughtseize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thoughtseize" targeting player A
+  turn 2 precombat_main B: discard "Goryo's Vengeance"
+  run_to turn 2 end
+  assert graveyard A contains "Goryo's Vengeance"
+  assert hand A count 2
+  assert life B 18
+}
+
+# ---- second batch ----------------------------------------------------------
+
+scenario "emperor of bones: the exiled legend comes back with haste and a finality counter and is sacrificed into exile" {
+  battlefield A: 2 "Swamp", "Emperor of Bones"
+  graveyard A: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Emperor of Bones" targeting "Griselbrand"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: activate "Emperor of Bones"
+  turn 1 A: attack "Griselbrand"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert pt "Emperor of Bones" 4 4
+  assert counters "Griselbrand" finality 1
+  run_to turn 2 upkeep
+  assert exile A contains "Griselbrand"
+  assert graveyard A lacks "Griselbrand"
+}
+
+scenario "emperor of bones + ephemerate: the flickered creature has no finality counter and is not sacrificed" {
+  battlefield A: 2 "Swamp", "Plains", "Emperor of Bones"
+  graveyard A: "Griselbrand"
+  start turn 1 A precombat_main
+  hand A: "Ephemerate"
+  turn 1 begin_combat A: trigger "Emperor of Bones" targeting "Griselbrand"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: activate "Emperor of Bones"
+  turn 1 postcombat_main A: cast "Ephemerate" targeting "Griselbrand"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Griselbrand"
+  assert counters "Griselbrand" finality 0
+}
+
+# Channel costs {1} less for each legendary creature you control.
+scenario "otawara saves a goryo'd griselbrand from the end-step exile, for three mana" {
+  battlefield A: 2 "Swamp", 3 "Island"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance", "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 postcombat_main A: activate "Otawara, Soaring City" targeting "Griselbrand"
+  run_to turn 2 upkeep
+  assert hand A contains "Griselbrand"
+  assert graveyard A contains "Otawara, Soaring City"
+  assert exile A lacks "Griselbrand"
+}
+
+scenario "rest in peace: ephemerate still rebounds" {
+  battlefield A: "Plains", "Solitude"
+  battlefield B: "Rest in Peace", "Hill Giant", "Craw Wurm"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep A: trigger "Solitude" targeting "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+  assert exile A contains "Ephemerate"
+}
+
+scenario "unmarked grave into persist: archon on turn four" {
+  battlefield A: 4 "Swamp"
+  hand A: "Unmarked Grave", "Persist"
+  library A: "Island", "Archon of Cruelty", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unmarked Grave"
+  turn 1 A: choose "Archon of Cruelty"
+  turn 1 A: wait
+  turn 1 A: cast "Persist" targeting "Archon of Cruelty"
+  run_to turn 1 begin_combat
+  assert pt "Archon of Cruelty" 5 5
+  assert life B 17
+}
+
+scenario "persist on solitude: a 2/1 that still exiles" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Solitude"
+  hand A: "Persist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Persist" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Solitude" 2 1
+  assert exile B contains "Hill Giant"
+}
+
+scenario "teferi, time raveler: no goryo's in the end step, no evoked solitude on the opponent's turn" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Teferi, Time Raveler", "Hill Giant"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance", "Solitude", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 end A: check cannot_cast "Goryo's Vengeance"
+  turn 2 end A: check cannot_cast "Solitude"
+  turn 3 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Griselbrand"
+}
+
+# Dress Down: the Goryo's trigger is not the creature's ability, so the
+# exile still happens; the creature's own abilities are gone.
+scenario "dress down in response to goryo's: atraxa has no enters trigger and no lifelink, and is still exiled" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Island"
+  graveyard A: "Atraxa, Grand Unifier"
+  hand A: "Goryo's Vengeance"
+  hand B: "Dress Down"
+  library B: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  turn 1 B: cast "Dress Down" in response to "Goryo's Vengeance"
+  turn 1 A: attack "Atraxa, Grand Unifier"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+  assert life B 13
+  run_to turn 2 upkeep
+  assert exile A contains "Atraxa, Grand Unifier"
+  assert graveyard B contains "Dress Down"
+}
+
+# With Dress Down out an evoked creature has no evoke, so no sacrifice
+# trigger (and no enters trigger): it stays.
+scenario "dress down: an evoked solitude is not sacrificed" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Dress Down", "Solitude", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Solitude"
+  assert battlefield B contains "Hill Giant"
+  assert has "Solitude" lifelink
+}
+
+scenario "psychic frog under leyline of the void: the discard is exiled, the counter still comes; flying needs three graveyard cards" {
+  battlefield A: "Psychic Frog"
+  battlefield B: "Leyline of the Void"
+  graveyard A: "Opt", "Shock", "Island"
+  hand A: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Psychic Frog" discarding "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: activate "Psychic Frog" ability 2
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Psychic Frog"
+  run_to turn 1 begin_combat
+  assert pt "Psychic Frog" 2 3
+  assert has "Psychic Frog" flying
+  assert exile A count 4
+}
+
+# Legend rule: a second Griselbrand from Goryo's; the kept one is chosen.
+scenario "goryo's a second griselbrand: keep the old one and the new one goes back to the graveyard" {
+  battlefield A: 2 "Swamp", "Griselbrand"
+  graveyard A: "Griselbrand"
+  hand A: "Goryo's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting auto
+  turn 1 A: keep oldest "Griselbrand"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Griselbrand"
+  assert graveyard A contains "Griselbrand"
+  assert exile A lacks "Griselbrand"
+}
+
+scenario "priest of fell rites returns atraxa for good" {
+  battlefield A: "Priest of Fell Rites"
+  graveyard A: "Atraxa, Grand Unifier"
+  library A: "Island", "Shock", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Priest of Fell Rites" targeting "Atraxa, Grand Unifier"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Atraxa, Grand Unifier"
+  assert life A 17
+  assert graveyard A contains "Priest of Fell Rites"
+  assert hand A count 2
+}
+
+scenario "surgical extraction on the reanimation spell: goryo's copies leave hand and library" {
+  battlefield B: "Swamp"
+  graveyard A: "Goryo's Vengeance"
+  hand A: "Goryo's Vengeance", "Griselbrand"
+  hand B: "Surgical Extraction"
+  library A: "Goryo's Vengeance", "Island", "Goryo's Vengeance", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Surgical Extraction" targeting "Goryo's Vengeance"
+  run_to turn 2 begin_combat
+  assert exile A contains 4 "Goryo's Vengeance"
+  assert hand A count 1
+  assert library A count 2
+  assert life B 20
+}
+
+# ---- third batch -----------------------------------------------------------
+
+scenario "thoughtseize yourself: discard atraxa, then goryo's it" {
+  battlefield A: 3 "Swamp"
+  hand A: "Thoughtseize", "Atraxa, Grand Unifier", "Goryo's Vengeance", "Griselbrand"
+  library A: "Island", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player A
+  turn 1 precombat_main A: discard "Atraxa, Grand Unifier"
+  turn 1 A: wait
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Atraxa, Grand Unifier"
+  assert life A 18
+  assert hand A contains "Griselbrand"
+  assert hand A count 3
+}
+
+# Splice onto Arcane (CR 702.47): the spliced card stays in hand and its
+# text, target included, is added to the spell.
+scenario "goryo's spliced onto goryo's: two legends for five mana, one card kept" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Griselbrand", "Atraxa, Grand Unifier"
+  hand A: "Goryo's Vengeance", "Goryo's Vengeance"
+  library A: "Island", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" splicing "Goryo's Vengeance" targeting "Griselbrand", "Atraxa, Grand Unifier"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Griselbrand"
+  assert battlefield A contains "Atraxa, Grand Unifier"
+  assert hand A contains "Goryo's Vengeance"
+  assert has "Atraxa, Grand Unifier" haste
+  run_to turn 2 upkeep
+  assert exile A contains "Griselbrand"
+  assert exile A contains "Atraxa, Grand Unifier"
+}
+
+# Archon's trigger has one target; with none legal it is removed from the
+# stack and none of it happens (CR 603.3d).
+scenario "leyline of sanctity: archon of cruelty's trigger has no target, so no draw and no life" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Leyline of Sanctity", "Grizzly Bears"
+  graveyard A: "Archon of Cruelty"
+  hand A: "Persist", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Persist" targeting "Archon of Cruelty"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Thoughtseize" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Archon of Cruelty"
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 20
+  assert life B 20
+  assert hand A count 1
+}
+
+scenario "archon of cruelty against an empty board and hand still drains" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Archon of Cruelty"
+  hand A: "Persist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Persist" targeting "Archon of Cruelty"
+  run_to turn 1 end
+  assert life B 17
+  assert life A 23
+  assert hand A count 1
+}
+
+scenario "griselbrand twice: fourteen cards, and the cleanup discard feeds the graveyard" {
+  battlefield A: "Griselbrand"
+  hand A: "Atraxa, Grand Unifier"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: activate "Griselbrand"
+  turn 1 cleanup A: discard "Atraxa, Grand Unifier"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert graveyard A contains "Atraxa, Grand Unifier"
+  assert graveyard A count 8
+  assert life A 6
+}
+
+# Vexing Bauble counters spells cast without mana being spent: a pitched
+# Solitude or Force of Negation, and Ephemerate's rebound cast.
+scenario "vexing bauble counters an evoked solitude, which is then a persist target" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Vexing Bauble", "Hill Giant"
+  hand A: "Solitude", "Savannah Lions", "Persist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: wait
+  turn 1 A: cast "Persist" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Solitude"
+  assert pt "Solitude" 2 1
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Savannah Lions"
+}
+
+scenario "vexing bauble counters ephemerate's rebound cast" {
+  battlefield A: "Plains", "Solitude"
+  battlefield B: "Vexing Bauble", "Hill Giant", "Craw Wurm"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  run_to turn 3 precombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+  assert graveyard A contains "Ephemerate"
+}
+
+scenario "grafdigger's cage doesn't stop emperor of bones: the card enters from exile" {
+  battlefield A: 2 "Swamp", "Emperor of Bones"
+  battlefield B: "Grafdigger's Cage"
+  graveyard A: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Emperor of Bones" targeting "Griselbrand"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: activate "Emperor of Bones"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Griselbrand"
+}
+
+scenario "containment priest exiles emperor of bones's creature" {
+  battlefield A: 2 "Swamp", "Emperor of Bones"
+  battlefield B: "Containment Priest"
+  graveyard A: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Emperor of Bones" targeting "Griselbrand"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: activate "Emperor of Bones"
+  run_to turn 1 declare_attackers
+  assert battlefield A lacks "Griselbrand"
+  assert exile A contains "Griselbrand"
+}
+
+scenario "unearth cycled at instant speed" {
+  battlefield A: 2 "Swamp"
+  hand A: "Unearth"
+  library A: "Griselbrand", "Island"
+  start turn 2 B precombat_main
+  turn 2 end A: activate "Unearth"
+  run_to turn 3 upkeep
+  assert hand A contains "Griselbrand"
+  assert graveyard A contains "Unearth"
+}
+
+# Mystical Dispute costs {U} against a blue spell; Psychic Frog is blue.
+scenario "mystical dispute for one blue against psychic frog" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Island"
+  hand A: "Psychic Frog"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Psychic Frog"
+  turn 1 B: cast "Mystical Dispute" targeting "Psychic Frog"
+  run_to turn 1 end
+  assert graveyard A contains "Psychic Frog"
+}
+
+scenario "rest in peace: an evoked solitude is exiled when sacrificed, and persist has no target after" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Rest in Peace", "Hill Giant"
+  hand A: "Solitude", "Savannah Lions", "Persist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Persist"
+  run_to turn 1 end
+  assert exile A contains "Solitude"
+  assert exile B contains "Hill Giant"
+}
+
+# ---- fourth batch ----------------------------------------------------------
+
+# Atraxa: a card with two types can be taken for either, so two artifact
+# creatures can both be taken (one as the artifact, one as the creature).
+scenario "atraxa takes two artifact creatures, one for each of their types" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Atraxa, Grand Unifier"
+  hand A: "Goryo's Vengeance"
+  library A: "Ornithopter", "Memnite", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  run_to turn 1 begin_combat
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Memnite"
+  assert hand A contains "Island"
+  assert library A count 0
+}
+
+scenario "atraxa: three creature cards and nothing else, only one is taken" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Atraxa, Grand Unifier"
+  hand A: "Goryo's Vengeance"
+  library A: "Grizzly Bears", "Hill Giant", "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  turn 1 A: choose "Griselbrand"
+  run_to turn 1 begin_combat
+  assert hand A contains "Griselbrand"
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "tainted indulgence on the stack doesn't count its own mana value" {
+  battlefield A: "Island", "Swamp"
+  graveyard A: "Island", "Opt", "Hill Giant", "Serra Angel"
+  hand A: "Tainted Indulgence"
+  library A: "Forest", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tainted Indulgence"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "evoked solitude with no target is just sacrificed" {
+  battlefield B: "Hill Giant"
+  hand A: "Solitude", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting none
+  run_to turn 1 end
+  assert graveyard A contains "Solitude"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "fallaji archaeologist: the player picks among the milled noncreature cards" {
+  battlefield A: 2 "Island"
+  hand A: "Fallaji Archaeologist"
+  library A: "Persist", "Goryo's Vengeance", "Atraxa, Grand Unifier", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fallaji Archaeologist"
+  turn 1 A: choose "Goryo's Vengeance"
+  run_to turn 1 begin_combat
+  assert hand A contains "Goryo's Vengeance"
+  assert graveyard A contains "Persist"
+  assert graveyard A contains "Atraxa, Grand Unifier"
+  assert pt "Fallaji Archaeologist" 0 3
+}
+
+scenario "not dead after all on a persisted archon: it comes back without the counter, with a role, and drains again" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Swamp"
+  graveyard A: "Archon of Cruelty"
+  hand A: "Persist", "Not Dead After All"
+  hand B: "Forest", "Go for the Throat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Persist" targeting "Archon of Cruelty"
+  turn 1 begin_combat B: cast "Go for the Throat" targeting "Archon of Cruelty"
+  turn 1 begin_combat A: cast "Not Dead After All" targeting "Archon of Cruelty" in response to "Go for the Throat"
+  run_to turn 1 end
+  assert battlefield A contains "Archon of Cruelty"
+  assert pt "Archon of Cruelty" 7 7
+  assert tapped "Archon of Cruelty"
+  assert life B 14
+  assert life A 26
+}

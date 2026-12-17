@@ -4228,12 +4228,16 @@ impl GameState {
                 self.pending_granters.clear();
                 self.flow = Flow::Discarding;
             }
-            // CR 714.3b: as the precombat main phase begins, the active
-            // player puts a lore counter on each Saga they control.
+            // CR 714.3c: as the precombat main phase begins, the active
+            // player puts a lore counter on each Saga they control with
+            // one or more chapter abilities.
             Step::PrecombatMain if self.saga_count > 0 => {
                 let sagas: Vec<ObjId> = self
                     .permanents_of(active)
-                    .filter(|id| self.pool.get(self.objects[*id].def).final_chapter > 0)
+                    .filter(|id| {
+                        self.pool.get(self.objects[*id].def).final_chapter > 0
+                            && self.final_chapter_now(*id).is_some()
+                    })
                     .collect();
                 for id in sagas {
                     self.add_counters(id, crate::card::CounterKind::Lore, 1);

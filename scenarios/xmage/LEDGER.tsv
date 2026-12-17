@@ -4773,7 +4773,7 @@ pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithGiveCount
 pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithCantGiveAnyCounters	
 pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithCantGiveSomeCounters	
 pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithMultiples	
-fail	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithMinusPlus	"The Ozolith" is creature is false, expected true
+pass	cards/single/iko/TheOzolithTest.java	TheOzolithTest.testTheOzolithMinusPlus	
 pass	cards/single/iko/UnbreakableBondTest.java	UnbreakableBondTest.testLifelinkCounter	
 uncovered	cards/single/iko/UnpredictableCycloneTest.java	UnpredictableCycloneTest.testCyclone	uncovered card: Unpredictable Cyclone
 uncovered	cards/single/iko/UnpredictableCycloneTest.java	UnpredictableCycloneTest.testLandCycle	uncovered card: Unpredictable Cyclone

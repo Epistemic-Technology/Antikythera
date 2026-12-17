@@ -1,0 +1,758 @@
+# Modern Ruby Storm: cost reducers, storm counts, Past in Flames, impulse
+# draws, Wish, splice, and the hate cards the deck has to play through.
+
+scenario "two Ruby Medallions: Past in Flames costs {1}{R}" {
+  battlefield A: 2 "Ruby Medallion", 2 "Mountain"
+  hand A: "Past in Flames"
+  turn 1 A: cast "Past in Flames"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Past in Flames"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "two Ruby Medallions reduce only generic mana: Pyretic Ritual still costs {R}" {
+  battlefield A: 2 "Ruby Medallion"
+  hand A: "Pyretic Ritual"
+  turn 1 A: check cannot_cast "Pyretic Ritual"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Pyretic Ritual"
+}
+
+scenario "Ral and a Ruby Medallion together: Reckless Impulse costs {R}" {
+  battlefield A: "Ral, Monsoon Mage", "Ruby Medallion", "Mountain"
+  hand A: "Reckless Impulse"
+  library A: "Island", "Forest", "Swamp"
+  turn 1 A: cast "Reckless Impulse"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Reckless Impulse"
+  assert exile A contains "Island"
+  assert exile A contains "Forest"
+}
+
+scenario "Ruby Medallion makes Ral, Monsoon Mage cost {R}" {
+  battlefield A: "Ruby Medallion", "Mountain"
+  hand A: "Ral, Monsoon Mage"
+  turn 1 A: cast "Ral, Monsoon Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ral, Monsoon Mage"
+}
+
+scenario "Ruby Medallion reduces a flashback cost Past in Flames grants" {
+  battlefield A: "Ruby Medallion", 7 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Lava Axe"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Lava Axe" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains "Lava Axe"
+}
+
+scenario "Ruby Medallion reduces Past in Flames's own flashback cost" {
+  battlefield A: "Ruby Medallion", 5 "Mountain"
+  graveyard A: "Past in Flames", "Shock"
+  turn 1 A: cast "Past in Flames" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Past in Flames"
+  assert exile A contains "Shock"
+}
+
+scenario "Manamorphose under a Ruby Medallion costs one mana and makes two of any colors" {
+  battlefield A: "Ruby Medallion", "Mountain"
+  hand A: "Manamorphose", "Lightning Helix"
+  turn 1 A: cast "Manamorphose"
+  turn 1 A: choose red
+  turn 1 A: choose white
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+  assert hand A count 1
+}
+
+scenario "ritual mana empties between steps" {
+  battlefield A: 2 "Mountain"
+  hand A: "Pyretic Ritual", "Lightning Bolt"
+  turn 1 upkeep A: cast "Pyretic Ritual"
+  turn 1 precombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "storm counts an opponent's spell cast this turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock", "Grapeshot"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting player A in response to "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 15
+}
+
+scenario "storm counts a countered spell" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock", "Grapeshot"
+  hand B: "Counterspell"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock" in response to "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "a second Grapeshot counts the first but not its copies" {
+  battlefield A: 5 "Mountain"
+  hand A: "Shock", 2 "Grapeshot"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "a storm copy may be given a new target" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Shock", "Grapeshot"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Llanowar Elves"
+}
+
+scenario "Eidolon of the Great Revel triggers for the Grapeshot cast, not for its copies" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Eidolon of the Great Revel"
+  hand A: "Shock", "Grapeshot"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 16
+}
+
+scenario "Chalice of the Void on two counters Grapeshot but not its storm copies" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Shock", "Grapeshot"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Grapeshot"
+}
+
+scenario "Flusterstorm counters the Grapeshot card; the storm trigger still copies it" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand A: 2 "Shock", "Grapeshot"
+  hand B: "Flusterstorm"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 B: cast "Flusterstorm" targeting "Grapeshot" in response to "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A contains "Grapeshot"
+}
+
+scenario "Consign to Memory counters the storm trigger; the Grapeshot itself resolves" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand A: 2 "Shock", "Grapeshot"
+  hand B: "Consign to Memory"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 B: cast "Consign to Memory" targeting "Grapeshot" in response to "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Mindbreak Trap: storm copies aren't spells an opponent cast" {
+  battlefield A: 3 "Mountain"
+  hand A: "Shock", "Grapeshot"
+  hand B: "Mindbreak Trap"
+  turn 1 upkeep A: cast "Shock" targeting player B
+  turn 1 precombat_main A: cast "Grapeshot" targeting player B
+  turn 1 precombat_main B: wait one
+  illegal turn 1 precombat_main B: cast "Mindbreak Trap" alternative targeting any "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand B contains "Mindbreak Trap"
+}
+
+scenario "Mindbreak Trap after the storm trigger resolves exiles the Grapeshot and every copy" {
+  battlefield A: 4 "Mountain"
+  hand A: 2 "Shock", "Grapeshot"
+  hand B: "Mindbreak Trap"
+  turn 1 upkeep A: cast "Shock" targeting player B
+  turn 1 upkeep A: wait
+  turn 1 upkeep A: cast "Shock" targeting player B
+  turn 1 precombat_main A: cast "Grapeshot" targeting player B
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: check stack count 3
+  turn 1 precombat_main B: cast "Mindbreak Trap" alternative targeting any "Grapeshot", any "Grapeshot", any "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Grapeshot"
+  assert graveyard B contains "Mindbreak Trap"
+}
+
+scenario "Remand on Grapeshot: the copies still resolve and the recast counts three spells" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock", "Grapeshot"
+  hand B: "Remand"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 B: cast "Remand" targeting "Grapeshot" in response to "Grapeshot"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert graveyard A contains "Grapeshot"
+}
+
+scenario "Remand on a spell cast with flashback exiles it" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Past in Flames"
+  graveyard A: "Shock"
+  hand B: "Remand"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  turn 1 B: cast "Remand" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Shock"
+  assert hand A lacks "Shock"
+}
+
+scenario "Past in Flames: the flashback lasts only until end of turn" {
+  battlefield A: 5 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Shock"
+  turn 1 A: cast "Past in Flames"
+  illegal turn 3 A: cast "Shock" from graveyard targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Shock"
+}
+
+scenario "Past in Flames: a Grapeshot flashed back has storm and counts the flashback spells" {
+  battlefield A: 7 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Shock", "Grapeshot"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains "Grapeshot"
+  assert exile A contains "Shock"
+  assert graveyard A contains "Past in Flames"
+}
+
+scenario "Past in Flames flashed back gives flashback to the cards put there since the first" {
+  battlefield A: 11 "Mountain"
+  hand A: "Past in Flames", "Shock"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Past in Flames"
+  assert exile A contains "Shock"
+}
+
+scenario "Past in Flames gives Valakut Awakening flashback" {
+  battlefield A: 7 "Mountain"
+  hand A: "Past in Flames", "Shock"
+  graveyard A: "Valakut Awakening // Valakut Stoneforge"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Valakut Awakening" from graveyard
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Forest"
+  assert hand A contains "Island"
+  assert graveyard A count 1
+}
+
+scenario "Surgical Extraction in response to a flashed-back ritual: the one on the stack resolves" {
+  battlefield A: 6 "Mountain"
+  hand A: "Past in Flames", "Pyretic Ritual", "Lightning Bolt"
+  graveyard A: 2 "Pyretic Ritual"
+  hand B: "Surgical Extraction"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual" from graveyard
+  turn 1 B: cast "Surgical Extraction" paying_life 1 targeting any "Pyretic Ritual" in response to "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains 3 "Pyretic Ritual"
+  assert hand A count 0
+}
+
+scenario "Surgical Extraction in response to Past in Flames takes the Grapeshot" {
+  battlefield A: 6 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Grapeshot"
+  hand B: "Surgical Extraction"
+  turn 1 A: cast "Past in Flames"
+  turn 1 B: cast "Surgical Extraction" paying_life 1 targeting "Grapeshot" in response to "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grapeshot"
+  assert life B 18
+}
+
+scenario "Drannith Magistrate: no casting the cards Reckless Impulse exiles, but the land is played" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Reckless Impulse"
+  library A: "Lightning Bolt", "Mountain", "Island"
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Mountain"
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Drannith Magistrate: a card Wish brings in can't be cast" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Wish"
+  sideboard A: "Shock"
+  turn 1 A: cast "Wish"
+  illegal turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Grapeshot kills Drannith Magistrate and the Past in Flames flashbacks open up" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Shock", "Past in Flames", "Grapeshot"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: cast "Grapeshot" targeting "Drannith Magistrate"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Drannith Magistrate"
+  assert life B 16
+}
+
+scenario "Deafening Silence: the one Grapeshot still storms for the opponent's spell" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Deafening Silence", "Mountain"
+  hand A: "Shock", "Grapeshot"
+  hand B: "Lightning Bolt"
+  turn 1 upkeep B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Deafening Silence: after Wish, a noncreature card from outside can't be cast" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Deafening Silence"
+  hand A: "Wish"
+  sideboard A: "Shock"
+  turn 1 A: cast "Wish"
+  illegal turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Deafening Silence: after Wish, a creature card from outside can be cast" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Deafening Silence"
+  hand A: "Wish"
+  sideboard A: "Goblin Piker"
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Goblin Piker"
+  run_to turn 1 end
+  assert battlefield A contains "Goblin Piker"
+}
+
+scenario "Deafening Silence: no flashback after Past in Flames" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Deafening Silence"
+  hand A: "Past in Flames"
+  graveyard A: "Shock"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Trinisphere with a Ruby Medallion: Pyretic Ritual can't be cast for two" {
+  battlefield A: "Ruby Medallion", 2 "Mountain"
+  battlefield B: "Trinisphere"
+  hand A: "Pyretic Ritual"
+  turn 1 A: check cannot_cast "Pyretic Ritual"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Trinisphere with a Ruby Medallion: Pyretic Ritual costs three" {
+  battlefield A: "Ruby Medallion", 4 "Mountain"
+  battlefield B: "Trinisphere"
+  hand A: "Pyretic Ritual"
+  turn 1 A: cast "Pyretic Ritual"
+  run_to turn 1 begin_combat
+  assert tapped_count "Mountain" 3
+}
+
+scenario "Thalia and a Ruby Medallion cancel: Pyretic Ritual costs two" {
+  battlefield A: "Ruby Medallion", 3 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Pyretic Ritual"
+  turn 1 A: cast "Pyretic Ritual"
+  run_to turn 1 begin_combat
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Leyline of Sanctity: Grapeshot can't target the player" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Leyline of Sanctity", "Llanowar Elves"
+  hand A: "Grapeshot"
+  illegal turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: cast "Grapeshot" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Llanowar Elves"
+}
+
+scenario "Silence in response to a ritual: the mana floats and nothing more is cast" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Pyretic Ritual", "Grapeshot"
+  hand B: "Silence"
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 B: cast "Silence" in response to "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "splice: a Ruby Medallion reduces the total once, and the spliced Ritual is cast after" {
+  battlefield A: "Ruby Medallion", 3 "Mountain"
+  hand A: 2 "Desperate Ritual", "Empty the Warrens"
+  turn 1 A: cast "Desperate Ritual" splicing "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Empty the Warrens"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 6 "Goblin"
+  assert tapped_count "Mountain" 3
+  assert graveyard A contains 2 "Desperate Ritual"
+}
+
+scenario "splice: the total with a Ruby Medallion is three, not two" {
+  battlefield A: "Ruby Medallion", 2 "Mountain"
+  hand A: 2 "Desperate Ritual"
+  illegal turn 1 A: cast "Desperate Ritual" splicing "Desperate Ritual"
+  run_to turn 1 postcombat_main
+}
+
+scenario "splice: a spliced spell is one spell for storm" {
+  battlefield A: 4 "Mountain"
+  hand A: 2 "Desperate Ritual", "Grapeshot"
+  turn 1 A: cast "Desperate Ritual" splicing "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "splice from the hand onto a Desperate Ritual flashed back with Past in Flames" {
+  battlefield A: 8 "Mountain"
+  hand A: "Past in Flames", "Desperate Ritual", "Lava Axe"
+  graveyard A: "Desperate Ritual"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Desperate Ritual" from graveyard splicing "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert exile A contains "Desperate Ritual"
+  assert hand A contains "Desperate Ritual"
+}
+
+scenario "Wish for Grapeshot: storm counts the Wish" {
+  battlefield A: 6 "Mountain"
+  hand A: "Shock", "Wish"
+  sideboard A: "Grapeshot", "Empty the Warrens"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Grapeshot"
+}
+
+scenario "Wish for Empty the Warrens under a Ruby Medallion" {
+  battlefield A: "Ruby Medallion", 5 "Mountain"
+  hand A: "Wish"
+  sideboard A: "Grapeshot", "Empty the Warrens"
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Empty the Warrens"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Goblin"
+}
+
+scenario "a card Wish brought in is flashed back from the graveyard with Past in Flames" {
+  battlefield A: 9 "Mountain"
+  hand A: "Wish", "Past in Flames"
+  sideboard A: "Shock"
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Shock"
+}
+
+scenario "Wish flashed back with Past in Flames brings in a second card" {
+  battlefield A: 12 "Mountain"
+  hand A: "Wish", "Past in Flames"
+  sideboard A: "Shock", "Lightning Bolt"
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Wish" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains "Wish"
+}
+
+scenario "Galvanic Relay's storm copies each exile a card, all playable next turn" {
+  battlefield A: 5 "Mountain"
+  hand A: 2 "Shock", "Galvanic Relay"
+  library A: "Lightning Bolt", "Mountain", "Volcanic Hammer", 5 "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Galvanic Relay"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: wait
+  turn 3 A: play "Mountain"
+  turn 3 A: cast "Volcanic Hammer" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 10
+  assert battlefield A contains 6 "Mountain"
+}
+
+scenario "Reckless Impulse exiles Valakut Awakening: it is cast from exile the next turn" {
+  battlefield A: 5 "Mountain"
+  hand A: "Reckless Impulse", "Shock"
+  library A: "Valakut Awakening // Valakut Stoneforge", "Island", "Swamp", "Forest", "Plains", "Plains"
+  turn 1 A: cast "Reckless Impulse"
+  turn 3 A: cast "Valakut Awakening"
+  turn 3 A: choose "Shock"
+  turn 3 A: choose done
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Valakut Awakening"
+  assert library A contains "Shock"
+}
+
+scenario "Orcish Bowmasters: Manamorphose in the upkeep triggers it, the draw step's draw doesn't" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Manamorphose"
+  start turn 3 A
+  turn 3 upkeep A: cast "Manamorphose"
+  turn 3 upkeep B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert hand A count 2
+  assert counters "Orc Army" +1/+1 1
+}
+
+scenario "Narset, Parter of Veils: after the draw step Valakut Awakening draws nothing" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Narset, Parter of Veils"
+  hand A: "Valakut Awakening // Valakut Stoneforge", "Shock"
+  library A: "Forest", "Island", "Swamp"
+  start turn 3 A
+  turn 3 A: cast "Valakut Awakening"
+  turn 3 A: choose "Shock"
+  turn 3 A: choose done
+  run_to turn 3 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Forest"
+  assert library A contains "Shock"
+}
+
+scenario "Teferi, Time Raveler: no ritual in the upkeep, flashback in the main phase" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Pyretic Ritual", "Past in Flames"
+  graveyard A: "Lightning Bolt"
+  illegal turn 1 upkeep A: cast "Pyretic Ritual"
+  turn 1 precombat_main A: cast "Past in Flames"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Teferi, Time Raveler: no instant in response to the opponent's spell" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Teferi, Time Raveler", "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "Ethersworn Canonist: after a ritual, a Ruby Medallion but no Grapeshot" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Ethersworn Canonist"
+  hand A: "Pyretic Ritual", "Ruby Medallion", "Grapeshot"
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: cast "Ruby Medallion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ruby Medallion"
+  assert life B 20
+}
+
+scenario "Flusterstorm's copies each ask for {1}: one spare Mountain pays for only one" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand A: "Shock", "Grapeshot"
+  hand B: "Flusterstorm"
+  turn 1 upkeep A: cast "Shock" targeting player B
+  turn 1 precombat_main A: cast "Grapeshot" targeting player B
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Flusterstorm" targeting oldest "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Mountain" 4
+  assert life B 17
+}
+
+scenario "a countered Past in Flames is flashed back from the graveyard" {
+  battlefield A: 10 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Past in Flames"
+  graveyard A: "Shock"
+  hand B: "Counterspell"
+  turn 1 A: cast "Past in Flames"
+  turn 1 B: cast "Counterspell" targeting "Past in Flames" in response to "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Past in Flames"
+}
+
+scenario "Rest in Peace: spells resolve into exile and Past in Flames finds nothing" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Rest in Peace"
+  hand A: "Shock", "Past in Flames"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert exile A contains "Past in Flames"
+  assert life B 18
+}
+
+scenario "Trinisphere: a one-mana flashback from Past in Flames costs three" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Trinisphere"
+  hand A: "Past in Flames"
+  graveyard A: "Shock"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert tapped_count "Mountain" 7
+  assert life B 18
+}
+
+scenario "Ral, Monsoon Mage: storm copies aren't cast, so they neither flip nor add loyalty" {
+  # Seed 26: the first two flips are lost, the third (for Grapeshot) is won.
+  seed 26
+  battlefield A: "Ral, Monsoon Mage", 4 "Mountain"
+  hand A: 2 "Shock", "Grapeshot"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 13
+  assert counters "Ral, Leyline Prodigy" loyalty 5
+}

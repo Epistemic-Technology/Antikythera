@@ -1,0 +1,1047 @@
+# Modern Domain Zoo and Death's Shadow: domain with Triomes and Leyline of the
+# Guildpact, life payment, Death's Shadow sizing, Dress Down, revolt, ferocious,
+# double strike with trample, ward, and Blood Moon / Magus / Harbinger.
+
+scenario "domain: a Triome and a shock land give all five types" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Territorial Kavu", "Nishoba Brawler", "Wild Nacatl"
+  run_to turn 1 precombat_main
+  assert pt "Territorial Kavu" 5 5
+  assert pt "Nishoba Brawler" 5 3
+  assert pt "Wild Nacatl" 3 3
+}
+
+scenario "domain: Leyline of the Guildpact and one basic land is domain five" {
+  battlefield A: "Leyline of the Guildpact", "Forest", "Territorial Kavu", "Nishoba Brawler", "Wild Nacatl"
+  run_to turn 1 precombat_main
+  assert pt "Territorial Kavu" 5 5
+  assert pt "Nishoba Brawler" 5 3
+  assert pt "Wild Nacatl" 3 3
+}
+
+scenario "Leyline of the Guildpact: two Forests cast Tribal Flames for five" {
+  battlefield A: "Leyline of the Guildpact", 2 "Forest"
+  hand A: "Tribal Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tribal Flames" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Blood Moon: a Triome and a shock land are domain one" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Territorial Kavu", "Nishoba Brawler", "Wild Nacatl"
+  battlefield B: "Blood Moon"
+  run_to turn 1 precombat_main
+  assert pt "Territorial Kavu" 1 1
+  assert pt "Nishoba Brawler" 1 3
+  assert pt "Wild Nacatl" 2 2
+}
+
+scenario "Blood Moon then Leyline of the Guildpact: the later Leyline makes nonbasic lands every type" {
+  battlefield A: "Blood Moon", "Leyline of the Guildpact", "Indatha Triome", "Territorial Kavu"
+  run_to turn 1 precombat_main
+  assert pt "Territorial Kavu" 5 5
+}
+
+scenario "Leyline of the Guildpact then Blood Moon: nonbasic lands are just Mountains" {
+  battlefield A: "Leyline of the Guildpact", "Indatha Triome", "Steam Vents", "Territorial Kavu"
+  battlefield B: "Blood Moon"
+  run_to turn 1 precombat_main
+  assert pt "Territorial Kavu" 1 1
+  assert is not "Indatha Triome" Plains
+}
+
+scenario "Leyline of the Guildpact then Blood Moon: a basic land is still every type" {
+  battlefield A: "Leyline of the Guildpact", "Indatha Triome", "Forest", "Territorial Kavu"
+  battlefield B: "Blood Moon"
+  run_to turn 1 precombat_main
+  assert pt "Territorial Kavu" 5 5
+}
+
+scenario "Harbinger of the Seas: nonbasic lands are Islands, no black mana for Death's Shadow" {
+  life A 10
+  battlefield A: "Indatha Triome", "Blood Crypt", "Territorial Kavu", "Wild Nacatl"
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Death's Shadow", "Stubborn Denial"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Death's Shadow"
+  run_to turn 1 begin_combat
+  assert pt "Territorial Kavu" 1 1
+  assert pt "Wild Nacatl" 1 1
+  assert is "Blood Crypt" Island
+  assert is not "Blood Crypt" Swamp
+}
+
+# CR 613.6: Magus's type-changing effect applies in layer 4, before Dress Down
+# removes its ability in layer 6, so it keeps applying.
+scenario "Dress Down doesn't turn off Magus of the Moon" {
+  battlefield A: 2 "Island", "Indatha Triome"
+  battlefield B: "Magus of the Moon"
+  hand A: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Dress Down"
+  assert no_abilities "Magus of the Moon"
+  assert is "Indatha Triome" Mountain
+  assert is not "Indatha Triome" Plains
+}
+
+scenario "Dress Down: Territorial Kavu dies, Nishoba Brawler is 0/3, Death's Shadow is 13/13" {
+  life A 10
+  battlefield A: 2 "Island", "Territorial Kavu", "Nishoba Brawler", "Death's Shadow", "Wild Nacatl", "Plains", "Mountain"
+  hand A: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Death's Shadow" 3 3
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Territorial Kavu"
+  assert pt "Nishoba Brawler" 0 3
+  assert pt "Death's Shadow" 13 13
+  assert pt "Wild Nacatl" 1 1
+  run_to turn 2 precombat_main
+  assert pt "Death's Shadow" 3 3
+  assert pt "Wild Nacatl" 3 3
+}
+
+scenario "fetch, shock, Thoughtseize, Street Wraith: 20 to 13, then Death's Shadow grows" {
+  hand A: "Windswept Heath", "Thoughtseize", "Street Wraith", "Death's Shadow", "Blood Crypt"
+  hand B: "Lightning Bolt", "Mountain"
+  library A: "Overgrown Tomb", 20 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Windswept Heath"
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: choose "Overgrown Tomb"
+  turn 1 A: accept "Overgrown Tomb"
+  turn 1 A: wait
+  turn 1 A: check life A 17
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 end
+  assert life A 13
+  assert untapped_count "Overgrown Tomb" 0
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Windswept Heath"
+  turn 3 A: play "Blood Crypt"
+  turn 3 A: accept "Blood Crypt"
+  turn 3 A: cast "Death's Shadow"
+  run_to turn 3 begin_combat
+  assert life A 11
+  assert pt "Death's Shadow" 2 2
+}
+
+scenario "a fetch land finds a Triome, which enters tapped" {
+  battlefield A: "Windswept Heath"
+  library A: "Indatha Triome", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: choose "Indatha Triome"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert tapped "Indatha Triome"
+}
+
+scenario "a shock land may enter tapped with no life paid" {
+  hand A: "Steam Vents"
+  start turn 1 A precombat_main
+  turn 1 A: play "Steam Vents"
+  turn 1 A: decline "Steam Vents"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert tapped "Steam Vents"
+}
+
+scenario "Blood Moon: a fetch land can't be cracked" {
+  battlefield A: "Windswept Heath"
+  battlefield B: "Blood Moon"
+  library A: "Forest", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Windswept Heath"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Windswept Heath"
+  assert is "Windswept Heath" Mountain
+}
+
+scenario "revolt: cracking a fetch land turns on Renegade Rallier, which returns it" {
+  battlefield A: "Windswept Heath", "Forest", 2 "Plains"
+  hand A: "Renegade Rallier"
+  library A: "Temple Garden", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: choose "Temple Garden"
+  turn 1 A: decline "Temple Garden"
+  turn 1 A: wait
+  turn 1 A: cast "Renegade Rallier"
+  turn 1 A: trigger "Renegade Rallier" targeting "Windswept Heath"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Windswept Heath"
+  assert battlefield A contains "Temple Garden"
+  assert life A 19
+}
+
+scenario "revolt: no permanent left, Renegade Rallier returns nothing" {
+  battlefield A: "Forest", 2 "Plains"
+  graveyard A: "Windswept Heath"
+  hand A: "Renegade Rallier"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Renegade Rallier"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Windswept Heath"
+}
+
+scenario "revolt: Vengeful Rebel after a fetch land kills a 3/3" {
+  battlefield A: "Bloodstained Mire", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Vengeful Rebel"
+  library A: "Mountain", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bloodstained Mire"
+  turn 1 A: choose "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Vengeful Rebel"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Stubborn Denial: ferocious is checked on resolution; kill the Kavu in response and pay {1}" {
+  battlefield A: 4 "Island", 2 "Swamp"
+  battlefield B: "Indatha Triome", "Steam Vents", "Territorial Kavu"
+  hand A: "Divination", "Doom Blade"
+  hand B: "Stubborn Denial"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Stubborn Denial" targeting "Divination" in response to "Divination"
+  turn 1 A: cast "Doom Blade" targeting "Territorial Kavu" in response to "Stubborn Denial"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Territorial Kavu"
+  assert hand A count 2
+  assert tapped_count "Island" 4
+}
+
+scenario "Stubborn Denial: Death's Shadow at 9 life is power 4, a hard counter" {
+  life B 9
+  battlefield A: 4 "Island"
+  battlefield B: "Watery Grave", "Death's Shadow"
+  hand A: "Divination"
+  hand B: "Stubborn Denial"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Stubborn Denial" targeting "Divination" in response to "Divination"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+}
+
+scenario "Stubborn Denial: Death's Shadow at 10 life is power 3, the opponent pays" {
+  life B 10
+  battlefield A: 4 "Island"
+  battlefield B: "Watery Grave", "Death's Shadow"
+  hand A: "Divination"
+  hand B: "Stubborn Denial"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Stubborn Denial" targeting "Divination" in response to "Divination"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+scenario "Temur Battle Rage on a blocked Death's Shadow: trample twice, all of the second hit goes through" {
+  life A 5
+  battlefield A: 2 "Mountain", "Death's Shadow"
+  battlefield B: "Grizzly Bears"
+  hand A: "Temur Battle Rage"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Death's Shadow"
+  turn 3 B: block "Death's Shadow" with "Grizzly Bears"
+  turn 3 declare_blockers A: cast "Temur Battle Rage" targeting "Death's Shadow"
+  turn 3 first_strike_damage A: assign "Death's Shadow" to "Grizzly Bears" 2, player B 6
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 6
+}
+
+scenario "Temur Battle Rage without ferocious: the blocker dies to first strike and nothing tramples over" {
+  battlefield A: "Sacred Foundry", "Mountain", "Wild Nacatl"
+  battlefield B: "Grizzly Bears"
+  hand A: "Temur Battle Rage"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Wild Nacatl"
+  turn 3 B: block "Wild Nacatl" with "Grizzly Bears"
+  turn 3 declare_blockers A: cast "Temur Battle Rage" targeting "Wild Nacatl"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+  assert damage "Wild Nacatl" 0
+}
+
+scenario "Dress Down then Temur Battle Rage: a 13/13 double striking Death's Shadow" {
+  life A 10
+  battlefield A: 2 "Steam Vents", 2 "Mountain", "Death's Shadow"
+  hand A: "Dress Down", "Temur Battle Rage"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Death's Shadow"
+  turn 3 declare_blockers A: cast "Dress Down"
+  turn 3 declare_blockers A: wait
+  turn 3 declare_blockers A: cast "Temur Battle Rage" targeting "Death's Shadow"
+  run_to turn 3 postcombat_main
+  assert winner A
+  assert life B -6
+}
+
+scenario "Temur Battle Rage then Dress Down: the later Dress Down removes double strike" {
+  life A 10
+  battlefield A: 2 "Island", 2 "Mountain", "Death's Shadow"
+  hand A: "Dress Down", "Temur Battle Rage"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Death's Shadow"
+  turn 3 declare_blockers A: cast "Temur Battle Rage" targeting "Death's Shadow"
+  turn 3 declare_blockers A: wait
+  turn 3 declare_blockers A: cast "Dress Down"
+  run_to turn 3 postcombat_main
+  assert life B 7
+}
+
+scenario "Death's Shadow blocks while its controller takes damage: it grows before lethal damage is checked" {
+  life A 12
+  battlefield A: "Death's Shadow"
+  battlefield B: 2 "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Death's Shadow"
+  run_to turn 2 postcombat_main
+  assert life A 9
+  assert battlefield A contains "Death's Shadow"
+  assert pt "Death's Shadow" 4 4
+  assert damage "Death's Shadow" 3
+  assert battlefield B contains 2 "Hill Giant"
+}
+
+scenario "gaining life shrinks Death's Shadow to death" {
+  life A 10
+  battlefield A: "Sacred Foundry", "Mountain", "Death's Shadow"
+  hand A: "Lightning Helix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 13
+  assert graveyard A contains "Death's Shadow"
+}
+
+scenario "Eidolon of the Great Revel: its trigger resolves first, so Death's Shadow cast at 14 survives" {
+  life A 14
+  battlefield A: "Swamp"
+  battlefield B: "Eidolon of the Great Revel"
+  hand A: "Death's Shadow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Death's Shadow"
+  run_to turn 1 begin_combat
+  assert life A 12
+  assert pt "Death's Shadow" 1 1
+}
+
+scenario "Roiling Vortex: Mutagenic Growth for 2 life costs 5 more; cycling Street Wraith doesn't" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Roiling Vortex"
+  hand A: "Mutagenic Growth", "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mutagenic Growth" paying_life 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check life A 13
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 begin_combat
+  assert life A 11
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "Orcish Bowmasters: the opponent cycles Street Wraith, the ping grows Death's Shadow" {
+  life A 12
+  battlefield A: "Death's Shadow"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 9
+  assert pt "Death's Shadow" 4 4
+  assert battlefield B contains "Orc Army"
+}
+
+scenario "Leyline of the Guildpact: Scion of Draco costs {2} and has all five keywords itself" {
+  battlefield A: "Leyline of the Guildpact", 2 "Plains", "Territorial Kavu"
+  battlefield B: "Plains"
+  hand A: "Scion of Draco"
+  hand B: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scion of Draco"
+  illegal turn 1 postcombat_main B: cast "Path to Exile" targeting "Scion of Draco"
+  illegal turn 1 end B: cast "Path to Exile" targeting "Territorial Kavu"
+  run_to turn 1 cleanup
+  assert has "Scion of Draco" vigilance
+  assert has "Scion of Draco" hexproof
+  assert has "Scion of Draco" lifelink
+  assert has "Scion of Draco" first_strike
+  assert has "Scion of Draco" trample
+  assert has "Territorial Kavu" hexproof
+  assert has "Territorial Kavu" lifelink
+}
+
+scenario "Scion of Draco alone is colorless and gives itself nothing" {
+  battlefield A: "Scion of Draco", "Territorial Kavu", "Stomping Ground"
+  run_to turn 1 precombat_main
+  assert has not "Scion of Draco" hexproof
+  assert has not "Scion of Draco" lifelink
+  assert has "Territorial Kavu" first_strike
+  assert has "Territorial Kavu" trample
+  assert has not "Territorial Kavu" hexproof
+}
+
+scenario "Dress Down strips Scion of Draco's hexproof, so Path to Exile can take it" {
+  battlefield A: "Leyline of the Guildpact", "Forest", "Scion of Draco"
+  battlefield B: 2 "Island", "Plains"
+  hand B: "Dress Down", "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Dress Down"
+  turn 1 B: wait
+  turn 1 B: cast "Path to Exile" targeting "Scion of Draco"
+  run_to turn 1 begin_combat
+  assert exile A contains "Scion of Draco"
+}
+
+scenario "Consign to Memory counters Scion of Draco: the spell is colorless even with Leyline of the Guildpact out" {
+  battlefield A: "Leyline of the Guildpact", 2 "Plains"
+  battlefield B: "Island"
+  hand A: "Scion of Draco"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scion of Draco"
+  turn 1 B: cast "Consign to Memory" targeting "Scion of Draco" in response to "Scion of Draco"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Scion of Draco"
+}
+
+scenario "Leyline Binding costs {W} with a Triome and a shock land; losing it returns the creature" {
+  battlefield A: "Indatha Triome", "Steam Vents"
+  battlefield B: "Forest", "Serra Angel"
+  hand A: "Leyline Binding"
+  hand B: "Pick Your Poison"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Serra Angel"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert untapped "Steam Vents"
+  turn 2 B: cast "Pick Your Poison" mode 2
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Leyline Binding"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Leyline Binding destroyed with its trigger on the stack exiles nothing" {
+  battlefield A: "Indatha Triome", "Steam Vents"
+  battlefield B: 2 "Plains", "Serra Angel"
+  hand A: "Leyline Binding"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Serra Angel"
+  turn 1 B: cast "Disenchant" targeting "Leyline Binding" in response to trigger "Leyline Binding"
+  run_to turn 1 end
+  assert graveyard A contains "Leyline Binding"
+  assert battlefield B contains "Serra Angel"
+  assert exile B lacks "Serra Angel"
+}
+
+scenario "Leyline Binding on a ward creature: ward unpaid, the trigger is countered" {
+  battlefield A: "Leyline of the Guildpact", "Plains"
+  battlefield B: "Tolarian Terror"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Tolarian Terror"
+  run_to turn 1 end
+  assert battlefield A contains "Leyline Binding"
+  assert battlefield B contains "Tolarian Terror"
+}
+
+scenario "Leyline Binding on a ward creature: ward paid, it is exiled" {
+  battlefield A: "Leyline of the Guildpact", 3 "Plains"
+  battlefield B: "Tolarian Terror"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Tolarian Terror"
+  run_to turn 1 end
+  assert exile B contains "Tolarian Terror"
+  assert tapped_count "Plains" 3
+}
+
+scenario "Blood Moon: Leyline Binding costs {4}{W} and there is no white mana" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Sacred Foundry", "Temple Garden", "Godless Shrine"
+  battlefield B: "Blood Moon", "Serra Angel"
+  hand A: "Leyline Binding", "Tribal Flames"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Leyline Binding"
+  turn 1 A: cast "Tribal Flames" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+scenario "Blood Moon with a basic Plains: Leyline Binding costs {4}" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Sacred Foundry", "Plains"
+  battlefield B: "Blood Moon", "Serra Angel"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Serra Angel"
+  run_to turn 1 begin_combat
+  assert exile B contains "Serra Angel"
+}
+
+scenario "Leyline Binding takes Blood Moon and the lands come back" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Sacred Foundry", "Plains", "Territorial Kavu"
+  battlefield B: "Blood Moon"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Territorial Kavu" 2 2
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Blood Moon"
+  run_to turn 1 begin_combat
+  assert exile B contains "Blood Moon"
+  assert pt "Territorial Kavu" 5 5
+}
+
+scenario "Magus of the Moon: Tribal Flames off nonbasic lands deals 1 and the Magus lives" {
+  battlefield A: "Indatha Triome", "Steam Vents"
+  battlefield B: "Magus of the Moon"
+  hand A: "Tribal Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tribal Flames" targeting "Magus of the Moon"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Magus of the Moon"
+  assert damage "Magus of the Moon" 1
+}
+
+scenario "Magus of the Moon: a basic Plains makes Tribal Flames deal 2, and domain returns" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Plains", "Territorial Kavu"
+  battlefield B: "Magus of the Moon"
+  hand A: "Tribal Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tribal Flames" targeting "Magus of the Moon"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Magus of the Moon"
+  assert pt "Territorial Kavu" 5 5
+}
+
+scenario "Harbinger of the Seas then Leyline of the Guildpact: the later Leyline wins" {
+  battlefield A: "Harbinger of the Seas", "Leyline of the Guildpact", "Indatha Triome", "Territorial Kavu"
+  run_to turn 1 precombat_main
+  assert pt "Territorial Kavu" 5 5
+}
+
+scenario "Doorkeeper Thrull: an evoked Solitude exiles nothing and isn't sacrificed" {
+  battlefield A: "Doorkeeper Thrull", "Grizzly Bears"
+  hand B: "Solitude", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" alternative
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Solitude"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile B contains "Savannah Lions"
+}
+
+scenario "Doorkeeper Thrull flashed in with Orcish Bowmasters on the stack: no ping, no Army" {
+  battlefield A: 2 "Plains", "Wild Nacatl"
+  battlefield B: 2 "Swamp"
+  hand A: "Doorkeeper Thrull"
+  hand B: "Orcish Bowmasters"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Orcish Bowmasters"
+  turn 2 A: cast "Doorkeeper Thrull" in response to "Orcish Bowmasters"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Orcish Bowmasters"
+  assert battlefield B lacks "Orc Army"
+  assert battlefield A contains "Wild Nacatl"
+  assert battlefield A contains "Doorkeeper Thrull"
+  assert life A 20
+}
+
+scenario "Doorkeeper Thrull doesn't stop Leyline Binding, an enchantment" {
+  battlefield A: "Indatha Triome", "Steam Vents"
+  battlefield B: "Doorkeeper Thrull"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert exile B contains "Doorkeeper Thrull"
+}
+
+scenario "Dress Down in response to Orcish Bowmasters: no enters trigger" {
+  battlefield A: 2 "Island", "Wild Nacatl"
+  battlefield B: 2 "Swamp"
+  hand A: "Dress Down"
+  hand B: "Orcish Bowmasters"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Orcish Bowmasters"
+  turn 2 A: cast "Dress Down" in response to "Orcish Bowmasters"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Orcish Bowmasters"
+  assert battlefield B lacks "Orc Army"
+  assert battlefield A contains "Wild Nacatl"
+  assert life A 20
+}
+
+scenario "Kolaghan's Command: 2 damage to yourself and Death's Shadow back, then a bigger Shadow" {
+  life A 14
+  battlefield A: "Blood Crypt", "Mountain", 2 "Swamp"
+  graveyard A: "Death's Shadow"
+  hand A: "Kolaghan's Command"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kolaghan's Command" mode 3 targeting "Death's Shadow", player A
+  turn 1 A: wait
+  turn 1 A: cast "Death's Shadow"
+  run_to turn 1 begin_combat
+  assert life A 12
+  assert pt "Death's Shadow" 1 1
+}
+
+scenario "Kolaghan's Command destroys a colorless Scion of Draco, an artifact" {
+  battlefield A: "Scion of Draco"
+  battlefield B: "Blood Crypt", "Mountain", "Swamp"
+  hand B: "Kolaghan's Command"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Kolaghan's Command" mode 6 targeting "Scion of Draco", player A
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Scion of Draco"
+  assert life A 18
+}
+
+scenario "Territorial Kavu attacks: exile a card from the opponent's graveyard" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Territorial Kavu"
+  graveyard B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Territorial Kavu"
+  turn 3 A: trigger "Territorial Kavu" mode 2 targeting "Lightning Bolt"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert life B 15
+}
+
+scenario "Territorial Kavu attacks: discard a card, then draw" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Territorial Kavu"
+  hand A: "Street Wraith"
+  library A: "Tribal Flames", 10 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Territorial Kavu"
+  turn 3 A: trigger "Territorial Kavu" mode 1
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Street Wraith"
+  assert hand A contains "Tribal Flames"
+  assert hand A count 1
+}
+
+scenario "Nishoba Brawler with domain five tramples over a chump blocker" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Nishoba Brawler"
+  battlefield B: "Savannah Lions"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Nishoba Brawler"
+  turn 3 B: block "Nishoba Brawler" with "Savannah Lions"
+  turn 3 A: assign "Nishoba Brawler" to "Savannah Lions" 1, player B 4
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "Solitude on Death's Shadow: its controller gains life equal to its power" {
+  life A 10
+  battlefield A: "Death's Shadow"
+  hand B: "Solitude", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" alternative
+  turn 2 B: trigger "Solitude" targeting "Death's Shadow"
+  run_to turn 2 begin_combat
+  assert exile A contains "Death's Shadow"
+  assert life A 13
+  assert graveyard B contains "Solitude"
+}
+
+scenario "Leyline of the Guildpact in the opening hand: turn-one Wild Nacatl is 3/3 off a Plains" {
+  opening hand
+  hand A: "Leyline of the Guildpact", "Plains", "Wild Nacatl"
+  start turn 1 A
+  turn 1 A: play "Plains"
+  turn 1 A: cast "Wild Nacatl"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Leyline of the Guildpact"
+  assert pt "Wild Nacatl" 3 3
+  assert is "Wild Nacatl" blue
+}
+
+scenario "Wrenn and Six returns a cracked fetch land, which is played and cracked again" {
+  battlefield A: "Wrenn and Six"
+  graveyard A: "Wooded Foothills"
+  library A: "Stomping Ground", 10 "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 1 targeting "Wooded Foothills"
+  turn 3 A: wait
+  turn 3 A: play "Wooded Foothills"
+  turn 3 A: activate "Wooded Foothills"
+  turn 3 A: choose "Stomping Ground"
+  turn 3 A: accept "Stomping Ground"
+  run_to turn 3 begin_combat
+  assert life A 17
+  assert untapped "Stomping Ground"
+  assert graveyard A contains "Wooded Foothills"
+  assert counters "Wrenn and Six" loyalty 4
+}
+
+scenario "Wrenn and Six pings an Orcish Bowmasters, the Orc Army stays" {
+  battlefield A: "Wrenn and Six"
+  battlefield B: "Orcish Bowmasters", "Orc Army" with 1 +1/+1
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 2 targeting "Orcish Bowmasters"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Orcish Bowmasters"
+  assert battlefield B contains "Orc Army"
+}
+
+scenario "a shock land at 1 life can't be paid for and enters tapped" {
+  life A 1
+  hand A: "Steam Vents"
+  start turn 1 A precombat_main
+  turn 1 A: play "Steam Vents"
+  run_to turn 1 begin_combat
+  assert life A 1
+  assert tapped "Steam Vents"
+  assert not game_over
+}
+
+scenario "a fetch land at 1 life can be cracked, and its controller loses" {
+  life A 1
+  battlefield A: "Windswept Heath"
+  library A: "Forest", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Windswept Heath"
+  run_to turn 1 begin_combat
+  assert winner B
+}
+
+scenario "domain counts only your own lands" {
+  battlefield A: "Mountain", "Territorial Kavu", "Wild Nacatl"
+  battlefield B: "Indatha Triome", "Steam Vents", "Plains"
+  run_to turn 1 precombat_main
+  assert pt "Territorial Kavu" 1 1
+  assert pt "Wild Nacatl" 2 2
+}
+
+scenario "Dismember on Death's Shadow: fetch and shock in response and it survives" {
+  life A 9
+  battlefield A: "Death's Shadow", "Windswept Heath"
+  battlefield B: 3 "Swamp"
+  hand B: "Dismember"
+  library A: "Temple Garden", 10 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dismember" targeting "Death's Shadow"
+  turn 2 A: activate "Windswept Heath" in response to "Dismember"
+  turn 2 A: choose "Temple Garden"
+  turn 2 A: accept "Temple Garden"
+  run_to turn 2 begin_combat
+  assert life A 6
+  assert battlefield A contains "Death's Shadow"
+  assert pt "Death's Shadow" 2 2
+  run_to turn 3 precombat_main
+  assert pt "Death's Shadow" 7 7
+}
+
+scenario "Lightning Bolt on Death's Shadow: cycle Street Wraith in response and it survives" {
+  life A 10
+  battlefield A: "Death's Shadow"
+  battlefield B: "Mountain"
+  hand A: "Street Wraith"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Death's Shadow"
+  turn 2 A: activate "Street Wraith" in response to "Lightning Bolt"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Death's Shadow"
+  assert pt "Death's Shadow" 5 5
+  assert damage "Death's Shadow" 3
+}
+
+scenario "Scion of Draco gives Death's Shadow lifelink: the life gained kills it" {
+  life A 8
+  battlefield A: "Scion of Draco", "Death's Shadow"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Death's Shadow"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert life A 13
+  assert graveyard A contains "Death's Shadow"
+}
+
+scenario "Pick Your Poison gets a hexproof Scion of Draco" {
+  battlefield A: "Leyline of the Guildpact", "Forest", "Scion of Draco"
+  battlefield B: "Forest"
+  hand B: "Pick Your Poison"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pick Your Poison" mode 3
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Scion of Draco"
+}
+
+scenario "Roiling Vortex: an evoked Solitude costs its caster 5" {
+  battlefield A: "Roiling Vortex", "Wild Nacatl"
+  hand B: "Solitude", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" alternative
+  turn 2 B: trigger "Solitude" targeting "Wild Nacatl"
+  run_to turn 2 begin_combat
+  assert life B 15
+  assert exile A contains "Wild Nacatl"
+  assert life A 21
+}
+
+scenario "Teferi, Time Raveler: no flash Leyline Binding on the opponent's turn, no Dress Down in combat" {
+  life A 10
+  battlefield A: "Indatha Triome", "Steam Vents", "Island", "Death's Shadow"
+  battlefield B: "Teferi, Time Raveler", "Serra Angel"
+  hand A: "Leyline Binding", "Dress Down"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: check cannot_cast "Leyline Binding"
+  turn 3 A: attack "Death's Shadow"
+  turn 3 declare_blockers A: check cannot_cast "Dress Down"
+  turn 3 postcombat_main A: cast "Leyline Binding"
+  turn 3 postcombat_main A: trigger "Leyline Binding" targeting "Teferi, Time Raveler"
+  run_to turn 3 end
+  assert exile B contains "Teferi, Time Raveler"
+}
+
+scenario "Territorial Kavu attacks with an empty hand: nothing discarded, nothing drawn" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Territorial Kavu"
+  library A: 10 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Territorial Kavu"
+  turn 3 A: trigger "Territorial Kavu" mode 1
+  run_to turn 3 postcombat_main
+  assert hand A count 0
+  assert library A count 10
+}
+
+scenario "Leyline of the Guildpact is cast with four green mana" {
+  battlefield A: 4 "Forest"
+  hand A: "Leyline of the Guildpact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline of the Guildpact"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Leyline of the Guildpact"
+  assert tapped_count "Forest" 4
+}
+
+scenario "double strike and trample: damage from the first hit counts toward lethal in the second" {
+  life A 5
+  battlefield A: 2 "Mountain", "Death's Shadow"
+  battlefield B: "Indomitable Ancients"
+  hand A: "Temur Battle Rage"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Death's Shadow"
+  turn 3 B: block "Death's Shadow" with "Indomitable Ancients"
+  turn 3 declare_blockers A: cast "Temur Battle Rage" targeting "Death's Shadow"
+  turn 3 first_strike_damage A: assign "Death's Shadow" to "Indomitable Ancients" 8
+  turn 3 combat_damage A: assign "Death's Shadow" to "Indomitable Ancients" 2, player B 6
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Indomitable Ancients"
+  assert life B 14
+  assert life A 5
+}
+
+scenario "Thoughtseize on yourself: discard Street Wraith and lose 2 for a bigger Death's Shadow" {
+  life A 12
+  battlefield A: "Swamp", "Death's Shadow"
+  hand A: "Thoughtseize", "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 10
+  assert graveyard A contains "Street Wraith"
+  assert pt "Death's Shadow" 3 3
+}
+
+scenario "Harbinger of the Seas: a fetch land is an Island and can't be cracked" {
+  battlefield A: "Bloodstained Mire"
+  battlefield B: "Harbinger of the Seas"
+  library A: "Swamp", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Bloodstained Mire"
+  run_to turn 1 begin_combat
+  assert is "Bloodstained Mire" Island
+}
+
+scenario "Blood Moon in response to a fetch activation: the search still happens, the shock land enters as a Mountain for free" {
+  battlefield A: "Windswept Heath"
+  battlefield B: 3 "Mountain", "Vedalken Orrery"
+  hand B: "Blood Moon"
+  library A: "Temple Garden", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Windswept Heath"
+  turn 1 B: cast "Blood Moon" in response to trigger "Windswept Heath"
+  turn 1 A: choose "Temple Garden"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert untapped "Temple Garden"
+  assert is "Temple Garden" Mountain
+  assert is not "Temple Garden" Forest
+}
+
+scenario "ward on a Leyline Binding trigger: the controller may decline to pay" {
+  battlefield A: "Leyline of the Guildpact", 3 "Plains"
+  battlefield B: "Tolarian Terror"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Tolarian Terror"
+  turn 1 A: decline "Leyline Binding"
+  run_to turn 1 end
+  assert battlefield B contains "Tolarian Terror"
+  assert tapped_count "Plains" 1
+}
+
+scenario "ward: Tribal Flames at a ward creature, ward unpaid, is countered" {
+  battlefield A: "Indatha Triome", "Steam Vents", 2 "Mountain"
+  battlefield B: "Tolarian Terror"
+  hand A: "Tribal Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tribal Flames" targeting "Tolarian Terror"
+  turn 1 A: decline "Tribal Flames"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Tolarian Terror"
+  assert damage "Tolarian Terror" 0
+  assert graveyard A contains "Tribal Flames"
+}
+
+scenario "ward: Tribal Flames at a ward creature, ward paid, kills it" {
+  battlefield A: "Indatha Triome", "Steam Vents", 2 "Mountain"
+  battlefield B: "Tolarian Terror"
+  hand A: "Tribal Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tribal Flames" targeting "Tolarian Terror"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Tolarian Terror"
+}
+
+scenario "Street Wraith has swampwalk against Leyline of the Guildpact" {
+  battlefield A: "Street Wraith"
+  battlefield B: "Leyline of the Guildpact", "Forest", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Street Wraith"
+  illegal turn 3 B: block "Street Wraith" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "Mutagenic Growth for 2 life on Death's Shadow is +4/+4" {
+  life A 10
+  battlefield A: "Death's Shadow"
+  hand A: "Mutagenic Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mutagenic Growth" paying_life 1 targeting "Death's Shadow"
+  run_to turn 1 begin_combat
+  assert life A 8
+  assert pt "Death's Shadow" 7 7
+}
+
+scenario "Roiling Vortex activated in response: Lightning Helix gains nothing" {
+  battlefield A: "Roiling Vortex", "Mountain"
+  battlefield B: "Mountain", "Plains"
+  hand B: "Lightning Helix"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Helix" targeting player A
+  turn 2 A: activate "Roiling Vortex" in response to "Lightning Helix"
+  run_to turn 2 begin_combat
+  assert life A 17
+  assert life B 20
+}
+
+scenario "Territorial Kavu shrinks when a Triome is destroyed and dies to damage already dealt" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Territorial Kavu"
+  battlefield B: "Mountain", 2 "Forest"
+  hand B: "Lightning Bolt", "Boseiju, Who Endures"
+  library A: 10 "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Territorial Kavu"
+  turn 2 B: wait
+  turn 2 B: check damage "Territorial Kavu" 3
+  turn 2 B: activate "Boseiju, Who Endures" targeting "Indatha Triome"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Indatha Triome"
+  assert graveyard A contains "Territorial Kavu"
+}
+
+scenario "Boseiju on a Triome: its controller fetches another land with a basic type, a shock land for 2 life" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Territorial Kavu"
+  battlefield B: 2 "Forest"
+  hand B: "Boseiju, Who Endures"
+  library A: "Grizzly Bears", "Godless Shrine", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Boseiju, Who Endures" targeting "Indatha Triome"
+  turn 2 A: choose "Godless Shrine"
+  turn 2 A: accept "Godless Shrine"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Godless Shrine"
+  assert untapped "Godless Shrine"
+  assert life A 18
+  assert pt "Territorial Kavu" 4 4
+}
+
+scenario "Scourge of the Skyclaves kicked: both players lose half, it is 20 minus the higher total" {
+  life A 9
+  battlefield A: 7 "Swamp"
+  hand A: "Scourge of the Skyclaves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scourge of the Skyclaves" kicked
+  run_to turn 1 begin_combat
+  assert life A 4
+  assert life B 10
+  assert pt "Scourge of the Skyclaves" 10 10
+}
+
+scenario "Dress Down: an Orc Army keeps its counters, Orcish Bowmasters doesn't see the draw" {
+  battlefield A: 2 "Island"
+  battlefield B: "Orcish Bowmasters", "Orc Army" with 2 +1/+1
+  hand A: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 begin_combat
+  assert pt "Orc Army" 2 2
+  assert life A 20
+  assert hand A count 1
+}
+
+scenario "Orcish Bowmasters answers Territorial Kavu's rummage" {
+  battlefield A: "Indatha Triome", "Steam Vents", "Territorial Kavu"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Street Wraith"
+  library A: 10 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Territorial Kavu"
+  turn 3 A: trigger "Territorial Kavu" mode 1
+  turn 3 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 3 postcombat_main
+  assert life A 19
+  assert battlefield B contains "Orc Army"
+  assert life B 15
+}
+
+scenario "Leyline Binding with flash exiles an attacking Death's Shadow" {
+  life B 8
+  battlefield A: "Indatha Triome", "Steam Vents"
+  battlefield B: "Death's Shadow"
+  hand A: "Leyline Binding"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Death's Shadow"
+  turn 2 declare_attackers A: cast "Leyline Binding"
+  turn 2 declare_attackers A: trigger "Leyline Binding" targeting "Death's Shadow"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert exile B contains "Death's Shadow"
+}
