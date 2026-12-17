@@ -2124,6 +2124,13 @@ pub struct StatBound {
     pub cmp: Cmp,
     pub n: Num,
     pub strict: bool,
+    /// "with mana value less than or equal to the number of cards in its
+    /// controller's graveyard" (Drown in the Loch): `n` is counted for the
+    /// judged object's controller rather than the source's. Judged for a
+    /// target only (`GameState::its_controller_bound_ok`), as it is chosen
+    /// and again as the effect resolves (CR 608.2b).
+    #[serde(default)]
+    pub its_controller: bool,
 }
 
 /// The kind of permanent `StatusQuals::on` asks the object to be attached
