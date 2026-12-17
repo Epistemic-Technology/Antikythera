@@ -14858,7 +14858,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Vanishing(0) => "vanishing".to_string(),
                 crate::ast::Mechanic::Vanishing(n) => format!("vanishing {n}"),
                 crate::ast::Mechanic::CumulativeUpkeep(c) => format!("cumulative upkeep {c}"),
-                crate::ast::Mechanic::Escape(c, n, worded) => format!(
+                crate::ast::Mechanic::Escape(c, _, _, types) if *types > 0 => {
+                    format!("escape {c} exile types {types}")
+                }
+                crate::ast::Mechanic::Escape(c, n, worded, _) => format!(
                     "escape {c} exile {n}{}",
                     if *worded { " worded" } else { "" }
                 ),

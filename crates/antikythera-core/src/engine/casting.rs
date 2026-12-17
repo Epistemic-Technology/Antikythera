@@ -8843,11 +8843,22 @@ impl GameState {
     #[inline(never)]
     fn escape_castable(&self, p: PlayerId, card: ObjId, sorcery_timing: bool) -> bool {
         let def = self.pool.get(self.objects[card].def);
-        let Some((_, n)) = def.escape.as_deref() else {
+        let Some(&(_, n, types)) = def.escape.as_deref() else {
             return false;
         };
         let instant = def.is_instant() || self.has_flash(p, def, card);
-        if !(instant || sorcery_timing) || self.player(p).graveyard.len() <= *n as usize {
+        if !(instant || sorcery_timing) {
+            return false;
+        }
+        // "Exile any number of other cards from your graveyard with four
+        // or more card types among them" (Nethergoyf): the types among the
+        // others, else enough other cards.
+        let enough = if types > 0 {
+            self.graveyard_types_except(p, card).len() >= u32::from(types)
+        } else {
+            self.player(p).graveyard.len() > n as usize
+        };
+        if !enough {
             return false;
         }
         let sources = self.mana_sources(p);
@@ -8866,6 +8877,46 @@ impl GameState {
                 .iter()
                 .any(|m| self.targets_available(p, &m.targets, Some(card))),
             None => self.spell_targets_available(p, def, card),
+        }
+    }
+
+    /// CR 702.138a, 601.2h: "Exile any number of other cards from your
+    /// graveyard with `types` or more card types among them" (Nethergoyf).
+    /// The payer picks each card until the types among those picked are
+    /// enough, then any more, or done (`choose done` in scenarios).
+    /// Unscripted, each pick is the card adding the most types not yet
+    /// covered, stopping as soon as there are enough.
+    #[cold]
+    #[inline(never)]
+    fn pay_escape_types(&mut self, p: PlayerId, spell: ObjId, types: u8) {
+        let mut cands: Vec<ObjId> = self
+            .player(p)
+            .graveyard
+            .iter()
+            .copied()
+            .filter(|c| *c != spell)
+            .collect();
+        let mut have = crate::card::TypeSet::default();
+        while !cands.is_empty() {
+            let enough = have.len() >= u32::from(types);
+            // The cards adding the most new types first (a stable sort:
+            // graveyard order among equals).
+            cands.sort_by_key(|c| {
+                let t = self.pool.get(self.objects[*c].def).types;
+                std::cmp::Reverse(t.union(have).len() - have.len())
+            });
+            let mut options: Vec<Choice> = Vec::new();
+            if enough {
+                options.push(Choice::Done);
+            }
+            options.extend(cands.iter().map(|c| cost_pick_choice(*c, false)));
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            if enough && k == 0 {
+                break;
+            }
+            let id = cands.remove(k - usize::from(enough));
+            have = have.union(self.pool.get(self.objects[id].def).types);
+            self.move_object(id, Zone::Exile, true);
         }
     }
 
@@ -10875,6 +10926,16 @@ impl GameState {
             max_x.min(u32::try_from(self.players_in_game().count()).unwrap_or(MAX_X))
         } else {
             max_x
+        };
+        // "Once during each of your turns, you may cast a permanent spell
+        // with mana value 2 or less from your graveyard." (Lurrus of the
+        // Dream-Den): the spell's X keeps its mana value within the bound
+        // (CR 202.3e; Lurrus ruling: "{X}{W} with X as 1 but not as 2").
+        let max_x = match ability {
+            None => self
+                .grave_cast_x_cap(spell)
+                .map_or(max_x, |cap| max_x.min(cap)),
+            Some(_) => max_x,
         };
         // "As an additional cost to cast this spell, pay X life": no more
         // than the caster's life (CR 119.4).
@@ -15570,12 +15631,16 @@ impl GameState {
         // CR 702.138a: exile the other cards escape asks for, each the
         // caster's choice (unanswered, the oldest).
         if self.objects[spell].alt == AltCast::Escape
-            && let Some(&(_, n)) = def.escape.as_deref()
+            && let Some(&(_, n, types)) = def.escape.as_deref()
         {
-            let cands = self.player(caster).graveyard.clone();
-            let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
-            for id in gone {
-                self.move_object(id, Zone::Exile, true);
+            if types > 0 {
+                self.pay_escape_types(caster, spell, types);
+            } else {
+                let cands = self.player(caster).graveyard.clone();
+                let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
+                for id in gone {
+                    self.move_object(id, Zone::Exile, true);
+                }
             }
         }
         // CR 118.9: the alternative cost's permanents, the chosen one and

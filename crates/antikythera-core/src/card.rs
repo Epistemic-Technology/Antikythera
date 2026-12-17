@@ -17225,8 +17225,11 @@ pub struct CardDef {
     /// (judged for the spell); with `must`, only those sets then.
     #[serde(default)]
     pub modes_if: Option<ModesIf>,
-    /// Escape—cost, exile N other cards from your graveyard (CR 702.138).
-    pub escape: Option<Box<(ManaCost, u32)>>,
+    /// Escape—cost, exile N other cards from your graveyard (CR 702.138);
+    /// with a nonzero third field T instead "exile any number of other
+    /// cards from your graveyard with T or more card types among them"
+    /// (Nethergoyf; N is then 0).
+    pub escape: Option<Box<(ManaCost, u32, u8)>>,
     /// Mayhem—cost: cast from the graveyard for this cost if its owner
     /// discarded it this turn.
     #[serde(default)]
@@ -21626,7 +21629,15 @@ impl Builder {
     /// Escape (CR 702.138).
     #[must_use]
     pub fn escape(mut self, cost: ManaCost, exile: u32) -> Self {
-        self.0.escape = Some(Box::new((cost, exile)));
+        self.0.escape = Some(Box::new((cost, exile, 0)));
+        self
+    }
+
+    /// Escape exiling any number of other cards with `types` or more card
+    /// types among them (CR 702.138a; Nethergoyf).
+    #[must_use]
+    pub fn escape_types(mut self, cost: ManaCost, types: u8) -> Self {
+        self.0.escape = Some(Box::new((cost, 0, types)));
         self
     }
 

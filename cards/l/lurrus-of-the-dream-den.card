@@ -1,0 +1,9 @@
+card "Lurrus of the Dream-Den" {
+  oracle_id 3bc757c1-3adb-4321-8832-8e1cc9e687f7
+  cost {1}{W/B}{W/B}
+  type Legendary Creature — Cat Nightmare
+  pt 3/2
+  companion "Each permanent card in your starting deck has mana value 2 or less."
+  keywords lifelink
+  static noninstant nonsorcery with mana value 2 or less card in your graveyard: has cast once
+}

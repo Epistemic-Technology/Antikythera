@@ -1,0 +1,294 @@
+# Escape titans and graveyard casts: Phlage and Uro (sacrificed unless
+# they escaped, CR 702.138b), Nethergoyf (its characteristic-defining P/T,
+# CR 604.3, and an escape exiling any number of other cards with four or
+# more card types among them, CR 702.138a), and Lurrus of the Dream-Den
+# (once during each of your turns, a permanent spell with mana value 2 or
+# less from your graveyard, CR 601.3; X counts, CR 202.3e).
+
+scenario "Phlage cast from hand deals 3 and gains 3, then is sacrificed" {
+  battlefield A: "Mountain", "Plains", "Plains"
+  hand A: "Phlage, Titan of Fire's Fury"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phlage, Titan of Fire's Fury"
+  turn 1 A: trigger "Phlage, Titan of Fire's Fury" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert life A 23
+  assert battlefield A lacks "Phlage, Titan of Fire's Fury"
+  assert graveyard A contains "Phlage, Titan of Fire's Fury"
+}
+
+scenario "Phlage escapes: it stays, and deals 3 on entering and again on attacking" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Phlage, Titan of Fire's Fury", "Opt", "Shock", "Lightning Bolt", "Counterspell", "Llanowar Elves", "Hill Giant"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phlage, Titan of Fire's Fury" from graveyard
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Counterspell"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: trigger "Phlage, Titan of Fire's Fury" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Phlage, Titan of Fire's Fury"
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 23
+  assert exile A contains "Opt"
+  assert exile A contains "Llanowar Elves"
+  assert graveyard A contains "Hill Giant"
+  turn 3 A: attack "Phlage, Titan of Fire's Fury"
+  turn 3 declare_attackers A: trigger "Phlage, Titan of Fire's Fury" targeting player B
+  run_to turn 3 postcombat_main
+  # 3 from the attack trigger, 6 combat damage.
+  assert life B 11
+  assert life A 26
+}
+
+scenario "Phlage can't escape with only four other cards in the graveyard" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  graveyard A: "Phlage, Titan of Fire's Fury", "Opt", "Shock", "Lightning Bolt", "Counterspell"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Phlage, Titan of Fire's Fury" from graveyard
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phlage, Titan of Fire's Fury"
+}
+
+scenario "Phlage's escape keeps sorcery timing: not on the opponent's turn" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  graveyard A: "Phlage, Titan of Fire's Fury", "Opt", "Shock", "Lightning Bolt", "Counterspell", "Llanowar Elves"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Phlage, Titan of Fire's Fury" from graveyard
+  run_to turn 2 end
+  assert graveyard A contains "Phlage, Titan of Fire's Fury"
+}
+
+scenario "Uro cast from hand: gain 3, draw, put a land onto the battlefield, then sacrificed" {
+  battlefield A: "Forest", "Island", "Island"
+  hand A: "Uro, Titan of Nature's Wrath", "Forest"
+  library A: 30 "Island"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Uro, Titan of Nature's Wrath"
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert graveyard A contains "Uro, Titan of Nature's Wrath"
+  # The Forest played and one Island drawn and put onto the battlefield:
+  # Uro's put isn't a land play (ruling).
+  assert battlefield A contains 2 "Forest"
+  assert battlefield A contains 3 "Island"
+  assert hand A count 0
+}
+
+scenario "Uro escapes and stays; its attack trigger draws and may put a land" {
+  battlefield A: 2 "Forest", 2 "Island"
+  graveyard A: "Uro, Titan of Nature's Wrath", "Opt", "Shock", "Lightning Bolt", "Counterspell", "Llanowar Elves", "Hill Giant"
+  library A: 30 "Island"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Uro, Titan of Nature's Wrath" from graveyard
+  turn 1 A: decline "Uro, Titan of Nature's Wrath"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Uro, Titan of Nature's Wrath"
+  assert life A 23
+  assert hand A count 1
+  assert graveyard A count 1
+  turn 3 A: attack "Uro, Titan of Nature's Wrath"
+  run_to turn 3 postcombat_main
+  assert life A 26
+  assert life B 14
+  # Turn 3's draw and the trigger's draw; the trigger put one Island.
+  assert battlefield A contains 3 "Island"
+}
+
+scenario "Nethergoyf counts card types, not cards, in its owner's graveyard" {
+  battlefield A: "Nethergoyf"
+  graveyard A: "Ornithopter", "Lightning Bolt", "Shock"
+  graveyard B: "Divination", "Forest"
+  library A: 30 "Swamp"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  # Artifact, creature, instant: 3/4. The opponent's sorcery and land don't count.
+  assert pt "Nethergoyf" 3 4
+}
+
+scenario "Nethergoyf in an empty graveyard is 0/1" {
+  battlefield A: "Nethergoyf"
+  library A: 30 "Swamp"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Nethergoyf" 0 1
+}
+
+scenario "Nethergoyf escapes: the caster picks cards with four card types among them" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Nethergoyf", "Grizzly Bears", "Ornithopter", "Lightning Bolt", "Divination", "Forest", "Opt"
+  library A: 30 "Swamp"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nethergoyf" from graveyard
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Nethergoyf"
+  assert exile A contains "Ornithopter"
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Forest"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Divination"
+  assert graveyard A contains "Opt"
+  # Creature, sorcery, instant left.
+  assert pt "Nethergoyf" 3 4
+}
+
+scenario "Nethergoyf's escape: any number, more than enough may be exiled" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Nethergoyf", "Grizzly Bears", "Lightning Bolt", "Divination", "Forest", "Opt"
+  library A: 30 "Swamp"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nethergoyf" from graveyard
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Divination"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Opt"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Nethergoyf"
+  assert graveyard A count 0
+  assert pt "Nethergoyf" 0 1
+}
+
+scenario "Nethergoyf can't escape with three card types among the other cards" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Nethergoyf", "Grizzly Bears", "Hill Giant", "Lightning Bolt", "Opt", "Divination", "Counterspell"
+  library A: 30 "Swamp"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Nethergoyf" from graveyard
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Nethergoyf"
+}
+
+scenario "Nethergoyf's escape unscripted exiles as few cards as cover four types" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Nethergoyf", "Opt", "Lightning Bolt", "Divination", "Ornithopter", "Forest", "Grizzly Bears"
+  library A: 30 "Swamp"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nethergoyf" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Nethergoyf"
+  assert exile A contains "Ornithopter"
+  assert exile A contains "Opt"
+  assert exile A contains "Divination"
+  assert graveyard A count 3
+  assert pt "Nethergoyf" 3 4
+}
+
+scenario "Nethergoyf in play grows as its owner's graveyard gains a card type" {
+  battlefield A: "Nethergoyf", "Mountain"
+  hand A: "Lightning Bolt"
+  graveyard A: "Grizzly Bears"
+  library A: 30 "Swamp"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert pt "Nethergoyf" 2 3
+}
+
+scenario "Lurrus: one permanent spell of mana value 2 or less from the graveyard each turn" {
+  battlefield A: "Lurrus of the Dream-Den", 4 "Plains"
+  graveyard A: "Grizzly Bears", "Ornithopter"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  illegal turn 1 A: cast "Ornithopter" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Ornithopter"
+  turn 3 A: cast "Ornithopter" from graveyard
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Lurrus: not a mana value 3 permanent, not an instant, not a land" {
+  battlefield A: "Lurrus of the Dream-Den", 4 "Plains", "Mountain"
+  graveyard A: "Hill Giant", "Lightning Bolt", "Forest"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hill Giant" from graveyard
+  illegal turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Lurrus: only during its controller's own turns" {
+  battlefield A: "Lurrus of the Dream-Den", 4 "Plains", 2 "Island"
+  graveyard A: "Spellstutter Sprite"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Spellstutter Sprite" from graveyard
+  run_to turn 2 end
+  assert graveyard A contains "Spellstutter Sprite"
+}
+
+scenario "Lurrus: X counts toward the mana value, so Walking Ballista with X 1 but not 2" {
+  battlefield A: "Lurrus of the Dream-Den", 4 "Plains"
+  graveyard A: "Walking Ballista"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Walking Ballista" from graveyard x 2
+  turn 1 A: cast "Walking Ballista" from graveyard x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Walking Ballista"
+  assert counters "Walking Ballista" +1/+1 1
+}
+
+scenario "Lurrus gone: the permission goes with it" {
+  battlefield A: "Lurrus of the Dream-Den", 4 "Plains", "Mountain"
+  hand A: "Lightning Bolt"
+  graveyard A: "Grizzly Bears"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Lurrus of the Dream-Den"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Lurrus of the Dream-Den"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Lurrus has lifelink" {
+  battlefield A: "Lurrus of the Dream-Den"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Lurrus of the Dream-Den"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
