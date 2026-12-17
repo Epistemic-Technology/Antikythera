@@ -4712,24 +4712,34 @@ impl GameState {
                     attackers,
                     planeswalkers,
                     block_only: false,
+                    anyone,
                     ..
                 } = kind
                 else {
                     return false;
                 };
-                let protected = match at {
-                    Target::Player(p) => p == who,
-                    Target::Object(pw) => {
-                        planeswalkers
-                            && self.objects.get(pw).is_some_and(|o| o.controller == who)
-                            && self
-                                .characteristics(pw)
-                                .is_some_and(|pc| pc.is_planeswalker())
-                    }
-                };
+                let protected = anyone
+                    || match at {
+                        Target::Player(p) => p == who,
+                        Target::Object(pw) => {
+                            planeswalkers
+                                && self.objects.get(pw).is_some_and(|o| o.controller == who)
+                                && self
+                                    .characteristics(pw)
+                                    .is_some_and(|pc| pc.is_planeswalker())
+                        }
+                    };
                 // "Creatures of the chosen color without flying can't
                 // attack you." (Teferi's Moat): the color the source chose.
-                let f = &*self.with_source_chosen_filter(self.pool.filter(attackers), src);
+                let f = self.pool.filter(attackers);
+                // "Creatures with power greater than the number of cards
+                // in your hand can't attack." (Ensnaring Bridge): the count
+                // is the source's controller's, as the attack is declared.
+                let f = &*if f.status.bound.is_some() {
+                    self.source_filter(f, Some(src), None)
+                } else {
+                    self.with_source_chosen_filter(f, src)
+                };
                 protected
                     && f.matches(attacker, a.controller, &c, Some(src), Some(who))
                     && self.attack_ban_status_ok(f, attacker, who)
@@ -9707,7 +9717,10 @@ impl GameState {
         }
         // "target creature with power less than or equal to the number of
         // creatures you control": counted for the source's controller.
+        // "... in its controller's graveyard" is counted for each object
+        // judged (`its_controller_bound_ok`).
         if let Some(b) = f.status.bound
+            && !b.its_controller
             && let Some(s) = source
         {
             let controller = self
@@ -9730,6 +9743,37 @@ impl GameState {
             }
         }
         out
+    }
+
+    /// A target's bound counted for its own controller
+    /// (`StatBound::its_controller`): "target spell with mana value less
+    /// than or equal to the number of cards in its controller's
+    /// graveyard" (Drown in the Loch). The count is the source's, read
+    /// as if that player were its controller; a spell's mana value
+    /// includes its X (CR 202.3e). Without such a bound, or without a
+    /// source, it holds.
+    pub(crate) fn its_controller_bound_ok(
+        &self,
+        f: &crate::card::ObjFilter,
+        id: ObjId,
+        source: Option<ObjId>,
+    ) -> bool {
+        let Some(b) = f.status.bound.filter(|b| b.its_controller) else {
+            return true;
+        };
+        let (Some(source), Some(controller)) = (source, self.objects.get(id).map(|o| o.controller))
+        else {
+            return true;
+        };
+        let bound = i64::from(self.eval_num_of(b.n, source, controller)) - i64::from(b.strict);
+        let have = match b.stat {
+            crate::card::Stat::ManaValue => Some(i64::from(self.spell_mana_value(id))),
+            crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
+            crate::card::Stat::Toughness => {
+                self.characteristics(id).map(|c| i64::from(c.toughness))
+            }
+        };
+        have.is_some_and(|h| b.cmp.holds(h, bound))
     }
 
     /// Whether count `n` of `source`'s card reads the object that
@@ -9789,7 +9833,7 @@ impl GameState {
         let Some(b) = g.status.bound.take() else {
             return;
         };
-        let v = i64::from(v) - i64::from(b.strict);
+        let v = b.threshold(v);
         match b.stat {
             Stat::Power | Stat::Toughness => {
                 let n = i16::try_from(v).unwrap_or(i16::MAX);
@@ -9966,13 +10010,13 @@ impl GameState {
                 .map(|o| o.controller)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
-            let v = i64::from(self.eval_num_trigger_amount(
+            let v = b.threshold(self.eval_num_trigger_amount(
                 b.n,
                 s,
                 controller,
                 trigger_obj,
                 trigger_amount,
-            )) - i64::from(b.strict);
+            ));
             let have = match b.stat {
                 crate::card::Stat::ManaValue => {
                     self.objects.get(id).map(|o| i64::from(self.mana_value(o)))
@@ -10489,6 +10533,7 @@ impl GameState {
                             let f = self.source_filter(self.pool.filter(f), source, x);
                             f.matches(id, obj.controller, &c, source, Some(caster))
                                 && self.status_ok(&f, id)
+                                && self.its_controller_bound_ok(&f, id, source)
                                 && f.targeting
                                     .as_ref()
                                     .is_none_or(|t| self.spell_targets(obj, t, caster, source))
@@ -10578,6 +10623,7 @@ impl GameState {
                         let f = self.source_filter(self.pool.filter(f), source, x);
                         f.matches(id, obj.controller, &c, source, Some(caster))
                             && self.status_ok(&f, id)
+                            && self.its_controller_bound_ok(&f, id, source)
                             // "target creature you own".
                             && (!f.status.you_own || obj.owner == caster)
                             && (!f.status.not_own || obj.owner != caster)

@@ -4675,6 +4675,21 @@ impl P {
                     planeswalkers,
                     block_yours,
                     block_only: false,
+                    anyone: false,
+                })
+            }
+            // "Creatures with power greater than the number of cards in
+            // your hand can't attack." (Ensnaring Bridge, CR 508.1c).
+            "ban" if self.at_words(&["ban", "attacking"]) => {
+                self.pos += 2;
+                let filter = self.filter()?;
+                self.end_stmt()?;
+                Ok(Ability::CantAttackYou {
+                    filter,
+                    planeswalkers: false,
+                    block_yours: false,
+                    block_only: false,
+                    anyone: true,
                 })
             }
             // "Creatures with flying can't block creatures you control."
@@ -4688,6 +4703,7 @@ impl P {
                     planeswalkers: false,
                     block_yours: true,
                     block_only: true,
+                    anyone: false,
                 })
             }
             "players" if self.at_words(&["players", "can't", "gain", "life"]) => {
@@ -11822,12 +11838,17 @@ impl P {
                 ));
                 return Ok(s);
             }
-            return Ok(Sentence::new(vec![Effect::IfTarget(
-                n - 1,
-                filter,
-                vec![s],
-                check,
-            )]));
+            let checked = Sentence::new(vec![Effect::IfTarget(n - 1, filter, vec![s], check)]);
+            // `destroy that target 1 if target 1 is with mana value 4 or
+            // less instead if permanent left this turn`: "Revolt — Destroy
+            // that creature if it has mana value 4 or less instead if a
+            // permanent left the battlefield under your control this
+            // turn." (Fatal Push): the checked sentence replaces the one
+            // before it when the condition holds (CR 608.2c).
+            if self.at_words(&["instead", "if"]) {
+                return self.condition_suffix(checked);
+            }
+            return Ok(checked);
         }
         // `<sentence> if it is <filter>` after a card is revealed: "You may
         // put that card onto the battlefield if it's a permanent card with
@@ -30443,19 +30464,31 @@ impl P {
                     // `with power at least count equal chosen number`:
                     // "with power greater than or equal to the chosen
                     // number".
-                    let at_least = !exactly && self.eat_words(&["at", "least"]);
-                    let strict = if exactly || at_least || self.eat_words(&["at", "most"]) {
+                    let mut at_least = !exactly && self.eat_words(&["at", "least"]);
+                    // `with power greater than count equal hand`: "with
+                    // power greater than the number of cards in your hand"
+                    // (Ensnaring Bridge).
+                    let greater = !exactly && !at_least && self.eat_words(&["greater", "than"]);
+                    at_least |= greater;
+                    let strict = if greater {
+                        true
+                    } else if exactly || at_least || self.eat_words(&["at", "most"]) {
                         false
                     } else {
                         self.expect_words(&["less", "than"])?;
                         true
                     };
+                    // `with mana value at most its controller count equal
+                    // graveyard`: "... the number of cards in its
+                    // controller's graveyard" (Drown in the Loch), counted
+                    // for the object's controller.
+                    let its_controller = self.eat_words(&["its", "controller"]);
                     let n = self.num()?;
                     // `with power at most X`: "with power X or less", X of
                     // the spell or ability (CR 107.3).
                     let i = match n {
                         Num::Count(i) => i,
-                        Num::X => u8::MAX,
+                        Num::X if !its_controller => u8::MAX,
                         _ => {
                             return self
                                 .fail("expected a count (`count equal ...`) or X after `at most`");
@@ -30481,6 +30514,7 @@ impl P {
                         },
                         n,
                         strict,
+                        its_controller,
                     });
                 }
                 // "with three or more level counters on it".
@@ -31965,11 +31999,17 @@ impl P {
             && self.word_at(at + 1).as_deref() == Some("most"))
             || (self.word_at(at).as_deref() == Some("less")
                 && self.word_at(at + 1).as_deref() == Some("than"))
+            || (self.word_at(at).as_deref() == Some("greater")
+                && self.word_at(at + 1).as_deref() == Some("than")
+                && self.word_at(at + 2).as_deref() == Some("count"))
             || (self.word_at(at).as_deref() == Some("equal")
                 && self.word_at(at + 1).as_deref() == Some("to"))
             || (self.word_at(at).as_deref() == Some("at")
                 && self.word_at(at + 1).as_deref() == Some("least"));
         let n_ok = self.word_at(at + 2).as_deref() == Some("count")
+            || (self.word_at(at + 2).as_deref() == Some("its")
+                && self.word_at(at + 3).as_deref() == Some("controller")
+                && self.word_at(at + 4).as_deref() == Some("count"))
             || (self
                 .word_at(at + 2)
                 .is_some_and(|w| w.eq_ignore_ascii_case("x"))
@@ -36247,6 +36287,15 @@ impl P {
         if self.eat_words(&["tapped", "for", "mana"]) {
             return Ok(Replaces::TappedForMana {
                 what: self.filter()?,
+                two_or_more: false,
+            });
+        }
+        // `tapped for two or more mana land`: "If a land is tapped for two
+        // or more mana, it produces {C} instead ..." (Damping Sphere).
+        if self.eat_words(&["tapped", "for", "two", "or", "more", "mana"]) {
+            return Ok(Replaces::TappedForMana {
+                what: self.filter()?,
+                two_or_more: true,
             });
         }
         // `target 1 dies`.
@@ -36787,6 +36836,9 @@ impl P {
                 }
             }
             "double" => Outcome::Double,
+            // "it produces {C} instead of any other type and amount"
+            // (Damping Sphere).
+            "colorless" => Outcome::ProducesColorless,
             // `triple to that`: "it deals triple that damage to that
             // permanent or player instead" (Fiery Emancipation).
             "triple" if self.eat_words(&["to", "that"]) => Outcome::TripleToThat,
