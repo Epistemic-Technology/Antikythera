@@ -1242,11 +1242,6 @@ wrong thing in some case.
 - **A copy of a face-down creature counts as face down.** Face-down status
   is modelled as the definition, which a Clone copies (CR 707.2: status
   isn't copied). `CloneTest`.
-- **A prevention shield with a rider runs once for each source.**
-  Simultaneous damage from two sources to Undergrowth Champion or Phantom
-  Wurm removes a counter for each source, where one prevention covers the
-  event (CR 615.13); the Champion then dies to the second blocker.
-  `PhantomWurmTest`, `PreventDamageRemoveCountersTest`.
 - **"Don't untap during their next untap step" is fixed to the permanents
   present.** Exhaustion and Icebreaker Kraken lock the permanents there as
   the effect begins; one that arrives before the untap step untaps (CR

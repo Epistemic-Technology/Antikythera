@@ -3237,7 +3237,7 @@ pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCo
 fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked	copies of "Magma Pummeler" in A's Battlefield is 0, expected 1
 fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	life of B is 7, expected 15
 fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	life of B is 17, expected 15
-known-issue	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked	A prevention shield with a rider runs once for each source (ran: power/toughness of "Undergrowth Champion" is [], expected 2/2)
+fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked	queued answer Done was never used
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_ProteanHydra_Boosted	
 pass	cards/prevention/PreventDamageToSourceTest.java	PreventDamageToSourceTest.test1DamagePrevented	
 pass	cards/prevention/PreventDamageToSourceTest.java	PreventDamageToSourceTest.testFlickerDoesntPrevent	
@@ -6549,15 +6549,15 @@ pass	cards/single/tsp/NetherTraitorTest.java	NetherTraitorTest.testNetherTraitor
 pass	cards/single/tsp/NetherTraitorTest.java	NetherTraitorTest.testNetherTraitorBattlefieldAndDies	
 pass	cards/single/tsp/NetherTraitorTest.java	NetherTraitorTest.testNetherTraitorGraveyardGhoulDies	
 uncovered	cards/single/tsp/NetherTraitorTest.java	NetherTraitorTest.testNetherTraitorGhoulBothDie	uncovered card: Tooth and Claw; activateAbility source: 0 match(es) for "Sacrifice two"; uncovered card: Carnivore
-fail	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_DoubleBlocked	+1/+1 counters on "Phantom Wurm" is 2, expected 3
+fail	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_DoubleBlocked	queued answer Done was never used
 pass	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_BlockedByAnotherPhantom	
 pass	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_BlockedByAnotherPhantom_ThenBolt	
 pass	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_DoubleStrike	
 fail	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_DoubleBlocked_OneFirstStrikeOneNormal	queued answer Done was never used
-fail	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_DoubleBlocked_TwoFirstStrike	+1/+1 counters on "Phantom Wurm" is 2, expected 3
+fail	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_DoubleBlocked_TwoFirstStrike	queued answer Done was never used
 pass	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_Blocked_ThenBolt	
 pass	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_Blocked_FirstStrike_ThenBolt	
-known-issue	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_Simultanous_NonCombat	A prevention shield with a rider runs once for each source (ran: +1/+1 counters on "Phantom Wurm" is 2, expected 3)
+pass	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_Simultanous_NonCombat	
 pass	cards/single/tsp/PhantomWurmTest.java	PhantomWurmTest.test_Bolt_ThenBolt	
 pass	cards/single/tsp/WeatherseedTotemTest.java	WeatherseedTotemTest.testNonCreature	
 pass	cards/single/tsp/WeatherseedTotemTest.java	WeatherseedTotemTest.testCreature	

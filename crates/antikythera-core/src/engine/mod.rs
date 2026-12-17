@@ -642,6 +642,7 @@ impl GameState {
             conspire_taps: Vec::new(),
             exerted: Vec::new(),
             aura_hosted: false,
+            shield_batch: Vec::new(),
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
             bargains: Vec::new(),

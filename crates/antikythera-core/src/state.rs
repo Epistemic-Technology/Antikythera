@@ -2820,6 +2820,11 @@ pub struct GameState {
     /// it itself (an Aura "attached to that creature", or to a host
     /// already chosen): `put_onto_battlefield_with` asks for none.
     pub aura_hosted: bool,
+    /// Prevention abilities with a fixed rider ("prevent that damage.
+    /// Remove a +1/+1 counter from this creature") that have applied to
+    /// the damage being dealt at once: each applies to the rest of it
+    /// without its rider or its condition again (CR 615.13).
+    pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
     /// Spells being cast and the hand cards chosen for their "you may
     /// exile any number of white cards from your hand" additional cost
     /// (`CardDef::hand_exile_less`), exiled as the costs are paid.

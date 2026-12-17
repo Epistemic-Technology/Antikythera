@@ -976,6 +976,14 @@ impl GameState {
         };
         if let Some(c) = r.condition
             && !self.condition_now(self.pool.condition(c), controller, source)
+            // CR 615.13: it has applied to this event already.
+            && !self.shield_batch.iter().any(|(s, a)| {
+                *s == source
+                    && matches!(
+                        self.pool.ability(*a),
+                        AbilityDef::Replacement(x) if std::ptr::eq(x, r)
+                    )
+            })
         {
             return false;
         }
@@ -3297,6 +3305,29 @@ impl GameState {
             // `applies` only offers matching pairs.
             (_, ev) => Outcome::Event(ev),
         };
+        // CR 615.13: damage dealt at once by several sources is one event
+        // to a prevention with a fixed rider (Phantom Wurm, Undergrowth
+        // Champion): the rider happens once.
+        let fixed_rider = match c.key {
+            Key::Ability { source, ability }
+                if c.ability.replacement == Replacement::Prevent
+                    && matches!(
+                        c.ability.then.as_slice(),
+                        [crate::card::Effect::RemoveCounters {
+                            count: crate::card::Num::N(_),
+                            ..
+                        }]
+                    ) =>
+            {
+                Some((source, ability))
+            }
+            _ => None,
+        };
+        if let Some(k) = fixed_rider
+            && self.shield_batch.contains(&k)
+        {
+            return outcome;
+        }
         if !c.ability.then.is_empty() && c.ability.replacement != Replacement::EnterDoing {
             // CR 615.5: a prevention effect's additional effects see "the
             // damage prevented this way": what the event lost (a shield
@@ -3411,6 +3442,9 @@ impl GameState {
             if c.ability.replacement == Replacement::DamageInstead {
                 self.cbump();
             }
+        }
+        if let Some(k) = fixed_rider {
+            self.shield_batch.push(k);
         }
         outcome
     }

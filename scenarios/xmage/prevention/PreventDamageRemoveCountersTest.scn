@@ -107,7 +107,7 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_D
 }
 
 scenario "PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked" {
-  skip "known issue: A prevention shield with a rider runs once for each source (ran: power/toughness of 'Undergrowth Champion' is [], expected 2/2)"
+  skip "unadjudicated: queued answer Done was never used"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
   lenient combat
   battlefield A: "Undergrowth Champion"

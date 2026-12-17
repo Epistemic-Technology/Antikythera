@@ -35,8 +35,6 @@ FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp	engine	A merged 
 SetBasePTSourceTest.testCDAsetPT	engine	A search by power or toughness ignores a characteristic-defining ability
 WildPairTest.testMemniteMaro	engine	A search by power or toughness ignores a characteristic-defining ability
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
-PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked	engine	A prevention shield with a rider runs once for each source
-PhantomWurmTest.test_Simultanous_NonCombat	engine	A prevention shield with a rider runs once for each source
 DontUntapTest.testExhaustionEffect	engine	"Don't untap during their next untap step" is fixed to the permanents present
 DontUntapTest.testIcebreakerKrakenEffect	engine	"Don't untap during their next untap step" is fixed to the permanents present
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	engine	X is capped at 30
