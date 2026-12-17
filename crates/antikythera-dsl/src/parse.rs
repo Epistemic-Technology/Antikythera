@@ -21525,9 +21525,7 @@ impl P {
 
             // "Restart the game, leaving in exile all non-Aura permanent
             // cards exiled with Karn. ..." (Karn Liberated; CR 727).
-            "restart" if self.eat_words(&["the", "game"]) => {
-                Ok(Effect::RestartGame)
-            }
+            "restart" if self.eat_words(&["the", "game"]) => Ok(Effect::RestartGame),
             // "Until your next turn, your opponents can't cast spells from
             // anywhere other than their hands." (Avatar's Wrath).
             "opponents"

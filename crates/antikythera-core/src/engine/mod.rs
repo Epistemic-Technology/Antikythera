@@ -3918,12 +3918,17 @@ impl GameState {
         // Its controller is the starting player (727.1a), so the untap
         // step finds them under that player's control since the turn
         // began; what they trigger waits for the upkeep's priority.
+        // They enter at once: what triggers on one entering sees the others
+        // (CR 603.6a), and a Clone among them can't copy another.
         if let Some((by, cards)) = self.restart_return.take() {
+            self.held_enters = Some(Vec::new());
             for c in cards {
                 if self.objects.get(c).is_some_and(|o| o.zone == Zone::Exile) {
                     self.put_onto_battlefield_with(c, by, replace::Enter::default());
                 }
             }
+            self.release_enters();
+            self.held_enters = None;
         }
         self.flow = Flow::BeginStep;
     }
@@ -3955,9 +3960,18 @@ impl GameState {
                 continue;
             }
             if keep.contains(&id) && o.zone == Zone::Exile {
-                kept.push((o.owner, o.card));
-            } else if let Some(d) = decks.get_mut(usize::from(o.owner.0)) {
+                continue;
+            }
+            if let Some(d) = decks.get_mut(usize::from(o.owner.0)) {
                 d.push(o.card);
+            }
+        }
+        // In the order they were exiled.
+        for id in &keep {
+            if let Some(o) = self.objects.get(*id)
+                && o.zone == Zone::Exile
+            {
+                kept.push((o.owner, o.card));
             }
         }
         let sideboards: Vec<Vec<CardRef>> = self
@@ -5338,7 +5352,9 @@ impl GameState {
             // the Promised End): created as the turn it follows ends, so
             // it comes next (CR 500.7).
             if !self.extra_after_next.is_empty() {
-                let turn = self.turn_number;
+                // The turn that is ending (`turn_number` already counts
+                // the next one).
+                let turn = self.turn_number.saturating_sub(1);
                 let mut i = 0;
                 while i < self.extra_after_next.len() {
                     if self.extra_after_next[i].1 == Some(turn) {

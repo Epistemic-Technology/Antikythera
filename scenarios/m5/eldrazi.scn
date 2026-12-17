@@ -101,6 +101,7 @@ scenario "Emrakul flies and tramples" {
   start turn 3 A precombat_main
   turn 3 A: attack "Emrakul, the Promised End"
   turn 3 B: block "Emrakul, the Promised End" with "Giant Spider"
+  turn 3 A: assign "Emrakul, the Promised End" to "Giant Spider" 4, player B 9
   run_to turn 3 postcombat_main
   assert life B 11
   assert graveyard B contains "Giant Spider"
@@ -111,13 +112,13 @@ scenario "Emrakul flies and tramples" {
 scenario "Ulamog's cast trigger exiles the top half of target opponent's library, rounded up" {
   battlefield A: 10 "Wastes"
   hand A: "Ulamog, the Defiler"
-  library B: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island", "Island", "Forest", "Forest", "Forest", "Forest"
   start turn 3 A precombat_main
   turn 3 A: cast "Ulamog, the Defiler"
   run_to turn 3 postcombat_main
   assert exile B count 5
   assert library B count 4
-  assert library B lacks "Forest"
+  assert library B lacks "Island"
 }
 
 scenario "Ulamog enters with counters equal to the greatest mana value among cards in exile" {
@@ -298,4 +299,19 @@ scenario "Karn's restart at exactly 14 loyalty: Karn is gone but its ability sti
   game 2 run_to turn 1 upkeep
   assert battlefield A contains "Grizzly Bears"
   assert life A 20
+}
+
+scenario "Karn's restart: the kept cards enter together, so a Clone among them has nothing to copy" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Hill Giant"
+  hand B: "Clone"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 7 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+  assert graveyard B contains "Clone"
 }
