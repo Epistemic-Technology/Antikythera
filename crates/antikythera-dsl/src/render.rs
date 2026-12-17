@@ -6481,6 +6481,11 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
         phrase
     };
     if b.cmp == antikythera_core::card::Cmp::AtLeast {
+        // "with power greater than the number of cards in your hand"
+        // (Ensnaring Bridge).
+        if b.strict {
+            return format!("{stat} greater than {phrase}");
+        }
         // "with power greater than or equal to the chosen number" (Expel
         // the Interlopers).
         return format!("{stat} greater than or equal to {phrase}");
@@ -33956,10 +33961,28 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 filter_a(f, ctx.card)
             )
         }
+        // CR 106.12, 614.1a: "If a land is tapped for two or more mana, it
+        // produces {C} instead of any other type and amount." (Damping
+        // Sphere).
+        (
+            Replaces::TappedForMana {
+                what,
+                two_or_more: true,
+            },
+            Outcome::ProducesColorless,
+        ) if what.who.is_none() => format!(
+            "If {} is tapped for two or more mana, it produces {{C}} instead of any other type and amount.",
+            filter_a(what, ctx.card)
+        ),
         // CR 106.12: "If you tap a permanent for mana, it produces three
         // times as much of that mana instead." (Nyxbloom Ancient).
-        (Replaces::TappedForMana { what }, outcome @ (Outcome::Double | Outcome::Triple))
-            if what.who == Some(Who::You) =>
+        (
+            Replaces::TappedForMana {
+                what,
+                two_or_more: false,
+            },
+            outcome @ (Outcome::Double | Outcome::Triple),
+        ) if what.who == Some(Who::You) =>
         {
             let mut g = what.clone();
             g.who = None;
@@ -41672,6 +41695,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     },
                     lookup,
                 );
+                // "Each spell a player casts costs {1} more to cast for
+                // each other spell that player has cast this turn."
+                // (Damping Sphere): the caster's spells cast this turn,
+                // which don't yet include the one being cast (CR 601.2i).
+                if let Some(rest) = plain.strip_prefix("Spells cost ")
+                    && let Some(amount) =
+                        rest.strip_suffix(" for each spell you've cast this turn.")
+                {
+                    return format!(
+                        "Each spell a player casts costs {amount} for each other spell that player has cast this turn."
+                    );
+                }
                 if let Some((subject, rest)) = plain.split_once(" spells cost ") {
                     return format!(
                         "Each {} spell costs {}",
@@ -44007,6 +44042,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             ..
         } => format!(
             "{} can't block creatures you control.",
+            capitalize(&filter_phrase(filter, card, true))
+        ),
+        // "Creatures with power greater than the number of cards in your
+        // hand can't attack." (Ensnaring Bridge).
+        Ability::CantAttackYou {
+            filter,
+            anyone: true,
+            ..
+        } => format!(
+            "{} can't attack.",
             capitalize(&filter_phrase(filter, card, true))
         ),
         Ability::CantAttackYou {

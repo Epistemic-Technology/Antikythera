@@ -7016,8 +7016,7 @@ impl GameState {
             // a count of the source's.
             && cc.spells.status.bound.is_none_or(|b| {
                 b.stat != crate::card::Stat::ManaValue || {
-                    let v = i64::from(self.eval_num_of(b.n, src, o.controller))
-                        - i64::from(b.strict);
+                    let v = b.threshold(self.eval_num_of(b.n, src, o.controller));
                     b.cmp.holds(i64::from(def.mana_cost.mana_value()), v)
                 }
             });
@@ -12346,7 +12345,7 @@ impl GameState {
                     made.add(r.mana);
                 }
                 self.tapped_produced = made;
-                self.fire_mana_triggers(sa.source);
+                self.fire_mana_triggers(sa.source, restricted);
                 self.emit(Event::TappedForMana { obj: sa.source });
             }
         }
@@ -12898,6 +12897,12 @@ impl GameState {
                     if manas.contains(&Mana::Chosen) && color.is_none() {
                         continue;
                     }
+                    // "If a land is tapped for two or more mana, it
+                    // produces {C} instead" (Damping Sphere): one unit.
+                    if manas.len() >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
+                        later.push((act_unit_id(id, 0), Mana::Colorless));
+                        continue;
+                    }
                     for (j, m) in manas.iter().enumerate() {
                         let m = match (*m, color) {
                             (Mana::Chosen, Some(c)) => Mana::Colored(c),
@@ -13240,7 +13245,25 @@ impl GameState {
         if all.is_empty() {
             return None;
         }
-        all.extend_from_slice(sources);
+        // A permanent whose restricted ability is listed as units ("{T}:
+        // Add {C}{C}. Spend this mana only to ...", Eldrazi Temple) is
+        // tapped for those or for its plain mana ability, not both: where
+        // the units may be spent, they are at least as good, so its plain
+        // entries go.
+        let units: SmallVec<[ObjId; 2]> = all
+            .iter()
+            .filter_map(|(id, _)| act_unit(*id).map(|(perm, _)| perm))
+            .collect();
+        if units.is_empty() {
+            all.extend_from_slice(sources);
+        } else {
+            all.extend(
+                sources
+                    .iter()
+                    .filter(|(id, _)| !units.contains(id))
+                    .copied(),
+            );
+        }
         Some(all)
     }
 
@@ -14672,7 +14695,8 @@ impl GameState {
                 }
             }
             self.tapped_produced = made;
-            self.fire_mana_triggers(id);
+            let base = self.restricted_pool.len();
+            self.fire_mana_triggers(id, base);
         }
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
@@ -14794,7 +14818,7 @@ impl GameState {
                             made.add(r.mana);
                         }
                         self.tapped_produced = made;
-                        self.fire_mana_triggers(perm);
+                        self.fire_mana_triggers(perm, base);
                         self.emit(Event::TappedForMana { obj: perm });
                     }
                 }

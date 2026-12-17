@@ -1,0 +1,6 @@
+card "Ensnaring Bridge" {
+  oracle_id dade5835-ccaf-45e3-b9a3-46017e0384b3
+  cost {3}
+  type Artifact
+  ban attacking creature with power greater than count equal hand
+}
