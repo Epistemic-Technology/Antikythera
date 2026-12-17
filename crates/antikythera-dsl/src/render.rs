@@ -3720,6 +3720,8 @@ impl<'a> Ctx<'a> {
                 )
             }
             Recipient::ThoseCards(..) | Recipient::SameCards => "those cards".to_string(),
+            // "if any of those cards remain exiled, put them into ...".
+            Recipient::ThoseStillExiled => "them".to_string(),
             Recipient::SameCreatures
             | Recipient::CreatedCreatures
             | Recipient::TriggerSpellCreatures => "those creatures".to_string(),
@@ -14314,6 +14316,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (AmongCost::Free | AmongCost::PlayFree, true) => " without paying their mana costs",
                 (AmongCost::Free | AmongCost::PlayFree, false) => " without paying its mana cost",
                 (AmongCost::Discard, _) => " by discarding a card rather than paying its mana cost",
+                (AmongCost::Energy, _) => {
+                    " by paying an amount of {E} equal to its mana value rather than paying its mana cost"
+                }
                 (AmongCost::Paid, _) => "",
             };
             // "if that spell's mana value is 8 or less"; "if the spell's
@@ -15234,7 +15239,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             transform,
             joined,
             per,
+            sac_first,
         } => {
+            // "look at the top seven cards of your library. Then you may
+            // sacrifice a creature. If you do, you may put a creature card
+            // with mana value X or less from among those cards onto the
+            // battlefield, where X is 1 plus the sacrificed creature's mana
+            // value. Put the rest on the bottom of your library in a random
+            // order." (Birthing Ritual).
+            if *sac_first {
+                let f = filter.clone().unwrap_or_default();
+                let n = count_words(*count, "one");
+                let card = with_article(&cards_phrase(&f, ctx.card, false));
+                let field = if *onto == Some(true) {
+                    "onto the battlefield tapped"
+                } else {
+                    "onto the battlefield"
+                };
+                let rest = if *random {
+                    "Put the rest on the bottom of your library in a random order"
+                } else {
+                    "Put the rest on the bottom of your library in any order"
+                };
+                return Clause::imperative(format!(
+                    "look at the top {n} cards of your library. Then you may sacrifice a \
+                     creature. If you do, you may put {card} from among those cards {field}, \
+                     where X is 1 plus the sacrificed creature's mana value. {rest}"
+                ));
+            }
             // "Reveal the top X cards of your library. For each card type,
             // you may exile a card of that type from among them. Put the
             // rest into your graveyard." (Portent of Calamity); "reveal
@@ -20388,6 +20420,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         {
             let _ = what;
             Clause::imperative("put them into their owner's graveyard".to_string())
+        }
+        // "if any of those cards remain exiled, put them into your
+        // graveyard" (Glimpse the Impossible): cards from the caster's
+        // own library.
+        Effect::PutInGraveyard(Recipient::ThoseStillExiled, false) => {
+            Clause::imperative("put them into your graveyard".to_string())
         }
         Effect::PutInGraveyard(what, false) => {
             let o = ctx.obj(*what);
@@ -30507,6 +30545,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 "whenever one or more {} leave the battlefield without dying",
                 controller_first(f, filter_phrase(f, ctx.card, true))
             ),
+            // "Whenever one or more noncreature permanents are returned to
+            // hand" (Tameshi, Reality Architect).
+            Trigger::ReturnedToHand(TriggerObj::Filter(f)) => format!(
+                "whenever one or more {} are returned to hand",
+                controller_first(f, filter_phrase(f, ctx.card, true))
+            ),
             t => unreachable!("no batched form of {t:?}"),
         },
         // "At the beginning of the end step on your next turn".
@@ -37031,6 +37075,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             use crate::ast::CountExpr;
             let phrase = count_phrase(e, card, false);
             match &**e {
+                // "if any of those cards remain exiled" (Glimpse the
+                // Impossible).
+                CountExpr::ThoseStillExiled if *n == 1 => {
+                    "any of those cards remain exiled".to_string()
+                }
                 // "its controller has seven or more cards in their
                 // graveyard" (So Tiny): the enchanted creature's.
                 CountExpr::HostGraveyard(None) => {
@@ -43730,6 +43779,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "Spells your opponents cast that target {} cost an additional {n} life to cast.",
             this_ref(card)
         ),
+        // Gemstone Caverns: "this card" first, the card's name after.
+        Ability::OpeningHandWith(r) => {
+            let mut s = String::from("If this card is in your opening hand");
+            if r.not_starting {
+                s.push_str(" and you're not the starting player");
+            }
+            let name = if card.supertypes.contains(&Supertype::Legendary) {
+                card.name.clone()
+            } else {
+                "it".to_string()
+            };
+            let _ = write!(s, ", you may begin the game with {name} on the battlefield");
+            if let Some(k) = r.counter {
+                let _ = write!(s, " with {} counter on it", with_article(counter_name(k)));
+            }
+            s.push('.');
+            if r.exile_card {
+                s.push_str(" If you do, exile a card from your hand.");
+            }
+            s
+        }
         Ability::OpeningHand => format!(
             "If {} is in your opening hand, you may begin the game with {} on the battlefield.",
             if card.supertypes.contains(&Supertype::Legendary) {

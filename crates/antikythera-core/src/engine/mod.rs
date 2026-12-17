@@ -993,6 +993,29 @@ impl GameState {
                         self.flow = Flow::BeginStep;
                     }
                 }
+                Flow::OpeningHandExile { asked, player } => {
+                    // "If you do, exile a card from your hand." (Gemstone
+                    // Caverns): with an empty hand, nothing.
+                    if self.player(player).hand.is_empty() {
+                        self.flow = Flow::OpeningHand { asked };
+                        continue;
+                    }
+                    let options = self
+                        .player(player)
+                        .hand
+                        .iter()
+                        .map(|id| Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        })
+                        .collect();
+                    return StepResult::Decision(Decision {
+                        player,
+                        kind: DecisionKind::ChooseCard,
+                        options,
+                        labels: Vec::new(),
+                    });
+                }
                 Flow::ChoosingUntap { asked, keep } => {
                     let active = self.active_player;
                     if let Some(id) = self.next_may_not_untap(active, &asked, &keep) {
@@ -2600,6 +2623,28 @@ impl GameState {
                         crate::card::AbilityDef::OpeningHandReveal(id) => Some(*id),
                         _ => None,
                     });
+                    let rider = self.pool.get(def).abilities.iter().find_map(|a| match a {
+                        crate::card::AbilityDef::OpeningHandWith(r) => Some(*r),
+                        _ => None,
+                    });
+                    // "... with a luck counter on it. If you do, exile a
+                    // card from your hand." (Gemstone Caverns).
+                    if let (Choice::Accept, Some(r)) = (&c, rider) {
+                        self.put_onto_battlefield_with(
+                            card,
+                            p,
+                            replace::Enter {
+                                counters: r.counter.map(|k| (k, 1)),
+                                ..replace::Enter::default()
+                            },
+                        );
+                        self.flow = if r.exile_card {
+                            Flow::OpeningHandExile { asked, player: p }
+                        } else {
+                            Flow::OpeningHand { asked }
+                        };
+                        return;
+                    }
                     match (c, reveal) {
                         // "You may reveal this card from your opening hand.
                         // If you do, at the beginning of the first upkeep,
@@ -2631,6 +2676,12 @@ impl GameState {
                         _ => {}
                     }
                 }
+                self.flow = Flow::OpeningHand { asked };
+            }
+            (Flow::OpeningHandExile { asked, player }, Choice::Discard { card: id, .. })
+                if self.player(player).hand.contains(&id) =>
+            {
+                self.move_object(id, Zone::Exile, false);
                 self.flow = Flow::OpeningHand { asked };
             }
             (Flow::Bottoming { current, remaining }, Choice::Bottom(id)) => {
@@ -3828,6 +3879,11 @@ impl GameState {
                                 a,
                                 crate::card::AbilityDef::OpeningHand
                                     | crate::card::AbilityDef::OpeningHandReveal(_)
+                            ) || matches!(
+                                a,
+                                // "and you're not the starting player"
+                                crate::card::AbilityDef::OpeningHandWith(r)
+                                    if !r.not_starting || p != self.starting_player
                             )
                         })
                 {

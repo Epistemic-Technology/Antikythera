@@ -1,0 +1,6 @@
+card "Goblin Charbelcher" {
+  oracle_id c9b1557b-70b1-44f2-9fc2-7aa0b035b187
+  cost {4}
+  type Artifact
+  activated {3}, {T}: reveal until land card; deal damage equal count where nonland revealed this way to any target; if the revealed land card was Mountain, deal count each 2 nonland revealed this way damage to that target 1 instead; put the revealed on bottom of library
+}

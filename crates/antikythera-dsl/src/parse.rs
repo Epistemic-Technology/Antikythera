@@ -3679,8 +3679,25 @@ impl P {
             }
             "opening" if self.at_words(&["opening", "hand"]) => {
                 self.pos += 2;
+                // `opening hand not starting with luck counter exile card`
+                // (Gemstone Caverns).
+                let rider = antikythera_core::card::OpeningHandRider {
+                    not_starting: self.eat_words(&["not", "starting"]),
+                    counter: if self.eat_word("with") {
+                        let k = self.counter_kind()?;
+                        let _ = self.eat_word("counter");
+                        Some(k)
+                    } else {
+                        None
+                    },
+                    exile_card: self.eat_words(&["exile", "card"]),
+                };
                 self.end_stmt()?;
-                Ok(Ability::OpeningHand)
+                if rider == antikythera_core::card::OpeningHandRider::default() {
+                    Ok(Ability::OpeningHand)
+                } else {
+                    Ok(Ability::OpeningHandWith(rider))
+                }
             }
             // `pay life for each {B}` (K'rrik, Son of Yawgmoth).
             "pay" if self.at_words(&["pay", "life", "for", "each"]) => {
@@ -11347,6 +11364,8 @@ impl P {
         };
         if cost == AmongCost::Paid && self.eat_words(&["by", "discarding"]) {
             cost = AmongCost::Discard;
+        } else if cost == AmongCost::Paid && self.eat_words(&["by", "paying", "energy"]) {
+            cost = AmongCost::Energy;
         }
         Ok(Effect::CastAmong {
             words,
@@ -22712,6 +22731,9 @@ impl P {
                 let until = self.eat_word("until");
                 let then = self.eat_word("then");
                 let reveal_top = self.eat_word("reveal");
+                // `sacrifice creature`: "Then you may sacrifice a creature.
+                // If you do, ..." (Birthing Ritual), X its mana value plus 1.
+                let sac_first = self.eat_words(&["sacrifice", "creature"]);
                 self.expect_word("take")?;
                 // `take each type card`, `take each color nonland card`:
                 // one card per card type or per color (`DigPer`).
@@ -23012,6 +23034,7 @@ impl P {
                     transform,
                     joined,
                     per,
+                    sac_first,
                 })
             }
             "look" if self.at_words(&["at", "top", "card"]) => {
@@ -28473,6 +28496,11 @@ impl P {
                 Recipient::PutLands
             });
         }
+        // "if any of those cards remain exiled, put them into your
+        // graveyard" (Glimpse the Impossible).
+        if self.in_delayed && self.eat_words(&["those", "cards", "still", "exiled"]) {
+            return Ok(Recipient::ThoseStillExiled);
+        }
         // "Sacrifice those tokens at the beginning of the next end step."
         if self.eat_words(&["those", "tokens"]) {
             return Ok(if self.in_delayed {
@@ -33831,6 +33859,14 @@ impl P {
             }
             if self.eat_words(&["leave", "the", "battlefield", "without", "dying"]) {
                 return Ok(Trigger::Batch(Box::new(Trigger::LeavesWithoutDying(
+                    TriggerObj::Filter(f),
+                ))));
+            }
+            // "one or more noncreature permanents are returned to hand"
+            // (Tameshi, Reality Architect): from the battlefield to any
+            // hand, once for those returned together (CR 603.2c).
+            if self.eat_words(&["are", "returned", "to", "hand"]) {
+                return Ok(Trigger::Batch(Box::new(Trigger::ReturnedToHand(
                     TriggerObj::Filter(f),
                 ))));
             }

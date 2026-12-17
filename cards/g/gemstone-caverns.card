@@ -1,0 +1,6 @@
+card "Gemstone Caverns" {
+  oracle_id c0adbddc-b070-4c5f-afe0-0474c72a9251
+  type Legendary Land
+  opening hand not starting with luck counter exile card
+  activated {T}: add {C}; if this has 1 or more luck counters, instead add any
+}

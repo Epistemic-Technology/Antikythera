@@ -641,6 +641,7 @@ impl GameState {
                     | AltCast::Suspend
                     | AltCast::FreeExile
                     | AltCast::PayLife
+                    | AltCast::PayEnergy
                     | AltCast::DiscardCost
             ) =>
             {

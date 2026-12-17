@@ -1,0 +1,364 @@
+# Amped Raptor, Glimpse the Impossible, Gemstone Caverns, Birthing Ritual,
+# Goblin Charbelcher, Tameshi, Reality Architect.
+
+# ----- Amped Raptor -----------------------------------------------------------
+
+scenario "Amped Raptor: cast from hand, the exiled card is cast for energy equal to its mana value" {
+  battlefield A: 2 "Mountain"
+  hand A: "Amped Raptor"
+  library A: "Mountain", "Grizzly Bears", "Plains"
+  turn 1 A: cast "Amped Raptor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Amped Raptor"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Mountain"
+  assert energy A 0
+  assert library A count 1
+}
+
+scenario "Amped Raptor: with too little energy the card stays exiled" {
+  battlefield A: 2 "Mountain"
+  hand A: "Amped Raptor"
+  library A: "Hill Giant", "Plains"
+  turn 1 A: cast "Amped Raptor"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert exile A contains "Hill Giant"
+  assert energy A 2
+}
+
+scenario "Amped Raptor: declined, the card stays exiled and no energy is paid" {
+  battlefield A: 2 "Mountain"
+  hand A: "Amped Raptor"
+  library A: "Grizzly Bears", "Plains"
+  turn 1 A: cast "Amped Raptor"
+  turn 1 A: decline "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert energy A 2
+}
+
+scenario "Amped Raptor: an instant is cast as the trigger resolves, with its targets" {
+  battlefield A: 2 "Mountain"
+  hand A: "Amped Raptor"
+  energy A: 3
+  library A: "Lightning Bolt", "Plains"
+  turn 1 A: cast "Amped Raptor"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+  assert energy A 4
+}
+
+scenario "Amped Raptor: a spell with {X} has mana value 0 and is cast for no energy" {
+  battlefield A: 2 "Mountain"
+  hand A: "Amped Raptor"
+  library A: "Endless One", "Plains"
+  turn 1 A: cast "Amped Raptor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Endless One"
+  assert energy A 2
+}
+
+scenario "Amped Raptor: not cast from hand, it only gives energy" {
+  battlefield A: "Amped Raptor", "Plains"
+  hand A: "Ephemerate"
+  library A: "Grizzly Bears", "Plains"
+  turn 1 A: cast "Ephemerate" targeting "Amped Raptor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Amped Raptor"
+  assert energy A 2
+  assert library A contains "Grizzly Bears"
+  assert exile A lacks "Grizzly Bears"
+}
+
+# ----- Glimpse the Impossible ---------------------------------------------------
+
+scenario "Glimpse the Impossible: cards played from exile stay; the rest become Spawn" {
+  battlefield A: 3 "Mountain", "Forest"
+  hand A: "Glimpse the Impossible"
+  library A: "Forest", "Grizzly Bears", "Shock", "Plains"
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Forest"
+  assert graveyard A contains "Shock"
+  assert exile A lacks "Shock"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}
+
+scenario "Glimpse the Impossible: nothing played, three cards to the graveyard and three Spawn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Shock", "Hill Giant", "Island", "Plains"
+  turn 1 A: cast "Glimpse the Impossible"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Island"
+  assert battlefield A contains 3 "Eldrazi Spawn"
+  assert library A count 1
+}
+
+scenario "Glimpse the Impossible: every card played, no tokens" {
+  battlefield A: 5 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Mountain", "Shock", "Lightning Bolt", "Plains"
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert life B 15
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+scenario "Glimpse the Impossible: the cards stay exiled until the end step" {
+  battlefield A: 4 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Shock", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Glimpse the Impossible"
+  run_to turn 1 end
+  assert exile A contains "Shock"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Shock"
+  assert battlefield A contains 3 "Eldrazi Spawn"
+}
+
+# ----- Gemstone Caverns ---------------------------------------------------------
+
+scenario "Gemstone Caverns: the player going second begins with it, a luck counter, and exiles a card" {
+  opening hand
+  hand B: "Gemstone Caverns", "Lightning Bolt", "Grizzly Bears"
+  turn 1 B: choose "Lightning Bolt"
+  run_to turn 1 upkeep
+  assert battlefield B contains "Gemstone Caverns"
+  assert counters "Gemstone Caverns" luck 1
+  assert exile B contains "Lightning Bolt"
+  assert hand B count 1
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Gemstone Caverns: the starting player isn't asked" {
+  opening hand
+  hand A: "Gemstone Caverns", "Lightning Bolt"
+  run_to turn 1 upkeep
+  assert hand A contains "Gemstone Caverns"
+  assert battlefield A lacks "Gemstone Caverns"
+  assert hand A count 2
+}
+
+scenario "Gemstone Caverns: declined, nothing is exiled" {
+  opening hand
+  hand B: "Gemstone Caverns", "Lightning Bolt"
+  turn 1 B: decline "Gemstone Caverns"
+  run_to turn 1 upkeep
+  assert hand B contains "Gemstone Caverns"
+  assert hand B contains "Lightning Bolt"
+  assert battlefield B lacks "Gemstone Caverns"
+}
+
+scenario "Gemstone Caverns: with its luck counter it taps for any color" {
+  battlefield B: "Gemstone Caverns" with 1 luck
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Gemstone Caverns: without a luck counter it taps for {C} only" {
+  battlefield A: "Gemstone Caverns"
+  hand A: "Lightning Bolt", "Chromatic Star"
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Chromatic Star"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chromatic Star"
+  assert life B 20
+}
+
+scenario "Gemstone Caverns: begun on the battlefield, it taps for red on the first turn" {
+  opening hand
+  hand B: "Gemstone Caverns", "Shock", "Lightning Bolt"
+  turn 1 B: choose "Shock"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert exile B contains "Shock"
+}
+
+# ----- Birthing Ritual ----------------------------------------------------------
+
+scenario "Birthing Ritual: sacrifice a two, put a three from the top seven onto the battlefield" {
+  battlefield A: "Birthing Ritual", "Grizzly Bears"
+  library A: "Hill Giant", "Serra Angel", "Centaur Courser", "Plains", "Plains", "Plains", "Plains", "Island"
+  turn 1 end A: choose "Grizzly Bears"
+  turn 1 end A: choose "Centaur Courser"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Centaur Courser"
+  assert library A count 7
+  assert library A contains "Hill Giant"
+  assert library A contains "Serra Angel"
+}
+
+scenario "Birthing Ritual: a card above X can't be chosen" {
+  battlefield A: "Birthing Ritual", "Ornithopter"
+  library A: "Grizzly Bears", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 end A: choose "Ornithopter"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Birthing Ritual: no sacrifice, nothing is put onto the battlefield" {
+  battlefield A: "Birthing Ritual", "Grizzly Bears"
+  library A: "Centaur Courser", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 end A: choose done
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Centaur Courser"
+  assert library A contains "Centaur Courser"
+}
+
+scenario "Birthing Ritual: without a creature it doesn't trigger" {
+  battlefield A: "Birthing Ritual"
+  library A: "Centaur Courser", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Centaur Courser"
+  assert library A count 7
+}
+
+scenario "Birthing Ritual: a sacrificed token with mana value 0 gives X 1" {
+  battlefield A: "Birthing Ritual", "Soldier"
+  library A: "Ornithopter", "Grizzly Bears", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 end A: choose "Soldier"
+  turn 1 end A: choose "Ornithopter"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+# ----- Goblin Charbelcher -------------------------------------------------------
+
+scenario "Goblin Charbelcher: damage equal to the nonland cards revealed" {
+  battlefield A: "Goblin Charbelcher", 3 "Plains"
+  library A: "Shock", "Grizzly Bears", "Island", "Plains"
+  turn 1 A: activate "Goblin Charbelcher" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A count 4
+}
+
+scenario "Goblin Charbelcher: a Mountain doubles the damage" {
+  battlefield A: "Goblin Charbelcher", 3 "Plains"
+  library A: "Shock", "Grizzly Bears", "Hill Giant", "Mountain", "Plains"
+  turn 1 A: activate "Goblin Charbelcher" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert library A count 5
+}
+
+scenario "Goblin Charbelcher: a nonbasic Mountain doubles it too" {
+  battlefield A: "Goblin Charbelcher", 3 "Plains"
+  library A: "Shock", "Stomping Ground", "Plains"
+  turn 1 A: activate "Goblin Charbelcher" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Goblin Charbelcher: no land in the library, every card counts" {
+  battlefield A: "Goblin Charbelcher", 3 "Plains"
+  library A: "Shock", "Grizzly Bears", "Lightning Bolt"
+  turn 1 A: activate "Goblin Charbelcher" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert library A count 3
+}
+
+scenario "Goblin Charbelcher: a land on top deals no damage" {
+  battlefield A: "Goblin Charbelcher", 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  library A: "Mountain", "Shock"
+  turn 1 A: activate "Goblin Charbelcher" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Goblin Charbelcher: it damages a creature" {
+  battlefield A: "Goblin Charbelcher", 3 "Plains"
+  battlefield B: "Hill Giant"
+  library A: "Shock", "Grizzly Bears", "Swamp"
+  turn 1 A: activate "Goblin Charbelcher" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+}
+
+# ----- Tameshi, Reality Architect ----------------------------------------------
+
+scenario "Tameshi: returning a land for the cost draws a card, and the artifact returns" {
+  battlefield A: "Tameshi, Reality Architect", "Plains", 3 "Island"
+  graveyard A: "Mind Stone"
+  turn 1 A: activate "Tameshi, Reality Architect" x 2 targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mind Stone"
+  assert hand A count 2
+}
+
+scenario "Tameshi: X bounds the mana value" {
+  battlefield A: "Tameshi, Reality Architect", "Plains", 3 "Island"
+  graveyard A: "Mind Stone"
+  illegal turn 1 A: activate "Tameshi, Reality Architect" x 1 targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mind Stone"
+}
+
+scenario "Tameshi: only once each turn" {
+  battlefield A: "Tameshi, Reality Architect", "Plains", 5 "Island"
+  battlefield B: "Sol Ring"
+  hand A: "Boomerang"
+  graveyard A: "Mind Stone"
+  turn 1 A: activate "Tameshi, Reality Architect" x 2 targeting "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Sol Ring"
+  assert hand A count 2
+}
+
+scenario "Tameshi: an opponent's noncreature permanent returned to hand draws a card" {
+  battlefield A: "Tameshi, Reality Architect", 2 "Island"
+  battlefield B: "Sol Ring"
+  hand A: "Boomerang"
+  turn 1 A: cast "Boomerang" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Sol Ring"
+  assert hand A count 1
+}
+
+scenario "Tameshi: a creature returned to hand doesn't draw" {
+  battlefield A: "Tameshi, Reality Architect", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Boomerang"
+  turn 1 A: cast "Boomerang" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Tameshi: the return ability is sorcery speed" {
+  battlefield A: "Tameshi, Reality Architect", "Plains", 3 "Island"
+  graveyard A: "Mind Stone"
+  start turn 2 B upkeep
+  illegal turn 2 upkeep A: activate "Tameshi, Reality Architect" x 2 targeting "Mind Stone"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Mind Stone"
+}

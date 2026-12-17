@@ -2734,7 +2734,7 @@ impl Compiler<'_> {
         for (i, c) in std::mem::take(&mut self.delayed_counts) {
             if i < def.counts.len() {
                 def.counts[i] = c;
-            } else {
+            } else if i != usize::MAX || !def.counts.contains(&c) {
                 def.counts.push(c);
             }
         }
@@ -4476,7 +4476,13 @@ impl Compiler<'_> {
             },
             A::Life => C::Life,
             A::Speed => C::Speed,
-            A::ThoseStillExiled => C::ThoseStillExiled,
+            A::ThoseStillExiled => {
+                // The delayed ability remembers the cards its resolution
+                // exiled only when the card counts them (`counts`): a
+                // condition's count is in no `Num`, so it is noted here.
+                self.delayed_counts.push((usize::MAX, C::ThoseStillExiled));
+                C::ThoseStillExiled
+            }
             A::Their(what) | A::ThatPlayers(what) => C::Their(*what),
             A::ChosenHand { their } => C::ChosenHand { their: *their },
             A::TheyLostThisTurn => C::Their(antikythera_core::card::PlayerCount::LifeLostThisTurn),
@@ -5346,6 +5352,7 @@ impl Compiler<'_> {
             | Recipient::CreatedThem
             | Recipient::CreatedThose
             | Recipient::CreatedCreatures => CoreRecipient::CreatedTokens,
+            Recipient::ThoseStillExiled => CoreRecipient::ThoseStillExiled,
             Recipient::PutLands => CoreRecipient::PutOntoBattlefieldThisWay,
             Recipient::TappedToPay => CoreRecipient::TappedThisWay,
             // `ChosenOf`: chosen by the `ChooseAct` compiled before the
@@ -10152,6 +10159,7 @@ impl Compiler<'_> {
                 graveyard,
                 transform,
                 per,
+                sac_first,
                 ..
             } => {
                 let field = field.as_ref().map(|fd| antikythera_core::card::DigField {
@@ -10164,6 +10172,7 @@ impl Compiler<'_> {
                 });
                 let base = CoreEffect::Dig {
                     per: *per,
+                    sac_first: *sac_first,
                     exile_plot: *exile_plot,
                     rest_hand: *rest_hand,
                     rest_exile: *rest_exile,
@@ -13036,6 +13045,7 @@ impl Compiler<'_> {
                 opponents: *opponents,
             })),
             Ability::OpeningHand => AbilityDef::OpeningHand,
+            Ability::OpeningHandWith(r) => AbilityDef::OpeningHandWith(*r),
             Ability::PlotLess(n) => AbilityDef::PlotLess(*n),
             Ability::DashLess(n) => AbilityDef::DashLess(*n),
             Ability::TargetedLife(n) => AbilityDef::TargetedLife(*n),
