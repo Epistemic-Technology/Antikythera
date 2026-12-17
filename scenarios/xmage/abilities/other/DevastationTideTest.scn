@@ -1,0 +1,33 @@
+# Converted from XMage's cards/abilities/other/DevastationTideTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DevastationTideTest.testReturnNonLandPermanents" {
+  # from cards/abilities/other/DevastationTideTest.java
+  battlefield A: 4 "Island"
+  hand A: "Devastation Tide"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Vampiric Rites"
+  battlefield A: "Hedron Archive"
+  battlefield A: "Karn Liberated"
+  battlefield A: "Nimbus Maze"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Vampiric Rites"
+  battlefield B: "Hedron Archive"
+  battlefield B: "Karn Liberated"
+  battlefield B: "Nimbus Maze"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Devastation Tide" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert hand A contains 1 "Silvercoat Lion"
+  assert hand A contains 1 "Vampiric Rites"
+  assert hand A contains 1 "Hedron Archive"
+  assert hand A contains 1 "Karn Liberated"
+  assert hand A lacks "Nimbus Maze"
+  assert hand B contains 1 "Silvercoat Lion"
+  assert hand B contains 1 "Vampiric Rites"
+  assert hand B contains 1 "Hedron Archive"
+  assert hand B contains 1 "Karn Liberated"
+  assert hand B lacks "Nimbus Maze"
+}

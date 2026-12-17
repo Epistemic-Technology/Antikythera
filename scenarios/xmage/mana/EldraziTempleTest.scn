@@ -14,6 +14,18 @@ scenario "EldraziTempleTest.TestWithoutDampingSphere" {
   assert battlefield A contains 1 "Barrage Tyrant"
 }
 
+scenario "EldraziTempleTest.TestWithDampingSphere" {
+  # from cards/mana/EldraziTempleTest.java
+  battlefield A: "Eldrazi Temple"
+  battlefield A: 3 "Mountain"
+  hand A: "Barrage Tyrant"
+  battlefield B: "Damping Sphere"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Barrage Tyrant"
+  run_through turn 1 begin_combat
+}
+
 scenario "EldraziTempleTest.TestUseOfUnconditionalMana" {
   # from cards/mana/EldraziTempleTest.java
   battlefield A: "Eldrazi Temple"

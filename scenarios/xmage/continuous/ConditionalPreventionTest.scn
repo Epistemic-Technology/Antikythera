@@ -51,3 +51,17 @@ scenario "ConditionalPreventionTest.test_UnpreventableCombatDamage" {
   assert life A 20
   assert life B 18
 }
+
+scenario "ConditionalPreventionTest.test_UnpreventableCombatDamageToPlayer" {
+  # from cards/continuous/ConditionalPreventionTest.java
+  lenient combat
+  battlefield B: "Questing Beast"
+  hand A: "The One Ring"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The One Ring" any_cost targeting auto
+  turn 2 B: attack "Questing Beast"
+  run_through turn 2 end
+  assert life A 16
+}

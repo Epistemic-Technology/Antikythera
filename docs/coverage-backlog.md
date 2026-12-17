@@ -1702,6 +1702,10 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Players, life and multiplayer
 
+- **Companion.** [0] Revealing a companion from the sideboard and putting it
+  into hand for {3} (CR 702.139a); companion lines are text only today, so
+  Lurrus of the Dream-Den and the other companions play as ordinary cards.
+  Needs sideboards in games first.
 - **Commanders and the command zone.** [15] No commanders or command zone:
   "can be your commander", the times you've cast your commander, eminence,
   color identity, "if you control a commander". Cards: Quintorius, History

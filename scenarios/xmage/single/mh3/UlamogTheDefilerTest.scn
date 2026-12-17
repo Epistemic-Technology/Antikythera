@@ -1,0 +1,86 @@
+# Converted from XMage's cards/single/mh3/UlamogTheDefilerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UlamogTheDefilerTest.test_OnlyLandsExiled" {
+  # from cards/single/mh3/UlamogTheDefilerTest.java
+  lenient combat
+  hand A: "Ulamog, the Defiler"
+  battlefield A: 10 "Plains"
+  battlefield B: 10 "Mountain"
+  library A: 30 "Mountain"
+  library B: "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga"
+  turn 1 precombat_main A: cast "Ulamog, the Defiler" any_cost targeting auto
+  target A: player B
+  turn 3 A: attack "Ulamog, the Defiler" at player B
+  run_through turn 3 postcombat_main
+  assert exile B count 6
+  assert life B 13
+  assert graveyard B lacks "Mountain"
+}
+
+scenario "UlamogTheDefilerTest.test_Annihilator2_FromFreshlyExiled" {
+  # from cards/single/mh3/UlamogTheDefilerTest.java
+  lenient combat
+  hand A: "Ulamog, the Defiler"
+  battlefield A: 10 "Plains"
+  battlefield B: 10 "Mountain"
+  library A: 30 "Mountain"
+  library B: "Elite Vanguard", "Grizzly Bears", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga"
+  turn 1 precombat_main A: cast "Ulamog, the Defiler" any_cost targeting auto
+  target A: player B
+  turn 3 A: attack "Ulamog, the Defiler" at player B
+  answer B: "Mountain"
+  answer B: "Mountain"
+  run_through turn 3 postcombat_main
+  assert exile B count 7
+  assert exile B contains 1 "Elite Vanguard"
+  assert exile B contains 1 "Grizzly Bears"
+  assert life B 11
+  assert graveyard B contains 2 "Mountain"
+}
+
+scenario "UlamogTheDefilerTest.test_Annihilator2_FromOldExiled" {
+  # from cards/single/mh3/UlamogTheDefilerTest.java
+  lenient combat
+  hand A: "Ulamog, the Defiler"
+  battlefield A: 10 "Plains"
+  battlefield B: 10 "Mountain"
+  exile A: "Grizzly Bears"
+  exile A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga"
+  turn 1 precombat_main A: cast "Ulamog, the Defiler" any_cost targeting auto
+  target A: player B
+  turn 3 A: attack "Ulamog, the Defiler" at player B
+  answer B: "Mountain"
+  answer B: "Mountain"
+  run_through turn 3 postcombat_main
+  assert exile B count 6
+  assert life B 11
+  assert graveyard B contains 2 "Mountain"
+}
+
+scenario "UlamogTheDefilerTest.test_Annihilator4_Change_FromCounterLater" {
+  # from cards/single/mh3/UlamogTheDefilerTest.java
+  lenient combat
+  hand A: "Ulamog, the Defiler"
+  battlefield A: "Luminarch Aspirant"
+  battlefield A: 10 "Plains"
+  battlefield B: 10 "Mountain"
+  library A: 30 "Mountain"
+  library B: "Elite Vanguard", "Grizzly Bears", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga", "Taiga"
+  turn 1 precombat_main A: cast "Ulamog, the Defiler" any_cost targeting auto
+  target A: player B
+  target A: "Ulamog, the Defiler"
+  turn 3 A: attack "Ulamog, the Defiler" at player B
+  target A: "Ulamog, the Defiler"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  run_through turn 3 postcombat_main
+  assert exile B count 7
+  assert life B 9
+  assert graveyard B contains 4 "Mountain"
+}

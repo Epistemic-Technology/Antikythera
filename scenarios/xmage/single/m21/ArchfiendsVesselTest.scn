@@ -17,3 +17,24 @@ scenario "ArchfiendsVesselTest.enterFromGraveyard" {
   assert exile A contains 1 "Archfiend's Vessel"
   assert graveyard A lacks "Archfiend's Vessel"
 }
+
+scenario "ArchfiendsVesselTest.diesWithAbilityStack" {
+  skip "unadjudicated: A's Battlefield contains 'Demon' but should not"
+  # from cards/single/m21/ArchfiendsVesselTest.java
+  graveyard A: "Archfiend's Vessel"
+  hand A: "Exhume"
+  hand A: "Fatal Push"
+  battlefield A: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Exhume" any_cost targeting auto
+  target A: "Archfiend's Vessel"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Fatal Push" any_cost targeting any "Archfiend's Vessel"
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Demon"
+  assert battlefield A lacks "Archfiend's Vessel"
+  assert exile A lacks "Archfiend's Vessel"
+  assert graveyard A contains 1 "Archfiend's Vessel"
+}

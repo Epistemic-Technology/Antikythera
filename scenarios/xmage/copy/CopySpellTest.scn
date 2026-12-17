@@ -22,6 +22,78 @@ scenario "CopySpellTest.ZadaHedronGrinderBoost" {
   assert has not any B "Silvercoat Lion" flying
 }
 
+scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetBoth" {
+  skip "unadjudicated: queued answer Text('When you pay') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Barkshell Blessing'; trigger of 'Bonecrusher Giant']] | CopyTarget { spell: ObjId(67v3), index: 0 } [['Bonecrusher Giant'; 'Grizzly Bears'; 'Savannah Lions']]"
+  # from cards/copy/CopySpellTest.java
+  battlefield A: "Bonecrusher Giant"
+  hand A: "Barkshell Blessing"
+  battlefield A: "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Savannah Lions"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: cast "Barkshell Blessing" any_cost targeting auto
+  answer A: yes
+  target A: "Bonecrusher Giant"
+  answer A: "Grizzly Bears"
+  answer A: "Savannah Lions"
+  answer A: "When you pay"
+  answer A: no
+  run_through turn 1 precombat_main
+  assert pt any A "Bonecrusher Giant" 8 7
+  assert pt any A "Grizzly Bears" 2 2
+  assert pt any A "Savannah Lions" 2 1
+  assert life A 16
+}
+
+scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetFirst" {
+  skip "unadjudicated: queued answer Text('When you pay') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Barkshell Blessing'; trigger of 'Bonecrusher Giant']]"
+  # from cards/copy/CopySpellTest.java
+  battlefield A: "Bonecrusher Giant"
+  hand A: "Barkshell Blessing"
+  battlefield A: "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Savannah Lions"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: cast "Barkshell Blessing" any_cost targeting auto
+  answer A: yes
+  target A: "Bonecrusher Giant"
+  answer A: "Grizzly Bears"
+  answer A: "Savannah Lions"
+  answer A: "When you pay"
+  answer A: yes
+  target A: "Grizzly Bears"
+  run_through turn 1 precombat_main
+  assert pt any A "Bonecrusher Giant" 6 5
+  assert pt any A "Grizzly Bears" 4 4
+  assert pt any A "Savannah Lions" 2 1
+  assert life A 18
+}
+
+scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetSecond" {
+  # from cards/copy/CopySpellTest.java
+  battlefield A: "Bonecrusher Giant"
+  hand A: "Barkshell Blessing"
+  battlefield A: "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Savannah Lions"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: cast "Barkshell Blessing" any_cost targeting auto
+  answer A: yes
+  target A: "Grizzly Bears"
+  answer A: "Grizzly Bears"
+  answer A: "Savannah Lions"
+  answer A: yes
+  target A: "Bonecrusher Giant"
+  run_through turn 1 precombat_main
+  assert pt any A "Bonecrusher Giant" 6 5
+  assert pt any A "Grizzly Bears" 4 4
+  assert pt any A "Savannah Lions" 2 1
+  assert life A 18
+}
+
 scenario "CopySpellTest.ZadaHedronGrinderAndSplicedSpell" {
   # from cards/copy/CopySpellTest.java
   hand A: "Evermind"

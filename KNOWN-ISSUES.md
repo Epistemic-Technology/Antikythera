@@ -16,12 +16,12 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 160 |
+| 2. Wrong in a specific interaction | 163 |
 | 3. The engine chooses for the player | 51 |
 | 4. Multiplayer only | 13 |
-| 5. Unconfirmed | 94 |
-| 6. Card-language traps | 113 |
-| 7. Tools and performance | 45 |
+| 5. Unconfirmed | 97 |
+| 6. Card-language traps | 114 |
+| 7. Tools and performance | 46 |
 
 ## 1. Wrong in ordinary play
 
@@ -122,6 +122,11 @@ touch the most played cards come first.
 
 ### Mana and payment
 
+- **Damping Sphere doesn't see a mana multiplier's extra mana.** Its
+  replacement is applied to what a land's own ability makes, before any
+  multiplier: a Forest under Nyxbloom Ancient and Damping Sphere makes
+  {G}{G}{G}, though the tripled event is a tap for three mana and should
+  make {C} (CR 616.1e).
 - **A mana multiplier is foreseen by payment only when each mana the permanent
   makes is of one known kind.** `Replaces::TappedForMana` (Nyxbloom Ancient,
   Mana Reflection, Virtue of Strength). A dual land is tapped as one mana and
@@ -187,6 +192,10 @@ touch the most played cards come first.
 
 ### Triggered abilities
 
+- **A delayed trigger's "if any of those cards remain exiled" is checked only
+  on resolution.** Glimpse the Impossible's end-step ability goes on the stack
+  even when nothing remains exiled (CR 603.4 makes it an intervening "if");
+  delayed step triggers check no intervening "if" as they trigger.
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,
@@ -425,6 +434,10 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
+- **Birthing Ritual asks for the sacrifice before the player sees the top
+  seven cards.** By its text the player looks first; the engine asks whether
+  to sacrifice, then reads the cards (`Effect::Dig::sac_first`), so a player
+  or agent decides without the information the rules give.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).
@@ -434,6 +447,7 @@ touch the most played cards come first.
   wrapper with several steps for each player is one event for each step. A
   dig's `take all ... onto battlefield` does the same (Branching Timeline;
   Will Riker, First in the Field). They should enter together.
+  Karn Liberated's restart puts its kept cards in the same way.
 - **An `unshuffled` search still shuffles, so the library is shuffled twice.**
   `unshuffled` changes the wording only; the `shuffle` after it shuffles again
   (Peregrination, Stonehewer Giant, Verdant Crescendo), and shuffle triggers
@@ -695,6 +709,8 @@ hand first.
   once-each-turn permission (`GraveRider::once`) ranks after a second source's
   unlimited one. A card's own sneak cost is likewise used ahead of a granted
   one. CR 601.3 lets the player choose.
+  With Lurrus of the Dream-Den out, Nethergoyf can only escape, never be
+  cast for {B} under Lurrus (`cast_way_of` takes a card's own way first).
 - **A mana ability's graveyard exile is picked by the engine.** A mana
   ability that exiles graveyard cards as a cost takes the oldest that match
   when payment activates it (`exile_for_cost`). The cards delve, escape and
@@ -1033,6 +1049,9 @@ an entry that can't be reproduced should be deleted.
 
 ### Mana and payment
 
+- **Damping Sphere's {C} keeps the restriction of the mana it replaced.**
+  Eldrazi Temple under the Sphere makes one {C} still spendable only on
+  colorless Eldrazi. No ruling settles it.
 - **Cost changes to mana abilities with a mana cost apply only where the
   payment planner uses them.** Not audited.
 - **"One mana of any type" offers colors only when a color is possible.**
@@ -1146,6 +1165,10 @@ an entry that can't be reproduced should be deleted.
 
 ### Continuous effects and characteristics
 
+- **Card types off the battlefield are read through `GameState::card_types`
+  in the places found.** Grist, the Hunger Tide is a 1/1 Insect creature off
+  the battlefield; a rule that reads a card's printed subtypes or power
+  directly from its definition would still miss that. Not swept.
 - **A Theros God that loses all abilities probably becomes a creature.** Under
   Humility or Dress Down: its "isn't a creature" static is an ordinary static
   ability, though the rulings keep it applying (CR 613.8). Not tested.
@@ -1207,6 +1230,11 @@ an entry that can't be reproduced should be deleted.
 
 ### Zones and hidden information
 
+- **`exiles top <count>` counts once for each exiling player.** The count
+  reads that player as the acting player (as `mill` does), for Ulamog, the
+  Defiler's "the top half of their library". A count in such a line that
+  reads the acting player for something else would change meaning; none is
+  known.
 - **"Exile a creature you control" as an activation cost links nothing to the
   source.** The Soul Stone: the exiled card is not linked to the permanent
   whose cost exiled it.
@@ -1606,6 +1634,11 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Zones and hidden information
 
+- **`those cards still exiled` as a recipient finds nothing without the count
+  too.** A delayed ability remembers its resolution's exiled cards only when
+  `CountExpr::ThoseStillExiled` is among the card's counts; `put those cards
+  still exiled into graveyard` with no condition or count moves nothing. The
+  compiler should refuse the form.
 - **"that card" outside a delayed ability parses as the created object, so
   `return that card ...` in a dies trigger returns nothing.** In "whenever a
   creature dies" or "is put into your graveyard" with nothing created, `return
@@ -1892,6 +1925,10 @@ wrong.
 
 ### Confirmed
 
+- **About 35 pedantic clippy warnings under rust 1.100.** `cargo clippy -q
+  --workspace` reports `semicolon_if_nothing_returned`, `too_many_lines`,
+  `match_same_arms` and others in parse.rs, render.rs, format.rs,
+  decompile.rs and casting.rs that the per-crate check doesn't show.
 - **Drivers read the controlling player's zones for a controlled player's
   decision.** Under `Effect::ControlPlayer`, drivers that look up objects by
   `Decision::player` (the scenario runner outside `attack`, the MCP server,

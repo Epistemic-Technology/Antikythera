@@ -14,3 +14,19 @@ scenario "EternalizeTest.testEternalize" {
   assert pt any A "Steadfast Sentinel" 4 4
   assert has any A "Steadfast Sentinel" vigilance
 }
+
+scenario "EternalizeTest.testEternalizeAndFatalPush" {
+  # from cards/abilities/keywords/EternalizeTest.java
+  graveyard A: "Steadfast Sentinel"
+  battlefield A: 10 "Plains"
+  hand B: "Fatal Push"
+  battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Steadfast Sentinel" targeting auto
+  turn 1 begin_combat B: cast "Fatal Push" any_cost targeting any "Steadfast Sentinel"
+  run_through turn 1 postcombat_main
+  assert graveyard B contains 1 "Fatal Push"
+  assert battlefield A lacks "Steadfast Sentinel"
+  assert exile A contains 1 "Steadfast Sentinel"
+}

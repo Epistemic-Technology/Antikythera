@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PrimalClayTest.testClayPTSet" {
-  skip "unadjudicated: queued answer Text('a 3/3 artifact creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(17692) } [[mode 1; mode 2; mode 3]]"
+  skip "unadjudicated: queued answer Text('a 3/3 artifact creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(17711) } [[mode 1; mode 2; mode 3]]"
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"
   battlefield A: 4 "Island"
@@ -30,7 +30,7 @@ scenario "PrimalClayTest.testClayAbilityGained" {
 }
 
 scenario "PrimalClayTest.testClayCopyPTOnBattlefield" {
-  skip "unadjudicated: queued answer Text('a 3/3 artifact creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(17692) } [[mode 1; mode 2; mode 3]] | YouMay { def: CardRef(5419) } [[accept; decline]]"
+  skip "unadjudicated: queued answer Text('a 3/3 artifact creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(17711) } [[mode 1; mode 2; mode 3]] | YouMay { def: CardRef(5423) } [[accept; decline]]"
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"
   hand A: "Cryptoplasm"
@@ -95,7 +95,7 @@ scenario "PrimalClayTest.testClayFlicker" {
 }
 
 scenario "PrimalClayTest.testClayFlickerWall" {
-  skip "unadjudicated: queued answer Text('a 1/6 artifact creature with defender') was never used; decisions it could not answer: ChooseOption { def: CardRef(17692) } [[mode 1; mode 2; mode 3]] | ChooseOption { def: CardRef(17692) } [[mode 1; mode 2; mode 3]]"
+  skip "unadjudicated: queued answer Text('a 1/6 artifact creature with defender') was never used; decisions it could not answer: ChooseOption { def: CardRef(17711) } [[mode 1; mode 2; mode 3]] | ChooseOption { def: CardRef(17711) } [[mode 1; mode 2; mode 3]]"
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"
   hand A: "Cloudshift"

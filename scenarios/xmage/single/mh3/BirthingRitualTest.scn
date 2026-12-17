@@ -1,0 +1,59 @@
+# Converted from XMage's cards/single/mh3/BirthingRitualTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BirthingRitualTest.test_NoCreature_NoTrigger" {
+  # from cards/single/mh3/BirthingRitualTest.java
+  battlefield A: "Birthing Ritual"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 upkeep
+}
+
+scenario "BirthingRitualTest.test_Trigger_NoSacrifice" {
+  # from cards/single/mh3/BirthingRitualTest.java
+  battlefield A: "Birthing Ritual"
+  battlefield A: "Grizzly Bears"
+  library A: "Plains", "Plains", "Plains", "Plains", "Memnite", "Memnite", "Memnite", "Memnite", 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: done
+  run_through turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Memnite"
+}
+
+scenario "BirthingRitualTest.test_Trigger_Sacrifice_NoChoice" {
+  # from cards/single/mh3/BirthingRitualTest.java
+  battlefield A: "Birthing Ritual"
+  battlefield A: "Grizzly Bears"
+  library A: "Plains", "Plains", "Plains", "Plains", "Memnite", "Memnite", "Memnite", "Memnite", 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Grizzly Bears"
+  answer A: done
+  run_through turn 2 upkeep
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Memnite"
+}
+
+scenario "BirthingRitualTest.test_Trigger_Sacrifice_Choice" {
+  # from cards/single/mh3/BirthingRitualTest.java
+  battlefield A: "Birthing Ritual"
+  battlefield A: "Grizzly Bears"
+  library A: "Centaur Courser", "Centaur Courser", "Centaur Courser", "Centaur Courser", "Centaur Courser", "Centaur Courser", "Centaur Courser", "Centaur Courser", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", "Memnite", 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Grizzly Bears"
+  answer A: "Centaur Courser"
+  turn 3 precombat_main A: check battlefield A contains 1 "Centaur Courser"
+  turn 3 precombat_main A: check graveyard A contains 1 "Grizzly Bears"
+  answer A: "Centaur Courser"
+  answer A: "Memnite"
+  run_through turn 4 upkeep
+  assert battlefield A lacks "Centaur Courser"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A contains 1 "Memnite"
+  assert graveyard A count 2
+  assert graveyard A contains 1 "Centaur Courser"
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert hand A count 1
+  assert hand A contains 1 "Centaur Courser"
+}

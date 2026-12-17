@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/mh2/GristTheHungerTideTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GristTheHungerTideTest.testGristFromStackToBattlefield" {
+  # from cards/single/mh2/GristTheHungerTideTest.java
+  battlefield A: 3 "Bayou"
+  battlefield A: "Primeval Bounty"
+  hand A: "Grist, the Hunger Tide"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grist, the Hunger Tide" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Beast"
+  assert battlefield A contains 1 "Grist, the Hunger Tide"
+  assert is not any "Grist, the Hunger Tide" creature
+}

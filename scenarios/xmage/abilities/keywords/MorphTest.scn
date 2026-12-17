@@ -131,6 +131,22 @@ scenario "MorphTest.testReflectorMageBouncesMorphCreatureReplayAsFaceup" {
   assert hand A lacks "Rattleclaw Mystic"
 }
 
+scenario "MorphTest.testCMCofFaceDownCreature" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Pine Walker"
+  battlefield A: 3 "Forest"
+  hand B: "Fatal Push"
+  battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
+  turn 1 postcombat_main B: cast "Fatal Push" any_cost targeting auto
+  run_through turn 1 end
+  assert graveyard B contains 1 "Fatal Push"
+  assert graveyard A contains 1 "Pine Walker"
+  assert battlefield A lacks "face-down creature"
+}
+
 scenario "MorphTest.test_LandWithMorph_PlayLand" {
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Zoetic Cavern"

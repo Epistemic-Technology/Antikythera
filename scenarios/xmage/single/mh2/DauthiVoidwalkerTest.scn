@@ -1,0 +1,66 @@
+# Converted from XMage's cards/single/mh2/DauthiVoidwalkerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DauthiVoidwalkerTest.test_FromBattlefield" {
+  skip "unadjudicated: copies of 'Balduvian Bears' in A's Exile is 0, expected 1"
+  # from cards/single/mh2/DauthiVoidwalkerTest.java
+  battlefield A: "Dauthi Voidwalker"
+  battlefield B: "Balduvian Bears"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Balduvian Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Balduvian Bears"
+  turn 1 precombat_main A: activate "Dauthi Voidwalker" targeting auto
+  answer A: "Balduvian Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Balduvian Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Balduvian Bears"
+  run_through turn 2 end
+}
+
+scenario "DauthiVoidwalkerTest.test_FromStack" {
+  # from cards/single/mh2/DauthiVoidwalkerTest.java
+  battlefield A: "Dauthi Voidwalker"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  hand A: "Cancel"
+  battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Cancel" any_cost targeting any "Lightning Bolt" in response to "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check exile B contains 1 "Lightning Bolt"
+  turn 1 postcombat_main A: activate "Dauthi Voidwalker" targeting auto
+  answer A: "Lightning Bolt"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 2 end
+  assert life A 20
+  assert life B 17
+}
+
+scenario "DauthiVoidwalkerTest.test_MakeSureNoTriggerInWrongZones" {
+  # from cards/single/mh2/DauthiVoidwalkerTest.java
+  hand A: "Dauthi Voidwalker"
+  battlefield B: "Balduvian Bears"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Balduvian Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check graveyard B contains 1 "Balduvian Bears"
+  run_through turn 1 end
+}

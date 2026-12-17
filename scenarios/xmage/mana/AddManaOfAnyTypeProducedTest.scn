@@ -13,3 +13,24 @@ scenario "AddManaOfAnyTypeProducedTest.testRiverOfTears" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Vedalken Mastermind"
 }
+
+scenario "AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern" {
+  skip "unadjudicated: cast 'Vorinclex, Voice of Hunger' is not legal for B at turn 2 precombat_main; legal options: [play 'Gemstone Caverns'; play 'Swamp'; play 'Mountain'; pass]"
+  # from cards/mana/AddManaOfAnyTypeProducedTest.java
+  hand B: "Vorinclex, Voice of Hunger"
+  battlefield B: 7 "Forest"
+  hand B: "Gemstone Caverns"
+  hand B: "Swamp"
+  hand B: 2 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer B: yes
+  answer B: "Swamp"
+  answer B: "White"
+  turn 2 precombat_main B: cast "Vorinclex, Voice of Hunger" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert battlefield B contains 1 "Gemstone Caverns"
+  assert counters any "Gemstone Caverns" luck 1
+  assert battlefield B contains 1 "Vorinclex, Voice of Hunger"
+  assert tapped all "Gemstone Caverns"
+}
