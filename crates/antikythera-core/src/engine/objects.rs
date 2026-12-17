@@ -250,6 +250,20 @@ impl GameState {
         // that attaches it itself says so (`aura_hosted`); "enchant
         // player" is that effect's to place.
         let hosted = std::mem::take(&mut self.aura_hosted);
+        // CR 304.4, 307.4: an instant or sorcery card can't enter the
+        // battlefield; it stays where it is. (Face down it has no such
+        // type, and a spell on the stack resolves by its own rules.)
+        if let Some(o) = self.objects.get(id)
+            && o.kind == ObjKind::Card
+            && !matches!(o.zone, Zone::Stack | Zone::Battlefield)
+            && {
+                let d = self.pool.get(o.def);
+                d.types.contains(crate::card::CardType::Instant)
+                    || d.types.contains(crate::card::CardType::Sorcery)
+            }
+        {
+            return id;
+        }
         let host = match self.objects.get(id) {
             Some(o)
                 if !hosted
@@ -603,6 +617,15 @@ impl GameState {
             ),
             _ => (false, false),
         };
+        let attached: SmallVec<[ObjId; 2]> = if old.zone == Zone::Battlefield {
+            self.battlefield
+                .iter()
+                .copied()
+                .filter(|x| self.objects[*x].attached_to == Some(id))
+                .collect()
+        } else {
+            SmallVec::new()
+        };
         self.lki.insert(
             id,
             LastKnown {
@@ -611,6 +634,7 @@ impl GameState {
                 moved_to: None,
                 attacking,
                 blocking,
+                attached,
             },
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
@@ -1223,6 +1247,8 @@ impl GameState {
                 if n > 0 {
                     if kind == CounterKind::PlusOnePlusOne {
                         self.log_event(TurnEvent::PlusCountersBy, by, 1);
+                        let on = self.objects[new].controller;
+                        self.log_event(TurnEvent::PlusCountersOn, on, 1);
                     }
                     // Asked once per player each turn (the cache was bumped
                     // as it entered).

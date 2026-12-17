@@ -78,7 +78,6 @@ scenario "MuragandaPetroglyphsTest.CyclingAbilityTest" {
 }
 
 scenario "MuragandaPetroglyphsTest.animateBasicLandTest" {
-  skip "known issue: 'Creatures with no abilities' is misjudged (ran: power/toughness of 'Forest' is [(8, 6), (0, 0), (0, 0), (0, 0), (0, 0)], expected 6/4)"
   # from cards/single/fut/MuragandaPetroglyphsTest.java
   battlefield A: 5 "Forest"
   battlefield A: "Muraganda Petroglyphs"

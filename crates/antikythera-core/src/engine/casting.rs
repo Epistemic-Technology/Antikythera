@@ -81,8 +81,8 @@ impl GameState {
                 }
                 // CR 702.168a, 708.4: a land card with disguise (Branch of
                 // Vitu-Ghazi) may be cast face down as a 2/2 creature.
-                if def.morph.is_some() && sorcery_timing {
-                    self.face_down_option(p, *id, &sources, &mut options);
+                if def.morph.is_some() {
+                    self.face_down_option(p, *id, sorcery_timing, &sources, &mut options);
                 }
                 // CR 715.3: a land with an Adventure (Midgar, City of Mako
                 // // Reactor Raid) is played as a land or cast as the
@@ -240,8 +240,8 @@ impl GameState {
                 options.push(Choice::CastAwaken(*id));
             }
             // CR 702.37c: face down as a 2/2 creature spell for {3}.
-            if def.morph.is_some() && sorcery_timing {
-                self.face_down_option(p, *id, &sources, &mut options);
+            if def.morph.is_some() {
+                self.face_down_option(p, *id, sorcery_timing, &sources, &mut options);
             }
             if def.suspend.is_some() || def.foretell.is_some() || def.plot.is_some() {
                 self.exile_actions(p, *id, sorcery_timing, &sources, &mut options);
@@ -1490,6 +1490,7 @@ impl GameState {
                     .attached_to
                     .filter(|_| !to_you)
                     .map(|a| self.attached_host(ctx, a));
+                let was = f.attached_to.and_then(|a| self.attached_was(ctx, a));
                 // "for each creature target player controls".
                 let Some(that) = self.that_player_in(f, ctx) else {
                     return 0;
@@ -1524,7 +1525,10 @@ impl GameState {
                             && (!all_targets || players.contains(&o.controller))
                             && (!f.status.you_own || o.owner == you)
                             && (!f.status.not_own || o.owner != you)
-                            && host.is_none_or(|h| h.is_some() && o.attached_to == h)
+                            && match was {
+                                Some(w) => w.contains(*id),
+                                None => host.is_none_or(|h| h.is_some() && o.attached_to == h),
+                            }
                             && (!to_you || o.attached_player() == Some(you))
                             && self.characteristics(**id).is_some_and(|c| {
                                 f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
@@ -4120,6 +4124,19 @@ impl GameState {
                 .is_some_and(|l| l.object.zone == Zone::Graveyard)
     }
 
+    /// "Whenever another creature you control dies, exile this, then
+    /// return her ..." (Liliana, Heretical Healer): an ability triggered
+    /// by something else whose source has left the battlefield since.
+    /// The source is a new object the ability can't find (CR 400.7).
+    fn source_left_with_trigger(&self, ctx: &EffectCtx) -> bool {
+        !self.objects.contains_key(ctx.source)
+            && ctx.trigger_obj.is_some_and(|t| t != ctx.source)
+            && self
+                .lki
+                .get(&ctx.source)
+                .is_some_and(|l| l.object.zone == Zone::Battlefield)
+    }
+
     /// `p` discards `n` cards of their choice (CR 701.9), one at a time.
     /// The player a per-player effect is acting on (`ThisWayLog::acting`).
     pub(super) fn acting(&self) -> Option<PlayerId> {
@@ -4880,10 +4897,13 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if def.bestow.is_none() || !(sorcery_timing || self.has_flash(p, def, id)) {
+        let face = self.pool.get(face_ref);
+        // CR 601.3b: flash given to Aura spells covers it bestowed.
+        if def.bestow.is_none()
+            || !(sorcery_timing || self.has_flash(p, def, id) || self.has_flash(p, face, id))
+        {
             return false;
         }
-        let face = self.pool.get(face_ref);
         self.alt_payable(p, id, face, AltCast::Bestow, sources, changers)
             && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
     }
@@ -5122,17 +5142,19 @@ impl GameState {
         &self,
         p: PlayerId,
         id: ObjId,
+        sorcery_timing: bool,
         sources: &Sources,
         options: &mut Vec<Choice>,
     ) {
         // CR 702.37c, 708.4: a 2/2 creature spell for {3}, taxed as one.
         // (`offer_basis` knows the face-down definition).
-        let b = self.offer_basis(
-            p,
-            id,
-            self.pool.get(self.pool.face_down(false)),
-            AltCast::None,
-        );
+        let face = self.pool.get(self.pool.face_down(false));
+        // CR 601.3b: a flash permission is judged on the spell as it
+        // would be cast, a colorless creature spell with no name.
+        if !(sorcery_timing || self.has_flash(p, face, id)) {
+            return;
+        }
+        let b = self.offer_basis(p, id, face, AltCast::None);
         if self.basis_payable(&b, sources, &self.cost_changers()) {
             options.push(Choice::CastFaceDown(id));
         }
@@ -18159,7 +18181,19 @@ impl GameState {
             }
             Recipient::CreatedObject => {
                 if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
-                    out.push(Target::Object(id));
+                    // "that token", with several created at once by a
+                    // replacement (a doubler, Chatterfang's Squirrels):
+                    // each of them.
+                    if ctx.created_tokens.len() > 1 && ctx.created_tokens.contains(&id) {
+                        out.extend(
+                            ctx.created_tokens
+                                .iter()
+                                .filter(|t| self.objects.contains_key(**t))
+                                .map(|t| Target::Object(*t)),
+                        );
+                    } else {
+                        out.push(Target::Object(id));
+                    }
                 } else if ctx.created.is_none()
                     && let Some(log) = &self.this_way
                     && log.paid > 0
@@ -18789,6 +18823,23 @@ impl GameState {
         }
     }
 
+    /// What was attached to the permanent a filter's "attached to" names,
+    /// if that permanent has left the battlefield (CR 608.2h): the source
+    /// or the triggering object as it last was.
+    fn attached_was(&self, ctx: &EffectCtx, a: crate::card::AttachedTo) -> Option<&[ObjId]> {
+        use crate::card::AttachedTo;
+        let id = match a {
+            AttachedTo::Source => ctx.source,
+            AttachedTo::TriggeringObject => ctx.trigger_obj?,
+            _ => return None,
+        };
+        if self.objects.contains_key(id) {
+            return None;
+        }
+        let l = self.lki.get(&id)?;
+        (l.object.zone == Zone::Battlefield).then_some(l.attached.as_slice())
+    }
+
     /// Every battlefield object in the pool's `f`th filter, as `ctx`'s
     /// effects resolve.
     fn group_into(&self, ctx: &EffectCtx, f: u16, out: &mut SmallVec<[Target; 2]>) {
@@ -18800,7 +18851,8 @@ impl GameState {
             .attached_to
             .filter(|_| !to_you)
             .map(|a| self.attached_host(ctx, a));
-        if host == Some(None) {
+        let was = filter.attached_to.and_then(|a| self.attached_was(ctx, a));
+        if host == Some(None) && was.is_none() {
             return;
         }
         let Some(that) = self.that_player_in(filter, ctx) else {
@@ -18850,7 +18902,10 @@ impl GameState {
                             || ctx.created_tokens.contains(id))
                 })
                 .filter(|id| !other_than_created || !ctx.created_tokens.contains(id))
-                .filter(|id| host.is_none_or(|h| self.objects[*id].attached_to == h))
+                .filter(|id| match was {
+                    Some(w) => w.contains(id),
+                    None => host.is_none_or(|h| self.objects[*id].attached_to == h),
+                })
                 .filter(|id| !to_you || self.objects[*id].attached_player() == Some(ctx.controller))
                 .filter(|id| {
                     let o = &self.objects[*id];
@@ -20807,6 +20862,12 @@ impl GameState {
         let outer = self.effect_controller.replace(ctx.controller);
         self.apply_effect_now(ctx, effect);
         self.effect_controller = outer;
+        // CR 702.131b: a permanent's ascend gives the city's blessing any
+        // time its controller has ten permanents, so the next instruction
+        // sees it (Ocelot Pride).
+        if self.battlefield.len() >= 10 {
+            self.ascend_permanents();
+        }
     }
 
     #[allow(clippy::too_many_lines)]
@@ -26847,6 +26908,12 @@ impl GameState {
                 }
             }
             Effect::Exile { what } => {
+                if *what == Recipient::Source && self.source_left_with_trigger(ctx) {
+                    ctx.did = false;
+                    // "... then return her": nor does that find her.
+                    ctx.source_left = true;
+                    return;
+                }
                 let ts = self.recipients(ctx, *what);
                 let together = self.begin_together(ts.len());
                 for t in ts {
@@ -26966,7 +27033,10 @@ impl GameState {
                 if_creature,
                 transformed,
             } => {
-                if *what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
+                if *what == crate::card::Recipient::Source
+                    && (self.source_left_graveyard(ctx)
+                        || (ctx.source_left && self.source_left_with_trigger(ctx)))
+                {
                     return;
                 }
                 // CR 303.4f: "attached to that creature": the host must
@@ -32791,8 +32861,12 @@ fn three() -> ManaRequirement {
 /// Apply a cost change to the generic part (CR 601.2f): a reduction
 /// takes off generic mana only, and never below zero.
 fn adjust_generic(req: &mut ManaRequirement, delta: i32) {
-    let g = i64::from(req.generic) + i64::from(delta);
-    req.generic = u32::try_from(g.max(0)).unwrap_or(u32::MAX);
+    if delta < 0 {
+        // The generic half of a `{2/c}` symbol too (CR 107.4e).
+        req.reduce_generic(delta.unsigned_abs());
+    } else {
+        req.generic = req.generic.saturating_add(delta.unsigned_abs());
+    }
 }
 
 fn payment_plan_from(

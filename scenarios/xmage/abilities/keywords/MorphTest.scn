@@ -172,7 +172,6 @@ scenario "MorphTest.test_CantActivateOnOpponentTurn" {
 }
 
 scenario "MorphTest.test_MorphIsColorlessFlash" {
-  skip "known issue: A flash permission is not judged on a face-down spell (ran: cast 'Pine Walker' is not legal for A at turn 1 begin_combat; legal options: [pass])"
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Pine Walker"
   hand A: "Zoetic Cavern"

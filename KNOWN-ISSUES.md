@@ -1194,23 +1194,11 @@ wrong thing in some case.
 - **Multiversal Passage asks for the life payment before the land
   type**, where its text chooses the type first. The result is the same.
   `MultiversalPassageTest.testMultiversalPassage`.
-- **A bestowed Aura can't be cast with flash another card gives it.**
-  Sigarda's Aid ("You may cast Aura and Equipment spells as though they had
-  flash") does not offer Nylea's Emissary bestowed at instant speed (CR
-  601.3b). `BestowTest`.
-- **A flash permission is not judged on a face-down spell.** Liberator,
-  Urza's Battlethopter lets colorless spells be cast as though they had
-  flash; a face-down spell is colorless (CR 708.4, 601.3b) and is not
-  offered at instant speed. `MorphTest`.
 - **A copy of a spell loses what was true of its casting.** A copy of an
   epic spell gets no upkeep copies (CR 702.50a, 707.10); a copy of a blitzed
   creature spell is not sacrificed and draws nothing (CR 702.152a); a copy
   of a spell with a card spliced onto it loses the spliced text.
   `BlitzTest`, `CopySpellTest`, `EpicTest`.
-- **An instant or sorcery card can be put onto the battlefield.** A
-  manifested Lightning Bolt flickered by Cloudshift returns to the
-  battlefield face up, where it should stay in exile (CR 304.4, 307.4).
-  `ManifestTest`.
 - **A melded permanent that is exiled and returned comes back as one card.**
   An effect that follows a melded permanent to its new zone finds only one
   of its two cards (CR 712.21c): Brisela flickered returns Gisela alone;
@@ -1231,28 +1219,14 @@ wrong thing in some case.
   Kess, Dissident Mage does not offer a creature card's sorcery Adventure,
   an Omen, or a split sorcery card from the graveyard (CR 715.3a, 720.3a,
   709.3a). `KessDissidentMageTest`, `OmenCardsTest`.
-- **Liliana, Heretical Healer returns after dying with the other creature.**
-  When Liliana dies alongside another creature, her trigger still exiles her
-  from the graveyard and returns her transformed (CR 400.7).
-  `TransformTest`.
 - **Myr Superion can't be cast with {C}{C} from one creature.** Palladium
   Myr's two mana, or creature mana already in the pool, is not accepted for
   "spend only mana produced by creatures" (CR 106.6).
   `SpendOnlyManaProducedByTest`.
-- **Counters a permanent enters with aren't counters put on it this turn.**
-  Fairgrounds Trumpeter does not see Woodland Wanderer's entering counters
-  (CR 122.6). `AddingCountersToPermanentsTest`.
-- **Chief Engineer's convoke misses a spell made an artifact by an effect.**
-  With Encroaching Mycosynth, a nonartifact spell is an artifact spell and
-  should have convoke. `ChiefEngineerTest`.
 - **Two permissions for the top card of the library: only one is used.**
   With Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card
   is cast for mana only; the player isn't offered the life payment (CR
   601.2b). `MultipleAsThoughEffectsTest`.
-- **A generic cost reduction doesn't reach a monohybrid symbol.** Reaper
-  King with Etherium Sculptor costs 10 where it should cost 9: the {2} half
-  of {2/W} is generic once chosen (CR 601.2f, 118.7a).
-  `MonohybridCostReduceTest`.
 - **A copy of a Room enters with a door unlocked.** Sakashima copying a Room
   unlocks door 1 and its trigger fires; a Room that enters without being
   cast has neither door unlocked (CR 709.5d). `RoomCardTest`.
@@ -1282,17 +1256,12 @@ wrong thing in some case.
 - **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0}
   rather than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be
   paid (CR 118.9). `BruenorBattlehammerTest`.
-- **What was attached to a creature is forgotten once it dies.** Corrosive
-  Ooze's delayed "destroy all Equipment attached to that creature" destroys
-  nothing when the creature died in combat; Kemba, Kha Regent destroyed in
-  response makes no Cats (CR 608.2h). `CorrosiveOozeTest`,
-  `KembaKhaRegentTest`.
 - **"Becomes a copy of this creature" from a dead copy copies its card.** A
   creature that was a copy of Permeating Mass and died makes its victim a
   copy of the dead card as printed (CR 608.2h, 707.2). `PermeatingMassTest`.
 - **"Creatures with no abilities" is misjudged.** Muraganda Petroglyphs
-  boosts an animated basic land (its mana ability, CR 305.6) and a creature
-  with a card encoded on it (CR 702.99a), and not a vanilla creature under
+  boosts a creature with a card encoded on it (CR 702.99a), and not a
+  vanilla creature under
   Dehydration, whose "doesn't untap" is kept as a keyword on the creature.
   Quicksilver Gargantuan copying Tarmogoyf keeps the copied power-defining
   ability (CR 707.9d). `MuragandaPetroglyphsTest`.
@@ -1308,9 +1277,6 @@ wrong thing in some case.
   die. `CardsLeaveGraveyardTriggeredAbilityTest`,
   `KambalProfiteeringMayorTest`, `SilenceTheBelieversTest`,
   `VampireScrivenerTest`, `ZulaportCutthroatTest`.
-- **The city's blessing arrives after the ability that earned it.** Ocelot
-  Pride's "then if you have the city's blessing" misses the blessing its own
-  token brings (CR 702.131b). `OcelotPrideTest`.
 - **"This or another X enters" applies the filter to this.** A Frog copy of
   Risen Reef does not trigger for itself; a token Satoru does not trigger
   its own "Satoru and/or other nontoken creatures". `RisenReefTest`,
@@ -1320,15 +1286,9 @@ wrong thing in some case.
 - **Vraska, the Silencer's returned card enters as a creature.** It becomes
   a Treasure after it has entered, so "whenever another creature enters"
   triggers. `VraskaTheSilencerTest`.
-- **"That token" is the last token created.** With Chatterfang adding a
-  Squirrel, Ambitious Augmenter's counters go on the Squirrel and its
-  Fractal dies. `AmbitiousAugmenterTest`.
 - **A copy of a copy drops the first copy's exceptions.** Irma copying Synth
   Infiltrator (a Craw Wurm "except it's a Synth artifact") is not a Synth or
   an artifact (CR 707.9b). `IrmaPartTimeMutantTest`.
-- **A token put onto the battlefield attacking by two effects attacks
-  twice.** Hanweir Garrison's tokens under Kira Nerys are in combat twice
-  and deal their damage twice. `KiraNerysFirebrandTest`.
 - **Storm is one trigger for each copy.** Storm, replicate and gravestorm
   put a trigger on the stack for each copy, where one trigger makes them all
   (CR 702.40a); the copies are never on the stack together.

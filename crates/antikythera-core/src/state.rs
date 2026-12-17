@@ -1833,6 +1833,14 @@ impl Characteristics {
 
     /// No keyword or other abilities (Muraganda Petroglyphs).
     pub fn has_no_abilities(&self) -> bool {
+        self.has_no_listed_abilities()
+            // CR 305.6: a basic land type's mana ability is one.
+            && !(self.is_land() && self.subtypes.iter().any(|t| t.basic_color().is_some()))
+    }
+
+    /// No keyword or other ability besides a basic land type's mana
+    /// ability, which is never listed (CR 305.6).
+    pub fn has_no_listed_abilities(&self) -> bool {
         self.keywords.is_empty() && self.abilities.is_empty()
     }
 }
@@ -2228,6 +2236,9 @@ pub struct LastKnown {
     /// battlefield ("If it was attacking", CR 608.2h).
     pub attacking: bool,
     pub blocking: bool,
+    /// What was attached to it as it left the battlefield ("destroy all
+    /// Equipment attached to that creature", CR 608.2h).
+    pub attached: SmallVec<[ObjId; 2]>,
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and
@@ -6430,6 +6441,13 @@ impl GameState {
                         Modification::AllCreatureTypes => {
                             c.subtypes.retain(|x| !x.is_creature_type());
                             crate::card::Subtype::ALL_CREATURE_TYPES
+                        }
+                        // "are artifacts in addition to their other types.
+                        // The same is true for ... spells you control"
+                        // (Encroaching Mycosynth).
+                        Modification::AddTypes(ts) => {
+                            c.types = c.types.union(*ts);
+                            continue;
                         }
                         _ => continue,
                     };

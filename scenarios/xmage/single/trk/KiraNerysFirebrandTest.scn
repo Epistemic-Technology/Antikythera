@@ -94,7 +94,6 @@ scenario "KiraNerysFirebrandTest.test_EnterAttacking_DoubleMajor" {
 }
 
 scenario "KiraNerysFirebrandTest.test_EnterAttacking_HanweirGarrison" {
-  skip "known issue: A token put onto the battlefield attacking by two effects attacks twice (ran: life of B is 10, expected 14)"
   # from cards/single/trk/KiraNerysFirebrandTest.java
   lenient combat
   battlefield A: "Kira Nerys, Firebrand"

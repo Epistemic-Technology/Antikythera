@@ -23,7 +23,6 @@ scenario "TransformTest.LilianaHereticalHealer" {
 }
 
 scenario "TransformTest.LilianaHereticalHealer2" {
-  skip "known issue: Liliana, Heretical Healer returns after dying with the other creature (ran: A's Battlefield contains 'Liliana, Defiant Necromancer' but should not)"
   # from cards/abilities/keywords/TransformTest.java
   battlefield A: "Silvercoat Lion"
   battlefield A: "Liliana, Heretical Healer"

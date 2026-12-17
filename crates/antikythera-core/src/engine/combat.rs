@@ -1034,7 +1034,9 @@ impl GameState {
         let Some(c) = self.combat.as_mut() else {
             return;
         };
-        if !self.objects.contains_key(id) {
+        // Two effects may each say it enters attacking (Hanweir
+        // Garrison's tokens under Kira Nerys, Firebrand).
+        if !self.objects.contains_key(id) || c.attackers.iter().any(|a| a.id == id) {
             return;
         }
         c.attackers.push(Attacker {

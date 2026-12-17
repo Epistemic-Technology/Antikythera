@@ -51,7 +51,6 @@ scenario "AmbitiousAugmenterTest.test_MultiCounters" {
 }
 
 scenario "AmbitiousAugmenterTest.test_MultiTokens" {
-  skip "known issue: 'That token' is the last token created (ran: copies of 'Fractal' in A's Battlefield is 0, expected 1)"
   # from cards/single/sos/AmbitiousAugmenterTest.java
   battlefield A: "Ambitious Augmenter"
   hand A: "Doom Blade"

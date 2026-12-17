@@ -552,7 +552,25 @@ impl ManaRequirement {
                 }
             }
         }
-        self.generic = self.generic.saturating_sub(generic);
+        self.reduce_generic(generic);
+    }
+
+    /// Reduce the generic mana by `n`. What is left over reduces the
+    /// generic half of `{2/c}` symbols (CR 107.4e, 118.7a): one off makes
+    /// the symbol one generic mana, which its color pays too, and two off
+    /// removes it.
+    pub fn reduce_generic(&mut self, n: u32) {
+        let mut left = n.saturating_sub(self.generic);
+        self.generic = self.generic.saturating_sub(n);
+        for i in 0..self.two_hybrid.len() {
+            while left > 0 && self.two_hybrid[i] > 0 {
+                self.two_hybrid[i] -= 1;
+                if left == 1 {
+                    self.generic += 1;
+                }
+                left = left.saturating_sub(2);
+            }
+        }
     }
 
     /// Add another requirement (a kicker on top of a mana cost).

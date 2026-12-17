@@ -186,7 +186,6 @@ scenario "BestowTest.testCastBestowWithCostReduction" {
 }
 
 scenario "BestowTest.testCastBestowFlash" {
-  skip "known issue: A bestowed Aura can't be cast with flash another card gives it (ran: cast 'Nylea's Emissary' is not legal for A at turn 1 begin_combat; legal options: [pass])"
   # from cards/abilities/keywords/BestowTest.java
   hand A: "Nylea's Emissary"
   battlefield A: 6 "Forest"

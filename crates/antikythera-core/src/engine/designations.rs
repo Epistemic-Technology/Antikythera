@@ -249,6 +249,23 @@ impl GameState {
         true
     }
 
+    /// CR 702.131b: each permanent with ascend gives its controller the
+    /// city's blessing if they control ten or more permanents.
+    pub(super) fn ascend_permanents(&mut self) {
+        let players: SmallVec<[PlayerId; 2]> = self
+            .battlefield
+            .iter()
+            .filter_map(|id| {
+                let o = &self.objects[*id];
+                (!self.desig.blessed(o.controller) && self.pool.get(o.def).marks.has(Marks::ASCEND))
+                    .then_some(o.controller)
+            })
+            .collect();
+        for p in players {
+            self.ascend(p);
+        }
+    }
+
     /// CR 702.195a: an enduring story, for the rest of the game, if `p`
     /// controls three or more permanents that are artifacts, Sagas, and/or
     /// legendary.

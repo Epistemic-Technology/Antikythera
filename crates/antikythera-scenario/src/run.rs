@@ -4064,7 +4064,7 @@ impl Runner {
             Assertion::NoAbilities(r) => {
                 let id = self.resolve_obj(line, r)?;
                 let c = st.characteristics(id).expect("object exists");
-                if c.has_no_abilities() {
+                if c.has_no_listed_abilities() {
                     Ok(())
                 } else {
                     fail(
