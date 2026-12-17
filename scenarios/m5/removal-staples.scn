@@ -1,0 +1,256 @@
+# Modern removal staples: Fatal Push (revolt raising the mana value
+# bound, CR 608.2c), Drown in the Loch (a target's bound counted from its
+# controller's graveyard, CR 115.1, 608.2b), and Bonecrusher Giant //
+# Stomp (a "becomes the target of a spell" trigger damaging that spell's
+# controller; "damage can't be prevented this turn", CR 615.12).
+
+scenario "Fatal Push destroys a creature with mana value 2" {
+  battlefield A: "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Fatal Push"
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Fatal Push without revolt leaves a creature with mana value 4" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Fatal Push"
+  turn 1 A: cast "Fatal Push" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Fatal Push"
+}
+
+scenario "Fatal Push can target a creature of any mana value; it does nothing to a big one" {
+  battlefield A: "Swamp", "Bloodstained Mire"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Fatal Push"
+  library A: "Swamp", "Mountain"
+  turn 1 A: activate "Bloodstained Mire"
+  turn 1 A: choose "Swamp"
+  turn 1 A: cast "Fatal Push" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Colossal Dreadmaw"
+}
+
+scenario "Fatal Push with revolt from a fetch land destroys a creature with mana value 4" {
+  battlefield A: "Swamp", "Bloodstained Mire"
+  battlefield B: "Hill Giant"
+  hand A: "Fatal Push"
+  library A: "Swamp", "Mountain"
+  turn 1 A: activate "Bloodstained Mire"
+  turn 1 A: choose "Swamp"
+  turn 1 A: cast "Fatal Push" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Bloodstained Mire"
+}
+
+scenario "Fatal Push with revolt still destroys a creature with mana value 2" {
+  battlefield A: "Swamp", "Bloodstained Mire"
+  battlefield B: "Grizzly Bears"
+  hand A: "Fatal Push"
+  library A: "Swamp", "Mountain"
+  turn 1 A: activate "Bloodstained Mire"
+  turn 1 A: choose "Swamp"
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Fatal Push: an opponent's permanent leaving is not revolt" {
+  battlefield A: "Swamp", 2 "Mountain"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "Shock", "Fatal Push"
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Fatal Push: a creature of yours dying turns on revolt" {
+  battlefield A: "Swamp", "Mountain", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Fatal Push"
+  turn 1 A: cast "Shock" targeting "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "Fatal Push in response: revolt is checked as it resolves" {
+  battlefield A: "Swamp", "Bloodstained Mire"
+  battlefield B: "Hill Giant"
+  hand A: "Fatal Push"
+  library A: "Swamp", "Mountain"
+  turn 1 A: cast "Fatal Push" targeting "Hill Giant"
+  turn 1 A: activate "Bloodstained Mire"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Drown in the Loch counters a spell with mana value up to its controller's graveyard" {
+  start turn 1 B precombat_main
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Mountain"
+  graveyard B: "Forest"
+  hand A: "Drown in the Loch"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: cast "Drown in the Loch" mode 1 targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Shock"
+}
+
+scenario "Drown in the Loch can't counter a spell with an empty controller's graveyard" {
+  start turn 1 B precombat_main
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Mountain"
+  graveyard A: "Forest", "Plains", "Island"
+  hand A: "Drown in the Loch"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  illegal turn 1 A: cast "Drown in the Loch" mode 1 targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "Drown in the Loch counts its target's controller's graveyard, not the caster's" {
+  battlefield A: "Island", "Swamp", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Forest", "Plains", "Island"
+  graveyard B: "Forest"
+  hand A: "Drown in the Loch"
+  illegal turn 1 A: cast "Drown in the Loch" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Drown in the Loch destroys a creature with mana value up to its controller's graveyard" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Forest", "Plains"
+  hand A: "Drown in the Loch"
+  turn 1 A: cast "Drown in the Loch" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Drown in the Loch: a creature of the caster's own is bounded by the caster's graveyard" {
+  battlefield A: "Island", "Swamp", "Grizzly Bears"
+  graveyard A: "Forest", "Plains"
+  hand A: "Drown in the Loch"
+  turn 1 A: cast "Drown in the Loch" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Drown in the Loch: a spell's X counts toward its mana value" {
+  start turn 1 B precombat_main
+  battlefield A: "Island", "Swamp"
+  battlefield B: 3 "Mountain"
+  graveyard B: "Forest", "Plains"
+  hand A: "Drown in the Loch"
+  hand B: "Blaze"
+  turn 1 B: cast "Blaze" x 2 targeting player A
+  illegal turn 1 A: cast "Drown in the Loch" mode 1 targeting "Blaze" in response to "Blaze"
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "Drown in the Loch: the target is illegal once its controller's graveyard shrinks" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Grizzly Bears", "Tormod's Crypt"
+  graveyard B: "Forest", "Plains"
+  hand A: "Drown in the Loch"
+  turn 1 A: cast "Drown in the Loch" mode 2 targeting "Grizzly Bears"
+  turn 1 B: activate "Tormod's Crypt" targeting player B in response to "Drown in the Loch"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Drown in the Loch"
+}
+
+scenario "Bonecrusher Giant: an opponent's spell targeting it deals 2 to that player" {
+  start turn 1 B precombat_main
+  battlefield A: "Bonecrusher Giant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+  assert battlefield A contains "Bonecrusher Giant"
+  assert damage "Bonecrusher Giant" 2
+}
+
+scenario "Bonecrusher Giant: its own controller's spell targeting it damages that controller" {
+  battlefield A: "Bonecrusher Giant", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert power "Bonecrusher Giant" 7
+}
+
+scenario "Bonecrusher Giant: an ability targeting it doesn't trigger" {
+  start turn 1 B precombat_main
+  battlefield A: "Bonecrusher Giant"
+  battlefield B: "Prodigal Sorcerer"
+  turn 1 B: activate "Prodigal Sorcerer" targeting "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Bonecrusher Giant" 1
+}
+
+scenario "Bonecrusher Giant: the damage happens even if the spell is countered" {
+  start turn 1 B precombat_main
+  battlefield A: "Bonecrusher Giant", 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Counterspell"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Bonecrusher Giant"
+  turn 1 A: cast "Counterspell" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert damage "Bonecrusher Giant" 0
+}
+
+scenario "Stomp deals 2 damage, goes on an adventure, and the Giant is cast from exile" {
+  battlefield A: 5 "Mountain"
+  hand A: "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+scenario "Stomp: damage can't be prevented this turn" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Bonecrusher Giant"
+  hand B: "Healing Salve"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 B: cast "Healing Salve" mode 2 targeting player B in response to "Stomp"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Stomp: without it, Healing Salve prevents the damage" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Shock"
+  hand B: "Healing Salve"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Healing Salve" mode 2 targeting player B in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
