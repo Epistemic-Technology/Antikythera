@@ -44,7 +44,7 @@ scenario "Amped Raptor: an instant is cast as the trigger resolves, with its tar
   energy A: 3
   library A: "Lightning Bolt", "Plains"
   turn 1 A: cast "Amped Raptor"
-  turn 1 A: cast "Lightning Bolt" targeting player B
+  target A: player B
   run_to turn 1 postcombat_main
   assert life B 17
   assert graveyard A contains "Lightning Bolt"

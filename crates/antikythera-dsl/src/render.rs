@@ -26275,6 +26275,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 {
                     body.replacen(" twice X cards", " twice that many cards", 1)
                 }
+                // "If the revealed land card was a Mountain, this artifact
+                // deals double that damage instead." (Goblin Charbelcher):
+                // the damage of the sentence before (a count the card also
+                // uses alone), twice.
+                [Sentence { effects: e, .. }]
+                    if matches!(e.as_slice(), [Effect::DealDamage {
+                        amount: Num::Count(i),
+                        by: Recipient::Source,
+                        ..
+                    }] if ctx.card.counts.get(usize::from(*i)).is_some_and(|c| {
+                        matches!(&c.expr, crate::ast::CountExpr::Times(2, inner)
+                            if ctx.card.counts.iter().any(|d| d.expr == **inner))
+                    })) =>
+                {
+                    format!("{} deals double that damage", this_ref(ctx.card))
+                }
                 _ => body,
             };
             let mut body = body.trim_end_matches('.');

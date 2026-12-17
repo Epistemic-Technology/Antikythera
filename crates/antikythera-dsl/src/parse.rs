@@ -13282,7 +13282,12 @@ impl P {
                 return self.unexpected("`sacrificed`, `discarded`, ...");
             };
             self.pos += 1;
-            let noun = self.word()?;
+            let mut noun = self.word()?;
+            // `the revealed land card was Mountain`: "If the revealed land
+            // card was a Mountain" (Goblin Charbelcher).
+            if noun != "card" && self.eat_word("card") {
+                noun.push_str(" card");
+            }
             // `the exiled card is mana value 1 or less`: "If the card's
             // mana value is 1 or less" (Soul Search): the card the
             // resolution moved so, as it last existed.

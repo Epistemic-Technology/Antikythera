@@ -1143,10 +1143,9 @@ impl GameState {
             return;
         }
         let creature = |id: &ObjId| {
-            self.objects.get(*id).is_some_and(|o| {
-                self.card_types(o)
-                    .contains(crate::card::CardType::Creature)
-            })
+            self.objects
+                .get(*id)
+                .is_some_and(|o| self.card_types(o).contains(crate::card::CardType::Creature))
         };
         options.retain(|c| match c {
             Choice::PlayLand(_) => !lands,
@@ -20332,7 +20331,11 @@ impl GameState {
         let mv = self.mana_value(&self.objects[id]) as usize;
         self.sacrifice(id);
         // "If you do": it left the battlefield.
-        if self.objects.get(id).is_some_and(|o| o.zone == Zone::Battlefield) {
+        if self
+            .objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
             return None;
         }
         Some(mv + 1)

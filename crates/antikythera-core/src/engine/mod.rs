@@ -1890,9 +1890,7 @@ impl GameState {
                                 || {
                                     self.objects
                                         .get(id)
-                                        .map_or(crate::card::TypeSet::EMPTY, |o| {
-                                            self.card_types(o)
-                                        })
+                                        .map_or(crate::card::TypeSet::EMPTY, |o| self.card_types(o))
                                 },
                                 |c| c.types,
                             )
