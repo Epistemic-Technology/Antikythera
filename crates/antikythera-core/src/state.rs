@@ -6623,6 +6623,17 @@ impl GameState {
             if let Some((p, t)) = ce.pt {
                 c.power = i16::try_from(p).unwrap_or(0);
                 c.toughness = i16::try_from(t).unwrap_or(0);
+                // CR 707.9d: an ability that defines the power and
+                // toughness the exception sets isn't copied (Quicksilver
+                // Gargantuan copying Tarmogoyf is 7/7).
+                let pool = &self.pool;
+                c.abilities.retain(|a| {
+                    !matches!(pool.ability(*a), crate::card::AbilityDef::Static(s)
+                    if s.parts.iter().any(|m| matches!(
+                        m,
+                        crate::card::Modification::CdaPt { granted: false, .. }
+                    )))
+                });
             }
             if ce.not_legendary {
                 c.supertypes = c.supertypes.without(crate::card::Supertype::Legendary);

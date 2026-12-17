@@ -127,7 +127,6 @@ scenario "MuragandaPetroglyphsTest.cipherTest" {
 }
 
 scenario "MuragandaPetroglyphsTest.cdaTest" {
-  skip "known issue: 'Creatures with no abilities' is misjudged (ran: power/toughness of 'Tarmogoyf' is [(3, 4), (3, 4)], expected 9/9)"
   # from cards/single/fut/MuragandaPetroglyphsTest.java
   battlefield A: 7 "Island"
   battlefield A: "Muraganda Petroglyphs"

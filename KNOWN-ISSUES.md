@@ -1227,10 +1227,8 @@ wrong thing in some case.
   paid (CR 118.9). `BruenorBattlehammerTest`.
 - **"Creatures with no abilities" is misjudged.** Muraganda Petroglyphs
   boosts a creature with a card encoded on it (CR 702.99a), and not a
-  vanilla creature under
-  Dehydration, whose "doesn't untap" is kept as a keyword on the creature.
-  Quicksilver Gargantuan copying Tarmogoyf keeps the copied power-defining
-  ability (CR 707.9d). `MuragandaPetroglyphsTest`.
+  vanilla creature under Dehydration, whose "doesn't untap" is kept as a
+  keyword on the creature. `MuragandaPetroglyphsTest`.
 - **Printed and granted prowess trigger as one.** A creature with prowess
   that is also given prowess triggers once (CR 702.108b).
   `WizardsStaffTest`.
