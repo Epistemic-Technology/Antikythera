@@ -53,19 +53,8 @@ wrong thing in some case.
   order the player chooses (CR 616.1).
 - **Reflexive trigger on a token:** "it" may read the token where the
   text means the triggering object.
-- **A chosen-name cast ban is judged at priority only** (Meddling Mage,
-  Nevermore, Voidstone Gargoyle): a spell of that name cast by an effect
-  (cascade, "cast it without paying its mana cost") isn't stopped, as with
-  "Your opponents can't cast spells during your turn." The same holds for
-  the exiled-name and bounced-name bans (`PlayerStaticKind::ExiledName`,
-  `Effect::BanOwnerName`: Ixalan's Binding, Exclusion Ritual, Ashiok's
-  Erasure, Circu, Dimir Lobotomist, Reflector Mage) and the timed bans
-  (`Effect::CastBan`: Sphinx's Decree, Calamity's Wake, Ranger-Captain of
-  Eos, Single Combat, Azor, the Lawbringer); `PlayFrom` (Drannith
-  Magistrate) and `cast_forbidden` (Teferi, Dosan, Irencrag Feat) do stop
-  effect casts. Reflector Mage's ban reads the bounced object's
-  definition, so a Clone copying something bans "Clone", not the copied
-  name.
+- **Reflector Mage's ban reads the bounced object's definition**, so a
+  Clone copying something bans "Clone", not the copied name.
 - **A player's protection from a color** (Seht's Tiger) stops targeting
   and damage but not an Aura of that color enchanting the player (a
   Curse, CR 702.16c). No card in the corpus combines them yet.
@@ -248,9 +237,7 @@ wrong thing in some case.
     406.3b); a fix has to tell those casts apart.
   - A card with a mandatory additional cost of its own cast by a
     granted retrace or jump-start skips its own additional cost.
-  - Sanctum Prelate's ban judges the printed mana value with X as 0;
-    name bans until your next turn are not checked for a free cast made
-    during a resolution (as Meddling Mage's).
+  - Sanctum Prelate's ban judges the printed mana value with X as 0.
   - "the rest" and "not chosen this way" read the resolution's last
     choice only. "a card exiled with this" copies every linked card
     (right while one is linked).
@@ -1139,8 +1126,7 @@ wrong thing in some case.
     as the counterer; an intervening `if in graveyard` (Firemane Angel)
     isn't checked again on resolution (CR 603.4); graveyard cards with a
     static (Wonder) take printed characteristics, so a copy or "lose all
-    abilities" there wouldn't reach them; Ephara, God of the Polis
-    counts itself as "another creature" entering last turn; "at the
+    abilities" there wouldn't reach them; "at the
     beginning of your second main phase" triggers in every postcombat
     main phase; Phytotitan's "their next upkeep" is the card owner's,
     untested for a stolen Phytotitan; Chance for Glory's "that turn" is
@@ -1222,9 +1208,6 @@ wrong thing in some case.
 - **A copy of a Room enters with a door unlocked.** Sakashima copying a Room
   unlocks door 1 and its trigger fires; a Room that enters without being
   cast has neither door unlocked (CR 709.5d). `RoomCardTest`.
-- **Curse of the Werefox's fight is with the Role token.** "When you do,
-  that creature fights" takes the created Role as its creature.
-  `CurseOfTheWerefoxTest`.
 - **A merged permanent with a double-faced card in it can be turned face
   down.** Ixidron turns it face down (CR 730.2j). `FaceDownDoubleFacedTest`.
 - **A search by power or toughness ignores a characteristic-defining
@@ -1243,9 +1226,6 @@ wrong thing in some case.
 - **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0}
   rather than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be
   paid (CR 118.9). `BruenorBattlehammerTest`.
-- **"Becomes a copy of this creature" from a dead copy copies its card.** A
-  creature that was a copy of Permeating Mass and died makes its victim a
-  copy of the dead card as printed (CR 608.2h, 707.2). `PermeatingMassTest`.
 - **"Creatures with no abilities" is misjudged.** Muraganda Petroglyphs
   boosts a creature with a card encoded on it (CR 702.99a), and not a
   vanilla creature under

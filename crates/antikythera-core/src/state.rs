@@ -2716,6 +2716,12 @@ pub struct GameState {
     /// one bit each ("if you had another creature enter the battlefield
     /// under your control last turn", Ephara, God of the Polis).
     pub creature_entered_last_turn: u8,
+    /// The creatures that entered this turn and during the previous turn,
+    /// with the player they entered under the control of: "another
+    /// creature" leaves out the source itself (Ephara entering as a
+    /// creature).
+    pub creatures_entered: Vec<(PlayerId, ObjId)>,
+    pub creatures_entered_last: Vec<(PlayerId, ObjId)>,
     /// Permanents that entered the battlefield this turn, with the player
     /// they entered under the control of ("another Knight entered the
     /// battlefield under your control this turn").
@@ -9045,6 +9051,10 @@ impl GameState {
             }),
             C::CreatureEnteredLastTurn => {
                 self.creature_entered_last_turn & (1 << you.index().min(7)) != 0
+                    && self
+                        .creatures_entered_last
+                        .iter()
+                        .any(|(p, id)| *p == you && *id != source)
             }
             C::GraveyardCards { filter, at_least } => {
                 let n = self

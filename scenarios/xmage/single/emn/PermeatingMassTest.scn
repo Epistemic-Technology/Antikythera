@@ -19,7 +19,6 @@ scenario "PermeatingMassTest.testWhenDiesInCombatMakesCopyStill" {
 }
 
 scenario "PermeatingMassTest.testCopyDealsCombatDamageAndDies" {
-  skip "known issue: 'Becomes a copy of this creature' from a dead copy copies its card (ran: copies of 'Permeating Mass' in A's Battlefield is 1, expected 2)"
   # from cards/single/emn/PermeatingMassTest.java
   lenient combat
   battlefield A: "Permeating Mass"

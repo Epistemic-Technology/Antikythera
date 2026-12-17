@@ -1063,6 +1063,7 @@ impl GameState {
             }
             if characteristics.is_creature() {
                 self.log_event(TurnEvent::CreatureEntered, controller, 1);
+                self.creatures_entered.push((controller, new));
             }
             if !characteristics_is_land {
                 self.log_event(TurnEvent::NonlandEntered, controller, 1);
@@ -2026,7 +2027,7 @@ impl GameState {
 
     /// Give `id` the copiable values of `def` with `x`'s exceptions (and
     /// an X/X token's X, `sized`).
-    fn set_copy_def(&mut self, id: ObjId, def: CardRef, x: Option<CardRef>, sized: u8) {
+    pub(super) fn set_copy_def(&mut self, id: ObjId, def: CardRef, x: Option<CardRef>, sized: u8) {
         let (old_flags, old_legend) = {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))

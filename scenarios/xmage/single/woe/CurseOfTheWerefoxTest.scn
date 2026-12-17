@@ -21,7 +21,7 @@ scenario "CurseOfTheWerefoxTest.noTokenCreated" {
 }
 
 scenario "CurseOfTheWerefoxTest.usualBehavior" {
-  skip "known issue: Curse of the Werefox's fight is with the Role token (ran: damage on 'Nexus Wardens' is 0, expected 1)"
+  skip "unadjudicated: queued answer Text('<i>Constellation</i>') was never used"
   # from cards/single/woe/CurseOfTheWerefoxTest.java
   hand A: "Curse of the Werefox"
   battlefield A: 3 "Forest"

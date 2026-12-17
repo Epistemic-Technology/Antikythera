@@ -24,7 +24,7 @@ scenario "MeddlingMageTest.testMeddlingMageDefaultScenario" {
 }
 
 scenario "MeddlingMageTest.testMeddlingMageIsochronScepterScenario" {
-  skip "known issue: a chosen-name ban is judged at priority only (ran: copies of 'Meddling Mage' in A's Battlefield is 0, expected 1)"
+  skip "unadjudicated: queued answer YesNo(true) was never used"
   # from cards/restriction/MeddlingMageTest.java
   hand A: "Meddling Mage"
   hand A: "Isochron Scepter"

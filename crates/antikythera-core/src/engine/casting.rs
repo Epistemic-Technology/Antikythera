@@ -8821,6 +8821,16 @@ impl GameState {
         if def.is_land() || self.cast_forbidden(p) || self.play_from_banned(card, p) {
             return false;
         }
+        // "Spells with the chosen name can't be cast." (Meddling Mage),
+        // "Your opponents can't cast ...": an effect that lets a card be
+        // cast doesn't override a "can't" (CR 101.2).
+        if (self.player_static_sources > 0
+            || !self.name_rules.is_empty()
+            || !self.cast_bans.is_empty())
+            && (self.name_cant_be_cast(face, p) || self.spell_cant_be_cast(face, p))
+        {
+            return false;
+        }
         let targets_ok = match def.modes() {
             Some(modes) => modes
                 .iter()
@@ -22423,7 +22433,24 @@ impl GameState {
                 }
             }
             Effect::Fight { a, b } => {
+                // "Create a Monster Role token attached to target creature
+                // you control. When you do, that creature fights ..."
+                // (Curse of the Werefox): the creature the Role just
+                // created is on. Only a creature fights (CR 701.14a).
+                let host = |st: &GameState, t: Option<Target>| match t {
+                    Some(Target::Object(id))
+                        if st.characteristics(id).is_some_and(|c| !c.is_creature()) =>
+                    {
+                        st.objects
+                            .get(id)
+                            .and_then(|o| o.attached_to)
+                            .map(Target::Object)
+                            .or(t)
+                    }
+                    _ => t,
+                };
                 let x = self.recipients(ctx, *a).first().copied();
+                let x = host(self, x);
                 let y = self.recipients(ctx, *b).first().copied();
                 if let (Some(x), Some(y)) = (
                     x.and_then(|t| on_battlefield(self, t)),
@@ -27345,6 +27372,28 @@ impl GameState {
                 };
                 // What is copied: a permanent, or a card in a graveyard or
                 // exile ("a creature card exiled with it").
+                // "becomes a copy of this creature" once the source has left
+                // the battlefield: its copiable values as it last existed
+                // there (CR 608.2h), not the card's (a creature that was
+                // itself a copy of Permeating Mass).
+                if *of == crate::card::Recipient::Source
+                    && !self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && let Some(l) = self
+                        .lki
+                        .get(&ctx.source)
+                        .filter(|l| l.object.zone == Zone::Battlefield)
+                    && *until == CopyUntil::Permanent
+                {
+                    let (def, ex, sized) = (l.object.def, x.or(l.object.except), l.object.sized);
+                    for id in copiers {
+                        self.set_copy_def(id, def, ex, sized);
+                        self.emit(Event::BecameCopy { obj: id, of: def });
+                    }
+                    return;
+                }
                 let of_obj = self
                     .recipients(ctx, *of)
                     .into_iter()

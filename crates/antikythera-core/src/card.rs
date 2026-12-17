@@ -5655,8 +5655,8 @@ pub enum StaticCondition {
     LostLifeLastTurn(TurnWho),
     /// "if you had another creature enter the battlefield under your
     /// control last turn" (Ephara, God of the Polis): one did during the
-    /// previous turn (`GameState::creature_entered_last_turn`). The source
-    /// itself entering as a creature counts too.
+    /// previous turn (`GameState::creature_entered_last_turn`), other than
+    /// the source itself.
     CreatureEnteredLastTurn,
     /// A count is at least `n`: "there are five colors among permanents
     /// you control", "four or more permanent types among cards in your

@@ -3530,7 +3530,7 @@ internals	cards/restriction/CantUseActivatedAbilitiesTest.java	CantUseActivatedA
 pass	cards/restriction/CantUseActivatedAbilitiesTest.java	CantUseActivatedAbilitiesTest.testCantActivateActivatedAbility	
 pass	cards/restriction/ElvishChampionForestwalkTest.java	ElvishChampionForestwalkTest.testCannotBlockCreatureWithForestwalk	
 pass	cards/restriction/MeddlingMageTest.java	MeddlingMageTest.testMeddlingMageDefaultScenario	
-known-issue	cards/restriction/MeddlingMageTest.java	MeddlingMageTest.testMeddlingMageIsochronScepterScenario	a chosen-name ban is judged at priority only (ran: copies of "Meddling Mage" in A's Battlefield is 0, expected 1)
+fail	cards/restriction/MeddlingMageTest.java	MeddlingMageTest.testMeddlingMageIsochronScepterScenario	queued answer YesNo(true) was never used
 pass	cards/restriction/MeddlingMageTest.java	MeddlingMageTest.testMeddlingMageFaceDownCreature	
 untranslated	cards/restriction/MeddlingMageTest.java	MeddlingMageTest.testMeddlingMageFuseCardStopAndCastWell	activateAbility source: 0 match(es) for "fused Alive // Well"
 untranslated	cards/restriction/MeddlingMageTest.java	MeddlingMageTest.testMeddlingMageFuseCardStopAliveAndCastWell	activateAbility source: 0 match(es) for "fused Alive // Well"
@@ -4464,7 +4464,7 @@ uncovered	cards/single/emn/NephaliaAcademyTest.java	NephaliaAcademyTest.testRepl
 uncovered	cards/single/emn/NephaliaAcademyTest.java	NephaliaAcademyTest.testDeclineReplacementEffectBySpell	uncovered card: Nephalia Academy; execute before setStopAt
 uncovered	cards/single/emn/NephaliaAcademyTest.java	NephaliaAcademyTest.testShouldNotApplyToOwnDiscardSpell	uncovered card: Nephalia Academy
 pass	cards/single/emn/PermeatingMassTest.java	PermeatingMassTest.testWhenDiesInCombatMakesCopyStill	
-known-issue	cards/single/emn/PermeatingMassTest.java	PermeatingMassTest.testCopyDealsCombatDamageAndDies	"Becomes a copy of this creature" from a dead copy copies its card (ran: copies of "Permeating Mass" in A's Battlefield is 1, expected 2)
+pass	cards/single/emn/PermeatingMassTest.java	PermeatingMassTest.testCopyDealsCombatDamageAndDies	
 pass	cards/single/emn/PermeatingMassTest.java	PermeatingMassTest.damagedCreatureWithVaryingPTbecomesCopyOfPermeatingMass	
 internals	cards/single/emn/SoulSeparatorTest.java	SoulSeparatorTest.testBasicExileCreature	uncovered card: Soul Separator; activateAbility source: 0 match(es) for "{5}"; internals: raw Java
 internals	cards/single/emn/SoulSeparatorTest.java	SoulSeparatorTest.testExileTreeOfPerdition	uncovered card: Soul Separator; activateAbility source: 0 match(es) for "{5}"; internals: raw Java
@@ -6709,7 +6709,7 @@ pass	cards/single/woe/AshiokWickedManipulatorTest.java	AshiokWickedManipulatorTe
 untranslated	cards/single/woe/AshiokWickedManipulatorTest.java	AshiokWickedManipulatorTest.TokensTrigger	activateAbility source: 0 match(es) for "-2:"
 uncovered	cards/single/woe/AshiokWickedManipulatorTest.java	AshiokWickedManipulatorTest.Ultimate	uncovered card: Lurking Evil; activateAbility source: 0 match(es) for "-7:"
 pass	cards/single/woe/CurseOfTheWerefoxTest.java	CurseOfTheWerefoxTest.noTokenCreated	
-known-issue	cards/single/woe/CurseOfTheWerefoxTest.java	CurseOfTheWerefoxTest.usualBehavior	Curse of the Werefox's fight is with the Role token (ran: damage on "Nexus Wardens" is 0, expected 1)
+fail	cards/single/woe/CurseOfTheWerefoxTest.java	CurseOfTheWerefoxTest.usualBehavior	queued answer Text("<i>Constellation</i>") was never used
 uncovered	cards/single/woe/DecadentDragonTest.java	DecadentDragonTest.test_MDFC_And_Split	uncovered card: Abandon Hope
 pass	cards/single/woe/FaerieFencingTest.java	FaerieFencingTest.testEffect	
 fail	cards/single/woe/GracefulTakedownTest.java	GracefulTakedownTest.oneCreatureDealingDamage	None is not a legal target; legal targets: ["Indomitable Ancients"]
@@ -7302,7 +7302,7 @@ pass	cards/watchers/DiesExiledTest.java	DiesExiledTest.testKumanoMasterYamabushi
 pass	cards/watchers/DiesExiledTest.java	DiesExiledTest.testYamabushisFlame	
 pass	cards/watchers/DiesExiledTest.java	DiesExiledTest.testYamabushisStorm	
 pass	cards/watchers/EpharaGodOfThePolisTest.java	EpharaGodOfThePolisTest.testDrawCard	
-known-issue	cards/watchers/EpharaGodOfThePolisTest.java	EpharaGodOfThePolisTest.testNotDrawCard	Ephara counts itself as another creature that entered (ran: cards in A's Hand is 2, expected 1)
+pass	cards/watchers/EpharaGodOfThePolisTest.java	EpharaGodOfThePolisTest.testNotDrawCard	
 internals	cards/watchers/FellShepherdTest.java	FellShepherdTest.testCreaturesReturn	uncovered card: Fell Shepherd; internals: raw Java; activateAbility source: 0 match(es) for "{B}, Sacrifice another creature: Target creature gets -2/-2 until end of turn."
 fail	cards/watchers/FuryOfTheHordeTest.java	FuryOfTheHordeTest.testCreaturesAttackTwice	A controls no (further) "Craw Wurm" (battlefield: "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Craw Wurm", "Goblin Roughrider")
 pass	cards/watchers/FuryOfTheHordeTest.java	FuryOfTheHordeTest.testCreaturesAttackOnce	

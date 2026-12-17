@@ -616,6 +616,8 @@ impl GameState {
             noncombat_last_turn: 0,
             lost_life_last_turn: 0,
             creature_entered_last_turn: 0,
+            creatures_entered: Vec::new(),
+            creatures_entered_last: Vec::new(),
             entered_this_turn: Vec::new(),
             damaged_by_this_turn: Vec::new(),
             combat_damaged_creature_this_turn: Vec::new(),
@@ -5050,6 +5052,7 @@ impl GameState {
                 .enumerate()
                 .filter(|(_, n)| **n > 0)
                 .fold(0, |a, (i, _)| a | (1 << i));
+            self.creatures_entered_last = std::mem::take(&mut self.creatures_entered);
             self.creature_entered_last_turn = self.turn_log.tally
                 [crate::card::TurnEvent::CreatureEntered as usize]
                 .iter()

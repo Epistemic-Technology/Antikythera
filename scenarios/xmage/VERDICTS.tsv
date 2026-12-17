@@ -23,7 +23,6 @@ TaigamMasterOpportunistTest.testMDFC	engine	Suspend never plays a modal double-f
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast with {C}{C} from one creature
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a door unlocked
-CurseOfTheWerefoxTest.usualBehavior	engine	Curse of the Werefox's fight is with the Role token
 FaceDownDoubleFacedTest.test_MutatedOverDoubleFaced_StaysFaceUp	engine	A merged permanent with a double-faced card in it can be turned face down
 SetBasePTSourceTest.testCDAsetPT	engine	A search by power or toughness ignores a characteristic-defining ability
 WildPairTest.testMemniteMaro	engine	A search by power or toughness ignores a characteristic-defining ability
@@ -32,7 +31,6 @@ DontUntapTest.testExhaustionEffect	engine	"Don't untap during their next untap s
 DontUntapTest.testIcebreakerKrakenEffect	engine	"Don't untap during their next untap step" is fixed to the permanents present
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	engine	X is capped at 30
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
-PermeatingMassTest.testCopyDealsCombatDamageAndDies	engine	"Becomes a copy of this creature" from a dead copy copies its card
 MuragandaPetroglyphsTest.cdaTest	engine	"Creatures with no abilities" is misjudged
 MuragandaPetroglyphsTest.cipherTest	engine	"Creatures with no abilities" is misjudged
 MuragandaPetroglyphsTest.grantAbilitiesTest	engine	"Creatures with no abilities" is misjudged
@@ -61,12 +59,10 @@ ConditionalManaTest.CultivatorDroneColorlessCost	engine	restricted and rider man
 ConditionalManaTest.testConditionalManaSoftCounter	engine	restricted and rider mana can't pay a cost an effect asks for
 EldraziTempleTest.TestWithoutDampingSphere	engine	restricted and rider mana can't pay a cost an effect asks for
 IdentityThiefTest.testCopyPrimalClay	engine	the as-enters choice is not a copiable value
-MeddlingMageTest.testMeddlingMageIsochronScepterScenario	engine	a chosen-name ban is judged at priority only
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	engine	Muldrotha's type pick is the engine's
 MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	engine	Muldrotha's type pick is the engine's
 ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	engine	Elrond misses a creature's mana ability
 BarracksOfTheThousandTest.trigger_onceTwice_doublemana	engine	"using mana produced by this" ignores mana left in the pool
 TaskmasterMercenaryMimicTest.test_CopyArtifactCreatureCard_OnlyCreatureTypes	engine	`exactly` in a copy exception keeps the copied card types
-EpharaGodOfThePolisTest.testNotDrawCard	engine	Ephara counts itself as another creature that entered
 VenserFerventForgerTest.testCantCopyOwnSpell	rules	CR 700.2a: a mode that can't be given legal targets can't be chosen; the test picks one
 TokenLimitTest.testOnePlayerHitsLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
