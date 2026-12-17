@@ -15,9 +15,9 @@ fault, when it happens, the cards, and the rule or code it concerns.
 
 | Section | Entries |
 |---|---|
-| 1. Wrong in ordinary play | 0 |
+| 1. Wrong in ordinary play | 9 |
 | 2. Wrong in a specific interaction | 159 |
-| 3. The engine chooses for the player | 53 |
+| 3. The engine chooses for the player | 51 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 94 |
 | 6. Card-language traps | 113 |
@@ -28,7 +28,62 @@ fault, when it happens, the cards, and the rule or code it concerns.
 A crash or hang a game can reach, or a commonly played card giving a wrong
 result with no unusual setup. Fix these first.
 
-None open.
+Found by testing Modern archetypes (`scenarios/modern/`); each has a failing
+scenario kept out of the corpus until it is fixed.
+
+### Casting and costs
+
+- **A spell cast without paying its mana cost during a resolution can't be
+  kicked.** Isochron Scepter's copy of Orim's Chant is cast unkicked though
+  the kicker could be paid (CR 118.9d, 601.2b). Whether the engine never
+  offers the kicker or the scenario runner's `kicked` doesn't reach such a
+  cast is not settled.
+- **A cost that can't be paid because counters can't be put is still paid.**
+  Devoted Druid's "put a -1/-1 counter on this" untap cost is payable under
+  Solemnity and under Melira, Sylvok Outcast (written as a replacement that
+  prevents the counter), giving unbounded mana (CR 118.3).
+
+### Mana and payment
+
+- **"Activated abilities of artifacts can't be activated" doesn't stop a mana
+  ability written as `activated {T}: add ...`.** Under Stony Silence,
+  Collector Ouphe or Karn, the Great Creator, Sol Ring, Mox Opal, Mox Amber
+  and a Talisman's colored ability still make mana (CR 605.1a); `mana {C}`
+  abilities, Treasure and Springleaf Drum are stopped.
+- **Payment taps Cavern of Souls for {C} when a Wastes could pay it.** With a
+  {C} in the cost (Thought-Knot Seer), Cavern's colorless ability pays the
+  {C} and the spell can be countered; the player would pay the {C} with a
+  Wastes and a generic symbol with Cavern's restricted mana.
+
+### Replacement and prevention
+
+- **"Enters as a copy" applies to a land that would have no abilities.**
+  Vesuva under Blood Moon is offered its copy and becomes a copy; it should
+  enter untapped as a Mountain (CR 614.12), as "enters tapped" lands already
+  do.
+
+### Continuous effects and characteristics
+
+- **Urza's, Mine, Power-Plant and Tower aren't land types.** A land that
+  becomes an Island or a Mountain keeps them (CR 205.3i, 305.7): with
+  Spreading Seas on one Urza land the other two still make their full mana.
+  `scenarios/xmage/enchantments/SpreadingSeasTest.scn` is skipped for the same
+  reason ("unknown subtype `urzas`").
+
+### Zones and hidden information
+
+- **"All cards they exiled this way" takes cards a replacement exiled.**
+  Living End returns the creatures it made players sacrifice when Leyline of
+  the Void or Rest in Peace exiled them, so it does nothing to either board.
+  Only the cards exiled from graveyards in its first step were exiled this
+  way.
+- **A modal double-faced card exiled with "you may play it" can't be played
+  as its land face.** Valakut Awakening // Valakut Stoneforge exiled by
+  Reckless Impulse or Wrenn's Resolve is offered as the spell only (CR
+  712.12).
+- **Mill moves its cards one at a time.** A card whose own replacement
+  shuffles it into the library (Nexus of Fate) changes which other cards the
+  same mill takes (CR 701.17a: the cards are one event).
 
 ## 2. Wrong in a specific interaction
 
@@ -888,6 +943,10 @@ hand first.
 
 ### Choices and prompts
 
+- **Proliferate picks the permanents and players itself.** It adds to the
+  controller's +1/+1 counters and opponents' -1/-1 counters; the player
+  should choose any number of permanents and players with counters (CR
+  701.34a). Yawgmoth, Thran Physician.
 - **A bare `pay {..}` outside `you may` is paid automatically whenever the
   player can.** The Pacts ("pay {2}{B}. If you don't, you lose the game"): the
   player is never asked (`Effect::Pay` outside `YouMay`).
