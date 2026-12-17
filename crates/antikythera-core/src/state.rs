@@ -3368,6 +3368,11 @@ pub struct GameState {
     /// is gone, and its leaves-the-battlefield abilities from under the
     /// top card still trigger (CR 702.140e, 603.10a).
     pub merged_leaving: bool,
+    /// The prepare spell each prepared permanent became prepared with
+    /// (CR 722.3c): the copy in exile is of that spell, whatever the
+    /// permanent becomes a copy of afterwards. Entries of permanents no
+    /// longer prepared are dropped as one is added.
+    pub prepared_spells: Vec<(ObjId, crate::card::CardRef)>,
     /// Copy effects with a duration ("becomes a copy of ... until end of
     /// turn"): the permanent, the definition and `except` it had before,
     /// the definition the copy gave it, and when it ends (with the

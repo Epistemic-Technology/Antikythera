@@ -1189,10 +1189,11 @@ wrong thing in some case.
 - **A card name choice offers only the cards in the game.** "Choose a card
   name" lists the names, of every face, of the cards in the game; any card
   name may be chosen (CR 201.4).
-- **A prepared permanent has no copy of its spell in exile.** The engine
-  keeps a `prepared` mark and makes the copy as it is cast, where CR 722.3c
-  keeps a copy in exile while the permanent is prepared. Play is the same; a
-  count of exiled cards is one short. `PrepareTest`.
+- **A prepared permanent's copy of its spell isn't an object.** The engine
+  keeps a `prepared` mark and the spell it was prepared with, and makes the
+  copy as it is cast, where CR 722.3c keeps a copy in exile while the
+  permanent is prepared. Play is the same and scenario assertions show the
+  copy in exile; the game state a player is shown doesn't list it there.
 - **Myr Superion can't be cast with {C}{C} from one creature.** Palladium
   Myr's two mana, or creature mana already in the pool, is not accepted for
   "spend only mana produced by creatures" (CR 106.6).

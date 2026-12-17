@@ -4113,7 +4113,20 @@ impl Runner {
             Zone::Library => st.player(p).library.iter().rev().copied().collect(),
             z => st.player(p).zone_mut_free(z).to_vec(),
         };
-        ids.iter().map(|id| st.name_of(*id).to_string()).collect()
+        let mut names: Vec<String> = ids.iter().map(|id| st.name_of(*id).to_string()).collect();
+        // CR 722.3c: while a permanent is prepared, a copy of its prepare
+        // spell is in exile. The engine keeps a mark on the permanent in
+        // its place; the exile zone is shown with the copy.
+        if zone == Zone::Exile {
+            for id in st.permanents_of(p) {
+                if st.objects[id].prepared()
+                    && let Some(f) = st.prepare_spell(id)
+                {
+                    names.push(st.pool.get(f).name.clone());
+                }
+            }
+        }
+        names
     }
 
     // ----- descriptions for messages -------------------------------------------

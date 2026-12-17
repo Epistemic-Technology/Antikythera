@@ -816,6 +816,9 @@ impl GameState {
                 0
             },
         });
+        if prepared {
+            self.note_prepared(new);
+        }
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }

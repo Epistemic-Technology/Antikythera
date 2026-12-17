@@ -831,6 +831,7 @@ impl GameState {
             merged: Vec::new(),
             merged_left: Vec::new(),
             merged_leaving: false,
+            prepared_spells: Vec::new(),
             temp_copies: Vec::new(),
             linking: None,
             spent_mana: Vec::new(),

@@ -1167,7 +1167,7 @@ pass	cards/abilities/keywords/PoisonousTest.java	PoisonousTest.testNumberOfCount
 pass	cards/abilities/keywords/PoisonousTest.java	PoisonousTest.testBlockedDamageDoesntAddPoisonCounters	
 pass	cards/abilities/keywords/PoisonousTest.java	PoisonousTest.testPreventedCombatDamageDoesntAddPoisonCounters	
 pass	cards/abilities/keywords/PoisonousTest.java	PoisonousTest.testZeroCombatDamageDoesntAddPoisonCounters	
-known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.prepareCardAndPrepareSpellReturnTheirOwnNames	A prepared permanent has no copy of its spell in exile (ran: copies of "Craft with Pride" in A's Exile is 0, expected 1)
+pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.prepareCardAndPrepareSpellReturnTheirOwnNames	
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.tomekeeperCanRePrepareCreatureWithPrepareSpell	internals: raw Java
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.prepareSpellCannotBeCastFromHand	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.entersPreparedAndCastsPersistentExileCopy	
@@ -1175,30 +1175,30 @@ pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.sorceryPrepareSpellCa
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.costIncreaseAppliesToPrepareSpell	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.costReductionAppliesToPrepareSpell	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.preparedCopyCannotCastBaseCreature	
-known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.prepareCopySurvivesStateBasedActions	A prepared permanent has no copy of its spell in exile (ran: copies of "Craft with Pride" in A's Exile is 0, expected 1)
+pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.prepareCopySurvivesStateBasedActions	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.prepareCopyCeasesToExistWhenPermanentLeavesBattlefield	
-known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.cannotBecomePreparedTwiceAtTheSameTime	A prepared permanent has no copy of its spell in exile (ran: copies of "Craft with Pride" in A's Exile is 0, expected 1)
+pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.cannotBecomePreparedTwiceAtTheSameTime	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.becomingUnpreparedRemovesAssociatedCopy	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.currentControllerCanCastPrepareCopy	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.prepareSpellIsIndependentOfPermanentOnceCast	
 uncovered	cards/abilities/keywords/PrepareTest.java	PrepareTest.preparedCopyDoesNotTriggerEffectsThatRequireCastingACard	uncovered card: Eye of the Storm
 uncovered	cards/abilities/keywords/PrepareTest.java	PrepareTest.preparedCopyCountsAsCastFromExile	uncovered card: The Thirteenth Doctor
-known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost	A prepared permanent has no copy of its spell in exile (ran: copies of "Pest Friend" in A's Exile is 0, expected 1)
+pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost	
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.losingAbilitiesDoesNotRemovePreparedOrItsExiledCopy	uncovered card: Darksteel Mutation; internals: raw Java
 uncovered	cards/abilities/keywords/PrepareTest.java	PrepareTest.creatingPreparedCopyDoesNotTriggerMagecraftOrTwinningStaff	uncovered card: Twinning Staff
 uncovered	cards/abilities/keywords/PrepareTest.java	PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature	uncovered card: Nanogene Conversion
-known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCopy	A prepared permanent has no copy of its spell in exile (ran: copies of "Craft with Pride" in A's Exile is 0, expected 1)
+pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCopy	
 uncovered	cards/abilities/keywords/PrepareTest.java	PrepareTest.phasingPreparedCopyRecreatesSpellFromCurrentCharacteristics	uncovered card: Infinite Reflection; uncovered card: Dirgur Focusmage
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.counteredPrepareSpellStillConsumesPreparedDesignation	internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.tomekeeperCanUnprepareCreatureWithPrepareSpell	internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.tomekeeperCannotPrepareCreatureWithoutPrepareSpell	internals: raw Java
-known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.canChoosePrepareSpellAsCardName	A prepared permanent has no copy of its spell in exile (ran: copies of "Craft with Pride" in A's Exile is 0, expected 1)
+pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.canChoosePrepareSpellAsCardName	
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.cancelPreparedCastStillAvailable	unsupported: disableManaAutoPayment; expression: TestPlayer.MANA_CANCEL; expression: TestPlayer.SKIP_FAILED_COMMAND; internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.preparedCopyHasPrepareSpellAsNormalCharacteristics	internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.croakingCounterpartExceptionDoesNotAffectPreparedCopy	internals: raw Java
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.copiedPrepareSpellRemainsPrepareSpell	internals: raw Java
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.test_CastWithoutPayingManaCost_CantCastPrepareSpellFromCard	
-known-issue	cards/abilities/keywords/PrepareTest.java	PrepareTest.test_Blink_OldPreparedCopyCeasesToExist	A prepared permanent has no copy of its spell in exile (ran: copies of "Craft with Pride" in A's Exile is 0, expected 1)
+pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.test_Blink_OldPreparedCopyCeasesToExist	
 uncovered	cards/abilities/keywords/ProliferateTest.java	ProliferateTest.testCastFromHandMovedToExile	uncovered card: Chandra, Pyromaster
 fail	cards/abilities/keywords/ProliferateTest.java	ProliferateTest.testValidTargets	+1/+1 counters on "Sporeback Troll" is 0, expected 3
 untranslated	cards/abilities/keywords/PrototypeTest.java	PrototypeTest.testNormal	helper method: checkAutomaton
@@ -6274,7 +6274,7 @@ pass	cards/single/sos/AmbitiousAugmenterTest.java	AmbitiousAugmenterTest.test_Mu
 pass	cards/single/sos/AmbitiousAugmenterTest.java	AmbitiousAugmenterTest.test_MultiTokens	
 pass	cards/single/sos/ExhibitionTidecallerTest.java	ExhibitionTidecallerTest.testBig	
 pass	cards/single/sos/ExhibitionTidecallerTest.java	ExhibitionTidecallerTest.testSmall	
-fail	cards/single/sos/JoinedResearchersTest.java	JoinedResearchersTest.test_BecomesPrepared_OpponentsEndStep	copies of "Secret Rendezvous" in A's Exile is 0, expected 1
+pass	cards/single/sos/JoinedResearchersTest.java	JoinedResearchersTest.test_BecomesPrepared_OpponentsEndStep	
 pass	cards/single/sos/JoinedResearchersTest.java	JoinedResearchersTest.test_NotPrepared_OpponentHasNotMoreCards	
 pass	cards/single/sos/MoseoVeinsNewDeanTest.java	MoseoVeinsNewDeanTest.test_NoTrigger	
 fail	cards/single/sos/MoseoVeinsNewDeanTest.java	MoseoVeinsNewDeanTest.test_Gain5_NoValidTarget	queued target None was never used

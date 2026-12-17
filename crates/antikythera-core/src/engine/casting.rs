@@ -5231,11 +5231,17 @@ impl GameState {
         d.layout == Layout::Prepare && !d.faces.is_empty()
     }
 
-    /// The prepare spell a prepared permanent's copy has (CR 722.3c): its
-    /// copiable values' own, else (it has since become a copy of something
-    /// without one) its card's.
-    pub(super) fn prepare_spell(&self, id: ObjId) -> Option<crate::card::CardRef> {
+    /// The prepare spell a prepared permanent's copy has (CR 722.3c): the
+    /// one it became prepared with (`GameState::prepared_spells`); for a
+    /// permanent that isn't prepared, its copiable values' own, else (it
+    /// has since become a copy of something without one) its card's.
+    pub fn prepare_spell(&self, id: ObjId) -> Option<crate::card::CardRef> {
         let o = &self.objects[id];
+        if o.prepared()
+            && let Some((_, f)) = self.prepared_spells.iter().find(|(p, _)| *p == id)
+        {
+            return Some(*f);
+        }
         [o.def, o.card]
             .into_iter()
             .find(|d| self.has_prepare_spell(*d))
@@ -5254,6 +5260,25 @@ impl GameState {
         }
         self.objects[id].marks |= crate::state::OBJ_PREPARED;
         self.prepared_ever += 1;
+        self.note_prepared(id);
+    }
+
+    /// Records the prepare spell `id` has as it becomes prepared
+    /// (`GameState::prepared_spells`).
+    pub(super) fn note_prepared(&mut self, id: ObjId) {
+        let objects = &self.objects;
+        self.prepared_spells.retain(|(p, _)| {
+            *p != id
+                && objects
+                    .get(*p)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.prepared())
+        });
+        let d = self.pool.get(self.objects[id].def);
+        if d.layout == Layout::Prepare
+            && let Some(f) = d.faces.first()
+        {
+            self.prepared_spells.push((id, *f));
+        }
     }
 
     /// CR 722.3c: the prepared permanents' controller may cast a copy of

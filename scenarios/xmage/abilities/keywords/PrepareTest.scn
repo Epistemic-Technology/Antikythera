@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PrepareTest.prepareCardAndPrepareSpellReturnTheirOwnNames" {
-  skip "known issue: A prepared permanent has no copy of its spell in exile (ran: copies of 'Craft with Pride' in A's Exile is 0, expected 1)"
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
   battlefield A: 2 "Mountain"
@@ -101,7 +100,6 @@ scenario "PrepareTest.preparedCopyCannotCastBaseCreature" {
 }
 
 scenario "PrepareTest.prepareCopySurvivesStateBasedActions" {
-  skip "known issue: A prepared permanent has no copy of its spell in exile (ran: copies of 'Craft with Pride' in A's Exile is 0, expected 1)"
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
   battlefield A: 2 "Mountain"
@@ -132,7 +130,6 @@ scenario "PrepareTest.prepareCopyCeasesToExistWhenPermanentLeavesBattlefield" {
 }
 
 scenario "PrepareTest.cannotBecomePreparedTwiceAtTheSameTime" {
-  skip "known issue: A prepared permanent has no copy of its spell in exile (ran: copies of 'Craft with Pride' in A's Exile is 0, expected 1)"
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
   hand A: "Biblioplex Tomekeeper"
@@ -205,7 +202,6 @@ scenario "PrepareTest.prepareSpellIsIndependentOfPermanentOnceCast" {
 }
 
 scenario "PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost" {
-  skip "known issue: A prepared permanent has no copy of its spell in exile (ran: copies of 'Pest Friend' in A's Exile is 0, expected 1)"
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Lluwen, Exchange Student"
   graveyard A: 2 "Grizzly Bears"
@@ -228,7 +224,6 @@ scenario "PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost" {
 }
 
 scenario "PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCopy" {
-  skip "known issue: A prepared permanent has no copy of its spell in exile (ran: copies of 'Craft with Pride' in A's Exile is 0, expected 1)"
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
   hand A: "Mirrorform"
@@ -246,7 +241,6 @@ scenario "PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCop
 }
 
 scenario "PrepareTest.canChoosePrepareSpellAsCardName" {
-  skip "known issue: A prepared permanent has no copy of its spell in exile (ran: copies of 'Craft with Pride' in A's Exile is 0, expected 1)"
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
   hand A: "Meddling Mage"
@@ -282,7 +276,6 @@ scenario "PrepareTest.test_CastWithoutPayingManaCost_CantCastPrepareSpellFromCar
 }
 
 scenario "PrepareTest.test_Blink_OldPreparedCopyCeasesToExist" {
-  skip "known issue: A prepared permanent has no copy of its spell in exile (ran: copies of 'Craft with Pride' in A's Exile is 0, expected 1)"
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
   battlefield A: 4 "Plateau"
