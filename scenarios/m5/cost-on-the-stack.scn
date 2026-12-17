@@ -1,0 +1,30 @@
+# CR 601.2f, 733.1: the total cost is fixed with the card on the stack. A
+# cast offered at the cost the card had in hand is reversed if that cost
+# can't be paid.
+
+scenario "A cost that rises as the card leaves the hand reverses the cast" {
+  # Bears is 4/4 with two cards in hand (cost {4}), 3/3 with one ({5}).
+  battlefield A: "Empyrial Plate" on "Grizzly Bears", "Grizzly Bears"
+  battlefield A: 4 "Mountain"
+  hand A: "Molten Monstrosity", "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Molten Monstrosity"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Molten Monstrosity"
+  assert tapped_count "Mountain" 0
+}
+
+scenario "With the mana for the cost on the stack, it is cast" {
+  battlefield A: "Empyrial Plate" on "Grizzly Bears", "Grizzly Bears"
+  battlefield A: 5 "Mountain"
+  hand A: "Molten Monstrosity", "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Molten Monstrosity"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Molten Monstrosity"
+  assert tapped_count "Mountain" 5
+}

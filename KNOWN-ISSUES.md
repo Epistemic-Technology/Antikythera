@@ -15,9 +15,9 @@ fault, when it happens, the cards, and the rule or code it concerns.
 
 | Section | Entries |
 |---|---|
-| 1. Wrong in ordinary play | 3 |
-| 2. Wrong in a specific interaction | 158 |
-| 3. The engine chooses for the player | 52 |
+| 1. Wrong in ordinary play | 0 |
+| 2. Wrong in a specific interaction | 159 |
+| 3. The engine chooses for the player | 53 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 94 |
 | 6. Card-language traps | 113 |
@@ -28,28 +28,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 A crash or hang a game can reach, or a commonly played card giving a wrong
 result with no unusual setup. Fix these first.
 
-### Casting and costs
-
-- **A cost that changes as the spell leaves its zone is offered at the wrong
-  cost and panics.** A cast is offered at the cost the card has in hand and
-  paid at the cost it has on the stack (CR 601.2f). Molten Monstrosity ("costs
-  {X} less, where X is the greatest power among creatures you control") with
-  an Empyrial Plate on the biggest creature is offered a mana short and panics
-  in payment ("cast was offered only when payable"; random:312 vs random:1312,
-  seed 322, debug or release). A fix costs every offer as if the card had left
-  its zone, which is the priority listing's hot path.
-
-### Mana and payment
-
-- **Cavern of Souls' spell is uncounterable only if payment happened to spend
-  Cavern's mana.** The engine's payment decides it; the player should be able
-  to choose to spend that mana.
-
-### Turn structure
-
-- **A loop that never uses the stack hangs the game.** State-based actions
-  feeding each other never reach `MAX_RESOLUTIONS_PER_TURN`, so the loop is
-  not caught and the game hangs instead of ending in a draw (CR 104.4b).
+None open.
 
 ## 2. Wrong in a specific interaction
 
@@ -59,6 +38,14 @@ touch the most played cards come first.
 
 ### Casting and costs
 
+- **A cast is offered at the cost the card has before it leaves its zone.**
+  The cost is fixed with the card on the stack (CR 601.2f). When it is higher
+  there than the offer assumed and can't be paid, the cast is reversed (CR
+  733.1): Molten Monstrosity with an Empyrial Plate counting the hand. The
+  cast shouldn't have been offered; and when the cost is lower on the stack,
+  a legal cast isn't offered. Costing every offer as if the card had left its
+  zone is the priority listing's hot path.
+  scenarios/m5/cost-on-the-stack.scn.
 - **A permanent chosen for a cost can also pay the mana by sacrificing
   itself.** Mana is paid before the chosen permanent is sacrificed, returned
   or exiled, and payment doesn't keep that permanent's sacrifice-for-mana
@@ -776,6 +763,12 @@ hand first.
 
 ### Mana and payment
 
+- **Payment always spends mana that makes the spell uncounterable.** Cavern
+  of Souls' restricted mana takes the place of another source whenever the
+  spell qualifies (`prefer_uncounterable`); the player can't keep the Cavern
+  untapped instead. A payment that has to activate other mana abilities (the
+  ability planner) doesn't make the swap, so there the spell is uncounterable
+  only if that plan happened to tap the Cavern.
 - **Payment never activates most restricted or rider mana abilities; the
   player must activate them by hand first.** Payment uses only `{T}: add
   {C}{C} only to ...` (Eldrazi Temple: a cost of {T} alone and fixed mana;

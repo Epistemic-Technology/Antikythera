@@ -11,13 +11,42 @@ scenario "A creature spell cast with Cavern of Souls's colored mana can't be cou
   assert graveyard B contains "Counterspell"
 }
 
-scenario "A creature spell cast without Cavern of Souls's colored mana can be countered" {
+scenario "Payment spends Cavern of Souls's mana on a creature of the chosen type though other lands could pay" {
   battlefield A: 2 "Forest"
   hand A: "Cavern of Souls", "Grizzly Bears"
   battlefield B: 2 "Island"
   hand B: "Counterspell"
   turn 1 A: play "Cavern of Souls"
   turn 1 A: choose Bear
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Cavern of Souls"
+}
+
+scenario "Cavern of Souls's mana pays the colored symbol when a Forest could" {
+  battlefield A: "Forest"
+  hand A: "Cavern of Souls", "Llanowar Elves"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Elf
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 B: cast "Counterspell" targeting "Llanowar Elves" in response to "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Cavern of Souls"
+  assert untapped "Forest"
+}
+
+scenario "A creature of another type cast beside Cavern of Souls can be countered" {
+  battlefield A: 2 "Forest"
+  hand A: "Cavern of Souls", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Elf
   turn 1 A: cast "Grizzly Bears"
   turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
   run_to turn 1 begin_combat

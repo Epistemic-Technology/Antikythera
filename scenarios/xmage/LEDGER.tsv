@@ -3845,7 +3845,7 @@ pass	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testCastDrake
 internals	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testNoCastBecauseOfCreatureType	internals: raw Java; unsupported: catch
 pass	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testDrakeCountered	
 fail	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testDrakeCantBeCountered	queued answer Text("Blue") was never used
-pass	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testDrakeCanBeCountered	
+adjudicated	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testDrakeCanBeCountered	CR 601.2g, 605.3a: the player chooses which of Cavern of Souls' mana abilities pays; the test asserts XMage's automatic payment using {C}, and ours uses the mana that makes the spell uncounterable (ran: copies of "Azure Drake" in A's Graveyard is 0, expected 1)
 untranslated	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testConditionlManaWorksIfCavernIsReplayed	unsupported: activateManaAbility
 pass	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testCastWithColorlessManaCanBeCountered	
 uncovered	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testUseWithConversionInPlay	uncovered card: Contamination

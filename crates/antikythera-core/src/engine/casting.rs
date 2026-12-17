@@ -14165,8 +14165,86 @@ impl GameState {
             self.pay_with_abilities(p, plan);
             return;
         };
-        self.tap_for_plan(p, &plan);
+        let preferred;
+        let plan = if self.restricted_mana_sources > 0 {
+            preferred = self.prefer_uncounterable(plan, sources, &req);
+            &preferred
+        } else {
+            &plan
+        };
+        self.tap_for_plan(p, plan);
         self.finish_payment(p, &req, life);
+    }
+
+    /// `plan` changed to spend the mana that makes its spell uncounterable
+    /// (Cavern of Souls) when `sources` offers it: the player would, and
+    /// the canonical plan taps a land of the right color first. A source
+    /// with such an ability takes the place of another source in the plan,
+    /// for the same mana; where it already pays generic mana, it pays it
+    /// with colored mana, which only that ability makes.
+    #[cold]
+    #[inline(never)]
+    fn prefer_uncounterable(
+        &self,
+        mut plan: Sources,
+        sources: &Sources,
+        req: &ManaRequirement,
+    ) -> Sources {
+        let restricted = |id: ObjId| {
+            self.objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+                && self.characteristics(id).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(self.pool.ability(*a), AbilityDef::RestrictedMana { restriction, .. }
+                            if restriction.ways.has(crate::card::SpendWays::UNCOUNTERABLE))
+                    })
+                })
+        };
+        // The color a generic symbol is paid with: one the cost asks for.
+        let generic_color = Color::ALL
+            .into_iter()
+            .zip(req.colored)
+            .find(|(_, n)| *n > 0)
+            .map_or(Color::ALL[0], |(c, _)| c);
+        let mut seen: SmallVec<[ObjId; 2]> = SmallVec::new();
+        for &(id, made) in sources {
+            if made == Mana::Colorless || seen.contains(&id) || !restricted(id) {
+                continue;
+            }
+            seen.push(id);
+            let fits = |m: Mana| match (made, m) {
+                (Mana::Any, Mana::Colored(_)) => true,
+                (a, b) => a == b,
+            };
+            if let Some(e) = plan.iter_mut().find(|(s, _)| *s == id) {
+                // {C} must stay colorless mana (CR 107.4c).
+                if e.1 == Mana::Colorless && req.colorless == 0 && made == Mana::Any {
+                    e.1 = Mana::Colored(generic_color);
+                }
+                continue;
+            }
+            let swap = plan
+                .iter()
+                .position(|(s, m)| fits(*m) && !seen.contains(s) && !restricted(*s))
+                .or_else(|| {
+                    (req.colorless == 0 && made == Mana::Any)
+                        .then(|| {
+                            plan.iter().position(|(s, m)| {
+                                *m == Mana::Colorless && !seen.contains(s) && !restricted(*s)
+                            })
+                        })
+                        .flatten()
+                });
+            if let Some(i) = swap {
+                let mana = match plan[i].1 {
+                    Mana::Colorless => Mana::Colored(generic_color),
+                    m => m,
+                };
+                plan[i] = (id, mana);
+            }
+        }
+        plan
     }
 
     /// A payment of `req`, which has `{S}` symbols (CR 107.4h): each paid
@@ -15032,6 +15110,21 @@ impl GameState {
         discard: Option<ObjId>,
     ) {
         let mut req = self.cast_requirements(spell, sacrifice);
+        // CR 601.2f, 733.1: the total cost is fixed only now, with the
+        // card on the stack, and may be more than the cast was offered
+        // for (Molten Monstrosity's discount by the greatest power, with
+        // an Empyrial Plate counting the hand it has just left). A cost
+        // that can't be paid makes the cast illegal: it is reversed,
+        // nothing paid.
+        {
+            let caster = self.objects[spell].controller;
+            let ps = self.player(caster);
+            let sources = self.spell_sources(spell);
+            if !self.payable(caster, &sources, &ps.mana_pool, &req, ps.life, None) {
+                self.undo_cast(spell, false);
+                return;
+            }
+        }
         // CR 601.2b: how the Phyrexian symbols are paid is announced
         // before the total cost is paid.
         if req.phyrexian_count() > 0 {

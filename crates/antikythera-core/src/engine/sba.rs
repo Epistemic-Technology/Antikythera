@@ -160,7 +160,13 @@ impl GameState {
 
     #[allow(clippy::too_many_lines)] // one block per state-based action
     fn sba_loop_inner(&mut self) -> bool {
+        /// Passes of state-based actions in one check before the game is
+        /// called a loop. A real cascade (each death ending an effect
+        /// that kept another creature alive) is at most a pass per
+        /// permanent.
+        const MAX_SBA_PASSES: u32 = 10_000;
         let mut any = false;
+        let mut passes = 0u32;
         loop {
             // CR 704.3: each pass's actions happen at once, one event.
             self.batch_from = self.next_timestamp;
@@ -474,6 +480,14 @@ impl GameState {
                 break;
             }
             any = true;
+            // CR 104.4b: state-based actions that keep undoing each other
+            // (through replacement effects) never use the stack, so the
+            // resolution cap doesn't see them. The game is a draw.
+            passes += 1;
+            if passes >= MAX_SBA_PASSES {
+                self.resolutions_this_turn = crate::state::MAX_RESOLUTIONS_PER_TURN;
+                break;
+            }
         }
         any
     }
