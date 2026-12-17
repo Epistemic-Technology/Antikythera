@@ -3173,7 +3173,13 @@ card (`another target creature card with mana value at most count equal
 power from your graveyard`) and a spell (`counter target with mana value
 at most count where Faerie you control spell`). The count is the source's,
 for its controller, as the target is chosen and again as the effect
-resolves (CR 608.2b); for a group, as the effect happens. A target's stat
+resolves (CR 608.2b); for a group, as the effect happens. With `its
+controller` before the count, a target's bound is counted for that
+target's controller instead (`counter target with mana value at most its
+controller count equal graveyard spell`: "Counter target spell with mana
+value less than or equal to the number of cards in its controller's
+graveyard.", Drown in the Loch; "your" in the count prints "its
+controller's"); it is judged for targets only. A target's stat
 (`power of that target 1`) can't be the count. As a target check, `if
 target 1 is with toughness at most count equal graveyard` prints "if its
 toughness is less than or equal to the number of cards in your

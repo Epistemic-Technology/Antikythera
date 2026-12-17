@@ -3274,6 +3274,22 @@ impl<'a> Ctx<'a> {
             {
                 "that spell or ability's controller".to_string()
             }
+            // "Whenever this creature becomes the target of a spell, this
+            // creature deals 2 damage to that spell's controller."
+            // (Bonecrusher Giant: `becomes targeted by spell`).
+            Recipient::TriggeringPlayer
+                if matches!(
+                    self.trigger,
+                    Some(Trigger::TargetedBy {
+                        whose: Who::Any,
+                        spells: true,
+                        spell: None,
+                        ..
+                    })
+                ) =>
+            {
+                "that spell's controller".to_string()
+            }
             // `AnotherPlayer` only as the subject of "gains control of".
             Recipient::TriggeringPlayer
             | Recipient::AnotherPlayer
@@ -6454,6 +6470,15 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
         crate::ast::CountExpr::SourcePower => format!("{}'s power", this_ref(card)),
         crate::ast::CountExpr::SourceToughness => format!("{}'s toughness", this_ref(card)),
         _ => count_phrase(&c.expr, card, false),
+    };
+    // "the number of cards in its controller's graveyard" (Drown in the
+    // Loch): the count read for the object's controller.
+    let phrase = if b.its_controller {
+        phrase
+            .replace("you control", "its controller controls")
+            .replace("your ", "its controller's ")
+    } else {
+        phrase
     };
     if b.cmp == antikythera_core::card::Cmp::AtLeast {
         // "with power greater than the number of cards in your hand"

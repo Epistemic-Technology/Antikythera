@@ -8451,7 +8451,7 @@ fn put_from_hand_words(f: &Filter) -> String {
 /// `with mana value at most count equal ...`: a stat bounded by an amount.
 fn stat_bound_words(b: antikythera_core::card::StatBound) -> String {
     format!(
-        "with {} {} {}",
+        "with {} {} {}{}",
         stat_word(b.stat),
         match (b.strict, b.cmp) {
             (true, antikythera_core::card::Cmp::AtLeast) => "greater than",
@@ -8459,6 +8459,11 @@ fn stat_bound_words(b: antikythera_core::card::StatBound) -> String {
             (false, antikythera_core::card::Cmp::Exactly) => "equal to",
             (false, antikythera_core::card::Cmp::AtLeast) => "at least",
             _ => "at most",
+        },
+        if b.its_controller {
+            "its controller "
+        } else {
+            ""
         },
         num(b.n)
     )

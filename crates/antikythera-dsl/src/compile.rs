@@ -15063,6 +15063,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                             cmp: antikythera_core::card::Cmp::AtMost,
                             n: *n,
                             strict: false,
+                            its_controller: false,
                         }),
                         ..Default::default()
                     },

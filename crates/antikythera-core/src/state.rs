@@ -9704,7 +9704,10 @@ impl GameState {
         }
         // "target creature with power less than or equal to the number of
         // creatures you control": counted for the source's controller.
+        // "... in its controller's graveyard" is counted for each object
+        // judged (`its_controller_bound_ok`).
         if let Some(b) = f.status.bound
+            && !b.its_controller
             && let Some(s) = source
         {
             let controller = self
@@ -9727,6 +9730,37 @@ impl GameState {
             }
         }
         out
+    }
+
+    /// A target's bound counted for its own controller
+    /// (`StatBound::its_controller`): "target spell with mana value less
+    /// than or equal to the number of cards in its controller's
+    /// graveyard" (Drown in the Loch). The count is the source's, read
+    /// as if that player were its controller; a spell's mana value
+    /// includes its X (CR 202.3e). Without such a bound, or without a
+    /// source, it holds.
+    pub(crate) fn its_controller_bound_ok(
+        &self,
+        f: &crate::card::ObjFilter,
+        id: ObjId,
+        source: Option<ObjId>,
+    ) -> bool {
+        let Some(b) = f.status.bound.filter(|b| b.its_controller) else {
+            return true;
+        };
+        let (Some(source), Some(controller)) = (source, self.objects.get(id).map(|o| o.controller))
+        else {
+            return true;
+        };
+        let bound = i64::from(self.eval_num_of(b.n, source, controller)) - i64::from(b.strict);
+        let have = match b.stat {
+            crate::card::Stat::ManaValue => Some(i64::from(self.spell_mana_value(id))),
+            crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
+            crate::card::Stat::Toughness => {
+                self.characteristics(id).map(|c| i64::from(c.toughness))
+            }
+        };
+        have.is_some_and(|h| b.cmp.holds(h, bound))
     }
 
     /// Whether count `n` of `source`'s card reads the object that
@@ -10486,6 +10520,7 @@ impl GameState {
                             let f = self.source_filter(self.pool.filter(f), source, x);
                             f.matches(id, obj.controller, &c, source, Some(caster))
                                 && self.status_ok(&f, id)
+                                && self.its_controller_bound_ok(&f, id, source)
                                 && f.targeting
                                     .as_ref()
                                     .is_none_or(|t| self.spell_targets(obj, t, caster, source))
@@ -10575,6 +10610,7 @@ impl GameState {
                         let f = self.source_filter(self.pool.filter(f), source, x);
                         f.matches(id, obj.controller, &c, source, Some(caster))
                             && self.status_ok(&f, id)
+                            && self.its_controller_bound_ok(&f, id, source)
                             // "target creature you own".
                             && (!f.status.you_own || obj.owner == caster)
                             && (!f.status.not_own || obj.owner != caster)
