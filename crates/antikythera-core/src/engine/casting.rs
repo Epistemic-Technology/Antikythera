@@ -13914,7 +13914,9 @@ impl GameState {
             if let Some(top) = self.stack.last().and_then(|t| self.objects.get(*t)) {
                 cands.sort_by_key(|c| top.targets.contains(&Target::Object(*c)));
             }
-            let gone: SmallVec<[ObjId; 8]> = cands.into_iter().take(g.n as usize).collect();
+            // The payer chooses each (CR 601.2h): which cards escape
+            // leaves in the graveyard matters.
+            let gone = self.choose_cost_picks(p, cands.into_vec(), g.n as usize, None, false);
             for id in gone {
                 self.move_object(id, Zone::Exile, true);
             }
@@ -15100,6 +15102,57 @@ impl GameState {
         }
     }
 
+    /// The cards `p` exiles from their graveyard to delve `spell`, whose
+    /// cost is `req` (CR 702.66a): chosen one at a time, with "done" once
+    /// mana alone can pay the rest. They are exiled now; the number of
+    /// them, each paying for {1}. Unanswered, the first option stands:
+    /// done as soon as the mana will do, else the oldest card.
+    #[cold]
+    #[inline(never)]
+    fn choose_delve(&mut self, spell: ObjId, p: PlayerId, req: &ManaRequirement) -> u32 {
+        let mut left = *req;
+        let mut n = 0;
+        while left.generic > 0 {
+            let mut cands: Vec<ObjId> = self.player(p).graveyard.clone();
+            if cands.is_empty() {
+                break;
+            }
+            // What the spell targets last, as for other exile costs.
+            let targets = self.objects[spell].targets.clone();
+            cands.sort_by_key(|c| targets.contains(&Target::Object(*c)));
+            let sources: Sources = self
+                .spell_sources(spell)
+                .into_iter()
+                .filter(|(s, _)| {
+                    self.objects
+                        .get(*s)
+                        .is_none_or(|o| o.zone != Zone::Graveyard)
+                })
+                .collect();
+            let ps = self.player(p);
+            let enough = self.payable(p, &sources, &ps.mana_pool, &left, ps.life, None);
+            let mut options: Vec<Choice> = Vec::new();
+            if enough {
+                options.push(Choice::Done);
+            }
+            options.extend(cands.iter().map(|c| cost_pick_choice(*c, false)));
+            let k = if options.len() == 1 {
+                0
+            } else {
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            if enough && k == 0 {
+                break;
+            }
+            let id = cands[k - usize::from(enough)];
+            let new = self.move_object(id, Zone::Exile, true);
+            self.delve_exiled.push(new);
+            left.generic -= 1;
+            n += 1;
+        }
+        n
+    }
+
     /// CR 601.2f–i: pay and finish casting; caster gets priority. First
     /// the Phyrexian symbols paid with life are announced (CR 601.2b).
     #[allow(clippy::too_many_lines)] // one block per kind of cost
@@ -15150,6 +15203,17 @@ impl GameState {
         let targets: Vec<Target> = obj.targets.iter().copied().collect();
         let pool = std::sync::Arc::clone(&self.pool);
         let def = pool.get(def_ref);
+        // CR 702.66a: the caster chooses which cards delve exiles, and how
+        // many; each pays for {1}.
+        if req.generic > 0
+            && !self.player(caster).graveyard.is_empty()
+            && self
+                .spell_keywords(caster, def, spell)
+                .0
+                .contains(Keyword::Delve)
+        {
+            req.generic -= self.choose_delve(spell, caster, &req);
+        }
         // "Tap three untapped white creatures you control": tapped before
         // the mana is paid, so they don't also tap for it (CR 601.2h).
         let mut sacrifice = sacrifice;
@@ -15426,17 +15490,13 @@ impl GameState {
         if !self.splices.is_empty() {
             self.pay_splice_costs(spell, caster);
         }
-        // CR 702.138a: exile the other cards escape asks for (the oldest).
+        // CR 702.138a: exile the other cards escape asks for, each the
+        // caster's choice (unanswered, the oldest).
         if self.objects[spell].alt == AltCast::Escape
             && let Some(&(_, n)) = def.escape.as_deref()
         {
-            let gone: Vec<ObjId> = self
-                .player(caster)
-                .graveyard
-                .iter()
-                .copied()
-                .take(n as usize)
-                .collect();
+            let cands = self.player(caster).graveyard.clone();
+            let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
             for id in gone {
                 self.move_object(id, Zone::Exile, true);
             }

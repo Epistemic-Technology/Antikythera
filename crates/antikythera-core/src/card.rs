@@ -15156,6 +15156,8 @@ impl Cost {
             || self.exile_pips.is_some()
             // "Sacrifice a Swamp and a Forest": each asked.
             || self.sac_also.is_some()
+            // "Exile two cards from your graveyard": each asked.
+            || self.exile_cards.is_some()
     }
 
     /// "Sacrifice a creature you control with mana value X" (Sidisi,
@@ -18280,7 +18282,11 @@ impl CardDef {
     /// for an additional or alternative cost (`Cost::picks_many`).
     pub fn picks_many_cost(&self) -> bool {
         let many = |c: &Option<Box<Cost>>| c.as_ref().is_some_and(|c| c.picks_many());
-        self.additional.picks_many()
+        // The graveyard cards delve and escape exile are chosen as the
+        // cost is paid (CR 702.66a, 702.138a).
+        self.keywords.contains(Keyword::Delve)
+            || self.escape.is_some()
+            || self.additional.picks_many()
             || many(&self.additional_or)
             || many(&self.kicker_cost)
             || self.buyback_discard > 0

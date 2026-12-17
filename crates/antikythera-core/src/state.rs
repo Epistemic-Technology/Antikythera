@@ -1658,6 +1658,10 @@ pub struct MidDecision {
     pub next: usize,
     /// The first unanswered question met during this action.
     pub pending: Option<Decision>,
+    /// The `Engine` took a snapshot before this action, so a question can
+    /// be asked and the action replayed. Without one a question can't be
+    /// put: the first option stands (`GameState::choose_mid`).
+    pub armed: bool,
 }
 
 /// An object's current characteristics (CR 109.3), derived from printed

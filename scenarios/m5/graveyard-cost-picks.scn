@@ -1,0 +1,78 @@
+# The graveyard cards a cost exiles are the paying player's choice (CR
+# 601.2h): delve's cards and how many of them (CR 702.66a), and the cards
+# escape exiles (CR 702.138a). Unscripted, delve stops as soon as mana
+# can pay the rest and other costs take the oldest cards.
+
+scenario "Murktide Regent: the caster delves the instants and keeps lands untapped" {
+  battlefield A: 7 "Island"
+  graveyard A: "Grizzly Bears", "Opt", "Hill Giant", "Counterspell", "Llanowar Elves"
+  hand A: "Murktide Regent"
+  library A: 30 "Island"
+  library B: 30 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Counterspell"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Murktide Regent"
+  assert power "Murktide Regent" 5
+  assert tapped_count "Island" 4
+  assert exile A contains "Opt"
+  assert exile A contains "Counterspell"
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Murktide Regent unscripted: mana first, no card delved while lands can pay" {
+  battlefield A: 7 "Island"
+  graveyard A: "Opt", "Counterspell"
+  hand A: "Murktide Regent"
+  library A: 30 "Island"
+  library B: 30 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert power "Murktide Regent" 3
+  assert tapped_count "Island" 7
+  assert graveyard A contains "Opt"
+}
+
+scenario "Murktide Regent: with too few lands, enough cards must be delved" {
+  battlefield A: 4 "Island"
+  graveyard A: "Grizzly Bears", "Opt", "Hill Giant", "Counterspell"
+  hand A: "Murktide Regent"
+  library A: 30 "Island"
+  library B: 30 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  turn 1 A: choose "Counterspell"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert power "Murktide Regent" 5
+  assert tapped_count "Island" 4
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Kroxa's escape: the caster chooses the five cards exiled" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  graveyard A: "Kroxa, Titan of Death's Hunger", "Grizzly Bears", "Opt", "Hill Giant", "Counterspell", "Llanowar Elves", "Shock", "Lightning Bolt"
+  library A: 30 "Swamp"
+  library B: 30 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger" from graveyard
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Counterspell"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Kroxa, Titan of Death's Hunger"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Opt"
+  assert exile A contains "Lightning Bolt"
+}

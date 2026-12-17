@@ -697,13 +697,11 @@ hand first.
   once-each-turn permission (`GraveRider::once`) ranks after a second source's
   unlimited one. A card's own sneak cost is likewise used ahead of a granted
   one. CR 601.3 lets the player choose.
-- **The graveyard cards a cost exiles are picked by the engine.** "Exile two
-  cards from your graveyard" takes the oldest that match, sparing the spell's
-  targets; collect evidence (Urgent Necropsy, and every evidence cost) picks
-  its cards the same way. For evidence, only targets whose running total of
-  mana value the graveyard can pay are offered, and the total is read again as
-  it is paid. Permanents and hand cards a cost uses are the player's pick
-  (`choose_cost_picks`, `scenarios/m5/cost-picks.scn`).
+- **A mana ability's graveyard exile is picked by the engine.** A mana
+  ability that exiles graveyard cards as a cost takes the oldest that match
+  when payment activates it (`exile_for_cost`). The cards delve, escape and
+  "exile N cards from your graveyard" take are the player's pick
+  (`scenarios/m5/graveyard-cost-picks.scn`).
 - **Behold and reveal-from-hand costs are picked by the engine.** A reveal
   cost reveals the first matching cards in hand, which matters where the
   revealed card's mana value or power is used (Living Destiny, Induce Despair,

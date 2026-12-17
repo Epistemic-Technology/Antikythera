@@ -3620,6 +3620,13 @@ impl GameState {
             self.mid.next += 1;
             return (a as usize).min(options.len() - 1);
         }
+        // No snapshot was taken for this action
+        // (`may_need_mid_decision` didn't foresee the question): asking
+        // would leave the action half applied. The first option stands.
+        if !self.mid.armed {
+            debug_assert!(false, "mid-event decision without a snapshot: {kind:?}");
+            return 0;
+        }
         if self.mid.pending.is_none() {
             self.mid.pending = Some(Decision {
                 player,

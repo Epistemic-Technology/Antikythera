@@ -529,6 +529,7 @@ impl Engine {
             answers,
             next: 0,
             pending: None,
+            armed: true,
         };
         if let Some((p, c)) = action {
             self.state.apply_choice(p, c);
