@@ -391,7 +391,10 @@ impl GameState {
                     // CR 106.12, 614.1a: "it produces three times as much
                     // of that mana instead"; several multiply together.
                     AbilityDef::Replacement(r) => {
-                        if let crate::card::Replaces::TappedForMana { what } = &r.replaces
+                        if let crate::card::Replaces::TappedForMana {
+                            what,
+                            two_or_more: false,
+                        } = &r.replaces
                             && what.matches(
                                 tapped,
                                 t.controller,
@@ -434,6 +437,38 @@ impl GameState {
             }
         }
         (out, times)
+    }
+
+    /// Whether a mana replacement makes `tapped`, if tapped for two or
+    /// more mana, produce {C} instead of any other type and amount
+    /// (Damping Sphere; CR 106.12, 614.1a). Only while some permanent has
+    /// a mana trigger or replacement (`mana_trigger_sources`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn mana_damped(&self, tapped: ObjId) -> bool {
+        let (Some(t), Some(tc)) = (self.objects.get(tapped), self.characteristics(tapped)) else {
+            return false;
+        };
+        self.battlefield.iter().any(|src| {
+            let o = &self.objects[*src];
+            self.flags_of(o).has_mana_trigger()
+                && self.characteristics(*src).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(self.pool.ability(*a), AbilityDef::Replacement(r)
+                            if r.replacement == crate::card::Replacement::ProducesColorless
+                                && matches!(&r.replaces, crate::card::Replaces::TappedForMana {
+                                    what,
+                                    two_or_more: true,
+                                } if what.matches(
+                                    tapped,
+                                    t.controller,
+                                    &tc,
+                                    Some(*src),
+                                    Some(o.controller),
+                                ) && self.status_ok(what, tapped)))
+                    })
+                })
+        })
     }
 
     /// Whether tapping `tapped` for mana triggers a mana ability or has
@@ -585,14 +620,23 @@ impl GameState {
     }
 
     /// CR 605.4a: the triggered mana abilities of `tapped`, just tapped for
-    /// mana, resolve at once, adding their mana for its controller; first a
-    /// mana replacement multiplies what it made (`tapped_produced`).
+    /// mana, resolve at once, adding their mana for its controller; first
+    /// mana replacements change what it made (`tapped_produced`; the
+    /// restricted mana it made is `restricted_pool` from
+    /// `restricted_base`): Damping Sphere's {C}, then the multipliers.
     #[cold]
     #[inline(never)]
-    pub(super) fn fire_mana_triggers(&mut self, tapped: ObjId) {
+    pub(super) fn fire_mana_triggers(&mut self, tapped: ObjId, restricted_base: usize) {
         let Some(p) = self.objects.get(tapped).map(|o| o.controller) else {
             return;
         };
+        // "If a land is tapped for two or more mana, it produces {C}
+        // instead of any other type and amount." (Damping Sphere): applied
+        // first, the player's choice of order (CR 616.1) that keeps the
+        // most mana; a multiplier then multiplies the {C}.
+        if self.tapped_produced.total() >= 2 && self.mana_damped(tapped) {
+            self.damp_produced(p, restricted_base);
+        }
         let (triggers, times) = self.mana_boosts(tapped);
         let made = self.tapped_produced;
         for _ in 1..times {
@@ -636,6 +680,41 @@ impl GameState {
                 self.apply_effect(&mut ctx, e);
             }
         }
+    }
+
+    /// Damping Sphere's replacement of the mana a permanent just made
+    /// (`tapped_produced`, already in `p`'s pool; its restricted mana
+    /// `restricted_pool` from `restricted_base`): one {C} instead. Mana
+    /// with a restriction keeps it (CR 106.6: the replacement changes the
+    /// type and amount only).
+    fn damp_produced(&mut self, p: PlayerId, restricted_base: usize) {
+        let base = restricted_base.min(self.restricted_pool.len());
+        let restricted: Vec<_> = self.restricted_pool.drain(base..).collect();
+        let mut plain = self.tapped_produced;
+        for r in &restricted {
+            match r.mana {
+                Mana::Colored(c) => {
+                    let i = c as usize;
+                    plain.colored[i] = plain.colored[i].saturating_sub(1);
+                }
+                _ => plain.colorless = plain.colorless.saturating_sub(1),
+            }
+        }
+        let pool = &mut self.player_mut(p).mana_pool;
+        for c in 0..5 {
+            pool.colored[c] = pool.colored[c].saturating_sub(plain.colored[c]);
+        }
+        pool.colorless = pool.colorless.saturating_sub(plain.colorless);
+        if let Some(mut one) = restricted.into_iter().next() {
+            one.mana = Mana::Colorless;
+            self.restricted_pool.push(one);
+        } else {
+            pool.colorless = pool.colorless.saturating_add(1);
+        }
+        self.tapped_produced = ManaPool {
+            colorless: 1,
+            ..ManaPool::default()
+        };
     }
 
     /// The kinds of mana lands (`whose`, from `p`; `basic`: basic lands
@@ -833,7 +912,13 @@ impl GameState {
             }
             _ => times,
         };
-        let (mut out, tie, rest) = self.mana_made(p, id, &ab.effects)?;
+        let (mut out, mut tie, rest) = self.mana_made(p, id, &ab.effects)?;
+        // "If a land is tapped for two or more mana, it produces {C}
+        // instead" (Damping Sphere): one {C}, before any multiplier.
+        if cost.tap && out.len() >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
+            out = smallvec::smallvec![COLORLESS];
+            tie = Tie::Free;
+        }
         // CR 605.1b: tapping it for mana triggers mana abilities that add
         // to what it makes.
         if cost.tap

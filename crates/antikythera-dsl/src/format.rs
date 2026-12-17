@@ -707,6 +707,7 @@ impl Fmt {
             Recipient::SameCard => "that card".to_string(),
             Recipient::SameThem => "them".to_string(),
             Recipient::CreatedTokens | Recipient::SameTokens => "those tokens".to_string(),
+            Recipient::ThoseStillExiled => "those cards still exiled".to_string(),
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
             Recipient::TappedToPay => "the creature tapped to pay".to_string(),
             Recipient::CreatedThem => "each of them".to_string(),
@@ -1192,7 +1193,11 @@ impl Fmt {
             Replaces::FlipCoins => "you flip coins".to_string(),
             Replaces::Proliferate => "you proliferate".to_string(),
             Replaces::BeginExtraTurn => "a player begins extra turn".to_string(),
-            Replaces::TappedForMana { what } => format!("tapped for mana {}", filter(what)),
+            Replaces::TappedForMana { what, two_or_more } => format!(
+                "tapped for {}mana {}",
+                if *two_or_more { "two or more " } else { "" },
+                filter(what)
+            ),
             Replaces::CreateTokens {
                 creature,
                 effect,
@@ -2108,6 +2113,8 @@ impl Fmt {
                 }
                 if *cost == AmongCost::Discard {
                     s.push_str(" by discarding");
+                } else if *cost == AmongCost::Energy {
+                    s.push_str(" by paying energy");
                 }
                 s
             }
@@ -2648,6 +2655,7 @@ impl Fmt {
                 transform,
                 joined,
                 per,
+                sac_first,
             } => {
                 let mut s = format!("dig {}", num(*count));
                 if *until {
@@ -2658,6 +2666,9 @@ impl Fmt {
                 }
                 if *reveal_top {
                     s.push_str(" reveal");
+                }
+                if *sac_first {
+                    s.push_str(" sacrifice creature");
                 }
                 s.push_str(" take");
                 match per {
@@ -5669,6 +5680,12 @@ impl Fmt {
             Effect::ChooseExiledPlay(f) => {
                 format!("choose per opponent {} card to play remains", filter(f))
             }
+            Effect::ChooseExiledCard(k) => {
+                format!(
+                    "choose exiled card an opponent owns with {} counter",
+                    k.name()
+                )
+            }
             Effect::NoMaxHandSize {
                 who,
                 until_next_turn,
@@ -5823,6 +5840,14 @@ impl Fmt {
                         format!("{} {v} {rest}", self.recipient(*w, t))
                     }
                 }
+            }
+            Effect::GraveyardToBottom(who) => {
+                let v = if *who == Recipient::You {
+                    "put"
+                } else {
+                    "puts"
+                };
+                format!("{} {v} graveyard on bottom random", self.recipient(*who, t))
             }
             Effect::DiscardAllButOne(who) => format!(
                 "{} chooses a card in hand and discards the rest",
@@ -7361,6 +7386,10 @@ impl Fmt {
                 who,
                 kind: antikythera_core::card::PlayerRuleKind::LifeFloorOne,
             } => format!("{} life floor this turn", self.recipient(*who, t)),
+            Effect::PlayerRule {
+                kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
+                ..
+            } => "spells you control can't be countered this turn".to_string(),
             Effect::PlayerRule { who, kind } => format!(
                 "{} can't {} this turn",
                 self.recipient(*who, t),
@@ -8465,13 +8494,19 @@ fn put_from_hand_words(f: &Filter) -> String {
 /// `with mana value at most count equal ...`: a stat bounded by an amount.
 fn stat_bound_words(b: antikythera_core::card::StatBound) -> String {
     format!(
-        "with {} {} {}",
+        "with {} {} {}{}",
         stat_word(b.stat),
         match (b.strict, b.cmp) {
+            (true, antikythera_core::card::Cmp::AtLeast) => "greater than",
             (true, _) => "less than",
             (false, antikythera_core::card::Cmp::Exactly) => "equal to",
             (false, antikythera_core::card::Cmp::AtLeast) => "at least",
             _ => "at most",
+        },
+        if b.its_controller {
+            "its controller "
+        } else {
+            ""
         },
         num(b.n)
     )
@@ -8521,6 +8556,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::PreventNext(n) => format!("prevent next {}", num(*n)),
         Outcome::Double => "double".to_string(),
         Outcome::Triple => "triple".to_string(),
+        Outcome::ProducesColorless => "colorless".to_string(),
         Outcome::TripleToThat => "triple to that".to_string(),
         Outcome::HalfDown => "half rounded down".to_string(),
         Outcome::PreventHalfUp => "prevent half rounded up".to_string(),
@@ -8549,6 +8585,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::IntoLibrary { top: true } => "library top".to_string(),
         Outcome::IntoLibrary { top: false } => "library bottom".to_string(),
         Outcome::Instead(_) => "exile".to_string(),
+        Outcome::ExileWithCounter(k) => format!("exile with {} counter", k.name()),
         Outcome::DrawTwo => "draw two".to_string(),
         Outcome::SkipDraw => "skip".to_string(),
         Outcome::First => "instead".to_string(),
@@ -10765,6 +10802,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more {} leave the battlefield without dying",
                 filter(f)
             ),
+            Trigger::ReturnedToHand(TriggerObj::Filter(f)) => {
+                format!("whenever one or more {} are returned to hand", filter(f))
+            }
             t => unreachable!("no batched form of {t:?}"),
         },
         Trigger::OnNextTurn(inner) => format!("{} on your next turn", trigger_text(inner, next)),
@@ -12850,13 +12890,18 @@ fn static_cond(c: &StaticCond) -> String {
                     format!("opponent had {num}{} enter this turn", filter(f))
                 }
                 (OppDid::Cast, Some(f)) => format!("opponent cast {} spell this turn", filter(f)),
+                (OppDid::HasCast, Some(f)) => {
+                    format!("opponent has cast {} spell this turn", filter(f))
+                }
                 (OppDid::GainedLife, _) => "opponent gained life this turn".to_string(),
                 (OppDid::Searched, _) => "opponent searched library this turn".to_string(),
                 (OppDid::Drew, _) => format!("opponent drew {n} cards this turn"),
                 (OppDid::CardsToGraveyard, _) => {
                     format!("opponent had {num}cards put into graveyard this turn")
                 }
-                (OppDid::HadEnter | OppDid::Cast, None) => unreachable!("with a filter"),
+                (OppDid::HadEnter | OppDid::Cast | OppDid::HasCast, None) => {
+                    unreachable!("with a filter")
+                }
             }
         }
         StaticCond::PermanentLeftThisTurn { controlled: false } => {
@@ -14877,7 +14922,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Vanishing(0) => "vanishing".to_string(),
                 crate::ast::Mechanic::Vanishing(n) => format!("vanishing {n}"),
                 crate::ast::Mechanic::CumulativeUpkeep(c) => format!("cumulative upkeep {c}"),
-                crate::ast::Mechanic::Escape(c, n, worded) => format!(
+                crate::ast::Mechanic::Escape(c, _, _, types) if *types > 0 => {
+                    format!("escape {c} exile types {types}")
+                }
+                crate::ast::Mechanic::Escape(c, n, worded, _) => format!(
                     "escape {c} exile {n}{}",
                     if *worded { " worded" } else { "" }
                 ),
@@ -14998,6 +15046,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Riot => "riot".to_string(),
                 crate::ast::Mechanic::Haunt => "haunt".to_string(),
                 crate::ast::Mechanic::ReadAhead => "read ahead".to_string(),
+                crate::ast::Mechanic::OffBattlefield {
+                    power,
+                    toughness,
+                    subtype,
+                } => format!("off battlefield {power}/{toughness} {subtype} creature"),
                 crate::ast::Mechanic::Champion(f) => format!("champion {}", filter(f)),
                 crate::ast::Mechanic::Offering(f) => format!("offering {}", filter(f)),
                 crate::ast::Mechanic::PartnerWith(name) => format!("partner with {name:?}"),
@@ -15538,6 +15591,19 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::OpeningHand => {
             let _ = writeln!(out, "{indent}opening hand");
         }
+        Ability::OpeningHandWith(r) => {
+            let mut s = String::from("opening hand");
+            if r.not_starting {
+                s.push_str(" not starting");
+            }
+            if let Some(k) = r.counter {
+                let _ = write!(s, " with {} counter", k.name());
+            }
+            if r.exile_card {
+                s.push_str(" exile card");
+            }
+            let _ = writeln!(out, "{indent}{s}");
+        }
         Ability::PayLifeFor {
             filter: f,
             color,
@@ -15709,6 +15775,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             ..
         } => {
             let _ = writeln!(out, "{indent}ban blocking yours {}", filter(f));
+        }
+        Ability::CantAttackYou {
+            filter: f,
+            anyone: true,
+            ..
+        } => {
+            let _ = writeln!(out, "{indent}ban attacking {}", filter(f));
         }
         Ability::CantAttackYou {
             filter: f,
@@ -16363,6 +16436,8 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         antikythera_core::card::PlayerRuleKind::CantCastSpells => "cast spells",
         // Worded apart (`ignore legend rule this turn`).
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
+        // Worded apart (`spells you control can't be countered this turn`).
+        antikythera_core::card::PlayerRuleKind::SpellsUncounterable => "have spells countered",
     }
 }
 

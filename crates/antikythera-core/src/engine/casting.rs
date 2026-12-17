@@ -1145,7 +1145,7 @@ impl GameState {
         let creature = |id: &ObjId| {
             self.objects
                 .get(*id)
-                .is_some_and(|o| self.pool.get(o.def).is_creature())
+                .is_some_and(|o| self.card_types(o).contains(crate::card::CardType::Creature))
         };
         options.retain(|c| match c {
             Choice::PlayLand(_) => !lands,
@@ -2626,7 +2626,7 @@ impl GameState {
                     .map(|id| &self.objects[*id])
                     .filter(|o| o.kind != crate::state::ObjKind::Token)
                     .fold(crate::card::TypeSet::default(), |acc, o| {
-                        acc.union(self.pool.get(o.def).types)
+                        acc.union(self.card_types(o))
                     })
                     .len();
             }
@@ -2683,7 +2683,7 @@ impl GameState {
                     .map(|id| &self.objects[*id])
                     .filter(|o| o.kind != crate::state::ObjKind::Token)
                     .fold(crate::card::TypeSet::default(), |acc, o| {
-                        acc.union(self.pool.get(o.def).types)
+                        acc.union(self.card_types(o))
                     })
                     .len();
             }
@@ -2741,9 +2741,7 @@ impl GameState {
                             self.lki
                                 .get(&m.old)
                                 .map(|l| l.characteristics.types)
-                                .or_else(|| {
-                                    self.objects.get(m.new).map(|o| self.pool.get(o.def).types)
-                                })
+                                .or_else(|| self.objects.get(m.new).map(|o| self.card_types(o)))
                         })
                         .fold(crate::card::TypeSet::default(), crate::card::TypeSet::union)
                         .len()
@@ -2798,7 +2796,7 @@ impl GameState {
                 .map(|id| &self.objects[*id])
                 .filter(|o| o.kind != crate::state::ObjKind::Token)
                 .fold(crate::card::TypeSet::default(), |acc, o| {
-                    acc.union(self.pool.get(o.def).types)
+                    acc.union(self.card_types(o))
                 })
                 .len() as usize,
             // The target player, or the target's controller as it last
@@ -4499,6 +4497,13 @@ impl GameState {
                     Target::Object(_) => None,
                 })
                 .is_some_and(|p| self.tallied(crate::card::TurnEvent::LifeLost, p) > 0),
+            // "if any of those cards remain exiled" (Glimpse the
+            // Impossible): the delayed ability's remembered group.
+            crate::card::StaticCondition::CountAtLeast(e, n)
+                if *e == crate::card::CountExpr::ThoseStillExiled =>
+            {
+                self.eval_count(&e, ctx) >= n
+            }
             // "If X is 10 or more": the resolution's X (CR 107.3).
             crate::card::StaticCondition::XIs { n, at_least } => {
                 if at_least {
@@ -7030,8 +7035,7 @@ impl GameState {
             // a count of the source's.
             && cc.spells.status.bound.is_none_or(|b| {
                 b.stat != crate::card::Stat::ManaValue || {
-                    let v = i64::from(self.eval_num_of(b.n, src, o.controller))
-                        - i64::from(b.strict);
+                    let v = b.threshold(self.eval_num_of(b.n, src, o.controller));
                     b.cmp.holds(i64::from(def.mana_cost.mana_value()), v)
                 }
             });
@@ -8857,11 +8861,22 @@ impl GameState {
     #[inline(never)]
     fn escape_castable(&self, p: PlayerId, card: ObjId, sorcery_timing: bool) -> bool {
         let def = self.pool.get(self.objects[card].def);
-        let Some((_, n)) = def.escape.as_deref() else {
+        let Some(&(_, n, types)) = def.escape.as_deref() else {
             return false;
         };
         let instant = def.is_instant() || self.has_flash(p, def, card);
-        if !(instant || sorcery_timing) || self.player(p).graveyard.len() <= *n as usize {
+        if !(instant || sorcery_timing) {
+            return false;
+        }
+        // "Exile any number of other cards from your graveyard with four
+        // or more card types among them" (Nethergoyf): the types among the
+        // others, else enough other cards.
+        let enough = if types > 0 {
+            self.graveyard_types_except(p, card).len() >= u32::from(types)
+        } else {
+            self.player(p).graveyard.len() > n as usize
+        };
+        if !enough {
             return false;
         }
         let sources = self.mana_sources(p);
@@ -8880,6 +8895,46 @@ impl GameState {
                 .iter()
                 .any(|m| self.targets_available(p, &m.targets, Some(card))),
             None => self.spell_targets_available(p, def, card),
+        }
+    }
+
+    /// CR 702.138a, 601.2h: "Exile any number of other cards from your
+    /// graveyard with `types` or more card types among them" (Nethergoyf).
+    /// The payer picks each card until the types among those picked are
+    /// enough, then any more, or done (`choose done` in scenarios).
+    /// Unscripted, each pick is the card adding the most types not yet
+    /// covered, stopping as soon as there are enough.
+    #[cold]
+    #[inline(never)]
+    fn pay_escape_types(&mut self, p: PlayerId, spell: ObjId, types: u8) {
+        let mut cands: Vec<ObjId> = self
+            .player(p)
+            .graveyard
+            .iter()
+            .copied()
+            .filter(|c| *c != spell)
+            .collect();
+        let mut have = crate::card::TypeSet::default();
+        while !cands.is_empty() {
+            let enough = have.len() >= u32::from(types);
+            // The cards adding the most new types first (a stable sort:
+            // graveyard order among equals).
+            cands.sort_by_key(|c| {
+                let t = self.card_types(&self.objects[*c]);
+                std::cmp::Reverse(t.union(have).len() - have.len())
+            });
+            let mut options: Vec<Choice> = Vec::new();
+            if enough {
+                options.push(Choice::Done);
+            }
+            options.extend(cands.iter().map(|c| cost_pick_choice(*c, false)));
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            if enough && k == 0 {
+                break;
+            }
+            let id = cands.remove(k - usize::from(enough));
+            have = have.union(self.card_types(&self.objects[id]));
+            self.move_object(id, Zone::Exile, true);
         }
     }
 
@@ -8935,6 +8990,9 @@ impl GameState {
             AltCast::Foretell => {
                 def.foretell.is_some() || self.objects[card].alt == AltCast::Foretold
             }
+            // "by paying an amount of {E} equal to its mana value" (CR
+            // 107.14: no more energy than the player has).
+            AltCast::PayEnergy => self.player(p).energy >= def.mana_cost.mana_value(),
             _ => true,
         };
         // CR 601.2f-h: what payment charges, without paying its mana cost
@@ -10815,6 +10873,7 @@ impl GameState {
                 | AltCast::Suspend
                 | AltCast::FreeExile
                 | AltCast::PayLife
+                | AltCast::PayEnergy
                 | AltCast::DiscardCost
                 | AltCast::Granted
         ) {
@@ -10889,6 +10948,16 @@ impl GameState {
             max_x.min(u32::try_from(self.players_in_game().count()).unwrap_or(MAX_X))
         } else {
             max_x
+        };
+        // "Once during each of your turns, you may cast a permanent spell
+        // with mana value 2 or less from your graveyard." (Lurrus of the
+        // Dream-Den): the spell's X keeps its mana value within the bound
+        // (CR 202.3e; Lurrus ruling: "{X}{W} with X as 1 but not as 2").
+        let max_x = match ability {
+            None => self
+                .grave_cast_x_cap(spell)
+                .map_or(max_x, |cap| max_x.min(cap)),
+            Some(_) => max_x,
         };
         // "As an additional cost to cast this spell, pay X life": no more
         // than the caster's life (CR 119.4).
@@ -12360,7 +12429,7 @@ impl GameState {
                     made.add(r.mana);
                 }
                 self.tapped_produced = made;
-                self.fire_mana_triggers(sa.source);
+                self.fire_mana_triggers(sa.source, restricted);
                 self.emit(Event::TappedForMana { obj: sa.source });
             }
         }
@@ -12912,6 +12981,12 @@ impl GameState {
                     if manas.contains(&Mana::Chosen) && color.is_none() {
                         continue;
                     }
+                    // "If a land is tapped for two or more mana, it
+                    // produces {C} instead" (Damping Sphere): one unit.
+                    if manas.len() >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
+                        later.push((act_unit_id(id, 0), Mana::Colorless));
+                        continue;
+                    }
                     for (j, m) in manas.iter().enumerate() {
                         let m = match (*m, color) {
                             (Mana::Chosen, Some(c)) => Mana::Colored(c),
@@ -13254,7 +13329,25 @@ impl GameState {
         if all.is_empty() {
             return None;
         }
-        all.extend_from_slice(sources);
+        // A permanent whose restricted ability is listed as units ("{T}:
+        // Add {C}{C}. Spend this mana only to ...", Eldrazi Temple) is
+        // tapped for those or for its plain mana ability, not both: where
+        // the units may be spent, they are at least as good, so its plain
+        // entries go.
+        let units: SmallVec<[ObjId; 2]> = all
+            .iter()
+            .filter_map(|(id, _)| act_unit(*id).map(|(perm, _)| perm))
+            .collect();
+        if units.is_empty() {
+            all.extend_from_slice(sources);
+        } else {
+            all.extend(
+                sources
+                    .iter()
+                    .filter(|(id, _)| !units.contains(id))
+                    .copied(),
+            );
+        }
         Some(all)
     }
 
@@ -14686,7 +14779,8 @@ impl GameState {
                 }
             }
             self.tapped_produced = made;
-            self.fire_mana_triggers(id);
+            let base = self.restricted_pool.len();
+            self.fire_mana_triggers(id, base);
         }
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
@@ -14808,7 +14902,7 @@ impl GameState {
                             made.add(r.mana);
                         }
                         self.tapped_produced = made;
-                        self.fire_mana_triggers(perm);
+                        self.fire_mana_triggers(perm, base);
                         self.emit(Event::TappedForMana { obj: perm });
                     }
                 }
@@ -15584,12 +15678,16 @@ impl GameState {
         // CR 702.138a: exile the other cards escape asks for, each the
         // caster's choice (unanswered, the oldest).
         if self.objects[spell].alt == AltCast::Escape
-            && let Some(&(_, n)) = def.escape.as_deref()
+            && let Some(&(_, n, types)) = def.escape.as_deref()
         {
-            let cands = self.player(caster).graveyard.clone();
-            let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
-            for id in gone {
-                self.move_object(id, Zone::Exile, true);
+            if types > 0 {
+                self.pay_escape_types(caster, spell, types);
+            } else {
+                let cands = self.player(caster).graveyard.clone();
+                let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
+                for id in gone {
+                    self.move_object(id, Zone::Exile, true);
+                }
             }
         }
         // CR 118.9: the alternative cost's permanents, the chosen one and
@@ -15642,6 +15740,13 @@ impl GameState {
         } else {
             0
         };
+        // "by paying an amount of {E} equal to its mana value rather than
+        // paying its mana cost" (CR 118.9, 107.14; X is 0).
+        let energy_cost = if self.objects[spell].alt == AltCast::PayEnergy {
+            self.mana_value(&self.objects[spell])
+        } else {
+            0
+        };
         // "cost an additional 3 life to cast" for its targets.
         if self.pool.targeted_life {
             life_cost += self.targets_life(spell, None);
@@ -15672,6 +15777,10 @@ impl GameState {
             }
             if life_cost > 0 {
                 s.pay_life(caster, i32::try_from(life_cost).unwrap_or(i32::MAX));
+            }
+            if energy_cost > 0 {
+                let e = &mut s.player_mut(caster).energy;
+                *e = e.saturating_sub(energy_cost);
             }
             let chosen = match &def.additional_or {
                 Some(c) if other => c,
@@ -16068,6 +16177,10 @@ impl GameState {
             })
             || (self.cost_change_sources > 0 && self.uncounterable_granted(id))
             || (!self.uncounterable_spells.is_empty() && self.uncounterable_spells.contains(&id))
+            // "Spells you control can't be countered this turn." (Veil of
+            // Summer).
+            || (!self.player_rules.is_empty()
+                && self.player_rule(controller, crate::card::PlayerRuleKind::SpellsUncounterable))
         {
             return;
         }
@@ -18769,6 +18882,20 @@ impl GameState {
                     );
                 }
             }
+            // "put them into your graveyard": the cards the resolution
+            // that made this delayed ability exiled, still exiled.
+            Recipient::ThoseStillExiled => {
+                if let Some(group) = (ctx.trigger_amount as usize)
+                    .checked_sub(1)
+                    .and_then(|i| self.remembered_exiles.get(i))
+                {
+                    for id in group {
+                        if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile) {
+                            out.push(Target::Object(*id));
+                        }
+                    }
+                }
+            }
             Recipient::CreatedTokens => {
                 for id in &ctx.created_tokens {
                     if self
@@ -19815,7 +19942,7 @@ impl GameState {
         // judged, so the payment check sees it (`permission_rider`).
         let rider_for = |st: &Self, id: ObjId| -> crate::card::CastRider {
             let instant = st.objects.get(id).is_some_and(|o| {
-                let t = st.pool.get(o.def).types;
+                let t = st.card_types(o);
                 t.contains(crate::card::CardType::Instant)
                     || t.contains(crate::card::CardType::Sorcery)
             });
@@ -20048,6 +20175,7 @@ impl GameState {
             AmongCost::Free | AmongCost::PlayFree => AltCast::Free,
             AmongCost::Paid => AltCast::None,
             AmongCost::Discard => AltCast::DiscardCost,
+            AmongCost::Energy => AltCast::PayEnergy,
         };
         // "You may play that card without paying its mana cost": a land is
         // played (CR 305.1: on the controller's turn, with a land play
@@ -20188,6 +20316,43 @@ impl GameState {
         for card in chosen.into_iter().rev() {
             e.pending.push((p, card, alt));
         }
+    }
+
+    /// `Effect::Dig::sac_first` (Birthing Ritual): "Then you may sacrifice
+    /// a creature. If you do, ... where X is 1 plus the sacrificed
+    /// creature's mana value." `p` chooses a creature of theirs to
+    /// sacrifice, or none (`Choice::Done`); the X, the mana value as it
+    /// last existed plus 1, if one was.
+    #[cold]
+    #[inline(never)]
+    fn dig_sacrifice(&mut self, p: PlayerId) -> Option<usize> {
+        let mut options: Vec<Choice> = self
+            .permanents_of(p)
+            .filter(|id| {
+                self.characteristics(*id).is_some_and(|c| c.is_creature())
+                    && self.can_be_sacrificed(*id)
+            })
+            .map(Choice::Sacrifice)
+            .collect();
+        if options.is_empty() {
+            return None;
+        }
+        options.push(Choice::Done);
+        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+        let Choice::Sacrifice(id) = options[k] else {
+            return None;
+        };
+        let mv = self.mana_value(&self.objects[id]) as usize;
+        self.sacrifice(id);
+        // "If you do": it left the battlefield.
+        if self
+            .objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            return None;
+        }
+        Some(mv + 1)
     }
 
     /// `Effect::Dig::per`: from `cards`, the controller takes at most one
@@ -20989,7 +21154,10 @@ impl GameState {
         }
         let creatures: Vec<ObjId> = top
             .into_iter()
-            .filter(|id| self.pool.get(self.objects[*id].def).is_creature())
+            .filter(|id| {
+                self.card_types(&self.objects[*id])
+                    .contains(crate::card::CardType::Creature)
+            })
             .collect();
         let pick = match creatures.len() {
             0 => None,
@@ -21313,6 +21481,7 @@ impl GameState {
             keywords,
             protection,
             flash_for: None,
+            hexproof_from: None,
             duration,
         });
         self.bump();
@@ -22915,6 +23084,29 @@ impl GameState {
                     self.shuffle_library(p);
                 }
             }
+            // "puts all the cards from their graveyard on the bottom of
+            // their library in a random order" (Endurance; CR 401.4).
+            Effect::GraveyardToBottom { who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let mut cards = self.player(p).graveyard.clone();
+                    if cards.is_empty() {
+                        continue;
+                    }
+                    rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
+                    for c in cards {
+                        if self
+                            .objects
+                            .get(c)
+                            .is_some_and(|o| o.zone == Zone::Graveyard)
+                        {
+                            self.move_object(c, Zone::Library, false);
+                        }
+                    }
+                }
+            }
             Effect::Fight { a, b } => {
                 // "Create a Monster Role token attached to target creature
                 // you control. When you do, that creature fights ..."
@@ -23917,6 +24109,14 @@ impl GameState {
                     if let Target::Player(p) = t {
                         if matches!(self.pool.ability(*ability), AbilityDef::Protection(_)) {
                             self.grant_player(ctx, p, KeywordSet::NONE, Some(*ability));
+                        }
+                        // "You ... gain hexproof from blue and from black
+                        // until end of turn." (Veil of Summer, CR 702.11d).
+                        if matches!(self.pool.ability(*ability), AbilityDef::HexproofFrom(_)) {
+                            self.grant_player(ctx, p, KeywordSet::NONE, None);
+                            if let Some(g) = self.player_grants.last_mut() {
+                                g.hexproof_from = Some(*ability);
+                            }
                         }
                         // "You may cast spells this turn as though they had
                         // flash." (Alchemist's Refuge, CR 702.8): every
@@ -29737,6 +29937,38 @@ impl GameState {
                     }
                 }
             }
+            // "Choose an exiled card an opponent owns with a void counter
+            // on it." (Dauthi Voidwalker; CR 608.2d).
+            Effect::ChooseExiledCard { counter } => {
+                let you = ctx.controller;
+                let cards: Vec<ObjId> = self
+                    .players_in_game()
+                    .filter(|p| *p != you)
+                    .flat_map(|p| self.player(p).exile.iter().copied())
+                    .filter(|id| {
+                        self.objects
+                            .get(*id)
+                            .is_some_and(|o| o.zone == Zone::Exile && o.counters(*counter) > 0)
+                    })
+                    .collect();
+                ctx.created = None;
+                if cards.is_empty() {
+                    return;
+                }
+                let k = if cards.len() == 1 {
+                    0
+                } else {
+                    let options: Vec<Choice> = cards
+                        .iter()
+                        .map(|id| Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        })
+                        .collect();
+                    self.choose_mid(you, DecisionKind::ChooseCard, options)
+                };
+                ctx.created = Some(cards[k.min(cards.len() - 1)]);
+            }
             Effect::ChooseExiledPlay { filter } => {
                 let you = ctx.controller;
                 // The cards this resolution exiled, still in exile.
@@ -30443,9 +30675,19 @@ impl GameState {
                 cloak,
                 graveyard,
                 per,
+                sac_first,
             } => {
                 let p = ctx.controller;
                 let n = self.eval_num(*count, ctx) as usize;
+                // "look at the top seven cards of your library. Then you
+                // may sacrifice a creature. If you do, ... where X is 1
+                // plus the sacrificed creature's mana value." (Birthing
+                // Ritual): `Some(None)` when none was sacrificed.
+                let sac_x: Option<Option<usize>> = if *sac_first {
+                    Some(self.dig_sacrifice(p))
+                } else {
+                    None
+                };
                 // "reveal the top X cards of your library, where X is ....
                 // You may put a green permanent card with mana value X or
                 // less from among them ..." (Hatchery Spider): the dig's X.
@@ -30455,7 +30697,11 @@ impl GameState {
                 // "Reveal the top X cards ... permanent cards with mana
                 // value X or less" (Genesis Wave): the spell's X, filled in
                 // too (unfilled, the mana value wouldn't restrict).
-                let x = if counted { n } else { ctx.x as usize };
+                let x = match sac_x {
+                    Some(Some(x)) => x,
+                    _ if counted => n,
+                    _ => ctx.x as usize,
+                };
                 // "with mana value less than or equal to the number of lands
                 // you control" (Loot, Exuberant Explorer): the count as the
                 // dig happens.
@@ -30521,7 +30767,10 @@ impl GameState {
                     lib.iter().rev().take(n).copied().collect()
                 };
                 let mut taken: Vec<ObjId> = Vec::new();
-                if let Some(per) = per {
+                if sac_x == Some(None) {
+                    // Nothing sacrificed: nothing is put onto the
+                    // battlefield; the rest go as usual.
+                } else if let Some(per) = per {
                     // "For each card type, you may exile a card of that
                     // type from among them." (with `until`, the filter
                     // only counted the cards revealed).

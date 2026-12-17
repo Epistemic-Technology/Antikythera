@@ -1,0 +1,8 @@
+card "Amped Raptor" {
+  oracle_id 3ed14ea7-ee62-4604-af3b-deafb00108c3
+  cost {1}{R}
+  type Creature — Dinosaur
+  pt 2/1
+  keywords first strike
+  triggered when this enters: you get 2 energy; then if cast from hand, exile until nonland card; cast now that card by paying energy
+}

@@ -614,6 +614,7 @@ impl GameState {
 
     /// `base_cost` of a way that isn't the plain mana cost.
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one arm per way
     fn alt_base_cost(&self, b: &CostBasis) -> ManaRequirement {
         let (def, x, alt) = (b.def, b.x, b.alt);
         let card = || self.card_def(b);
@@ -641,6 +642,7 @@ impl GameState {
                     | AltCast::Suspend
                     | AltCast::FreeExile
                     | AltCast::PayLife
+                    | AltCast::PayEnergy
                     | AltCast::DiscardCost
             ) =>
             {

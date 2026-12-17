@@ -1,0 +1,6 @@
+card "Birthing Ritual" {
+  oracle_id 37a5ab64-12e4-4aad-9a09-46a26fe9953b
+  cost {1}{G}
+  type Enchantment
+  triggered at beginning of your end step if you control creature: dig 7 sacrifice creature take creature with mana value X or less card may onto battlefield rest bottom random
+}

@@ -563,6 +563,10 @@ pub enum AmongCost {
     Paid,
     /// "by discarding a card rather than paying its mana cost".
     Discard,
+    /// "by paying an amount of {E} equal to its mana value rather than
+    /// paying its mana cost" (Amped Raptor; CR 118.9, 107.14): offered
+    /// only with that much energy.
+    Energy,
     /// "You may play that card without paying its mana cost." (Djinn of
     /// Wishes): `Free`, and a land is played (CR 305.1: on the
     /// controller's own turn, with a land play left; timing is otherwise
@@ -2117,13 +2121,34 @@ pub enum EqualChosen {
 
 /// A characteristic compared with an amount the source counts
 /// (`StatusQuals::bound`): `stat` is at most `n` (less than `n` with
-/// `strict`), or `n` exactly with `Cmp::Exactly`.
+/// `strict`), at least `n` (greater than `n` with `strict`, Ensnaring
+/// Bridge), or `n` exactly with `Cmp::Exactly`.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct StatBound {
     pub stat: Stat,
     pub cmp: Cmp,
     pub n: Num,
     pub strict: bool,
+    /// "with mana value less than or equal to the number of cards in its
+    /// controller's graveyard" (Drown in the Loch): `n` is counted for the
+    /// judged object's controller rather than the source's. Judged for a
+    /// target only (`GameState::its_controller_bound_ok`), as it is chosen
+    /// and again as the effect resolves (CR 608.2b).
+    #[serde(default)]
+    pub its_controller: bool,
+}
+
+impl StatBound {
+    /// The threshold `cmp` compares with when the count is `v`: one less
+    /// for "less than", one more for "greater than".
+    pub fn threshold(self, v: u32) -> i64 {
+        let v = i64::from(v);
+        match (self.strict, self.cmp) {
+            (false, _) => v,
+            (true, Cmp::AtLeast) => v + 1,
+            (true, _) => v - 1,
+        }
+    }
 }
 
 /// The kind of permanent `StatusQuals::on` asks the object to be attached
@@ -6149,6 +6174,8 @@ pub enum CounterKind {
     Judgment,
     /// Investigator's Journal.
     Suspect,
+    /// The One Ring.
+    Burden,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -6211,7 +6238,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 143] = [
+    pub const NAMED: [(&'static str, CounterKind); 144] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -6355,6 +6382,7 @@ impl CounterKind {
         ("ember", CounterKind::Ember),
         ("judgment", CounterKind::Judgment),
         ("suspect", CounterKind::Suspect),
+        ("burden", CounterKind::Burden),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -6860,6 +6888,11 @@ pub enum Recipient {
     /// resolution created ("Sacrifice those tokens at the beginning of the
     /// next end step"), those still on the battlefield.
     CreatedTokens,
+    /// "if any of those cards remain exiled, put them into your
+    /// graveyard" in a delayed trigger (Glimpse the Impossible): the cards
+    /// the resolution that created it exiled, still in exile
+    /// (`CountExpr::ThoseStillExiled`'s group, CR 400.7).
+    ThoseStillExiled,
     /// The permanents this resolution put onto the battlefield, still
     /// there ("Sacrifice those lands at the beginning of your next end
     /// step.", Will Riker, First in the Field; `ThisWay::PutOntoBattlefield`).
@@ -7971,6 +8004,13 @@ pub enum Effect {
         /// every recipient's leaving the battlefield at once.
         #[serde(default)]
         permanents: bool,
+    },
+    /// "up to one target player puts all the cards from their graveyard
+    /// on the bottom of their library in a random order" (Endurance): each
+    /// recipient player's graveyard goes under their library, in an order
+    /// no player chooses (CR 401.4); the library isn't shuffled.
+    GraveyardToBottom {
+        who: Recipient,
     },
     /// `a` fights `b` (CR 701.12): each deals damage equal to its power to
     /// the other.
@@ -9445,6 +9485,14 @@ pub enum Effect {
         /// `filter` is only the cards counted.
         #[serde(default)]
         per: Option<DigPer>,
+        /// "Then you may sacrifice a creature. If you do, you may put a
+        /// creature card with mana value X or less from among those cards
+        /// onto the battlefield, where X is 1 plus the sacrificed
+        /// creature's mana value." (Birthing Ritual): after looking, the
+        /// controller may sacrifice a creature; X is 1 plus its mana value
+        /// as it last existed, and with none sacrificed nothing is taken.
+        #[serde(default)]
+        sac_first: bool,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of
@@ -9773,6 +9821,15 @@ pub enum Effect {
     /// exiled (CR 608.2d: chosen as it resolves, not targeted).
     ChooseExiledPlay {
         filter: ObjFilter,
+    },
+    /// "Choose an exiled card an opponent owns with a void counter on it."
+    /// (Dauthi Voidwalker; CR 608.2d: chosen as it resolves, not
+    /// targeted): of the cards in exile an opponent of the controller
+    /// owns with a counter of `counter` on them, the controller chooses
+    /// one, which becomes the resolution's card ("it",
+    /// `EffectCtx::created`) for the effects after it.
+    ChooseExiledCard {
+        counter: CounterKind,
     },
     /// Firebending's effect (CR 702.189a): "add N {R}. Until end of
     /// combat, you don't lose this mana as steps and phases end."
@@ -10822,6 +10879,7 @@ impl Effect {
                 | Effect::FixAmount { .. }
                 | Effect::ChooseAct { .. }
                 | Effect::ChooseExiledPlay { .. }
+                | Effect::ChooseExiledCard { .. }
                 // Which of the cards exiled with it (Muse Vessel).
                 | Effect::ChooseLinked(_)
                 | Effect::Forage
@@ -11718,13 +11776,18 @@ pub enum PlayerStaticKind {
     /// the block is banned: "Creatures with flying can't block creatures
     /// you control." (Bower Passage). The filter is judged for the source
     /// ("Creatures with power less than this creature's power ...",
-    /// Champion of Lambholt).
+    /// Champion of Lambholt). With `anyone`, they can't attack at all,
+    /// whoever controls them or whatever they would attack ("Creatures
+    /// with power greater than the number of cards in your hand can't
+    /// attack.", Ensnaring Bridge; CR 508.1c).
     CantAttackYou {
         attackers: u16,
         planeswalkers: bool,
         block_yours: bool,
         #[serde(default)]
         block_only: bool,
+        #[serde(default)]
+        anyone: bool,
     },
     /// "Noncreature spells with mana value equal to the chosen number
     /// can't be cast." (Sanctum Prelate, CR 601.2): no player may cast a
@@ -12311,6 +12374,10 @@ pub enum PlayerRuleKind {
     /// "Until end of turn, your life total can't change" (Flare of
     /// Fortitude; as `PlayerStaticKind::LifeCantChange`).
     LifeCantChange,
+    /// "Spells you control can't be countered this turn." (Veil of
+    /// Summer; CR 101.2): an effect that would counter a spell the player
+    /// controls does nothing to it, for spells cast later this turn too.
+    SpellsUncounterable,
 }
 
 impl PlayerRuleKind {
@@ -12583,9 +12650,14 @@ pub enum Replaces {
     /// of that mana instead." (Nyxbloom Ancient; `Replacement::Double`,
     /// `Replacement::Triple`). Only the permanent's own mana is
     /// multiplied, not what triggered mana abilities add; several multiply
-    /// together.
+    /// together. With `two_or_more`, only when it would produce two or
+    /// more mana: "If a land is tapped for two or more mana, it produces
+    /// {C} instead of any other type and amount." (Damping Sphere,
+    /// `Replacement::ProducesColorless`).
     TappedForMana {
         what: ObjFilter,
+        #[serde(default)]
+        two_or_more: bool,
     },
 }
 
@@ -12755,6 +12827,11 @@ pub enum Replacement {
     RaiseTo(Num),
     /// Put the card into this zone instead.
     Instead(crate::state::Zone),
+    /// "If a card would be put into an opponent's graveyard from anywhere,
+    /// instead exile it with a void counter on it." (Dauthi Voidwalker; CR
+    /// 614.1a, 122.1): the card goes to exile with one counter of this
+    /// kind on it.
+    ExileWithCounter(CounterKind),
     /// Reveal the card and shuffle it into its owner's library instead
     /// (Darksteel Colossus).
     ShuffleIntoLibrary,
@@ -12921,6 +12998,10 @@ pub enum Replacement {
     /// can't be regenerated, and the permanent isn't tapped or removed
     /// from combat.
     ShedCountersHeal,
+    /// "it produces {C} instead of any other type and amount" (Damping
+    /// Sphere; CR 106.12, 614.1a): a permanent tapped for two or more
+    /// mana (`Replaces::TappedForMana` with `two_or_more`) makes one {C}.
+    ProducesColorless,
 }
 
 /// A replacement or prevention effect (CR 614, 615), either a static
@@ -16242,6 +16323,11 @@ pub enum AbilityDef {
     /// "If this card is in your opening hand, you may begin the game with
     /// it on the battlefield." (CR 103.6a; the Leylines).
     OpeningHand,
+    /// "If this card is in your opening hand and you're not the starting
+    /// player, you may begin the game with Gemstone Caverns on the
+    /// battlefield with a luck counter on it. If you do, exile a card from
+    /// your hand." (CR 103.6a): `OpeningHand` with riders.
+    OpeningHandWith(OpeningHandRider),
     /// "Plotting cards from your hand costs {2} less." (Doc Aurlock, CR
     /// 702.170a): the controller's plot costs have this much less generic
     /// mana.
@@ -16402,6 +16488,19 @@ pub enum AbilityDef {
     Replacement(ReplacementAbility),
 }
 
+/// The riders of `AbilityDef::OpeningHandWith` (Gemstone Caverns).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct OpeningHandRider {
+    /// "and you're not the starting player": the starting player isn't
+    /// asked.
+    pub not_starting: bool,
+    /// "with a luck counter on it": it begins the game with one counter
+    /// of this kind.
+    pub counter: Option<CounterKind>,
+    /// "If you do, exile a card from your hand.": the player chooses one.
+    pub exile_card: bool,
+}
+
 impl AbilityDef {
     /// Targets chosen when this ability goes on the stack.
     pub fn targets(&self) -> &[TargetSpec] {
@@ -16440,6 +16539,7 @@ impl AbilityDef {
             | AbilityDef::Untargetable(_)
             | AbilityDef::PlayerStatic { .. }
             | AbilityDef::OpeningHand
+            | AbilityDef::OpeningHandWith(_)
             | AbilityDef::PlotLess(_)
             | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
@@ -16490,6 +16590,7 @@ impl AbilityDef {
             | AbilityDef::Untargetable(_)
             | AbilityDef::PlayerStatic { .. }
             | AbilityDef::OpeningHand
+            | AbilityDef::OpeningHandWith(_)
             | AbilityDef::PlotLess(_)
             | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
@@ -16650,6 +16751,16 @@ impl Effect {
         walk(self, &mut out);
         out
     }
+}
+
+/// `CardDef::off_battlefield`: what a card is anywhere but on the
+/// battlefield, in addition to its other types ("it's a 1/1 Insect
+/// creature", Grist, the Hunger Tide).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub struct OffBattlefield {
+    pub power: i16,
+    pub toughness: i16,
+    pub subtype: Subtype,
 }
 
 /// Printed characteristics plus abilities (CR 109.3, 200.1).
@@ -17055,6 +17166,12 @@ pub struct CardDef {
     /// triggers only the chapter it starts at.
     #[serde(default)]
     pub read_ahead: bool,
+    /// "As long as Grist isn't on the battlefield, it's a 1/1 Insect
+    /// creature in addition to its other types." (Grist, the Hunger Tide;
+    /// CR 113.6): a static ability that works in every zone but the
+    /// battlefield (`GameState::off_battlefield_cards`).
+    #[serde(default)]
+    pub off_battlefield: Option<OffBattlefield>,
     /// Haunt on an instant or sorcery (CR 702.55a): "When this spell is
     /// put into a graveyard during its resolution, exile it haunting
     /// target creature.", triggered as the resolved spell goes there.
@@ -17249,8 +17366,11 @@ pub struct CardDef {
     /// (judged for the spell); with `must`, only those sets then.
     #[serde(default)]
     pub modes_if: Option<ModesIf>,
-    /// Escape—cost, exile N other cards from your graveyard (CR 702.138).
-    pub escape: Option<Box<(ManaCost, u32)>>,
+    /// Escape—cost, exile N other cards from your graveyard (CR 702.138);
+    /// with a nonzero third field T instead "exile any number of other
+    /// cards from your graveyard with T or more card types among them"
+    /// (Nethergoyf; N is then 0).
+    pub escape: Option<Box<(ManaCost, u32, u8)>>,
     /// Mayhem—cost: cast from the graveyard for this cost if its owner
     /// discarded it this turn.
     #[serde(default)]
@@ -20249,7 +20369,14 @@ impl CardPool {
             || def.suspend.is_some()
             || def.foretell.is_some()
             || def.plot.is_some();
-        def.pick_cost = def.picks_many_cost();
+        // "Spells you cast have delve" (Teval, Arbiter of Virtue): the
+        // cards delve exiles are asked as a spell is paid for, so the
+        // granter counts too (`GameState::pick_cost_cards`).
+        def.pick_cost = def.picks_many_cost()
+            || def.abilities.iter().any(|a| {
+                matches!(a, AbilityDef::CostChange(cc)
+                    if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)))
+            });
         def.mana_req = def.mana_cost.requirements(0);
         def.targeted_life = def
             .abilities
@@ -20676,6 +20803,7 @@ impl Builder {
             haunt_spell: None,
             reconfigure: false,
             read_ahead: false,
+            off_battlefield: None,
             cleaved: None,
             cleave_face: None,
             prowl: false,
@@ -21128,6 +21256,14 @@ impl Builder {
             evoke: false,
         }));
         self.0.cleaved = Some(Box::new(cleaved));
+        self
+    }
+
+    /// "As long as this isn't on the battlefield, it's a 1/1 Insect
+    /// creature in addition to its other types." (CR 113.6).
+    #[must_use]
+    pub fn off_battlefield(mut self, ob: OffBattlefield) -> Self {
+        self.0.off_battlefield = Some(ob);
         self
     }
 
@@ -21650,7 +21786,15 @@ impl Builder {
     /// Escape (CR 702.138).
     #[must_use]
     pub fn escape(mut self, cost: ManaCost, exile: u32) -> Self {
-        self.0.escape = Some(Box::new((cost, exile)));
+        self.0.escape = Some(Box::new((cost, exile, 0)));
+        self
+    }
+
+    /// Escape exiling any number of other cards with `types` or more card
+    /// types among them (CR 702.138a; Nethergoyf).
+    #[must_use]
+    pub fn escape_types(mut self, cost: ManaCost, types: u8) -> Self {
+        self.0.escape = Some(Box::new((cost, 0, types)));
         self
     }
 

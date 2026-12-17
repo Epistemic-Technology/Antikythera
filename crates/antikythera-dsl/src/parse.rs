@@ -3679,8 +3679,25 @@ impl P {
             }
             "opening" if self.at_words(&["opening", "hand"]) => {
                 self.pos += 2;
+                // `opening hand not starting with luck counter exile card`
+                // (Gemstone Caverns).
+                let rider = antikythera_core::card::OpeningHandRider {
+                    not_starting: self.eat_words(&["not", "starting"]),
+                    counter: if self.eat_word("with") {
+                        let k = self.counter_kind()?;
+                        let _ = self.eat_word("counter");
+                        Some(k)
+                    } else {
+                        None
+                    },
+                    exile_card: self.eat_words(&["exile", "card"]),
+                };
                 self.end_stmt()?;
-                Ok(Ability::OpeningHand)
+                if rider == antikythera_core::card::OpeningHandRider::default() {
+                    Ok(Ability::OpeningHand)
+                } else {
+                    Ok(Ability::OpeningHandWith(rider))
+                }
             }
             // `pay life for each {B}` (K'rrik, Son of Yawgmoth).
             "pay" if self.at_words(&["pay", "life", "for", "each"]) => {
@@ -4675,6 +4692,21 @@ impl P {
                     planeswalkers,
                     block_yours,
                     block_only: false,
+                    anyone: false,
+                })
+            }
+            // "Creatures with power greater than the number of cards in
+            // your hand can't attack." (Ensnaring Bridge, CR 508.1c).
+            "ban" if self.at_words(&["ban", "attacking"]) => {
+                self.pos += 2;
+                let filter = self.filter()?;
+                self.end_stmt()?;
+                Ok(Ability::CantAttackYou {
+                    filter,
+                    planeswalkers: false,
+                    block_yours: false,
+                    block_only: false,
+                    anyone: true,
                 })
             }
             // "Creatures with flying can't block creatures you control."
@@ -4688,6 +4720,7 @@ impl P {
                     planeswalkers: false,
                     block_yours: true,
                     block_only: true,
+                    anyone: false,
                 })
             }
             "players" if self.at_words(&["players", "can't", "gain", "life"]) => {
@@ -5611,10 +5644,20 @@ impl P {
                 self.pos += 1;
                 let c = self.mana_cost()?;
                 self.expect_word("exile")?;
+                // "Exile any number of other cards from your graveyard
+                // with four or more card types among them" (Nethergoyf).
+                if self.eat_word("types") {
+                    let t = self.number()?;
+                    if t == 0 || t > 9 {
+                        return self.fail("escape exile types 1 to 9");
+                    }
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::Escape(c, 0, false, t as u8)));
+                }
                 let n = self.number()?;
                 let worded = self.eat_word("worded");
                 self.end_stmt()?;
-                Ok(Ability::Mechanic(Mechanic::Escape(c, n, worded)))
+                Ok(Ability::Mechanic(Mechanic::Escape(c, n, worded, 0)))
             }
             "provoke" => {
                 self.pos += 1;
@@ -5792,6 +5835,27 @@ impl P {
                 let f = self.filter()?;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Champion(f)))
+            }
+            // `off battlefield 1/1 Insect creature` (Grist, the Hunger
+            // Tide; CR 113.6).
+            "off" if self.at_words(&["off", "battlefield"]) => {
+                self.pos += 2;
+                let Some(Tok::Pt {
+                    power,
+                    toughness,
+                    signed: false,
+                }) = self.next()
+                else {
+                    return self.fail("expected power/toughness such as 1/1");
+                };
+                let subtype = self.word()?;
+                self.expect_word("creature")?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::OffBattlefield {
+                    power,
+                    toughness,
+                    subtype,
+                }))
             }
             // CR 702.155a.
             "read" if self.at_words(&["read", "ahead"]) => {
@@ -8189,11 +8253,7 @@ impl P {
             || (self.at_word("firebending") && matches!(self.peek_at(1), Some(Tok::Num(_))))
             || self.granted_protection_ahead()
             || (self.at_words(&["hexproof", "from"])
-                && !self.at_words(&["hexproof", "from", "chosen", "color"])
-                && self
-                    .word_at(2)
-                    .as_deref()
-                    .is_some_and(|w| color(w).is_none()))
+                && !self.at_words(&["hexproof", "from", "chosen", "color"]))
             || (self.word_at(0).is_some_and(|w| {
                 matches!(
                     w.as_str(),
@@ -9458,6 +9518,17 @@ impl P {
                 what: crate::ast::OppDid::Drew,
                 filter: None,
                 n,
+            });
+        }
+        // `opponent has cast blue or black spell this turn` (Veil of
+        // Summer).
+        if self.eat_words(&["opponent", "has", "cast"]) {
+            let filter = self.filter()?;
+            self.expect_words(&["spell", "this", "turn"])?;
+            return Ok(StaticCond::OpponentDid {
+                what: crate::ast::OppDid::HasCast,
+                filter: Some(filter),
+                n: 1,
             });
         }
         // `opponent cast blue spell this turn` (not `opponent cast spell
@@ -11353,6 +11424,8 @@ impl P {
         };
         if cost == AmongCost::Paid && self.eat_words(&["by", "discarding"]) {
             cost = AmongCost::Discard;
+        } else if cost == AmongCost::Paid && self.eat_words(&["by", "paying", "energy"]) {
+            cost = AmongCost::Energy;
         }
         Ok(Effect::CastAmong {
             words,
@@ -11818,12 +11891,17 @@ impl P {
                 ));
                 return Ok(s);
             }
-            return Ok(Sentence::new(vec![Effect::IfTarget(
-                n - 1,
-                filter,
-                vec![s],
-                check,
-            )]));
+            let checked = Sentence::new(vec![Effect::IfTarget(n - 1, filter, vec![s], check)]);
+            // `destroy that target 1 if target 1 is with mana value 4 or
+            // less instead if permanent left this turn`: "Revolt — Destroy
+            // that creature if it has mana value 4 or less instead if a
+            // permanent left the battlefield under your control this
+            // turn." (Fatal Push): the checked sentence replaces the one
+            // before it when the condition holds (CR 608.2c).
+            if self.at_words(&["instead", "if"]) {
+                return self.condition_suffix(checked);
+            }
+            return Ok(checked);
         }
         // `<sentence> if it is <filter>` after a card is revealed: "You may
         // put that card onto the battlefield if it's a permanent card with
@@ -13210,7 +13288,12 @@ impl P {
                 return self.unexpected("`sacrificed`, `discarded`, ...");
             };
             self.pos += 1;
-            let noun = self.word()?;
+            let mut noun = self.word()?;
+            // `the revealed land card was Mountain`: "If the revealed land
+            // card was a Mountain" (Goblin Charbelcher).
+            if noun != "card" && self.eat_word("card") {
+                noun.push_str(" card");
+            }
             // `the exiled card is mana value 1 or less`: "If the card's
             // mana value is 1 or less" (Soul Search): the card the
             // resolution moved so, as it last existed.
@@ -16929,6 +17012,11 @@ impl P {
                     who: Some(subject),
                 })
             }
+            // `up to 1 target player puts graveyard on bottom random`
+            // (Endurance).
+            "put" | "puts" if self.eat_words(&["graveyard", "on", "bottom", "random"]) => {
+                Ok(Effect::GraveyardToBottom(subject))
+            }
             "put" | "puts" if self.at_words(&["hand", "on"]) => self
                 .whole_hand_to_library((explicit || subject != Recipient::You).then_some(subject)),
             "put" | "puts"
@@ -20470,6 +20558,13 @@ impl P {
             // "For each opponent, choose a land card that player owns
             // exiled this way. You may play the chosen cards for as long
             // as they remain exiled." (Ensign Pavel Chekov).
+            // `choose exiled card an opponent owns with void counter`
+            // (Dauthi Voidwalker).
+            "choose" if self.at_words(&["exiled", "card", "an", "opponent", "owns", "with"]) => {
+                self.pos += 6;
+                let kind = self.counter_kind()?;
+                Ok(Effect::ChooseExiledCard(kind))
+            }
             "choose" if self.at_words(&["per", "opponent"]) => {
                 self.pos += 2;
                 let filter = self.filter()?;
@@ -22762,6 +22857,9 @@ impl P {
                 let until = self.eat_word("until");
                 let then = self.eat_word("then");
                 let reveal_top = self.eat_word("reveal");
+                // `sacrifice creature`: "Then you may sacrifice a creature.
+                // If you do, ..." (Birthing Ritual), X its mana value plus 1.
+                let sac_first = self.eat_words(&["sacrifice", "creature"]);
                 self.expect_word("take")?;
                 // `take each type card`, `take each color nonland card`:
                 // one card per card type or per color (`DigPer`).
@@ -23062,6 +23160,7 @@ impl P {
                     transform,
                     joined,
                     per,
+                    sac_first,
                 })
             }
             "look" if self.at_words(&["at", "top", "card"]) => {
@@ -23470,6 +23569,24 @@ impl P {
                     less: Num::N(0),
                     affinity,
                     next: true,
+                })
+            }
+            // `spells you control can't be countered this turn` (Veil of
+            // Summer).
+            "spells"
+                if self.eat_words(&[
+                    "you",
+                    "control",
+                    "can't",
+                    "be",
+                    "countered",
+                    "this",
+                    "turn",
+                ]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
                 })
             }
             // `spells they cast cost {2} more this turn` (Academy
@@ -28526,6 +28643,11 @@ impl P {
                 Recipient::PutLands
             });
         }
+        // "if any of those cards remain exiled, put them into your
+        // graveyard" (Glimpse the Impossible).
+        if self.in_delayed && self.eat_words(&["those", "cards", "still", "exiled"]) {
+            return Ok(Recipient::ThoseStillExiled);
+        }
         // "Sacrifice those tokens at the beginning of the next end step."
         if self.eat_words(&["those", "tokens"]) {
             return Ok(if self.in_delayed {
@@ -30486,19 +30608,31 @@ impl P {
                     // `with power at least count equal chosen number`:
                     // "with power greater than or equal to the chosen
                     // number".
-                    let at_least = !exactly && self.eat_words(&["at", "least"]);
-                    let strict = if exactly || at_least || self.eat_words(&["at", "most"]) {
+                    let mut at_least = !exactly && self.eat_words(&["at", "least"]);
+                    // `with power greater than count equal hand`: "with
+                    // power greater than the number of cards in your hand"
+                    // (Ensnaring Bridge).
+                    let greater = !exactly && !at_least && self.eat_words(&["greater", "than"]);
+                    at_least |= greater;
+                    let strict = if greater {
+                        true
+                    } else if exactly || at_least || self.eat_words(&["at", "most"]) {
                         false
                     } else {
                         self.expect_words(&["less", "than"])?;
                         true
                     };
+                    // `with mana value at most its controller count equal
+                    // graveyard`: "... the number of cards in its
+                    // controller's graveyard" (Drown in the Loch), counted
+                    // for the object's controller.
+                    let its_controller = self.eat_words(&["its", "controller"]);
                     let n = self.num()?;
                     // `with power at most X`: "with power X or less", X of
                     // the spell or ability (CR 107.3).
                     let i = match n {
                         Num::Count(i) => i,
-                        Num::X => u8::MAX,
+                        Num::X if !its_controller => u8::MAX,
                         _ => {
                             return self
                                 .fail("expected a count (`count equal ...`) or X after `at most`");
@@ -30524,6 +30658,7 @@ impl P {
                         },
                         n,
                         strict,
+                        its_controller,
                     });
                 }
                 // "with three or more level counters on it".
@@ -32008,11 +32143,17 @@ impl P {
             && self.word_at(at + 1).as_deref() == Some("most"))
             || (self.word_at(at).as_deref() == Some("less")
                 && self.word_at(at + 1).as_deref() == Some("than"))
+            || (self.word_at(at).as_deref() == Some("greater")
+                && self.word_at(at + 1).as_deref() == Some("than")
+                && self.word_at(at + 2).as_deref() == Some("count"))
             || (self.word_at(at).as_deref() == Some("equal")
                 && self.word_at(at + 1).as_deref() == Some("to"))
             || (self.word_at(at).as_deref() == Some("at")
                 && self.word_at(at + 1).as_deref() == Some("least"));
         let n_ok = self.word_at(at + 2).as_deref() == Some("count")
+            || (self.word_at(at + 2).as_deref() == Some("its")
+                && self.word_at(at + 3).as_deref() == Some("controller")
+                && self.word_at(at + 4).as_deref() == Some("count"))
             || (self
                 .word_at(at + 2)
                 .is_some_and(|w| w.eq_ignore_ascii_case("x"))
@@ -33884,6 +34025,14 @@ impl P {
             }
             if self.eat_words(&["leave", "the", "battlefield", "without", "dying"]) {
                 return Ok(Trigger::Batch(Box::new(Trigger::LeavesWithoutDying(
+                    TriggerObj::Filter(f),
+                ))));
+            }
+            // "one or more noncreature permanents are returned to hand"
+            // (Tameshi, Reality Architect): from the battlefield to any
+            // hand, once for those returned together (CR 603.2c).
+            if self.eat_words(&["are", "returned", "to", "hand"]) {
+                return Ok(Trigger::Batch(Box::new(Trigger::ReturnedToHand(
                     TriggerObj::Filter(f),
                 ))));
             }
@@ -36290,6 +36439,15 @@ impl P {
         if self.eat_words(&["tapped", "for", "mana"]) {
             return Ok(Replaces::TappedForMana {
                 what: self.filter()?,
+                two_or_more: false,
+            });
+        }
+        // `tapped for two or more mana land`: "If a land is tapped for two
+        // or more mana, it produces {C} instead ..." (Damping Sphere).
+        if self.eat_words(&["tapped", "for", "two", "or", "more", "mana"]) {
+            return Ok(Replaces::TappedForMana {
+                what: self.filter()?,
+                two_or_more: true,
             });
         }
         // `target 1 dies`.
@@ -36830,6 +36988,9 @@ impl P {
                 }
             }
             "double" => Outcome::Double,
+            // "it produces {C} instead of any other type and amount"
+            // (Damping Sphere).
+            "colorless" => Outcome::ProducesColorless,
             // `triple to that`: "it deals triple that damage to that
             // permanent or player instead" (Fiery Emancipation).
             "triple" if self.eat_words(&["to", "that"]) => Outcome::TripleToThat,
@@ -36917,7 +37078,13 @@ impl P {
             }
             "exile" => {
                 self.eat_word("it");
-                Outcome::Instead(Zone::Exile)
+                // `exile with void counter` (Dauthi Voidwalker).
+                if self.eat_word("with") {
+                    let kind = self.counter_kind()?;
+                    Outcome::ExileWithCounter(kind)
+                } else {
+                    Outcome::Instead(Zone::Exile)
+                }
             }
             "destroy" if self.at_words(&["next", "time"]) => {
                 self.pos += 2;

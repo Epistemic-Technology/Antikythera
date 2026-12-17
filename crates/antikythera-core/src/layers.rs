@@ -380,7 +380,7 @@ pub fn entering_loses_rules_text(state: &GameState, obj: ObjId, controller: Play
 /// apply.
 pub fn compute_entering(state: &GameState, obj: ObjId, controller: PlayerId) -> Characteristics {
     match compute(state, Some((obj, controller))) {
-        Derived::Printed => state.base_characteristics(&state.objects[obj]),
+        Derived::Printed => state.base_characteristics_entering(&state.objects[obj]),
         Derived::Battlefield(map) => map[&obj],
     }
 }
@@ -517,7 +517,15 @@ fn pass(
     }
     let mut chars: Vec<Characteristics> = ids
         .iter()
-        .map(|id| state.base_characteristics(&state.objects[*id]))
+        .map(|id| {
+            // The entering object as the permanent it would be (CR
+            // 614.12), not as the card or spell it still is.
+            if entering.is_some_and(|(e, _)| e == *id) {
+                state.base_characteristics_entering(&state.objects[*id])
+            } else {
+                state.base_characteristics(&state.objects[*id])
+            }
+        })
         .collect();
     let index = WorkIndex::new(&ids);
     let lost_printed = vec![false; ids.len()];
@@ -1020,7 +1028,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::CardTypesInGraveyard(n) => {
             let mut types = crate::card::TypeSet::default();
             for g in &state.player(you).graveyard {
-                types = types.union(state.pool.get(state.objects[*g].def).types);
+                types = types.union(state.card_types(&state.objects[*g]));
             }
             types.len() >= *n
         }
@@ -2245,7 +2253,7 @@ fn per_count(
             .map(|id| &state.objects[*id])
             .filter(|o| o.kind != crate::state::ObjKind::Token)
             .fold(crate::card::TypeSet::default(), |acc, o| {
-                acc.union(state.pool.get(o.def).types)
+                acc.union(state.card_types(o))
             })
             .len() as usize,
         CountExpr::CardTypesInAllGraveyards => state
@@ -2255,7 +2263,7 @@ fn per_count(
             .map(|id| &state.objects[*id])
             .filter(|o| o.kind != crate::state::ObjKind::Token)
             .fold(crate::card::TypeSet::default(), |acc, o| {
-                acc.union(state.pool.get(o.def).types)
+                acc.union(state.card_types(o))
             })
             .len() as usize,
         CountExpr::Sum(a, b) => {
@@ -2294,7 +2302,7 @@ fn per_count(
             .map(|id| &state.objects[*id])
             .filter(|o| o.kind != crate::state::ObjKind::Token)
             .fold(crate::card::TypeSet::default(), |acc, o| {
-                acc.union(state.pool.get(o.def).types)
+                acc.union(state.card_types(o))
             })
             .len() as usize,
         CountExpr::Plus(k, inner) => {

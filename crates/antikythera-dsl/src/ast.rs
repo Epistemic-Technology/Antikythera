@@ -3534,6 +3534,11 @@ pub enum Ability {
         /// flying can't block creatures you control." (Bower Passage):
         /// only the block (`block_yours` set too).
         block_only: bool,
+        /// `ban attacking creature with power greater than count equal
+        /// hand`: "Creatures with power greater than the number of cards
+        /// in your hand can't attack." (Ensnaring Bridge): at all, not
+        /// only you.
+        anyone: bool,
     },
     /// `legend rule doesn't apply to Spider you control`: 'The "legend
     /// rule" doesn't apply to Spiders you control.' (CR 704.5j;
@@ -3635,6 +3640,12 @@ pub enum Ability {
     /// `opening hand`: "If this card is in your opening hand, you may begin
     /// the game with it on the battlefield." (CR 103.6a).
     OpeningHand,
+    /// `opening hand not starting with luck counter exile card`: "If this
+    /// card is in your opening hand and you're not the starting player,
+    /// you may begin the game with Gemstone Caverns on the battlefield
+    /// with a luck counter on it. If you do, exile a card from your
+    /// hand." (CR 103.6a).
+    OpeningHandWith(antikythera_core::card::OpeningHandRider),
     /// `plotting costs {2} less`: "Plotting cards from your hand costs {2}
     /// less." (CR 702.170a).
     PlotLess(u32),
@@ -4407,8 +4418,11 @@ pub enum Mechanic {
     /// "You may cast this card from your graveyard by paying {3}{R} and
     /// exiling four other cards from your graveyard rather than paying its
     /// mana cost." (Squee, Dubious Monarch: the escape rule, CR 702.138a,
-    /// without the keyword's name).
-    Escape(ManaCost, u32, bool),
+    /// without the keyword's name). `escape {2}{B} exile types 4` (the
+    /// count then 0, the last field 4): "Escape—{2}{B}, Exile any number
+    /// of other cards from your graveyard with four or more card types
+    /// among them." (Nethergoyf).
+    Escape(ManaCost, u32, bool, u8),
     /// `escapes with 2 +1/+1 counters`.
     EscapesWith(u32),
     /// `escapes with 12 +1/+1 counters instead`: "It escapes with twelve
@@ -4670,6 +4684,14 @@ pub enum Mechanic {
     /// `read ahead` (CR 702.155): a Saga that enters with a chosen number
     /// of lore counters, the chapters below it not triggering.
     ReadAhead,
+    /// `off battlefield 1/1 Insect creature`: "As long as Grist isn't on
+    /// the battlefield, it's a 1/1 Insect creature in addition to its
+    /// other types." (CR 113.6; `CardDef::off_battlefield`).
+    OffBattlefield {
+        power: i32,
+        toughness: i32,
+        subtype: String,
+    },
     /// `champion Goblin` (CR 702.72): "Champion a Goblin": when it enters,
     /// sacrifice it unless you exile another Goblin you control; when it
     /// leaves the battlefield, the exiled card returns.
@@ -5125,6 +5147,9 @@ pub enum OppDid {
     HadEnter,
     /// "an opponent cast a blue spell this turn" (with a filter).
     Cast,
+    /// "an opponent has cast a blue or black spell this turn" (Veil of
+    /// Summer; with a filter): `Cast` worded with "has" and "or".
+    HasCast,
     /// "an opponent gained life this turn".
     GainedLife,
     /// "an opponent drew three or more cards this turn".
@@ -6787,8 +6812,12 @@ pub enum Replaces {
     BeginExtraTurn,
     /// `tapped for mana permanent you control`: "If you tap a permanent for
     /// mana, it produces ... instead" (CR 106.12; `double`, `triple`).
+    /// `tapped for two or more mana land`: "If a land is tapped for two or
+    /// more mana, it produces {C} instead of any other type and amount."
+    /// (Damping Sphere; `colorless`).
     TappedForMana {
         what: Filter,
+        two_or_more: bool,
     },
     /// `+1/+1 counters put on creature you control`; `+1/+1 counters you
     /// put on ...` ("If you would put one or more +1/+1 counters on ...").
@@ -8275,6 +8304,13 @@ pub enum Recipient {
     /// (`SameTokens`, the core `SameObject`).
     CreatedTokens,
     SameTokens,
+    /// `those cards still exiled` in a delayed trigger: the cards the
+    /// resolution that created it exiled, still in exile, printed "them"
+    /// ("if any of those cards remain exiled, put them into your
+    /// graveyard", Glimpse the Impossible). The delayed ability remembers
+    /// them only after `if count 1 those cards still exiled` (or another
+    /// use of that count).
+    ThoseStillExiled,
     /// `those lands`: the permanents this resolution put onto the
     /// battlefield (Will Riker, First in the Field: "Put those land cards
     /// onto the battlefield ... Sacrifice those lands at the beginning of
@@ -9844,6 +9880,10 @@ pub enum Effect {
     /// "Target player chooses a card in their hand and discards the rest."
     /// (Monomania).
     DiscardAllButOne(Recipient),
+    /// `up to 1 target player puts graveyard on bottom random`: "up to one
+    /// target player puts all the cards from their graveyard on the bottom
+    /// of their library in a random order" (Endurance).
+    GraveyardToBottom(Recipient),
     /// `transform this`: "transform this creature" (CR 701.27).
     Transform {
         what: Recipient,
@@ -10083,6 +10123,10 @@ pub enum Effect {
     /// may play the chosen cards for as long as they remain exiled."
     /// (Ensign Pavel Chekov).
     ChooseExiledPlay(Filter),
+    /// `choose exiled card an opponent owns with void counter`: "Choose an
+    /// exiled card an opponent owns with a void counter on it." (Dauthi
+    /// Voidwalker): the chosen card is the resolution's card (`it`).
+    ChooseExiledCard(CounterKind),
     /// `who` is `None` for the imperative "discard a card".
     Discard {
         count: Num,
@@ -11313,6 +11357,14 @@ pub enum Effect {
         /// "For each of those colors, ... a card of that color from among
         /// the revealed cards", the colors among permanents you control).
         per: Option<antikythera_core::card::DigPer>,
+        /// `dig 7 sacrifice creature take creature with mana value X or
+        /// less card may onto battlefield rest bottom random`: "look at the
+        /// top seven cards of your library. Then you may sacrifice a
+        /// creature. If you do, you may put a creature card with mana
+        /// value X or less from among those cards onto the battlefield,
+        /// where X is 1 plus the sacrificed creature's mana value. Put the
+        /// rest ..." (Birthing Ritual).
+        sac_first: bool,
     },
     /// `look at top 3`: "look at the top three cards of your library, then
     /// put them back in any order"; `look at top 3 of target player`:
@@ -11461,6 +11513,8 @@ pub enum Effect {
     /// Casting from among the cards the resolution exiled or revealed
     /// (CR 608.2g): `cast now that card` ("You may cast that card."),
     /// `cast now that card by discarding` ("... by discarding a card
+    /// rather than paying its mana cost"), `cast now that card by paying
+    /// energy` ("... by paying an amount of {E} equal to its mana value
     /// rather than paying its mana cost"), `cast free it with mana value
     /// up to 8` ("You may cast it without paying its mana cost if that
     /// spell's mana value is 8 or less."; `below <count>`: "if the spell's

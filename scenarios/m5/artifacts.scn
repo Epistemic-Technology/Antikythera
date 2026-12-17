@@ -1,0 +1,256 @@
+# The One Ring, Damping Sphere and Ensnaring Bridge.
+
+# ---- The One Ring ----
+
+scenario "The One Ring: cast, A has protection from everything until A's next turn" {
+  battlefield A: 4 "Wastes"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "The One Ring"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The One Ring"
+  # B can't target A, and B's attacker's damage to A is prevented.
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 20
+  assert hand B contains "Lightning Bolt"
+  assert battlefield A contains "The One Ring"
+}
+
+scenario "The One Ring: the protection ends as A's next turn begins" {
+  battlefield A: 4 "Wastes"
+  battlefield B: "Mountain"
+  hand A: "The One Ring"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The One Ring"
+  turn 3 upkeep B: cast "Lightning Bolt" targeting player A
+  run_to turn 3 precombat_main
+  assert life A 17
+}
+
+scenario "The One Ring: returned to the battlefield rather than cast, no protection" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Mountain"
+  graveyard A: "The One Ring"
+  hand A: "Tune Up"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tune Up" targeting "The One Ring"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "The One Ring"
+  assert life A 17
+}
+
+scenario "The One Ring: each activation adds a burden counter and draws one card per counter" {
+  battlefield A: "The One Ring"
+  library A: "Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The One Ring"
+  run_to turn 1 postcombat_main
+  assert counters "The One Ring" burden 1
+  assert hand A count 1
+  # A's next upkeep: lose 1 life for the one counter; then draw for the turn.
+  turn 3 A: activate "The One Ring"
+  run_to turn 3 postcombat_main
+  assert life A 19
+  assert counters "The One Ring" burden 2
+  # 1 + the draw step's card + 2.
+  assert hand A count 4
+  run_to turn 5 precombat_main
+  assert life A 17
+}
+
+scenario "The One Ring: indestructible, it survives Shatter" {
+  battlefield A: "The One Ring"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shatter" targeting "The One Ring"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "The One Ring"
+  assert graveyard B contains "Shatter"
+}
+
+# ---- Ensnaring Bridge ----
+
+scenario "Ensnaring Bridge: a creature with power greater than its controller's opponent's hand size can't attack" {
+  battlefield A: "Ensnaring Bridge"
+  hand A: "Forest", "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 B: attack "Hill Giant"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Ensnaring Bridge: with an empty hand, nothing with power 1 or more attacks, the Bridge's controller's own creatures too" {
+  battlefield A: "Ensnaring Bridge", "Grizzly Bears", "Ornithopter"
+  hand A:
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears"
+  turn 1 A: attack "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Ensnaring Bridge counts the hand as attackers are declared; an attacker stays in combat after" {
+  battlefield A: "Ensnaring Bridge", "Mountain"
+  hand A: "Forest", "Island", "Lightning Bolt"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+  assert life A 17
+  assert life B 17
+}
+
+scenario "Ensnaring Bridge: power equal to the hand size may attack" {
+  battlefield A: "Ensnaring Bridge"
+  hand A: "Forest", "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# ---- Damping Sphere ----
+
+scenario "Damping Sphere: Tron's Urza's Tower makes {C}, not {C}{C}{C}" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  battlefield B: "Damping Sphere"
+  hand A: "Ugin, Eye of the Storms", "Hill Giant"
+  illegal turn 1 A: cast "Ugin, Eye of the Storms"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ugin, Eye of the Storms"
+}
+
+scenario "Damping Sphere: three Urza lands under the Sphere still make three mana" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  battlefield B: "Damping Sphere"
+  hand A: "Ensnaring Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ensnaring Bridge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ensnaring Bridge"
+  assert tapped "Urza's Tower"
+}
+
+scenario "Damping Sphere: Eldrazi Temple makes one {C}" {
+  battlefield A: "Eldrazi Temple"
+  battlefield B: "Damping Sphere"
+  hand A: "Thought-Knot Seer"
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thought-Knot Seer"
+}
+
+scenario "Damping Sphere: Eldrazi Temple and two Wastes cast Thought-Knot Seer without it" {
+  battlefield A: "Eldrazi Temple", 2 "Wastes"
+  hand A: "Thought-Knot Seer"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+}
+
+scenario "Damping Sphere: Eldrazi Temple and two Wastes can't cast Thought-Knot Seer under it" {
+  battlefield A: "Eldrazi Temple", 2 "Wastes"
+  battlefield B: "Damping Sphere"
+  hand A: "Thought-Knot Seer"
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thought-Knot Seer"
+}
+
+scenario "Damping Sphere: Eldrazi Temple tapped by hand puts one {C} in the pool" {
+  battlefield A: "Eldrazi Temple", 2 "Wastes"
+  battlefield B: "Damping Sphere"
+  hand A: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eldrazi Temple"
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert tapped "Eldrazi Temple"
+  assert hand A contains "Thought-Knot Seer"
+}
+
+scenario "Damping Sphere: each spell costs {1} more for each other spell its caster cast this turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Damping Sphere"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert tapped_count "Mountain" 3
+}
+
+scenario "Damping Sphere: the third spell costs {2} more and can't be paid" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Damping Sphere"
+  hand A: "Lightning Bolt", "Shock", "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A contains "Burst Lightning"
+}
+
+scenario "Damping Sphere counts spells cast before it was on the battlefield, the Sphere itself too" {
+  battlefield A: 4 "Plains", 2 "Mountain"
+  hand A: "Damping Sphere", "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Damping Sphere"
+  turn 1 A: wait
+  # Two spells cast before it: {R} + {2}, with three lands left.
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert tapped_count "Plains" 4
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Damping Sphere: an opponent's first spell each turn costs nothing more" {
+  battlefield A: "Mountain"
+  battlefield B: "Damping Sphere"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Eldrazi Temple makes {C}{C} or {C}, not both: with one Wastes it can't cast Thought-Knot Seer" {
+  battlefield A: "Eldrazi Temple", "Wastes"
+  hand A: "Thought-Knot Seer"
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thought-Knot Seer"
+}
+
+scenario "Damping Sphere: Eldrazi Temple's plain {C} and a Wastes pay for Mind Stone" {
+  battlefield A: "Eldrazi Temple", "Wastes"
+  battlefield B: "Damping Sphere"
+  hand A: "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mind Stone"
+}
