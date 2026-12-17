@@ -3531,6 +3531,11 @@ pub enum Ability {
         /// flying can't block creatures you control." (Bower Passage):
         /// only the block (`block_yours` set too).
         block_only: bool,
+        /// `ban attacking creature with power greater than count equal
+        /// hand`: "Creatures with power greater than the number of cards
+        /// in your hand can't attack." (Ensnaring Bridge): at all, not
+        /// only you.
+        anyone: bool,
     },
     /// `legend rule doesn't apply to Spider you control`: 'The "legend
     /// rule" doesn't apply to Spiders you control.' (CR 704.5j;
@@ -6780,8 +6785,12 @@ pub enum Replaces {
     BeginExtraTurn,
     /// `tapped for mana permanent you control`: "If you tap a permanent for
     /// mana, it produces ... instead" (CR 106.12; `double`, `triple`).
+    /// `tapped for two or more mana land`: "If a land is tapped for two or
+    /// more mana, it produces {C} instead of any other type and amount."
+    /// (Damping Sphere; `colorless`).
     TappedForMana {
         what: Filter,
+        two_or_more: bool,
     },
     /// `+1/+1 counters put on creature you control`; `+1/+1 counters you
     /// put on ...` ("If you would put one or more +1/+1 counters on ...").

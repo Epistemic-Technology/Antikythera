@@ -4716,8 +4716,9 @@ impl Decompiler<'_> {
                     you: *you,
                     named: false,
                 },
-                CoreReplaces::TappedForMana { what } => Replaces::TappedForMana {
+                CoreReplaces::TappedForMana { what, two_or_more } => Replaces::TappedForMana {
                     what: self.filter(what),
+                    two_or_more: *two_or_more,
                 },
                 CoreReplaces::AnyCounters { on, by, kind } => Replaces::AnyCounters {
                     kind: *kind,
@@ -5026,6 +5027,7 @@ impl Decompiler<'_> {
                         planeswalkers,
                         block_yours,
                         block_only,
+                        anyone,
                     },
                 ..
             } => Ability::CantAttackYou {
@@ -5033,6 +5035,7 @@ impl Decompiler<'_> {
                 planeswalkers: *planeswalkers,
                 block_yours: *block_yours,
                 block_only: *block_only,
+                anyone: *anyone,
             },
             AbilityDef::PlayerStatic { kind, condition } => Ability::PlayerStatic {
                 kind: *kind,

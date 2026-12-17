@@ -2117,13 +2117,27 @@ pub enum EqualChosen {
 
 /// A characteristic compared with an amount the source counts
 /// (`StatusQuals::bound`): `stat` is at most `n` (less than `n` with
-/// `strict`), or `n` exactly with `Cmp::Exactly`.
+/// `strict`), at least `n` (greater than `n` with `strict`, Ensnaring
+/// Bridge), or `n` exactly with `Cmp::Exactly`.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct StatBound {
     pub stat: Stat,
     pub cmp: Cmp,
     pub n: Num,
     pub strict: bool,
+}
+
+impl StatBound {
+    /// The threshold `cmp` compares with when the count is `v`: one less
+    /// for "less than", one more for "greater than".
+    pub fn threshold(self, v: u32) -> i64 {
+        let v = i64::from(v);
+        match (self.strict, self.cmp) {
+            (false, _) => v,
+            (true, Cmp::AtLeast) => v + 1,
+            (true, _) => v - 1,
+        }
+    }
 }
 
 /// The kind of permanent `StatusQuals::on` asks the object to be attached
@@ -6144,6 +6158,8 @@ pub enum CounterKind {
     Judgment,
     /// Investigator's Journal.
     Suspect,
+    /// The One Ring.
+    Burden,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -6206,7 +6222,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 143] = [
+    pub const NAMED: [(&'static str, CounterKind); 144] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -6350,6 +6366,7 @@ impl CounterKind {
         ("ember", CounterKind::Ember),
         ("judgment", CounterKind::Judgment),
         ("suspect", CounterKind::Suspect),
+        ("burden", CounterKind::Burden),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -11694,13 +11711,18 @@ pub enum PlayerStaticKind {
     /// the block is banned: "Creatures with flying can't block creatures
     /// you control." (Bower Passage). The filter is judged for the source
     /// ("Creatures with power less than this creature's power ...",
-    /// Champion of Lambholt).
+    /// Champion of Lambholt). With `anyone`, they can't attack at all,
+    /// whoever controls them or whatever they would attack ("Creatures
+    /// with power greater than the number of cards in your hand can't
+    /// attack.", Ensnaring Bridge; CR 508.1c).
     CantAttackYou {
         attackers: u16,
         planeswalkers: bool,
         block_yours: bool,
         #[serde(default)]
         block_only: bool,
+        #[serde(default)]
+        anyone: bool,
     },
     /// "Noncreature spells with mana value equal to the chosen number
     /// can't be cast." (Sanctum Prelate, CR 601.2): no player may cast a
@@ -12559,9 +12581,14 @@ pub enum Replaces {
     /// of that mana instead." (Nyxbloom Ancient; `Replacement::Double`,
     /// `Replacement::Triple`). Only the permanent's own mana is
     /// multiplied, not what triggered mana abilities add; several multiply
-    /// together.
+    /// together. With `two_or_more`, only when it would produce two or
+    /// more mana: "If a land is tapped for two or more mana, it produces
+    /// {C} instead of any other type and amount." (Damping Sphere,
+    /// `Replacement::ProducesColorless`).
     TappedForMana {
         what: ObjFilter,
+        #[serde(default)]
+        two_or_more: bool,
     },
 }
 
@@ -12897,6 +12924,10 @@ pub enum Replacement {
     /// can't be regenerated, and the permanent isn't tapped or removed
     /// from combat.
     ShedCountersHeal,
+    /// "it produces {C} instead of any other type and amount" (Damping
+    /// Sphere; CR 106.12, 614.1a): a permanent tapped for two or more
+    /// mana (`Replaces::TappedForMana` with `two_or_more`) makes one {C}.
+    ProducesColorless,
 }
 
 /// A replacement or prevention effect (CR 614, 615), either a static

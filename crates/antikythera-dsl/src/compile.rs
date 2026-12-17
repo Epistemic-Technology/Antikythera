@@ -11427,8 +11427,9 @@ impl Compiler<'_> {
                 on: self.filter(on),
                 you: *you,
             },
-            Replaces::TappedForMana { what } => CoreReplaces::TappedForMana {
+            Replaces::TappedForMana { what, two_or_more } => CoreReplaces::TappedForMana {
                 what: self.filter(what),
+                two_or_more: *two_or_more,
             },
             Replaces::AnyCounters { on, by, kind } => CoreReplaces::AnyCounters {
                 kind: *kind,
@@ -11489,8 +11490,31 @@ impl Compiler<'_> {
                     replaces,
                     CoreReplaces::Damage { .. }
                         | CoreReplaces::CreateTokens { .. }
-                        | CoreReplaces::TappedForMana { .. }
+                        | CoreReplaces::TappedForMana {
+                            two_or_more: false,
+                            ..
+                        }
                 ),
+                // "it produces {C} instead of any other type and amount"
+                // (Damping Sphere): only after "tapped for two or more
+                // mana", and nothing else replaces that.
+                O::ProducesColorless => matches!(
+                    replaces,
+                    CoreReplaces::TappedForMana {
+                        two_or_more: true,
+                        ..
+                    }
+                ),
+                _ if matches!(
+                    replaces,
+                    CoreReplaces::TappedForMana {
+                        two_or_more: true,
+                        ..
+                    }
+                ) =>
+                {
+                    false
+                }
                 _ => true,
             };
             if !ok {
@@ -13149,6 +13173,7 @@ impl Compiler<'_> {
                 planeswalkers,
                 block_yours,
                 block_only,
+                anyone,
             } => {
                 let f = self.filter(filter);
                 AbilityDef::PlayerStatic {
@@ -13157,6 +13182,7 @@ impl Compiler<'_> {
                         planeswalkers: *planeswalkers,
                         block_yours: *block_yours,
                         block_only: *block_only,
+                        anyone: *anyone,
                     },
                     condition: None,
                 }

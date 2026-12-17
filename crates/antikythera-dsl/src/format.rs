@@ -1192,7 +1192,11 @@ impl Fmt {
             Replaces::FlipCoins => "you flip coins".to_string(),
             Replaces::Proliferate => "you proliferate".to_string(),
             Replaces::BeginExtraTurn => "a player begins extra turn".to_string(),
-            Replaces::TappedForMana { what } => format!("tapped for mana {}", filter(what)),
+            Replaces::TappedForMana { what, two_or_more } => format!(
+                "tapped for {}mana {}",
+                if *two_or_more { "two or more " } else { "" },
+                filter(what)
+            ),
             Replaces::CreateTokens {
                 creature,
                 effect,
@@ -8450,6 +8454,7 @@ fn stat_bound_words(b: antikythera_core::card::StatBound) -> String {
         "with {} {} {}",
         stat_word(b.stat),
         match (b.strict, b.cmp) {
+            (true, antikythera_core::card::Cmp::AtLeast) => "greater than",
             (true, _) => "less than",
             (false, antikythera_core::card::Cmp::Exactly) => "equal to",
             (false, antikythera_core::card::Cmp::AtLeast) => "at least",
@@ -8503,6 +8508,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::PreventNext(n) => format!("prevent next {}", num(*n)),
         Outcome::Double => "double".to_string(),
         Outcome::Triple => "triple".to_string(),
+        Outcome::ProducesColorless => "colorless".to_string(),
         Outcome::TripleToThat => "triple to that".to_string(),
         Outcome::HalfDown => "half rounded down".to_string(),
         Outcome::PreventHalfUp => "prevent half rounded up".to_string(),
@@ -15690,6 +15696,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             ..
         } => {
             let _ = writeln!(out, "{indent}ban blocking yours {}", filter(f));
+        }
+        Ability::CantAttackYou {
+            filter: f,
+            anyone: true,
+            ..
+        } => {
+            let _ = writeln!(out, "{indent}ban attacking {}", filter(f));
         }
         Ability::CantAttackYou {
             filter: f,
