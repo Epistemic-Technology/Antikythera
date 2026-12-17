@@ -695,6 +695,7 @@ impl GameState {
             pick_cost_cards: 0,
             enters_choice_cards: 0,
             own_graveyard_replacers: 0,
+            off_battlefield_cards: 0,
             shield_counters: false,
             trigger_counters: false,
             prepared_ever: 0,
@@ -1867,7 +1868,7 @@ impl GameState {
                                     self.objects
                                         .get(id)
                                         .map_or(crate::card::TypeSet::EMPTY, |o| {
-                                            self.pool.get(o.def).types
+                                            self.card_types(o)
                                         })
                                 },
                                 |c| c.types,

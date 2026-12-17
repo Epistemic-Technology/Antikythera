@@ -4671,6 +4671,14 @@ pub enum Mechanic {
     /// `read ahead` (CR 702.155): a Saga that enters with a chosen number
     /// of lore counters, the chapters below it not triggering.
     ReadAhead,
+    /// `off battlefield 1/1 Insect creature`: "As long as Grist isn't on
+    /// the battlefield, it's a 1/1 Insect creature in addition to its
+    /// other types." (CR 113.6; `CardDef::off_battlefield`).
+    OffBattlefield {
+        power: i32,
+        toughness: i32,
+        subtype: String,
+    },
     /// `champion Goblin` (CR 702.72): "Champion a Goblin": when it enters,
     /// sacrifice it unless you exile another Goblin you control; when it
     /// leaves the battlefield, the exiled card returns.
@@ -5126,6 +5134,9 @@ pub enum OppDid {
     HadEnter,
     /// "an opponent cast a blue spell this turn" (with a filter).
     Cast,
+    /// "an opponent has cast a blue or black spell this turn" (Veil of
+    /// Summer; with a filter): `Cast` worded with "has" and "or".
+    HasCast,
     /// "an opponent gained life this turn".
     GainedLife,
     /// "an opponent drew three or more cards this turn".
@@ -9849,6 +9860,10 @@ pub enum Effect {
     /// "Target player chooses a card in their hand and discards the rest."
     /// (Monomania).
     DiscardAllButOne(Recipient),
+    /// `up to 1 target player puts graveyard on bottom random`: "up to one
+    /// target player puts all the cards from their graveyard on the bottom
+    /// of their library in a random order" (Endurance).
+    GraveyardToBottom(Recipient),
     /// `transform this`: "transform this creature" (CR 701.27).
     Transform {
         what: Recipient,
@@ -10088,6 +10103,10 @@ pub enum Effect {
     /// may play the chosen cards for as long as they remain exiled."
     /// (Ensign Pavel Chekov).
     ChooseExiledPlay(Filter),
+    /// `choose exiled card an opponent owns with void counter`: "Choose an
+    /// exiled card an opponent owns with a void counter on it." (Dauthi
+    /// Voidwalker): the chosen card is the resolution's card (`it`).
+    ChooseExiledCard(CounterKind),
     /// `who` is `None` for the imperative "discard a card".
     Discard {
         count: Num,

@@ -1,0 +1,6 @@
+card "Veil of Summer" {
+  oracle_id 002965be-a36f-4a09-9ce0-c6535bca1703
+  cost {G}
+  type Instant
+  spell: draw 1 card if opponent has cast blue or black spell this turn; spells you control can't be countered this turn; you and all permanent you control gain hexproof from blue or black
+}

@@ -14524,7 +14524,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ));
                     }
                 };
-                Clause::imperative(format!("{you} may {verb} {what}{free}{when}{tail}"))
+                // "You may play it this turn without paying its mana
+                // cost." (Dauthi Voidwalker): the duration first.
+                Clause::imperative(format!("{you} may {verb} {what}{when}{free}{tail}"))
             }
         }
         // "You may cast target Zombie creature card from your graveyard
@@ -23347,6 +23349,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::EnterTappedAttacking => {
             Clause::imperative("they enter tapped and attacking".to_string())
         }
+        Effect::ChooseExiledCard(k) => Clause::imperative(format!(
+            "choose an exiled card an opponent owns with {} on it",
+            counters(Num::N(1), *k)
+        )),
         Effect::ChooseExiledPlay(f) => Clause::imperative(format!(
             "for each opponent, choose {} that player owns exiled this way. You may play the \
              chosen cards for as long as they remain exiled",
@@ -23539,6 +23545,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "Target player chooses a card in their hand and discards the
         // rest." (Monomania).
+        // "up to one target player puts all the cards from their graveyard
+        // on the bottom of their library in a random order" (Endurance).
+        Effect::GraveyardToBottom(who) => {
+            let s = ctx.subj(*who);
+            let (gy, lib) = if *who == Recipient::You {
+                ("your graveyard", "your library")
+            } else {
+                ("their graveyard", "their library")
+            };
+            let text = format!(
+                "{} all the cards from {gy} on the bottom of {lib} in a random order",
+                ctx.verb(*who, "puts", "put")
+            );
+            Clause::with_subject(*who, s, text)
+        }
         Effect::DiscardAllButOne(who) => {
             let s = ctx.subj(*who);
             let text = format!(
@@ -27845,6 +27866,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             kind: antikythera_core::card::PlayerRuleKind::LifeCantChange,
             ..
         } => Clause::imperative("until end of turn, your life total can't change".to_string()),
+        // "Spells you control can't be countered this turn." (Veil of
+        // Summer).
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
+            ..
+        } => Clause::imperative("spells you control can't be countered this turn".to_string()),
         Effect::PlayerRule { who, kind } => {
             // "Your opponents can't gain life this turn." (Atarka's
             // Command).
@@ -33949,6 +33976,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     "exile that card instead"
                 }
                 Outcome::Instead(antikythera_core::state::Zone::Exile) => "exile it instead",
+                // "instead exile it with a void counter on it" (Dauthi
+                // Voidwalker).
+                Outcome::ExileWithCounter(antikythera_core::card::CounterKind::Void) => {
+                    "instead exile it with a void counter on it"
+                }
                 _ => "something else happens instead",
             };
             // "If a permanent would be put into a graveyard, exile it
@@ -36900,6 +36932,24 @@ fn granted_keyword(a: &Ability, card: &Card) -> Option<String> {
         Ability::HexproofFrom(f) if f.same == Some(crate::ast::SameRef::ItsColors) => {
             Some("hexproof from each of its colors".to_string())
         }
+        // "gain hexproof from blue and from black" (Veil of Summer): a
+        // filter of colors alone.
+        Ability::HexproofFrom(f)
+            if f.colors.as_ref().is_some_and(|c| c.len() > 1)
+                && *f
+                    == (Filter {
+                        colors: f.colors.clone(),
+                        ..Filter::default()
+                    }) =>
+        {
+            let names: Vec<String> = f
+                .colors
+                .iter()
+                .flatten()
+                .map(|c| format!("from {}", format!("{c:?}").to_ascii_lowercase()))
+                .collect();
+            Some(format!("hexproof {}", names.join(" and ")))
+        }
         // "has hexproof from monocolored".
         Ability::HexproofFrom(f) => Some(format!(
             "hexproof{}",
@@ -37993,6 +38043,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                         with_article(&spell_noun(&p))
                     )
                 }
+                // "an opponent has cast a blue or black spell this turn"
+                // (Veil of Summer).
+                (OppDid::HasCast, Some(f)) => format!(
+                    "an opponent has cast {} this turn",
+                    with_article(&spell_noun(&card_filter_phrase(f, card)))
+                ),
                 (OppDid::GainedLife, _) => "an opponent gained life this turn".to_string(),
                 (OppDid::Searched, _) => "an opponent searched their library this turn".to_string(),
                 (OppDid::Drew, _) => {
@@ -38002,7 +38058,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     "an opponent had {} cards put into their graveyard from anywhere this turn",
                     or_more(*n)
                 ),
-                (OppDid::HadEnter | OppDid::Cast, None) => unreachable!("with a filter"),
+                (OppDid::HadEnter | OppDid::Cast | OppDid::HasCast, None) => {
+                    unreachable!("with a filter")
+                }
             }
         }
         StaticCond::PermanentLeftThisTurn { controlled: false } => {
@@ -42953,6 +43011,21 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Riot => "Riot".to_string(),
             crate::ast::Mechanic::Haunt => "Haunt".to_string(),
             crate::ast::Mechanic::ReadAhead => "Read ahead".to_string(),
+            // "As long as Grist isn't on the battlefield, it's a 1/1 Insect
+            // creature in addition to its other types." (CR 113.6).
+            crate::ast::Mechanic::OffBattlefield {
+                power,
+                toughness,
+                subtype,
+            } => format!(
+                "As long as {} isn't on the battlefield, it's {} {power}/{toughness} {subtype} creature in addition to its other types.",
+                this_ref(card),
+                if *power == 8 || *power == 11 || *power == 18 {
+                    "an"
+                } else {
+                    "a"
+                }
+            ),
             // "Champion a Goblin", "Champion an Elemental".
             crate::ast::Mechanic::Champion(f) => format!("Champion {}", filter_a(f, card)),
             // CR 702.124j: "Partner with Jacob Frye".

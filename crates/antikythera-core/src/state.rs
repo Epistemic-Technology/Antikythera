@@ -1644,6 +1644,11 @@ pub struct PlayerGrant {
     /// `AbilityDef::CostChange` whose spell filter names the spells the
     /// player may cast as though they had flash.
     pub flash_for: Option<crate::card::AbilityId>,
+    /// "You and permanents you control gain hexproof from blue and from
+    /// black until end of turn." (Veil of Summer; CR 702.11d): a granted
+    /// `AbilityDef::HexproofFrom`; spells and abilities an opponent
+    /// controls from sources matching its filter can't target the player.
+    pub hexproof_from: Option<crate::card::AbilityId>,
     pub duration: Duration,
 }
 
@@ -3037,6 +3042,10 @@ pub struct GameState {
     /// their move to a graveyard asks which applies first, wherever the
     /// card is.
     pub own_graveyard_replacers: u32,
+    /// Cards in the game that are something more anywhere but on the
+    /// battlefield (`CardDef::off_battlefield`, Grist, the Hunger Tide): 0
+    /// in almost every game, keeping `base_characteristics` a plain copy.
+    pub off_battlefield_cards: u32,
     /// Whether a shield counter has been put on a permanent this game
     /// (CR 122.1c; never cleared): with one, another replacement of
     /// damage or destruction may meet the counter's.
@@ -5037,6 +5046,7 @@ impl GameState {
                     && caster != p
                     && !self.exposed_to(p, caster, false, true)
                 || source.is_some_and(|s| self.player_protected_from(p, s))
+                || (caster != p && source.is_some_and(|s| self.player_hexproof_from(p, caster, s)))
             {
                 return false;
             }
@@ -5138,6 +5148,24 @@ impl GameState {
             .iter()
             .filter(|g| g.player == p)
             .fold(crate::card::KeywordSet::NONE, |a, g| a.union(g.keywords))
+    }
+
+    /// Whether player `p` has hexproof from a quality of `source`, a spell
+    /// or ability `caster` (an opponent) controls (CR 702.11d): as it is,
+    /// or as it last existed.
+    fn player_hexproof_from(&self, p: PlayerId, caster: PlayerId, source: ObjId) -> bool {
+        self.player_grants.iter().any(|g| {
+            g.player == p
+                && g.hexproof_from.is_some_and(|a| {
+                    let crate::card::AbilityDef::HexproofFrom(f) = self.pool.ability(a) else {
+                        return false;
+                    };
+                    !self.exposed_to(p, caster, false, true)
+                        && self
+                            .characteristics_or_lki(source)
+                            .is_some_and(|c| f.matches_characteristics(&c))
+                })
+        })
     }
 
     /// Whether player `p` has protection from a color of `source` (CR
@@ -6056,7 +6084,7 @@ impl GameState {
         for g in &self.player(p).graveyard {
             let o = &self.objects[*g];
             if o.kind != ObjKind::Token {
-                types = types.union(self.pool.get(o.def).types);
+                types = types.union(self.card_types(o));
             }
         }
         u32::try_from(permanent.iter().filter(|t| types.contains(*t)).count()).unwrap_or(u32::MAX)
@@ -6416,12 +6444,41 @@ impl GameState {
         match o.except {
             None if o.sized == 0
                 && o.marks & (OBJ_FACE_DOWN_EXILE | OBJ_MERGED) == 0
-                && self.zone_type_sources == 0 =>
+                && self.zone_type_sources == 0
+                && self.off_battlefield_cards == 0 =>
             {
                 self.printed(o.def)
             }
-            _ => self.base_characteristics_cold(o),
+            _ => self.base_characteristics_cold(o, true),
         }
+    }
+
+    /// The card types of `o`'s card as printed, and creature too where
+    /// the card is a creature off the battlefield ("As long as Grist isn't
+    /// on the battlefield, it's a 1/1 Insect creature", CR 113.6): for
+    /// the rules that read a card's types without its characteristics
+    /// (types among cards in a graveyard, "target creature card").
+    pub fn card_types(&self, o: &GameObject) -> crate::card::TypeSet {
+        let d = self.pool.get(o.def);
+        if self.off_battlefield_cards > 0
+            && o.zone != Zone::Battlefield
+            && matches!(o.kind, ObjKind::Card | ObjKind::Token)
+            && d.off_battlefield.is_some()
+        {
+            d.types.with(crate::card::CardType::Creature)
+        } else {
+            d.types
+        }
+    }
+
+    /// `base_characteristics` as the permanent `o` would be once on the
+    /// battlefield (CR 614.12): what a card is only off the battlefield
+    /// ("it's a 1/1 Insect creature", Grist, the Hunger Tide) left out.
+    pub fn base_characteristics_entering(&self, o: &GameObject) -> Characteristics {
+        if self.off_battlefield_cards == 0 {
+            return self.base_characteristics(o);
+        }
+        self.base_characteristics_cold(o, false)
     }
 
     /// `base_characteristics` off its common path: a copy, an X/X token,
@@ -6429,7 +6486,7 @@ impl GameState {
     /// 406.3a) for every count and filter that looks at it.
     #[cold]
     #[inline(never)]
-    fn base_characteristics_cold(&self, o: &GameObject) -> Characteristics {
+    fn base_characteristics_cold(&self, o: &GameObject, off_battlefield: bool) -> Characteristics {
         if o.exiled_face_down() {
             let mut c = self.printed(self.pool.face_down(false));
             c.types = crate::card::TypeSet::default();
@@ -6444,6 +6501,22 @@ impl GameState {
         }
         if self.zone_type_sources > 0 {
             self.add_zone_types(o, &mut c);
+        }
+        // "As long as Grist isn't on the battlefield, it's a 1/1 Insect
+        // creature in addition to its other types." (CR 113.6): a card or
+        // spell anywhere else.
+        if off_battlefield
+            && self.off_battlefield_cards > 0
+            && o.zone != Zone::Battlefield
+            && matches!(o.kind, ObjKind::Card | ObjKind::Token)
+            && let Some(ob) = self.pool.get(o.def).off_battlefield
+        {
+            c.types = c.types.with(crate::card::CardType::Creature);
+            if !c.subtypes.contains(&ob.subtype) {
+                c.subtypes.push(ob.subtype);
+            }
+            c.power = ob.power;
+            c.toughness = ob.toughness;
         }
         c
     }
@@ -7880,7 +7953,7 @@ impl GameState {
         let mut types = crate::card::TypeSet::default();
         for g in &self.player(p).graveyard {
             if *g != except {
-                types = types.union(self.pool.get(self.objects[*g].def).types);
+                types = types.union(self.card_types(&self.objects[*g]));
             }
         }
         types
@@ -8553,7 +8626,7 @@ impl GameState {
             C::CardTypesInGraveyard(n) => {
                 let mut types = crate::card::TypeSet::default();
                 for g in &self.player(you).graveyard {
-                    types = types.union(self.pool.get(self.objects[*g].def).types);
+                    types = types.union(self.card_types(&self.objects[*g]));
                 }
                 types.len() >= *n
             }
@@ -10308,7 +10381,9 @@ impl GameState {
                 if matches!(spec, TargetSpec::CreatureCardInYourGraveyard) {
                     return obj.zone == Zone::Graveyard
                         && obj.owner == caster
-                        && self.pool.get(obj.def).is_creature();
+                        && self
+                            .card_types(obj)
+                            .contains(crate::card::CardType::Creature);
                 }
                 if let TargetSpec::GraveyardCard { filter, who, .. } = spec {
                     let whose = match who {
@@ -10522,7 +10597,9 @@ impl GameState {
                     if obj.zone != Zone::Stack || obj.kind == ObjKind::Ability {
                         return false;
                     }
-                    let creature = self.pool.get(obj.def).is_creature();
+                    let creature = self
+                        .card_types(obj)
+                        .contains(crate::card::CardType::Creature);
                     return match spec {
                         TargetSpec::CreatureSpell => creature,
                         TargetSpec::NoncreatureSpell => !creature,

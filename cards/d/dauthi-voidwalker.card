@@ -1,0 +1,9 @@
+card "Dauthi Voidwalker" {
+  oracle_id f1c2dbe2-fbe0-4058-bdf1-91d1b1832786
+  cost {B}{B}
+  type Creature — Dauthi Rogue
+  pt 3/2
+  keywords shadow
+  replace card put into an opponent's graveyard: exile with void counter
+  activated {T}, sacrifice this: choose exiled card an opponent owns with void counter; may play it this turn free
+}

@@ -157,6 +157,10 @@ impl GameState {
         }) {
             self.own_graveyard_replacers += 1;
         }
+        // Grist, the Hunger Tide: a creature card off the battlefield.
+        if self.pool.get(def).off_battlefield.is_some() {
+            self.off_battlefield_cards += 1;
+        }
         // A copy of a card made in exile to be cast (CR 707.12) is counted
         // there ("cards you own in exile", Crackling Drake) until it is
         // cast or ceases to exist (`remove_from_game`). A card brought
@@ -413,6 +417,16 @@ impl GameState {
         life_symbols: u8,
     ) -> SmallVec<[(CounterKind, u32); 2]> {
         let mut counters = SmallVec::new();
+        // "exile it with a void counter on it" (Dauthi Voidwalker): the
+        // counters an exile event gives (CR 122.1).
+        if to == Zone::Exile {
+            for (kind, n) in [enter.counters, enter.more].into_iter().flatten() {
+                if n > 0 {
+                    counters.push((kind, n));
+                }
+            }
+            return counters;
+        }
         if to != Zone::Battlefield {
             return counters;
         }
