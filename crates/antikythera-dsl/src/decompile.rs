@@ -2569,6 +2569,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },
             CoreEffect::DiscardAllButOne(who) => Effect::DiscardAllButOne(r(*who)),
+            CoreEffect::GraveyardToBottom { who } => Effect::GraveyardToBottom(r(*who)),
             CoreEffect::Flip { what } => Effect::Flip { what: r(*what) },
             CoreEffect::Meld { partner, into } => Effect::Meld {
                 pay: None,
@@ -3294,6 +3295,7 @@ impl Decompiler<'_> {
                 to: *to,
             },
             CoreEffect::WinGame { who } => Effect::WinGame { who: r(*who) },
+            CoreEffect::ChooseExiledCard { counter } => Effect::ChooseExiledCard(*counter),
             CoreEffect::ChooseExiledPlay { filter } => {
                 Effect::ChooseExiledPlay(self.filter(filter))
             }

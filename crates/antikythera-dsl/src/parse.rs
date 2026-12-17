@@ -5813,6 +5813,27 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Champion(f)))
             }
+            // `off battlefield 1/1 Insect creature` (Grist, the Hunger
+            // Tide; CR 113.6).
+            "off" if self.at_words(&["off", "battlefield"]) => {
+                self.pos += 2;
+                let Some(Tok::Pt {
+                    power,
+                    toughness,
+                    signed: false,
+                }) = self.next()
+                else {
+                    return self.fail("expected power/toughness such as 1/1");
+                };
+                let subtype = self.word()?;
+                self.expect_word("creature")?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::OffBattlefield {
+                    power,
+                    toughness,
+                    subtype,
+                }))
+            }
             // CR 702.155a.
             "read" if self.at_words(&["read", "ahead"]) => {
                 self.pos += 2;
@@ -8209,11 +8230,7 @@ impl P {
             || (self.at_word("firebending") && matches!(self.peek_at(1), Some(Tok::Num(_))))
             || self.granted_protection_ahead()
             || (self.at_words(&["hexproof", "from"])
-                && !self.at_words(&["hexproof", "from", "chosen", "color"])
-                && self
-                    .word_at(2)
-                    .as_deref()
-                    .is_some_and(|w| color(w).is_none()))
+                && !self.at_words(&["hexproof", "from", "chosen", "color"]))
             || (self.word_at(0).is_some_and(|w| {
                 matches!(
                     w.as_str(),
@@ -9478,6 +9495,17 @@ impl P {
                 what: crate::ast::OppDid::Drew,
                 filter: None,
                 n,
+            });
+        }
+        // `opponent has cast blue or black spell this turn` (Veil of
+        // Summer).
+        if self.eat_words(&["opponent", "has", "cast"]) {
+            let filter = self.filter()?;
+            self.expect_words(&["spell", "this", "turn"])?;
+            return Ok(StaticCond::OpponentDid {
+                what: crate::ast::OppDid::HasCast,
+                filter: Some(filter),
+                n: 1,
             });
         }
         // `opponent cast blue spell this turn` (not `opponent cast spell
@@ -16941,6 +16969,11 @@ impl P {
                     who: Some(subject),
                 })
             }
+            // `up to 1 target player puts graveyard on bottom random`
+            // (Endurance).
+            "put" | "puts" if self.eat_words(&["graveyard", "on", "bottom", "random"]) => {
+                Ok(Effect::GraveyardToBottom(subject))
+            }
             "put" | "puts" if self.at_words(&["hand", "on"]) => self
                 .whole_hand_to_library((explicit || subject != Recipient::You).then_some(subject)),
             "put" | "puts"
@@ -20456,6 +20489,13 @@ impl P {
             // "For each opponent, choose a land card that player owns
             // exiled this way. You may play the chosen cards for as long
             // as they remain exiled." (Ensign Pavel Chekov).
+            // `choose exiled card an opponent owns with void counter`
+            // (Dauthi Voidwalker).
+            "choose" if self.at_words(&["exiled", "card", "an", "opponent", "owns", "with"]) => {
+                self.pos += 6;
+                let kind = self.counter_kind()?;
+                Ok(Effect::ChooseExiledCard(kind))
+            }
             "choose" if self.at_words(&["per", "opponent"]) => {
                 self.pos += 2;
                 let filter = self.filter()?;
@@ -23451,6 +23491,24 @@ impl P {
                     less: Num::N(0),
                     affinity,
                     next: true,
+                })
+            }
+            // `spells you control can't be countered this turn` (Veil of
+            // Summer).
+            "spells"
+                if self.eat_words(&[
+                    "you",
+                    "control",
+                    "can't",
+                    "be",
+                    "countered",
+                    "this",
+                    "turn",
+                ]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
                 })
             }
             // `spells they cast cost {2} more this turn` (Academy
@@ -36926,7 +36984,13 @@ impl P {
             }
             "exile" => {
                 self.eat_word("it");
-                Outcome::Instead(Zone::Exile)
+                // `exile with void counter` (Dauthi Voidwalker).
+                if self.eat_word("with") {
+                    let kind = self.counter_kind()?;
+                    Outcome::ExileWithCounter(kind)
+                } else {
+                    Outcome::Instead(Zone::Exile)
+                }
             }
             "destroy" if self.at_words(&["next", "time"]) => {
                 self.pos += 2;

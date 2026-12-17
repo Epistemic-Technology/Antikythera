@@ -1143,9 +1143,10 @@ impl GameState {
             return;
         }
         let creature = |id: &ObjId| {
-            self.objects
-                .get(*id)
-                .is_some_and(|o| self.pool.get(o.def).is_creature())
+            self.objects.get(*id).is_some_and(|o| {
+                self.card_types(o)
+                    .contains(crate::card::CardType::Creature)
+            })
         };
         options.retain(|c| match c {
             Choice::PlayLand(_) => !lands,
@@ -2612,7 +2613,7 @@ impl GameState {
                     .map(|id| &self.objects[*id])
                     .filter(|o| o.kind != crate::state::ObjKind::Token)
                     .fold(crate::card::TypeSet::default(), |acc, o| {
-                        acc.union(self.pool.get(o.def).types)
+                        acc.union(self.card_types(o))
                     })
                     .len();
             }
@@ -2669,7 +2670,7 @@ impl GameState {
                     .map(|id| &self.objects[*id])
                     .filter(|o| o.kind != crate::state::ObjKind::Token)
                     .fold(crate::card::TypeSet::default(), |acc, o| {
-                        acc.union(self.pool.get(o.def).types)
+                        acc.union(self.card_types(o))
                     })
                     .len();
             }
@@ -2727,9 +2728,7 @@ impl GameState {
                             self.lki
                                 .get(&m.old)
                                 .map(|l| l.characteristics.types)
-                                .or_else(|| {
-                                    self.objects.get(m.new).map(|o| self.pool.get(o.def).types)
-                                })
+                                .or_else(|| self.objects.get(m.new).map(|o| self.card_types(o)))
                         })
                         .fold(crate::card::TypeSet::default(), crate::card::TypeSet::union)
                         .len()
@@ -2784,7 +2783,7 @@ impl GameState {
                 .map(|id| &self.objects[*id])
                 .filter(|o| o.kind != crate::state::ObjKind::Token)
                 .fold(crate::card::TypeSet::default(), |acc, o| {
-                    acc.union(self.pool.get(o.def).types)
+                    acc.union(self.card_types(o))
                 })
                 .len() as usize,
             // The target player, or the target's controller as it last
@@ -8901,7 +8900,7 @@ impl GameState {
             // The cards adding the most new types first (a stable sort:
             // graveyard order among equals).
             cands.sort_by_key(|c| {
-                let t = self.pool.get(self.objects[*c].def).types;
+                let t = self.card_types(&self.objects[*c]);
                 std::cmp::Reverse(t.union(have).len() - have.len())
             });
             let mut options: Vec<Choice> = Vec::new();
@@ -8914,7 +8913,7 @@ impl GameState {
                 break;
             }
             let id = cands.remove(k - usize::from(enough));
-            have = have.union(self.pool.get(self.objects[id].def).types);
+            have = have.union(self.card_types(&self.objects[id]));
             self.move_object(id, Zone::Exile, true);
         }
     }
@@ -16143,6 +16142,10 @@ impl GameState {
             })
             || (self.cost_change_sources > 0 && self.uncounterable_granted(id))
             || (!self.uncounterable_spells.is_empty() && self.uncounterable_spells.contains(&id))
+            // "Spells you control can't be countered this turn." (Veil of
+            // Summer).
+            || (!self.player_rules.is_empty()
+                && self.player_rule(controller, crate::card::PlayerRuleKind::SpellsUncounterable))
         {
             return;
         }
@@ -19890,7 +19893,7 @@ impl GameState {
         // judged, so the payment check sees it (`permission_rider`).
         let rider_for = |st: &Self, id: ObjId| -> crate::card::CastRider {
             let instant = st.objects.get(id).is_some_and(|o| {
-                let t = st.pool.get(o.def).types;
+                let t = st.card_types(o);
                 t.contains(crate::card::CardType::Instant)
                     || t.contains(crate::card::CardType::Sorcery)
             });
@@ -21064,7 +21067,10 @@ impl GameState {
         }
         let creatures: Vec<ObjId> = top
             .into_iter()
-            .filter(|id| self.pool.get(self.objects[*id].def).is_creature())
+            .filter(|id| {
+                self.card_types(&self.objects[*id])
+                    .contains(crate::card::CardType::Creature)
+            })
             .collect();
         let pick = match creatures.len() {
             0 => None,
@@ -21388,6 +21394,7 @@ impl GameState {
             keywords,
             protection,
             flash_for: None,
+            hexproof_from: None,
             duration,
         });
         self.bump();
@@ -22980,6 +22987,29 @@ impl GameState {
                     self.shuffle_library(p);
                 }
             }
+            // "puts all the cards from their graveyard on the bottom of
+            // their library in a random order" (Endurance; CR 401.4).
+            Effect::GraveyardToBottom { who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let mut cards = self.player(p).graveyard.clone();
+                    if cards.is_empty() {
+                        continue;
+                    }
+                    rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
+                    for c in cards {
+                        if self
+                            .objects
+                            .get(c)
+                            .is_some_and(|o| o.zone == Zone::Graveyard)
+                        {
+                            self.move_object(c, Zone::Library, false);
+                        }
+                    }
+                }
+            }
             Effect::Fight { a, b } => {
                 // "Create a Monster Role token attached to target creature
                 // you control. When you do, that creature fights ..."
@@ -23982,6 +24012,14 @@ impl GameState {
                     if let Target::Player(p) = t {
                         if matches!(self.pool.ability(*ability), AbilityDef::Protection(_)) {
                             self.grant_player(ctx, p, KeywordSet::NONE, Some(*ability));
+                        }
+                        // "You ... gain hexproof from blue and from black
+                        // until end of turn." (Veil of Summer, CR 702.11d).
+                        if matches!(self.pool.ability(*ability), AbilityDef::HexproofFrom(_)) {
+                            self.grant_player(ctx, p, KeywordSet::NONE, None);
+                            if let Some(g) = self.player_grants.last_mut() {
+                                g.hexproof_from = Some(*ability);
+                            }
                         }
                         // "You may cast spells this turn as though they had
                         // flash." (Alchemist's Refuge, CR 702.8): every
@@ -29770,6 +29808,38 @@ impl GameState {
                         self.add_counters(id, k, n);
                     }
                 }
+            }
+            // "Choose an exiled card an opponent owns with a void counter
+            // on it." (Dauthi Voidwalker; CR 608.2d).
+            Effect::ChooseExiledCard { counter } => {
+                let you = ctx.controller;
+                let cards: Vec<ObjId> = self
+                    .players_in_game()
+                    .filter(|p| *p != you)
+                    .flat_map(|p| self.player(p).exile.iter().copied())
+                    .filter(|id| {
+                        self.objects
+                            .get(*id)
+                            .is_some_and(|o| o.zone == Zone::Exile && o.counters(*counter) > 0)
+                    })
+                    .collect();
+                ctx.created = None;
+                if cards.is_empty() {
+                    return;
+                }
+                let k = if cards.len() == 1 {
+                    0
+                } else {
+                    let options: Vec<Choice> = cards
+                        .iter()
+                        .map(|id| Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        })
+                        .collect();
+                    self.choose_mid(you, DecisionKind::ChooseCard, options)
+                };
+                ctx.created = Some(cards[k.min(cards.len() - 1)]);
             }
             Effect::ChooseExiledPlay { filter } => {
                 let you = ctx.controller;

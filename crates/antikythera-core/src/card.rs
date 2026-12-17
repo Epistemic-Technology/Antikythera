@@ -7991,6 +7991,13 @@ pub enum Effect {
         #[serde(default)]
         permanents: bool,
     },
+    /// "up to one target player puts all the cards from their graveyard
+    /// on the bottom of their library in a random order" (Endurance): each
+    /// recipient player's graveyard goes under their library, in an order
+    /// no player chooses (CR 401.4); the library isn't shuffled.
+    GraveyardToBottom {
+        who: Recipient,
+    },
     /// `a` fights `b` (CR 701.12): each deals damage equal to its power to
     /// the other.
     Fight {
@@ -9774,6 +9781,15 @@ pub enum Effect {
     ChooseExiledPlay {
         filter: ObjFilter,
     },
+    /// "Choose an exiled card an opponent owns with a void counter on it."
+    /// (Dauthi Voidwalker; CR 608.2d: chosen as it resolves, not
+    /// targeted): of the cards in exile an opponent of the controller
+    /// owns with a counter of `counter` on them, the controller chooses
+    /// one, which becomes the resolution's card ("it",
+    /// `EffectCtx::created`) for the effects after it.
+    ChooseExiledCard {
+        counter: CounterKind,
+    },
     /// Firebending's effect (CR 702.189a): "add N {R}. Until end of
     /// combat, you don't lose this mana as steps and phases end."
     Firebend(Num),
@@ -10822,6 +10838,7 @@ impl Effect {
                 | Effect::FixAmount { .. }
                 | Effect::ChooseAct { .. }
                 | Effect::ChooseExiledPlay { .. }
+                | Effect::ChooseExiledCard { .. }
                 // Which of the cards exiled with it (Muse Vessel).
                 | Effect::ChooseLinked(_)
                 | Effect::Forage
@@ -12316,6 +12333,10 @@ pub enum PlayerRuleKind {
     /// "Until end of turn, your life total can't change" (Flare of
     /// Fortitude; as `PlayerStaticKind::LifeCantChange`).
     LifeCantChange,
+    /// "Spells you control can't be countered this turn." (Veil of
+    /// Summer; CR 101.2): an effect that would counter a spell the player
+    /// controls does nothing to it, for spells cast later this turn too.
+    SpellsUncounterable,
 }
 
 impl PlayerRuleKind {
@@ -12765,6 +12786,11 @@ pub enum Replacement {
     RaiseTo(Num),
     /// Put the card into this zone instead.
     Instead(crate::state::Zone),
+    /// "If a card would be put into an opponent's graveyard from anywhere,
+    /// instead exile it with a void counter on it." (Dauthi Voidwalker; CR
+    /// 614.1a, 122.1): the card goes to exile with one counter of this
+    /// kind on it.
+    ExileWithCounter(CounterKind),
     /// Reveal the card and shuffle it into its owner's library instead
     /// (Darksteel Colossus).
     ShuffleIntoLibrary,
@@ -16666,6 +16692,16 @@ impl Effect {
     }
 }
 
+/// `CardDef::off_battlefield`: what a card is anywhere but on the
+/// battlefield, in addition to its other types ("it's a 1/1 Insect
+/// creature", Grist, the Hunger Tide).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub struct OffBattlefield {
+    pub power: i16,
+    pub toughness: i16,
+    pub subtype: Subtype,
+}
+
 /// Printed characteristics plus abilities (CR 109.3, 200.1).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 #[allow(clippy::struct_excessive_bools)] // independent facts
@@ -17069,6 +17105,12 @@ pub struct CardDef {
     /// triggers only the chapter it starts at.
     #[serde(default)]
     pub read_ahead: bool,
+    /// "As long as Grist isn't on the battlefield, it's a 1/1 Insect
+    /// creature in addition to its other types." (Grist, the Hunger Tide;
+    /// CR 113.6): a static ability that works in every zone but the
+    /// battlefield (`GameState::off_battlefield_cards`).
+    #[serde(default)]
+    pub off_battlefield: Option<OffBattlefield>,
     /// Haunt on an instant or sorcery (CR 702.55a): "When this spell is
     /// put into a graveyard during its resolution, exile it haunting
     /// target creature.", triggered as the resolved spell goes there.
@@ -20700,6 +20742,7 @@ impl Builder {
             haunt_spell: None,
             reconfigure: false,
             read_ahead: false,
+            off_battlefield: None,
             cleaved: None,
             cleave_face: None,
             prowl: false,
@@ -21152,6 +21195,14 @@ impl Builder {
             evoke: false,
         }));
         self.0.cleaved = Some(Box::new(cleaved));
+        self
+    }
+
+    /// "As long as this isn't on the battlefield, it's a 1/1 Insect
+    /// creature in addition to its other types." (CR 113.6).
+    #[must_use]
+    pub fn off_battlefield(mut self, ob: OffBattlefield) -> Self {
+        self.0.off_battlefield = Some(ob);
         self
     }
 

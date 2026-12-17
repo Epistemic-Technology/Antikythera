@@ -1,0 +1,9 @@
+card "Endurance" {
+  oracle_id c85d824b-c190-4d04-ab99-918ad0e6516c
+  cost {1}{G}{G}
+  type Creature — Elemental Incarnation
+  pt 3/4
+  keywords flash, reach
+  triggered when this enters: up to 1 target player puts graveyard on bottom random
+  evoke exile green card from hand
+}

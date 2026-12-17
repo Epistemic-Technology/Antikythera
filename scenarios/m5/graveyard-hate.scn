@@ -1,0 +1,417 @@
+# Modern graveyard hate and its company: Endurance (a graveyard put on
+# the bottom of its library in a random order), Dauthi Voidwalker (cards
+# going to an opponent's graveyard exiled with void counters; one of them
+# played free), Veil of Summer (spells that can't be countered this turn;
+# a player and permanents with hexproof from blue and from black), and
+# Grist, the Hunger Tide (a creature card everywhere but the battlefield,
+# CR 113.6).
+
+# ---- Endurance ---------------------------------------------------------------
+
+scenario "Endurance: flashed in, B's graveyard goes under B's library" {
+  battlefield A: 3 "Forest"
+  hand A: "Endurance"
+  graveyard B: "Hill Giant", "Shock"
+  library B: "Island", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Endurance"
+  turn 2 end A: trigger "Endurance" targeting player B
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Endurance"
+  assert graveyard B count 0
+  assert library B contains "Hill Giant"
+  assert library B contains "Shock"
+  assert library B count 4
+}
+
+scenario "Endurance: the cards go to the bottom; the top card stays on top" {
+  battlefield A: 3 "Forest"
+  hand A: "Endurance"
+  graveyard B: "Hill Giant"
+  library B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance"
+  turn 1 A: trigger "Endurance" targeting player B
+  run_to turn 2 precombat_main
+  assert hand B contains "Island"
+  assert library B contains "Hill Giant"
+  assert library B count 1
+}
+
+scenario "Endurance: evoked in response to a reanimation spell, the target is gone" {
+  battlefield B: 5 "Swamp"
+  hand A: "Endurance", "Llanowar Elves"
+  graveyard B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Unburial Rites" targeting "Hill Giant"
+  turn 2 A: cast "Endurance" alternative discarding "Llanowar Elves" in response to "Unburial Rites"
+  turn 2 A: trigger "Endurance" targeting player B
+  hand B: "Unburial Rites"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert library B contains "Hill Giant"
+  assert exile A contains "Llanowar Elves"
+  assert graveyard A contains "Endurance"
+}
+
+scenario "Endurance: evoke needs a green card to exile" {
+  hand A: "Endurance", "Hill Giant"
+  illegal turn 1 A: cast "Endurance" alternative discarding "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Endurance"
+}
+
+scenario "Endurance: up to one target player, none chosen, moves nothing" {
+  battlefield A: 3 "Forest"
+  hand A: "Endurance"
+  graveyard B: "Hill Giant"
+  turn 1 A: cast "Endurance"
+  turn 1 A: trigger "Endurance" targeting none
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Endurance: its controller may target themselves" {
+  battlefield A: 3 "Forest"
+  hand A: "Endurance"
+  graveyard A: "Grizzly Bears", "Shock"
+  library A: "Forest"
+  turn 1 A: cast "Endurance"
+  turn 1 A: trigger "Endurance" targeting player A
+  run_to turn 1 end
+  assert graveyard A count 0
+  assert library A count 3
+}
+
+# ---- Dauthi Voidwalker ---------------------------------------------------------
+
+scenario "Dauthi Voidwalker: an opponent's creature that dies is exiled with a void counter" {
+  battlefield A: "Dauthi Voidwalker", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B lacks "Grizzly Bears"
+  assert exile B contains "Grizzly Bears"
+  assert counters "Grizzly Bears" void 1
+  assert graveyard A contains "Shock"
+}
+
+scenario "Dauthi Voidwalker: an exiled creature doesn't die, so its dies trigger doesn't" {
+  battlefield A: "Dauthi Voidwalker", "Mountain"
+  battlefield B: "Doomed Traveler"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Doomed Traveler"
+  run_to turn 1 end
+  assert exile B contains "Doomed Traveler"
+  assert battlefield B lacks "Spirit"
+}
+
+scenario "Dauthi Voidwalker: an opponent's resolved instant is exiled with a void counter" {
+  battlefield A: "Dauthi Voidwalker"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert exile B contains "Lightning Bolt"
+  assert counters "Lightning Bolt" void 1
+}
+
+scenario "Dauthi Voidwalker: its controller's own cards go to the graveyard" {
+  battlefield A: "Dauthi Voidwalker", "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Dauthi Voidwalker: a milled card is exiled with a void counter" {
+  battlefield A: "Dauthi Voidwalker", "Island"
+  hand A: "Thought Scour"
+  library B: "Hill Giant", "Forest", "Island"
+  turn 1 A: cast "Thought Scour" targeting player B
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Forest"
+  assert graveyard B count 0
+}
+
+scenario "Dauthi Voidwalker: sacrificed, A casts B's exiled creature without paying" {
+  battlefield A: "Dauthi Voidwalker", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 2 A: wait
+  turn 2 A: activate "Dauthi Voidwalker"
+  turn 2 A: cast "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Dauthi Voidwalker"
+  assert tapped "Mountain"
+}
+
+scenario "Dauthi Voidwalker: an exiled card without a void counter can't be chosen" {
+  battlefield A: "Dauthi Voidwalker"
+  exile B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Dauthi Voidwalker"
+  turn 2 A: wait
+  turn 2 A: check cannot_cast "Hill Giant"
+  run_to turn 2 end
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Dauthi Voidwalker: a land with a void counter is played as the land play" {
+  battlefield A: "Dauthi Voidwalker", "Island"
+  hand A: "Thought Scour", "Forest"
+  library B: "Swamp", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Thought Scour" targeting player B
+  turn 2 A: wait
+  turn 2 A: activate "Dauthi Voidwalker"
+  turn 2 A: choose "Swamp"
+  turn 2 A: play "Swamp"
+  turn 2 A: check cannot_cast "Forest"
+  run_to turn 2 end
+  assert battlefield A contains "Swamp"
+}
+
+scenario "Dauthi Voidwalker: the permission ends with the turn" {
+  battlefield A: "Dauthi Voidwalker", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 2 A: wait
+  turn 2 A: activate "Dauthi Voidwalker"
+  run_to turn 4 precombat_main
+  turn 4 A: check cannot_cast "Hill Giant"
+  run_to turn 4 end
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Dauthi Voidwalker: shadow, blocked only by shadow" {
+  battlefield A: "Dauthi Voidwalker"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Dauthi Voidwalker"
+  illegal turn 2 B: block "Dauthi Voidwalker" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+
+# ---- Veil of Summer -----------------------------------------------------------
+
+scenario "Veil of Summer: in response to a counterspell, the spell resolves and Veil draws" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears", "Veil of Summer"
+  hand B: "Counterspell"
+  library A: "Forest", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 A: cast "Veil of Summer" in response to "Counterspell"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Counterspell"
+  assert hand A count 1
+}
+
+scenario "Veil of Summer: no blue or black spell from an opponent, no card" {
+  battlefield A: "Forest"
+  hand A: "Veil of Summer"
+  library A: "Forest", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Veil of Summer"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Veil of Summer: a spell cast after it resolves can't be countered either" {
+  battlefield A: 5 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Veil of Summer", "Grizzly Bears"
+  hand B: "Counterspell"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Veil of Summer"
+  turn 2 A: wait
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Veil of Summer: the opponent's spells can still be countered" {
+  battlefield A: "Forest", 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Veil of Summer", "Counterspell"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Veil of Summer"
+  turn 2 begin_combat B: cast "Lightning Bolt" targeting player A
+  turn 2 begin_combat A: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert life A 20
+}
+
+scenario "Veil of Summer: the Veil itself can be countered" {
+  battlefield A: 4 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Veil of Summer", "Grizzly Bears"
+  hand B: "Counterspell", "Counterspell"
+  battlefield B: 2 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Veil of Summer"
+  turn 2 B: cast "Counterspell" targeting "Veil of Summer" in response to "Veil of Summer"
+  turn 2 A: wait
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Veil of Summer"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Veil of Summer: a creature gains hexproof from black, not from red" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: 2 "Swamp", "Mountain"
+  hand A: "Veil of Summer"
+  hand B: "Doom Blade", "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Veil of Summer"
+  illegal turn 2 begin_combat B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Veil of Summer: its controller gains hexproof from blue" {
+  battlefield A: "Forest"
+  battlefield B: "Island"
+  hand A: "Veil of Summer"
+  hand B: "Thought Scour"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Veil of Summer"
+  illegal turn 2 begin_combat B: cast "Thought Scour" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand B contains "Thought Scour"
+}
+
+scenario "Veil of Summer: the hexproof ends with the turn" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand A: "Veil of Summer"
+  hand B: "Doom Blade"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Veil of Summer"
+  run_to turn 3 precombat_main
+  turn 3 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 3 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# ---- Grist, the Hunger Tide ------------------------------------------------------
+
+scenario "Grist: on the battlefield it is a planeswalker and not a creature" {
+  battlefield A: "Grist, the Hunger Tide"
+  run_to turn 1 precombat_main
+  assert is not "Grist, the Hunger Tide" creature
+  assert is "Grist, the Hunger Tide" planeswalker
+  assert counters "Grist, the Hunger Tide" loyalty 3
+}
+
+scenario "Grist: in the hand it is a creature card, so Essence Scatter counters it" {
+  battlefield A: "Forest", "Swamp", "Bayou"
+  battlefield B: 2 "Island"
+  hand A: "Grist, the Hunger Tide"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Grist, the Hunger Tide"
+  turn 1 B: cast "Essence Scatter" targeting "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert graveyard A contains "Grist, the Hunger Tide"
+  assert is "Grist, the Hunger Tide" creature
+  assert is "Grist, the Hunger Tide" Insect
+}
+
+scenario "Grist: as a creature spell it isn't a noncreature spell for Negate" {
+  battlefield A: "Forest", "Swamp", "Bayou"
+  battlefield B: 2 "Island"
+  hand A: "Grist, the Hunger Tide"
+  hand B: "Negate"
+  turn 1 A: cast "Grist, the Hunger Tide"
+  illegal turn 1 B: cast "Negate" targeting "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "Grist: +1 makes an Insect and mills; a milled Insect card repeats it" {
+  battlefield A: "Grist, the Hunger Tide"
+  library A: "Grist, the Hunger Tide", "Forest", "Island"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 1
+  run_to turn 1 end
+  assert battlefield A contains 2 "Insect"
+  assert graveyard A contains "Grist, the Hunger Tide"
+  assert graveyard A contains "Forest"
+  assert library A count 1
+  assert counters "Grist, the Hunger Tide" loyalty 5
+}
+
+scenario "Grist: +1 milling a non-Insect stops" {
+  battlefield A: "Grist, the Hunger Tide"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 1
+  run_to turn 1 end
+  assert battlefield A contains 1 "Insect"
+  assert library A count 1
+  assert counters "Grist, the Hunger Tide" loyalty 4
+}
+
+scenario "Grist: -2 sacrifices a creature to destroy a creature" {
+  battlefield A: "Grist, the Hunger Tide", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 2
+  turn 1 A: trigger "Grist, the Hunger Tide" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert counters "Grist, the Hunger Tide" loyalty 1
+}
+
+scenario "Grist: -2 declined destroys nothing" {
+  battlefield A: "Grist, the Hunger Tide", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 2
+  turn 1 A: decline "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+# The -5 from 5 loyalty leaves Grist with none: it goes to the graveyard
+# as the ability is put on the stack (CR 704.5i) and is counted there, a
+# creature card, with the other Grist and the Bears.
+scenario "Grist: -5 counts creature cards in the graveyard, Grist itself too" {
+  battlefield A: "Grist, the Hunger Tide" with 5 loyalty
+  graveyard A: "Grist, the Hunger Tide", "Grizzly Bears", "Forest"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 3
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A count 4
+}
+
+scenario "Grist: a creature card in the graveyard, returned it is a planeswalker" {
+  battlefield A: 5 "Swamp"
+  hand A: "Unburial Rites"
+  graveyard A: "Grist, the Hunger Tide"
+  turn 1 A: cast "Unburial Rites" targeting "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains "Grist, the Hunger Tide"
+  assert is not "Grist, the Hunger Tide" creature
+  assert counters "Grist, the Hunger Tide" loyalty 3
+}

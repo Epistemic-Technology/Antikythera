@@ -2116,6 +2116,24 @@ impl Compiler<'_> {
             // permanent leaves the battlefield, return the exiled card to
             // the battlefield under its owner's control."
             // CR 702.155a.
+            // CR 113.6: a creature card anywhere but on the battlefield.
+            if let Ability::Mechanic(Mechanic::OffBattlefield {
+                power,
+                toughness,
+                subtype,
+            }) = a
+            {
+                let st = self.pool.subtype(subtype);
+                if !st.is_creature_type() {
+                    return self.err("`off battlefield` needs a creature type");
+                }
+                b = b.off_battlefield(antikythera_core::card::OffBattlefield {
+                    power: i16::try_from(*power).unwrap_or(0),
+                    toughness: i16::try_from(*toughness).unwrap_or(0),
+                    subtype: st,
+                });
+                continue;
+            }
             if let Ability::Mechanic(Mechanic::ReadAhead) = a {
                 if !card.subtypes.iter().any(|s| s == "Saga") {
                     return self.err("read ahead on a card that isn't a Saga");
@@ -3832,7 +3850,7 @@ impl Compiler<'_> {
                 use crate::ast::OppDid;
                 let kind = match what {
                     OppDid::HadEnter => TurnEvent::Entered,
-                    OppDid::Cast => TurnEvent::Cast,
+                    OppDid::Cast | OppDid::HasCast => TurnEvent::Cast,
                     OppDid::GainedLife => TurnEvent::LifeGained,
                     OppDid::Drew => TurnEvent::Drew,
                     OppDid::CardsToGraveyard => TurnEvent::CardToGraveyard,
@@ -7814,6 +7832,9 @@ impl Compiler<'_> {
             }
             Effect::Transform { what } => out.push(CoreEffect::Transform { what: r(*what) }),
             Effect::DiscardAllButOne(who) => out.push(CoreEffect::DiscardAllButOne(r(*who))),
+            Effect::GraveyardToBottom(who) => {
+                out.push(CoreEffect::GraveyardToBottom { who: r(*who) });
+            }
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
             Effect::Meld { partner, into, pay } => {
                 let meld = CoreEffect::Meld {
@@ -8045,6 +8066,9 @@ impl Compiler<'_> {
                 });
             }
             Effect::WinGame { who } => out.push(CoreEffect::WinGame { who: r(*who) }),
+            Effect::ChooseExiledCard(k) => {
+                out.push(CoreEffect::ChooseExiledCard { counter: *k });
+            }
             Effect::ChooseExiledPlay(f) => out.push(CoreEffect::ChooseExiledPlay {
                 filter: self.filter(f),
             }),
@@ -15483,6 +15507,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Unleash
         | Mechanic::Haunt
         | Mechanic::ReadAhead
+        | Mechanic::OffBattlefield { .. }
         | Mechanic::Champion(_)
         | Mechanic::Reconfigure(_)
         | Mechanic::Cleave(..)
