@@ -3378,13 +3378,21 @@ impl Decompiler<'_> {
             CoreEffect::ExchangeLifeBetween { who } => Effect::ExchangeLifeBetween { who: r(*who) },
             CoreEffect::CrossReveal { who } => Effect::CrossReveal { who: r(*who) },
             CoreEffect::OpponentsCastFromHandOnly => Effect::OpponentsCastFromHandOnly,
+            CoreEffect::RestartGame => Effect::RestartGame,
             CoreEffect::CantAttackThisTurn { who } => Effect::CantAttackThisTurn { who: r(*who) },
             CoreEffect::CantAttackYouThisTurn { who } => {
                 Effect::CantAttackYouThisTurn { who: r(*who) }
             }
-            CoreEffect::ControlPlayer { who, combat_only } => Effect::ControlPlayer {
+            CoreEffect::ControlPlayer {
+                who,
+                combat_only,
+                gain,
+                then_extra,
+            } => Effect::ControlPlayer {
                 who: r(*who),
                 combat_only: *combat_only,
+                gain: *gain,
+                then_extra: *then_extra,
             },
             CoreEffect::GiveControl { of, to, to_owners } => Effect::GiveControl {
                 of: r(*of),

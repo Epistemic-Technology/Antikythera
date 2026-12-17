@@ -1,0 +1,317 @@
+# Emrakul, the Promised End; Ulamog, the Defiler; Karn Liberated.
+
+# --- Emrakul, the Promised End ----------------------------------------------
+
+scenario "Emrakul costs {1} less for each card type among cards in your graveyard" {
+  battlefield A: 9 "Wastes"
+  graveyard A: "Grizzly Bears", "Forest", "Lightning Bolt", "Divination"
+  hand A: "Emrakul, the Promised End"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Emrakul, the Promised End"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Emrakul, the Promised End"
+  assert tapped_count "Wastes" 9
+}
+
+scenario "Emrakul: three card types leave it costing {10}" {
+  battlefield A: 9 "Wastes"
+  # Two creature cards are one card type; supertypes and subtypes don't count.
+  graveyard A: "Grizzly Bears", "Hill Giant", "Forest", "Lightning Bolt"
+  hand A: "Emrakul, the Promised End"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_cast "Emrakul, the Promised End"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Emrakul, the Promised End"
+}
+
+scenario "Emrakul: you control the opponent's next turn, then they take an extra turn" {
+  battlefield A: 13 "Wastes"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Emrakul, the Promised End"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Emrakul, the Promised End"
+  # Turn 4 is B's: A makes B's decisions, and attacks with B's Grizzly Bears
+  # into A's Emrakul's controller (A).
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 18
+  # Turn 5 is B's extra turn, B's own decisions again: B attacks with Hill
+  # Giant; Emrakul doesn't block (unscripted).
+  turn 5 B: attack "Hill Giant"
+  run_to turn 5 end
+  assert turn 5
+  assert life A 15
+  # Then A's turn comes.
+  run_to turn 6 upkeep
+  assert turn 6
+  assert battlefield A contains "Emrakul, the Promised End"
+}
+
+scenario "Emrakul: the turn after the controlled one is the extra turn, not A's" {
+  battlefield A: 13 "Wastes", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Emrakul, the Promised End"
+  library A: "Island", "Island", "Island"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Emrakul, the Promised End"
+  # B draws in turn 4 and again in the extra turn 5; A doesn't draw until 6.
+  run_to turn 5 precombat_main
+  assert library B count 2
+  assert library A count 3
+  run_to turn 6 precombat_main
+  assert library A count 2
+  assert library B count 2
+}
+
+scenario "Emrakul's cast trigger resolves though the spell is countered" {
+  battlefield A: 13 "Wastes"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand A: "Emrakul, the Promised End"
+  hand B: "Counterspell"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Emrakul, the Promised End"
+  turn 3 B: cast "Counterspell" targeting "Emrakul, the Promised End"
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert graveyard A contains "Emrakul, the Promised End"
+  assert life A 18
+  run_to turn 5 upkeep
+  assert turn 5
+  run_through turn 5 end
+  run_to turn 6 upkeep
+  assert turn 6
+}
+
+scenario "Emrakul has protection from instants, not from sorceries" {
+  battlefield A: "Emrakul, the Promised End"
+  battlefield B: 4 "Mountain", 4 "Swamp"
+  hand B: "Lightning Bolt", "Doom Blade", "Damnation"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Emrakul, the Promised End"
+  illegal turn 2 B: cast "Doom Blade" targeting "Emrakul, the Promised End"
+  turn 2 B: cast "Damnation"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Emrakul, the Promised End"
+}
+
+scenario "Emrakul flies and tramples" {
+  battlefield A: "Emrakul, the Promised End"
+  battlefield B: "Grizzly Bears", "Giant Spider"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Emrakul, the Promised End"
+  turn 3 B: block "Emrakul, the Promised End" with "Giant Spider"
+  turn 3 A: assign "Emrakul, the Promised End" to "Giant Spider" 4, player B 9
+  run_to turn 3 postcombat_main
+  assert life B 11
+  assert graveyard B contains "Giant Spider"
+}
+
+# --- Ulamog, the Defiler -----------------------------------------------------
+
+scenario "Ulamog's cast trigger exiles the top half of target opponent's library, rounded up" {
+  battlefield A: 10 "Wastes"
+  hand A: "Ulamog, the Defiler"
+  library B: "Island", "Island", "Island", "Island", "Island", "Forest", "Forest", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ulamog, the Defiler"
+  run_to turn 3 postcombat_main
+  assert exile B count 5
+  assert library B count 4
+  assert library B lacks "Island"
+}
+
+scenario "Ulamog enters with counters equal to the greatest mana value among cards in exile" {
+  battlefield A: 10 "Wastes"
+  hand A: "Ulamog, the Defiler"
+  exile A: "Hill Giant"
+  exile B: "Emrakul, the Aeons Torn", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ulamog, the Defiler"
+  run_to turn 3 postcombat_main
+  assert counters "Ulamog, the Defiler" +1/+1 15
+  assert pt "Ulamog, the Defiler" 22 22
+}
+
+scenario "Ulamog enters with no counters when nothing in exile has a mana value" {
+  battlefield A: 10 "Wastes"
+  hand A: "Ulamog, the Defiler"
+  library B: "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ulamog, the Defiler"
+  run_to turn 3 postcombat_main
+  assert exile B count 1
+  assert pt "Ulamog, the Defiler" 7 7
+}
+
+scenario "Ulamog has annihilator X, X the +1/+1 counters on it as the ability resolves" {
+  battlefield A: "Ulamog, the Defiler" with 3 +1/+1
+  battlefield B: "Grizzly Bears", "Hill Giant", 3 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Ulamog, the Defiler"
+  turn 3 declare_attackers B: choose "Grizzly Bears"
+  turn 3 declare_attackers B: choose "Hill Giant"
+  turn 3 declare_attackers B: choose "Forest"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains 2 "Forest"
+  assert life B 10
+}
+
+scenario "Ulamog with no counters has annihilator 0" {
+  battlefield A: "Ulamog, the Defiler"
+  battlefield B: "Grizzly Bears", 3 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Ulamog, the Defiler"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains 3 "Forest"
+  assert life B 13
+}
+
+scenario "Ulamog's ward: the spell is countered unless its controller sacrifices two permanents" {
+  battlefield A: "Ulamog, the Defiler"
+  battlefield B: 2 "Swamp", "Grizzly Bears", "Hill Giant"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Ulamog, the Defiler"
+  turn 2 B: decline "Ulamog, the Defiler"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ulamog, the Defiler"
+  assert graveyard B contains "Doom Blade"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Ulamog's ward paid by sacrificing two permanents" {
+  battlefield A: "Ulamog, the Defiler"
+  battlefield B: 2 "Swamp", "Grizzly Bears", "Hill Giant"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Ulamog, the Defiler"
+  turn 2 B: accept "Ulamog, the Defiler"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 B: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ulamog, the Defiler"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# --- Karn Liberated ----------------------------------------------------------
+
+scenario "Karn +4: target player exiles a card from their hand" {
+  battlefield A: "Karn Liberated"
+  hand B: "Lightning Bolt", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 3 B: choose "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert counters "Karn Liberated" loyalty 10
+  assert exile B contains "Grizzly Bears"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Karn -3: exile target permanent" {
+  battlefield A: "Karn Liberated"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert counters "Karn Liberated" loyalty 3
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Karn -14 can't be activated with less loyalty" {
+  battlefield A: "Karn Liberated" with 7 loyalty
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Karn Liberated" ability 3
+  run_to turn 3 postcombat_main
+}
+
+scenario "Karn -14 restarts the game; the non-Aura permanent cards it exiled begin under its controller's control" {
+  life A 6
+  life B 9
+  battlefield A: "Karn Liberated" with 14 loyalty, "Wastes", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel", "Soldier"
+  hand A: "Lightning Bolt"
+  hand B: "Shock", "Pacifism", "Forest"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  # Karn exiles Hill Giant (−3), then B's Pacifism and Serra Angel are not
+  # its own (exiled with Karn only by its abilities).
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  run_to turn 4 precombat_main
+  # B's turn passes; A's next turn: +4 has B exile Pacifism (an Aura).
+  turn 5 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 5 B: choose "Pacifism"
+  run_to turn 5 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Pacifism"
+  assert counters "Karn Liberated" loyalty 15
+  # Turn 7: −14 restarts the game.
+  turn 7 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert turn 1
+  assert life A 20
+  assert life B 20
+  # Hill Giant (B's card) begins the new game on A's battlefield; Pacifism,
+  # an Aura, went back into B's deck with every other card.
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A count 1
+  assert battlefield B count 0
+  assert exile B count 0
+  assert hand A count 7
+  assert hand B count 7
+  # A's deck: Karn, Wastes, Grizzly Bears, Lightning Bolt and A's eight
+  # Islands (those drawn on turns 5 and 7 among them); B's: Serra Angel,
+  # Shock, Pacifism, Forest and eight Swamps, the token gone. 12 cards
+  # each, 7 in hand.
+  assert library A count 5
+  assert library B count 5
+}
+
+scenario "Karn's restart: its controller starts, untaps, and may attack with the creatures it kept" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Hill Giant" tapped
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 A: attack "Hill Giant"
+  game 2 run_to turn 1 postcombat_main
+  assert turn 1
+  assert life B 17
+  # The starting player skips the first turn's draw.
+  assert hand A count 7
+}
+
+scenario "Karn's restart at exactly 14 loyalty: Karn is gone but its ability still restarts the game" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Grizzly Bears"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Grizzly Bears"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "Karn's restart: the kept cards enter together, so a Clone among them has nothing to copy" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Hill Giant"
+  hand B: "Clone"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 7 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+  assert graveyard B contains "Clone"
+}

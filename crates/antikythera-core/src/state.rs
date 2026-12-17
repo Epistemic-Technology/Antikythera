@@ -1569,6 +1569,16 @@ pub struct NameRule {
 /// skipped turn isn't taken, CR 723.1b). Only control of the player
 /// changes (CR 723.3): objects keep their controllers, and the controlled
 /// player stays the active player.
+/// A pending restart of the game (CR 727): the player whose ability
+/// restarted it (the new game's starting player, CR 727.1a) and the cards
+/// left in exile (CR 727.5), to be put onto the battlefield under that
+/// player's control as the ability finishes resolving (Karn Liberated).
+#[derive(Clone, Debug)]
+pub struct Restart {
+    pub by: PlayerId,
+    pub keep: Vec<ObjId>,
+}
+
 #[derive(Copy, Clone, Debug)]
 pub struct PlayerControl {
     pub controller: PlayerId,
@@ -3103,6 +3113,20 @@ pub struct GameState {
     /// Players controlled by other players (CR 723), pending or during
     /// their turn.
     pub player_control: Vec<PlayerControl>,
+    /// "After that turn, that player takes an extra turn." (Emrakul, the
+    /// Promised End): a player and the turn the extra turn follows, `None`
+    /// until that player's next turn begins (like `PlayerControl::turn`).
+    /// Empty in nearly every game.
+    pub extra_after_next: Vec<(PlayerId, Option<u32>)>,
+    /// "Restart the game" (Karn Liberated, CR 727): set as the ability
+    /// resolves, done once the resolution has finished
+    /// (`GameState::restart_game`).
+    pub restart: Option<Box<Restart>>,
+    /// The cards a restart left in exile, put onto the battlefield under
+    /// `.0`'s control just before the first turn's untap step (CR 727.4).
+    pub restart_return: Option<(PlayerId, Vec<ObjId>)>,
+    /// How many times this game has been restarted (CR 727).
+    pub restarts: u32,
     /// "Until your next turn, your opponents can't cast spells from
     /// anywhere other than their hands." (Avatar's Wrath): the players
     /// whose opponents can't, until each one's next turn begins.
@@ -5895,6 +5919,9 @@ impl GameState {
             // enters, choose a creature type" (Leyline of Transformation,
             // CR 614.12) asks then. Once per such card a game.
             || matches!(self.flow, Flow::OpeningHand { .. })
+            // The cards a restart left in exile enter as the first turn
+            // begins (CR 727.4), at whatever pregame action ends it.
+            || self.restart_return.is_some()
             // A mana-boost trigger (CR 605.1b) resolves while mana is paid
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0

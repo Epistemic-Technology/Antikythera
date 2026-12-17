@@ -754,6 +754,10 @@ impl GameState {
             cast_caps: Vec::new(),
             name_rules: Vec::new(),
             player_control: Vec::new(),
+            extra_after_next: Vec::new(),
+            restart: None,
+            restart_return: None,
+            restarts: 0,
             hand_only_casts: Vec::new(),
             attacked_this_turn: Vec::new(),
             attack_bans: Vec::new(),
@@ -922,6 +926,11 @@ impl GameState {
             // the `Engine` rolls back and asks (see `Engine::advance`).
             if self.mid.pending.is_some() {
                 return StepResult::Decision(self.mid.pending.clone().expect("checked"));
+            }
+            // CR 727: an ability that restarts the game has finished its
+            // resolution's part in this one.
+            if self.restart.is_some() {
+                self.restart_game();
             }
             if let Some(result) = self.check_game_over() {
                 return StepResult::Over(result);
@@ -3903,7 +3912,121 @@ impl GameState {
             turn: 1,
             player: self.starting_player,
         });
+        // CR 727.4: the ability that restarted the game finishes resolving
+        // just before the first turn's untap step: the cards it left in
+        // exile enter under its controller's control (Karn Liberated).
+        // Its controller is the starting player (727.1a), so the untap
+        // step finds them under that player's control since the turn
+        // began; what they trigger waits for the upkeep's priority.
+        // They enter at once: what triggers on one entering sees the others
+        // (CR 603.6a), and a Clone among them can't copy another.
+        if let Some((by, cards)) = self.restart_return.take() {
+            self.held_enters = Some(Vec::new());
+            for c in cards {
+                if self.objects.get(c).is_some_and(|o| o.zone == Zone::Exile) {
+                    self.put_onto_battlefield_with(c, by, replace::Enter::default());
+                }
+            }
+            self.release_enters();
+            self.held_enters = None;
+        }
         self.flow = Flow::BeginStep;
+    }
+
+    /// "Restart the game" (CR 727): the game ends with no winner and a new
+    /// one begins by the rules for starting a game (CR 103), its starting
+    /// player the one whose ability restarted it (727.1a). Every card in
+    /// the game, wherever it is (phased out, merged, brought in from
+    /// outside the game), goes into its owner's deck (727.2), except those
+    /// the effect left in exile (727.5); tokens, copies of spells,
+    /// abilities on the stack and emblems are gone, and nothing done in
+    /// the old game carries over. The cards left in exile enter as the
+    /// first turn begins (`begin_game`).
+    #[cold]
+    #[inline(never)]
+    fn restart_game(&mut self) {
+        let Some(r) = self.restart.take() else {
+            return;
+        };
+        let crate::state::Restart { by, keep } = *r;
+        let n = self.players.len();
+        let mut decks: Vec<Vec<CardRef>> = vec![Vec::new(); n];
+        let mut kept: Vec<(PlayerId, CardRef)> = Vec::new();
+        for (id, o) in &self.objects {
+            if o.kind != ObjKind::Card
+                || (o.zone == Zone::Stack && o.cast.copy())
+                || (o.zone == Zone::Command && self.players.iter().any(|p| p.outside.contains(&id)))
+            {
+                continue;
+            }
+            if keep.contains(&id) && o.zone == Zone::Exile {
+                continue;
+            }
+            if let Some(d) = decks.get_mut(usize::from(o.owner.0)) {
+                d.push(o.card);
+            }
+        }
+        // In the order they were exiled.
+        for id in &keep {
+            if let Some(o) = self.objects.get(*id)
+                && o.zone == Zone::Exile
+            {
+                kept.push((o.owner, o.card));
+            }
+        }
+        let sideboards: Vec<Vec<CardRef>> = self
+            .players
+            .iter_mut()
+            .map(|p| std::mem::take(&mut p.sideboard))
+            .collect();
+        let rng = std::mem::replace(&mut self.rng, ChaCha8Rng::seed_from_u64(0));
+        let lives = vec![self.starting_life; n];
+        let mut state = GameState::blank(self.pool.clone(), by, &lives, rng, self.logging);
+        state.starting_life = self.starting_life;
+        state.restarts = self.restarts + 1;
+        state.log = std::mem::take(&mut self.log);
+        state.flow = Flow::Mulligan {
+            kept: [false; 2],
+            mulled: [false; 2],
+            decided: [false; 2],
+            current: by,
+        };
+        *self = state;
+        for (i, (deck, side)) in decks.into_iter().zip(sideboards).enumerate() {
+            let p = PlayerId(u8::try_from(i).unwrap_or(0));
+            // Players can't move cards between their deck and sideboard
+            // (Karn Liberated's rulings): the sideboard is as it was.
+            if self.pool.outside_play {
+                for def in &side {
+                    let id = self.new_object(*def, p, Zone::Command);
+                    self.player_mut(p).outside.push(id);
+                }
+            }
+            self.player_mut(p).sideboard = side;
+            for def in deck {
+                let id = self.new_object(def, p, Zone::Library);
+                self.player_mut(p).library.push(id);
+            }
+            self.shuffle_library(p);
+        }
+        let mut back = Vec::with_capacity(kept.len());
+        for (owner, def) in kept {
+            let id = self.new_object(def, owner, Zone::Exile);
+            self.player_mut(owner).exile.push(id);
+            back.push(id);
+        }
+        if !back.is_empty() {
+            self.restart_return = Some((by, back));
+        }
+        self.emit(Event::GameStart {
+            starting_player: by,
+        });
+        for i in 0..n {
+            let p = PlayerId(u8::try_from(i).unwrap_or(0));
+            for _ in 0..7 {
+                self.draw(p);
+            }
+        }
     }
 
     /// The untap step's actions once any "you may choose not to untap"
@@ -5225,6 +5348,25 @@ impl GameState {
             // turn this would have been.
             // CR 500.11: a skipped turn doesn't happen; the turn after it
             // is chosen as if it had (each skip is used up once).
+            // "After that turn, that player takes an extra turn." (Emrakul,
+            // the Promised End): created as the turn it follows ends, so
+            // it comes next (CR 500.7).
+            if !self.extra_after_next.is_empty() {
+                // The turn that is ending (`turn_number` already counts
+                // the next one).
+                let turn = self.turn_number.saturating_sub(1);
+                let mut i = 0;
+                while i < self.extra_after_next.len() {
+                    if self.extra_after_next[i].1 == Some(turn) {
+                        let (p, _) = self.extra_after_next.remove(i);
+                        if self.player(p).lost.is_none() {
+                            self.extra_turns.push(p);
+                        }
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
             let mut current = self.active_player;
             self.active_player = loop {
                 let next = match self.next_extra_turn() {
@@ -5310,6 +5452,15 @@ impl GameState {
                 for c in &mut self.player_control {
                     if c.controlled == p && c.turn.is_none() {
                         c.turn = Some(turn);
+                    }
+                }
+            }
+            // "After that turn": the turn that player takes next.
+            if !self.extra_after_next.is_empty() {
+                let (p, turn) = (self.active_player, self.turn_number);
+                for (q, t) in &mut self.extra_after_next {
+                    if *q == p && t.is_none() {
+                        *t = Some(turn);
                     }
                 }
             }

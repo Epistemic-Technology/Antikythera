@@ -2544,7 +2544,25 @@ controller makes every decision the player makes (CR 723.5;
 controlling player's lines, `turn 4 A: attack "Grizzly Bears"` for B's
 creature). The latest such effect for a player's next turn wins (CR
 723.1a). What the controlled player can see is not yet shown to the
-controlling player (CR 723.4).
+controlling player (CR 723.4). `you gain control of target opponent during
+their next turn then extra turn` prints "you gain control of target
+opponent during that player's next turn. After that turn, that player
+takes an extra turn." (Emrakul, the Promised End; `then extra turn` also
+follows `you control ... during their next turn`): the same control, and
+an extra turn for that player directly after the turn they were
+controlled during (CR 500.7). Each such effect makes its extra turn, even
+when a later control effect takes over the turn.
+`restart the game` (Karn Liberated; CR 727) prints "restart the game,
+leaving in exile all non-Aura permanent cards exiled with <this>. Then put
+those cards onto the battlefield under your control": once the resolution
+is done the game ends with no winner and a new one begins (CR 103:
+shuffled decks of every card each player owns that was in the game,
+starting life, seven cards, mulligans, opening-hand actions), the
+controller its starting player (727.1a); the non-Aura permanent cards the
+source's abilities exiled (the card's abilities are linked to it, CR
+607.2a) stay in exile and enter under the controller's control just before
+the first turn's untap step (727.4). Tokens, emblems, counters and every
+effect of the old game are gone; sideboards are as they were.
 `return all creature card from your graveyard to battlefield` ("Return
 all creature cards from your graveyard to the battlefield."): every card
 in the controller's graveyard matching the filter enters under its owner's
@@ -6883,7 +6901,8 @@ other artifact you control` ("the greatest mana value among other
 artifacts you control"; also in a static ability, from the mana costs as
 the layers have them), `greatest mana value graveyard [<filter>]` ("the
 greatest mana value among [creature] cards in your graveyard"; 0 with
-none), `max 2 <expr>` ("2 or the greatest power among Dinosaurs you
+none), `greatest mana value exile` ("the greatest mana value among cards
+in exile": every player's exile, a face-down card's 0; 0 with none), `max 2 <expr>` ("2 or the greatest power among Dinosaurs you
 control, whichever is greater"), `colors of that spell` ("for each of
 that spell's colors": the triggering spell, as it last existed), `damage
 dealt to it this turn` ("the amount of damage dealt to it this turn": the
@@ -8364,6 +8383,7 @@ Forms that change only how Oracle words what an existing form does:
 | `count equal greatest mana value among the milled cards` | "the greatest mana value among the milled cards" (Heretic's Punishment): `greatest mana value milled this way` in other words. |
 | `each opponent creates count equal x minus one "2/2 white Samurai creature with vigilance"` | "Each opponent creates X minus one 2/2 white Samurai creature tokens with vigilance." (Eiganjo Uprising): X minus one as the number of tokens (none for X of 0 or 1). |
 | `each single creature gets -1/-1 count where plus 1 domain until end of turn` | "Each creature gets -X/-X until end of turn, where X is 1 plus the number of basic land types among lands you control." (Drag to the Bottom; `each creature gets` prints "All creatures get"). |
+| `annihilator count where +1/+1 counters on it` | "Ulamog has annihilator X, where X is the number of +1/+1 counters on it." (Ulamog, the Defiler; CR 702.86a): whenever it attacks, defending player sacrifices X permanents, X counted as the trigger resolves. |
 | `bushido count where attacking creature` | "Fumiko has bushido X, where X is the number of attacking creatures." (Fumiko the Lowblood, `short_name "Fumiko"`; CR 702.45a): blocks or becomes blocked, +X/+X until end of turn, X counted as the trigger resolves. |
 | `bloodthirst x` | "Bloodthirst X" (Petrified Wood-Kin; CR 702.54c): it enters with X +1/+1 counters, X the damage dealt to your opponents this turn. |
 | `modular sunburst` | "Modular—Sunburst" (Arcbound Wanderer; CR 702.43b): it enters with a +1/+1 counter for each color of mana spent to cast it, and when it dies you may put its +1/+1 counters on target artifact creature. |

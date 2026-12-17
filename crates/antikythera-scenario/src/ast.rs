@@ -9,6 +9,10 @@ pub fn player_name(p: PlayerId) -> &'static str {
     if p.index() == 0 { "A" } else { "B" }
 }
 
+/// Turn numbers a game takes in a `Position`: the `n`th game a restart
+/// began (CR 727, counted from 0) has its turns from `n * GAME_TURNS`.
+pub const GAME_TURNS: u32 = 1000;
+
 /// A point in the game: turn number and step. Ordered lexicographically.
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Debug)]
 pub struct Position {

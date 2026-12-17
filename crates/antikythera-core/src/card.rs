@@ -3426,6 +3426,10 @@ pub enum CountExpr {
     /// matching the filter ("the greatest mana value among cards in your
     /// graveyard"); 0 with none.
     GreatestManaValueInGraveyard(Option<ObjFilter>),
+    /// The greatest mana value among cards in exile, every player's
+    /// ("equal to the greatest mana value among cards in exile", Ulamog,
+    /// the Defiler): a face-down card's is 0 (CR 708.2); 0 with none.
+    GreatestManaValueInExile,
     /// The greater of `n` and the count: "equal to 2 or the greatest
     /// power among Dinosaurs you control, whichever is greater".
     AtLeast(u32, Box<CountExpr>),
@@ -4019,6 +4023,7 @@ impl CountExpr {
             | CountExpr::DifferentPowers(_)
             | CountExpr::HappenedTo { .. }
             | CountExpr::DifferentManaValues { .. }
+            | CountExpr::GreatestManaValueInExile
             | CountExpr::TriggerPtDifference
             | CountExpr::PowerOverBase
             | CountExpr::ChosenPowerDifference
@@ -8668,7 +8673,26 @@ pub enum Effect {
     ControlPlayer {
         who: Recipient,
         combat_only: bool,
+        /// "you gain control of target opponent during that player's
+        /// next turn" (Emrakul, the Promised End): wording only.
+        #[serde(default)]
+        gain: bool,
+        /// "After that turn, that player takes an extra turn." (Emrakul,
+        /// the Promised End; CR 500.7): an extra turn directly after the
+        /// turn the player is controlled during. Each such effect makes
+        /// one, even when a later control effect overrides this one (CR
+        /// 723.1a only picks the controller).
+        #[serde(default)]
+        then_extra: bool,
     },
+    /// "Restart the game, leaving in exile all non-Aura permanent cards
+    /// exiled with Karn. Then put those cards onto the battlefield under
+    /// your control." (Karn Liberated; CR 727): the game ends and a new one
+    /// begins once this resolution is done, the effect's controller the
+    /// starting player (727.1a); the source's linked non-Aura permanent
+    /// cards (CR 607.2a) stay in exile and enter under that player's
+    /// control just before the first turn's untap step (727.4, 727.5).
+    RestartGame,
     /// "They can't attack you or planeswalkers you control this turn."
     /// (Sandswirl Wanderglyph; CR 508.1c): until end of turn, creatures
     /// the players `who` names control can't attack the effect's

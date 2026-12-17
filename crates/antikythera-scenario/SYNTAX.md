@@ -163,6 +163,12 @@ activated ability" (`cast "Rust" targeting "Aeolipile"`).
 | `run_through turn 1 end` | Run until that step has been played: stop at the pass that would end it (the stack empty, nothing scripted left there), or at the first decision after it if the step gives no priority. |
 | `run_to end` | Run until the game is over. |
 
+After a game is restarted (CR 727, Karn Liberated), its points are
+written with `game N` before the statement, the first game being game 1:
+`game 2 turn 1 A: attack "Hill Giant"`, `game 2 run_to turn 1 upkeep`,
+`game 2 run_through turn 1 end`. A later game's points come after every
+point of an earlier one; `assert turn 1` reads the current game's turn.
+
 Statements execute in file order; actions are registered up front, so an
 action placed after a `run_to` that has already passed its point is an
 error.

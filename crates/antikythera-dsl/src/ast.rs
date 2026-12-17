@@ -1277,6 +1277,9 @@ pub enum CountExpr {
     /// `greatest mana value graveyard [creature]`: "the greatest mana
     /// value among [creature] cards in your graveyard".
     GreatestManaValueInGraveyard(Option<Filter>),
+    /// `greatest mana value exile`: "the greatest mana value among cards
+    /// in exile".
+    GreatestManaValueInExile,
     /// `max 2 <count>`: "2 or <count>, whichever is greater".
     AtLeast(u32, Box<CountExpr>),
     /// `colors of that spell`: "for each of that spell's colors".
@@ -4302,6 +4305,10 @@ pub enum Mechanic {
     /// CR 702.86: `annihilator 2`: "Whenever this creature attacks,
     /// defending player sacrifices N permanents."
     Annihilator(u32),
+    /// `annihilator count where ...`: "Ulamog has annihilator X, where X
+    /// is the number of +1/+1 counters on it." (Ulamog, the Defiler; CR
+    /// 702.86): X counted as the annihilator ability resolves.
+    AnnihilatorX(Num),
     /// CR 702.91: `battle cry`: "Whenever this creature attacks, each
     /// other attacking creature gets +1/+0 until end of turn."
     BattleCry,
@@ -11001,11 +11008,21 @@ pub enum Effect {
     /// next turn, your opponents can't cast spells from anywhere other than
     /// their hands." (Avatar's Wrath).
     OpponentsCastFromHandOnly,
+    /// `restart the game`: "Restart the game, leaving in exile all
+    /// non-Aura permanent cards exiled with Karn. Then put those cards
+    /// onto the battlefield under your control." (Karn Liberated; CR 727).
+    RestartGame,
     /// `you control target opponent during their next turn` (CR 723), `...
     /// during their next combat phase` (`combat_only`).
     ControlPlayer {
         who: Recipient,
         combat_only: bool,
+        /// `you gain control of ...`: "you gain control of target opponent
+        /// during that player's next turn" (Emrakul, the Promised End).
+        gain: bool,
+        /// `... then extra turn`: "After that turn, that player takes an
+        /// extra turn."
+        then_extra: bool,
     },
     /// `2 target player cross reveal top card`: "Two target players each
     /// reveal the top card of

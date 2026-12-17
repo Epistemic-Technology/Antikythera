@@ -5787,6 +5787,12 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::SoulshiftX(n)))
             }
+            "annihilator" if self.word_at(1).as_deref() == Some("count") => {
+                self.pos += 1;
+                let n = self.num()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::AnnihilatorX(n)))
+            }
             "bushido" if self.word_at(1).as_deref() == Some("count") => {
                 self.pos += 1;
                 let n = self.num()?;
@@ -15961,6 +15967,19 @@ impl P {
                     self.pos += 1;
                     self.expect_word("of")?;
                     let of = self.recipient()?;
+                    // "You gain control of target opponent during that
+                    // player's next turn. After that turn, that player
+                    // takes an extra turn." (Emrakul, the Promised End).
+                    if subject == Recipient::You && self.eat_words(&["during", "their", "next"]) {
+                        self.expect_word("turn")?;
+                        let then_extra = self.eat_words(&["then", "extra", "turn"]);
+                        return Ok(Effect::ControlPlayer {
+                            who: of,
+                            combat_only: false,
+                            gain: true,
+                            then_extra,
+                        });
+                    }
                     // "Target opponent gains control of target permanent
                     // you control.": another player, indefinitely.
                     if subject != Recipient::You {
@@ -17279,7 +17298,13 @@ impl P {
                 if !combat_only {
                     self.expect_word("turn")?;
                 }
-                Ok(Effect::ControlPlayer { who, combat_only })
+                let then_extra = !combat_only && self.eat_words(&["then", "extra", "turn"]);
+                Ok(Effect::ControlPlayer {
+                    who,
+                    combat_only,
+                    gain: false,
+                    then_extra,
+                })
             }
             // `controller of that target 1 does amass Goblins ...`: "Its
             // controller amasses Goblins X, ..." (`PlayerDoes`: the player
@@ -17428,6 +17453,26 @@ impl P {
                 Ok(Effect::ExileUntilCard {
                     who: Some(subject),
                     filter,
+                })
+            }
+            // `exiles top half up library`: "exiles the top half of their
+            // library, rounded up" (Ulamog, the Defiler).
+            "exiles"
+                if self.at_word("top")
+                    && self.word_at(1).as_deref() == Some("half")
+                    && matches!(self.word_at(2).as_deref(), Some("up" | "down")) =>
+            {
+                self.pos += 1;
+                let count = self.half_count(crate::ast::CountExpr::Their(
+                    antikythera_core::card::PlayerCount::Library,
+                ))?;
+                self.expect_word("library")?;
+                Ok(Effect::ExileTop {
+                    count,
+                    who: Some(subject),
+                    face: antikythera_core::card::ExileFace::Up,
+                    of: false,
+                    their: false,
                 })
             }
             "exiles" if self.at_word("top") => {
@@ -21478,6 +21523,9 @@ impl P {
                 })
             }
 
+            // "Restart the game, leaving in exile all non-Aura permanent
+            // cards exiled with Karn. ..." (Karn Liberated; CR 727).
+            "restart" if self.eat_words(&["the", "game"]) => Ok(Effect::RestartGame),
             // "Until your next turn, your opponents can't cast spells from
             // anywhere other than their hands." (Avatar's Wrath).
             "opponents"
@@ -26957,6 +27005,9 @@ impl P {
         }
         if self.eat_words(&["greatest", "mana", "value", "among"]) {
             return Ok(CountExpr::GreatestManaValueOf(self.filter()?));
+        }
+        if self.eat_words(&["greatest", "mana", "value", "exile"]) {
+            return Ok(CountExpr::GreatestManaValueInExile);
         }
         if self.eat_words(&["greatest", "mana", "value", "graveyard"]) {
             let f = if self.at_stmt_end()
