@@ -711,9 +711,10 @@ impl GameState {
         } else {
             pool.colorless = pool.colorless.saturating_add(1);
         }
-        let mut made = ManaPool::default();
-        made.colorless = 1;
-        self.tapped_produced = made;
+        self.tapped_produced = ManaPool {
+            colorless: 1,
+            ..ManaPool::default()
+        };
     }
 
     /// The kinds of mana lands (`whose`, from `p`; `basic`: basic lands
