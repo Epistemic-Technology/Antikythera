@@ -359,7 +359,9 @@ impl GameState {
                 // "If you cast a creature spell this way, that creature
                 // enters with an additional +1/+1 counter on it."
                 top_counter = perms.iter().any(|t| t.counter)
-                    && self.pool.get(self.objects[id].def).is_creature();
+                    && self
+                        .card_types(&self.objects[id])
+                        .contains(crate::card::CardType::Creature);
             }
             // The same for its Adventure or other half.
             Choice::CastFace { card, face } if self.objects[card].zone == Zone::Library => {

@@ -225,6 +225,55 @@ impl GameState {
         }
     }
 
+    /// The greatest X `spell`, being cast from its owner's graveyard by a
+    /// permission to cast from there, may have, when every permission it
+    /// could be cast by bounds the spell's mana value ("a permanent spell
+    /// with mana value 2 or less", Lurrus of the Dream-Den; CR 202.3e:
+    /// X counts on the stack). A once-each-turn permission counts only if
+    /// it has been used this turn (by this spell, as the cast began).
+    pub(in crate::engine) fn grave_cast_x_cap(&self, spell: ObjId) -> Option<u32> {
+        let o = self.objects.get(spell)?;
+        let def = self.pool.get(o.def);
+        if !def.mana_cost.has_x()
+            || o.alt != AltCast::None
+            || o.cast.flashback()
+            || o.cast.cast_from() != Some(Zone::Graveyard)
+            || !(self.pool.card_grants && self.player_static_sources > 0)
+        {
+            return None;
+        }
+        let chars = self.base_characteristics(o);
+        let mut cap: Option<u32> = None;
+        for (src, who, a, g) in self.card_grants_in_force() {
+            let crate::card::GrantedWay::Cast(r) = &g.grant else {
+                continue;
+            };
+            if g.zone != Zone::Graveyard
+                || !(g.players || o.owner == who)
+                || !g
+                    .cards
+                    .matches(spell, o.owner, &chars, Some(src), Some(who))
+                || (r.once && !self.activated_once.contains(&(src, a)))
+            {
+                continue;
+            }
+            let bound = match g.cards.mana_value {
+                Some((crate::card::Cmp::AtMost | crate::card::Cmp::Exactly, n)) => u32::from(n),
+                // A permission without a bound: X is free.
+                _ => return None,
+            };
+            cap = Some(cap.map_or(bound, |c| c.max(bound)));
+        }
+        let xs = def
+            .mana_cost
+            .symbols()
+            .iter()
+            .filter(|s| **s == crate::mana::ManaSymbol::X)
+            .count();
+        let xs = u32::try_from(xs).unwrap_or(1).max(1);
+        cap.map(|c| c.saturating_sub(def.mana_cost.mana_value()) / xs)
+    }
+
     /// The once-each-turn permission a cast of `card` from the graveyard
     /// by `rider` uses up (`activated_once`), if it is one.
     pub(in crate::engine) fn grave_once_source(
@@ -331,14 +380,22 @@ impl GameState {
             Some(f) => self.printed(f),
             None => self.base_characteristics(o),
         });
+        // "with mana value 2 or less" (Lurrus of the Dream-Den): the
+        // card's mana value, X as 0 (CR 202.3e; `grave_cast_x_cap` bounds
+        // the X of a spell cast this way). `ObjFilter::matches` leaves a
+        // mana value to the state.
+        let mv = o.map(|o| self.pool.get(face.unwrap_or(o.def)).mana_cost.mana_value());
         self.card_grants_in_force()
             .filter(move |(src, who, _, g)| {
-                let (Some(o), Some(zone), Some(c)) = (o, zone, chars.as_ref()) else {
+                let (Some(o), Some(zone), Some(c), Some(mv)) = (o, zone, chars.as_ref(), mv) else {
                     return false;
                 };
                 g.zone == zone
                     && (g.players || o.owner == *who)
                     && g.cards.matches(card, o.owner, c, Some(*src), Some(*who))
+                    && g.cards
+                        .mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
             })
             .map(|(src, _, a, g)| (src, a, &g.grant))
     }

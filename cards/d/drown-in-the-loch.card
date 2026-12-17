@@ -1,0 +1,9 @@
+card "Drown in the Loch" {
+  oracle_id 0f264e5b-264e-4e97-9a8d-8ae1d6a286ce
+  cost {U}{B}
+  type Instant
+  choose one {
+    mode: counter target with mana value at most its controller count equal graveyard spell
+    mode: destroy target creature with mana value at most its controller count equal graveyard
+  }
+}

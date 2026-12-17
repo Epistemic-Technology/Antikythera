@@ -2570,6 +2570,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },
             CoreEffect::DiscardAllButOne(who) => Effect::DiscardAllButOne(r(*who)),
+            CoreEffect::GraveyardToBottom { who } => Effect::GraveyardToBottom(r(*who)),
             CoreEffect::Flip { what } => Effect::Flip { what: r(*what) },
             CoreEffect::Meld { partner, into } => Effect::Meld {
                 pay: None,
@@ -3295,6 +3296,7 @@ impl Decompiler<'_> {
                 to: *to,
             },
             CoreEffect::WinGame { who } => Effect::WinGame { who: r(*who) },
+            CoreEffect::ChooseExiledCard { counter } => Effect::ChooseExiledCard(*counter),
             CoreEffect::ChooseExiledPlay { filter } => {
                 Effect::ChooseExiledPlay(self.filter(filter))
             }
@@ -4719,8 +4721,9 @@ impl Decompiler<'_> {
                     you: *you,
                     named: false,
                 },
-                CoreReplaces::TappedForMana { what } => Replaces::TappedForMana {
+                CoreReplaces::TappedForMana { what, two_or_more } => Replaces::TappedForMana {
                     what: self.filter(what),
+                    two_or_more: *two_or_more,
                 },
                 CoreReplaces::AnyCounters { on, by, kind } => Replaces::AnyCounters {
                     kind: *kind,
@@ -5030,6 +5033,7 @@ impl Decompiler<'_> {
                         planeswalkers,
                         block_yours,
                         block_only,
+                        anyone,
                     },
                 ..
             } => Ability::CantAttackYou {
@@ -5037,6 +5041,7 @@ impl Decompiler<'_> {
                 planeswalkers: *planeswalkers,
                 block_yours: *block_yours,
                 block_only: *block_only,
+                anyone: *anyone,
             },
             AbilityDef::PlayerStatic { kind, condition } => Ability::PlayerStatic {
                 kind: *kind,

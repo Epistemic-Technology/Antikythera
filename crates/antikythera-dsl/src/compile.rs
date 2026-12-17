@@ -1210,7 +1210,10 @@ impl Compiler<'_> {
                     let cond = self.pool.intern_condition(c);
                     b = b.modes_if(antikythera_core::card::ModesIf { cond, must: !*may });
                 }
-                Ability::Mechanic(Mechanic::Escape(cost, n, _)) => {
+                Ability::Mechanic(Mechanic::Escape(cost, _, _, types)) if *types > 0 => {
+                    b = b.escape_types(cost.clone(), *types);
+                }
+                Ability::Mechanic(Mechanic::Escape(cost, n, _, _)) => {
                     b = b.escape(cost.clone(), *n);
                 }
                 Ability::Mechanic(Mechanic::Modular(n)) => {
@@ -2113,6 +2116,24 @@ impl Compiler<'_> {
             // permanent leaves the battlefield, return the exiled card to
             // the battlefield under its owner's control."
             // CR 702.155a.
+            // CR 113.6: a creature card anywhere but on the battlefield.
+            if let Ability::Mechanic(Mechanic::OffBattlefield {
+                power,
+                toughness,
+                subtype,
+            }) = a
+            {
+                let st = self.pool.subtype(subtype);
+                if !st.is_creature_type() {
+                    return self.err("`off battlefield` needs a creature type");
+                }
+                b = b.off_battlefield(antikythera_core::card::OffBattlefield {
+                    power: i16::try_from(*power).unwrap_or(0),
+                    toughness: i16::try_from(*toughness).unwrap_or(0),
+                    subtype: st,
+                });
+                continue;
+            }
             if let Ability::Mechanic(Mechanic::ReadAhead) = a {
                 if !card.subtypes.iter().any(|s| s == "Saga") {
                     return self.err("read ahead on a card that isn't a Saga");
@@ -3829,7 +3850,7 @@ impl Compiler<'_> {
                 use crate::ast::OppDid;
                 let kind = match what {
                     OppDid::HadEnter => TurnEvent::Entered,
-                    OppDid::Cast => TurnEvent::Cast,
+                    OppDid::Cast | OppDid::HasCast => TurnEvent::Cast,
                     OppDid::GainedLife => TurnEvent::LifeGained,
                     OppDid::Drew => TurnEvent::Drew,
                     OppDid::CardsToGraveyard => TurnEvent::CardToGraveyard,
@@ -7818,6 +7839,9 @@ impl Compiler<'_> {
             }
             Effect::Transform { what } => out.push(CoreEffect::Transform { what: r(*what) }),
             Effect::DiscardAllButOne(who) => out.push(CoreEffect::DiscardAllButOne(r(*who))),
+            Effect::GraveyardToBottom(who) => {
+                out.push(CoreEffect::GraveyardToBottom { who: r(*who) });
+            }
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
             Effect::Meld { partner, into, pay } => {
                 let meld = CoreEffect::Meld {
@@ -8049,6 +8073,9 @@ impl Compiler<'_> {
                 });
             }
             Effect::WinGame { who } => out.push(CoreEffect::WinGame { who: r(*who) }),
+            Effect::ChooseExiledCard(k) => {
+                out.push(CoreEffect::ChooseExiledCard { counter: *k });
+            }
             Effect::ChooseExiledPlay(f) => out.push(CoreEffect::ChooseExiledPlay {
                 filter: self.filter(f),
             }),
@@ -11436,8 +11463,9 @@ impl Compiler<'_> {
                 on: self.filter(on),
                 you: *you,
             },
-            Replaces::TappedForMana { what } => CoreReplaces::TappedForMana {
+            Replaces::TappedForMana { what, two_or_more } => CoreReplaces::TappedForMana {
                 what: self.filter(what),
+                two_or_more: *two_or_more,
             },
             Replaces::AnyCounters { on, by, kind } => CoreReplaces::AnyCounters {
                 kind: *kind,
@@ -11498,8 +11526,31 @@ impl Compiler<'_> {
                     replaces,
                     CoreReplaces::Damage { .. }
                         | CoreReplaces::CreateTokens { .. }
-                        | CoreReplaces::TappedForMana { .. }
+                        | CoreReplaces::TappedForMana {
+                            two_or_more: false,
+                            ..
+                        }
                 ),
+                // "it produces {C} instead of any other type and amount"
+                // (Damping Sphere): only after "tapped for two or more
+                // mana", and nothing else replaces that.
+                O::ProducesColorless => matches!(
+                    replaces,
+                    CoreReplaces::TappedForMana {
+                        two_or_more: true,
+                        ..
+                    }
+                ),
+                _ if matches!(
+                    replaces,
+                    CoreReplaces::TappedForMana {
+                        two_or_more: true,
+                        ..
+                    }
+                ) =>
+                {
+                    false
+                }
                 _ => true,
             };
             if !ok {
@@ -13159,6 +13210,7 @@ impl Compiler<'_> {
                 planeswalkers,
                 block_yours,
                 block_only,
+                anyone,
             } => {
                 let f = self.filter(filter);
                 AbilityDef::PlayerStatic {
@@ -13167,6 +13219,7 @@ impl Compiler<'_> {
                         planeswalkers: *planeswalkers,
                         block_yours: *block_yours,
                         block_only: *block_only,
+                        anyone: *anyone,
                     },
                     condition: None,
                 }
@@ -15047,6 +15100,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                             cmp: antikythera_core::card::Cmp::AtMost,
                             n: *n,
                             strict: false,
+                            its_controller: false,
                         }),
                         ..Default::default()
                     },
@@ -15463,6 +15517,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Unleash
         | Mechanic::Haunt
         | Mechanic::ReadAhead
+        | Mechanic::OffBattlefield { .. }
         | Mechanic::Champion(_)
         | Mechanic::Reconfigure(_)
         | Mechanic::Cleave(..)

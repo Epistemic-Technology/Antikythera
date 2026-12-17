@@ -2548,6 +2548,26 @@ impl GameState {
                     enter,
                 })
             }
+            // "instead exile it with a void counter on it" (Dauthi
+            // Voidwalker): the counter comes with the card (CR 122.1).
+            (
+                Replacement::ExileWithCounter(kind),
+                Proposed::ZoneChange {
+                    obj,
+                    to_top,
+                    controller,
+                    ..
+                },
+            ) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to: Zone::Exile,
+                    to_top,
+                    controller,
+                    enter: Enter::default().add_counters(kind, 1),
+                })
+            }
             // "put it on top of its owner's library instead" (Gravebane
             // Zombie) or "on the bottom" (Nissa's Chosen).
             (

@@ -1648,6 +1648,11 @@ pub struct PlayerGrant {
     /// `AbilityDef::CostChange` whose spell filter names the spells the
     /// player may cast as though they had flash.
     pub flash_for: Option<crate::card::AbilityId>,
+    /// "You and permanents you control gain hexproof from blue and from
+    /// black until end of turn." (Veil of Summer; CR 702.11d): a granted
+    /// `AbilityDef::HexproofFrom`; spells and abilities an opponent
+    /// controls from sources matching its filter can't target the player.
+    pub hexproof_from: Option<crate::card::AbilityId>,
     pub duration: Duration,
 }
 
@@ -3048,6 +3053,10 @@ pub struct GameState {
     /// their move to a graveyard asks which applies first, wherever the
     /// card is.
     pub own_graveyard_replacers: u32,
+    /// Cards in the game that are something more anywhere but on the
+    /// battlefield (`CardDef::off_battlefield`, Grist, the Hunger Tide): 0
+    /// in almost every game, keeping `base_characteristics` a plain copy.
+    pub off_battlefield_cards: u32,
     /// Whether a shield counter has been put on a permanent this game
     /// (CR 122.1c; never cleared): with one, another replacement of
     /// damage or destruction may meet the counter's.
@@ -4723,24 +4732,34 @@ impl GameState {
                     attackers,
                     planeswalkers,
                     block_only: false,
+                    anyone,
                     ..
                 } = kind
                 else {
                     return false;
                 };
-                let protected = match at {
-                    Target::Player(p) => p == who,
-                    Target::Object(pw) => {
-                        planeswalkers
-                            && self.objects.get(pw).is_some_and(|o| o.controller == who)
-                            && self
-                                .characteristics(pw)
-                                .is_some_and(|pc| pc.is_planeswalker())
-                    }
-                };
+                let protected = anyone
+                    || match at {
+                        Target::Player(p) => p == who,
+                        Target::Object(pw) => {
+                            planeswalkers
+                                && self.objects.get(pw).is_some_and(|o| o.controller == who)
+                                && self
+                                    .characteristics(pw)
+                                    .is_some_and(|pc| pc.is_planeswalker())
+                        }
+                    };
                 // "Creatures of the chosen color without flying can't
                 // attack you." (Teferi's Moat): the color the source chose.
-                let f = &*self.with_source_chosen_filter(self.pool.filter(attackers), src);
+                let f = self.pool.filter(attackers);
+                // "Creatures with power greater than the number of cards
+                // in your hand can't attack." (Ensnaring Bridge): the count
+                // is the source's controller's, as the attack is declared.
+                let f = &*if f.status.bound.is_some() {
+                    self.source_filter(f, Some(src), None)
+                } else {
+                    self.with_source_chosen_filter(f, src)
+                };
                 protected
                     && f.matches(attacker, a.controller, &c, Some(src), Some(who))
                     && self.attack_ban_status_ok(f, attacker, who)
@@ -5038,6 +5057,7 @@ impl GameState {
                     && caster != p
                     && !self.exposed_to(p, caster, false, true)
                 || source.is_some_and(|s| self.player_protected_from(p, s))
+                || (caster != p && source.is_some_and(|s| self.player_hexproof_from(p, caster, s)))
             {
                 return false;
             }
@@ -5139,6 +5159,24 @@ impl GameState {
             .iter()
             .filter(|g| g.player == p)
             .fold(crate::card::KeywordSet::NONE, |a, g| a.union(g.keywords))
+    }
+
+    /// Whether player `p` has hexproof from a quality of `source`, a spell
+    /// or ability `caster` (an opponent) controls (CR 702.11d): as it is,
+    /// or as it last existed.
+    fn player_hexproof_from(&self, p: PlayerId, caster: PlayerId, source: ObjId) -> bool {
+        self.player_grants.iter().any(|g| {
+            g.player == p
+                && g.hexproof_from.is_some_and(|a| {
+                    let crate::card::AbilityDef::HexproofFrom(f) = self.pool.ability(a) else {
+                        return false;
+                    };
+                    !self.exposed_to(p, caster, false, true)
+                        && self
+                            .characteristics_or_lki(source)
+                            .is_some_and(|c| f.matches_characteristics(&c))
+                })
+        })
     }
 
     /// Whether player `p` has protection from a color of `source` (CR
@@ -6057,7 +6095,7 @@ impl GameState {
         for g in &self.player(p).graveyard {
             let o = &self.objects[*g];
             if o.kind != ObjKind::Token {
-                types = types.union(self.pool.get(o.def).types);
+                types = types.union(self.card_types(o));
             }
         }
         u32::try_from(permanent.iter().filter(|t| types.contains(*t)).count()).unwrap_or(u32::MAX)
@@ -6417,12 +6455,41 @@ impl GameState {
         match o.except {
             None if o.sized == 0
                 && o.marks & (OBJ_FACE_DOWN_EXILE | OBJ_MERGED) == 0
-                && self.zone_type_sources == 0 =>
+                && self.zone_type_sources == 0
+                && self.off_battlefield_cards == 0 =>
             {
                 self.printed(o.def)
             }
-            _ => self.base_characteristics_cold(o),
+            _ => self.base_characteristics_cold(o, true),
         }
+    }
+
+    /// The card types of `o`'s card as printed, and creature too where
+    /// the card is a creature off the battlefield ("As long as Grist isn't
+    /// on the battlefield, it's a 1/1 Insect creature", CR 113.6): for
+    /// the rules that read a card's types without its characteristics
+    /// (types among cards in a graveyard, "target creature card").
+    pub fn card_types(&self, o: &GameObject) -> crate::card::TypeSet {
+        let d = self.pool.get(o.def);
+        if self.off_battlefield_cards > 0
+            && o.zone != Zone::Battlefield
+            && matches!(o.kind, ObjKind::Card | ObjKind::Token)
+            && d.off_battlefield.is_some()
+        {
+            d.types.with(crate::card::CardType::Creature)
+        } else {
+            d.types
+        }
+    }
+
+    /// `base_characteristics` as the permanent `o` would be once on the
+    /// battlefield (CR 614.12): what a card is only off the battlefield
+    /// ("it's a 1/1 Insect creature", Grist, the Hunger Tide) left out.
+    pub fn base_characteristics_entering(&self, o: &GameObject) -> Characteristics {
+        if self.off_battlefield_cards == 0 {
+            return self.base_characteristics(o);
+        }
+        self.base_characteristics_cold(o, false)
     }
 
     /// `base_characteristics` off its common path: a copy, an X/X token,
@@ -6430,7 +6497,7 @@ impl GameState {
     /// 406.3a) for every count and filter that looks at it.
     #[cold]
     #[inline(never)]
-    fn base_characteristics_cold(&self, o: &GameObject) -> Characteristics {
+    fn base_characteristics_cold(&self, o: &GameObject, off_battlefield: bool) -> Characteristics {
         if o.exiled_face_down() {
             let mut c = self.printed(self.pool.face_down(false));
             c.types = crate::card::TypeSet::default();
@@ -6445,6 +6512,22 @@ impl GameState {
         }
         if self.zone_type_sources > 0 {
             self.add_zone_types(o, &mut c);
+        }
+        // "As long as Grist isn't on the battlefield, it's a 1/1 Insect
+        // creature in addition to its other types." (CR 113.6): a card or
+        // spell anywhere else.
+        if off_battlefield
+            && self.off_battlefield_cards > 0
+            && o.zone != Zone::Battlefield
+            && matches!(o.kind, ObjKind::Card | ObjKind::Token)
+            && let Some(ob) = self.pool.get(o.def).off_battlefield
+        {
+            c.types = c.types.with(crate::card::CardType::Creature);
+            if !c.subtypes.contains(&ob.subtype) {
+                c.subtypes.push(ob.subtype);
+            }
+            c.power = ob.power;
+            c.toughness = ob.toughness;
         }
         c
     }
@@ -7874,6 +7957,19 @@ impl GameState {
             }
     }
 
+    /// The card types among the cards in `p`'s graveyard other than
+    /// `except` (CR 205.2a; escape's "with four or more card types among
+    /// them", Nethergoyf).
+    pub fn graveyard_types_except(&self, p: PlayerId, except: ObjId) -> crate::card::TypeSet {
+        let mut types = crate::card::TypeSet::default();
+        for g in &self.player(p).graveyard {
+            if *g != except {
+                types = types.union(self.card_types(&self.objects[*g]));
+            }
+        }
+        types
+    }
+
     /// The cards of `color` in `p`'s graveyard (other than `except`) a
     /// "with fifteen or more black mana symbols among their mana costs"
     /// cost (`Cost::exile_pips`) may exile, each with the number of its
@@ -8541,7 +8637,7 @@ impl GameState {
             C::CardTypesInGraveyard(n) => {
                 let mut types = crate::card::TypeSet::default();
                 for g in &self.player(you).graveyard {
-                    types = types.union(self.pool.get(self.objects[*g].def).types);
+                    types = types.union(self.card_types(&self.objects[*g]));
                 }
                 types.len() >= *n
             }
@@ -9705,7 +9801,10 @@ impl GameState {
         }
         // "target creature with power less than or equal to the number of
         // creatures you control": counted for the source's controller.
+        // "... in its controller's graveyard" is counted for each object
+        // judged (`its_controller_bound_ok`).
         if let Some(b) = f.status.bound
+            && !b.its_controller
             && let Some(s) = source
         {
             let controller = self
@@ -9728,6 +9827,37 @@ impl GameState {
             }
         }
         out
+    }
+
+    /// A target's bound counted for its own controller
+    /// (`StatBound::its_controller`): "target spell with mana value less
+    /// than or equal to the number of cards in its controller's
+    /// graveyard" (Drown in the Loch). The count is the source's, read
+    /// as if that player were its controller; a spell's mana value
+    /// includes its X (CR 202.3e). Without such a bound, or without a
+    /// source, it holds.
+    pub(crate) fn its_controller_bound_ok(
+        &self,
+        f: &crate::card::ObjFilter,
+        id: ObjId,
+        source: Option<ObjId>,
+    ) -> bool {
+        let Some(b) = f.status.bound.filter(|b| b.its_controller) else {
+            return true;
+        };
+        let (Some(source), Some(controller)) = (source, self.objects.get(id).map(|o| o.controller))
+        else {
+            return true;
+        };
+        let bound = i64::from(self.eval_num_of(b.n, source, controller)) - i64::from(b.strict);
+        let have = match b.stat {
+            crate::card::Stat::ManaValue => Some(i64::from(self.spell_mana_value(id))),
+            crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
+            crate::card::Stat::Toughness => {
+                self.characteristics(id).map(|c| i64::from(c.toughness))
+            }
+        };
+        have.is_some_and(|h| b.cmp.holds(h, bound))
     }
 
     /// Whether count `n` of `source`'s card reads the object that
@@ -9787,7 +9917,7 @@ impl GameState {
         let Some(b) = g.status.bound.take() else {
             return;
         };
-        let v = i64::from(v) - i64::from(b.strict);
+        let v = b.threshold(v);
         match b.stat {
             Stat::Power | Stat::Toughness => {
                 let n = i16::try_from(v).unwrap_or(i16::MAX);
@@ -9964,13 +10094,13 @@ impl GameState {
                 .map(|o| o.controller)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
-            let v = i64::from(self.eval_num_trigger_amount(
+            let v = b.threshold(self.eval_num_trigger_amount(
                 b.n,
                 s,
                 controller,
                 trigger_obj,
                 trigger_amount,
-            )) - i64::from(b.strict);
+            ));
             let have = match b.stat {
                 crate::card::Stat::ManaValue => {
                     self.objects.get(id).map(|o| i64::from(self.mana_value(o)))
@@ -10262,7 +10392,9 @@ impl GameState {
                 if matches!(spec, TargetSpec::CreatureCardInYourGraveyard) {
                     return obj.zone == Zone::Graveyard
                         && obj.owner == caster
-                        && self.pool.get(obj.def).is_creature();
+                        && self
+                            .card_types(obj)
+                            .contains(crate::card::CardType::Creature);
                 }
                 if let TargetSpec::GraveyardCard { filter, who, .. } = spec {
                     let whose = match who {
@@ -10476,7 +10608,9 @@ impl GameState {
                     if obj.zone != Zone::Stack || obj.kind == ObjKind::Ability {
                         return false;
                     }
-                    let creature = self.pool.get(obj.def).is_creature();
+                    let creature = self
+                        .card_types(obj)
+                        .contains(crate::card::CardType::Creature);
                     return match spec {
                         TargetSpec::CreatureSpell => creature,
                         TargetSpec::NoncreatureSpell => !creature,
@@ -10487,6 +10621,7 @@ impl GameState {
                             let f = self.source_filter(self.pool.filter(f), source, x);
                             f.matches(id, obj.controller, &c, source, Some(caster))
                                 && self.status_ok(&f, id)
+                                && self.its_controller_bound_ok(&f, id, source)
                                 && f.targeting
                                     .as_ref()
                                     .is_none_or(|t| self.spell_targets(obj, t, caster, source))
@@ -10576,6 +10711,7 @@ impl GameState {
                         let f = self.source_filter(self.pool.filter(f), source, x);
                         f.matches(id, obj.controller, &c, source, Some(caster))
                             && self.status_ok(&f, id)
+                            && self.its_controller_bound_ok(&f, id, source)
                             // "target creature you own".
                             && (!f.status.you_own || obj.owner == caster)
                             && (!f.status.not_own || obj.owner != caster)

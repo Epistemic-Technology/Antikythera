@@ -1,0 +1,9 @@
+card "Fatal Push" {
+  oracle_id 16437a83-be52-44cd-a768-a767c9347eb2
+  cost {B}
+  type Instant
+  spell {
+    destroy target creature if target 1 is thatare with mana value 2 or less
+    label "Revolt" destroy that target 1 if target 1 is thatare with mana value 4 or less instead if permanent left this turn
+  }
+}

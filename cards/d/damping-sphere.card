@@ -1,0 +1,7 @@
+card "Damping Sphere" {
+  oracle_id fd50d76c-7654-47b9-a5b6-d075874e4357
+  cost {2}
+  type Artifact
+  replace tapped for two or more mana land: colorless
+  spells cost {1} more count each spells cast this turn by caster
+}

@@ -1,0 +1,13 @@
+card "Bonecrusher Giant // Stomp" {
+  oracle_id d6d72f5f-8f5d-4180-b514-f22ff5482902
+  layout adventure
+  cost {2}{R}
+  type Creature — Giant
+  pt 4/3
+  triggered whenever this becomes targeted by spell: this creature deals 2 damage to that player
+  face "Stomp" {
+    cost {1}{R}
+    type Instant — Adventure
+    spell: damage can't be prevented this turn; deal 2 damage to any target
+  }
+}
