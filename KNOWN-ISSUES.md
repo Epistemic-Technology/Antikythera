@@ -46,14 +46,6 @@ touch the most played cards come first.
   a legal cast isn't offered. Costing every offer as if the card had left its
   zone is the priority listing's hot path.
   scenarios/m5/cost-on-the-stack.scn.
-- **A permanent chosen for a cost can also pay the mana by sacrificing
-  itself.** Mana is paid before the chosen permanent is sacrificed, returned
-  or exiled, and payment doesn't keep that permanent's sacrifice-for-mana
-  ability out: a Treasure chosen for Disappearing Act's "return a permanent
-  you control to its owner's hand" is sacrificed for mana, the return finds
-  nothing, and the cost is treated as paid (random:205 vs random:255, seed
-  893). Such a permanent may be tapped for mana first, but not sacrificed for
-  it.
 - **A static free cast is offered from the hand only, and not for split,
   Adventure or modal double-faced halves.** Omniscience, Dracogenesis,
   Weftwalking.
@@ -592,7 +584,9 @@ touch the most played cards come first.
   leave should be given a number of repetitions and then stop (CR 732.2a); the
   engine has no shortcuts, so a player who never stops draws too. The baseline
   agents stop themselves first (`ActivationGuard`: any one ability at most 50
-  times a turn).
+  times a turn). Planned for v1 as loop
+  shortcuts (docs/v1-requirements.md): the player names a number of
+  repetitions up to 1,000 and each opponent may shorten it.
 - **Skip-a-step statics miss an additional upkeep-only phase.**
   `PlayerStaticKind::SkipStep` (Dragon Appeasement, Eon Hub, Solitary
   Confinement, Gibbering Descent) skips only the turn's own beginning phase,
@@ -879,9 +873,6 @@ hand first.
 
 ### Keyword mechanics
 
-- **The creatures tapped for crew and saddle are picked by the engine.** It
-  taps the fewest with enough power, which also decides which "saddles a Mount
-  or crews a Vehicle" trigger fires (Canyon Vaulter, Reckless Velocitaur).
 - **Craft's materials are picked by the engine whenever a graveyard card will
   do.** Graveyard first, and for "one or more" every other matching graveyard
   card and never more permanents (Saheeli's Lattice, Sunbird Standard). Among

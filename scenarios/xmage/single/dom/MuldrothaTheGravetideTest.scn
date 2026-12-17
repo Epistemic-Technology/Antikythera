@@ -49,7 +49,6 @@ scenario "MuldrothaTheGravetideTest.test_SameCardBackInGraveyard" {
 }
 
 scenario "MuldrothaTheGravetideTest.test_CastCardGainsType_MustNotFreeUsedType" {
-  skip "unadjudicated: queued answer Done was never used"
   # from cards/single/dom/MuldrothaTheGravetideTest.java
   battlefield A: "Muldrotha, the Gravetide"
   battlefield A: 3 "Island"

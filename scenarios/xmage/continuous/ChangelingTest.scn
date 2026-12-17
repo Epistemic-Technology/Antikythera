@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ChangelingTest.coatOfArmsTest" {
-  skip "unadjudicated: queued answer Text('Mistform Ultimus') was never used"
   # from cards/continuous/ChangelingTest.java
   battlefield A: "Mistform Ultimus"
   battlefield A: "Coat of Arms"

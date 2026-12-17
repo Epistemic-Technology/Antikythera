@@ -5827,6 +5827,47 @@ impl GameState {
         out
     }
 
+    /// The creatures `p` taps to crew or saddle `vehicle` (CR 702.122a:
+    /// any number with total power `need` or more), chosen one at a time
+    /// with "done" once the power suffices. Nothing is asked when every
+    /// candidate is needed. Unanswered, `crew_choice`'s creatures.
+    fn choose_crew(
+        &mut self,
+        p: PlayerId,
+        vehicle: ObjId,
+        need: u32,
+        saddle: bool,
+    ) -> SmallVec<[ObjId; 4]> {
+        let default = self.crew_choice(p, vehicle, need, saddle);
+        let mut rest: Vec<(ObjId, u32)> = self
+            .crew_candidates(p, vehicle, saddle)
+            .into_iter()
+            .collect();
+        if rest.len() <= default.len() {
+            return default;
+        }
+        // The default's creatures first, so the first option is its next.
+        rest.sort_by_key(|(id, _)| default.iter().position(|d| d == id).unwrap_or(usize::MAX));
+        let mut out = SmallVec::new();
+        let mut total = 0;
+        while !rest.is_empty() {
+            let enough = total >= need;
+            let mut options: Vec<Choice> = Vec::new();
+            if enough {
+                options.push(Choice::Done);
+            }
+            options.extend(rest.iter().map(|(c, _)| cost_pick_choice(*c, false)));
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            if enough && k == 0 {
+                break;
+            }
+            let (id, n) = rest.remove(k - usize::from(enough));
+            total += n;
+            out.push(id);
+        }
+        out
+    }
+
     /// Whether some permanent may have abilities its definition lacks.
     pub(super) fn grants_exist(&self) -> bool {
         self.grant_sources > 0 || self.eot_grants > 0 || !self.merged.is_empty()
@@ -12146,7 +12187,7 @@ impl GameState {
             self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
         }
         if ab.cost.crew > 0 {
-            for c in self.crew_choice(controller, sa.source, ab.cost.crew, ab.saddles()) {
+            for c in self.choose_crew(controller, sa.source, ab.cost.crew, ab.saddles()) {
                 self.tap(c);
                 self.crewed.push((sa.source, c));
                 self.emit(Event::Crewed {
@@ -15169,11 +15210,23 @@ impl GameState {
         // an Empyrial Plate counting the hand it has just left). A cost
         // that can't be paid makes the cast illegal: it is reversed,
         // nothing paid.
+        // A permanent chosen to be sacrificed, returned or exiled for a
+        // cost can't also be sacrificed for mana (a Treasure returned for
+        // Disappearing Act): it pays one or the other.
+        let kept_out = sacrifice.filter(|s| {
+            self.objects
+                .get(*s)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+                && self.sacrifices_for_mana(*s)
+        });
         {
             let caster = self.objects[spell].controller;
             let ps = self.player(caster);
-            let sources = self.spell_sources(spell);
-            if !self.payable(caster, &sources, &ps.mana_pool, &req, ps.life, None) {
+            let mut sources = self.spell_sources(spell);
+            if let Some(s) = kept_out {
+                sources.retain(|(id, _)| *id != s);
+            }
+            if !self.payable(caster, &sources, &ps.mana_pool, &req, ps.life, kept_out) {
                 self.undo_cast(spell, false);
                 return;
             }
@@ -15272,7 +15325,10 @@ impl GameState {
         self.mana_spent_before_cast[i] = before;
         self.mana_spent_this_turn[i] =
             before.saturating_add(u16::try_from(req.total()).unwrap_or(u16::MAX));
-        let sources = self.spell_sources(spell);
+        let mut sources = self.spell_sources(spell);
+        if let Some(s) = kept_out {
+            sources.retain(|(id, _)| *id != s);
+        }
         if req.life_symbols.is_some() {
             // The permanents tapped for an additional cost may have taken
             // mana the announcement counted on: then any way.
@@ -15309,9 +15365,9 @@ impl GameState {
             None => (sources, None),
         };
         if def.spent.record || self.spent_watchers > 0 {
-            self.pay_recorded(spell, caster, &req, &sources, def.spent, None);
+            self.pay_recorded(spell, caster, &req, &sources, def.spent, kept_out);
         } else {
-            self.pay_from(caster, &req, &sources, None);
+            self.pay_from(caster, &req, &sources, kept_out);
         }
         if let Some(kept) = set_aside {
             let pool = &mut self.player_mut(caster).mana_pool;

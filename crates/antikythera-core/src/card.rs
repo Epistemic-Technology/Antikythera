@@ -15158,6 +15158,8 @@ impl Cost {
             || self.sac_also.is_some()
             // "Exile two cards from your graveyard": each asked.
             || self.exile_cards.is_some()
+            // Crew and saddle: which creatures are tapped (CR 702.122a).
+            || self.crew > 0
     }
 
     /// "Sacrifice a creature you control with mana value X" (Sidisi,

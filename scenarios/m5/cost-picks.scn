@@ -121,3 +121,53 @@ scenario "cathartic reunion: both discarded cards are chosen" {
   assert graveyard A contains "Grizzly Bears"
   assert hand A contains "Forest"
 }
+
+# A permanent taken for a cost pays that cost, not also the mana.
+scenario "disappearing act: a Treasure returned for the cost isn't sacrificed for mana" {
+  battlefield A: 3 "Island", "Treasure"
+  battlefield B: 2 "Mountain"
+  hand A: "Disappearing Act"
+  hand B: "Shock"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: cast "Disappearing Act" sacrificing "Treasure" targeting "Shock" in response to "Shock"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert tapped_count "Island" 3
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "disappearing act: with only two Islands, the Treasure can't be both the cost and the mana" {
+  battlefield A: 2 "Island", "Treasure"
+  battlefield B: 2 "Mountain"
+  hand A: "Disappearing Act"
+  hand B: "Shock"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: cast "Disappearing Act" sacrificing "Treasure" targeting "Shock" in response to "Shock"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert hand A contains "Disappearing Act"
+  assert battlefield A contains "Treasure"
+}
+
+# CR 702.122a: the creatures that crew are the player's choice.
+scenario "crew: the player taps the creature of their choice" {
+  battlefield A: "Smuggler's Copter", "Llanowar Elves", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Smuggler's Copter"
+  turn 2 A: choose "Grizzly Bears"
+  turn 2 A: choose done
+  run_to turn 2 begin_combat
+  assert tapped "Grizzly Bears"
+  assert untapped "Llanowar Elves"
+}
+
+scenario "crew unscripted: the weakest creature with enough power" {
+  battlefield A: "Smuggler's Copter", "Llanowar Elves", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Smuggler's Copter"
+  run_to turn 2 begin_combat
+  assert tapped "Llanowar Elves"
+  assert untapped "Grizzly Bears"
+}
