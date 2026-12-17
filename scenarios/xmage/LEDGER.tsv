@@ -2511,7 +2511,7 @@ pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Playab
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_PlayableAbiities_OnlyAdventure	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_PlayableAbiities_All	
 uncovered	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_BonecrusherGiant_Stopm	uncovered card: Bonecrusher Giant; alias: @storm.1; uncovered card: Stomp; alias: @storm.2
-fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_HostageTaker_CastFromExileAllParts	"Treats to Share" is not in A's hand (hand: "Mountain")
+pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_HostageTaker_CastFromExileAllParts	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Cascade_CuriousPair	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_Cascade_FlaxenIntruder	
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.test_SramsExpertise_CuriousPair	
@@ -5477,8 +5477,8 @@ uncovered	cards/single/mh3/UlamogTheDefilerTest.java	UlamogTheDefilerTest.test_A
 uncovered	cards/single/mh3/UlamogTheDefilerTest.java	UlamogTheDefilerTest.test_Annihilator4_Change_FromCounterLater	uncovered card: Ulamog, the Defiler
 pass	cards/single/mh3/UnstableAmuletTest.java	UnstableAmuletTest.test_Simple	
 pass	cards/single/mh3/UnstableAmuletTest.java	UnstableAmuletTest.test_ExileAnother_EndPreviousPlay	
-fail	cards/single/mh3/UnstableAmuletTest.java	UnstableAmuletTest.test_Split	"Ice" is not in A's hand (hand: "Mountain")
-fail	cards/single/mh3/UnstableAmuletTest.java	UnstableAmuletTest.test_Adventure	"Treats to Share" is not in A's hand (hand: "Mountain")
+pass	cards/single/mh3/UnstableAmuletTest.java	UnstableAmuletTest.test_Split	
+pass	cards/single/mh3/UnstableAmuletTest.java	UnstableAmuletTest.test_Adventure	
 uncovered	cards/single/mh3/VolatileStormdrakeTest.java	VolatileStormdrakeTest.test_Hexproof_From_Triggered	uncovered card: Volatile Stormdrake
 uncovered	cards/single/mh3/VolatileStormdrakeTest.java	VolatileStormdrakeTest.test_Hexproof_From_Activated	uncovered card: Volatile Stormdrake; uncovered card: Alluring Siren; activateAbility source: 0 match(es) for "{T}: Target creature an opponent controls attacks you this turn if able."
 uncovered	cards/single/mh3/VolatileStormdrakeTest.java	VolatileStormdrakeTest.test_CanBeTargetted_BySpell	uncovered card: Volatile Stormdrake

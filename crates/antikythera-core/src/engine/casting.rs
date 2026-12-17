@@ -9667,6 +9667,13 @@ impl GameState {
                 if ab.cost.energy > self.player(p).energy {
                     continue;
                 }
+                // "Put a -1/-1 counter on this creature" can't be paid
+                // where the counter can't be put (CR 118.3).
+                if let Some((k, _)) = ab.cost.put_counters
+                    && self.counters_denied(id, k)
+                {
+                    continue;
+                }
                 // CR 701.68b: blighting needs a creature to put counters
                 // on; CR 701.59b: collecting evidence, enough mana value.
                 if !self.other_costs_payable(p, &ab.cost, id) {
@@ -14262,10 +14269,22 @@ impl GameState {
                 (Mana::Any, Mana::Colored(_)) => true,
                 (a, b) => a == b,
             };
-            if let Some(e) = plan.iter_mut().find(|(s, _)| *s == id) {
-                // {C} must stay colorless mana (CR 107.4c).
-                if e.1 == Mana::Colorless && req.colorless == 0 && made == Mana::Any {
-                    e.1 = Mana::Colored(generic_color);
+            if let Some(i) = plan.iter().position(|(s, _)| *s == id) {
+                if plan[i].1 == Mana::Colorless && made == Mana::Any {
+                    if req.colorless == 0 {
+                        plan[i].1 = Mana::Colored(generic_color);
+                    } else if let Some(j) =
+                        plan.iter().enumerate().skip(i + 1).position(|(_, (s, m))| {
+                            *m == Mana::Colorless && !seen.contains(s) && !restricted(*s)
+                        })
+                    {
+                        // It pays a {C} another colorless source could pay
+                        // (Thought-Knot Seer with a Wastes): that source
+                        // pays the {C}, and it a generic symbol, colored.
+                        let j = i + 1 + j;
+                        plan[i].0 = plan[j].0;
+                        plan[j] = (id, Mana::Colored(generic_color));
+                    }
                 }
                 continue;
             }
@@ -33547,6 +33566,7 @@ pub(super) fn resolve_payment(
     })
 }
 
+#[allow(clippy::too_many_lines)] // one matching, kept in one place
 fn plain_payment_plan(
     sources: &[(ObjId, Mana)],
     pool: &crate::mana::ManaPool,
@@ -33605,17 +33625,16 @@ fn plain_payment_plan(
     let mut srcs: SmallVec<[Src; 12]> = SmallVec::new();
     if !kinds.is_empty() {
         for &(id, mana) in sources {
-            let at = match srcs.iter().position(|s| s.id == id) {
-                Some(at) => at,
-                None => {
-                    srcs.push(Src {
-                        id,
-                        exact: 0,
-                        any: false,
-                        pays: None,
-                    });
-                    srcs.len() - 1
-                }
+            let at = if let Some(at) = srcs.iter().position(|s| s.id == id) {
+                at
+            } else {
+                srcs.push(Src {
+                    id,
+                    exact: 0,
+                    any: false,
+                    pays: None,
+                });
+                srcs.len() - 1
             };
             match mana {
                 Mana::Colored(c) => srcs[at].exact |= 1 << (c as usize),

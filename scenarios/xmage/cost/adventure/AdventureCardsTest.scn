@@ -336,7 +336,6 @@ scenario "AdventureCardsTest.test_PlayableAbiities_All" {
 }
 
 scenario "AdventureCardsTest.test_HostageTaker_CastFromExileAllParts" {
-  skip "unadjudicated: 'Treats to Share' is not in A's hand (hand: 'Mountain')"
   # from cards/cost/adventure/AdventureCardsTest.java
   hand A: "Curious Pair"
   battlefield A: 2 "Forest"

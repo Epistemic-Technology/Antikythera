@@ -3308,16 +3308,22 @@ impl Runner {
     fn face_in_hand(&self, p: PlayerId, name: &str) -> Option<Choice> {
         let st = self.state();
         let pl = st.player(p);
-        pl.hand.iter().chain(pl.library.last()).find_map(|id| {
-            let def = st.pool.get(st.objects[*id].def);
-            def.faces
-                .iter()
-                .position(|f| st.pool.get(*f).name == name)
-                .map(|i| Choice::CastFace {
-                    card: *id,
-                    face: u8::try_from(i).unwrap_or(0),
-                })
-        })
+        // Also a card in exile a permission lets the player play (a
+        // modal double-faced card exiled by Reckless Impulse).
+        pl.hand
+            .iter()
+            .chain(pl.library.last())
+            .chain(pl.exile.iter())
+            .find_map(|id| {
+                let def = st.pool.get(st.objects[*id].def);
+                def.faces
+                    .iter()
+                    .position(|f| st.pool.get(*f).name == name)
+                    .map(|i| Choice::CastFace {
+                        card: *id,
+                        face: u8::try_from(i).unwrap_or(0),
+                    })
+            })
     }
 
     /// `cast "Dread Whispers" from graveyard`: that face of a card in

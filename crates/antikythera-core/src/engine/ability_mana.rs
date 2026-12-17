@@ -256,6 +256,12 @@ impl GameState {
             let Some(c) = self.characteristics(id) else {
                 continue;
             };
+            // CR 602.5, 605.1a: "its activated abilities can't be
+            // activated" (Stony Silence, Karn, the Great Creator) includes
+            // mana abilities.
+            if c.has(Keyword::CantActivate) {
+                continue;
+            }
             // CR 302.6: only a creature's {T} abilities need it to have
             // been controlled since the turn began.
             let sick = c.is_creature()
@@ -774,6 +780,11 @@ impl GameState {
             || cost.reveal_hand
             || !matches!(cost.sacrifice, None | Some(SacCost::This))
             || cost.mana.has_x()
+        {
+            return None;
+        }
+        if let Some((k, _)) = cost.put_counters
+            && self.counters_denied(id, k)
         {
             return None;
         }

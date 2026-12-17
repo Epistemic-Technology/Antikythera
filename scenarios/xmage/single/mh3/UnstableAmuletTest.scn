@@ -52,7 +52,6 @@ scenario "UnstableAmuletTest.test_ExileAnother_EndPreviousPlay" {
 }
 
 scenario "UnstableAmuletTest.test_Split" {
-  skip "unadjudicated: 'Ice' is not in A's hand (hand: 'Mountain')"
   # from cards/single/mh3/UnstableAmuletTest.java
   battlefield A: 2 "Volcanic Island"
   hand A: "Unstable Amulet"
@@ -76,7 +75,6 @@ scenario "UnstableAmuletTest.test_Split" {
 }
 
 scenario "UnstableAmuletTest.test_Adventure" {
-  skip "unadjudicated: 'Treats to Share' is not in A's hand (hand: 'Mountain')"
   # from cards/single/mh3/UnstableAmuletTest.java
   battlefield A: 2 "Taiga"
   hand A: "Unstable Amulet"

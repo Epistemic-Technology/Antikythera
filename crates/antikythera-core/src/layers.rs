@@ -2801,8 +2801,12 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
                 c.subtypes.push(s);
             }
         }
+        // CR 305.7: setting a land's subtype to a basic land type removes
+        // its other land types too (Urza's Tower under Blood Moon is no
+        // longer a Tower). A second basic type set in the same layer
+        // replaces the first, as before.
         Modification::SetLandType(color) => {
-            c.subtypes.retain(|s| s.basic_color().is_none());
+            c.subtypes.retain(|s| !s.is_land_type());
             c.subtypes.push(Subtype::basic(*color));
         }
         // A permanent keeps at most six subtypes: a seventh given by an

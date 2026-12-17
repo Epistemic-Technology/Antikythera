@@ -2205,7 +2205,15 @@ impl Moved {
     pub fn is(&self, verb: crate::card::ThisWay) -> bool {
         use crate::card::ThisWay;
         match verb {
-            ThisWay::Exiled => self.to == Zone::Exile && self.from != Zone::Exile,
+            // A permanent sacrificed or destroyed that a replacement
+            // effect sent to exile (Rest in Peace) was sacrificed or
+            // destroyed, not exiled this way (Living End).
+            ThisWay::Exiled => {
+                self.to == Zone::Exile
+                    && self.from != Zone::Exile
+                    && !self.sacrificed
+                    && !self.destroyed
+            }
             ThisWay::Sacrificed => self.sacrificed,
             ThisWay::Destroyed => self.destroyed,
             ThisWay::Discarded => self.from == Zone::Hand && self.to != Zone::Hand,

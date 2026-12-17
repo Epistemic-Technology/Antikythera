@@ -740,6 +740,29 @@ impl GameState {
     /// not yet applied, in a stable order: battlefield statics, the
     /// entering permanent's own, then stored effects.
     #[allow(clippy::too_many_lines)] // one block per place effects come from
+    /// Whether counters of `kind` can't be put on `obj`: it has "can't
+    /// have counters put on it" (Solemnity), or a replacement prevents
+    /// such counters (Melira's "can't have -1/-1 counters put on them").
+    /// A cost of putting them can't be paid (CR 118.3: Devoted Druid
+    /// under Melira).
+    pub(super) fn counters_denied(&self, obj: ObjId, kind: CounterKind) -> bool {
+        if self.counter_deniers > 0
+            && self
+                .characteristics(obj)
+                .is_some_and(|c| c.has(Keyword::CantHaveCounters))
+        {
+            return true;
+        }
+        if self.replacement_sources == 0 {
+            return false;
+        }
+        let ev = Proposed::AddCounters { obj, kind, n: 1 };
+        self.candidates(&ev, &Applied::default())
+            .iter()
+            .any(|c| matches!(c.ability.replacement, Replacement::Prevent))
+    }
+
+    #[allow(clippy::too_many_lines)] // one block per place a replacement can come from
     fn candidates(&self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
         let mut out = Vec::new();
         if self.replacement_sources > 0 {

@@ -198,3 +198,227 @@ scenario "the engine taps the dual land for the first spell and strands the seco
   assert life B 18
   assert graveyard A contains "Opt"
 }
+
+# Stony Silence: "Activated abilities of artifacts can't be activated",
+# mana abilities included (CR 605.1a: a mana ability is an activated
+# ability). The engine stops artifact lands, Springleaf Drum, Lotus Petal,
+# Treasure and Talismans, but still taps Mox Opal for mana to pay for a
+# spell: the Galvanic Blast is cast.
+scenario "Stony Silence: Mox Opal makes no mana" {
+  battlefield A: "Stony Silence"
+  battlefield B: "Mox Opal", "Memnite", "Ornithopter"
+  hand B: "Galvanic Blast"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Galvanic Blast" targeting player A
+  run_to turn 1 end
+  assert life A 20
+}
+
+# The same with Mox Amber (the other mana ability written with a condition
+# on what it adds): still tapped for mana under Stony Silence.
+scenario "Stony Silence: Mox Amber makes no mana" {
+  battlefield A: "Stony Silence"
+  battlefield B: "Mox Amber", "Ragavan, Nimble Pilferer"
+  hand B: "Galvanic Blast"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Galvanic Blast" targeting player A
+  run_to turn 1 end
+  assert life A 20
+}
+
+# The same under Collector Ouphe.
+scenario "Collector Ouphe: Mox Opal makes no mana" {
+  battlefield A: "Collector Ouphe"
+  battlefield B: "Mox Opal", "Memnite", "Ornithopter"
+  hand B: "Galvanic Blast"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Galvanic Blast" targeting player A
+  run_to turn 1 end
+  assert life A 20
+}
+
+# The same under Karn, the Great Creator's static ability ("Activated
+# abilities of artifacts your opponents control can't be activated").
+scenario "Karn, the Great Creator: the opponent's Mox Opal makes no mana" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mox Opal", "Memnite", "Ornithopter"
+  hand B: "Galvanic Blast"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Galvanic Blast" targeting player A
+  run_to turn 1 end
+  assert life A 20
+}
+
+# FAULT 1. "Activated abilities of artifacts can't be activated" (Stony Silence,
+# Collector Ouphe, Karn, the Great Creator for opponents) covers mana abilities
+# (CR 605.1a: a mana ability is an activated ability; Karn ruling 2019-05-03).
+# Should: the artifact can't be tapped for mana, so the spell can't be cast.
+# Does: artifacts whose mana ability is written `activated {T}: add ...` (Sol
+# Ring, Mox Opal, Mox Amber, a Talisman's colored ability) still make mana;
+# only `mana {C}`-style abilities (Mind Stone, Darksteel Citadel) are stopped.
+scenario "Stony Silence: Sol Ring can't be tapped for mana" {
+  battlefield B: "Stony Silence"
+  battlefield A: "Sol Ring"
+  hand A: "Expedition Map"
+  illegal turn 1 A: cast "Expedition Map"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Expedition Map"
+}
+
+# Same fault through Karn: Mox Opal with metalcraft still taps for mana.
+scenario "Karn, the Great Creator: an opponent's Mox Opal can't be tapped for mana" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mox Opal", "Ornithopter", "Memnite"
+  hand B: "Llanowar Elves"
+  start turn 2 B
+  illegal turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Llanowar Elves"
+}
+
+# Same fault: the Talisman's colored-mana ability still works under Karn.
+scenario "Karn, the Great Creator: an opponent's Talisman can't be tapped for colored mana" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Talisman of Impulse"
+  hand B: "Llanowar Elves"
+  start turn 2 B
+  illegal turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Llanowar Elves"
+}
+
+# Same fault under Stony Silence (the Talisman's only way to make mana here is
+# an artifact's activated ability).
+scenario "Stony Silence: a Talisman can't be tapped for colored mana" {
+  battlefield B: "Stony Silence"
+  battlefield A: "Talisman of Impulse"
+  hand A: "Llanowar Elves"
+  illegal turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+}
+
+# FAULT 2. Urza's, Mine, Power-Plant and Tower are land types (CR 205.3i); an
+# effect that sets a land's type to a basic land type removes them (CR 305.7).
+# Should: with Spreading Seas on the Mine, Tower and Power Plant make one mana
+# each (3 with the Island), so a four-drop can't be cast.
+# Does: the Mine is an Island that is still an Urza's Mine; Tower makes {C}{C}{C}.
+scenario "Spreading Seas on Urza's Mine: Tower and Power Plant make one mana each" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  battlefield B: "Spreading Seas" on "Urza's Mine"
+  hand A: "Karn, the Great Creator"
+  illegal turn 1 A: cast "Karn, the Great Creator"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Karn, the Great Creator"
+}
+
+# Same fault, on the Tower: Mine and Power Plant should make one each (3 in
+# all); they still make two each.
+scenario "Spreading Seas on Urza's Tower: Mine and Power Plant make one mana each" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  battlefield B: "Spreading Seas" on "Urza's Tower"
+  hand A: "Karn, the Great Creator"
+  illegal turn 1 A: cast "Karn, the Great Creator"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Karn, the Great Creator"
+}
+
+# Same fault seen directly: under Blood Moon the Tower is a Mountain and
+# should no longer be a Tower; it still is.
+scenario "Blood Moon: Urza's Tower loses the Tower land type" {
+  battlefield A: "Urza's Tower"
+  battlefield B: "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert is "Urza's Tower" mountain
+  assert is not "Urza's Tower" tower
+}
+
+# FAULT 3 (payment choice, not a rules violation). How mana is spent is the
+# player's choice (CR 601.2g-h). With a Wastes to pay {C}, Cavern of Souls
+# (Eldrazi) can pay generic with its second ability and make Thought-Knot Seer
+# uncounterable; any player would. Should: the Seer resolves through
+# Counterspell. Does: the engine's automatic payment taps Cavern with its
+# first ability ({C}), so the Seer is countered; the scenario language has no
+# way to choose the payment. (Without {C} in the cost, e.g. Eldrazi Mimic, the
+# engine does use the second ability: see pass.scn.)
+scenario "Cavern of Souls on Eldrazi with Wastes for the {C}: Thought-Knot Seer can't be countered" {
+  battlefield A: 3 "Wastes"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Thought-Knot Seer"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Eldrazi
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Counterspell" targeting "Thought-Knot Seer" in response to "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+}
+
+# Should: Grizzly Bears is sacrificed, exiled by Leyline of the Void, and stays
+# in exile. Does: Living End puts it back onto the battlefield.
+scenario "Leyline of the Void: a creature Living End sacrifices is exiled by the Leyline and doesn't come back" {
+  battlefield A: "As Foretold", "Grizzly Bears"
+  battlefield B: "Leyline of the Void"
+  hand A: "Living End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+# Should: both players' creatures are sacrificed, exiled by Rest in Peace, and
+# stay in exile. Does: Living End puts both back onto the battlefield.
+scenario "Rest in Peace: creatures Living End sacrifices are exiled by Rest in Peace and don't come back" {
+  battlefield A: "As Foretold", "Grizzly Bears"
+  battlefield B: "Rest in Peace", "Hill Giant"
+  hand A: "Living End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert exile A contains "Living End"
+}
+
+# Should: Reckless Impulse's "you may play those cards" lets the exiled
+# Valakut Awakening // Valakut Stoneforge be played as its land back face
+# (CR 712.12, 712.11b: a modal double-faced card may be played with either
+# face that the permission fits). Does: the engine offers only
+# `cast face 0 of "Valakut Awakening"` (and `play "Island"` for the other
+# exiled card); the land face is never offered from exile.
+scenario "Reckless Impulse exiles Valakut Awakening: it is played as Valakut Stoneforge" {
+  battlefield A: 2 "Mountain"
+  hand A: "Reckless Impulse"
+  library A: "Valakut Awakening // Valakut Stoneforge", "Island", "Swamp"
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 A: wait
+  turn 1 A: play "Valakut Stoneforge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Valakut Stoneforge"
+  assert tapped "Valakut Stoneforge"
+}
+
+# SHOULD: Devoted Druid's untap ability can't be activated: its cost puts a -1/-1 counter on a creature that can't have counters put on it, so the cost can't be paid (CR 118.3; Solemnity / Melira rulings).
+# DOES: the activation is legal (the Druid untaps for free, giving unbounded mana).
+scenario "solemnity: devoted druid can't pay its untap cost" {
+  # Solemnity ruling (and Melira's): a cost that puts a counter on a
+  # permanent that can't have counters put on it can't be paid.
+  battlefield A: "Devoted Druid" tapped, "Solemnity"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Devoted Druid"
+  run_to turn 1 begin_combat
+  assert tapped "Devoted Druid"
+}
+
+# SHOULD: as above, Melira's creatures "can't have -1/-1 counters put on them", so the cost can't be paid (Melira + Devoted Druid is the well-known non-combo; Vizier of Remedies, a replacement effect, is the one that works). The card file writes Melira as a replacement that prevents the counters.
+# DOES: the activation is legal.
+scenario "melira: devoted druid can't pay its untap cost" {
+  battlefield A: "Devoted Druid" tapped, "Melira, Sylvok Outcast"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Devoted Druid"
+  run_to turn 1 begin_combat
+  assert tapped "Devoted Druid"
+}
