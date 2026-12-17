@@ -504,10 +504,28 @@ impl GameState {
             .copied()
             .filter(|id| {
                 let o = &self.objects[*id];
-                let last = self.pool.get(o.def).final_chapter;
-                last > 0
-                    && o.counters(CounterKind::Lore) >= u32::from(last)
-                    && !self.chapter_waiting_from(*id)
+                if self.pool.get(o.def).final_chapter == 0 {
+                    return false;
+                }
+                // CR 714.2d: the greatest chapter number among the chapter
+                // abilities it has now; 0 with none (Urza's Saga under
+                // Blood Moon is sacrificed at once).
+                let last = self.characteristics(*id).map_or(0, |c| {
+                    c.abilities
+                        .iter()
+                        .filter_map(|a| match self.pool.ability(*a) {
+                            crate::card::AbilityDef::Triggered(t) => match t.trigger {
+                                crate::card::TriggerSpec::Chapter(mask) if mask != 0 => {
+                                    Some(u16::BITS - 1 - mask.leading_zeros())
+                                }
+                                _ => None,
+                            },
+                            _ => None,
+                        })
+                        .max()
+                        .unwrap_or(0)
+                });
+                o.counters(CounterKind::Lore) >= last && !self.chapter_waiting_from(*id)
             })
             .collect();
         if done.is_empty() {

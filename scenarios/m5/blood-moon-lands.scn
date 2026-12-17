@@ -1,0 +1,34 @@
+scenario "Blood Moon: a shock land enters untapped with no life paid" {
+  battlefield A: "Blood Moon"
+  hand A: "Steam Vents"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Steam Vents"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert untapped "Steam Vents"
+}
+
+scenario "Blood Moon: a land that enters tapped enters untapped" {
+  battlefield A: "Blood Moon"
+  hand A: "Temple of Epiphany"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Temple of Epiphany"
+  run_to turn 1 begin_combat
+  assert untapped "Temple of Epiphany"
+  assert library A count 30
+}
+
+scenario "Blood Moon: Urza's Saga is sacrificed" {
+  battlefield A: "Blood Moon"
+  hand A: "Urza's Saga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Urza's Saga"
+}
