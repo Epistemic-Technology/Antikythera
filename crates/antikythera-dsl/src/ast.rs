@@ -4405,8 +4405,11 @@ pub enum Mechanic {
     /// "You may cast this card from your graveyard by paying {3}{R} and
     /// exiling four other cards from your graveyard rather than paying its
     /// mana cost." (Squee, Dubious Monarch: the escape rule, CR 702.138a,
-    /// without the keyword's name).
-    Escape(ManaCost, u32, bool),
+    /// without the keyword's name). `escape {2}{B} exile types 4` (the
+    /// count then 0, the last field 4): "Escape—{2}{B}, Exile any number
+    /// of other cards from your graveyard with four or more card types
+    /// among them." (Nethergoyf).
+    Escape(ManaCost, u32, bool, u8),
     /// `escapes with 2 +1/+1 counters`.
     EscapesWith(u32),
     /// `escapes with 12 +1/+1 counters instead`: "It escapes with twelve

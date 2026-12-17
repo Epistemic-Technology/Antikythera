@@ -1,0 +1,7 @@
+card "Nethergoyf" {
+  oracle_id 040cbd8a-a9e5-454b-a5ae-9b66bb66b8e9
+  cost {B}
+  type Creature — Lhurgoyf
+  static this: cda pt card types in your graveyard +1
+  escape {2}{B} exile types 4
+}

@@ -1,0 +1,9 @@
+card "Phlage, Titan of Fire's Fury" {
+  oracle_id 3407eb6e-b74d-4159-a801-d7163937953c
+  cost {1}{R}{W}
+  type Legendary Creature — Elder Giant
+  pt 6/6
+  triggered when this enters: sacrifice it unless escaped
+  triggered whenever this enters or attacks: this deals 3 damage to any target and you gain 3 life
+  escape {R}{R}{W}{W} exile 5
+}

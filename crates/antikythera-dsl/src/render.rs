@@ -28698,9 +28698,19 @@ fn card_grant_text(
         } else {
             String::new()
         };
+        // "a permanent spell with mana value 2 or less" (Lurrus of the
+        // Dream-Den): the noun before the filter's "with" qualities.
+        let noun = match kind
+            .strip_prefix("with ")
+            .and_then(|q| q.strip_suffix(" permanent"))
+        {
+            Some(q) => format!("a permanent spell with {q}"),
+            None if kind.contains("with ") => with_article(&spell_noun(kind)),
+            None => with_article(&noun),
+        };
         return format!(
             "Once during each of your turns, you may cast {} from your graveyard.{finality}{}",
-            with_article(&noun),
+            noun,
             if r.exile {
                 " If a spell cast this way would be put into your graveyard, exile it instead."
             } else {
@@ -42736,11 +42746,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "You may cast this card from your graveyard by paying {3}{R}
             // and exiling four other cards from your graveyard rather than
             // paying its mana cost." (Squee, Dubious Monarch).
-            crate::ast::Mechanic::Escape(c, n, true) => format!(
+            // "Escape—{2}{B}, Exile any number of other cards from your
+            // graveyard with four or more card types among them."
+            // (Nethergoyf).
+            crate::ast::Mechanic::Escape(c, _, _, types) if *types > 0 => format!(
+                "Escape\u{2014}{c}, Exile any number of other cards from your graveyard with {} or more card types among them.",
+                number_word(u32::from(*types))
+            ),
+            crate::ast::Mechanic::Escape(c, n, true, _) => format!(
                 "You may cast this card from your graveyard by paying {c} and exiling {} other cards from your graveyard rather than paying its mana cost.",
                 count_words(Num::N(*n), "a")
             ),
-            crate::ast::Mechanic::Escape(c, n, false) => format!(
+            crate::ast::Mechanic::Escape(c, n, false, _) => format!(
                 "Escape\u{2014}{c}, Exile {} other cards from your graveyard.",
                 count_words(Num::N(*n), "a")
             ),

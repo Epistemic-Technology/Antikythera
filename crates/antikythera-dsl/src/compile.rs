@@ -1210,7 +1210,10 @@ impl Compiler<'_> {
                     let cond = self.pool.intern_condition(c);
                     b = b.modes_if(antikythera_core::card::ModesIf { cond, must: !*may });
                 }
-                Ability::Mechanic(Mechanic::Escape(cost, n, _)) => {
+                Ability::Mechanic(Mechanic::Escape(cost, _, _, types)) if *types > 0 => {
+                    b = b.escape_types(cost.clone(), *types);
+                }
+                Ability::Mechanic(Mechanic::Escape(cost, n, _, _)) => {
                     b = b.escape(cost.clone(), *n);
                 }
                 Ability::Mechanic(Mechanic::Modular(n)) => {

@@ -5627,10 +5627,20 @@ impl P {
                 self.pos += 1;
                 let c = self.mana_cost()?;
                 self.expect_word("exile")?;
+                // "Exile any number of other cards from your graveyard
+                // with four or more card types among them" (Nethergoyf).
+                if self.eat_word("types") {
+                    let t = self.number()?;
+                    if t == 0 || t > 9 {
+                        return self.fail("escape exile types 1 to 9");
+                    }
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::Escape(c, 0, false, t as u8)));
+                }
                 let n = self.number()?;
                 let worded = self.eat_word("worded");
                 self.end_stmt()?;
-                Ok(Ability::Mechanic(Mechanic::Escape(c, n, worded)))
+                Ok(Ability::Mechanic(Mechanic::Escape(c, n, worded, 0)))
             }
             "provoke" => {
                 self.pos += 1;

@@ -7873,6 +7873,19 @@ impl GameState {
             }
     }
 
+    /// The card types among the cards in `p`'s graveyard other than
+    /// `except` (CR 205.2a; escape's "with four or more card types among
+    /// them", Nethergoyf).
+    pub fn graveyard_types_except(&self, p: PlayerId, except: ObjId) -> crate::card::TypeSet {
+        let mut types = crate::card::TypeSet::default();
+        for g in &self.player(p).graveyard {
+            if *g != except {
+                types = types.union(self.pool.get(self.objects[*g].def).types);
+            }
+        }
+        types
+    }
+
     /// The cards of `color` in `p`'s graveyard (other than `except`) a
     /// "with fifteen or more black mana symbols among their mana costs"
     /// cost (`Cost::exile_pips`) may exile, each with the number of its
