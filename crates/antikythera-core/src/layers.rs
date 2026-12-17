@@ -358,6 +358,22 @@ pub fn compute_battlefield(state: &GameState) -> Derived {
     compute(state, None)
 }
 
+thread_local! {
+    /// Set by a pass for an entering object: whether it would become a
+    /// basic land type and so lose its rules text (CR 305.7).
+    static ENTERING_LOST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether `obj` entering under `controller` would lose the abilities of
+/// its rules text (CR 305.7, 614.12): Vesuva under Blood Moon or
+/// Harbinger of the Seas enters as a land with no abilities, so its
+/// "enter as a copy" doesn't apply.
+pub fn entering_loses_rules_text(state: &GameState, obj: ObjId, controller: PlayerId) -> bool {
+    ENTERING_LOST.with(|f| f.set(false));
+    let _ = compute_entering(state, obj, controller);
+    ENTERING_LOST.with(std::cell::Cell::get)
+}
+
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
 /// `controller`, given the continuous effects now in play (its own static
 /// abilities included), to decide which of its "enters" replacement effects
@@ -585,6 +601,12 @@ fn pass(
     }
 
     let again = work.needs_settled.get() && work.settled.is_none();
+    if let Some((e, _)) = entering
+        && let Some(i) = work.ids.iter().position(|id| *id == e)
+    {
+        let lost = work.lost_printed[i];
+        ENTERING_LOST.with(|f| f.set(lost));
+    }
     (
         Derived::Battlefield(crate::state::CharMap::new(work.ids, work.chars)),
         again,

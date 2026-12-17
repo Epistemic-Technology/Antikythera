@@ -1081,10 +1081,12 @@ impl Runner {
         }
     }
 
-    /// Whether to kick the spell being cast: yes if scripted `kicked`,
-    /// otherwise no.
+    /// Whether to kick the spell being cast: yes if scripted `kicked`
+    /// (set by the cast line, or by `cast_from_exile` for a spell an
+    /// effect casts), otherwise no.
     fn choose_kicker(&mut self, d: &Decision) -> ChoiceId {
-        let want = if std::mem::take(&mut self.pending_kicked) {
+        let kicked = std::mem::take(&mut self.pending_kicked);
+        let want = if kicked {
             Choice::Accept
         } else {
             Choice::Decline
@@ -2768,6 +2770,10 @@ impl Runner {
         );
         if let Some(&i) = idxs.first() {
             self.fired[i] = true;
+            // `kicked`: taken when the kicker is asked as it is cast.
+            if matches!(&self.actions[i].action, Action::Cast { kicked: true, .. }) {
+                self.pending_kicked = true;
+            }
             if let Action::Cast { targets, .. } = &self.actions[i].action
                 && !targets.is_empty()
             {

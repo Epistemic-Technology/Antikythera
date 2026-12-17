@@ -15,8 +15,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 
 | Section | Entries |
 |---|---|
-| 1. Wrong in ordinary play | 3 |
-| 2. Wrong in a specific interaction | 159 |
+| 1. Wrong in ordinary play | 0 |
+| 2. Wrong in a specific interaction | 160 |
 | 3. The engine chooses for the player | 51 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 94 |
@@ -28,29 +28,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 A crash or hang a game can reach, or a commonly played card giving a wrong
 result with no unusual setup. Fix these first.
 
-Found by testing Modern archetypes (`scenarios/modern/`); each has a failing
-scenario kept out of the corpus until it is fixed.
-
-### Casting and costs
-
-- **A spell cast without paying its mana cost during a resolution can't be
-  kicked.** Isochron Scepter's copy of Orim's Chant is cast unkicked though
-  the kicker could be paid (CR 118.9d, 601.2b). Whether the engine never
-  offers the kicker or the scenario runner's `kicked` doesn't reach such a
-  cast is not settled.
-
-### Replacement and prevention
-
-- **"Enters as a copy" applies to a land that would have no abilities.**
-  Vesuva under Blood Moon is offered its copy and becomes a copy; it should
-  enter untapped as a Mountain (CR 614.12), as "enters tapped" lands already
-  do.
-
-### Zones and hidden information
-
-- **Mill moves its cards one at a time.** A card whose own replacement
-  shuffles it into the library (Nexus of Fate) changes which other cards the
-  same mill takes (CR 701.17a: the cards are one event).
+None open. Modern archetypes are tested by `scenarios/modern/`; faults they
+find go here until fixed.
 
 ## 2. Wrong in a specific interaction
 
@@ -446,6 +425,9 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
+- **Mill moves its cards one at a time.** A card whose own replacement
+  shuffles it into the library (Nexus of Fate) changes which other cards the
+  same mill takes (CR 701.17a: the cards are one event).
 - **Several cards put onto the battlefield by one instruction enter one after
   another.** They trigger as one event (CR 603.6a), but a static ability or
   "enters with" effect of an earlier one applies to the later ones, and a

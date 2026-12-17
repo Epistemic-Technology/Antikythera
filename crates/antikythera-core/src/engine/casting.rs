@@ -17961,6 +17961,15 @@ impl GameState {
         else {
             return false;
         };
+        // A land that would enter as a basic land type has no rules text
+        // to copy with (CR 305.7, 614.12): Vesuva under Blood Moon enters
+        // untapped, as a Mountain.
+        if self.pool.get(card).is_land()
+            && self.type_static_sources > 0
+            && crate::layers::entering_loses_rules_text(self, obj, controller)
+        {
+            return false;
+        }
         // "Raid — If you attacked this turn, you may have ..." (Protean
         // Raider).
         if let Some(c) = way.cond

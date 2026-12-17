@@ -422,3 +422,45 @@ scenario "melira: devoted druid can't pay its untap cost" {
   run_to turn 1 begin_combat
   assert tapped "Devoted Druid"
 }
+
+# Should: under Blood Moon, Vesuva has no abilities as it enters (CR 614.12:
+# continuous effects that already exist and would apply to the permanent
+# are taken into account; Blood Moon ruling 2017-03-14: abilities that
+# modify how a land enters or apply "as" it enters are lost before they
+# apply), so it enters untapped as a Mountain named Vesuva and copies nothing.
+# Does: Vesuva is offered the copy and enters as a copy of Tolaria West.
+scenario "blood moon: Vesuva is a Mountain, enters untapped and copies nothing" {
+  battlefield A: "Tolaria West"
+  battlefield B: "Blood Moon"
+  hand A: "Vesuva"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vesuva"
+  assert battlefield A contains 1 "Tolaria West"
+  assert untapped "Vesuva"
+  assert is "Vesuva" Mountain
+}
+
+# Isochron Scepter's copy is cast "without paying its mana cost"; additional
+# costs such as kicker may still be paid (CR 118.9d, 601.2b; the Scepter with
+# a kicked Orim's Chant is the usual lock). Expected: with a fifth Plains the
+# copy is kicked ({2} for the Scepter, {W} for the kicker), so B's creatures
+# can't attack. Actual: the copy is cast unkicked (no kicker choice is taken
+# for a spell cast as the ability resolves; only four Plains are tapped) and
+# Grizzly Bears may attack. Either the engine never offers the kicker here or
+# the runner's `kicked` doesn't reach a cast made during resolution.
+scenario "Isochron Scepter's Orim's Chant copy may be kicked: no attacks either" {
+  battlefield A: 5 "Plains"
+  hand A: "Isochron Scepter", "Orim's Chant"
+  battlefield B: 2 "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 2 upkeep A: activate "Isochron Scepter"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Orim's Chant" kicked targeting player B
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 20
+  assert tapped_count "Plains" 5
+}
