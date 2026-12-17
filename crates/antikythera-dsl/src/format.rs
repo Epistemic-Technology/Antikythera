@@ -707,6 +707,7 @@ impl Fmt {
             Recipient::SameCard => "that card".to_string(),
             Recipient::SameThem => "them".to_string(),
             Recipient::CreatedTokens | Recipient::SameTokens => "those tokens".to_string(),
+            Recipient::ThoseStillExiled => "those cards still exiled".to_string(),
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
             Recipient::TappedToPay => "the creature tapped to pay".to_string(),
             Recipient::CreatedThem => "each of them".to_string(),
@@ -2112,6 +2113,8 @@ impl Fmt {
                 }
                 if *cost == AmongCost::Discard {
                     s.push_str(" by discarding");
+                } else if *cost == AmongCost::Energy {
+                    s.push_str(" by paying energy");
                 }
                 s
             }
@@ -2644,6 +2647,7 @@ impl Fmt {
                 transform,
                 joined,
                 per,
+                sac_first,
             } => {
                 let mut s = format!("dig {}", num(*count));
                 if *until {
@@ -2654,6 +2658,9 @@ impl Fmt {
                 }
                 if *reveal_top {
                     s.push_str(" reveal");
+                }
+                if *sac_first {
+                    s.push_str(" sacrifice creature");
                 }
                 s.push_str(" take");
                 match per {
@@ -10777,6 +10784,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more {} leave the battlefield without dying",
                 filter(f)
             ),
+            Trigger::ReturnedToHand(TriggerObj::Filter(f)) => {
+                format!("whenever one or more {} are returned to hand", filter(f))
+            }
             t => unreachable!("no batched form of {t:?}"),
         },
         Trigger::OnNextTurn(inner) => format!("{} on your next turn", trigger_text(inner, next)),
@@ -15561,6 +15571,19 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::OpeningHand => {
             let _ = writeln!(out, "{indent}opening hand");
+        }
+        Ability::OpeningHandWith(r) => {
+            let mut s = String::from("opening hand");
+            if r.not_starting {
+                s.push_str(" not starting");
+            }
+            if let Some(k) = r.counter {
+                let _ = write!(s, " with {} counter", k.name());
+            }
+            if r.exile_card {
+                s.push_str(" exile card");
+            }
+            let _ = writeln!(out, "{indent}{s}");
         }
         Ability::PayLifeFor {
             filter: f,

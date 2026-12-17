@@ -587,6 +587,10 @@ pub enum AltCast {
     /// paying its mana cost" (The Infamous Cruelclaw; CR 118.9): X is 0,
     /// and a card is discarded as a cost.
     DiscardCost,
+    /// Cast from exile by an effect "by paying an amount of {E} equal to
+    /// its mana value rather than paying its mana cost" (Amped Raptor; CR
+    /// 118.9, 107.14): X is 0, and that much energy is paid.
+    PayEnergy,
     /// Cast for an alternative cost a static ability gives the spells its
     /// controller casts (`SpellGrant::alt`, CR 118.9: "You may pay
     /// {W}{U}{B}{R}{G} rather than pay the mana cost for spells you
@@ -2308,6 +2312,13 @@ pub enum Flow {
     /// battlefield, one question per card; `asked` are those decided.
     OpeningHand {
         asked: Vec<ObjId>,
+    },
+    /// "If you do, exile a card from your hand." (Gemstone Caverns, CR
+    /// 103.6a): `player` chooses the card, then the opening-hand
+    /// questions go on.
+    OpeningHandExile {
+        asked: Vec<ObjId>,
+        player: PlayerId,
     },
     /// The untap step (CR 502.3): the active player decides, one question
     /// per tapped permanent with "You may choose not to untap this

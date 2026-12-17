@@ -3637,6 +3637,12 @@ pub enum Ability {
     /// `opening hand`: "If this card is in your opening hand, you may begin
     /// the game with it on the battlefield." (CR 103.6a).
     OpeningHand,
+    /// `opening hand not starting with luck counter exile card`: "If this
+    /// card is in your opening hand and you're not the starting player,
+    /// you may begin the game with Gemstone Caverns on the battlefield
+    /// with a luck counter on it. If you do, exile a card from your
+    /// hand." (CR 103.6a).
+    OpeningHandWith(antikythera_core::card::OpeningHandRider),
     /// `plotting costs {2} less`: "Plotting cards from your hand costs {2}
     /// less." (CR 702.170a).
     PlotLess(u32),
@@ -8291,6 +8297,13 @@ pub enum Recipient {
     /// (`SameTokens`, the core `SameObject`).
     CreatedTokens,
     SameTokens,
+    /// `those cards still exiled` in a delayed trigger: the cards the
+    /// resolution that created it exiled, still in exile, printed "them"
+    /// ("if any of those cards remain exiled, put them into your
+    /// graveyard", Glimpse the Impossible). The delayed ability remembers
+    /// them only after `if count 1 those cards still exiled` (or another
+    /// use of that count).
+    ThoseStillExiled,
     /// `those lands`: the permanents this resolution put onto the
     /// battlefield (Will Riker, First in the Field: "Put those land cards
     /// onto the battlefield ... Sacrifice those lands at the beginning of
@@ -11327,6 +11340,14 @@ pub enum Effect {
         /// "For each of those colors, ... a card of that color from among
         /// the revealed cards", the colors among permanents you control).
         per: Option<antikythera_core::card::DigPer>,
+        /// `dig 7 sacrifice creature take creature with mana value X or
+        /// less card may onto battlefield rest bottom random`: "look at the
+        /// top seven cards of your library. Then you may sacrifice a
+        /// creature. If you do, you may put a creature card with mana
+        /// value X or less from among those cards onto the battlefield,
+        /// where X is 1 plus the sacrificed creature's mana value. Put the
+        /// rest ..." (Birthing Ritual).
+        sac_first: bool,
     },
     /// `look at top 3`: "look at the top three cards of your library, then
     /// put them back in any order"; `look at top 3 of target player`:
@@ -11475,6 +11496,8 @@ pub enum Effect {
     /// Casting from among the cards the resolution exiled or revealed
     /// (CR 608.2g): `cast now that card` ("You may cast that card."),
     /// `cast now that card by discarding` ("... by discarding a card
+    /// rather than paying its mana cost"), `cast now that card by paying
+    /// energy` ("... by paying an amount of {E} equal to its mana value
     /// rather than paying its mana cost"), `cast free it with mana value
     /// up to 8` ("You may cast it without paying its mana cost if that
     /// spell's mana value is 8 or less."; `below <count>`: "if the spell's

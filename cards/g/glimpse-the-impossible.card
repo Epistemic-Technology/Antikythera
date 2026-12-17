@@ -1,0 +1,6 @@
+card "Glimpse the Impossible" {
+  oracle_id 7b70696e-b09e-4bc9-8438-d31075d78c0c
+  cost {2}{R}
+  type Sorcery
+  spell: impulse 3 this turn; delayed this: at beginning of the next end step, if count 1 those cards still exiled, put those cards still exiled into graveyard, then create count each graveyarded this way "Eldrazi Spawn" it has
+}

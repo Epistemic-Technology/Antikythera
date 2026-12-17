@@ -563,6 +563,10 @@ pub enum AmongCost {
     Paid,
     /// "by discarding a card rather than paying its mana cost".
     Discard,
+    /// "by paying an amount of {E} equal to its mana value rather than
+    /// paying its mana cost" (Amped Raptor; CR 118.9, 107.14): offered
+    /// only with that much energy.
+    Energy,
     /// "You may play that card without paying its mana cost." (Djinn of
     /// Wishes): `Free`, and a land is played (CR 305.1: on the
     /// controller's own turn, with a land play left; timing is otherwise
@@ -6879,6 +6883,11 @@ pub enum Recipient {
     /// resolution created ("Sacrifice those tokens at the beginning of the
     /// next end step"), those still on the battlefield.
     CreatedTokens,
+    /// "if any of those cards remain exiled, put them into your
+    /// graveyard" in a delayed trigger (Glimpse the Impossible): the cards
+    /// the resolution that created it exiled, still in exile
+    /// (`CountExpr::ThoseStillExiled`'s group, CR 400.7).
+    ThoseStillExiled,
     /// The permanents this resolution put onto the battlefield, still
     /// there ("Sacrifice those lands at the beginning of your next end
     /// step.", Will Riker, First in the Field; `ThisWay::PutOntoBattlefield`).
@@ -9452,6 +9461,14 @@ pub enum Effect {
         /// `filter` is only the cards counted.
         #[serde(default)]
         per: Option<DigPer>,
+        /// "Then you may sacrifice a creature. If you do, you may put a
+        /// creature card with mana value X or less from among those cards
+        /// onto the battlefield, where X is 1 plus the sacrificed
+        /// creature's mana value." (Birthing Ritual): after looking, the
+        /// controller may sacrifice a creature; X is 1 plus its mana value
+        /// as it last existed, and with none sacrificed nothing is taken.
+        #[serde(default)]
+        sac_first: bool,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of
@@ -16282,6 +16299,11 @@ pub enum AbilityDef {
     /// "If this card is in your opening hand, you may begin the game with
     /// it on the battlefield." (CR 103.6a; the Leylines).
     OpeningHand,
+    /// "If this card is in your opening hand and you're not the starting
+    /// player, you may begin the game with Gemstone Caverns on the
+    /// battlefield with a luck counter on it. If you do, exile a card from
+    /// your hand." (CR 103.6a): `OpeningHand` with riders.
+    OpeningHandWith(OpeningHandRider),
     /// "Plotting cards from your hand costs {2} less." (Doc Aurlock, CR
     /// 702.170a): the controller's plot costs have this much less generic
     /// mana.
@@ -16442,6 +16464,19 @@ pub enum AbilityDef {
     Replacement(ReplacementAbility),
 }
 
+/// The riders of `AbilityDef::OpeningHandWith` (Gemstone Caverns).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct OpeningHandRider {
+    /// "and you're not the starting player": the starting player isn't
+    /// asked.
+    pub not_starting: bool,
+    /// "with a luck counter on it": it begins the game with one counter
+    /// of this kind.
+    pub counter: Option<CounterKind>,
+    /// "If you do, exile a card from your hand.": the player chooses one.
+    pub exile_card: bool,
+}
+
 impl AbilityDef {
     /// Targets chosen when this ability goes on the stack.
     pub fn targets(&self) -> &[TargetSpec] {
@@ -16480,6 +16515,7 @@ impl AbilityDef {
             | AbilityDef::Untargetable(_)
             | AbilityDef::PlayerStatic { .. }
             | AbilityDef::OpeningHand
+            | AbilityDef::OpeningHandWith(_)
             | AbilityDef::PlotLess(_)
             | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
@@ -16530,6 +16566,7 @@ impl AbilityDef {
             | AbilityDef::Untargetable(_)
             | AbilityDef::PlayerStatic { .. }
             | AbilityDef::OpeningHand
+            | AbilityDef::OpeningHandWith(_)
             | AbilityDef::PlotLess(_)
             | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)

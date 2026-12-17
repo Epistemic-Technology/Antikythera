@@ -1,0 +1,8 @@
+card "Tameshi, Reality Architect" {
+  oracle_id b47b3cfe-7005-4b33-9d41-83b60808e12b
+  cost {2}{U}
+  type Legendary Creature — Moonfolk Wizard
+  pt 2/3
+  triggered once each turn whenever one or more noncreature permanent are returned to hand: draw 1 card
+  activated {X}{W}, sorcery, return land you control: return target artifact or enchantment card with mana value X or less from your graveyard to battlefield
+}
