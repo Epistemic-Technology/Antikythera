@@ -12999,6 +12999,10 @@ pub enum TriggerSpec {
     Dies(TriggerObj),
     /// "At the beginning of [whose] <step>".
     BeginningOfStep { step: crate::turn::Step, whose: Who },
+    /// "At the beginning of your second main phase" (survival): the
+    /// turn's second main phase only, not a later postcombat one (CR
+    /// 505.1a; `GameState::mains_begun`).
+    SecondMain(Who),
     /// "At the beginning of the upkeep of enchanted creature's controller"
     /// (Curses and their kin): the step of the turn of whoever controls
     /// what the source is attached to, judged as the step begins. That
@@ -14249,6 +14253,7 @@ impl TriggerSpec {
             | TriggerSpec::EntersFrom { .. } => WATCH_ZONE_CHANGE,
             TriggerSpec::AttacksOrBlocks(_) => WATCH_ATTACK | WATCH_BLOCK,
             TriggerSpec::BeginningOfStep { .. }
+            | TriggerSpec::SecondMain(_)
             | TriggerSpec::AttachedControllersStep(_)
             | TriggerSpec::ChosenPlayersStep(_)
             | TriggerSpec::TheirNextStep(_)

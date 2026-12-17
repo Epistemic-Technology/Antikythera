@@ -10751,22 +10751,11 @@ impl Compiler<'_> {
     fn trigger_obj(&mut self, t: &TriggerObj) -> CoreTriggerObj {
         match t {
             TriggerObj::This => CoreTriggerObj::This,
-            // "this creature or equipped creature" (reconfigure): the
-            // source, or what it's attached to.
-            // "Syr Carah or an instant or sorcery spell you control": the
-            // filter can't match the source itself, so it's added.
-            TriggerObj::ThisOr(f)
-                if f.or.is_none()
-                    && (f.enchanted
-                        || (f.types.len() + f.any_types.len() > 0
-                            && f.types.iter().chain(&f.any_types).all(|t| {
-                                matches!(
-                                    t,
-                                    antikythera_core::card::CardType::Instant
-                                        | antikythera_core::card::CardType::Sorcery
-                                )
-                            }))) =>
-            {
+            // "this or an Elemental you control": the source too when the
+            // filter doesn't match it (a Frog that is a copy of Risen
+            // Reef; "this creature or equipped creature"; "Syr Carah or an
+            // instant or sorcery spell you control").
+            TriggerObj::ThisOr(f) if f.or.is_none() => {
                 let mut g = self.filter(f);
                 g.or = Some(Box::new(ObjFilter::this()));
                 CoreTriggerObj::Filter(g)
@@ -10833,6 +10822,11 @@ impl Compiler<'_> {
                 step: antikythera_core::turn::Step::Upkeep,
                 whose: Who::Any,
             },
+            // "your second main phase": not an additional one after it.
+            Trigger::BeginningOfStep {
+                step: antikythera_core::turn::Step::PostcombatMain,
+                whose,
+            } => TriggerSpec::SecondMain(*whose),
             Trigger::BeginningOfStep { step, whose } => TriggerSpec::BeginningOfStep {
                 step: *step,
                 whose: *whose,

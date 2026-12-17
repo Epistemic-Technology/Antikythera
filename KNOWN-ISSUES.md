@@ -1129,10 +1129,8 @@ wrong thing in some case.
     as the counterer; an intervening `if in graveyard` (Firemane Angel)
     isn't checked again on resolution (CR 603.4); graveyard cards with a
     static (Wonder) take printed characteristics, so a copy or "lose all
-    abilities" there wouldn't reach them; "at the
-    beginning of your second main phase" triggers in every postcombat
-    main phase; Phytotitan's "their next upkeep" is the card owner's,
-    untested for a stolen Phytotitan; Chance for Glory's "that turn" is
+    abilities" there wouldn't reach them; Phytotitan's "their next
+    upkeep" is the card owner's, untested for a stolen Phytotitan; Chance for Glory's "that turn" is
     the extra turn taken first; copies "for each other creature the
     spell could target" (Zada, Hedron Grinder, Mirrorwing Dragon,
     Precursor Golem) go on the stack in battlefield order, not the
@@ -1215,10 +1213,13 @@ wrong thing in some case.
 - **A copy of a face-down creature counts as face down.** Face-down status
   is modelled as the definition, which a Clone copies (CR 707.2: status
   isn't copied). `CloneTest`.
-- **"Don't untap during their next untap step" is fixed to the permanents
-  present.** Exhaustion and Icebreaker Kraken lock the permanents there as
-  the effect begins; one that arrives before the untap step untaps (CR
-  611.2c). `DontUntapTest`.
+- **"Don't untap during their next untap step" without one target player
+  is fixed to the permanents present.** "Creatures and lands target
+  opponent controls" (Exhaustion, Icebreaker Kraken) holds what that
+  player comes to control before the step (CR 611.2c,
+  `GameState::untap_locks`); a group named another way ("creatures your
+  opponents control") still locks only the permanents there as the effect
+  begins.
 - **X is capped at 30.** `MAX_X` in `casting.rs`: a larger X that could be
   paid is not offered. `TokenLimitTest`.
 - **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0}
@@ -1241,12 +1242,6 @@ wrong thing in some case.
   kinds joined with "and" are still one event each. Life lost at once is
   one loss for "whenever you lose life"; "is dealt damage" triggers still
   see one event for each source.
-- **"This or another X enters" applies the filter to this.** A Frog copy of
-  Risen Reef does not trigger for itself; a token Satoru does not trigger
-  its own "Satoru and/or other nontoken creatures". `RisenReefTest`,
-  `SatoruTheInfiltratorTest`.
-- **Ghalta and Mavren's Dinosaur is 3/3 when X is 0.** Attacking alone, the
-  token should be 0/0. `GhaltaAndMavrenTest`.
 - **Vraska, the Silencer's returned card enters as a creature.** It becomes
   a Treasure after it has entered, so "whenever another creature enters"
   triggers. `VraskaTheSilencerTest`.

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GainProtectionTest.testGainProtectionFromAnotherColor" {
-  skip "unadjudicated: queued answer Text('Black') was never used; decisions it could not answer: PhyrexianLife { spell: ObjId(31v3) } [[X = 0; X = 1]] | ChooseOption { def: CardRef(1487) } [[mode 1; mode 2]]"
+  skip "unadjudicated: queued answer Text('Black') was never used; decisions it could not answer: PhyrexianLife { spell: ObjId(31v3) } [[X = 0; X = 1]] | ChooseOption { def: CardRef(1488) } [[mode 1; mode 2]]"
   # from cards/protection/gain/GainProtectionTest.java
   battlefield A: 2 "Plains"
   battlefield A: 2 "Forest"

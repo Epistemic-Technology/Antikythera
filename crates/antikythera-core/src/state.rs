@@ -2105,6 +2105,18 @@ pub struct CastSeen {
 }
 
 /// A copy effect that ends (`GameState::temp_copies`).
+/// A resolved "<permanents> target player controls don't untap during
+/// their next untap step" (`GameState::untap_locks`): the group and what
+/// its filter is read against.
+#[derive(Clone, Debug)]
+pub struct UntapLock {
+    pub player: PlayerId,
+    pub group: u16,
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub targets: Vec<Target>,
+}
+
 #[derive(Copy, Clone, Debug)]
 pub struct TempCopy {
     pub obj: ObjId,
@@ -2722,6 +2734,13 @@ pub struct GameState {
     /// creature).
     pub creatures_entered: Vec<(PlayerId, ObjId)>,
     pub creatures_entered_last: Vec<(PlayerId, ObjId)>,
+    /// "Creatures and lands target opponent controls don't untap during
+    /// their next untap step." (Exhaustion): waiting for that step, to
+    /// hold what has come under that player's control since (CR 611.2c).
+    pub untap_locks: Vec<UntapLock>,
+    /// The main phases begun this turn, for "your second main phase"
+    /// (`TriggerSpec::SecondMain`).
+    pub mains_begun: u8,
     /// Permanents that entered the battlefield this turn, with the player
     /// they entered under the control of ("another Knight entered the
     /// battlefield under your control this turn").

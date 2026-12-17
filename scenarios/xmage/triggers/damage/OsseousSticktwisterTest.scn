@@ -45,7 +45,7 @@ scenario "OsseousSticktwisterTest.testDiscard" {
 }
 
 scenario "OsseousSticktwisterTest.testSacrifice" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseOption { def: CardRef(16743) } [[mode 1; mode 2; mode 3]] | Edict [[sacrifice 'Llanowar Elves']]"
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseOption { def: CardRef(16744) } [[mode 1; mode 2; mode 3]] | Edict [[sacrifice 'Llanowar Elves']]"
   # from cards/triggers/damage/OsseousSticktwisterTest.java
   battlefield A: "Osseous Sticktwister"
   hand B: "Priest of Titania"

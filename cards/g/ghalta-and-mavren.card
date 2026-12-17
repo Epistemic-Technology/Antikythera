@@ -5,7 +5,7 @@ card "Ghalta and Mavren" {
   pt 12/12
   keywords trample
   triggered whenever you attack: choose one {
-    mode: create 1 tapped and attacking "3/3 green Dinosaur creature with trample" sized count where greatest power other attacking creature
+    mode: create 1 tapped and attacking "0/0 green Dinosaur creature with trample" sized count where greatest power other attacking creature
     mode: create count where other attacking creature "1/1 white Vampire creature with lifelink"
   }
 }

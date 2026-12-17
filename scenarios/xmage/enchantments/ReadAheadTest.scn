@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ReadAheadTest.testElderDragonWarChapter1" {
-  skip "unadjudicated: queued answer X(1) was never used; decisions it could not answer: ChooseOption { def: CardRef(23840) } [[mode 1; mode 2; mode 3]]"
+  skip "unadjudicated: queued answer X(1) was never used; decisions it could not answer: ChooseOption { def: CardRef(23841) } [[mode 1; mode 2; mode 3]]"
   # from cards/enchantments/ReadAheadTest.java
   hand A: "The Elder Dragon War"
   battlefield A: 4 "Mountain"

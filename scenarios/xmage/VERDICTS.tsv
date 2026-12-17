@@ -17,8 +17,6 @@ RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a d
 SetBasePTSourceTest.testCDAsetPT	engine	A search by power or toughness ignores a characteristic-defining ability
 WildPairTest.testMemniteMaro	engine	A search by power or toughness ignores a characteristic-defining ability
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
-DontUntapTest.testExhaustionEffect	engine	"Don't untap during their next untap step" is fixed to the permanents present
-DontUntapTest.testIcebreakerKrakenEffect	engine	"Don't untap during their next untap step" is fixed to the permanents present
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	engine	X is capped at 30
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
 MuragandaPetroglyphsTest.cdaTest	engine	"Creatures with no abilities" is misjudged
@@ -26,13 +24,9 @@ MuragandaPetroglyphsTest.cipherTest	engine	"Creatures with no abilities" is misj
 MuragandaPetroglyphsTest.grantAbilitiesTest	engine	"Creatures with no abilities" is misjudged
 WizardsStaffTest.testWizard	engine	Printed and granted prowess trigger as one
 WizardsStaffTest.testTwoWizards	engine	Printed and granted prowess trigger as one
-RisenReefTest.croakingCounterPartCountsForTrigger	engine	"This or another X enters" applies the filter to this
-SatoruTheInfiltratorTest.test_CopySatoruOnStack	engine	"This or another X enters" applies the filter to this
-GhaltaAndMavrenTest.test_ghalta_attack_alone_dinosaur	engine	Ghalta and Mavren's Dinosaur is 3/3 when X is 0
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature
 IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	engine	A copy of a copy drops the first copy's exceptions
 UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	engine	A face-down permanent's "put into a graveyard from anywhere" doesn't trigger
-SurvivalTest.testExtraMainPhase	engine	"second main phase" triggers in every postcombat main phase
 SearchNameExileTests.testSearchAndExileSplitSpell	engine	same-name filters compare definitions (a split card's halves)
 RoomCardTest.testNameMatchOnStack	engine	same-name filters compare definitions (a split card's halves)
 MetallicMiminTest.testMetallicMimicBramblewoodParagon	engine	an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic)

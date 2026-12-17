@@ -18,7 +18,6 @@ scenario "DontUntapTest.TestAjaniVengeantFirst" {
 }
 
 scenario "DontUntapTest.testExhaustionEffect" {
-  skip "known issue: 'Don't untap during their next untap step' is fixed to the permanents present (ran: 0 of 1 'Reassembling Skeleton' on the battlefield are tapped)"
   # from cards/rules/DontUntapTest.java
   lenient combat
   battlefield A: "Silvercoat Lion"
@@ -78,7 +77,6 @@ scenario "DontUntapTest.testPollenLullabyEffect" {
 }
 
 scenario "DontUntapTest.testIcebreakerKrakenEffect" {
-  skip "known issue: 'Don't untap during their next untap step' is fixed to the permanents present (ran: 0 of 1 'Reassembling Skeleton' on the battlefield are tapped)"
   # from cards/rules/DontUntapTest.java
   lenient combat
   battlefield A: "Silvercoat Lion"

@@ -14537,6 +14537,49 @@ impl GameState {
         }
     }
 
+    /// The untap locks waiting for `active`'s untap step
+    /// (`GameState::untap_locks`): what the group holds now doesn't untap.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn apply_untap_locks(&mut self, active: PlayerId) {
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.untap_locks)
+            .into_iter()
+            .partition(|l| l.player == active);
+        self.untap_locks = later;
+        for lock in now {
+            let ctx = EffectCtx {
+                source: lock.source,
+                controller: lock.controller,
+                targets: lock.targets,
+                division: Vec::new(),
+                legal: Vec::new(),
+                trigger_obj: None,
+                trigger_player: None,
+                trigger_other: None,
+                trigger_amount: 0,
+                created: None,
+                revealed: Vec::new(),
+                x: 0,
+                did: true,
+                chosen: Chosen::None,
+                couldnt: 0,
+                created_tokens: SmallVec::new(),
+                counts: None,
+                source_left: false,
+            };
+            let mut held: SmallVec<[Target; 2]> = SmallVec::new();
+            self.group_into(&ctx, lock.group, &mut held);
+            for t in held {
+                if let Target::Object(id) = t
+                    && let Some(o) = self.objects.get_mut(id)
+                    && o.controller == active
+                {
+                    o.marks |= crate::state::OBJ_SKIP_UNTAP;
+                }
+            }
+        }
+    }
+
     /// Activate the restricted mana abilities whose mana `plan` spends
     /// (`act_unit_id`): each permanent is tapped and its ability resolved,
     /// the mana going into the restricted pool. The plan with those units
@@ -23807,6 +23850,24 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
+                    }
+                }
+                // "Creatures and lands target opponent controls": a rule
+                // for that player's next untap step, so it holds what they
+                // come to control before it too (CR 611.2c).
+                if let Recipient::Group(group) = *to {
+                    let mut players = ctx.targets.iter().filter_map(|t| match t {
+                        Target::Player(p) => Some(*p),
+                        Target::Object(_) => None,
+                    });
+                    if let (Some(player), None) = (players.next(), players.next()) {
+                        self.untap_locks.push(crate::state::UntapLock {
+                            player,
+                            group,
+                            source: ctx.source,
+                            controller: ctx.controller,
+                            targets: ctx.targets.clone(),
+                        });
                     }
                 }
             }

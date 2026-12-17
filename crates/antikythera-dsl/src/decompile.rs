@@ -4087,6 +4087,10 @@ impl Decompiler<'_> {
                 step: *step,
                 whose: *whose,
             },
+            TriggerSpec::SecondMain(whose) => Trigger::BeginningOfStep {
+                step: antikythera_core::turn::Step::PostcombatMain,
+                whose: *whose,
+            },
             TriggerSpec::AttachedControllersStep(step) => Trigger::AttachedStep(*step),
             TriggerSpec::ChosenPlayersStep(step) => Trigger::ChosenStep(*step),
             TriggerSpec::TheirNextStep(step) => Trigger::TheirNextStep(*step),

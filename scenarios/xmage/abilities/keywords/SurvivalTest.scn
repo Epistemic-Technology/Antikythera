@@ -27,7 +27,6 @@ scenario "SurvivalTest.testRegularAttack" {
 }
 
 scenario "SurvivalTest.testExtraMainPhase" {
-  skip "known issue: 'second main phase' triggers in every postcombat main phase (ran: life of A is 24, expected 22)"
   # from cards/abilities/keywords/SurvivalTest.java
   lenient combat
   hand A: "Relentless Assault"

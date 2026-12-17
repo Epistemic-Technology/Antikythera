@@ -470,6 +470,15 @@ impl GameState {
                                 Who::Opponents => active != dt.controller,
                             }
                     }
+                    TriggerSpec::SecondMain(whose) => {
+                        step == crate::turn::Step::PostcombatMain
+                            && self.mains_begun == 2
+                            && match whose {
+                                Who::Any => true,
+                                Who::You => active == dt.controller,
+                                Who::Opponents => active != dt.controller,
+                            }
+                    }
                     // "At the beginning of your next main phase" (Mana
                     // Sculpt): either main phase, whichever comes first.
                     TriggerSpec::Either(pair) => [&pair.0, &pair.1].into_iter().any(|t| {
@@ -555,6 +564,7 @@ impl GameState {
             if matches!(
                 spec,
                 TriggerSpec::BeginningOfStep { .. }
+                    | TriggerSpec::SecondMain(_)
                     | TriggerSpec::OnNextTurn(_)
                     | TriggerSpec::TheirNextStep(_)
                     | TriggerSpec::ThatExtraTurnStep(_)
@@ -1583,8 +1593,15 @@ impl GameState {
             } else {
                 f
             };
+            // "Whenever this or another nontoken creature enters": the
+            // source itself, whatever the other side asks of an object
+            // (`status_ok` has no source to judge `this` by).
+            let this = obj == w.source
+                && f.or
+                    .as_deref()
+                    .is_some_and(|g| g.relation == crate::card::Relation::This && !g.needs_state());
             (f.matches(obj, o.controller, &c, Some(w.source), Some(w.controller))
-                && self.status_ok(f, obj)
+                && (this || self.status_ok(f, obj))
                 // "Whenever a Vehicle crewed by this creature this turn
                 // attacks" (Balthier and Fran).
                 && (f.combat_with != Some(crate::card::CombatWith::CrewedBy)
@@ -1679,6 +1696,13 @@ impl GameState {
                 (s == step && whose_ok(*whose, self.active_player))
                     .then_some((None, Some(self.active_player)))
             }
+            (
+                TriggerSpec::SecondMain(whose),
+                Event::StepBegin {
+                    step: crate::turn::Step::PostcombatMain,
+                },
+            ) => (self.mains_begun == 2 && whose_ok(*whose, self.active_player))
+                .then_some((None, Some(self.active_player))),
             // "At the beginning of the chosen player's upkeep" (The Rack).
             (TriggerSpec::ChosenPlayersStep(step), Event::StepBegin { step: s }) => {
                 let p = self.objects.get(w.source)?.chosen.player()?;

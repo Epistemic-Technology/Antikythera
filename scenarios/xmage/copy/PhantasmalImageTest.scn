@@ -169,7 +169,7 @@ scenario "PhantasmalImageTest.testDiesTriggered2" {
 }
 
 scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Normal" {
-  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: LegendRule [[keep 'Sidisi, Undead Vizier' #1; keep 'Sidisi, Undead Vizier' #2]] | Edict [[sacrifice 'Sidisi, Undead Vizier'; decline]] | YouMay { def: CardRef(20982) } [[accept; decline]]"
+  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: LegendRule [[keep 'Sidisi, Undead Vizier' #1; keep 'Sidisi, Undead Vizier' #2]] | Edict [[sacrifice 'Sidisi, Undead Vizier'; decline]] | YouMay { def: CardRef(20983) } [[accept; decline]]"
   # from cards/copy/PhantasmalImageTest.java
   hand A: "Phantasmal Image"
   battlefield A: 2 "Island"
@@ -189,7 +189,7 @@ scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Normal" {
 }
 
 scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Exile" {
-  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: LegendRule [[keep 'Sidisi, Undead Vizier' #1; keep 'Sidisi, Undead Vizier' #2]] | Edict [[sacrifice 'Sidisi, Undead Vizier'; decline]] | YouMay { def: CardRef(20982) } [[accept; decline]]"
+  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: LegendRule [[keep 'Sidisi, Undead Vizier' #1; keep 'Sidisi, Undead Vizier' #2]] | Edict [[sacrifice 'Sidisi, Undead Vizier'; decline]] | YouMay { def: CardRef(20983) } [[accept; decline]]"
   # from cards/copy/PhantasmalImageTest.java
   hand A: "Phantasmal Image"
   battlefield A: 2 "Island"

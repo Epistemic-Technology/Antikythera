@@ -618,6 +618,8 @@ impl GameState {
             creature_entered_last_turn: 0,
             creatures_entered: Vec::new(),
             creatures_entered_last: Vec::new(),
+            mains_begun: 0,
+            untap_locks: Vec::new(),
             entered_this_turn: Vec::new(),
             damaged_by_this_turn: Vec::new(),
             combat_damaged_creature_this_turn: Vec::new(),
@@ -4017,6 +4019,9 @@ impl GameState {
                 }
             }
         }
+        if !self.untap_locks.is_empty() {
+            self.apply_untap_locks(active);
+        }
         let phased_in =
             if self.phased_out.is_empty() || self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
                 smallvec::SmallVec::new()
@@ -4110,6 +4115,9 @@ impl GameState {
             }
             self.flow = Flow::EndStep;
             return;
+        }
+        if matches!(self.step, Step::PrecombatMain | Step::PostcombatMain) {
+            self.mains_begun = self.mains_begun.saturating_add(1);
         }
         self.emit(Event::StepBegin { step: self.step });
         match self.step {
@@ -5056,6 +5064,7 @@ impl GameState {
                 .filter(|(_, n)| **n > 0)
                 .fold(0, |a, (i, _)| a | (1 << i));
             self.creatures_entered_last = std::mem::take(&mut self.creatures_entered);
+            self.mains_begun = 0;
             self.creature_entered_last_turn = self.turn_log.tally
                 [crate::card::TurnEvent::CreatureEntered as usize]
                 .iter()

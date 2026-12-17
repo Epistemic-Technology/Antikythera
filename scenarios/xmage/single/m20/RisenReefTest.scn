@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "RisenReefTest.croakingCounterPartCountsForTrigger" {
-  skip "known issue: 'This or another X enters' applies the filter to this (ran: copies of 'Mountain' in A's Battlefield is 2, expected 3)"
   # from cards/single/m20/RisenReefTest.java
   battlefield A: 10 "Breeding Pool"
   battlefield A: "Risen Reef"

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MultiversalPassageTest.testMultiversalPassage" {
-  skip "known issue: Multiversal Passage asks for the life payment before the land type (ran: queued answer YesNo(true) was never used; decisions it could not answer: YouMay { def: CardRef(15576) } [[accept; decline]])"
+  skip "known issue: Multiversal Passage asks for the life payment before the land type (ran: queued answer YesNo(true) was never used; decisions it could not answer: YouMay { def: CardRef(15577) } [[accept; decline]])"
   # from cards/single/spm/MultiversalPassageTest.java
   hand A: "Multiversal Passage"
   library A: 30 "Mountain"
