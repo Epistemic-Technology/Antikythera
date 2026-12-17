@@ -18,7 +18,6 @@ scenario "KambalProfiteeringMayorTest.Test_KrenkosCommand" {
 }
 
 scenario "KambalProfiteeringMayorTest.Test_BestialMenace" {
-  skip "known issue: Parts of one instruction happen one after another (ran: copies of 'Wolf' in B's Battlefield is 0, expected 1)"
   # from cards/single/otj/KambalProfiteeringMayorTest.java
   battlefield B: "Kambal, Profiteering Mayor"
   hand A: "Bestial Menace"

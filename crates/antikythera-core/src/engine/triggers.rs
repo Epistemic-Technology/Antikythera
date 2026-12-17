@@ -233,6 +233,11 @@ impl GameState {
                     TriggerSpec::CreaturesDealCombatDamage(_)
                         | TriggerSpec::CreaturesDealDamage(_)
                         | TriggerSpec::NoncombatDamageToOpponent { batch: true, .. }
+                        // Life lost at once is lost once: damage from
+                        // several sources at the same time (CR 119.3,
+                        // 120.3a; "each creature deals 1 damage to its
+                        // controller").
+                        | TriggerSpec::LosesLife { .. }
                 );
                 // "Whenever one or more creatures you control attack, create
                 // that many ...": the attackers.

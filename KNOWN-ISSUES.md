@@ -310,10 +310,11 @@ wrong thing in some case.
     Hacktivist) reads the cast cards' printed types, not the spells as
     they were on the stack. Only an effect changing a spell's types
     would differ.
-  - Several cards put onto the battlefield at once enter one at a time,
-    each seeing the earlier ones enter (CR 603.6a; Ghalta, Stampede
-    Tyrant, Rise of the Dark Realms, Push the Limit, "return all"). The
-    fix is a simultaneous-entry mechanism.
+  - Several cards one instruction puts onto the battlefield trigger as
+    one event (CR 603.6a), but each still enters after the one before:
+    a static ability or "enters with" effect of an earlier one applies
+    to the later ones, and a wrapper with several steps for each player
+    is one event for each step.
   - "Choose new targets" doesn't refuse a change that makes a kept
     target illegal (CR 115.7d). No corpus card known.
   - Granted spell keywords ("Instant and sorcery spells you control have
@@ -1263,15 +1264,14 @@ wrong thing in some case.
 - **Printed and granted prowess trigger as one.** A creature with prowess
   that is also given prowess triggers once (CR 702.108b).
   `WizardsStaffTest`.
-- **Parts of one instruction happen one after another.** Things a card does
-  at once are done in sequence, and what watches sees several events:
-  Silence the Believers exiles the Auras after the creatures; Bestial
-  Menace's tokens enter one by one; Rakdos Charm's damage is one event per
-  creature; Morbid Plunder returns its cards one by one; devour sacrifices
-  one creature at a time, so one devoured creature does not see the other
-  die. `CardsLeaveGraveyardTriggeredAbilityTest`,
-  `KambalProfiteeringMayorTest`, `SilenceTheBelieversTest`,
-  `VampireScrivenerTest`, `ZulaportCutthroatTest`.
+- **Which instructions are one event is judged by their kind.** Two
+  instructions in a row that both create tokens, both exile or both return
+  cards to hand are one event for "one or more" triggers, as a card's "and"
+  makes them (Bestial Menace, Silence the Believers); so are two that a
+  card separates with "then" or a full stop, which should be two. Other
+  kinds joined with "and" are still one event each. Life lost at once is
+  one loss for "whenever you lose life"; "is dealt damage" triggers still
+  see one event for each source.
 - **"This or another X enters" applies the filter to this.** A Frog copy of
   Risen Reef does not trigger for itself; a token Satoru does not trigger
   its own "Satoru and/or other nontoken creatures". `RisenReefTest`,
@@ -1284,10 +1284,6 @@ wrong thing in some case.
 - **A copy of a copy drops the first copy's exceptions.** Irma copying Synth
   Infiltrator (a Craw Wurm "except it's a Synth artifact") is not a Synth or
   an artifact (CR 707.9b). `IrmaPartTimeMutantTest`.
-- **Storm is one trigger for each copy.** Storm, replicate and gravestorm
-  put a trigger on the stack for each copy, where one trigger makes them all
-  (CR 702.40a); the copies are never on the stack together.
-  `MindbreakTrapTest`.
 - **A face-down permanent's "put into a graveyard from anywhere" doesn't
   trigger.** Kozilek turned face down and destroyed does not shuffle its
   owner's graveyard: the ability triggers from the graveyard, not by looking

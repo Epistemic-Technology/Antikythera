@@ -2590,6 +2590,9 @@ impl GameState {
             }
             return;
         }
+        // Each payment is its own loss of life.
+        self.batch_from = self.next_timestamp;
+        self.batch_kind = 0;
         self.change_life(p, -life);
         // "Whenever you pay life" (Font of Agonies).
         self.emit(Event::Acted {

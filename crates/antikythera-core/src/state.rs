@@ -3447,6 +3447,22 @@ pub struct GameState {
     /// event and isn't joined. Each effect of a resolution and each pass
     /// of state-based actions starts one.
     pub batch_from: Timestamp,
+    /// The kind of the last instruction applied, when it is one that a
+    /// card joins with "and" into one event ("create a Snake, a Wolf and
+    /// an Elephant", "exile it and all Auras attached to it", "return up
+    /// to two target cards"): the next instruction of the same kind
+    /// continues its event (`apply_effect`). 0 for any other.
+    pub batch_kind: u8,
+    /// Enters-the-battlefield events of the instruction being applied,
+    /// held until it is done: permanents one instruction puts onto the
+    /// battlefield enter at once, and what triggers on one entering sees
+    /// the others there (CR 603.6a; Valakut with six Mountains from
+    /// Scapeshift). `None` outside an instruction.
+    pub held_enters: Option<Vec<Event>>,
+    /// Set while each player does one thing (Show and Tell): the players
+    /// act at once (CR 101.4), so the instructions inside go on
+    /// holding what the others put onto the battlefield.
+    pub held_keep: bool,
     /// Batched triggers ("one or more ... enter") whose condition must
     /// hold for every object of the batch ("if none of them were cast",
     /// `StaticCondition::NoManaSpent`) and failed for one: the ability, its
@@ -4055,6 +4071,37 @@ impl GameState {
     /// Record an event: triggered abilities that watch it trigger (CR 603.2),
     /// then it is logged.
     pub fn emit(&mut self, event: Event) {
+        if let Some(held) = &mut self.held_enters
+            && matches!(
+                event,
+                Event::ZoneChange {
+                    to: Zone::Battlefield,
+                    ..
+                }
+            )
+        {
+            held.push(event);
+            return;
+        }
+        self.emit_now(event);
+    }
+
+    /// The held enters-the-battlefield events happen now
+    /// (`GameState::held_enters`); holding goes on if it was on.
+    pub fn release_enters(&mut self) {
+        let Some(held) = self.held_enters.as_mut() else {
+            return;
+        };
+        if held.is_empty() {
+            return;
+        }
+        let events = std::mem::take(held);
+        for e in events {
+            self.emit_now(e);
+        }
+    }
+
+    fn emit_now(&mut self, event: Event) {
         // Cheap test first: nothing on the battlefield (or just leaving it)
         // can have a triggered ability on most boards.
         let may_trigger = event.watch_bit() != 0

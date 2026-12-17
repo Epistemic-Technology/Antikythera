@@ -246,8 +246,8 @@ pass	cards/abilities/enters/SkylineCascadeTest.java	SkylineCascadeTest.testDoesN
 pass	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.onlyFourMountainsNoDamage	
 pass	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.fiveMountainsDamageToPlayerB	
 untranslated	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.enteringMountainLeavesBeforeResolution	unknown name: Whenever a Mountain
-known-issue	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.sixEnterWithScapeshiftDamageToPlayerB	several cards put onto the battlefield at once enter one at a time (ran: life of B is 17, expected 2)
-known-issue	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.sixAndValakutEnterWithScapeshiftDamageToPlayerB	several cards put onto the battlefield at once enter one at a time (ran: life of B is 20, expected 2)
+pass	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.sixEnterWithScapeshiftDamageToPlayerB	
+pass	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.sixAndValakutEnterWithScapeshiftDamageToPlayerB	
 fail	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.sixWithShocklandsAndValakutEnterWithScapeshiftDamageToPlayerB	copies of "Valakut, the Molten Pinnacle" in A's Battlefield is 0, expected 1
 pass	cards/abilities/enters/ValakutTheMoltenPinnacleTest.java	ValakutTheMoltenPinnacleTest.withPrismaticOmen	
 internals	cards/abilities/enters/WarpWorldTest.java	WarpWorldTest.testWarpWorld	uncovered card: Warp World; internals: raw Java
@@ -2377,7 +2377,7 @@ uncovered	cards/copy/PhyrexianMetamorphTest.java	PhyrexianMetamorphTest.testFlic
 pass	cards/copy/PhyrexianMetamorphTest.java	PhyrexianMetamorphTest.testHarmonicSliver	
 pass	cards/copy/PhyrexianMetamorphTest.java	PhyrexianMetamorphTest.testHarmonicSliverNative1	
 pass	cards/copy/PhyrexianMetamorphTest.java	PhyrexianMetamorphTest.testHarmonicSliverNative2	
-known-issue	cards/copy/PhyrexianMetamorphTest.java	PhyrexianMetamorphTest.testShowAndTell	several cards put onto the battlefield at once enter one at a time (ran: B's Battlefield contains "Sheoldred, Whispering One" but should not)
+pass	cards/copy/PhyrexianMetamorphTest.java	PhyrexianMetamorphTest.testShowAndTell	
 internals	cards/copy/ProgenitorMimicTest.java	ProgenitorMimicTest.testCloneTriggered	internals: raw Java
 internals	cards/copy/ProgenitorMimicTest.java	ProgenitorMimicTest.testTwoMimic	internals: raw Java
 untranslated	cards/copy/ProgenitorMimicTest.java	ProgenitorMimicTest.testChangeControl	unknown name: Captivating Vampire[only copy]
@@ -3398,7 +3398,7 @@ internals	cards/replacement/WinLoseEffectsTest.java	WinLoseEffectsTest.testPlati
 untranslated	cards/replacement/WinLoseEffectsTest.java	WinLoseEffectsTest.testPlatinumAngelBouncedWithEmptyLibrary	unsupported: assertHasNotLostTheGame
 internals	cards/replacement/WinLoseEffectsTest.java	WinLoseEffectsTest.testAngelsGrace	internals: raw Java; unsupported: assertWonTheGame
 internals	cards/replacement/WinLoseEffectsTest.java	WinLoseEffectsTest.testAngelsGrace2	internals: raw Java; unsupported: assertWonTheGame
-known-issue	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.kalitasDamnationInteraction	destruction is ordered, not simultaneous (ran: copies of "Bronze Sable" in B's Exile is 0, expected 1)
+pass	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.kalitasDamnationInteraction	
 pass	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.magmaSpray_SoulScarMageEffect_ShouldExile	
 pass	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.incendiaryFlow_SoulScarMageEffect_ShouldNotExile	
 pass	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.miseryShadowReplacement	
@@ -4817,7 +4817,7 @@ untranslated	cards/single/jmp/ThrivingMoorTest.java	ThrivingMoorTest.test_Enters
 untranslated	cards/single/jou/DeicideTest.java	DeicideTest.targetNonCreatureeGod	unsupported: assertExiledCardSubtype
 untranslated	cards/single/jou/KruphixGodOfHorizonsTest.java	KruphixGodOfHorizonsTest.testKruphixNormal	unsupported: activateManaAbility; unsupported: assertManaPool
 untranslated	cards/single/jou/KruphixGodOfHorizonsTest.java	KruphixGodOfHorizonsTest.testKruphixRemoved	unsupported: activateManaAbility; unsupported: assertManaPool
-known-issue	cards/single/jou/SilenceTheBelieversTest.java	SilenceTheBelieversTest.test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn	Parts of one instruction happen one after another (ran: life of A is 18, expected 19)
+pass	cards/single/jou/SilenceTheBelieversTest.java	SilenceTheBelieversTest.test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn	
 pass	cards/single/jud/AnuridBarkripperTest.java	AnuridBarkripperTest.test_Threshold_Simple	
 uncovered	cards/single/khc/EtherealValkyrieTest.java	EtherealValkyrieTest.testRegularCard	uncovered card: Ethereal Valkyrie; activateAbility source: 0 match(es) for "Foretell"
 uncovered	cards/single/khc/EtherealValkyrieTest.java	EtherealValkyrieTest.testLand	uncovered card: Ethereal Valkyrie; activateAbility source: 0 match(es) for "Foretell"
@@ -6015,7 +6015,7 @@ uncovered	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.
 pass	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_Blink	
 fail	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_DoubleMajor	power of "Freestrider Commando" is 3, expected 5
 pass	cards/single/otj/KambalProfiteeringMayorTest.java	KambalProfiteeringMayorTest.Test_KrenkosCommand	
-known-issue	cards/single/otj/KambalProfiteeringMayorTest.java	KambalProfiteeringMayorTest.Test_BestialMenace	Parts of one instruction happen one after another (ran: copies of "Wolf" in B's Battlefield is 0, expected 1)
+pass	cards/single/otj/KambalProfiteeringMayorTest.java	KambalProfiteeringMayorTest.Test_BestialMenace	
 pass	cards/single/otj/KambalProfiteeringMayorTest.java	KambalProfiteeringMayorTest.Test_Chatterfang	
 pass	cards/single/otj/ObekaSplitterOfSecondsTest.java	ObekaSplitterOfSecondsTest.test_ExtraUpkeep	
 pass	cards/single/otj/ObekaSplitterOfSecondsTest.java	ObekaSplitterOfSecondsTest.test_ExtraUpkeep_TapAbility	
@@ -6211,7 +6211,7 @@ internals	cards/single/snc/UnlicensedHearseTest.java	UnlicensedHearseTest.testEx
 uncovered	cards/single/snc/UnluckyWitnessTest.java	UnluckyWitnessTest.canPlayExiledCard	uncovered card: Unlucky Witness; execute before setStopAt
 uncovered	cards/single/snc/UnluckyWitnessTest.java	UnluckyWitnessTest.canCastExiledCard	uncovered card: Unlucky Witness; execute before setStopAt
 pass	cards/single/snc/VampireScrivenerTest.java	VampireScrivenerTest.test_LoseLife_Twice	
-known-issue	cards/single/snc/VampireScrivenerTest.java	VampireScrivenerTest.test_RakdosCharm	Parts of one instruction happen one after another (ran: +1/+1 counters on "Vampire Scrivener" is 4, expected 1)
+pass	cards/single/snc/VampireScrivenerTest.java	VampireScrivenerTest.test_RakdosCharm	
 pass	cards/single/snc/VampireScrivenerTest.java	VampireScrivenerTest.test_RakdosCharm_NotYourTurn	
 uncovered	cards/single/soc/SpiritOfResilienceTest.java	SpiritOfResilienceTest.test_CardsLeaveGraveyard_CounterOnly	uncovered card: Spirit of Resilience
 uncovered	cards/single/soc/SpiritOfResilienceTest.java	SpiritOfResilienceTest.test_CardsLeaveGraveyard_BecomeCopy	uncovered card: Spirit of Resilience
@@ -6747,7 +6747,7 @@ internals	cards/single/wth/TariffTest.java	TariffTest.test_AI_SacrificeTiedCreat
 uncovered	cards/single/wth/UrborgStalkerTest.java	UrborgStalkerTest.test_OpponentUpkeep	uncovered card: Urborg Stalker
 uncovered	cards/single/wth/UrborgStalkerTest.java	UrborgStalkerTest.test_YourUpkeep	uncovered card: Urborg Stalker
 uncovered	cards/single/wth/WellOfKnowledgeTest.java	WellOfKnowledgeTest.testActivations	uncovered card: Well of Knowledge; activateAbility source: 0 match(es) for "{2}: Draw"
-known-issue	cards/single/wwk/MindbreakTrapTest.java	MindbreakTrapTest.mindBreakTrap_Exile_All_Spells	Storm is one trigger for each copy (ran: life of A is 15, expected 16)
+pass	cards/single/wwk/MindbreakTrapTest.java	MindbreakTrapTest.mindBreakTrap_Exile_All_Spells	
 pass	cards/single/wwk/TerastodonTest.java	TerastodonTest.testAmountTokens	
 pass	cards/single/xln/DeadeyeTormentorTest.java	DeadeyeTormentorTest.testConditionFalse	
 pass	cards/single/xln/DeadeyeTormentorTest.java	DeadeyeTormentorTest.testConditionTrue	
@@ -6953,7 +6953,7 @@ pass	cards/triggers/BonecladNecromancerTest.java	BonecladNecromancerTest.testBon
 pass	cards/triggers/BorosReckonerTest.java	BorosReckonerTest.testDamageAmountLikeDamageDealt	
 uncovered	cards/triggers/BroodSliverTest.java	BroodSliverTest.testTokenCreatedBySliverController	uncovered card: Brood Sliver
 pass	cards/triggers/BurningEarthTest.java	BurningEarthTest.testBurningEarth	
-known-issue	cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java	CardsLeaveGraveyardTriggeredAbilityTest.test_TwoCardsReturnToHand_OneTrigger	Parts of one instruction happen one after another (ran: +1/+1 counters on "Willow Geist" is 2, expected 1)
+pass	cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java	CardsLeaveGraveyardTriggeredAbilityTest.test_TwoCardsReturnToHand_OneTrigger	
 pass	cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java	CardsLeaveGraveyardTriggeredAbilityTest.test_CastFromGraveyard	
 pass	cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java	CardsLeaveGraveyardTriggeredAbilityTest.test_OpponentGraveyard_NoTrigger	
 pass	cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java	CardsLeaveGraveyardTriggeredAbilityTest.test_Filter_CreatureCards	
@@ -7276,7 +7276,7 @@ uncovered	cards/triggers/dies/VoiceOfResurgenceTest.java	VoiceOfResurgenceTest.t
 pass	cards/triggers/dies/WhisperwoodElementalTest.java	WhisperwoodElementalTest.testDiesTriggeredAbility	
 untranslated	cards/triggers/dies/XathridNecromancerTest.java	XathridNecromancerTest.testDiesTriggeredAbility	unknown name: Human Token:0; unknown name: Human Token:1
 pass	cards/triggers/dies/ZulaportCutthroatTest.java	ZulaportCutthroatTest.testDiesAndControllerDamage	
-known-issue	cards/triggers/dies/ZulaportCutthroatTest.java	ZulaportCutthroatTest.testTriggersWhenDevoured	Parts of one instruction happen one after another (ran: life of A is 21, expected 22)
+pass	cards/triggers/dies/ZulaportCutthroatTest.java	ZulaportCutthroatTest.testTriggersWhenDevoured	
 uncovered	cards/triggers/events/SearchShuffleTest.java	SearchShuffleTest.testEvent	uncovered card: Leonin Arbiter
 uncovered	cards/triggers/events/UnequipEventTest.java	UnequipEventTest.testGraftedExoskeletonEvent	uncovered card: Nazahn, Revered Bladesmith; uncovered card: Hammer of Nazahn
 uncovered	cards/triggers/events/UnequipEventTest.java	UnequipEventTest.testGraftedExoskeletonAndBeastWithinEvent	uncovered card: Nazahn, Revered Bladesmith; uncovered card: Hammer of Nazahn

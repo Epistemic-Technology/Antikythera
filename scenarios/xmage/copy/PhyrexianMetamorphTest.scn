@@ -78,7 +78,6 @@ scenario "PhyrexianMetamorphTest.testHarmonicSliverNative2" {
 }
 
 scenario "PhyrexianMetamorphTest.testShowAndTell" {
-  skip "known issue: several cards put onto the battlefield at once enter one at a time (ran: B's Battlefield contains 'Sheoldred, Whispering One' but should not)"
   # from cards/copy/PhyrexianMetamorphTest.java
   battlefield A: 3 "Island"
   hand A: "Show and Tell"

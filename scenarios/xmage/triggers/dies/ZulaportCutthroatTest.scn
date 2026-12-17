@@ -18,7 +18,6 @@ scenario "ZulaportCutthroatTest.testDiesAndControllerDamage" {
 }
 
 scenario "ZulaportCutthroatTest.testTriggersWhenDevoured" {
-  skip "known issue: Parts of one instruction happen one after another (ran: life of A is 21, expected 22)"
   # from cards/triggers/dies/ZulaportCutthroatTest.java
   battlefield A: "Zulaport Cutthroat"
   battlefield A: "Grizzly Bears"

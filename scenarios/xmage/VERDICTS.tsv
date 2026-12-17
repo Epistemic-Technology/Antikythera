@@ -45,17 +45,11 @@ MuragandaPetroglyphsTest.cipherTest	engine	"Creatures with no abilities" is misj
 MuragandaPetroglyphsTest.grantAbilitiesTest	engine	"Creatures with no abilities" is misjudged
 WizardsStaffTest.testWizard	engine	Printed and granted prowess trigger as one
 WizardsStaffTest.testTwoWizards	engine	Printed and granted prowess trigger as one
-SilenceTheBelieversTest.test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn	engine	Parts of one instruction happen one after another
-KambalProfiteeringMayorTest.Test_BestialMenace	engine	Parts of one instruction happen one after another
-VampireScrivenerTest.test_RakdosCharm	engine	Parts of one instruction happen one after another
-CardsLeaveGraveyardTriggeredAbilityTest.test_TwoCardsReturnToHand_OneTrigger	engine	Parts of one instruction happen one after another
-ZulaportCutthroatTest.testTriggersWhenDevoured	engine	Parts of one instruction happen one after another
 RisenReefTest.croakingCounterPartCountsForTrigger	engine	"This or another X enters" applies the filter to this
 SatoruTheInfiltratorTest.test_CopySatoruOnStack	engine	"This or another X enters" applies the filter to this
 GhaltaAndMavrenTest.test_ghalta_attack_alone_dinosaur	engine	Ghalta and Mavren's Dinosaur is 3/3 when X is 0
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature
 IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	engine	A copy of a copy drops the first copy's exceptions
-MindbreakTrapTest.mindBreakTrap_Exile_All_Spells	engine	Storm is one trigger for each copy
 UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	engine	A face-down permanent's "put into a graveyard from anywhere" doesn't trigger
 MutateTest.setupTestMutateDiesReturnToHandUnder	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
 MutateTest.setupTestMutateDiesReturnToLibraryOver	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
@@ -65,9 +59,6 @@ MutateTest.testMutateCardUnderCardToExileAndBack	engine	mutate leaves out a merg
 MutateTest.testMutateCardOverTokenToExileAndBack	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
 MutateTest.testMutateCardUnderPersistCard	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
 MutateTest.testMutateCardUnderUndyingCard	engine	mutate leaves out a merged permanent's components when an effect finds it after it leaves
-ValakutTheMoltenPinnacleTest.sixEnterWithScapeshiftDamageToPlayerB	engine	several cards put onto the battlefield at once enter one at a time
-ValakutTheMoltenPinnacleTest.sixAndValakutEnterWithScapeshiftDamageToPlayerB	engine	several cards put onto the battlefield at once enter one at a time
-PhyrexianMetamorphTest.testShowAndTell	engine	several cards put onto the battlefield at once enter one at a time
 SurvivalTest.testExtraMainPhase	engine	"second main phase" triggers in every postcombat main phase
 SearchNameExileTests.testSearchAndExileSplitSpell	engine	same-name filters compare definitions (a split card's halves)
 RoomCardTest.testNameMatchOnStack	engine	same-name filters compare definitions (a split card's halves)
@@ -77,7 +68,6 @@ ConditionalManaTest.CultivatorDroneColorlessCost	engine	restricted and rider man
 ConditionalManaTest.testConditionalManaSoftCounter	engine	restricted and rider mana can't pay a cost an effect asks for
 EldraziTempleTest.TestWithoutDampingSphere	engine	restricted and rider mana can't pay a cost an effect asks for
 IdentityThiefTest.testCopyPrimalClay	engine	the as-enters choice is not a copiable value
-WouldDieExileInsteadTest.kalitasDamnationInteraction	engine	destruction is ordered, not simultaneous
 MeddlingMageTest.testMeddlingMageIsochronScepterScenario	engine	a chosen-name ban is judged at priority only
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	engine	Muldrotha's type pick is the engine's
 MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	engine	Muldrotha's type pick is the engine's

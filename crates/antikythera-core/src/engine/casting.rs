@@ -15507,28 +15507,45 @@ impl GameState {
             self.queue_builtin(caster, ability, spell, def_ref);
         }
         // CR 702.78a, 702.153a: "When you do, copy it" / "copy this
-        // spell". CR 702.40a: storm copies it once for each spell cast
-        // before it this turn; CR 702.56a: replicate once for each time
-        // its cost was paid. (Each copy is its own trigger here.)
-        let mut copies = self.objects.get(spell).map_or(0, |o| {
-            conspired + usize::from(o.cast.casualty()) + o.cast.replicated() as usize
+        // spell": one trigger for each conspire and for casualty. CR
+        // 702.40a: storm is one trigger that copies it once for each spell
+        // cast before it this turn; CR 702.56a: replicate, once for each
+        // time its cost was paid; CR 702.69a: gravestorm, once for each
+        // permanent put into a graveyard from the battlefield this turn,
+        // as it last existed, whoever controlled it
+        // (`TurnEvent::ToGraveyard`). The copies of one trigger are made
+        // together (`Effect::CopySpell` reads the trigger's amount).
+        let (single, replicated) = self.objects.get(spell).map_or((0, 0), |o| {
+            (
+                conspired + usize::from(o.cast.casualty()),
+                o.cast.replicated(),
+            )
         });
+        let ability = self.pool.builtin(crate::card::Builtin::Conspire);
+        for _ in 0..single {
+            self.queue_builtin(caster, ability, spell, def_ref);
+        }
+        let mut several: SmallVec<[u32; 2]> = SmallVec::new();
+        if replicated > 0 {
+            several.push(replicated);
+        }
         if storm {
-            copies += self.cast_this_turn.len().saturating_sub(1);
+            several.push(u32::try_from(self.cast_this_turn.len().saturating_sub(1)).unwrap_or(0));
         }
-        // CR 702.69a: gravestorm copies it once for each permanent put
-        // into a graveyard from the battlefield this turn, as it last
-        // existed, whoever controlled it (`TurnEvent::ToGraveyard`).
         if def.gravestorm {
-            let n = self.turn_log.tally[crate::card::TurnEvent::ToGraveyard as usize]
-                .iter()
-                .fold(0u32, |a, n| a.saturating_add(*n));
-            copies += n as usize;
+            several.push(
+                self.turn_log.tally[crate::card::TurnEvent::ToGraveyard as usize]
+                    .iter()
+                    .fold(0u32, |a, n| a.saturating_add(*n)),
+            );
         }
-        if copies > 0 {
-            let ability = self.pool.builtin(crate::card::Builtin::Conspire);
-            for _ in 0..copies {
-                self.queue_builtin(caster, ability, spell, def_ref);
+        for n in several {
+            if n == 0 {
+                continue;
+            }
+            self.queue_builtin(caster, ability, spell, def_ref);
+            if let Some(t) = self.pending_triggers.last_mut() {
+                t.ability.trigger_amount = n;
             }
         }
         self.emit_targeted(spell);
@@ -17494,6 +17511,13 @@ impl GameState {
                         filter.matches(*id, t.controller, &c, Some(obj), Some(controller))
                     }) && self.status_ok(&filter, *id)
                 }
+            })
+            // Not what is entering at the same time (Show and Tell).
+            .filter(|id| {
+                self.held_enters.as_ref().is_none_or(|h| {
+                    !h.iter()
+                        .any(|e| matches!(e, Event::ZoneChange { new, .. } if new == id))
+                })
             })
             .collect();
         if candidates.is_empty() {
@@ -20751,7 +20775,7 @@ impl GameState {
     /// triggers look back at the battlefield as it was before it, as for
     /// state-based actions. Whether this call started the look-back, for
     /// `end_together`.
-    fn begin_together(&mut self, n: usize) -> bool {
+    pub(super) fn begin_together(&mut self, n: usize) -> bool {
         if n > 1 && self.lookback.is_none() {
             self.lookback = Some(self.snapshot_battlefield());
             true
@@ -20760,7 +20784,7 @@ impl GameState {
         }
     }
 
-    fn end_together(&mut self, started: bool) {
+    pub(super) fn end_together(&mut self, started: bool) {
         if started {
             self.lookback = None;
         }
@@ -20858,10 +20882,39 @@ impl GameState {
     pub(super) fn apply_effect(&mut self, ctx: &mut EffectCtx, effect: &Effect) {
         // CR 603.2c: each instruction is its own event for "one or more"
         // triggers ("discard a card, then ... discards a card": two).
-        self.batch_from = self.next_timestamp;
+        // What a card joins with "and" is one event, kept as several
+        // instructions of one kind (`GameState::batch_kind`).
+        let kind = match effect {
+            Effect::CreateToken { .. } => 1,
+            Effect::Exile { .. } => 2,
+            Effect::ReturnToHand { .. } => 3,
+            _ => 0,
+        };
+        if kind == 0 || kind != self.batch_kind {
+            self.batch_from = self.next_timestamp;
+        }
+        self.batch_kind = kind;
         self.shield_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
+        // What this instruction puts onto the battlefield enters at once
+        // (`GameState::held_enters`). An instruction inside this one is
+        // its own: what entered before it has entered.
+        if !self.held_keep {
+            self.release_enters();
+        }
+        let holding = self.held_enters.is_some();
+        if !holding {
+            self.held_enters = Some(Vec::new());
+        }
         self.apply_effect_now(ctx, effect);
+        if !self.held_keep {
+            self.release_enters();
+        }
+        if !holding {
+            self.held_enters = None;
+        }
+        // An instruction inside this one set its own kind.
+        self.batch_kind = kind;
         self.effect_controller = outer;
         // CR 702.131b: a permanent's ascend gives the city's blessing any
         // time its controller has ten permanents, so the next instruction
@@ -26091,11 +26144,17 @@ impl GameState {
                 if players.len() > 1 && effects.len() > 1 {
                     self.each_player_steps(ctx, &players, effects);
                 } else {
+                    // One thing each: done at once (CR 101.4).
+                    let together = effects.len() == 1 && players.len() > 1 && !self.held_keep;
+                    self.held_keep |= together;
                     for p in players {
                         ctx.controller = p;
                         for e in effects {
                             self.apply_effect(ctx, e);
                         }
+                    }
+                    if together {
+                        self.held_keep = false;
                     }
                 }
                 ctx.controller = you;
@@ -27435,7 +27494,12 @@ impl GameState {
                     log.repeat_asked = Some(*once);
                 }
             }
-            Effect::CopySpell => self.copy_spell(ctx),
+            Effect::CopySpell => {
+                // Storm's and replicate's one trigger makes every copy.
+                for _ in 0..ctx.trigger_amount.max(1) {
+                    self.copy_spell(ctx);
+                }
+            }
             Effect::CopySpells {
                 what,
                 times,

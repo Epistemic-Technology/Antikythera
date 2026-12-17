@@ -17,7 +17,6 @@ scenario "VampireScrivenerTest.test_LoseLife_Twice" {
 }
 
 scenario "VampireScrivenerTest.test_RakdosCharm" {
-  skip "known issue: Parts of one instruction happen one after another (ran: +1/+1 counters on 'Vampire Scrivener' is 4, expected 1)"
   # from cards/single/snc/VampireScrivenerTest.java
   battlefield A: "Vampire Scrivener"
   battlefield A: 3 "Kobolds of Kher Keep"

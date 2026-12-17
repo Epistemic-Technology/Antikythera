@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "WouldDieExileInsteadTest.kalitasDamnationInteraction" {
-  skip "known issue: destruction is ordered, not simultaneous (ran: copies of 'Bronze Sable' in B's Exile is 0, expected 1)"
   # from cards/replacement/WouldDieExileInsteadTest.java
   battlefield A: "Kalitas, Traitor of Ghet"
   hand A: "Damnation"

@@ -265,6 +265,19 @@ impl GameState {
         if self.replacement_sources > 0 || !self.replacements.is_empty() {
             return true;
         }
+        // A "would die" effect of a permanent leaving in the same batch
+        // (`candidates`).
+        if self.lookback.is_some()
+            && matches!(
+                ev,
+                Proposed::ZoneChange {
+                    to: Zone::Graveyard,
+                    ..
+                }
+            )
+        {
+            return true;
+        }
         match ev {
             Proposed::ZoneChange {
                 obj,
@@ -762,6 +775,55 @@ impl GameState {
                             def: o.def,
                             source: *id,
                             controller: o.controller,
+                            ability: r.clone(),
+                        });
+                    }
+                }
+            }
+        }
+        // CR 603.10a, 616.1: permanents leaving the battlefield at once
+        // leave as one event, so a "would die" effect of one that has
+        // already gone in this batch still applies to the others
+        // (Kalitas, Traitor of Ghet destroyed by Damnation with the
+        // creatures it exiles).
+        if let Some(lb) = &self.lookback
+            && let Proposed::ZoneChange {
+                obj,
+                to: Zone::Graveyard,
+                ..
+            } = ev
+            && self
+                .objects
+                .get(*obj)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            for l in lb {
+                if self
+                    .objects
+                    .get(l.id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    continue;
+                }
+                for ability in l.characteristics.abilities.iter().copied() {
+                    let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
+                        continue;
+                    };
+                    if !matches!(r.replaces, Replaces::Dies { .. }) {
+                        continue;
+                    }
+                    let key = Key::Ability {
+                        source: l.id,
+                        ability,
+                    };
+                    if !applied.contains(&key)
+                        && self.applies(r, ev, l.id, l.controller, Lock::default())
+                    {
+                        out.push(Candidate {
+                            key,
+                            def: l.characteristics.def,
+                            source: l.id,
+                            controller: l.controller,
                             ability: r.clone(),
                         });
                     }
@@ -2917,11 +2979,14 @@ impl GameState {
                     })
                     .collect();
                 let eaten = self.choose_some(controller, &mut cands, Choice::Sacrifice);
+                // Sacrificed at once: each sees the others die (CR 603.10a).
+                let together = self.begin_together(eaten.len());
                 for id in &eaten {
                     self.sacrifice(*id);
                     self.enter_notes
                         .push((obj, crate::state::EnterNote::Devoured(*id)));
                 }
+                self.end_together(together);
                 let m = n * u32::try_from(eaten.len()).unwrap_or(0);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,

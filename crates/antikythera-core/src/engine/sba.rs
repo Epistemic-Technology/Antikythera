@@ -164,6 +164,7 @@ impl GameState {
         loop {
             // CR 704.3: each pass's actions happen at once, one event.
             self.batch_from = self.next_timestamp;
+            self.batch_kind = 0;
             // Control-changing effects are continuous (CR 611.1); their
             // consequences are settled before anything else is checked.
             self.sync_control();

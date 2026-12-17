@@ -33,7 +33,6 @@ scenario "ValakutTheMoltenPinnacleTest.fiveMountainsDamageToPlayerB" {
 }
 
 scenario "ValakutTheMoltenPinnacleTest.sixEnterWithScapeshiftDamageToPlayerB" {
-  skip "known issue: several cards put onto the battlefield at once enter one at a time (ran: life of B is 17, expected 2)"
   # from cards/abilities/enters/ValakutTheMoltenPinnacleTest.java
   battlefield A: "Valakut, the Molten Pinnacle" tapped
   battlefield A: 10 "Forest"
@@ -80,7 +79,6 @@ scenario "ValakutTheMoltenPinnacleTest.sixEnterWithScapeshiftDamageToPlayerB" {
 }
 
 scenario "ValakutTheMoltenPinnacleTest.sixAndValakutEnterWithScapeshiftDamageToPlayerB" {
-  skip "known issue: several cards put onto the battlefield at once enter one at a time (ran: life of B is 20, expected 2)"
   # from cards/abilities/enters/ValakutTheMoltenPinnacleTest.java
   battlefield A: 7 "Forest"
   hand A: "Scapeshift"
