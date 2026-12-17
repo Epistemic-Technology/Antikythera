@@ -20263,7 +20263,14 @@ impl CardPool {
             || def.suspend.is_some()
             || def.foretell.is_some()
             || def.plot.is_some();
-        def.pick_cost = def.picks_many_cost();
+        // "Spells you cast have delve" (Teval, Arbiter of Virtue): the
+        // cards delve exiles are asked as a spell is paid for, so the
+        // granter counts too (`GameState::pick_cost_cards`).
+        def.pick_cost = def.picks_many_cost()
+            || def.abilities.iter().any(|a| {
+                matches!(a, AbilityDef::CostChange(cc)
+                    if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)))
+            });
         def.mana_req = def.mana_cost.requirements(0);
         def.targeted_life = def
             .abilities
