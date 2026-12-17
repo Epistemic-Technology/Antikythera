@@ -15612,6 +15612,46 @@ impl ActivatedAbility {
                 })
         .then_some(*one)
     }
+
+    /// "{T}: Add {C}{C}. Spend this mana only to ..." written as an
+    /// activated ability: a cost of {T} alone and fixed mana with a
+    /// restriction, nothing else. Payment activates it for a cost the
+    /// mana may be spent on (`GameState::restricted_sources`).
+    pub fn plain_tap_restricted(&self) -> Option<(&[Mana], &ManaRestriction)> {
+        let [
+            Effect::SpendOnly {
+                effects,
+                restriction,
+            },
+        ] = self.effects.as_slice()
+        else {
+            return None;
+        };
+        let [Effect::AddMana(m)] = effects.as_slice() else {
+            return None;
+        };
+        (!m.is_empty()
+            && m.len() <= 7
+            && m.iter().all(|m| *m != Mana::Any)
+            && self.targets.is_empty()
+            && self.conditions.is_empty()
+            && !self.sorcery_speed
+            && self.per_turn == 0
+            && !self.once_ever
+            && !self.from_hand
+            && !self.from_graveyard
+            && !self.from_exile
+            && self.activators.is_none()
+            && self.keyword.is_none()
+            && self.reduction.is_none()
+            && !self.counted
+            && self.cost
+                == Cost {
+                    tap: true,
+                    ..Cost::default()
+                })
+        .then_some((m.as_slice(), &**restriction))
+    }
 }
 
 /// How a face-down card turns face up (CR 702.37, 702.168).
@@ -18055,9 +18095,11 @@ impl DefFlags {
         );
         flags.set(
             DefFlags::RESTRICTED_MANA,
-            abilities
-                .iter()
-                .any(|a| matches!(a, AbilityDef::RestrictedMana { .. })),
+            abilities.iter().any(|a| match a {
+                AbilityDef::RestrictedMana { .. } => true,
+                AbilityDef::Activated(ab) => ab.plain_tap_restricted().is_some(),
+                _ => false,
+            }),
         );
         flags.set(
             DefFlags::ENTERS_CHOICE,
@@ -20077,7 +20119,11 @@ impl CardPool {
         // every permanent's abilities while an ability granter is in play.
         if def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(m,
-                Modification::AddAbility(id) if matches!(self.ability(*id), AbilityDef::RestrictedMana { .. }))))
+            Modification::AddAbility(id) if match self.ability(*id) {
+                AbilityDef::RestrictedMana { .. } => true,
+                AbilityDef::Activated(ab) => ab.plain_tap_restricted().is_some(),
+                _ => false,
+            })))
         }) {
             flags.set(DefFlags::RESTRICTED_MANA, true);
         }

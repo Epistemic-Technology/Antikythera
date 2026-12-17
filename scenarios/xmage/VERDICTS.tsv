@@ -37,9 +37,6 @@ SearchNameExileTests.testSearchAndExileSplitSpell	engine	same-name filters compa
 RoomCardTest.testNameMatchOnStack	engine	same-name filters compare definitions (a split card's halves)
 MetallicMiminTest.testMetallicMimicBramblewoodParagon	engine	an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic)
 MetallicMiminTest.testMetallicMimic	engine	an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic)
-ConditionalManaTest.CultivatorDroneColorlessCost	engine	restricted and rider mana can't pay a cost an effect asks for
-ConditionalManaTest.testConditionalManaSoftCounter	engine	restricted and rider mana can't pay a cost an effect asks for
-EldraziTempleTest.TestWithoutDampingSphere	engine	restricted and rider mana can't pay a cost an effect asks for
 IdentityThiefTest.testCopyPrimalClay	engine	the as-enters choice is not a copiable value
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	engine	Muldrotha's type pick is the engine's
 MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	engine	Muldrotha's type pick is the engine's

@@ -138,19 +138,22 @@ wrong thing in some case.
 
 - **Restricted mana in the pool** (CR 106.6; `GameState::restricted_pool`):
   payment spends unrestricted floating mana before restricted units,
-  which is legal but not what a player would choose; restricted and
-  rider mana can't pay a cost an effect asks for (ward, "unless its
-  controller pays", cumulative upkeep); it empties at the end of the
-  step unless `keep mana` added it (then at cleanup); and payment
-  never activates an ability whose `add` carries `only to ...` or `spent
-  on ...`, nor a mana ability with a rider (Twitching Doll, Pyramid of
-  the Pantheon; in the eighteenth wave Redshift, Rocketeer Chief's "Add X
-  mana of any one color ... Spend this mana only to activate abilities",
-  and an `activated {T}: add {U} or {R} only to cast noncreature spell`
-  or `activated {T}: add {U}; <rider>` line such as Temple of Cyclical
-  Time's "Remove a time counter from this land": the `mana {U} or {R}
-  only to ...` line form is the one to prefer for plain restricted
-  mana): the player activates it first.
+  which is legal but not what a player would choose; rider mana ("When
+  you spend this mana to cast ...") can't pay a cost an effect asks for
+  (ward, "unless its controller pays", cumulative upkeep); it empties at
+  the end of the step unless `keep mana` added it (then at cleanup).
+  Payment activates `{T}: add {C}{C} only to ...` (Eldrazi Temple; a cost
+  of {T} alone and fixed mana), and mana of the activation it doesn't
+  need stays in the pool. It never activates another ability whose `add`
+  carries `only to ...` or `spent on ...` (mana of any color, a cost
+  besides {T}, a count), nor a mana ability with a rider (Twitching
+  Doll, Pyramid of the Pantheon; in the eighteenth wave Redshift,
+  Rocketeer Chief's "Add X mana of any one color ... Spend this mana
+  only to activate abilities", and an `activated {T}: add {U} or {R}
+  only to cast noncreature spell` or `activated {T}: add {U}; <rider>`
+  line such as Temple of Cyclical Time's "Remove a time counter from
+  this land": the `mana {U} or {R} only to ...` line form is the one to
+  prefer for plain restricted mana): the player activates it first.
 - **Costs where the engine still picks for the player.** The permanents
   a cost sacrifices, taps, returns or exiles and the hand cards it
   discards or exiles are the player's choice, each one

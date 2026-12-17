@@ -1,0 +1,63 @@
+# Restricted mana (CR 106.6) that payment makes for the player.
+
+scenario "Eldrazi Temple's two mana pays for an Eldrazi, tapped by payment" {
+  battlefield A: "Eldrazi Temple"
+  battlefield A: 3 "Mountain"
+  hand A: "Barrage Tyrant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Barrage Tyrant"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Barrage Tyrant"
+  assert tapped all "Eldrazi Temple"
+}
+
+scenario "Eldrazi Temple makes one mana for a spell that isn't an Eldrazi" {
+  battlefield A: "Eldrazi Temple"
+  battlefield A: 2 "Mountain"
+  hand A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  illegal turn 1 precombat_main A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Powerstone mana pays a cost an effect asks for" {
+  battlefield A: 5 "Forest"
+  battlefield A: 3 "Powerstone"
+  hand A: "Gigantosaurus"
+  hand B: "Mana Leak"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Gigantosaurus"
+  turn 1 precombat_main B: cast "Mana Leak" targeting any "Gigantosaurus"
+  answer A: yes
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Gigantosaurus"
+  assert tapped_count "Powerstone" 3
+}
+
+scenario "Powerstone mana doesn't cast a nonartifact spell" {
+  battlefield A: 2 "Forest"
+  battlefield A: 3 "Powerstone"
+  hand A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  illegal turn 1 precombat_main A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Mana for a cost with {C} pays one an effect asks for" {
+  lenient combat
+  battlefield A: "Cultivator Drone"
+  battlefield A: "Gravity Negator"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Gravity Negator"
+  run_through turn 1 postcombat_main
+  assert tapped all "Cultivator Drone"
+  assert has any A "Cultivator Drone" flying
+}

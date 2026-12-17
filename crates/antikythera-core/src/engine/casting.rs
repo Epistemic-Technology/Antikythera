@@ -12694,9 +12694,19 @@ impl GameState {
     }
 
     /// Whether `p` could pay `req` with their mana sources (see `payable`).
+    /// A cost that isn't a spell's or an ability's (one an effect asks
+    /// for, a special action's): restricted mana pays it where its
+    /// restriction is only about spells, or names a cost with {C}
+    /// (`cost_sources`).
     pub(super) fn can_pay(&self, p: PlayerId, req: &ManaRequirement) -> bool {
         let ps = self.player(p);
-        self.payable(p, &self.mana_sources(p), &ps.mana_pool, req, ps.life, None)
+        let sources = self.mana_sources(p);
+        if self.restricted_mana_possible()
+            && let Some(all) = self.with_restricted(p, &sources, cost_spend(req))
+        {
+            return self.payable(p, &all, &ps.mana_pool, req, ps.life, None);
+        }
+        self.payable(p, &sources, &ps.mana_pool, req, ps.life, None)
     }
 
     /// Whether `p` could pay `req` from `sources` and `pool`: the
@@ -12765,6 +12775,7 @@ impl GameState {
         if !self.restricted_mana_possible() {
             return out;
         }
+        let mut later = Sources::new();
         for id in self.permanents_of(p) {
             let o = &self.objects[id];
             // A granted one (Inga and Esika) only while something grants
@@ -12784,9 +12795,26 @@ impl GameState {
             {
                 continue;
             }
+            // "{T}: Add {C}{C}. Spend this mana only to ..." (Eldrazi
+            // Temple): the first such ability, each mana a unit of its own
+            // (`act_unit_id`), activated as the plan is paid.
+            let mut acted = false;
             for a in &c.abilities {
-                let AbilityDef::RestrictedMana { mana, restriction } = self.pool.ability(*a) else {
-                    continue;
+                let (manas, restriction, act) = match self.pool.ability(*a) {
+                    AbilityDef::RestrictedMana { mana, restriction } => {
+                        (std::slice::from_ref(mana), restriction, false)
+                    }
+                    AbilityDef::Activated(ab) if !acted => {
+                        let Some((made, only)) = ab.plain_tap_restricted() else {
+                            continue;
+                        };
+                        acted = true;
+                        if !self.activation_allowed(ab, *a, p, id) {
+                            continue;
+                        }
+                        (made, only, true)
+                    }
+                    _ => continue,
                 };
                 // "a creature spell of the chosen type": the type this
                 // permanent's controller chose as it entered.
@@ -12815,16 +12843,35 @@ impl GameState {
                 if !self.spend_allowed(restriction, spend) {
                     continue;
                 }
-                match *mana {
-                    Mana::Chosen => {
-                        if let Some(c) = o.chosen.color() {
-                            out.push((id, Mana::Colored(c)));
-                        }
+                if act {
+                    let color = o.chosen.color();
+                    if manas.contains(&Mana::Chosen) && color.is_none() {
+                        continue;
                     }
-                    m => out.push((id, m)),
+                    for (j, m) in manas.iter().enumerate() {
+                        let m = match (*m, color) {
+                            (Mana::Chosen, Some(c)) => Mana::Colored(c),
+                            (m, _) => m,
+                        };
+                        later.push((act_unit_id(id, j), m));
+                    }
+                    continue;
+                }
+                for mana in manas {
+                    match *mana {
+                        Mana::Chosen => {
+                            if let Some(c) = o.chosen.color() {
+                                out.push((id, Mana::Colored(c)));
+                            }
+                        }
+                        m => out.push((id, m)),
+                    }
                 }
             }
         }
+        // After the one-mana sources, so a plan that needs one restricted
+        // mana doesn't leave a second unspent.
+        out.extend(later);
         if !self.restricted_pool.is_empty() {
             self.pool_units_for(p, spend, &mut out);
         }
@@ -12876,8 +12923,12 @@ impl GameState {
                     || how.0 & ways.0 & (SpendWays::ABILITY_KINDS | SpendWays::COSTS) != 0
             }
             Spend::Foretell => r.foretell,
+            // "This mana can't be spent to cast nonartifact spells." bars
+            // nothing that isn't casting a spell.
             Spend::Special(how) => {
-                how.0 & ways.0 & (SpendWays::UNLOCK | SpendWays::FACE_UP | SpendWays::COSTS) != 0
+                r.wording == crate::card::SpendWording::CantCast
+                    || how.0 & ways.0 & (SpendWays::UNLOCK | SpendWays::FACE_UP | SpendWays::COSTS)
+                        != 0
             }
         }
     }
@@ -14070,7 +14121,12 @@ impl GameState {
     }
 
     pub(super) fn pay(&mut self, p: PlayerId, req: &ManaRequirement) {
-        let sources = self.mana_sources(p);
+        let mut sources = self.mana_sources(p);
+        if self.restricted_mana_possible()
+            && let Some(all) = self.with_restricted(p, &sources, cost_spend(req))
+        {
+            sources = all;
+        }
         self.pay_from(p, req, &sources, None);
     }
 
@@ -14406,6 +14462,15 @@ impl GameState {
     #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
     #[inline(always)]
     fn tap_for_plan(&mut self, p: PlayerId, plan: &Sources) {
+        let acted;
+        let plan = if self.restricted_mana_sources > 0
+            && plan.iter().any(|(id, _)| act_unit(*id).is_some())
+        {
+            acted = self.activate_units(p, plan);
+            &acted
+        } else {
+            plan
+        };
         let rest;
         let plan = if self.restricted_pool.is_empty() {
             plan
@@ -14470,6 +14535,91 @@ impl GameState {
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
         }
+    }
+
+    /// Activate the restricted mana abilities whose mana `plan` spends
+    /// (`act_unit_id`): each permanent is tapped and its ability resolved,
+    /// the mana going into the restricted pool. The plan with those units
+    /// named as pool units (`take_pool_units`); mana the plan doesn't
+    /// spend stays in the pool.
+    #[cold]
+    #[inline(never)]
+    fn activate_units(&mut self, p: PlayerId, plan: &Sources) -> Sources {
+        let pool = std::sync::Arc::clone(&self.pool);
+        let mut out = Sources::new();
+        let mut done: SmallVec<[(ObjId, usize); 2]> = SmallVec::new();
+        for &(id, mana) in plan {
+            let Some((perm, j)) = act_unit(id) else {
+                out.push((id, mana));
+                continue;
+            };
+            let base = if let Some((_, b)) = done.iter().find(|(d, _)| *d == perm) {
+                *b
+            } else {
+                let base = self.restricted_pool.len();
+                done.push((perm, base));
+                let found = self.characteristics(perm).and_then(|c| {
+                    c.abilities.iter().find_map(|a| match pool.ability(*a) {
+                        AbilityDef::Activated(ab) if ab.plain_tap_restricted().is_some() => {
+                            Some((*a, ab))
+                        }
+                        _ => None,
+                    })
+                });
+                if let Some((a, ab)) = found
+                    && self.objects.get(perm).is_some_and(|o| !o.tapped)
+                {
+                    let before = self.player(p).mana_pool;
+                    self.tap(perm);
+                    let mut ctx = EffectCtx {
+                        source: perm,
+                        controller: p,
+                        targets: Vec::new(),
+                        division: Vec::new(),
+                        legal: Vec::new(),
+                        trigger_obj: None,
+                        trigger_player: None,
+                        trigger_other: None,
+                        trigger_amount: 0,
+                        created: None,
+                        revealed: Vec::new(),
+                        x: 0,
+                        did: true,
+                        chosen: Chosen::None,
+                        couldnt: 0,
+                        created_tokens: SmallVec::new(),
+                        counts: pool.counts_owner(a),
+                        source_left: false,
+                    };
+                    for e in &ab.effects {
+                        self.apply_effect(&mut ctx, e);
+                    }
+                    if self.spending.is_some() {
+                        self.note_spent_source(perm, self.restricted_pool.len() - base);
+                    }
+                    // CR 106.11a, 605.4a: tapped for mana.
+                    if self.mana_trigger_sources > 0 {
+                        let after = self.player(p).mana_pool;
+                        let mut made = crate::mana::ManaPool::default();
+                        for c in 0..5 {
+                            made.colored[c] = after.colored[c].saturating_sub(before.colored[c]);
+                        }
+                        made.colorless = after.colorless.saturating_sub(before.colorless);
+                        for r in self.restricted_pool.iter().skip(base) {
+                            made.add(r.mana);
+                        }
+                        self.tapped_produced = made;
+                        self.fire_mana_triggers(perm);
+                        self.emit(Event::TappedForMana { obj: perm });
+                    }
+                }
+                base
+            };
+            if base + j < self.restricted_pool.len() {
+                out.push((pool_unit_id(base + j), mana));
+            }
+        }
+        out
     }
 
     /// "You may activate each of those abilities only once each turn."
@@ -33010,6 +33160,39 @@ pub(super) fn pool_unit_index(id: ObjId) -> Option<usize> {
     let idx = id.data().as_ffi() & 0xFFFF_FFFF;
     idx.checked_sub(POOL_UNIT_BASE)
         .and_then(|i| usize::try_from(i).ok())
+}
+
+/// The id among payment sources of the `j`th mana an activated
+/// restricted mana ability of `perm` adds
+/// (`ActivatedAbility::plain_tap_restricted`): the permanent's id with
+/// `j + 1` in the top bits of its slot, which no object has.
+fn act_unit_id(perm: ObjId, j: usize) -> ObjId {
+    use slotmap::Key;
+    let ffi = perm.data().as_ffi();
+    let tag = (u64::try_from(j).unwrap_or(0) + 1).min(7) << 28;
+    ObjId::from(slotmap::KeyData::from_ffi(ffi | tag))
+}
+
+/// The permanent and unit `act_unit_id` made `id` from, if it did.
+fn act_unit(id: ObjId) -> Option<(ObjId, usize)> {
+    use slotmap::Key;
+    let ffi = id.data().as_ffi();
+    let tag = (ffi >> 28) & 0xF;
+    if !(1..=7).contains(&tag) {
+        return None;
+    }
+    let perm = ObjId::from(slotmap::KeyData::from_ffi(ffi & !(0xF << 28)));
+    Some((perm, usize::try_from(tag - 1).unwrap_or(0)))
+}
+
+/// What paying `req` as a cost of no spell or ability is, for restricted
+/// mana: a cost with {C} if it has one.
+fn cost_spend<'a>(req: &ManaRequirement) -> Spend<'a> {
+    Spend::Special(crate::card::SpendWays(if req.colorless > 0 {
+        crate::card::SpendWays::COST_C
+    } else {
+        0
+    }))
 }
 
 /// What mana is being spent on, for restricted mana (CR 106.6).

@@ -3019,7 +3019,7 @@ uncovered	cards/mana/CryptGhastTest.java	CryptGhastTest.TestExiled	uncovered car
 untranslated	cards/mana/DoublingCubeTest.java	DoublingCubeTest.test_DoublingCubeEldraziTemple	unsupported: assertManaPool
 internals	cards/mana/DoublingCubeTest.java	DoublingCubeTest.test_AvailableMana	internals: XMage mana options API; internals: raw Java
 internals	cards/mana/DoublingCubeTest.java	DoublingCubeTest.test_AvailableMana2	uncovered card: Castle Sengir; internals: XMage mana options API; internals: raw Java
-known-issue	cards/mana/EldraziTempleTest.java	EldraziTempleTest.TestWithoutDampingSphere	restricted and rider mana can't pay a cost an effect asks for (ran: cast "Barrage Tyrant" is not legal for A at turn 1 precombat_main; legal options: [activate "Eldrazi Temple"; pass])
+pass	cards/mana/EldraziTempleTest.java	EldraziTempleTest.TestWithoutDampingSphere	
 uncovered	cards/mana/EldraziTempleTest.java	EldraziTempleTest.TestWithDampingSphere	uncovered card: Damping Sphere
 pass	cards/mana/EldraziTempleTest.java	EldraziTempleTest.TestUseOfUnconditionalMana	
 internals	cards/mana/EmptyOnlyOnTurnsEndManaTest.java	EmptyOnlyOnTurnsEndManaTest.testDaxosOfMeletis	internals: raw Java
@@ -3141,7 +3141,7 @@ uncovered	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.te
 uncovered	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.testPayColorlessWithConditionalMana	uncovered card: Kozilek, the Great Distortion
 pass	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.CultivatorDroneColorlessSpell	
 pass	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.CultivatorDroneColorlessAbility	
-known-issue	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.CultivatorDroneColorlessCost	restricted and rider mana can't pay a cost an effect asks for (ran: "Cultivator Drone" has flying is false, expected true)
+pass	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.CultivatorDroneColorlessCost	
 uncovered	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.EmpoweredAutogeneratorAddsCountWithMana	uncovered card: Empowered Autogenerator; unsupported: activateManaAbility
 uncovered	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.EmpoweredAutogeneratorAddsDoubleCountersWithDoubleSeason	uncovered card: Empowered Autogenerator; unsupported: activateManaAbility
 uncovered	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.EmpoweredAutogeneratorAddsDoubleCountersWithDoubleSeason_AutoPay	uncovered card: Empowered Autogenerator
@@ -3149,7 +3149,7 @@ untranslated	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest
 internals	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.TriggeredManaAbilityMustGivesExtraManaOptions	internals: XMage mana options API; internals: raw Java
 pass	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.DictateOfKarametra_AutoPay	
 internals	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.testTwoConditionalMana	internals: XMage mana options API; internals: raw Java
-known-issue	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.testConditionalManaSoftCounter	restricted and rider mana can't pay a cost an effect asks for (ran: copies of "Gigantosaurus" in A's Battlefield is 0, expected 1)
+pass	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.testConditionalManaSoftCounter	
 fail	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.testConditionalManaCantSoftCounter	queued answer YesNo(true) was never used
 internals	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.testConditionalManaDeduplication	internals: XMage mana options API; internals: raw Java
 uncovered	cards/mana/conditional/ConditionalManaTest.java	ConditionalManaTest.testJeganthaYes	uncovered card: Jegantha, the Wellspring

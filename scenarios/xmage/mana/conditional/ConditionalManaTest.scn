@@ -58,7 +58,6 @@ scenario "ConditionalManaTest.CultivatorDroneColorlessAbility" {
 }
 
 scenario "ConditionalManaTest.CultivatorDroneColorlessCost" {
-  skip "known issue: restricted and rider mana can't pay a cost an effect asks for (ran: 'Cultivator Drone' has flying is false, expected true)"
   # from cards/mana/conditional/ConditionalManaTest.java
   lenient combat
   battlefield A: "Cultivator Drone"
@@ -85,7 +84,6 @@ scenario "ConditionalManaTest.DictateOfKarametra_AutoPay" {
 }
 
 scenario "ConditionalManaTest.testConditionalManaSoftCounter" {
-  skip "known issue: restricted and rider mana can't pay a cost an effect asks for (ran: copies of 'Gigantosaurus' in A's Battlefield is 0, expected 1)"
   # from cards/mana/conditional/ConditionalManaTest.java
   hand A: "Fallaji Excavation"
   hand A: "Gigantosaurus"
