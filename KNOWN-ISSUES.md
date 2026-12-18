@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 191 |
-| 3. The engine chooses for the player | 57 |
+| 3. The engine chooses for the player | 56 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 129 |
@@ -1064,10 +1064,6 @@ hand first.
 - **Multiversal Passage asks for the life payment before the land type.** Its
   text chooses the type first. The result is the same.
   `scenarios/unconfirmed/choices-open.scn`.
-- **Proliferate picks the permanents and players itself.** It adds to the
-  controller's +1/+1 counters and opponents' -1/-1 counters; the player
-  should choose any number of permanents and players with counters (CR
-  701.34a). Yawgmoth, Thran Physician.
 - **A bare `pay {..}` outside `you may` is paid automatically whenever the
   player can.** The Pacts ("pay {2}{B}. If you don't, you lose the game"): the
   player is never asked (`Effect::Pay` outside `YouMay`).

@@ -1,0 +1,74 @@
+# Proliferate (CR 701.34a): the player chooses any number of permanents
+# and players that have a counter, and each chosen gets one more counter of
+# each kind it has. `choose` names each, `choose done` ends the choice.
+# Unscripted, the engine's pick stands: the player's own permanents with
+# beneficial counters, opponents' permanents with -1/-1 or stun counters,
+# their own energy and opponents' poison.
+
+scenario "Yawgmoth proliferates: the player picks one opponent's creature and the opponent" {
+  poison B: 2
+  battlefield A: "Yawgmoth, Thran Physician", 2 "Swamp", "Young Wolf" with 1 +1/+1
+  battlefield B: "Hill Giant" with 1 -1/-1, "Grizzly Bears" with 1 -1/-1
+  hand A: "Island"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 2 discarding "Island"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "player B"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" -1/-1 2
+  assert counters "Grizzly Bears" -1/-1 1
+  assert counters "Young Wolf" +1/+1 1
+  assert poison B 3
+}
+
+scenario "Proliferate can pick nothing at all" {
+  poison B: 2
+  energy A: 1
+  battlefield A: "Yawgmoth, Thran Physician", 2 "Swamp", "Young Wolf" with 1 +1/+1
+  battlefield B: "Hill Giant" with 1 -1/-1
+  hand A: "Island"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 2 discarding "Island"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" -1/-1 1
+  assert counters "Young Wolf" +1/+1 1
+  assert poison B 2
+  assert energy A 1
+}
+
+scenario "Proliferate can pick a permanent the engine would not: an opponent's +1/+1 creature" {
+  battlefield A: "Yawgmoth, Thran Physician", 2 "Swamp"
+  battlefield B: "Grizzly Bears" with 1 +1/+1
+  hand A: "Island"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 2 discarding "Island"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Proliferate unscripted: own beneficial counters, opponents' harmful ones, poison and energy" {
+  poison B: 2
+  energy A: 1
+  battlefield A: "Yawgmoth, Thran Physician", 2 "Swamp", "Young Wolf" with 1 +1/+1
+  battlefield B: "Hill Giant" with 1 -1/-1, "Grizzly Bears" with 1 +1/+1
+  hand A: "Island"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 2 discarding "Island"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" -1/-1 2
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Young Wolf" +1/+1 2
+  assert poison B 3
+  assert energy A 2
+}

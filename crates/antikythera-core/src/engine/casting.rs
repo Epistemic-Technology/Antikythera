@@ -28769,7 +28769,7 @@ impl GameState {
                     .saturating_mul(self.proliferate_factor(ctx.controller));
                 for _ in 0..times {
                     self.proliferate(ctx.controller);
-                    // "Whenever you proliferate" (CR 701.27).
+                    // "Whenever you proliferate" (CR 701.34).
                     self.emit(Event::Acted {
                         player: ctx.controller,
                         obj: None,
@@ -32534,38 +32534,85 @@ impl GameState {
         }
     }
 
-    /// Proliferate (CR 701.27) with the choices a player would make: one
-    /// more of each kind of counter on their own permanents (+1/+1,
-    /// loyalty), on opponents' permanents with stun counters or counters
-    /// that lower power and toughness (-1/-1, -0/-1), and on
-    /// opponents with poison counters.
+    /// Proliferate (CR 701.34a): `p` chooses any number of permanents and
+    /// players that have a counter, one at a time with "done", and each
+    /// chosen gets one more counter of each kind it has. Unanswered, the
+    /// engine's pick stands: `p`'s own permanents with a counter other
+    /// than stun or one that lowers power and toughness, opponents'
+    /// permanents with such a counter, `p` with energy and opponents
+    /// with poison.
     fn proliferate(&mut self, p: PlayerId) {
-        let ids: Vec<ObjId> = self.battlefield.clone();
-        for id in ids {
-            let o = &self.objects[id];
-            let mine = o.controller == p;
-            let kinds: SmallVec<[CounterKind; 2]> = o
-                .counters
-                .iter()
-                .filter(|(k, n)| {
-                    *n > 0
-                        && if *k == CounterKind::Stun || k.pt().is_some_and(|(p, t)| p + t < 0) {
-                            !mine
-                        } else {
-                            mine
-                        }
-                })
-                .map(|(k, _)| *k)
-                .collect();
-            for k in kinds {
-                self.add_counters(id, k, 1);
+        let wanted = |k: CounterKind, mine: bool| {
+            if k == CounterKind::Stun || k.pt().is_some_and(|(p, t)| p + t < 0) {
+                !mine
+            } else {
+                mine
+            }
+        };
+        // The candidates, the engine's picks first: (choice, default).
+        let mut cands: Vec<(Target, bool)> = Vec::new();
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.counters.iter().any(|(_, n)| *n > 0) {
+                let mine = o.controller == p;
+                let pick = o.counters.iter().any(|(k, n)| *n > 0 && wanted(*k, mine));
+                cands.push((Target::Object(*id), pick));
             }
         }
-        let opponents: SmallVec<[PlayerId; 2]> =
-            self.players_in_game().filter(|q| *q != p).collect();
-        for q in opponents {
-            if self.player(q).poison > 0 {
-                self.add_poison_by(q, 1, Some(p));
+        for q in self.players_in_game() {
+            let ps = self.player(q);
+            if ps.poison > 0 || ps.energy > 0 {
+                let pick = if q == p { ps.energy > 0 } else { ps.poison > 0 };
+                cands.push((Target::Player(q), pick));
+            }
+        }
+        cands.sort_by_key(|(_, pick)| !pick);
+        let mut chosen: SmallVec<[Target; 8]> = SmallVec::new();
+        while !cands.is_empty() {
+            // The next default pick is the first option; once none is
+            // left, "done" is.
+            let picks = cands.iter().filter(|(_, pick)| *pick).count();
+            let mut options: Vec<Choice> = cands.iter().map(|(t, _)| Choice::Target(*t)).collect();
+            options.insert(picks, Choice::Done);
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            if k == picks {
+                break;
+            }
+            let i = if k > picks { k - 1 } else { k };
+            chosen.push(cands.remove(i).0);
+        }
+        for t in chosen {
+            match t {
+                Target::Object(id) => {
+                    let kinds: SmallVec<[CounterKind; 2]> = self.objects[id]
+                        .counters
+                        .iter()
+                        .filter(|(_, n)| *n > 0)
+                        .map(|(k, _)| *k)
+                        .collect();
+                    for k in kinds {
+                        self.add_counters(id, k, 1);
+                    }
+                }
+                Target::Player(q) => {
+                    if self.player(q).poison > 0 {
+                        self.add_poison_by(q, 1, Some(p));
+                    }
+                    if self.player(q).energy > 0 && !self.player_cant_get_counters(q) {
+                        let n = self.player_counters(p, 1);
+                        let n = self.player_counters_plus(q, n);
+                        if n > 0 {
+                            self.player_mut(q).energy += n;
+                            self.bump();
+                            self.emit(Event::Acted {
+                                player: q,
+                                obj: None,
+                                action: crate::card::KeywordAction::GetEnergy,
+                                n,
+                            });
+                        }
+                    }
+                }
             }
         }
     }

@@ -9341,12 +9341,12 @@ pub enum Effect {
         count: u32,
         counters: u32,
     },
-    /// Proliferate (CR 701.27): the controller adds one of each kind of
-    /// counter already there to the permanents and players they choose;
-    /// the engine chooses their own permanents' and players' beneficial
-    /// counters and opponents' harmful ones (+1/+1 and loyalty on yours,
-    /// -1/-1 on theirs, poison on opponents). "Proliferate X times":
-    /// `times` separate proliferates, each its own event (CR 701.27).
+    /// Proliferate (CR 701.34a): the controller chooses any number of
+    /// permanents and players with counters, and each gets one more of
+    /// each kind it has; asked as it resolves (unanswered: their own
+    /// permanents with beneficial counters, opponents' with harmful ones,
+    /// their own energy and opponents' poison). "Proliferate X times":
+    /// `times` separate proliferates, each its own event.
     Proliferate {
         times: Num,
     },
@@ -10841,6 +10841,8 @@ impl Effect {
                 | Effect::MayOr { .. }
                 | Effect::UnlessYou { .. }
                 | Effect::Scry { .. }
+                // Which permanents and players get counters (CR 701.34a).
+                | Effect::Proliferate { .. }
                 | Effect::Fateseal { .. }
                 | Effect::RedistributeLife
                 | Effect::Surveil { .. }
@@ -12723,7 +12725,7 @@ pub enum Replaces {
     /// The ability's controller would flip one or more coins (CR 705):
     /// one instruction's flips (`Replacement::WinFirstFlips`).
     FlipCoins,
-    /// The ability's controller would proliferate (CR 701.27): "If you
+    /// The ability's controller would proliferate (CR 701.34): "If you
     /// would proliferate, proliferate twice instead." (Tekuthal, Inquiry
     /// Dominus; `Replacement::Double`).
     Proliferate,
@@ -14122,7 +14124,7 @@ pub enum KeywordAction {
     /// Surveil (CR 701.25): once per instruction to surveil a number above
     /// 0 (CR 701.25c).
     Surveil,
-    /// Proliferate (CR 701.27), once per time.
+    /// Proliferate (CR 701.34), once per time.
     Proliferate,
     /// Getting one or more {E} (CR 107.14, 122.1): once per instruction.
     GetEnergy,
