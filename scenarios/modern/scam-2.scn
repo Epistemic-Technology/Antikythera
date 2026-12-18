@@ -1,0 +1,622 @@
+# scam-2: Modern Rakdos Scam / Jund interactions, all passing.
+
+scenario "grief scam with undying malice: two discards, grief returns 4/3 tapped" {
+  battlefield A: "Swamp"
+  hand A: "Grief", "Thoughtseize", "Undying Malice"
+  hand B: "Lightning Bolt", "Tarmogoyf", "Fatal Push", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Undying Malice" targeting "Grief" in response to trigger "Grief"
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  turn 1 precombat_main A: discard "Fatal Push"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert tapped "Grief"
+  assert pt "Grief" 4 3
+  assert graveyard B contains "Tarmogoyf"
+  assert graveyard B contains "Fatal Push"
+  assert hand B contains "Lightning Bolt"
+  assert hand B contains "Mountain"
+}
+
+scenario "grief scam with feign death: returns with a counter and takes a second card" {
+  battlefield A: "Swamp"
+  hand A: "Grief", "Thoughtseize", "Feign Death"
+  hand B: "Lightning Bolt", "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Feign Death" targeting "Grief" in response to trigger "Grief"
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert counters "Grief" +1/+1 1
+  assert hand B count 0
+}
+
+scenario "grief scam with not dead after all: returns with a wicked role, 4/3" {
+  battlefield A: "Swamp"
+  hand A: "Grief", "Thoughtseize", "Not Dead After All"
+  hand B: "Lightning Bolt", "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Not Dead After All" targeting "Grief" in response to trigger "Grief"
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert battlefield A contains "Wicked"
+  assert tapped "Grief"
+  assert pt "Grief" 4 3
+  assert hand B count 0
+}
+
+scenario "grief evoked with ephemerate: grief stays untapped, rebound flickers it again for a third discard" {
+  battlefield A: "Plains"
+  hand A: "Grief", "Thoughtseize", "Ephemerate"
+  hand B: "Lightning Bolt", "Tarmogoyf", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Ephemerate" targeting "Grief" in response to trigger "Grief"
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  turn 1 precombat_main A: discard "Fatal Push"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Grief"
+  turn 3 upkeep A: discard "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert untapped "Grief"
+  assert pt "Grief" 3 2
+  assert graveyard B contains "Tarmogoyf"
+  assert graveyard B contains "Fatal Push"
+  assert exile A contains "Ephemerate"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grief"
+  assert hand B lacks "Lightning Bolt"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Ephemerate"
+}
+
+scenario "grief scam under the scam player's own leyline of the void: leyline only exiles opponents' cards, so grief returns" {
+  battlefield A: "Swamp", "Leyline of the Void"
+  hand A: "Grief", "Thoughtseize", "Undying Malice"
+  hand B: "Lightning Bolt", "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Undying Malice" targeting "Grief" in response to trigger "Grief"
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert exile B contains "Tarmogoyf"
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B count 0
+}
+
+scenario "stifle the evoke sacrifice trigger: grief stays on the battlefield" {
+  battlefield A: "Island"
+  hand A: "Grief", "Thoughtseize", "Stifle"
+  hand B: "Lightning Bolt", "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Stifle" targeting "Grief" in response to trigger "Grief"
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert untapped "Grief"
+  assert graveyard B contains "Tarmogoyf"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "opponent stifles undying malice's return trigger: grief stays in the graveyard" {
+  battlefield A: "Grief", "Swamp"
+  battlefield B: "Island", "Mountain"
+  hand A: "Undying Malice"
+  hand B: "Lightning Bolt", "Stifle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grief"
+  turn 2 A: cast "Undying Malice" targeting "Grief" in response to "Lightning Bolt"
+  turn 2 B: cast "Stifle" targeting "Grief" in response to trigger "Grief"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Grief"
+  assert graveyard A contains "Grief"
+  assert graveyard B contains "Stifle"
+}
+
+scenario "fury scam with undying malice: two divided triggers, fury returns 4/4 tapped" {
+  battlefield A: "Swamp"
+  battlefield B: "Grizzly Bears", "Dark Confidant", "Tarmogoyf", "Hill Giant"
+  hand A: "Fury", "Lightning Bolt", "Undying Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears", "Dark Confidant" dividing 2, 2
+  turn 1 A: cast "Undying Malice" targeting "Fury" in response to trigger "Fury"
+  turn 1 A: trigger "Fury" targeting "Hill Giant", "Tarmogoyf" dividing 3, 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Fury"
+  assert tapped "Fury"
+  assert pt "Fury" 4 4
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Dark Confidant"
+  assert graveyard B contains "Hill Giant"
+  assert damage "Tarmogoyf" 1
+}
+
+scenario "teferi in play: undying malice can't answer the evoke sacrifice trigger" {
+  battlefield A: "Swamp"
+  battlefield B: "Teferi, Time Raveler", "Grizzly Bears"
+  hand A: "Fury", "Lightning Bolt", "Undying Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  illegal turn 1 A: cast "Undying Malice" targeting "Fury" in response to trigger "Fury"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fury"
+  assert hand A contains "Undying Malice"
+}
+
+scenario "fury blocked by endurance: first strike deals 3, regular deals 3 more, both die" {
+  battlefield A: "Fury"
+  battlefield B: "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fury"
+  turn 1 B: block "Fury" with "Endurance"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fury"
+  assert graveyard B contains "Endurance"
+  assert life B 20
+}
+
+scenario "solitude answers the returned fury: exiled, and its controller gains life equal to its power 4" {
+  battlefield A: "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Fury", "Lightning Bolt", "Undying Malice"
+  hand B: "Solitude", "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  turn 1 A: cast "Undying Malice" targeting "Fury" in response to trigger "Fury"
+  turn 1 A: trigger "Fury" targeting "Hill Giant" dividing 4
+  run_to turn 1 end
+  turn 1 end B: cast "Solitude" alternative discarding "Path to Exile"
+  turn 1 end B: trigger "Solitude" targeting "Fury"
+  run_to turn 2 upkeep
+  assert exile A contains "Fury"
+  assert life A 24
+}
+
+scenario "etching of kumano: a creature killed by a hard-cast fury still on the battlefield is exiled" {
+  battlefield A: "Etching of Kumano", 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Fury"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "liliana of the veil +1 against the opponent's leyline of the void: the liliana player's discard is exiled, the leyline player's is not" {
+  battlefield A: "Liliana of the Veil"
+  battlefield B: "Leyline of the Void"
+  hand A: "Fury"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  run_to turn 1 postcombat_main
+  assert exile A contains "Fury"
+  assert graveyard B contains "Lightning Bolt"
+  assert counters "Liliana of the Veil" loyalty 4
+}
+
+scenario "liliana of the veil -2 into bowmasters: the opponent sacrifices the orc army token, keeping bowmasters" {
+  battlefield A: "Liliana of the Veil"
+  battlefield B: "Orcish Bowmasters", "Orc Army" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 2 targeting player B
+  turn 1 B: choose "Orc Army"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Orcish Bowmasters"
+  assert battlefield B lacks "Orc Army"
+  assert counters "Liliana of the Veil" loyalty 1
+}
+
+scenario "liliana of the veil -2 on a feign-deathed creature: it returns, the edict is spent" {
+  battlefield A: "Liliana of the Veil"
+  battlefield B: "Tarmogoyf", "Swamp"
+  hand B: "Feign Death"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 2 targeting player B
+  turn 1 B: cast "Feign Death" targeting "Tarmogoyf" in response to "Liliana of the Veil"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+  assert tapped "Tarmogoyf"
+  assert counters "Tarmogoyf" +1/+1 1
+}
+
+scenario "teferi's -3 can't bounce liliana of the veil, a planeswalker" {
+  battlefield A: "Liliana of the Veil"
+  battlefield B: "Teferi, Time Raveler"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Teferi, Time Raveler" ability 2 targeting "Liliana of the Veil"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Liliana of the Veil"
+}
+
+scenario "fury kills a liliana of the veil: 4 damage to a 3-loyalty walker" {
+  battlefield B: "Liliana of the Veil", "Grizzly Bears"
+  hand A: "Fury", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Liliana of the Veil", "Grizzly Bears" dividing 3, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Liliana of the Veil"
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "price of progress under blood moon: the nonbasic lands are mountains but still nonbasic" {
+  battlefield A: 2 "Mountain", "Blood Moon"
+  battlefield B: "Steam Vents", "Breeding Pool", "Misty Rainforest"
+  hand A: "Price of Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Price of Progress"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert life A 20
+}
+
+scenario "teferi makes price of progress sorcery speed: not castable in the opponent's end step" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Teferi, Time Raveler", "Steam Vents"
+  hand A: "Price of Progress"
+  start turn 2 B precombat_main
+  illegal turn 2 end A: cast "Price of Progress"
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Price of Progress"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "price of progress is an instant: cast in the opponent's end step" {
+  battlefield A: 2 "Mountain", "Blood Crypt"
+  battlefield B: "Steam Vents", "Hallowed Fountain"
+  hand A: "Price of Progress"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Price of Progress"
+  run_to turn 3 upkeep
+  assert life B 16
+  assert life A 18
+}
+
+scenario "bowmasters: a second draw in the opponent's own draw step triggers it" {
+  battlefield A: "Orcish Bowmasters"
+  battlefield B: "Island"
+  hand B: "Opt"
+  start turn 2 B untap
+  turn 2 draw B: cast "Opt"
+  turn 2 draw A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 precombat_main
+  assert life B 19
+  assert battlefield A contains "Orc Army"
+}
+
+scenario "bowmasters flashed in kills dashed ragavan before damage" {
+  battlefield A: "Swamp", "Blood Crypt"
+  battlefield B: 2 "Mountain"
+  hand A: "Orcish Bowmasters"
+  hand B: "Ragavan, Nimble Pilferer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ragavan, Nimble Pilferer" dashed
+  turn 2 B: attack "Ragavan, Nimble Pilferer"
+  turn 2 declare_attackers A: cast "Orcish Bowmasters"
+  turn 2 declare_attackers A: trigger "Orcish Bowmasters" targeting "Ragavan, Nimble Pilferer"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert life A 20
+  assert battlefield A contains "Orc Army"
+}
+
+scenario "etching of kumano: bowmasters' ping kills the opponent's ragavan, which is exiled" {
+  battlefield A: "Etching of Kumano", 2 "Swamp"
+  battlefield B: "Ragavan, Nimble Pilferer"
+  hand A: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting "Ragavan, Nimble Pilferer"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Ragavan, Nimble Pilferer"
+}
+
+scenario "kumano chapter two: a dashed ragavan gets the +1/+1 counter" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, 2 "Mountain"
+  hand A: "Ragavan, Nimble Pilferer"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Ragavan, Nimble Pilferer" dashed
+  run_to turn 3 begin_combat
+  assert counters "Ragavan, Nimble Pilferer" +1/+1 1
+  assert pt "Ragavan, Nimble Pilferer" 3 2
+}
+
+scenario "kumano chapter two: evoked grief enters with the counter, then undying malice returns it with just one" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, "Swamp"
+  hand A: "Grief", "Thoughtseize", "Undying Malice"
+  hand B: "Lightning Bolt", "Tarmogoyf"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 3 A: trigger "Grief" targeting player B
+  turn 3 A: cast "Undying Malice" targeting "Grief" in response to trigger "Grief"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grief"
+  assert counters "Grief" +1/+1 1
+  assert pt "Grief" 4 3
+}
+
+scenario "reflection of kiki-jiki copies grief: the hasty token takes a card and is sacrificed at end of turn" {
+  battlefield A: "Reflection of Kiki-Jiki", "Grief", "Swamp"
+  hand B: "Lightning Bolt", "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reflection of Kiki-Jiki" targeting "Grief"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grief"
+  assert graveyard B contains "Tarmogoyf"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grief"
+}
+
+scenario "reflection of kiki-jiki copies fury: the copy's 4 damage, then it is sacrificed" {
+  battlefield A: "Reflection of Kiki-Jiki", "Fury", "Mountain"
+  battlefield B: "Tarmogoyf", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reflection of Kiki-Jiki" targeting "Fury"
+  turn 1 A: trigger "Fury" targeting "Tarmogoyf", "Grizzly Bears" dividing 2, 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert graveyard B contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Fury"
+}
+
+scenario "thoughtseize at 2 life: the caster loses and the game ends" {
+  life A 2
+  battlefield A: "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  run_to end
+  assert winner B
+}
+
+scenario "thoughtseize with the caster's own leyline of the void: the taken card is exiled, thoughtseize goes to the graveyard" {
+  battlefield A: "Swamp", "Leyline of the Void"
+  hand A: "Thoughtseize"
+  hand B: "Tarmogoyf", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Tarmogoyf"
+  assert graveyard A contains "Thoughtseize"
+  assert life A 18
+}
+
+scenario "endurance evoked in response to the sacrifice trigger does not stop undying malice: grief isn't in the graveyard yet" {
+  battlefield A: "Swamp"
+  graveyard A: "Lightning Bolt"
+  hand A: "Grief", "Thoughtseize", "Undying Malice"
+  hand B: "Endurance", "Tarmogoyf", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Undying Malice" targeting "Grief" in response to trigger "Grief"
+  turn 1 B: cast "Endurance" alternative discarding "Tarmogoyf" in response to "Undying Malice"
+  turn 1 B: trigger "Endurance" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert library A contains "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+}
+
+scenario "price of progress for exactly lethal on both players: the game is a draw" {
+  life A 4
+  life B 4
+  battlefield A: "Blood Crypt", "Blackcleave Cliffs"
+  battlefield B: "Steam Vents", "Breeding Pool"
+  hand A: "Price of Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Price of Progress"
+  run_to end
+  assert draw
+}
+
+scenario "undying malice then ephemerate on an evoked grief: the flickered grief is a new object, so it stays and loses the malice ability" {
+  battlefield A: "Swamp", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Grief", "Thoughtseize", "Undying Malice", "Ephemerate"
+  hand B: "Lightning Bolt", "Tarmogoyf", "Fatal Push", "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Undying Malice" targeting "Grief" in response to trigger "Grief"
+  turn 1 A: wait one
+  turn 1 A: cast "Ephemerate" targeting "Grief"
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  turn 1 precombat_main A: discard "Fatal Push"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Grief"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert untapped "Grief"
+  assert counters "Grief" +1/+1 0
+  run_to turn 1 end
+  assert graveyard A contains "Grief"
+  assert battlefield A lacks "Grief"
+}
+
+scenario "bowmasters bolted in response to its enters trigger: the ping still happens and the army is still amassed" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Mountain", "Ragavan, Nimble Pilferer"
+  hand A: "Orcish Bowmasters"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting "Ragavan, Nimble Pilferer"
+  turn 1 B: cast "Lightning Bolt" targeting "Orcish Bowmasters" in response to trigger "Orcish Bowmasters"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Orcish Bowmasters"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert battlefield A contains "Orc Army"
+  assert pt "Orc Army" 1 1
+}
+
+scenario "grief scam into the opponent's leyline of the void with not dead after all: grief is exiled, no role" {
+  battlefield A: "Swamp"
+  battlefield B: "Leyline of the Void"
+  hand A: "Grief", "Thoughtseize", "Not Dead After All"
+  hand B: "Lightning Bolt", "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Not Dead After All" targeting "Grief" in response to trigger "Grief"
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grief"
+  assert battlefield A lacks "Grief"
+  assert battlefield A lacks "Wicked"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "solitude in response to the evoke sacrifice trigger exiles the malice-protected grief; the grief player gains 3" {
+  battlefield A: "Swamp"
+  hand A: "Grief", "Thoughtseize", "Undying Malice"
+  hand B: "Solitude", "Path to Exile", "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Undying Malice" targeting "Grief" in response to trigger "Grief"
+  turn 1 B: cast "Solitude" alternative discarding "Path to Exile" in response to "Undying Malice"
+  turn 1 B: trigger "Solitude" targeting "Grief"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grief"
+  assert battlefield A lacks "Grief"
+  assert life A 23
+  assert battlefield B lacks "Solitude"
+}
+
+scenario "liliana of the veil +1 with only the opponent holding cards: the controller discards nothing" {
+  battlefield A: "Liliana of the Veil"
+  hand B: "Tarmogoyf", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  turn 1 precombat_main B: discard "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Tarmogoyf"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A count 0
+}
+
+scenario "liliana of the veil -6 split against the scam board: grief in one pile, lands in the other" {
+  battlefield A: "Liliana of the Veil" with 6 loyalty
+  battlefield B: "Grief", "Orcish Bowmasters", "Blood Crypt", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 3 targeting player B
+  turn 1 A: choose "Grief"
+  turn 1 A: choose "Orcish Bowmasters"
+  turn 1 A: choose done
+  turn 1 B: choose "1"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grief"
+  assert graveyard B contains "Orcish Bowmasters"
+  assert battlefield B contains "Blood Crypt"
+  assert battlefield B contains "Swamp"
+}
+
+scenario "stifle on fury's evoke sacrifice: fury stays and attacks with double strike next turn" {
+  battlefield A: "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Fury", "Lightning Bolt", "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  turn 1 A: cast "Stifle" targeting "Fury" in response to trigger "Fury"
+  run_to turn 3 precombat_main
+  turn 3 A: attack "Fury"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Fury"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "reflection of kiki-jiki copies orcish bowmasters: the token pings and amasses, then is sacrificed" {
+  battlefield A: "Reflection of Kiki-Jiki", "Orcish Bowmasters", "Swamp"
+  battlefield B: "Dark Confidant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reflection of Kiki-Jiki" targeting "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting "Dark Confidant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dark Confidant"
+  assert battlefield A contains "Orc Army"
+  assert battlefield A contains 2 "Orcish Bowmasters"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Orcish Bowmasters"
+}
+
+scenario "orcish bowmasters pings teferi on entering" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting "Teferi, Time Raveler"
+  run_to turn 1 postcombat_main
+  assert counters "Teferi, Time Raveler" loyalty 3
+}
+
+scenario "grief scam against an empty hand: the trigger still resolves and grief still returns" {
+  battlefield A: "Swamp"
+  hand A: "Grief", "Thoughtseize", "Undying Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: cast "Undying Malice" targeting "Grief" in response to trigger "Grief"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert pt "Grief" 4 3
+}
+
+scenario "liliana of the veil -2 answered by a flashed-in endurance: the opponent may sacrifice endurance instead" {
+  battlefield A: "Liliana of the Veil"
+  battlefield B: "Tarmogoyf", 3 "Forest"
+  hand B: "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 2 targeting player B
+  turn 1 B: cast "Endurance" in response to "Liliana of the Veil"
+  turn 1 B: choose "Endurance"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+  assert graveyard B contains "Endurance"
+}
+
+scenario "kumano chapter one and an evoked fury take down the opponent's liliana together" {
+  battlefield A: "Mountain"
+  battlefield B: "Liliana of the Veil" with 4 loyalty, "Ragavan, Nimble Pilferer"
+  hand A: "Kumano Faces Kakkazan", "Fury", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kumano Faces Kakkazan"
+  turn 1 A: wait
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Liliana of the Veil", "Ragavan, Nimble Pilferer" dividing 3, 1
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard B contains "Liliana of the Veil"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+}
+

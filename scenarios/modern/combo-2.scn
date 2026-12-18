@@ -1,0 +1,1018 @@
+# combo-2: combo and hate cards meeting each other.
+
+scenario "breach: lotus petal escapes for {0} and pays for a second bolt" {
+  battlefield A: "Underworld Breach", "Lotus Petal"
+  hand A: "Lightning Bolt"
+  graveyard A: "Opt", "Forest", "Thoughtseize", "Island", "Swamp", "Plains", "Ponder", "Preordain", "Sleight of Hand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lotus Petal" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Lotus Petal"
+}
+
+scenario "breach: escaped manamorphose counts for storm; grapeshot deals 3" {
+  battlefield A: "Underworld Breach", 6 "Mountain"
+  hand A: "Manamorphose", "Grapeshot"
+  graveyard A: "Opt", "Forest", "Thoughtseize", "Island", "Swamp", "Plains"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manamorphose"
+  turn 1 A: wait
+  turn 1 A: cast "Manamorphose" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 2
+}
+
+scenario "breach: grapeshot escapes and its storm counts the first grapeshot" {
+  battlefield A: "Underworld Breach", 4 "Mountain"
+  hand A: "Grapeshot"
+  graveyard A: "Opt", "Forest", "Thoughtseize", "Island", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  # first: storm 0 -> 1 damage; escaped: storm 1 -> 2 damage
+  assert life B 17
+}
+
+scenario "breach: an escaped bolt that is countered goes to the graveyard, not exile" {
+  battlefield A: "Underworld Breach", "Mountain"
+  battlefield B: 2 "Island"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Thoughtseize"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Lightning Bolt"
+  assert exile A count 3
+}
+
+scenario "breach: stifling its end-step sacrifice trigger keeps it" {
+  battlefield A: "Underworld Breach"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Stifle" targeting "Underworld Breach" in response to trigger "Underworld Breach"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Underworld Breach"
+  assert graveyard B contains "Stifle"
+}
+
+scenario "breach: stifle on grapeshot's storm trigger leaves only the original" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Island"
+  hand A: "Lightning Bolt", "Lightning Bolt", "Grapeshot"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 B: cast "Stifle" targeting "Grapeshot" in response to trigger "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "breach: lavinia counters an escaped lotus petal (no mana spent)" {
+  battlefield A: "Underworld Breach", "Mountain"
+  battlefield B: "Lavinia, Azorius Renegade"
+  graveyard A: "Lotus Petal", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lotus Petal" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Lotus Petal"
+  assert graveyard A contains "Lotus Petal"
+}
+
+scenario "breach: lavinia allows an escaped bolt paid with mana" {
+  battlefield A: "Underworld Breach", "Mountain"
+  battlefield B: "Lavinia, Azorius Renegade"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "breach under sanctifier en-vec: the escaped red bolt is exiled as it resolves, breach exiled at end step" {
+  battlefield A: "Underworld Breach", "Mountain"
+  battlefield B: "Sanctifier en-Vec"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 cleanup
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Underworld Breach"
+  assert graveyard A count 0
+}
+
+scenario "cascade: stifle the cascade trigger; restore balance stays in the library" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: 5 "Island", "Tarmogoyf"
+  hand A: "Violent Outburst"
+  hand B: "Stifle"
+  library A: "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: cast "Stifle" targeting "Violent Outburst" in response to trigger "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert library A contains "Restore Balance"
+  assert graveyard A contains "Violent Outburst"
+  assert battlefield B count 6
+}
+
+scenario "cascade: trickbind on the cascade trigger; outburst still resolves" {
+  battlefield A: "Mountain", "Forest", "Plains", "Grizzly Bears"
+  battlefield B: 5 "Island", "Tarmogoyf"
+  hand A: "Violent Outburst"
+  hand B: "Trickbind"
+  library A: "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: cast "Trickbind" targeting "Violent Outburst" in response to trigger "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert library A contains "Restore Balance"
+  assert power "Grizzly Bears" 3
+  assert battlefield B count 6
+}
+
+scenario "cascade: shardless agent is still on the stack when restore balance resolves" {
+  battlefield A: "Island", "Forest", "Plains"
+  battlefield B: 3 "Island", "Tarmogoyf", "Dark Confidant", "Grizzly Bears"
+  hand A: "Shardless Agent"
+  library A: "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  # Cascade resolves while Shardless Agent is still on the stack: A has 0
+  # creatures then, so B sacrifices all three; the Agent enters afterwards.
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B lacks "Tarmogoyf"
+  assert battlefield B lacks "Dark Confidant"
+  assert battlefield B count 3
+}
+
+scenario "cascade: lavinia counters restore balance cast without mana" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: 5 "Island", "Lavinia, Azorius Renegade", "Tarmogoyf"
+  hand A: "Violent Outburst"
+  library A: "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Restore Balance"
+  assert battlefield B count 7
+}
+
+scenario "cascade: spell queller exiles violent outburst, the cascade still happens" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: 5 "Island", "Plains", "Tarmogoyf"
+  hand A: "Violent Outburst", "Opt"
+  hand B: "Spell Queller"
+  library A: "Restore Balance", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Violent Outburst"
+  turn 2 B: cast "Spell Queller" in response to trigger "Violent Outburst"
+  turn 2 B: trigger "Spell Queller" targeting "Violent Outburst"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Restore Balance"
+  # B: 6 lands, 2 creatures -> A has 3 lands, 0 creatures: B down to 3 lands, 0 creatures
+  assert battlefield B lacks "Spell Queller"
+  assert battlefield B lacks "Tarmogoyf"
+  # Queller died to restore balance: outburst is cast for free (it resolves: no creatures)
+  assert graveyard A contains "Violent Outburst"
+}
+
+scenario "cascade: spell queller exiles restore balance; when queller dies the owner casts it free" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: 5 "Island", "Plains", "Mountain", "Tarmogoyf"
+  hand A: "Violent Outburst", "Lightning Bolt"
+  hand B: "Spell Queller"
+  library A: "Restore Balance", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Violent Outburst"
+  turn 2 B: cast "Spell Queller" in response to "Restore Balance"
+  turn 2 B: trigger "Spell Queller" targeting "Restore Balance"
+  run_to turn 2 begin_combat
+  assert exile A contains "Restore Balance"
+  assert battlefield B contains "Spell Queller"
+  assert battlefield B contains "Tarmogoyf"
+}
+
+scenario "cascade: kozilek discards a land to counter restore balance (mana value 0)" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: "Kozilek, the Great Distortion", 3 "Wastes"
+  hand A: "Violent Outburst"
+  hand B: "Wastes"
+  library A: "Restore Balance", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Violent Outburst"
+  turn 2 B: activate "Kozilek, the Great Distortion" discarding "Wastes" targeting "Restore Balance" in response to "Restore Balance"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Restore Balance"
+  assert battlefield B contains "Kozilek, the Great Distortion"
+  assert battlefield B count 4
+  assert graveyard B contains "Wastes"
+}
+
+scenario "cascade: disrupting shoal for X 0 counters restore balance" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: 2 "Island", "Tarmogoyf", "Dark Confidant"
+  hand A: "Violent Outburst"
+  hand B: "Disrupting Shoal"
+  library A: "Restore Balance", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Violent Outburst"
+  turn 2 B: cast "Disrupting Shoal" targeting "Restore Balance" in response to "Restore Balance"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Restore Balance"
+  assert battlefield B contains "Tarmogoyf"
+  assert battlefield B contains "Dark Confidant"
+}
+
+scenario "lavinia: pitched disrupting shoal is cast (MV 2 <= 3 lands) but countered for no mana spent" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Forest", "Lavinia, Azorius Renegade"
+  hand A: "Disrupting Shoal", "Snapcaster Mage"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Snapcaster Mage" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+}
+
+scenario "lavinia's controller's pitched shoal is not countered" {
+  battlefield A: "Lavinia, Azorius Renegade", "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Snapcaster Mage"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Snapcaster Mage" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+}
+
+scenario "lavinia: an opponent with one land can't pitch disrupting shoal (MV 2)" {
+  battlefield A: "Island"
+  battlefield B: "Lavinia, Azorius Renegade", 2 "Forest"
+  hand A: "Disrupting Shoal", "Snapcaster Mage"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: check cannot_cast "Disrupting Shoal"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+}
+
+scenario "spell queller can exile shatterskull smashing for X 2 (MV 4)" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Plains", 2 "Island", "Wurmcoil Engine"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  hand B: "Spell Queller"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shatterskull Smashing" x 2 targeting "Wurmcoil Engine" dividing 2
+  turn 2 B: cast "Spell Queller" in response to "Shatterskull Smashing"
+  turn 2 B: trigger "Spell Queller" targeting "Shatterskull Smashing"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Shatterskull Smashing"
+  assert damage "Wurmcoil Engine" 0
+}
+
+scenario "spell queller can't exile shatterskull smashing for X 3 (MV 5)" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Plains", 2 "Island", "Wurmcoil Engine"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  hand B: "Spell Queller"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shatterskull Smashing" x 3 targeting "Wurmcoil Engine" dividing 3
+  turn 2 B: cast "Spell Queller" in response to "Shatterskull Smashing"
+  run_to turn 2 postcombat_main
+  assert damage "Wurmcoil Engine" 3
+}
+
+scenario "spell queller vs grapeshot: the original is exiled, storm copies still deal damage" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Plains", 2 "Island"
+  hand A: "Lightning Bolt", "Lightning Bolt", "Grapeshot"
+  hand B: "Spell Queller"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  turn 2 A: wait
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  turn 2 A: wait
+  turn 2 A: cast "Grapeshot" targeting player B
+  turn 2 B: cast "Spell Queller" in response to trigger "Grapeshot"
+  turn 2 B: trigger "Spell Queller" targeting "Grapeshot"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Grapeshot"
+  assert life B 12
+}
+
+scenario "trickbind: split second stops kozilek's counter ability" {
+  battlefield A: "Kozilek, the Great Distortion"
+  battlefield B: "Polluted Delta", 2 "Island"
+  hand A: "Shock", "Opt", "Counterspell"
+  hand B: "Trickbind"
+  library B: "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Polluted Delta"
+  turn 2 B: cast "Trickbind" targeting "Polluted Delta" in response to trigger "Polluted Delta"
+  illegal turn 2 A: activate "Kozilek, the Great Distortion" discarding "Counterspell" targeting "Trickbind"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Trickbind"
+  assert hand A count 3
+}
+
+scenario "stifle the kozilek cast trigger: no draw" {
+  battlefield A: 10 "Wastes"
+  battlefield B: "Island"
+  hand A: "Kozilek, the Great Distortion", "Shock"
+  hand B: "Stifle"
+  library A: 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kozilek, the Great Distortion"
+  turn 1 B: cast "Stifle" targeting "Kozilek, the Great Distortion" in response to trigger "Kozilek, the Great Distortion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kozilek, the Great Distortion"
+  assert hand A count 1
+  assert library A count 8
+}
+
+scenario "stifle the emrakul cast trigger: no creatures are taken" {
+  battlefield A: 12 "Wastes"
+  battlefield B: "Island", "Tarmogoyf", "Dark Confidant"
+  hand A: "Emrakul, the World Anew"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emrakul, the World Anew"
+  turn 1 A: trigger "Emrakul, the World Anew" targeting player B
+  turn 1 B: cast "Stifle" targeting "Emrakul, the World Anew" in response to trigger "Emrakul, the World Anew"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Emrakul, the World Anew"
+  assert battlefield B contains "Tarmogoyf"
+  assert battlefield B contains "Dark Confidant"
+}
+
+scenario "emrakul's protection from spells doesn't stop restore balance's sacrifice" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: 3 "Island", "Emrakul, the World Anew"
+  hand A: "Violent Outburst"
+  library A: "Restore Balance", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Violent Outburst"
+  run_to turn 2 begin_combat
+  assert battlefield B lacks "Emrakul, the World Anew"
+  assert graveyard B contains "Emrakul, the World Anew"
+}
+
+scenario "emrakul discarded to kozilek's counter is cast with madness" {
+  battlefield A: "Kozilek, the Great Distortion", 6 "Wastes"
+  battlefield B: 12 "Wastes"
+  hand A: "Emrakul, the World Anew"
+  hand B: "Emrakul, the World Anew"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Emrakul, the World Anew"
+  turn 2 B: trigger "Emrakul, the World Anew" targeting player A
+  turn 2 A: activate "Kozilek, the Great Distortion" discarding "Emrakul, the World Anew" targeting B "Emrakul, the World Anew" in response to "Emrakul, the World Anew"
+  turn 2 A: trigger "Emrakul, the World Anew" targeting player B
+  run_to turn 2 postcombat_main
+  # Madness trigger (from the discard cost) resolves first: A casts Emrakul,
+  # it resolves; then Kozilek's ability counters B's Emrakul; then B's cast
+  # trigger takes every creature A controls: Kozilek and A's Emrakul.
+  assert graveyard B contains "Emrakul, the World Anew"
+  assert battlefield B contains "Emrakul, the World Anew"
+  assert battlefield B contains "Kozilek, the Great Distortion"
+  assert battlefield A count 6
+}
+
+scenario "null rod: walking ballista still enters with its counters" {
+  battlefield A: 4 "Wastes"
+  battlefield B: "Null Rod"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Walking Ballista"
+  run_to turn 1 postcombat_main
+  assert counters "Walking Ballista" +1/+1 2
+  assert life B 20
+}
+
+scenario "null rod: lotus petal can't be sacrificed for mana" {
+  battlefield A: "Lotus Petal"
+  battlefield B: "Null Rod"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lotus Petal"
+}
+
+scenario "null rod: karn's sylex can't be activated" {
+  battlefield A: "Karn's Sylex", 3 "Wastes"
+  battlefield B: "Null Rod", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Karn's Sylex"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Null Rod"
+}
+
+scenario "karn's sylex: shatterskull hammer pass may still pay 3 life (not a spell or ability cost)" {
+  battlefield A: "Karn's Sylex"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shatterskull, the Hammer Pass"
+  turn 1 A: accept "Shatterskull, the Hammer Pass"
+  run_to turn 1 postcombat_main
+  assert untapped "Shatterskull, the Hammer Pass"
+  assert life A 17
+}
+
+scenario "karn's sylex: stifle its activation; it's already exiled and nothing is destroyed" {
+  battlefield A: "Karn's Sylex", 2 "Wastes"
+  battlefield B: "Island", "Ragavan, Nimble Pilferer", "Tarmogoyf"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn's Sylex" x 2
+  turn 1 B: cast "Stifle" targeting "Karn's Sylex" in response to trigger "Karn's Sylex"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Karn's Sylex"
+  assert battlefield B contains "Ragavan, Nimble Pilferer"
+  assert battlefield B contains "Tarmogoyf"
+}
+
+scenario "karn's sylex X 0 destroys lotus petal and tokens-free zero drops, not lands" {
+  battlefield A: "Karn's Sylex", "Wastes"
+  battlefield B: "Lotus Petal", "Ornithopter", "Island", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn's Sylex"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lotus Petal"
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Island"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "alpine moon naming urza's tower: tower makes one mana, no tron" {
+  battlefield A: "Mountain"
+  battlefield B: "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  hand A: "Alpine Moon"
+  hand B: "Karn, the Great Creator"
+  library B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Urza's Tower"
+  # Tower loses its Urza's Tower type too, so Mine and Power Plant make 1
+  # each: 3 mana in all, not enough for the 4-mana Karn.
+  turn 2 B: check cannot_cast "Karn, the Great Creator"
+  run_to turn 2 postcombat_main
+}
+
+scenario "alpine moon naming planar nexus: it is no power-plant, tron is off" {
+  battlefield A: "Mountain"
+  battlefield B: "Urza's Tower", "Urza's Mine", "Planar Nexus"
+  hand A: "Alpine Moon"
+  hand B: "Wurmcoil Engine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Planar Nexus"
+  turn 2 B: check cannot_cast "Wurmcoil Engine"
+  run_to turn 2 postcombat_main
+  assert is not "Planar Nexus" "Urza's"
+}
+
+scenario "aven mindcensor: expedition map finds tron land only in the top four" {
+  battlefield A: "Expedition Map", 2 "Wastes"
+  battlefield B: "Aven Mindcensor"
+  library A: "Island", "Island", "Island", "Island", "Urza's Tower"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Expedition Map"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Urza's Tower"
+  assert library A contains "Urza's Tower"
+}
+
+scenario "sundering titan: planar nexus has no basic land type and survives" {
+  battlefield A: 8 "Wastes"
+  battlefield B: "Planar Nexus", "Island"
+  hand A: "Sundering Titan"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sundering Titan"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Planar Nexus"
+  assert graveyard B contains "Island"
+}
+
+scenario "sundering titan: a breeding pool under alpine moon has no basic types and survives" {
+  battlefield A: 8 "Wastes", "Mountain"
+  battlefield B: "Breeding Pool", "Plains"
+  hand A: "Alpine Moon", "Sundering Titan"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Alpine Moon"
+  turn 3 A: wait
+  turn 3 A: cast "Sundering Titan"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Breeding Pool"
+  assert graveyard B contains "Plains"
+}
+
+scenario "sanctifier en-vec: grapeshot copies can't target it (protection from red)" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Sanctifier en-Vec"
+  hand A: "Grapeshot"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grapeshot" targeting "Sanctifier en-Vec"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Sanctifier en-Vec"
+}
+
+scenario "tibalt's trickery counters restore balance off cascade" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: 2 "Mountain", "Tarmogoyf"
+  hand A: "Violent Outburst"
+  hand B: "Tibalt's Trickery"
+  library A: "Restore Balance", "Island", "Island", "Island", "Island", "Grizzly Bears", "Island"
+  seed 1
+  start turn 2 A precombat_main
+  turn 2 A: cast "Violent Outburst"
+  turn 2 B: cast "Tibalt's Trickery" targeting "Restore Balance" in response to "Restore Balance"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Restore Balance"
+  assert battlefield B contains "Tarmogoyf"
+  assert battlefield B count 3
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "breach loop: desperate ritual escapes twice, then grapeshot from hand and from the graveyard" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  hand A: "Desperate Ritual", "Grapeshot"
+  graveyard A: 12 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Desperate Ritual" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Desperate Ritual" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  # storm 3 -> 4 damage, then storm 4 -> 5 damage
+  assert life B 11
+  assert exile A count 9
+}
+
+scenario "emrakul: a walking ballista cast this turn can't ping it (protection)" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: 4 "Wastes"
+  hand B: "Walking Ballista"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Walking Ballista" x 2
+  turn 2 B: wait
+  illegal turn 2 B: activate "Walking Ballista" ability 2 targeting "Emrakul, the World Anew"
+  run_to turn 2 postcombat_main
+  assert damage "Emrakul, the World Anew" 0
+}
+
+scenario "emrakul: a walking ballista from an earlier turn can ping it" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: "Walking Ballista" with 2 +1/+1
+  start turn 2 B precombat_main
+  turn 2 B: activate "Walking Ballista" ability 2 targeting "Emrakul, the World Anew"
+  run_to turn 2 postcombat_main
+  assert damage "Emrakul, the World Anew" 1
+}
+
+scenario "kozilek counters shatterskull smashing X 3 by discarding a mana value 5 card" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Kozilek, the Great Distortion"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  hand B: "Restore Balance", "Spell Queller", "Fury"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 3 targeting "Kozilek, the Great Distortion" dividing 3
+  illegal turn 1 B: activate "Kozilek, the Great Distortion" discarding "Spell Queller" targeting "Shatterskull Smashing"
+  turn 1 B: activate "Kozilek, the Great Distortion" discarding "Fury" targeting "Shatterskull Smashing"
+  run_to turn 1 postcombat_main
+  assert damage "Kozilek, the Great Distortion" 0
+  assert graveyard A contains "Shatterskull Smashing"
+  assert graveyard B contains "Fury"
+}
+
+scenario "stifle spell queller's leaves trigger: the card stays exiled" {
+  battlefield A: "Plains", 2 "Island"
+  battlefield B: 2 "Mountain", "Island"
+  hand A: "Spell Queller"
+  hand B: "Lightning Bolt", "Lightning Bolt", "Stifle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Spell Queller" in response to "Lightning Bolt"
+  turn 2 A: trigger "Spell Queller" targeting "Lightning Bolt"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Spell Queller"
+  turn 2 B: cast "Stifle" targeting "Spell Queller" in response to trigger "Spell Queller"
+  run_to turn 2 end
+  assert graveyard A contains "Spell Queller"
+  assert exile B contains "Lightning Bolt"
+  assert life A 20
+}
+
+scenario "tron with planar nexus as the mine: tower 3, power plant 2, nexus 1" {
+  battlefield A: "Urza's Tower", "Urza's Power Plant", "Planar Nexus"
+  hand A: "Wurmcoil Engine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wurmcoil Engine"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wurmcoil Engine"
+}
+
+scenario "tron with planar nexus: nexus is a tower too but has no tower ability; mine+plant+nexus makes 5" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Planar Nexus"
+  hand A: "Wurmcoil Engine"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Wurmcoil Engine"
+  run_to turn 1 postcombat_main
+}
+
+scenario "alpine moon naming a fetchland: it can't be cracked, taps for any color" {
+  battlefield A: "Mountain"
+  battlefield B: "Polluted Delta", "Mountain"
+  hand A: "Alpine Moon"
+  hand B: "Counterspell"
+  library B: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 2 B: check cannot_activate "Polluted Delta"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Polluted Delta"
+}
+
+scenario "trickbind on karn's sylex: nothing is destroyed, sylex already exiled" {
+  battlefield A: "Karn's Sylex", 2 "Wastes"
+  battlefield B: 2 "Island", "Ragavan, Nimble Pilferer"
+  hand B: "Trickbind"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn's Sylex" x 2
+  turn 1 B: cast "Trickbind" targeting "Karn's Sylex" in response to trigger "Karn's Sylex"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Karn's Sylex"
+  assert battlefield B contains "Ragavan, Nimble Pilferer"
+}
+
+scenario "lavinia: emrakul cast with madness paid with mana is not countered" {
+  battlefield A: "Mountain", 6 "Wastes"
+  battlefield B: "Lavinia, Azorius Renegade"
+  hand A: "Faithless Looting", "Emrakul, the World Anew"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithless Looting"
+  turn 1 precombat_main A: discard "Emrakul, the World Anew"
+  turn 1 A: trigger "Emrakul, the World Anew" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Emrakul, the World Anew"
+  assert battlefield A contains "Lavinia, Azorius Renegade"
+}
+
+scenario "sanctifier en-vec: tibalt's trickery is exiled as it resolves; the countered black spell too" {
+  battlefield A: 2 "Mountain", "Sanctifier en-Vec"
+  battlefield B: "Swamp"
+  hand A: "Tibalt's Trickery"
+  hand B: "Thoughtseize"
+  library B: "Forest", "Forest", "Forest", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thoughtseize" targeting player A
+  turn 2 A: cast "Tibalt's Trickery" targeting "Thoughtseize" in response to "Thoughtseize"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Tibalt's Trickery"
+  assert exile B contains "Thoughtseize"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "alpine moon may name a land not yet on the battlefield (urza's tower in the tron hand)" {
+  battlefield A: "Mountain"
+  battlefield B: "Urza's Mine", "Urza's Power Plant"
+  hand A: "Alpine Moon"
+  hand B: "Urza's Tower", "Karn, the Great Creator"
+  library B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Urza's Tower"
+  turn 2 B: play "Urza's Tower"
+  turn 2 B: check cannot_cast "Karn, the Great Creator"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Karn, the Great Creator"
+}
+
+scenario "lavinia counters the free spell tibalt's trickery gives its opponent" {
+  battlefield A: 2 "Mountain", "Lavinia, Azorius Renegade"
+  battlefield B: 2 "Forest"
+  hand A: "Tibalt's Trickery"
+  hand B: "Tarmogoyf"
+  library B: "Forest", "Forest", "Forest", "Dark Confidant"
+  seed 3
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Tibalt's Trickery" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Dark Confidant"
+  assert graveyard B contains "Dark Confidant"
+}
+
+scenario "lavinia counters the spell cast free when spell queller leaves" {
+  battlefield A: "Plains", 2 "Island", "Lavinia, Azorius Renegade"
+  battlefield B: 2 "Mountain"
+  hand A: "Spell Queller"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Spell Queller" in response to "Lightning Bolt"
+  turn 2 A: trigger "Spell Queller" targeting "Lightning Bolt"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Spell Queller"
+  target B: player A
+  run_to turn 2 end
+  assert graveyard A contains "Spell Queller"
+  assert life A 20
+}
+
+scenario "shardless agent cascades into glimpse of tomorrow; the agent is on the stack and isn't shuffled" {
+  battlefield A: "Island", "Forest", "Plains"
+  hand A: "Shardless Agent"
+  library A: "Glimpse of Tomorrow", "Mountain"
+  seed 5
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Glimpse of Tomorrow"
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield A count 4
+  assert library A count 1
+}
+
+scenario "disrupting shoal pitching another shoal (mana value 2 in exile) counters a two-drop" {
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Disrupting Shoal"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Disrupting Shoal" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert exile A contains "Disrupting Shoal"
+}
+
+scenario "breach: shatterskull smashing in the graveyard escapes with X" {
+  battlefield A: "Underworld Breach", 4 "Mountain"
+  battlefield B: "Tarmogoyf"
+  graveyard A: "Shatterskull Smashing // Shatterskull, the Hammer Pass", "Opt", "Island", "Ponder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" from graveyard x 2 targeting "Tarmogoyf" dividing 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert exile A count 3
+}
+
+scenario "sanctifier en-vec: restore balance's sacrificed black creature is exiled, a discarded red card too" {
+  battlefield A: "Mountain", "Forest", "Plains", "Sanctifier en-Vec"
+  battlefield B: 3 "Island", "Dark Confidant", "Grizzly Bears", "Tarmogoyf"
+  hand A: "Violent Outburst"
+  hand B: "Lightning Bolt"
+  library A: "Restore Balance", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Violent Outburst"
+  turn 2 B: choose "Tarmogoyf"
+  run_to turn 2 begin_combat
+  assert exile B contains "Dark Confidant"
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Tarmogoyf"
+}
+
+scenario "karn's sylex X 0 destroys a walking ballista with counters (mana value 0 on the battlefield)" {
+  battlefield A: "Karn's Sylex"
+  battlefield B: "Walking Ballista" with 3 +1/+1, "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn's Sylex"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+  assert battlefield B contains "Tarmogoyf"
+}
+
+scenario "kozilek counters walking ballista cast for X 2 (mana value 4 on the stack)" {
+  battlefield A: "Kozilek, the Great Distortion"
+  battlefield B: 4 "Wastes"
+  hand A: "Thought-Knot Seer", "Tarmogoyf"
+  hand B: "Walking Ballista"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Walking Ballista" x 2
+  illegal turn 2 A: activate "Kozilek, the Great Distortion" discarding "Tarmogoyf" targeting "Walking Ballista"
+  turn 2 A: activate "Kozilek, the Great Distortion" discarding "Thought-Knot Seer" targeting "Walking Ballista"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+  assert hand A contains "Tarmogoyf"
+}
+
+scenario "spell queller exiles walking ballista X 2; recast free when queller dies, X is 0 and it dies" {
+  battlefield A: "Plains", 2 "Island"
+  battlefield B: 4 "Wastes", "Mountain"
+  hand A: "Spell Queller"
+  hand B: "Walking Ballista", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Walking Ballista" x 2
+  turn 2 A: cast "Spell Queller" in response to "Walking Ballista"
+  turn 2 A: trigger "Spell Queller" targeting "Walking Ballista"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Spell Queller"
+  run_to turn 2 end
+  assert graveyard A contains "Spell Queller"
+  assert battlefield B lacks "Walking Ballista"
+  assert graveyard B contains "Walking Ballista"
+}
+
+scenario "cascade into walking ballista: cast with X 0, it dies" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  hand A: "Violent Outburst"
+  library A: "Walking Ballista", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+  assert battlefield A count 3
+}
+
+scenario "tibalt's trickery hits walking ballista: the free spell, a ballista from the library, has X 0 and dies" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 4 "Wastes"
+  hand A: "Tibalt's Trickery"
+  hand B: "Walking Ballista"
+  library B: "Forest", "Forest", "Forest", "Walking Ballista", "Ornithopter", "Island"
+  seed 2
+  start turn 2 B precombat_main
+  turn 2 B: cast "Walking Ballista" x 2
+  turn 2 A: cast "Tibalt's Trickery" targeting "Walking Ballista" in response to "Walking Ballista"
+  run_to turn 2 postcombat_main
+  # Same name is skipped: the free card is Ornithopter.
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B lacks "Walking Ballista"
+}
+
+scenario "karn's sylex: snuff out can't be cast for 4 life" {
+  battlefield A: "Swamp"
+  battlefield B: "Karn's Sylex", "Tarmogoyf"
+  hand A: "Snuff Out"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Snuff Out" alternative targeting "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+  assert life A 20
+}
+
+scenario "lavinia counters a mishra's bauble cast for {0}" {
+  battlefield A: "Island"
+  battlefield B: "Lavinia, Azorius Renegade"
+  hand A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Bauble"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mishra's Bauble"
+}
+
+scenario "lavinia counters restore balance cast from suspend" {
+  battlefield B: "Lavinia, Azorius Renegade", "Tarmogoyf", 3 "Island"
+  battlefield A: "Plains"
+  hand A: "Restore Balance"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Restore Balance"
+  run_to turn 13 precombat_main
+  assert graveyard A contains "Restore Balance"
+  assert battlefield B contains "Tarmogoyf"
+  assert battlefield B count 5
+}
+
+scenario "trickbind on grapeshot's storm trigger: split second, no copies" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt", "Lightning Bolt", "Grapeshot"
+  hand B: "Trickbind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 B: cast "Trickbind" targeting "Grapeshot" in response to trigger "Grapeshot"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "control: without karn's sylex, snuff out is cast for 4 life" {
+  battlefield A: "Swamp"
+  battlefield B: "Tarmogoyf"
+  hand A: "Snuff Out"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snuff Out" alternative targeting "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert life A 16
+}
+
+scenario "cascade stops at shatterskull smashing (a nonland front face, MV 2) before restore balance" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: 5 "Island", "Tarmogoyf"
+  hand A: "Violent Outburst"
+  library A: "Shatterskull Smashing // Shatterskull, the Hammer Pass", "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  # cascade casts it (X is 0); the scenario language always casts a cascaded card
+  assert graveyard A contains "Shatterskull Smashing"
+  assert library A contains "Restore Balance"
+  assert battlefield B count 6
+}
+
+scenario "glimpse of tomorrow shuffles a permanent its caster owns but emrakul stole, and it returns" {
+  battlefield A: "Mountain", "Forest", "Plains", "Tarmogoyf"
+  battlefield B: 12 "Wastes"
+  hand A: "Violent Outburst"
+  hand B: "Emrakul, the World Anew"
+  library A: "Island", "Glimpse of Tomorrow"
+  seed 4
+  start turn 2 B precombat_main
+  turn 2 B: cast "Emrakul, the World Anew"
+  turn 2 B: trigger "Emrakul, the World Anew" targeting player A
+  turn 3 A: cast "Violent Outburst"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Glimpse of Tomorrow"
+  assert battlefield A contains "Tarmogoyf"
+  assert battlefield B lacks "Tarmogoyf"
+  assert battlefield B contains "Emrakul, the World Anew"
+}
+
+scenario "kozilek discards shatterskull smashing (MV 2 in hand) to counter a two-drop" {
+  battlefield A: "Kozilek, the Great Distortion"
+  battlefield B: 2 "Forest"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: activate "Kozilek, the Great Distortion" discarding "Shatterskull Smashing" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+}
+
+scenario "kozilek discards restore balance (MV 0) to counter a lotus petal" {
+  battlefield A: "Kozilek, the Great Distortion"
+  hand A: "Restore Balance"
+  hand B: "Lotus Petal"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lotus Petal"
+  turn 2 A: activate "Kozilek, the Great Distortion" discarding "Restore Balance" targeting "Lotus Petal"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lotus Petal"
+  assert graveyard A contains "Restore Balance"
+}
+
+scenario "desperate ritual spliced onto desperate ritual: six red, one spell for storm" {
+  battlefield A: 4 "Mountain"
+  hand A: "Desperate Ritual", "Desperate Ritual", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual" splicing "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Desperate Ritual"
+  assert graveyard A contains "Desperate Ritual"
+}
+
+scenario "stifle restore balance's last time-counter trigger: it stays suspended" {
+  battlefield A: "Plains"
+  battlefield B: "Island", "Tarmogoyf"
+  hand A: "Restore Balance"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Restore Balance"
+  turn 13 upkeep B: cast "Stifle" targeting "Restore Balance" in response to trigger "Restore Balance"
+  run_to turn 13 precombat_main
+  assert exile A contains "Restore Balance"
+  assert battlefield B contains "Tarmogoyf"
+  assert graveyard B contains "Stifle"
+}
+

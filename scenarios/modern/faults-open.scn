@@ -1,0 +1,126 @@
+# Faults found by testing Modern archetypes, still open. Each scenario is
+# skipped with the KNOWN-ISSUES.md entry it shows; remove the skip when fixed.
+
+scenario "zabaz adds one to the modular counter another artifact creature enters with" {
+  skip "Zabaz adds nothing to the counters a modular creature enters with (KNOWN-ISSUES.md section 2)"
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Plains"
+  hand A: "Arcbound Worker"
+  turn 1 A: cast "Arcbound Worker"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Worker" +1/+1 2
+}
+
+scenario "zabaz adds one to arcbound ravager's modular counter as it is cast" {
+  skip "Zabaz adds nothing to the counters a modular creature enters with (KNOWN-ISSUES.md section 2)"
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, 2 "Plains"
+  hand A: "Arcbound Ravager"
+  turn 1 A: cast "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 2
+}
+
+# (b) Fury's evoke sacrifice resolves first, so Fury is in the graveyard when its divided damage
+# is dealt; the source's controller as it dealt damage (last known information, CR 608.2h/609.7) is A,
+# so Etching of Kumano should exile the Bears instead of letting it die. The engine lets it die
+# (Feign Death then returns it) because the damaged-by-player record looks up the source object,
+# which has left the battlefield.
+scenario "fury's evoked damage under etching of kumano: a feign-deathed creature is exiled and does not return" {
+  skip "Etching of Kumano misses damage from a source that has left the battlefield (KNOWN-ISSUES.md section 2)"
+  battlefield A: "Etching of Kumano"
+  battlefield B: "Grizzly Bears", "Swamp"
+  hand A: "Fury", "Lightning Bolt"
+  hand B: "Feign Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  turn 1 B: cast "Feign Death" targeting "Grizzly Bears" in response to trigger "Fury"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert exile B contains "Grizzly Bears"
+  assert graveyard A contains "Fury"
+}
+
+# (b) MINIMAL. Etching of Kumano + evoked Fury: Fury is sacrificed before its enters trigger
+# resolves; the Bears it kills should be exiled (a source A controlled dealt it damage this turn).
+# The engine puts the Bears in the graveyard. Same with Fury hard-cast (in pass.scn) works.
+# Cause: objects.rs records damaged_by_player_this_turn only if self.objects.get(source) still
+# finds the source, which fails once it has changed zones.
+scenario "etching of kumano: a creature killed by an evoked fury (already sacrificed) is exiled, and fury itself goes to the graveyard" {
+  skip "Etching of Kumano misses damage from a source that has left the battlefield (KNOWN-ISSUES.md section 2)"
+  battlefield A: "Etching of Kumano"
+  battlefield B: "Grizzly Bears"
+  hand A: "Fury", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fury"
+  assert exile B contains "Grizzly Bears"
+}
+
+# (b) Same fault with Orcish Bowmasters: killed in response to its enters trigger, its ping
+# still kills Ragavan; Etching should exile Ragavan, the engine puts it in the graveyard.
+scenario "etching of kumano: bowmasters bolted in response to its trigger still pings ragavan, which is exiled" {
+  skip "Etching of Kumano misses damage from a source that has left the battlefield (KNOWN-ISSUES.md section 2)"
+  battlefield A: "Etching of Kumano", 2 "Swamp"
+  battlefield B: "Mountain", "Ragavan, Nimble Pilferer"
+  hand A: "Orcish Bowmasters"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting "Ragavan, Nimble Pilferer"
+  turn 1 B: cast "Lightning Bolt" targeting "Orcish Bowmasters" in response to trigger "Orcish Bowmasters"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Ragavan, Nimble Pilferer"
+}
+
+# Karn's Sylex: "Players can't pay life to cast spells or to activate
+# abilities that aren't mana abilities." Cycling is an activated ability
+# (CR 702.29a) that is not a mana ability, so Street Wraith's "Cycling--Pay
+# 2 life" can't be activated while Sylex is on the battlefield (either
+# player's). The engine offers the cycling and A pays 2 life and draws.
+# (Spells' life costs are blocked correctly: Snuff Out, Dismember, Bitter
+# Triumph's "or pay 3 life"; fetchlands too.)
+scenario "karn's sylex: street wraith can't be cycled for 2 life" {
+  skip "Karn's Sylex doesn't stop paying life to cycle (KNOWN-ISSUES.md section 2)"
+  battlefield B: "Karn's Sylex"
+  hand A: "Street Wraith"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Street Wraith"
+  assert life A 20
+}
+
+# Underworld Breach gives each nonland card in its controller's graveyard
+# escape. A split card in the graveyard is a nonland card; casting it, the
+# player chooses a half (CR 709.3), and the escape cost is that half's mana
+# cost plus exiling three other cards. With Breach, two Mountains, and Fire //
+# Ice plus three other cards in the graveyard, Fire (or Ice) should be
+# castable. The engine offers no cast at all (legal options: [pass]). The
+# same happens with Snapcaster Mage giving Fire // Ice flashback, so it looks
+# like split cards in the graveyard are never castable by a granted
+# permission. (The scenario language also can't name a split half in the
+# graveyard: `cast "Fire" from graveyard` says "Fire" is not in the
+# graveyard.) Control: a Lightning Bolt in the same spot is castable.
+scenario "breach: fire // ice in the graveyard can be escaped" {
+  skip "A split card in a graveyard can't be cast through a granted way (KNOWN-ISSUES.md section 2)"
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Fire // Ice", "Opt", "Forest", "Ponder"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Fire // Ice"
+  run_to turn 1 postcombat_main
+}
+
+scenario "snapcaster mage: fire // ice gets flashback and can be cast" {
+  skip "A split card in a graveyard can't be cast through a granted way (KNOWN-ISSUES.md section 2)"
+  battlefield A: 2 "Island", 2 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Fire // Ice"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Fire // Ice"
+  run_to turn 1 postcombat_main
+}

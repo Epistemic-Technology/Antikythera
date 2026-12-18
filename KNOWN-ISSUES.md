@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 167 |
+| 2. Wrong in a specific interaction | 171 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 101 |
@@ -39,6 +39,14 @@ touch the most played cards come first.
 
 ### Casting and costs
 
+- **Karn's Sylex doesn't stop paying life to cycle.** "Players can't pay life
+  to ... activate abilities that aren't mana abilities" stops spells and
+  fetchlands but not an activation from the hand: Street Wraith still cycles
+  for 2 life. `scenarios/modern/faults-open.scn`.
+- **A split card in a graveyard can't be cast through a granted way.** Fire //
+  Ice under Underworld Breach (escape) or with Snapcaster Mage's flashback is
+  never offered, and a scenario can't name a split half in the graveyard
+  (CR 709.3). `scenarios/modern/faults-open.scn`.
 - **A cast ban's mana value counts X as 0 except where an X cap is written
   for it.** Lurrus and Lavinia bound the X offered; other bans by mana value
   (`spell_cant_be_cast`, Sanctum Prelate-like statics) let an X spell
@@ -278,6 +286,17 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
+- **Zabaz adds nothing to the counters a modular creature enters with.** Its
+  "that many plus one" applies to modular's death trigger only; modular's
+  "enters with N +1/+1 counters" (CR 702.43a, 122.6) should get one more under
+  Zabaz, as Hardened Scales now gives. `scenarios/modern/faults-open.scn`.
+- **Etching of Kumano misses damage from a source that has left the
+  battlefield.** The damaged-by-player record looks up the source object,
+  which fails once it has changed zones: a creature killed by an evoked Fury
+  whose sacrifice resolved first, or by a Bowmasters killed in response, goes
+  to the graveyard instead of exile (CR 608.2h). Any "dealt damage this turn
+  by a source you controlled" check is affected.
+  `scenarios/modern/faults-open.scn`.
 - **The order of a doubling and a "plus one" counter replacement is fixed.**
   "Twice that many" (Innkeeper's Talent, Doubling Season) always applies
   before "that many plus one" (Winding Constrictor, Hardened Scales);
