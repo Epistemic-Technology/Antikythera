@@ -1,0 +1,549 @@
+# new-staples: the Modern staples added 2026-12-17 meeting each other and the format.
+
+scenario "Fatal Push with fetch revolt kills an escaping Phlage in response to its enters trigger; the trigger still deals 3" {
+  battlefield A: "Swamp", "Polluted Delta"
+  battlefield B: 2 "Mountain", 2 "Plains"
+  graveyard B: "Phlage, Titan of Fire's Fury", "Opt", "Shock", "Lightning Bolt", "Counterspell", "Llanowar Elves"
+  hand A: "Fatal Push"
+  library A: "Swamp", "Island"
+  library B: 30 "Plains"
+  start turn 2 B upkeep
+  turn 2 B: cast "Phlage, Titan of Fire's Fury" from graveyard
+  turn 2 B: trigger "Phlage, Titan of Fire's Fury" targeting player A
+  turn 2 upkeep A: activate "Polluted Delta"
+  turn 2 upkeep A: choose "Swamp"
+  turn 2 A: cast "Fatal Push" targeting "Phlage, Titan of Fire's Fury" in response to trigger "Phlage, Titan of Fire's Fury"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Phlage, Titan of Fire's Fury"
+  # 1 life for the fetch, 3 from the trigger.
+  assert life A 16
+  assert life B 23
+}
+
+scenario "Fatal Push without revolt can't kill an escaped Phlage (mana value 3)" {
+  battlefield A: "Swamp"
+  battlefield B: "Phlage, Titan of Fire's Fury"
+  hand A: "Fatal Push"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Fatal Push" targeting "Phlage, Titan of Fire's Fury"
+  run_to turn 2 end
+  assert battlefield B contains "Phlage, Titan of Fire's Fury"
+}
+
+scenario "Evoked Endurance's sacrifice turns on revolt for Fatal Push" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Endurance", "Llanowar Elves", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" alternative
+  turn 1 A: trigger "Endurance" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Endurance"
+  assert exile A contains "Llanowar Elves"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Fatal Push on Bonecrusher Giant without revolt: Push's caster takes 2 and the Giant lives" {
+  battlefield A: "Swamp"
+  battlefield B: "Bonecrusher Giant // Stomp"
+  hand A: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Bonecrusher Giant"
+  run_to turn 1 end
+  assert life A 18
+  assert battlefield B contains "Bonecrusher Giant"
+}
+
+scenario "Fatal Push on Bonecrusher Giant with revolt: Push's caster takes 2 and the Giant dies" {
+  battlefield A: "Swamp", "Polluted Delta"
+  battlefield B: "Bonecrusher Giant // Stomp"
+  hand A: "Fatal Push"
+  library A: "Swamp", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: choose "Swamp"
+  turn 1 A: cast "Fatal Push" targeting "Bonecrusher Giant"
+  run_to turn 1 end
+  assert life A 17
+  assert graveyard B contains "Bonecrusher Giant"
+}
+
+scenario "Drown in the Loch's destroy mode on Bonecrusher Giant: its caster takes 2" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Bonecrusher Giant // Stomp"
+  graveyard B: "Opt", "Shock", "Lightning Bolt"
+  hand A: "Drown in the Loch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Drown in the Loch" mode 2 targeting "Bonecrusher Giant"
+  run_to turn 1 end
+  assert life A 18
+  assert graveyard B contains "Bonecrusher Giant"
+}
+
+scenario "Grist's -2 on Bonecrusher Giant: a reflexive ability, not a spell, so no damage" {
+  battlefield A: "Grist, the Hunger Tide", "Grizzly Bears"
+  battlefield B: "Bonecrusher Giant // Stomp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grist, the Hunger Tide" ability 2
+  turn 1 A: trigger "Grist, the Hunger Tide" targeting "Bonecrusher Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Bonecrusher Giant"
+  assert life A 20
+}
+
+scenario "Fatal Push can't target Grist on the battlefield" {
+  battlefield A: "Swamp"
+  battlefield B: "Grist, the Hunger Tide"
+  hand A: "Fatal Push"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fatal Push" targeting "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert hand A contains "Fatal Push"
+}
+
+scenario "Nethergoyf counts Grist in the graveyard as a creature and a planeswalker; an adventurer card only as a creature" {
+  battlefield A: "Nethergoyf"
+  graveyard A: "Grist, the Hunger Tide", "Bonecrusher Giant // Stomp"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Nethergoyf" 2 3
+}
+
+scenario "Emrakul: Grist and Fatal Push in the graveyard are three card types, so Emrakul costs {10}" {
+  battlefield A: 10 "Wastes"
+  graveyard A: "Grist, the Hunger Tide", "Fatal Push"
+  hand A: "Emrakul, the Promised End"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Emrakul, the Promised End"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Emrakul, the Promised End"
+}
+
+scenario "Emrakul: Grist alone is two card types, so ten lands can't cast it" {
+  battlefield A: 10 "Wastes"
+  graveyard A: "Grist, the Hunger Tide"
+  hand A: "Emrakul, the Promised End"
+  start turn 3 A precombat_main
+  run_to turn 3 precombat_main
+  turn 3 A: check cannot_cast "Emrakul, the Promised End"
+  run_to turn 3 end
+}
+
+scenario "Fatal Push can't target Emrakul (protection from instants)" {
+  battlefield A: "Swamp"
+  battlefield B: "Emrakul, the Promised End"
+  hand A: "Fatal Push"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fatal Push" targeting "Emrakul, the Promised End"
+  run_to turn 1 end
+}
+
+scenario "Dauthi Voidwalker: an evoked Endurance is exiled with a void counter; its evoke-exiled green card has none" {
+  battlefield A: "Forest"
+  battlefield B: "Dauthi Voidwalker"
+  hand A: "Endurance", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" alternative
+  turn 1 A: trigger "Endurance" targeting player A
+  run_to turn 1 end
+  assert exile A contains "Endurance"
+  assert counters "Endurance" void 1
+  assert graveyard A count 0
+}
+
+scenario "Dauthi Voidwalker: B casts A's evoked Endurance for free and keeps it" {
+  battlefield A: "Forest"
+  battlefield B: "Dauthi Voidwalker"
+  hand A: "Endurance", "Llanowar Elves"
+  graveyard B: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" alternative
+  turn 1 A: trigger "Endurance" targeting player A
+  turn 2 B: activate "Dauthi Voidwalker"
+  turn 2 B: wait
+  turn 2 B: cast "Endurance"
+  turn 2 B: trigger "Endurance" targeting player B
+  run_to turn 2 end
+  assert battlefield B contains "Endurance"
+  # B's own Endurance trigger shuffles B's graveyard (Voidwalker, Opt) under B's library.
+  assert graveyard B count 0
+  assert library B contains "Dauthi Voidwalker"
+  assert library B contains "Opt"
+}
+
+scenario "Dauthi Voidwalker: Llanowar Elves exiled by evoke has no void counter and can't be chosen" {
+  battlefield A: "Forest"
+  battlefield B: "Dauthi Voidwalker"
+  hand A: "Endurance", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" alternative
+  turn 1 A: trigger "Endurance" targeting player A
+  turn 2 B: activate "Dauthi Voidwalker"
+  turn 2 B: wait
+  turn 2 B: check cannot_cast "Llanowar Elves"
+  run_to turn 2 end
+  assert exile A contains "Llanowar Elves"
+}
+
+scenario "Dauthi Voidwalker: B's hardcast Phlage is exiled, can't escape, and A casts it free (sacrificed, 3 damage)" {
+  battlefield A: "Dauthi Voidwalker"
+  battlefield B: "Mountain", "Plains", "Mountain"
+  hand B: "Phlage, Titan of Fire's Fury"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Phlage, Titan of Fire's Fury"
+  turn 2 B: trigger "Phlage, Titan of Fire's Fury" targeting player A
+  run_to turn 2 end
+  assert exile B contains "Phlage, Titan of Fire's Fury"
+  assert life A 17
+  assert life B 23
+  turn 3 A: activate "Dauthi Voidwalker"
+  turn 3 A: cast "Phlage, Titan of Fire's Fury"
+  turn 3 A: trigger "Phlage, Titan of Fire's Fury" targeting player B
+  run_to turn 3 end
+  assert life B 20
+  assert life A 20
+  assert graveyard B contains "Phlage, Titan of Fire's Fury"
+  assert battlefield A lacks "Phlage, Titan of Fire's Fury"
+}
+
+scenario "Dauthi Voidwalker: B's hardcast Uro is exiled; A casts it free, gains 3, draws, and Uro goes to B's graveyard" {
+  battlefield A: "Dauthi Voidwalker"
+  battlefield B: "Forest", "Island", "Island"
+  hand B: "Uro, Titan of Nature's Wrath"
+  library A: 30 "Plains"
+  library B: 30 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Uro, Titan of Nature's Wrath"
+  run_to turn 2 end
+  assert exile B contains "Uro, Titan of Nature's Wrath"
+  assert life B 23
+  turn 3 A: activate "Dauthi Voidwalker"
+  turn 3 A: cast "Uro, Titan of Nature's Wrath"
+  run_to turn 3 end
+  assert life A 23
+  assert graveyard B contains "Uro, Titan of Nature's Wrath"
+}
+
+scenario "Endurance in B's upkeep shuffles away Phlage's escape fuel" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Mountain", 2 "Plains"
+  graveyard B: "Phlage, Titan of Fire's Fury", "Opt", "Shock", "Lightning Bolt", "Counterspell", "Llanowar Elves"
+  hand A: "Endurance"
+  library B: 30 "Plains"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Endurance"
+  turn 2 upkeep A: trigger "Endurance" targeting player B
+  turn 2 B: check cannot_cast "Phlage, Titan of Fire's Fury"
+  run_to turn 2 end
+  assert graveyard B count 0
+  assert library B contains "Phlage, Titan of Fire's Fury"
+}
+
+scenario "Endurance shrinks Nethergoyf, then Stomp kills it" {
+  battlefield A: 3 "Forest", 2 "Mountain"
+  battlefield B: "Nethergoyf"
+  graveyard B: "Hill Giant", "Shock", "Island", "Ponder"
+  hand A: "Endurance", "Bonecrusher Giant // Stomp"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert pt "Nethergoyf" 4 5
+  turn 1 A: cast "Endurance"
+  turn 1 A: trigger "Endurance" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stomp" targeting "Nethergoyf"
+  run_to turn 1 end
+  assert graveyard B contains "Nethergoyf"
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Lurrus recasts Dauthi Voidwalker, which then exiles the opponent's dying creature" {
+  battlefield A: "Lurrus of the Dream-Den", 2 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Dauthi Voidwalker"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dauthi Voidwalker" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Dauthi Voidwalker"
+  assert exile B contains "Grizzly Bears"
+  assert counters "Grizzly Bears" void 1
+}
+
+scenario "The One Ring under Stony Silence: can't activate, but the burden still costs life in upkeep" {
+  battlefield A: "The One Ring" with 2 burden
+  battlefield B: "Stony Silence"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  turn 1 A: check cannot_activate "The One Ring"
+  run_to turn 1 end
+  assert life A 18
+  assert hand A count 0
+}
+
+scenario "The One Ring cast under Stony Silence still gives protection (a triggered ability)" {
+  battlefield A: 4 "Wastes"
+  battlefield B: "Stony Silence", "Mountain"
+  hand A: "The One Ring"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The One Ring"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 20
+}
+
+scenario "Goblin Charbelcher under Stony Silence can't be activated" {
+  battlefield A: "Goblin Charbelcher", 3 "Mountain"
+  battlefield B: "Stony Silence"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  turn 1 A: check cannot_activate "Goblin Charbelcher"
+  run_to turn 1 end
+}
+
+scenario "Goblin Charbelcher can't target a player protected by The One Ring" {
+  battlefield A: 4 "Wastes"
+  battlefield B: "Goblin Charbelcher", 3 "Mountain"
+  hand A: "The One Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The One Ring"
+  illegal turn 2 B: activate "Goblin Charbelcher" targeting player A
+  run_to turn 2 end
+  assert life A 20
+}
+
+scenario "Stomp's 'damage can't be prevented' beats The One Ring's protection in combat" {
+  battlefield A: 4 "Wastes", "Grizzly Bears"
+  battlefield B: 2 "Mountain", "Hill Giant"
+  hand A: "The One Ring"
+  hand B: "Bonecrusher Giant // Stomp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The One Ring"
+  turn 2 B: cast "Stomp" targeting "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 17
+}
+
+scenario "Veil of Summer answers Drown in the Loch's counter mode: the spell resolves, Veil draws" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: 4 "Forest"
+  graveyard B: "Opt", "Shock", "Lightning Bolt", "Ponder"
+  hand A: "Drown in the Loch"
+  hand B: "Grizzly Bears", "Veil of Summer"
+  library B: "Forest", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Drown in the Loch" mode 1 targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 B: cast "Veil of Summer" in response to "Drown in the Loch"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Drown in the Loch"
+  assert hand B count 1
+}
+
+scenario "Veil of Summer answers Drown in the Loch's destroy mode: hexproof from blue makes the target illegal" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Forest", "Hill Giant"
+  graveyard B: "Opt", "Shock", "Lightning Bolt", "Ponder"
+  hand A: "Drown in the Loch"
+  hand B: "Veil of Summer"
+  library B: "Forest", "Island"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Drown in the Loch" mode 2 targeting "Hill Giant"
+  turn 2 B: cast "Veil of Summer" in response to "Drown in the Loch"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Drown in the Loch"
+  assert hand B count 1
+}
+
+scenario "Veil of Summer answers Thoughtseize: the player gains hexproof from black, Thoughtseize does nothing" {
+  battlefield A: "Swamp"
+  battlefield B: "Forest"
+  hand A: "Thoughtseize"
+  hand B: "Veil of Summer", "Hill Giant"
+  library B: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 B: cast "Veil of Summer" in response to "Thoughtseize"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert hand B count 2
+  assert life A 20
+}
+
+scenario "Drown in the Loch can't target an escaped Phlage once the escape emptied its controller's graveyard" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: 2 "Mountain", 2 "Plains"
+  graveyard B: "Phlage, Titan of Fire's Fury", "Opt", "Shock", "Lightning Bolt", "Counterspell", "Llanowar Elves", "Ponder"
+  hand A: "Drown in the Loch"
+  library B: 30 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Phlage, Titan of Fire's Fury" from graveyard
+  turn 2 B: trigger "Phlage, Titan of Fire's Fury" targeting player A
+  illegal turn 2 end A: cast "Drown in the Loch" mode 2 targeting "Phlage, Titan of Fire's Fury"
+  run_to turn 2 cleanup
+  assert graveyard B count 1
+  assert battlefield B contains "Phlage, Titan of Fire's Fury"
+}
+
+scenario "Damping Sphere: Simic Growth Chamber makes {C}, so it can't cast Llanowar Elves" {
+  battlefield A: "Simic Growth Chamber"
+  battlefield B: "Damping Sphere"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 end
+}
+
+scenario "Simic Growth Chamber without Damping Sphere casts Grizzly Bears" {
+  battlefield A: "Simic Growth Chamber"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Damping Sphere vs Storm: rituals pay the tax; Grapeshot's copies are not cast and add no tax" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Damping Sphere"
+  hand A: "Desperate Ritual", "Pyretic Ritual", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Grapeshot"
+}
+
+scenario "Damping Sphere vs Storm: after two rituals the fourth spell can't be paid" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Damping Sphere"
+  hand A: "Desperate Ritual", "Pyretic Ritual", "Grapeshot", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+}
+
+scenario "Ensnaring Bridge with an empty hand: B's 0/1 Nethergoyf attacks, escaped Phlage can't" {
+  battlefield A: "Ensnaring Bridge"
+  battlefield B: "Nethergoyf", "Phlage, Titan of Fire's Fury"
+  hand A:
+  start turn 2 B precombat_main
+  illegal turn 2 B: attack "Phlage, Titan of Fire's Fury"
+  run_to turn 2 end
+  assert life A 20
+}
+
+scenario "Ensnaring Bridge with an empty hand: 0-power Nethergoyf attacks" {
+  battlefield A: "Ensnaring Bridge"
+  battlefield B: "Nethergoyf"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Nethergoyf"
+  run_to turn 2 end
+  assert life A 20
+  assert tapped "Nethergoyf"
+}
+
+scenario "Ensnaring Bridge: The One Ring's draws let the Bridge controller's own creature attack" {
+  battlefield A: "Ensnaring Bridge", "The One Ring" with 1 burden, "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "The One Ring"
+  turn 3 A: wait
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 18
+}
+
+scenario "Karn +4 can't target a player protected by The One Ring; -3 exiles the Ring" {
+  battlefield A: "Karn Liberated"
+  battlefield B: 4 "Wastes"
+  hand B: "The One Ring", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  illegal turn 3 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "The One Ring"
+  run_to turn 3 end
+  assert exile B contains "The One Ring"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Emrakul's cast trigger can't target a player protected by The One Ring" {
+  battlefield A: 13 "Wastes"
+  battlefield B: 4 "Wastes", "Grizzly Bears"
+  hand A: "Emrakul, the Promised End"
+  hand B: "The One Ring"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  turn 3 A: cast "Emrakul, the Promised End"
+  # No legal target: the trigger is removed (CR 603.3d); B's turn 4 is B's own.
+  turn 4 B: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 18
+  # Turn 5 is A's, not an extra turn of B's.
+  turn 5 A: attack "Emrakul, the Promised End"
+  run_to turn 5 end
+  assert life B 7
+}
+
+scenario "Ulamog's own cast trigger exiles the cards that set its counters" {
+  battlefield A: 10 "Wastes"
+  hand A: "Ulamog, the Defiler"
+  library B: "Colossal Dreadmaw", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ulamog, the Defiler"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Colossal Dreadmaw"
+  assert counters "Ulamog, the Defiler" +1/+1 6
+}
+
+scenario "Amped Raptor casts The One Ring with energy; it was cast, so its protection trigger happens" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Mountain"
+  energy A: 2
+  hand A: "Amped Raptor"
+  hand B: "Lightning Bolt"
+  library A: "The One Ring", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Amped Raptor"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert battlefield A contains "The One Ring"
+  assert energy A 0
+  assert life A 20
+}
+
+scenario "Karn -3 exiles an Aura; after the restart it is not on the battlefield" {
+  battlefield A: "Karn Liberated" with 20 loyalty, "Grizzly Bears"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Pacifism"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A count 0
+  assert battlefield B count 0
+}

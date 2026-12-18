@@ -1,0 +1,802 @@
+# Hammer Time, Bogles, Merfolk (Modern)
+
+# ---------------- Hammer Time ----------------
+
+scenario "hammer: sigarda's aid flashes in the hammer after blocks and attaches it to the unblocked attacker" {
+  battlefield A: "Sigarda's Aid", "Memnite", "Ornithopter", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Colossus Hammer"
+  start turn 3 A
+  turn 3 A: attack "Memnite", "Ornithopter"
+  turn 3 B: block "Memnite" with "Grizzly Bears"
+  turn 3 declare_blockers A: cast "Colossus Hammer"
+  turn 3 declare_blockers A: trigger "Sigarda's Aid" targeting "Ornithopter"
+  run_to turn 3 postcombat_main
+  assert attached "Colossus Hammer" to "Ornithopter"
+  assert pt "Ornithopter" 10 12
+  assert has not "Ornithopter" flying
+  assert life B 10
+  assert graveyard A contains "Memnite"
+}
+
+scenario "hammer: without sigarda's aid the hammer cannot be cast in combat" {
+  battlefield A: "Memnite", "Plains"
+  hand A: "Colossus Hammer"
+  start turn 3 A
+  turn 3 A: attack "Memnite"
+  illegal turn 3 declare_blockers A: cast "Colossus Hammer"
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+scenario "hammer: puresteel paladin with metalcraft equips the hammer for zero and draws when it enters" {
+  battlefield A: "Puresteel Paladin", "Memnite", "Ornithopter", "Plains"
+  hand A: "Colossus Hammer"
+  library A: "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Colossus Hammer"
+  turn 3 A: wait
+  turn 3 A: activate "Colossus Hammer" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert attached "Colossus Hammer" to "Memnite"
+  assert pt "Memnite" 11 11
+  assert hand A count 1
+  assert untapped_count "Plains" 0
+}
+
+scenario "hammer: puresteel paladin without metalcraft leaves the equip cost at eight" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", 2 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_activate "Colossus Hammer"
+  run_to turn 3 begin_combat
+  assert untapped_count "Plains" 2
+}
+
+scenario "hammer: puresteel paladin's equip zero is still sorcery speed" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", "Memnite", "Ornithopter"
+  start turn 3 A
+  turn 3 A: attack "Memnite"
+  turn 3 declare_attackers A: check cannot_activate "Colossus Hammer"
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+scenario "hammer: kor outfitter attaches the hammer as it enters" {
+  battlefield A: "Colossus Hammer", "Memnite", 2 "Plains"
+  hand A: "Kor Outfitter"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kor Outfitter"
+  turn 3 A: trigger "Kor Outfitter" targeting "Colossus Hammer", "Memnite"
+  run_to turn 3 begin_combat
+  assert attached "Colossus Hammer" to "Memnite"
+  assert pt "Memnite" 11 11
+}
+
+scenario "hammer: sram draws on the hammer cast and the aid trigger attaches it" {
+  battlefield A: "Sram, Senior Edificer", "Sigarda's Aid", "Plains"
+  hand A: "Colossus Hammer"
+  library A: "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Colossus Hammer"
+  turn 3 A: trigger "Sigarda's Aid" targeting "Sram, Senior Edificer"
+  run_to turn 3 begin_combat
+  assert hand A count 1
+  assert pt "Sram, Senior Edificer" 12 12
+}
+
+scenario "hammer: urza's saga chapter three fetches the hammer and sigarda's aid attaches it" {
+  battlefield A: "Urza's Saga" with 2 lore, "Sigarda's Aid", "Memnite"
+  library A: "Island", "Colossus Hammer", "Island"
+  start turn 3 A upkeep
+  turn 3 A: choose "Colossus Hammer"
+  turn 3 A: trigger "Sigarda's Aid" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert attached "Colossus Hammer" to "Memnite"
+  assert pt "Memnite" 11 11
+}
+
+scenario "hammer: stoneforge mystic's enter trigger finds the hammer" {
+  battlefield A: "Plains", "Plains"
+  hand A: "Stoneforge Mystic"
+  library A: "Island", "Colossus Hammer", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Stoneforge Mystic"
+  turn 3 A: choose "Colossus Hammer"
+  run_to turn 3 begin_combat
+  assert hand A contains "Colossus Hammer"
+  assert hand A count 1
+}
+
+scenario "hammer: stoneforge mystic puts batterskull in at instant speed and sigarda's aid moves it onto the mystic" {
+  battlefield A: "Stoneforge Mystic", "Sigarda's Aid", "Plains", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Batterskull"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Stoneforge Mystic"
+  turn 2 declare_attackers A: choose "Batterskull"
+  turn 2 declare_attackers A: trigger "Sigarda's Aid" targeting "Stoneforge Mystic"
+  run_to turn 2 end
+  assert attached "Batterskull" to "Stoneforge Mystic"
+  assert pt "Stoneforge Mystic" 5 6
+  assert has "Stoneforge Mystic" lifelink
+  assert battlefield A lacks "Phyrexian Germ"
+}
+
+scenario "hammer: bolt in response to the equip fizzles it and the hammer stays where it was" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer" on "Puresteel Paladin", "Memnite", "Ornithopter"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Colossus Hammer" targeting "Memnite"
+  turn 3 B: cast "Lightning Bolt" targeting "Memnite" in response to "Colossus Hammer"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Memnite"
+  assert attached "Colossus Hammer" to "Puresteel Paladin"
+  assert pt "Puresteel Paladin" 12 12
+}
+
+scenario "hammer: path on the equipped creature leaves the hammer unattached on the battlefield" {
+  battlefield A: "Memnite", "Colossus Hammer" on "Memnite"
+  battlefield B: "Plains"
+  hand B: "Path to Exile"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Path to Exile" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert exile A contains "Memnite"
+  assert battlefield A contains "Colossus Hammer"
+}
+
+scenario "hammer: kolaghan's command destroys the hammer and kills the shrunk carrier" {
+  battlefield A: "Ornithopter", "Colossus Hammer" on "Ornithopter"
+  battlefield B: "Badlands", "Mountain", "Swamp"
+  hand B: "Kolaghan's Command"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Kolaghan's Command" mode 6 targeting "Colossus Hammer", "Ornithopter"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Colossus Hammer"
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "hammer: kolaghan's command damage alone does not kill the hammered creature" {
+  battlefield A: "Ornithopter", "Colossus Hammer" on "Ornithopter"
+  battlefield B: "Badlands", "Mountain", "Swamp"
+  hand A: "Island"
+  hand B: "Kolaghan's Command"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Kolaghan's Command" mode 5 targeting player A, "Ornithopter"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Ornithopter"
+  assert damage "Ornithopter" 2
+  assert graveyard A contains "Island"
+}
+
+scenario "hammer: engineered explosives on one sweeps hammer and sigarda's aid but not memnite or paladin" {
+  battlefield A: "Memnite", "Colossus Hammer" on "Memnite", "Sigarda's Aid", "Puresteel Paladin"
+  battlefield B: "Engineered Explosives" with 1 charge, 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Colossus Hammer"
+  assert graveyard A contains "Sigarda's Aid"
+  assert battlefield A contains "Memnite"
+  assert battlefield A contains "Puresteel Paladin"
+  assert pt "Memnite" 1 1
+}
+
+scenario "hammer: force of vigor pitched on the opponent's turn kills hammer and aid" {
+  battlefield A: "Memnite", "Colossus Hammer" on "Memnite", "Sigarda's Aid"
+  hand B: "Force of Vigor", "Llanowar Elves"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Force of Vigor" alternative targeting "Colossus Hammer", "Sigarda's Aid"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Colossus Hammer"
+  assert graveyard A contains "Sigarda's Aid"
+  assert exile B contains "Llanowar Elves"
+}
+
+scenario "hammer: wrath of the skies for zero kills memnite and ornithopter, hammer and paladin stay" {
+  battlefield A: "Memnite", "Ornithopter", "Colossus Hammer" on "Memnite", "Puresteel Paladin"
+  battlefield B: 2 "Plains"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 0
+  turn 2 B: choose "0"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Memnite"
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A contains "Colossus Hammer"
+  assert battlefield A contains "Puresteel Paladin"
+}
+
+# ---------------- Bogles ----------------
+
+scenario "bogles: path cannot target slippery bogle" {
+  battlefield A: "Slippery Bogle"
+  battlefield B: "Plains"
+  hand B: "Path to Exile"
+  start turn 3 A precombat_main
+  illegal turn 3 B: cast "Path to Exile" targeting "Slippery Bogle"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+}
+
+scenario "bogles: sheoldred's edict takes the lone hexproof creature, auras and all" {
+  battlefield A: "Slippery Bogle", "Spider Umbra" on "Slippery Bogle", "Rancor" on "Slippery Bogle"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Sheoldred's Edict"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Sheoldred's Edict" mode 1
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Slippery Bogle"
+  assert graveyard A contains "Spider Umbra"
+  assert hand A contains "Rancor"
+}
+
+scenario "bogles: diabolic edict cannot target a player under leyline of sanctity" {
+  battlefield A: "Slippery Bogle", "Leyline of Sanctity"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 3 A precombat_main
+  illegal turn 3 B: cast "Diabolic Edict" targeting player A
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+}
+
+scenario "bogles: sheoldred's edict does not target, so leyline of sanctity does not stop it" {
+  battlefield A: "Gladecover Scout", "Leyline of Sanctity"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Sheoldred's Edict"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Sheoldred's Edict" mode 1
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Gladecover Scout"
+}
+
+scenario "bogles: edict with a second creature lets bogles keep the suited-up one" {
+  battlefield A: "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle", "Gladecover Scout"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Sheoldred's Edict"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Sheoldred's Edict" mode 1
+  turn 3 A: choose "Gladecover Scout"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Gladecover Scout"
+  assert battlefield A contains "Slippery Bogle"
+}
+
+scenario "bogles: leyline of sanctity from the opening hand stops thoughtseize" {
+  hand A: "Leyline of Sanctity", "Slippery Bogle"
+  hand B: "Thoughtseize"
+  battlefield B: "Swamp"
+  opening hand
+  start turn 1 A
+  turn 1 A: accept "Leyline of Sanctity"
+  illegal turn 2 B: cast "Thoughtseize" targeting player A
+  run_to turn 2 end
+  assert battlefield A contains "Leyline of Sanctity"
+  assert hand A contains "Slippery Bogle"
+}
+
+scenario "bogles: ethereal armor counts every enchantment, including leyline and other auras" {
+  battlefield A: "Slippery Bogle", "Leyline of Sanctity", "Ethereal Armor" on "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle", "Rancor" on "Slippery Bogle"
+  run_to turn 1 precombat_main
+  assert pt "Slippery Bogle" 11 9
+  assert has "Slippery Bogle" first_strike
+  assert has "Slippery Bogle" trample
+}
+
+scenario "bogles: spider umbra saves the bogle from lethal combat damage and ethereal armor shrinks" {
+  battlefield A: "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle", "Spider Umbra" on "Slippery Bogle"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 3 A
+  turn 3 A: attack "Slippery Bogle"
+  turn 3 B: block "Slippery Bogle" with "Colossal Dreadmaw"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A contains "Spider Umbra"
+  assert damage "Slippery Bogle" 0
+  assert pt "Slippery Bogle" 2 2
+  assert damage "Colossal Dreadmaw" 4
+}
+
+scenario "bogles: umbra armor saves the creature from wrath of the skies when both would be destroyed" {
+  battlefield A: "Slippery Bogle", "Spider Umbra" on "Slippery Bogle"
+  battlefield B: 3 "Plains"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 1
+  turn 2 B: choose "1"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A contains "Spider Umbra"
+}
+
+scenario "bogles: umbra armor does not stop a sacrifice" {
+  battlefield A: "Slippery Bogle", "Spider Umbra" on "Slippery Bogle"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Sheoldred's Edict"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Sheoldred's Edict" mode 1
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Slippery Bogle"
+}
+
+scenario "bogles: rancor returns to hand when the opponent destroys it with force of vigor" {
+  battlefield A: "Slippery Bogle", "Rancor" on "Slippery Bogle"
+  hand B: "Force of Vigor", "Llanowar Elves"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Force of Vigor" alternative targeting "Rancor", none
+  run_to turn 3 begin_combat
+  assert hand A contains "Rancor"
+  assert pt "Slippery Bogle" 1 1
+}
+
+scenario "bogles: rancor countered on resolution when its target dies does not return" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Rancor"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Rancor" targeting "Grizzly Bears"
+  turn 3 B: cast "Lightning Bolt" targeting "Grizzly Bears" in response to "Rancor"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Rancor"
+  assert hand A lacks "Rancor"
+}
+
+scenario "bogles: rancor returns when the creature it enchants is exiled" {
+  battlefield A: "Grizzly Bears", "Rancor" on "Grizzly Bears"
+  battlefield B: "Plains"
+  hand B: "Path to Exile"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Path to Exile" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert hand A contains "Rancor"
+}
+
+scenario "bogles: rancor's trample over a chump blocker" {
+  battlefield A: "Gladecover Scout", "Ethereal Armor" on "Gladecover Scout", "Rancor" on "Gladecover Scout"
+  battlefield B: "Llanowar Elves"
+  start turn 3 A
+  turn 3 A: attack "Gladecover Scout"
+  turn 3 B: block "Gladecover Scout" with "Llanowar Elves"
+  turn 3 A: assign "Gladecover Scout" to "Llanowar Elves" 1, player B 4
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 16
+}
+
+scenario "bogles: kor spiritdancer grows per aura and draws on an aura cast onto another creature" {
+  battlefield A: "Kor Spiritdancer", "Slippery Bogle", "Rancor" on "Kor Spiritdancer", "Forest"
+  hand A: "Ethereal Armor"
+  battlefield A: "Plains"
+  library A: "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ethereal Armor" targeting "Slippery Bogle"
+  run_to turn 3 begin_combat
+  assert hand A count 1
+  assert pt "Kor Spiritdancer" 4 4
+  assert pt "Slippery Bogle" 3 3
+}
+
+scenario "bogles: wrath of the skies for two takes spiritdancer but umbra saves it" {
+  battlefield A: "Kor Spiritdancer", "Spider Umbra" on "Kor Spiritdancer", "Slippery Bogle"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 2
+  turn 2 B: choose "2"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Kor Spiritdancer"
+  assert graveyard A contains "Slippery Bogle"
+  assert graveyard A contains "Spider Umbra"
+  assert pt "Kor Spiritdancer" 0 2
+}
+
+# ---------------- Merfolk ----------------
+
+scenario "merfolk: three lords stack on each other and on silvergill adept" {
+  battlefield A: "Lord of Atlantis", "Master of the Pearl Trident", "Merrow Reejerey", "Silvergill Adept"
+  run_to turn 1 precombat_main
+  assert pt "Silvergill Adept" 5 4
+  assert pt "Lord of Atlantis" 4 4
+  assert pt "Master of the Pearl Trident" 4 4
+  assert pt "Merrow Reejerey" 4 4
+}
+
+scenario "merfolk: lord of atlantis pumps the opponent's merfolk too, master of the pearl trident does not" {
+  battlefield A: "Lord of Atlantis", "Master of the Pearl Trident"
+  battlefield B: "Silvergill Adept"
+  run_to turn 1 precombat_main
+  assert pt B "Silvergill Adept" 3 2
+  assert has B "Silvergill Adept" islandwalk
+}
+
+scenario "merfolk: mutavault is every creature type and takes all the lord bonuses" {
+  battlefield A: "Lord of Atlantis", "Master of the Pearl Trident", "Mutavault", "Island"
+  battlefield B: "Island", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mutavault"
+  turn 3 A: wait
+  turn 3 A: attack "Mutavault"
+  illegal turn 3 B: block "Mutavault" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+
+scenario "merfolk: spreading seas on the opponent's only land turns on islandwalk" {
+  battlefield A: "Master of the Pearl Trident", "Silvergill Adept", 2 "Island"
+  battlefield B: "Plains", "Grizzly Bears"
+  hand A: "Spreading Seas"
+  library A: "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Spreading Seas" targeting "Plains"
+  turn 3 A: attack "Silvergill Adept"
+  illegal turn 3 B: block "Silvergill Adept" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert hand A count 1
+}
+
+scenario "merfolk: spreading seas on mutavault stops it animating" {
+  battlefield A: "Mutavault", "Island"
+  battlefield B: 2 "Island"
+  hand B: "Spreading Seas"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Spreading Seas" targeting "Mutavault"
+  turn 3 A: check cannot_activate "Mutavault"
+  run_to turn 3 begin_combat
+  assert is "Mutavault" island
+}
+
+scenario "merfolk: aether vial ambushes an attacker with a lord at instant speed" {
+  battlefield A: "Aether Vial" with 2 charge, "Lord of Atlantis"
+  battlefield B: "Grizzly Bears"
+  hand A: "Master of the Pearl Trident"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Aether Vial"
+  turn 2 declare_attackers A: choose "Master of the Pearl Trident"
+  turn 2 A: block "Grizzly Bears" with "Lord of Atlantis"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Lord of Atlantis"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "merfolk: a creature put in with aether vial is not cast, so reejerey does not trigger" {
+  battlefield A: "Aether Vial" with 2 charge, "Merrow Reejerey"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lord of Atlantis"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Aether Vial"
+  turn 3 A: choose "Lord of Atlantis"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Lord of Atlantis"
+  assert untapped "Grizzly Bears"
+  assert stack count 0
+}
+
+scenario "merfolk: reejerey taps the blocker when a merfolk is cast" {
+  battlefield A: "Merrow Reejerey", "Island", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lord of Atlantis"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lord of Atlantis"
+  turn 3 A: trigger "Merrow Reejerey" targeting "Grizzly Bears"
+  turn 3 A: attack "Merrow Reejerey"
+  run_to turn 3 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "merfolk: silvergill adept needs a merfolk to reveal or three extra mana" {
+  battlefield A: 2 "Island"
+  hand A: "Silvergill Adept", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_cast "Silvergill Adept"
+  run_to turn 3 begin_combat
+  assert hand A contains "Silvergill Adept"
+}
+
+scenario "merfolk: silvergill adept cast by revealing another merfolk draws a card" {
+  battlefield A: 2 "Island"
+  hand A: "Silvergill Adept", "Lord of Atlantis"
+  library A: "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Silvergill Adept"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Silvergill Adept"
+  assert hand A count 2
+  assert untapped_count "Island" 0
+}
+
+scenario "merfolk: engineered explosives on two kills both two-drop lords and the rest shrink" {
+  battlefield A: "Lord of Atlantis", "Master of the Pearl Trident", "Silvergill Adept", "Merrow Reejerey"
+  battlefield B: "Engineered Explosives" with 2 charge, 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Lord of Atlantis"
+  assert graveyard A contains "Master of the Pearl Trident"
+  assert graveyard A contains "Silvergill Adept"
+  assert pt "Merrow Reejerey" 2 2
+}
+
+scenario "merfolk: kolaghan's command kills the lord and then the adept in one resolution" {
+  battlefield A: "Lord of Atlantis", "Silvergill Adept"
+  battlefield B: "Badlands", "Mountain", "Swamp"
+  hand B: "Kolaghan's Command"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Kolaghan's Command" mode 5 targeting player A, "Lord of Atlantis"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Lord of Atlantis"
+  assert pt "Silvergill Adept" 2 1
+}
+
+# ---------------- more answers ----------------
+
+scenario "bogles: shadowspear's activation strips hexproof so path can then target the bogle" {
+  battlefield A: "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle"
+  battlefield B: "Shadowspear", "Plains", "Plains"
+  hand B: "Path to Exile"
+  start turn 3 A precombat_main
+  turn 3 B: activate "Shadowspear"
+  turn 3 B: wait
+  turn 3 B: cast "Path to Exile" targeting "Slippery Bogle"
+  run_to turn 3 begin_combat
+  assert exile A contains "Slippery Bogle"
+  assert graveyard A contains "Ethereal Armor"
+}
+
+scenario "bogles: kolaghan's command cannot pick its discard mode against leyline of sanctity" {
+  battlefield A: "Leyline of Sanctity"
+  battlefield B: "Badlands", "Mountain", "Swamp"
+  hand A: "Rancor"
+  hand B: "Kolaghan's Command"
+  start turn 3 A precombat_main
+  illegal turn 3 B: cast "Kolaghan's Command" mode 5 targeting player A, player B
+  run_to turn 3 begin_combat
+  assert hand A contains "Rancor"
+}
+
+scenario "bogles: engineered explosives on one destroys bogle and umbra together, the bogle survives" {
+  battlefield A: "Slippery Bogle", "Spider Umbra" on "Slippery Bogle", "Rancor" on "Slippery Bogle"
+  battlefield B: "Engineered Explosives" with 1 charge, 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A contains "Spider Umbra"
+  assert hand A contains "Rancor"
+  assert pt "Slippery Bogle" 1 1
+}
+
+scenario "bogles: umbra armor does not stop path to exile on a non-hexproof spiritdancer" {
+  battlefield A: "Kor Spiritdancer", "Spider Umbra" on "Kor Spiritdancer", "Rancor" on "Kor Spiritdancer"
+  battlefield B: "Plains"
+  hand B: "Path to Exile"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Path to Exile" targeting "Kor Spiritdancer"
+  run_to turn 3 begin_combat
+  assert exile A contains "Kor Spiritdancer"
+  assert graveyard A contains "Spider Umbra"
+  assert hand A contains "Rancor"
+}
+
+scenario "bogles: umbra armor saves spiritdancer from lightning bolt plus combat damage" {
+  battlefield A: "Kor Spiritdancer", "Spider Umbra" on "Kor Spiritdancer"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: attack "Kor Spiritdancer"
+  turn 3 B: block "Kor Spiritdancer" with "Grizzly Bears"
+  turn 3 combat_damage B: cast "Lightning Bolt" targeting "Kor Spiritdancer"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Kor Spiritdancer"
+  assert graveyard A contains "Spider Umbra"
+  assert damage "Kor Spiritdancer" 0
+  assert pt "Kor Spiritdancer" 0 2
+}
+
+scenario "merfolk: islandwalk does nothing when the defender has no island" {
+  battlefield A: "Lord of Atlantis", "Silvergill Adept"
+  battlefield B: "Plains", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Silvergill Adept"
+  turn 3 B: block "Silvergill Adept" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "merfolk: lord of atlantis gives the opponent's merfolk islandwalk in the mirror" {
+  battlefield A: "Lord of Atlantis", "Island"
+  battlefield B: "Silvergill Adept", "Island"
+  start turn 2 B
+  turn 2 B: attack "Silvergill Adept"
+  illegal turn 2 A: block "Silvergill Adept" with "Lord of Atlantis"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "merfolk: aether vial upkeep counter is optional" {
+  battlefield A: "Aether Vial" with 2 charge
+  start turn 3 A upkeep
+  turn 3 A: decline "Aether Vial"
+  run_to turn 3 precombat_main
+  assert counters "Aether Vial" charge 2
+}
+
+scenario "hammer: sigarda's aid trigger may be declined and the hammer stays unattached" {
+  battlefield A: "Sigarda's Aid", "Memnite", "Plains"
+  hand A: "Colossus Hammer"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Colossus Hammer"
+  turn 3 A: decline "Sigarda's Aid"
+  run_to turn 3 begin_combat
+  assert pt "Memnite" 1 1
+  assert battlefield A contains "Colossus Hammer"
+}
+
+scenario "hammer: equip zero moves the hammer between creatures twice in one main phase" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer" on "Memnite", "Memnite", "Ornithopter"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Colossus Hammer" targeting "Ornithopter"
+  turn 3 A: wait
+  turn 3 A: activate "Colossus Hammer" targeting "Puresteel Paladin"
+  run_to turn 3 begin_combat
+  assert attached "Colossus Hammer" to "Puresteel Paladin"
+  assert pt "Memnite" 1 1
+  assert pt "Ornithopter" 0 2
+  assert has "Ornithopter" flying
+}
+
+scenario "hammer: spreading seas on urza's saga strips its chapters; with none it is not sacrificed (CR 714.4) and gets no more lore counters (CR 714.3b)" {
+  battlefield A: "Urza's Saga" with 1 lore
+  battlefield B: 2 "Island"
+  hand B: "Spreading Seas"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Spreading Seas" targeting "Urza's Saga"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Urza's Saga"
+  assert is "Urza's Saga" island
+  assert counters "Urza's Saga" lore 1
+  assert battlefield A lacks "Construct"
+}
+
+scenario "hammer: wrath of the skies for zero destroys urza's saga, an enchantment of mana value zero" {
+  battlefield A: "Urza's Saga" with 1 lore, "Memnite"
+  battlefield B: 2 "Plains"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 0
+  turn 2 B: choose "0"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert graveyard A contains "Memnite"
+}
+
+scenario "hammer: engineered explosives on zero spares urza's saga, a land" {
+  battlefield A: "Urza's Saga" with 1 lore, "Memnite"
+  battlefield B: "Engineered Explosives", 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Urza's Saga"
+  assert graveyard A contains "Memnite"
+}
+
+scenario "bogles: sigarda's aid gives ethereal armor flash during combat and spiritdancer draws" {
+  battlefield A: "Sigarda's Aid", "Kor Spiritdancer", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Ethereal Armor"
+  library A: "Island", "Island"
+  start turn 3 A
+  turn 3 A: attack "Kor Spiritdancer"
+  turn 3 B: block "Kor Spiritdancer" with "Grizzly Bears"
+  turn 3 declare_blockers A: cast "Ethereal Armor" targeting "Kor Spiritdancer"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Kor Spiritdancer"
+  assert pt "Kor Spiritdancer" 4 6
+  assert hand A count 2
+}
+
+scenario "hammer: steelshaper's gift finds the hammer and sram draws off the hammer" {
+  battlefield A: "Sram, Senior Edificer", 2 "Plains"
+  hand A: "Steelshaper's Gift"
+  library A: "Island", "Colossus Hammer", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steelshaper's Gift"
+  turn 3 A: choose "Colossus Hammer"
+  turn 3 A: wait
+  turn 3 A: cast "Colossus Hammer"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Colossus Hammer"
+  assert hand A count 1
+}
+
+scenario "merfolk: silvergill adept with no merfolk to reveal is cast for five" {
+  battlefield A: 5 "Island"
+  hand A: "Silvergill Adept"
+  library A: "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Silvergill Adept"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Silvergill Adept"
+  assert untapped_count "Island" 0
+  assert hand A count 1
+}
+
+scenario "bogles: two spider umbras each save the bogle once" {
+  battlefield A: "Slippery Bogle", "Spider Umbra" on "Slippery Bogle", "Spider Umbra" on "Slippery Bogle"
+  battlefield B: 3 "Plains"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 1
+  turn 2 B: choose "1"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A contains 2 "Spider Umbra"
+}
+
+scenario "merfolk: aether vial on two cannot put in a three-drop" {
+  battlefield A: "Aether Vial" with 2 charge
+  hand A: "Merrow Reejerey"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Aether Vial"
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Merrow Reejerey"
+  assert hand A contains "Merrow Reejerey"
+}
+
+scenario "hammer: aether vial puts in kor outfitter, which straps the hammer on at instant speed" {
+  battlefield A: "Aether Vial" with 2 charge, "Colossus Hammer", "Memnite"
+  battlefield B: "Grizzly Bears"
+  hand A: "Kor Outfitter"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Aether Vial"
+  turn 2 declare_attackers A: choose "Kor Outfitter"
+  turn 2 declare_attackers A: trigger "Kor Outfitter" targeting "Colossus Hammer", "Memnite"
+  turn 2 A: block "Grizzly Bears" with "Memnite"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Memnite" 11 11
+}
+
+scenario "hammer: puresteel paladin gives batterskull equip zero too, and the germ dies" {
+  battlefield A: "Puresteel Paladin", "Batterskull" on "Puresteel Paladin", "Memnite", "Ornithopter"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Batterskull" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert attached "Batterskull" to "Memnite"
+  assert pt "Memnite" 5 5
+  assert pt "Puresteel Paladin" 2 2
+}
+
+scenario "bogles: kor spiritdancer counts the opponent's pacifism too" {
+  battlefield A: "Kor Spiritdancer", "Rancor" on "Kor Spiritdancer"
+  battlefield B: "Pacifism" on "Kor Spiritdancer"
+  run_to turn 1 precombat_main
+  assert pt "Kor Spiritdancer" 6 6
+}
+
+scenario "bogles: ethereal armor does not count the opponent's spreading seas" {
+  battlefield A: "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle", "Forest"
+  battlefield B: "Spreading Seas" on "Forest"
+  run_to turn 1 precombat_main
+  assert pt "Slippery Bogle" 2 2
+}
+
+scenario "hammer: a flying grant with a later timestamp than the hammer's loses-flying wins (CR 613.7)" {
+  battlefield A: "Memnite", "Colossus Hammer" on "Memnite", "Island"
+  hand A: "Jump"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Jump" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert has "Memnite" flying
+  assert pt "Memnite" 11 11
+}
