@@ -24977,22 +24977,33 @@ impl GameState {
                         self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
                     }
                 }
-                // "Creatures and lands target opponent controls": a rule
-                // for that player's next untap step, so it holds what they
-                // come to control before it too (CR 611.2c).
+                // "Creatures and lands target opponent controls", "lands you
+                // control": a rule for the next untap step of each player
+                // whose permanents the group names, so it holds what they
+                // come to control before it too (CR 611.2c; Bontu's Last
+                // Reckoning's ruling: "This includes lands that enter the
+                // battlefield after this spell resolves.").
                 if let Recipient::Group(group) = *to {
                     let mut players = ctx.targets.iter().filter_map(|t| match t {
                         Target::Player(p) => Some(*p),
                         Target::Object(_) => None,
                     });
+                    let lock = |player| crate::state::UntapLock {
+                        player,
+                        group,
+                        source: ctx.source,
+                        controller: ctx.controller,
+                        targets: ctx.targets.clone(),
+                    };
                     if let (Some(player), None) = (players.next(), players.next()) {
-                        self.untap_locks.push(crate::state::UntapLock {
-                            player,
-                            group,
-                            source: ctx.source,
-                            controller: ctx.controller,
-                            targets: ctx.targets.clone(),
-                        });
+                        self.untap_locks.push(lock(player));
+                    } else {
+                        for i in 0..self.num_players() {
+                            let player = PlayerId(u8::try_from(i).unwrap_or(0));
+                            if self.player(player).lost.is_none() {
+                                self.untap_locks.push(lock(player));
+                            }
+                        }
                     }
                 }
             }

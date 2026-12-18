@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 181 |
+| 2. Wrong in a specific interaction | 180 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -409,12 +409,6 @@ touch the most played cards come first.
 - **A spell's conditional keyword is judged once, as it is cast.** Bloodbraid
   Marauder's and Molten Disaster's condition isn't re-read while the spell is
   on the stack.
-- **"Don't untap during their next untap step" for a group not tied to one
-  target player is fixed to the permanents present.** "Creatures and lands
-  target opponent controls" (Exhaustion, Icebreaker Kraken) correctly holds
-  what that player comes to control before the step (CR 611.2c,
-  `GameState::untap_locks`); a group named another way ("creatures your
-  opponents control") locks only the permanents there as the effect begins.
 - **An effect that sets a permanent's card types keeps its old subtypes.**
   `Effect::Animate` with its card types set (`becomes ... indefinitely`
   without `in addition`, `is ... and loses other card types`, `is 3/3 Robot
