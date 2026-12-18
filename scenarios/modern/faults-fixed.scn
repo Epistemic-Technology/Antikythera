@@ -533,3 +533,19 @@ scenario "Corpsejack Menace doubles modular's enters-with counters" {
   run_to turn 1 begin_combat
   assert counters "Arcbound Ravager" +1/+1 2
 }
+
+# FAULT 2: a split card's half cast alone has only that half's
+# characteristics on the stack (CR 709.3, 709.3b): Wear is a red spell, not
+# multicolored, so Stonecoil Serpent's protection from multicolored doesn't
+# stop it targeting. Should: Wear destroys Stonecoil. Does: Wear isn't offered
+# (only pass), though the same Wear can target Memnite.
+scenario "Stonecoil Serpent: monocolored Wear destroys it" {
+  battlefield A: "Stonecoil Serpent" with 3 +1/+1
+  battlefield B: 2 "Mountain"
+  hand B: "Wear // Tear"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wear" targeting "Stonecoil Serpent"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Stonecoil Serpent"
+}
+

@@ -3634,6 +3634,12 @@ pub struct GameState {
     pub log: Vec<Event>,
     pub logging: bool,
     pub cache: DerivedCache,
+    /// While a priority listing asks whether a card can be cast as one of
+    /// its faces (a split half, an Adventure, a modal double-faced card's
+    /// back): that card and face. Target legality judges the card, as a
+    /// source, by the face's characteristics: the spell it would be (CR
+    /// 709.3b, 715.3, 601.2a).
+    pub casting_face: std::cell::Cell<Option<(ObjId, CardRef)>>,
     /// Each player's untapped mana sources, keyed by (`cversion`,
     /// `tap_epoch`, turn): priority listings ask for them again and again
     /// with nothing changed.
@@ -10106,6 +10112,23 @@ impl GameState {
             .or_else(|| self.lki.get(&id).map(|l| l.characteristics))
     }
 
+    /// A targeting source's characteristics: `characteristics_or_lki`, or
+    /// the face a card is being judged as cast as (`casting_face`).
+    pub(crate) fn source_characteristics(&self, id: ObjId) -> Option<Characteristics> {
+        match self.casting_face.get() {
+            Some((card, face)) if card == id => Some(self.printed(face)),
+            _ => self.characteristics_or_lki(id),
+        }
+    }
+
+    /// `f` run with `card` judged as cast as `face` (`casting_face`).
+    pub(crate) fn as_face<R>(&self, card: ObjId, face: CardRef, f: impl FnOnce() -> R) -> R {
+        let old = self.casting_face.replace(Some((card, face)));
+        let r = f();
+        self.casting_face.set(old);
+        r
+    }
+
     pub fn is_creature_on_battlefield(&self, id: ObjId) -> bool {
         self.objects
             .get(id)
@@ -10862,7 +10885,7 @@ impl GameState {
                     && (!c.has(Keyword::HexproofFromFilter)
                         || exposed()
                         || !source
-                            .and_then(|s| self.characteristics_or_lki(s))
+                            .and_then(|s| self.source_characteristics(s))
                             .is_some_and(|sc| {
                                 // A spell is its own source (an ability's
                                 // is its permanent or card).
@@ -10900,7 +10923,7 @@ impl GameState {
                 // spells and abilities from sources with it.
                 let protection_ok = !c.keywords.intersects(crate::card::KeywordSet::PROTECTION)
                     || !source
-                        .and_then(|s| self.characteristics_or_lki(s))
+                        .and_then(|s| self.source_characteristics(s))
                         .is_some_and(|sc| {
                             // A spell is its own source (CR 702.16b).
                             let spell = source

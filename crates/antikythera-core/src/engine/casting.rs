@@ -118,7 +118,9 @@ impl GameState {
                     if face.keywords.contains(Keyword::Aftermath) {
                         continue;
                     }
-                    if self.castable(p, face, *id, sorcery_timing, &sources, &changers) {
+                    if self.as_face(*id, *f, || {
+                        self.castable(p, face, *id, sorcery_timing, &sources, &changers)
+                    }) {
                         options.push(Choice::CastFace {
                             card: *id,
                             face: u8::try_from(i).unwrap_or(0),
@@ -662,15 +664,17 @@ impl GameState {
                     }
                     let perms = self.top_permissions_as(p, top, Some(*f));
                     if !perms.is_empty()
-                        && self.top_castable(
-                            p,
-                            top,
-                            &perms,
-                            Some(*f),
-                            sorcery_timing,
-                            &sources,
-                            &changers,
-                        )
+                        && self.as_face(top, *f, || {
+                            self.top_castable(
+                                p,
+                                top,
+                                &perms,
+                                Some(*f),
+                                sorcery_timing,
+                                &sources,
+                                &changers,
+                            )
+                        })
                     {
                         options.push(Choice::CastFace {
                             card: top,
@@ -842,14 +846,16 @@ impl GameState {
                 // cost (`Choice::Cast` of the card in the graveyard).
                 if def.keywords.contains(Keyword::Aftermath) {
                     if let Some(face) = self.aftermath_face(*id)
-                        && self.castable(
-                            p,
-                            self.pool.get(face),
-                            *id,
-                            sorcery_timing,
-                            &sources,
-                            &changers,
-                        )
+                        && self.as_face(*id, face, || {
+                            self.castable(
+                                p,
+                                self.pool.get(face),
+                                *id,
+                                sorcery_timing,
+                                &sources,
+                                &changers,
+                            )
+                        })
                     {
                         options.push(Choice::Cast(*id));
                     }
@@ -5208,7 +5214,9 @@ impl GameState {
         let ok = if face.is_land() {
             sorcery_timing && self.may_play_another_land(p)
         } else {
-            self.castable(p, face, id, sorcery_timing, sources, changers)
+            self.as_face(id, back, || {
+                self.castable(p, face, id, sorcery_timing, sources, changers)
+            })
         };
         if ok {
             options.push(Choice::CastFace { card: id, face: 0 });
