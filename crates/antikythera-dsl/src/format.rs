@@ -2892,6 +2892,10 @@ impl Fmt {
                 s
             }
             Effect::SwitchPt { to } => format!("switch pt of {}", self.recipient(*to, t)),
+            Effect::PermanentPilesSacrifice { who } => format!(
+                "{} sacrifices chosen pile of permanents",
+                self.recipient(*who, t)
+            ),
             Effect::Trickery(n) => format!("trickery target {}", n + 1),
             Effect::ReshufflePermanents => {
                 "reshuffle permanents you own and reveal that many".to_string()
@@ -9375,6 +9379,7 @@ fn filter_one(f: &Filter) -> String {
         words.push(
             match (e, f.enchanted_late) {
                 _ if f.status.aura_yours => "enchanted by aura you control",
+                _ if f.status.aura_other => "with other aura",
                 (true, true) => "with aura late",
                 (true, false) => "with aura",
                 (false, _) => "without aura",
@@ -9707,6 +9712,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.damaged_by_source {
         words.push("dealt damage by this this turn".to_string());
+    }
+    if f.status.damaged_by_yours {
+        words.push("dealt damage this turn by your source".to_string());
     }
     if f.status.damaged_by_attached {
         words.push("dealt damage by enchanted this turn".to_string());

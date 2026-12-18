@@ -2790,6 +2790,10 @@ pub struct GameState {
     /// this turn ("a creature dealt damage by this creature this turn"),
     /// each once.
     pub damaged_by_this_turn: Vec<(ObjId, ObjId)>,
+    /// (player, permanent) pairs: a source that player controlled dealt
+    /// damage to the permanent this turn ("a creature dealt damage this
+    /// turn by a source you controlled", Etching of Kumano), each once.
+    pub damaged_by_player_this_turn: Vec<(PlayerId, ObjId)>,
     /// Sources that dealt combat damage to a creature this turn ("if
     /// equipped creature didn't deal combat damage to a creature this
     /// turn", Thirsting Axe), each once.
@@ -7722,6 +7726,25 @@ impl GameState {
             Some(o) if o.zone == Zone::Battlefield => o.attached_player(),
             _ => self.lki.get(&aura).and_then(|l| l.object.attached_player()),
         }
+    }
+
+    /// "Enchant creature with another Aura attached to it" (Daybreak
+    /// Coronet, `StatusQuals::aura_other`): attached, `aura` needs an Aura
+    /// other than itself on `target` (CR 704.5m).
+    pub fn other_aura_ok(&self, spec: TargetSpec, aura: ObjId, target: ObjId) -> bool {
+        let TargetSpec::Filtered(f) = spec else {
+            return true;
+        };
+        if !self.pool.filter(f).status.aura_other {
+            return true;
+        }
+        self.battlefield.iter().any(|a| {
+            *a != aura
+                && self.objects[*a].attached_to == Some(target)
+                && self
+                    .characteristics(*a)
+                    .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+        })
     }
 
     pub fn is_legal_attachment(&self, spec: TargetSpec, target: ObjId) -> bool {

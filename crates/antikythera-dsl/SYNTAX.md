@@ -3366,7 +3366,11 @@ attacking creature once blockers are declared, CR 509.1h; before then it is
 neither), `with aura` and `without aura` ("target enchanted permanent",
 "creature that isn't enchanted": an Aura is attached to it, CR 303.4; who
 controls the Aura isn't checked, so `with aura you control` is an error; the
-word `enchanted` is the permanent this is attached to), `enchanted by aura
+word `enchanted` is the permanent this is attached to), `with other aura`
+("Enchant creature with another Aura attached to it", Daybreak Coronet: as
+`with aura`, and once the Aura with this enchant ability is attached it
+needs an Aura other than itself there, else it goes to the graveyard, CR
+704.5m), `enchanted by aura
 you control` ("other creatures you control that are enchanted by Auras you
 control", Archon of the Wild Rose; "Each creature that's enchanted by an
 Aura you control can't attack you", `ban attacking you or planeswalkers
@@ -3404,7 +3408,11 @@ turn": the source dealt it damage this turn; only a dies trigger's subject,
 `triggered whenever creature dealt damage by this this turn dies`, which
 looks back, CR 603.10a, and a dies replacement's, `replace creature dealt
 damage by this this turn dies: exile`: "If a creature dealt damage by this
-creature this turn would die, exile it instead."), `whose controller was
+creature this turn would die, exile it instead."), `dealt damage this
+turn by your source` ("a creature dealt damage this turn by a source you
+controlled": a source the replacement's controller controlled as it dealt
+the damage; only a dies replacement's subject, `replace creature dealt
+damage this turn by your source dies: exile`, Etching of Kumano), `whose controller was
 dealt combat damage by this this turn` ("each nonland permanent with mana
 value X whose controller was dealt combat damage by this creature this
 turn", Steel Hellkite: in an effect's group, the players the source dealt
@@ -4922,6 +4930,14 @@ cards, then put the rest on the bottom of your library in a random
 order." Tokens count toward "that many" and cease to exist; each Aura is
 attached to what its owner chooses as it enters (CR 303.4f), or stays in
 the library and goes to the bottom with the rest.
+`target player sacrifices chosen pile of permanents` (Liliana of the
+Veil): "Separate all permanents target player controls into two piles.
+That player sacrifices all permanents in the pile of their choice." The
+controller separates (CR 700.3: in scenarios `choose "X"` puts a
+permanent in the first pile, `choose done` leaves the rest in the second;
+a pile may be empty, and an Aura may go apart from what it enchants), then
+that player picks a pile (`choose "1"` or `"2"`) and sacrifices all of it
+at once.
 `balance lands creatures hand` (Restore Balance): "Each player chooses a
 number of lands they control equal to the number of lands controlled by
 the player who controls the fewest, then sacrifices the rest. Players

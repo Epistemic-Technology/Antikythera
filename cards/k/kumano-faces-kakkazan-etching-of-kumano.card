@@ -1,0 +1,16 @@
+card "Kumano Faces Kakkazan // Etching of Kumano" {
+  oracle_id 535916f8-b51a-4414-8ab0-fdccdefd9433
+  layout transform
+  cost {R}
+  type Enchantment — Saga
+  triggered chapter 1: this deals 1 damage to each opponent and each planeswalker they control
+  triggered chapter 2: delayed this: when next you cast creature spell this turn, that spell enters with 1 additional +1/+1 counter
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Etching of Kumano" {
+    type Enchantment Creature — Human Shaman
+    pt 2/2
+    color red
+    keywords haste
+    replace creature dealt damage this turn by your source dies: exile
+  }
+}

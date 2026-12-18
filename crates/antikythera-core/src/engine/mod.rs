@@ -623,6 +623,7 @@ impl GameState {
             untap_locks: Vec::new(),
             entered_this_turn: Vec::new(),
             damaged_by_this_turn: Vec::new(),
+            damaged_by_player_this_turn: Vec::new(),
             combat_damaged_creature_this_turn: Vec::new(),
             damage_to_players_this_turn: Vec::new(),
             saddled: Vec::new(),
@@ -5217,6 +5218,7 @@ impl GameState {
             self.object_events.clear();
             self.entered_this_turn.clear();
             self.damaged_by_this_turn.clear();
+            self.damaged_by_player_this_turn.clear();
             self.combat_damaged_creature_this_turn.clear();
             self.damage_to_players_this_turn.clear();
             self.saddled.clear();

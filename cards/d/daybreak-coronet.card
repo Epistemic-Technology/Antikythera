@@ -1,0 +1,7 @@
+card "Daybreak Coronet" {
+  oracle_id 0f5ac364-447b-4c43-9aed-6098dc0bab82
+  cost {W}{W}
+  type Enchantment — Aura
+  enchant creature with other aura
+  static enchanted: +3/+3, has first strike, vigilance, lifelink
+}

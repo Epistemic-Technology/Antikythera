@@ -3946,6 +3946,9 @@ impl Decompiler<'_> {
                 }))
             }
             CoreEffect::Balance(kinds) => Effect::Balance(kinds.clone()),
+            CoreEffect::PermanentPilesSacrifice { who } => Effect::PermanentPilesSacrifice {
+                who: Self::recipient(*who),
+            },
             CoreEffect::ReshufflePermanents => Effect::ReshufflePermanents,
             CoreEffect::Trickery(n) => Effect::Trickery(*n),
             CoreEffect::SwitchPt { to } => Effect::SwitchPt {

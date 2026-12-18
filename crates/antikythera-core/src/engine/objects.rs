@@ -2971,6 +2971,13 @@ impl GameState {
                 if !self.damaged_by_this_turn.contains(&(source, id)) {
                     self.damaged_by_this_turn.push((source, id));
                 }
+                // Who controlled the source as it dealt the damage (CR
+                // 609.7: a source's controller then).
+                if let Some(by) = self.objects.get(source).map(|s| s.controller)
+                    && !self.damaged_by_player_this_turn.contains(&(by, id))
+                {
+                    self.damaged_by_player_this_turn.push((by, id));
+                }
                 self.bump();
                 self.sba_touch();
                 self.note_damage_source(source, combat);
