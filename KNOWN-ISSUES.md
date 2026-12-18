@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 186 |
+| 2. Wrong in a specific interaction | 185 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -521,10 +521,6 @@ touch the most played cards come first.
   Strionic Resonator copying The Cloning of Shredder's chapter I, two cards
   are exiled, and chapter II makes a token of each instead of one.
   `scenarios/unconfirmed/zones-open.scn`.
-- **"Each player discards a card" discards one player at a time.** Liliana of
-  the Veil's ruling has each player choose in turn order and then all
-  discard at once (CR 101.4): a later player sees the earlier discard, and
-  discard triggers are ordered by player.
 - **Birthing Ritual asks for the sacrifice before the player sees the top
   seven cards.** By its text the player looks first; the engine asks whether
   to sacrifice, then reads the cards (`Effect::Dig::sac_first`), so a player

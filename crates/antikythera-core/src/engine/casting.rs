@@ -4516,11 +4516,22 @@ impl GameState {
     }
 
     fn discard_n(&mut self, p: PlayerId, n: u32) {
+        for card in self.discard_picks(p, n) {
+            self.discard_card(p, card);
+        }
+    }
+
+    /// The `n` cards (or the whole hand, if fewer) `p` chooses to discard,
+    /// one at a time, before any is discarded: the cards are discarded at
+    /// once (CR 701.9a).
+    fn discard_picks(&mut self, p: PlayerId, n: u32) -> SmallVec<[ObjId; 2]> {
+        let mut picks: SmallVec<[ObjId; 2]> = SmallVec::new();
         for _ in 0..n {
             let options: Vec<Choice> = self
                 .player(p)
                 .hand
                 .iter()
+                .filter(|id| !picks.contains(id))
                 .map(|id| Choice::Discard {
                     card: *id,
                     def: self.objects[*id].def,
@@ -4531,9 +4542,10 @@ impl GameState {
             }
             let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
             if let Choice::Discard { card, .. } = options[k] {
-                self.discard_card(p, card);
+                picks.push(card);
             }
         }
+        picks
     }
 
     /// `Effect::UnlessPaysCost` (CR 702.21a, 118.3): `p` may pay one of
@@ -23526,8 +23538,20 @@ impl GameState {
             }
             Effect::Discard { count, who } => {
                 ctx.couldnt = 0;
-                let players = self.recipients(ctx, *who);
+                let mut players = self.recipients(ctx, *who);
+                // CR 101.4: "each player discards a card" (Liliana of the
+                // Veil): each player in turn order from the active player
+                // chooses, then every chosen card is discarded at once.
+                if players.len() > 1 {
+                    let n = self.num_players();
+                    let active = self.active_player.index();
+                    players.sort_by_key(|t| match t {
+                        Target::Player(p) => (p.index() + n - active) % n,
+                        Target::Object(_) => n,
+                    });
+                }
                 self.begin_asking();
+                let mut chosen: SmallVec<[(PlayerId, ObjId); 2]> = SmallVec::new();
                 for t in players {
                     let Target::Player(p) = t else {
                         continue;
@@ -23543,7 +23567,10 @@ impl GameState {
                         ctx.couldnt += 1;
                     }
                     self.note_asked(p, couldnt);
-                    self.discard_n(p, n);
+                    chosen.extend(self.discard_picks(p, n).into_iter().map(|c| (p, c)));
+                }
+                for (p, card) in chosen {
+                    self.discard_card(p, card);
                 }
             }
             Effect::DiscardAllButOne(who) => {

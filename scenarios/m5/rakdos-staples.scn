@@ -343,3 +343,21 @@ scenario "Etching of Kumano: a creature only the opponent's sources damaged dies
   assert graveyard A contains "Grizzly Bears"
   assert graveyard B contains "Hill Giant"
 }
+
+# CR 101.4: each player in turn order from the active player chooses the
+# card to discard, then the cards are discarded at once. On B's turn B
+# chooses first.
+scenario "Liliana of the Veil +1 on its controller's turn: the active player chooses first" {
+  battlefield B: "Liliana of the Veil"
+  hand A: "Forest", "Lightning Bolt"
+  hand B: "Shock", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Liliana of the Veil" ability 1
+  turn 2 precombat_main B: discard "Island"
+  turn 2 precombat_main A: discard "Forest"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A contains "Lightning Bolt"
+  assert graveyard B contains "Island"
+  assert hand B contains "Shock"
+}

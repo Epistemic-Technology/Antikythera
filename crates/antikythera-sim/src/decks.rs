@@ -391,7 +391,7 @@ mod tests {
         };
         let engine = Engine::new(pool.clone(), &config);
         assert_eq!(engine.state().player(PlayerId(0)).sideboard, side);
-        assert!(engine.state().player(PlayerId(1)).sideboard.is_empty());
+        assert_eq!(engine.state().player(PlayerId(1)).sideboard, Vec::<CardRef>::new());
         let record = GameRecord::from_engine(&engine, &pool, &config);
         let text = serde_json::to_string(&record).unwrap();
         let back: GameRecord = serde_json::from_str(&text).unwrap();
