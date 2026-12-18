@@ -10321,6 +10321,7 @@ impl Compiler<'_> {
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
             Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
+            Effect::ReshufflePermanents => out.push(CoreEffect::ReshufflePermanents),
             Effect::GrantFlashback {
                 to,
                 harmonize,

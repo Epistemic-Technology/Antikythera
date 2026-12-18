@@ -4906,6 +4906,14 @@ permanent matching, `your` the controller's; two players may choose the
 same one; `exile those permanents` exiles what anyone chose; no `the
 rest`); `choose up to 1 creature chosen`
 ("Choose up to one creature.", any player's) is remembered the same way.
+`reshuffle permanents you own and reveal that many` (Glimpse of
+Tomorrow): "Shuffle all permanents you own into your library, then reveal
+that many cards from the top of your library. Put all non-Aura permanent
+cards revealed this way onto the battlefield, then do the same for Aura
+cards, then put the rest on the bottom of your library in a random
+order." Tokens count toward "that many" and cease to exist; each Aura is
+attached to what its owner chooses as it enters (CR 303.4f), or stays in
+the library and goes to the bottom with the rest.
 `balance lands creatures hand` (Restore Balance): "Each player chooses a
 number of lands they control equal to the number of lands controlled by
 the player who controls the fewest, then sacrifices the rest. Players

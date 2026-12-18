@@ -2892,6 +2892,9 @@ impl Fmt {
                 s
             }
             Effect::SwitchPt { to } => format!("switch pt of {}", self.recipient(*to, t)),
+            Effect::ReshufflePermanents => {
+                "reshuffle permanents you own and reveal that many".to_string()
+            }
             Effect::Balance(kinds) => {
                 let words: Vec<&str> = kinds
                     .iter()

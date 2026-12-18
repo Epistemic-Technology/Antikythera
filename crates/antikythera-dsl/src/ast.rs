@@ -11992,6 +11992,13 @@ pub enum Effect {
     /// sacrifice creatures and discard cards the same way." (Restore
     /// Balance; the first step is lands).
     Balance(Vec<antikythera_core::card::BalanceKind>),
+    /// `reshuffle permanents you own and reveal that many`: "Shuffle all
+    /// permanents you own into your library, then reveal that many cards
+    /// from the top of your library. Put all non-Aura permanent cards
+    /// revealed this way onto the battlefield, then do the same for Aura
+    /// cards, then put the rest on the bottom of your library in a random
+    /// order." (Glimpse of Tomorrow).
+    ReshufflePermanents,
     /// `switch pt of target creature`: "Switch target creature's power
     /// and toughness until end of turn."
     SwitchPt {

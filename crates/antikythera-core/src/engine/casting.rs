@@ -3559,6 +3559,73 @@ impl GameState {
         }
     }
 
+    /// `Effect::ReshufflePermanents` (Glimpse of Tomorrow): `p`'s
+    /// permanents into their library, shuffled (CR 701.24); then that
+    /// many cards from the top revealed, the non-Aura permanent cards put
+    /// onto the battlefield together, then the Aura cards (each attached
+    /// to what its owner chooses, CR 303.4f, or left where it is), then
+    /// the rest on the bottom in a random order.
+    #[cold]
+    #[inline(never)]
+    fn reshuffle_permanents(&mut self, p: PlayerId) {
+        let ids: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| self.objects[*id].owner == p)
+            .collect();
+        let n = ids.len();
+        let together = self.begin_together(n);
+        for id in ids {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                self.move_object(id, Zone::Library, true);
+            }
+        }
+        self.end_together(together);
+        self.shuffle_library(p);
+        let revealed: Vec<ObjId> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .take(n)
+            .copied()
+            .collect();
+        for id in &revealed {
+            let def = self.objects[*id].def;
+            self.emit(Event::Revealed { obj: *id, def });
+        }
+        let in_library =
+            |s: &Self, id: ObjId| s.objects.get(id).is_some_and(|o| o.zone == Zone::Library);
+        let (auras, others): (Vec<ObjId>, Vec<ObjId>) = revealed
+            .iter()
+            .copied()
+            .filter(|id| self.pool.get(self.objects[*id].def).is_permanent_card())
+            .partition(|id| self.pool.get(self.objects[*id].def).is_aura());
+        for group in [others, auras] {
+            let together = self.begin_together(group.len());
+            for id in group {
+                if in_library(self, id) {
+                    self.put_onto_battlefield(id, p);
+                }
+            }
+            self.end_together(together);
+        }
+        let mut rest: Vec<ObjId> = revealed
+            .into_iter()
+            .filter(|id| in_library(self, *id))
+            .collect();
+        rand::seq::SliceRandom::shuffle(rest.as_mut_slice(), &mut self.rng);
+        let lib = &mut self.player_mut(p).library;
+        lib.retain(|id| !rest.contains(id));
+        // The bottom of a library is its front.
+        lib.splice(0..0, rest);
+    }
+
     fn choose_for(&mut self, ctx: &mut EffectCtx, spec: &crate::card::ChooseFor) {
         let mut players: SmallVec<[Option<PlayerId>; 4]> = SmallVec::new();
         match spec.who {
@@ -24817,6 +24884,7 @@ impl GameState {
             }
             Effect::ChooseFor(spec) => self.choose_for(ctx, spec),
             Effect::Balance(kinds) => self.balance(kinds),
+            Effect::ReshufflePermanents => self.reshuffle_permanents(ctx.controller),
             Effect::PickTarget {
                 first,
                 by_controller,

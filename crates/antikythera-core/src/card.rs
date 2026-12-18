@@ -10360,6 +10360,13 @@ pub enum Effect {
     /// (knowing the choices before theirs), then everything not kept
     /// sacrificed or discarded at once.
     Balance(Vec<BalanceKind>),
+    /// "Shuffle all permanents you own into your library, then reveal
+    /// that many cards from the top of your library. Put all non-Aura
+    /// permanent cards revealed this way onto the battlefield, then do the
+    /// same for Aura cards, then put the rest on the bottom of your library
+    /// in a random order." (Glimpse of Tomorrow): tokens count toward
+    /// "that many" (the ruling).
+    ReshufflePermanents,
     /// "Choose two target creatures controlled by the same player. That
     /// player sacrifices one of them of their choice." (Incriminate,
     /// Cannibalize, Trial of Agony): targets `first` and `first + 1`; the
@@ -10817,6 +10824,7 @@ impl Effect {
                 | Effect::PlayerChooses { .. }
                 | Effect::ChooseFor(_)
                 | Effect::Balance(_)
+                | Effect::ReshufflePermanents
                 | Effect::PickTarget { .. }
                 | Effect::AddCountersOneOf { .. }
                 | Effect::CountersEachColor { .. }

@@ -279,3 +279,42 @@ scenario "restore balance suspended for {W} is cast six upkeeps later" {
   run_to turn 13 precombat_main
   assert graveyard A contains "Restore Balance"
 }
+
+scenario "glimpse of tomorrow off cascade: every permanent comes back, the Aura last, attached to the creature" {
+  battlefield A: "Mountain", "Forest", "Plains", "Tarmogoyf", "Rancor" on "Tarmogoyf"
+  hand A: "Violent Outburst"
+  library A: "Glimpse of Tomorrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Glimpse of Tomorrow"
+  assert battlefield A count 5
+  assert battlefield A contains "Tarmogoyf"
+  assert attached "Rancor" to "Tarmogoyf"
+  assert library A count 0
+}
+
+scenario "glimpse of tomorrow: a token counts toward the cards revealed, and ceases to exist" {
+  battlefield A: "Mountain", "Forest", "Plains", "Treasure"
+  hand A: "Violent Outburst"
+  library A: "Glimpse of Tomorrow", 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield A count 4
+  assert battlefield A lacks "Treasure"
+  assert library A count 5
+}
+
+scenario "glimpse of tomorrow: the opponent's permanents stay" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: "Tarmogoyf", "Island"
+  hand A: "Violent Outburst"
+  library A: "Glimpse of Tomorrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield B count 2
+  assert battlefield A count 3
+}
+

@@ -23502,6 +23502,12 @@ impl P {
                 self.eat_words(&["the", "top", "card", "of", "your", "library"]);
                 Ok(Effect::Manifest)
             }
+            // `reshuffle permanents you own and reveal that many` (Glimpse
+            // of Tomorrow).
+            "reshuffle" => {
+                self.expect_words(&["permanents", "you", "own", "and", "reveal", "that", "many"])?;
+                Ok(Effect::ReshufflePermanents)
+            }
             // `balance lands creatures hand` (Restore Balance).
             "balance" => {
                 use antikythera_core::card::BalanceKind;
