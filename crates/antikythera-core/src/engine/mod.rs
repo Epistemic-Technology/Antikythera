@@ -634,6 +634,7 @@ impl GameState {
             turn_started_at: 0,
             last_turn_ended_at: Vec::new(),
             x_values: Vec::new(),
+            attached_at: Vec::new(),
             trigger_others: Vec::new(),
             entered_x: Vec::new(),
             reflexive_x: Vec::new(),

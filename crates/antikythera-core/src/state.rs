@@ -2829,6 +2829,11 @@ pub struct GameState {
     /// X as chosen for spells on the stack (CR 107.3), kept off
     /// `GameObject` so the hot struct stays at 120 bytes.
     pub x_values: Vec<(ObjId, u32)>,
+    /// An Aura, Equipment or Fortification on the battlefield and the
+    /// timestamp it got when it last became attached (CR 613.7e): its
+    /// effects apply by that one. Its own timestamp stays the time it
+    /// entered ("entered this turn"). Kept off `GameObject`.
+    pub attached_at: Vec<(ObjId, Timestamp)>,
     /// An ability on the stack and the second object of the event that
     /// triggered it (`PendingTrigger::trigger_other`); kept off
     /// `GameObject` like `x_values`, and removed with the ability.
@@ -10105,6 +10110,19 @@ impl GameState {
             .iter()
             .find(|(id, _)| *id == spell)
             .map(|(_, x)| *x)
+    }
+
+    /// The timestamp the effects of `id`'s static abilities have (CR
+    /// 613.7e): the time it entered, or the time it last became attached.
+    #[inline]
+    pub fn effect_timestamp(&self, id: ObjId, own: Timestamp) -> Timestamp {
+        if self.attached_at.is_empty() {
+            return own;
+        }
+        self.attached_at
+            .iter()
+            .find(|(o, _)| *o == id)
+            .map_or(own, |(_, t)| (*t).max(own))
     }
 
     pub fn characteristics_or_lki(&self, id: ObjId) -> Option<Characteristics> {

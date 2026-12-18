@@ -19451,6 +19451,14 @@ impl GameState {
         // from that one ("Whenever this Equipment becomes unattached from
         // a permanent").
         let old = self.objects[obj].attached_to.replace(host);
+        // CR 613.7e: it receives a new timestamp as it becomes attached.
+        if self.objects[obj].zone == Zone::Battlefield {
+            let t = self.tick();
+            match self.attached_at.iter_mut().find(|(o, _)| *o == obj) {
+                Some((_, at)) => *at = t,
+                None => self.attached_at.push((obj, t)),
+            }
+        }
         self.cbump();
         if let Some(from) = old {
             self.emit(Event::Unattached { obj, from });

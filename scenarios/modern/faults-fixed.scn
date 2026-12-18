@@ -549,3 +549,41 @@ scenario "Stonecoil Serpent: monocolored Wear destroys it" {
   assert graveyard A contains "Stonecoil Serpent"
 }
 
+
+# FAULT: an Equipment already on the battlefield does not get a new timestamp
+# when it becomes attached (CR 613.7e: "An Aura, Equipment, or Fortification
+# receives a new timestamp at the time it becomes attached to an object").
+# Colossus Hammer's "loses flying" (layer 6) should therefore apply after an
+# earlier "gains flying" effect such as Jump's (CR 613.7, timestamp order), so
+# the equipped creature should not have flying.
+# Does: the creature keeps flying after the equip resolves. When the Hammer
+# itself enters after Jump (cast with Sigarda's Aid) the result is right, so
+# it is the re-attach timestamp that is missing.
+
+# Should: Memnite has no flying. Does: it has flying.
+scenario "min: equipping the hammer after jump removes flying" {
+  battlefield A: "Memnite", "Colossus Hammer", "Island", 8 "Plains"
+  hand A: "Jump"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Jump" targeting "Memnite"
+  turn 3 A: wait
+  turn 3 A: activate "Colossus Hammer" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert attached "Colossus Hammer" to "Memnite"
+  assert has not "Memnite" flying
+}
+
+# Same fault in a Hammer Time line: the Hammer moved by Puresteel Paladin's
+# equip {0} onto a creature that was given flying earlier this turn.
+# Should: Memnite has no flying. Does: it has flying.
+scenario "hammer: re-equipping the hammer gives it a new timestamp, so it removes the earlier flying grant" {
+  battlefield A: "Puresteel Paladin", "Memnite", "Ornithopter", "Colossus Hammer" on "Ornithopter", "Island"
+  hand A: "Jump"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Jump" targeting "Memnite"
+  turn 3 A: wait
+  turn 3 A: activate "Colossus Hammer" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert has not "Memnite" flying
+  assert has "Ornithopter" flying
+}

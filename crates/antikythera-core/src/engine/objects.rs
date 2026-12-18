@@ -1194,6 +1194,9 @@ impl GameState {
         if old.zone == Zone::Exile && old.alt == AltCast::Suspended {
             self.suspended_count = self.suspended_count.saturating_sub(1);
         }
+        if old.zone == Zone::Battlefield && !self.attached_at.is_empty() {
+            self.attached_at.retain(|(s, _)| *s != id);
+        }
         if old.zone == Zone::Stack && !self.x_values.is_empty() {
             // CR 107.3m: the permanent's enters triggers keep the spell's X.
             if to == Zone::Battlefield {
