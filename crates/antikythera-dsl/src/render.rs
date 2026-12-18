@@ -7599,6 +7599,9 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 "Put {} on the bottom of its owner's library",
                 ctx.source()
             )),
+            CostItem::ReturnThis => {
+                parts.push(format!("Return {} to its owner's hand", ctx.source()));
+            }
             CostItem::Mill => {
                 if cost.mill > 0 {
                     parts.push(format!(
@@ -7947,6 +7950,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 }
             )),
             CostItem::RevealThisCard => parts.push("Reveal this card from your hand".to_string()),
+            CostItem::Energy if cost.energy_x => parts.push("Pay X {E}".to_string()),
             CostItem::Energy => parts.push(format!("Pay {}", energy(cost.energy))),
             // CR 400.3: to the owner's graveyard.
             CostItem::Process => match cost.process {

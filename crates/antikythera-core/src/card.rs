@@ -15107,6 +15107,15 @@ pub struct Cost {
     /// 401.1).
     #[serde(default)]
     pub bottom_this: bool,
+    /// "Return this enchantment to its owner's hand" (Chthonian
+    /// Nightmare): the source, from the battlefield (CR 602.2b).
+    #[serde(default)]
+    pub return_this: bool,
+    /// "Pay X {E}" (Chthonian Nightmare; CR 107.3, 107.14): X announced
+    /// as the ability is activated, at most the payer's energy, and that
+    /// much energy paid besides `energy`.
+    #[serde(default)]
+    pub energy_x: bool,
 }
 
 /// One alternative of `Effect::UnlessPaysCost`: a cost paid by a player
@@ -15350,6 +15359,8 @@ impl Cost {
             exile_top: 0,
             hand_to_top: false,
             bottom_this: false,
+            return_this: false,
+            energy_x: false,
         }
     }
 

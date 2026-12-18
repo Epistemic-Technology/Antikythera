@@ -1949,6 +1949,11 @@ pub struct Cost {
     /// `put this on bottom of library`: "Put this creature on the bottom
     /// of its owner's library".
     pub bottom_this: bool,
+    /// `return this to hand`: "Return this enchantment to its owner's
+    /// hand" (Chthonian Nightmare).
+    pub return_this: bool,
+    /// `pay X energy`: "Pay X {E}" (Chthonian Nightmare).
+    pub energy_x: bool,
 }
 
 /// `behold Kithkin`: "behold a Kithkin" (CR 701.69a); `and exile`: "and
@@ -2090,6 +2095,8 @@ pub enum CostItem {
     HandToTop,
     /// `put this on bottom of library`.
     BottomThis,
+    /// `return this to hand`.
+    ReturnThis,
     /// `sacrifice this` after a permanent part of another kind
     /// (`Cost::sac_also_part`).
     SacAlso,

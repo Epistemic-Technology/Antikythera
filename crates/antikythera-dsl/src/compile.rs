@@ -5152,6 +5152,8 @@ impl Compiler<'_> {
             exile_top: c.exile_top,
             hand_to_top: c.hand_to_top,
             bottom_this: c.bottom_this,
+            return_this: c.return_this,
+            energy_x: c.energy_x,
             sac_also: (!c.sac_also.is_empty()).then(|| {
                 let first = match &c.sacrifice {
                     Some(SacCost::Filter(f)) if !c.sac_also_part => Some(self.filter(f)),

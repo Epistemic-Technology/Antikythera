@@ -10920,6 +10920,7 @@ impl GameState {
                 || a.cost.remove_x
                 || a.cost.sacrifice_any > 0
                 || a.cost.loyalty_x
+                || a.cost.energy_x
                 || a.cost.behold.as_ref().is_some_and(|b| b.x)
                 || a.cost.exile_cards.as_ref().is_some_and(|g| g.x))
                 && !a.is_mana_ability())
@@ -11294,6 +11295,13 @@ impl GameState {
                 let b = a.cost.behold.as_deref().expect("checked");
                 let n = self.behold_candidates(caster, b, source).len();
                 max_x.min(u32::try_from(n).unwrap_or(MAX_X))
+            }
+            _ => max_x,
+        };
+        // "Pay X {E}": no more than the payer's energy (CR 107.14).
+        let max_x = match ability {
+            Some((_, a)) if a.cost.energy_x => {
+                max_x.min(self.player(caster).energy.saturating_sub(a.cost.energy))
             }
             _ => max_x,
         };
@@ -12626,6 +12634,10 @@ impl GameState {
         if ab.cost.bottom_this && self.objects[sa.source].zone == Zone::Battlefield {
             // "Put this creature on the bottom of its owner's library".
             self.move_object(sa.source, Zone::Library, false);
+        } else if ab.cost.return_this && self.objects[sa.source].zone == Zone::Battlefield {
+            // "Return this enchantment to its owner's hand" (Chthonian
+            // Nightmare).
+            self.move_object(sa.source, Zone::Hand, false);
         } else if ab.cost.bottom_self && self.objects[sa.source].zone == Zone::Graveyard {
             // "Put this card from your graveyard on the bottom of your
             // library" (CR 401.1: the bottom).
@@ -12665,6 +12677,7 @@ impl GameState {
                 || ab.cost.remove_x
                 || ab.cost.sacrifice_any > 0
                 || ab.cost.loyalty_x
+                || ab.cost.energy_x
                 || ab.cost.behold.as_ref().is_some_and(|b| b.x)
                 || ab.cost.exile_cards.as_ref().is_some_and(|g| g.x)
             {
@@ -12685,6 +12698,10 @@ impl GameState {
                 }
                 if cost.loyalty_x {
                     cost.loyalty = -i32::try_from(s.x_of(obj)).unwrap_or(i32::MAX);
+                }
+                if cost.energy_x {
+                    cost.energy_x = false;
+                    cost.energy = cost.energy.saturating_add(s.x_of(obj));
                 }
                 // "Sacrifice X Goats": X of them, the engine's pick (the
                 // tapped ones are tapped above).

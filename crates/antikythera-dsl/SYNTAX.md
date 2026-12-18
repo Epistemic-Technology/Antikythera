@@ -722,6 +722,11 @@ only with that many cards there. `put 1 card from hand on top of library`
 is chosen like a discarded one (`discarding "Hill Giant"` in scenarios).
 `put this on bottom of library` ("Put this creature on the bottom of its
 owner's library", Timestream Navigator): the source, from the battlefield.
+`return this to hand` ("Return this enchantment to its owner's hand",
+Chthonian Nightmare) likewise returns the source to its owner's hand.
+`pay X energy` ("Pay X {E}", Chthonian Nightmare): X is announced as the
+ability is activated, at most the payer's energy, and that much energy is
+paid (CR 107.3, 107.14); `with mana value X` in its target then reads it.
 `additional cost may sacrifice artifact` ("As an additional cost to cast
 this spell, you may sacrifice an artifact.", Voltage Surge): an optional
 additional cost (`kicked` in scenarios pays it), the permanent chosen as

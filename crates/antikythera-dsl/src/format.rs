@@ -11872,6 +11872,7 @@ fn cost_text(c: &Cost) -> String {
             )),
             CostItem::HandToTop => parts.push("put 1 card from hand on top of library".to_string()),
             CostItem::BottomThis => parts.push("put this on bottom of library".to_string()),
+            CostItem::ReturnThis => parts.push("return this to hand".to_string()),
             CostItem::Mill => {
                 if c.mill > 0 {
                     parts.push(format!(
@@ -12125,6 +12126,7 @@ fn cost_text(c: &Cost) -> String {
             CostItem::RevealChosen => parts.push("reveal chosen type".to_string()),
             CostItem::RevealThis => parts.push("reveal this".to_string()),
             CostItem::RevealThisCard => parts.push("reveal this card".to_string()),
+            CostItem::Energy if c.energy_x => parts.push("pay X energy".to_string()),
             CostItem::Energy => parts.push(format!("pay {} energy", c.energy)),
             CostItem::Blight => {
                 if c.blight > 0 && c.blight_put {

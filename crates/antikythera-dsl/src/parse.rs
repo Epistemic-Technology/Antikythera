@@ -35852,6 +35852,13 @@ impl P {
                     }
                     // `untap 2 tapped creature you control`: "Untap two
                     // tapped creatures you control" (Halo Fountain).
+                    // `return this to hand`: "Return this enchantment to its
+                    // owner's hand" (Chthonian Nightmare).
+                    "return" if self.at_words(&["return", "this", "to", "hand"]) => {
+                        self.pos += 4;
+                        cost.return_this = true;
+                        cost.order.push(CostItem::ReturnThis);
+                    }
                     "return" | "tap" | "untap" if !matches!(self.peek_at(1), Some(Tok::Sym(_))) => {
                         cost.chosen = if w.eq_ignore_ascii_case("return") {
                             antikythera_core::card::ChosenCost::Return
@@ -36141,6 +36148,16 @@ impl P {
                         self.pos += 3;
                         cost.life_x = true;
                         cost.order.push(CostItem::Life);
+                    }
+                    // `pay X energy`: "Pay X {E}" (CR 107.3, Chthonian
+                    // Nightmare).
+                    "pay"
+                        if self.word_at(1).as_deref() == Some("x")
+                            && self.word_at(2).as_deref() == Some("energy") =>
+                    {
+                        self.pos += 3;
+                        cost.energy_x = true;
+                        cost.order.push(CostItem::Energy);
                     }
                     // `pay half life`: "Pay half your life, rounded up".
                     "pay" if self.word_at(1).as_deref() == Some("half") => {

@@ -810,6 +810,8 @@ impl Decompiler<'_> {
             exile_top: c.exile_top,
             hand_to_top: c.hand_to_top,
             bottom_this: c.bottom_this,
+            return_this: c.return_this,
+            energy_x: c.energy_x,
             sac_also: match (&c.sacrifice, c.sac_also.as_deref().map(Vec::as_slice)) {
                 (None, Some([_, rest @ ..])) => rest.iter().map(|f| self.filter(f)).collect(),
                 (_, Some(fs)) => fs.iter().map(|f| self.filter(f)).collect(),

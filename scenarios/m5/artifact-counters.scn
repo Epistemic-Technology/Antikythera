@@ -308,3 +308,55 @@ scenario "zabaz gains flying for {W}" {
   run_to turn 1 begin_combat
   assert has "Zabaz, the Glimmerwasp" flying
 }
+
+# ---- Chthonian Nightmare ------------------------------------------------------------
+
+scenario "chthonian nightmare gives three energy as it enters" {
+  battlefield A: "Swamp", "Mountain"
+  hand A: "Chthonian Nightmare"
+  turn 1 A: cast "Chthonian Nightmare"
+  run_to turn 1 begin_combat
+  assert energy A 3
+}
+
+scenario "chthonian nightmare trades X energy, a creature, and itself for a creature card with mana value X" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  energy A: 4
+  graveyard A: "Wind Drake", "Hill Giant"
+  turn 1 A: activate "Chthonian Nightmare" x 3 sacrificing "Grizzly Bears" targeting "Wind Drake"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Wind Drake"
+  assert hand A contains "Chthonian Nightmare"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert energy A 1
+}
+
+scenario "chthonian nightmare's target must have mana value exactly X" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  energy A: 3
+  graveyard A: "Wind Drake", "Hill Giant"
+  illegal turn 1 A: activate "Chthonian Nightmare" x 3 sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Chthonian Nightmare"
+  assert energy A 3
+}
+
+scenario "chthonian nightmare can't pay more energy than you have" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  energy A: 3
+  graveyard A: "Hill Giant"
+  illegal turn 1 A: activate "Chthonian Nightmare" x 4 sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "chthonian nightmare activates only as a sorcery" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  energy A: 3
+  graveyard A: "Wind Drake"
+  start turn 2 B
+  illegal turn 2 upkeep A: activate "Chthonian Nightmare" x 3 sacrificing "Grizzly Bears" targeting "Wind Drake"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
