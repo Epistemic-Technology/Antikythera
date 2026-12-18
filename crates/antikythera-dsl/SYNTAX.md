@@ -6223,7 +6223,13 @@ targets"), `deal X damage divided among any number of targets`, and
 announces the division as the targets are chosen, each target getting at
 least one (so no more targets than the amount, and at least one when
 there is anything to divide); a target that is illegal on resolution
-loses its share. `another target creature` excludes the source.
+loses its share. `divided among target 1` divides among a group
+declared before: `deal X damage divided among 0 to 2 target creature or
+planeswalker; if X 6 or more, deal twice X damage divided among target 1
+instead` ("If X is 6 or more, Shatterskull Smashing deals twice X damage
+divided as you choose among them instead"); a condition known as the
+spell is cast (its X) decides which amount is divided.
+`another target creature` excludes the source.
 `another target any` (or `any other target`) prints "any other target"
 (after `enchanted creature bites`, "other" excludes the enchanted
 creature too, the one dealing the damage: "When this Aura enters,

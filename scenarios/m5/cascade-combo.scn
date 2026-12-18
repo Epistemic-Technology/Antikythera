@@ -151,3 +151,66 @@ scenario "disrupting shoal hard-cast for X 0 doesn't counter a one-drop" {
   run_to turn 2 postcombat_main
   assert battlefield B contains "Ragavan, Nimble Pilferer"
 }
+
+scenario "shatterskull smashing for X 3 divides 3 damage between two creatures" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Tarmogoyf", "Dark Confidant"
+  graveyard B: "Opt"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 3 targeting "Tarmogoyf", "Dark Confidant" dividing 2, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dark Confidant"
+  assert battlefield B contains "Tarmogoyf"
+  assert damage "Tarmogoyf" 2
+}
+
+scenario "shatterskull smashing for X 6 divides twice X: 12 damage" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Primeval Titan", "Wurmcoil Engine"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 6 targeting "Primeval Titan", "Wurmcoil Engine" dividing 6, 6
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Primeval Titan"
+  assert graveyard B contains "Wurmcoil Engine"
+}
+
+scenario "shatterskull smashing for X 5 divides only 5" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Primeval Titan"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 5 targeting "Primeval Titan" dividing 5
+  run_to turn 1 postcombat_main
+  assert damage "Primeval Titan" 5
+}
+
+scenario "shatterskull smashing can't target a player" {
+  battlefield A: 5 "Mountain"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shatterskull Smashing" x 3 targeting player B dividing 3
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "shatterskull, the hammer pass: pay 3 life and it enters untapped" {
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shatterskull, the Hammer Pass"
+  turn 1 A: accept "Shatterskull, the Hammer Pass"
+  run_to turn 1 postcombat_main
+  assert untapped "Shatterskull, the Hammer Pass"
+  assert life A 17
+}
+
+scenario "shatterskull, the hammer pass: don't pay and it enters tapped" {
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shatterskull, the Hammer Pass"
+  turn 1 A: decline "Shatterskull, the Hammer Pass"
+  run_to turn 1 postcombat_main
+  assert tapped "Shatterskull, the Hammer Pass"
+  assert life A 20
+}

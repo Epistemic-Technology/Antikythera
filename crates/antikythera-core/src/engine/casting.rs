@@ -11296,16 +11296,34 @@ impl GameState {
         // damage divided as you choose among any number of targets"
         // (Kuldotha Flamefiend): the division is announced with the
         // targets all the same.
-        fn find(effects: &[Effect]) -> Option<crate::card::Num> {
+        fn find(s: &GameState, ctx: &EffectCtx, effects: &[Effect]) -> Option<crate::card::Num> {
             effects.iter().find_map(|e| match e {
                 Effect::YouMay(inner) | Effect::IfYouDo(inner) | Effect::IfKicked(inner) => {
-                    find(inner)
+                    find(s, ctx, inner)
+                }
+                // "If X is 6 or more, Shatterskull Smashing deals twice X
+                // damage divided as you choose among them instead": both
+                // divide among the same targets, and the condition is
+                // known as the spell is cast (its X), so the amount
+                // divided is the one that will be dealt.
+                Effect::Instead {
+                    cond: cond @ crate::card::EffectCond::Static(_),
+                    base,
+                    alt,
+                } if find(s, ctx, base).is_some() => {
+                    if s.effect_cond_holds(ctx, cond) {
+                        find(s, ctx, alt)
+                    } else {
+                        find(s, ctx, base)
+                    }
                 }
                 // "If this spell was kicked, it deals 10 damage divided as
                 // you choose among any number of targets instead" (Fight
                 // with Fire): a kicked spell's targets are the
                 // replacement's (CR 601.2c).
-                Effect::Instead { base, alt, .. } => find(alt).or_else(|| find(base)),
+                Effect::Instead { base, alt, .. } => {
+                    find(s, ctx, alt).or_else(|| find(s, ctx, base))
+                }
                 Effect::DealDamageDivided { amount, .. } => Some(*amount),
                 Effect::DistributeCounters { count, .. } => Some(*count),
                 // "Prevent the next 4 damage that would be dealt this turn
@@ -11322,7 +11340,6 @@ impl GameState {
                 _ => None,
             })
         }
-        let amount = find(self.effects_of(spell))?;
         let o = &self.objects[spell];
         let ctx = EffectCtx {
             source: o.ability.map_or(spell, |a| a.source),
@@ -11344,6 +11361,7 @@ impl GameState {
             counts: None,
             source_left: false,
         };
+        let amount = find(self, &ctx, self.effects_of(spell))?;
         Some(self.eval_num(amount, &ctx))
     }
 

@@ -27654,6 +27654,18 @@ impl P {
 
     /// What a divided amount is divided among: a variable target group.
     fn divided_group(&mut self) -> R<Recipient> {
+        // `divided among target 1`: "divided as you choose among them
+        // instead" (Shatterskull Smashing), a group declared before.
+        if self.at_word("target")
+            && let Some(Tok::Num(n)) = self.peek_at(1)
+        {
+            let i = *n as usize;
+            if i == 0 || !matches!(self.targets.get(i - 1), Some(Target::Many { .. })) {
+                return self.fail(format!("target {i} is not a declared group of targets"));
+            }
+            self.pos += 2;
+            return Ok(Recipient::Target(i - 1));
+        }
         if !self.at_many() {
             return self.unexpected("`1 to 2 targets` or `any number of targets`");
         }

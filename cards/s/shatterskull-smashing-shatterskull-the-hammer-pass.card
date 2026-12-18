@@ -1,0 +1,12 @@
+card "Shatterskull Smashing // Shatterskull, the Hammer Pass" {
+  oracle_id 78301998-fd9b-4cd5-afad-dbcb43cac2a7
+  layout modal_dfc
+  cost {X}{R}{R}
+  type Sorcery
+  spell: deal X damage divided among 0 to 2 target creature or planeswalker; if X 6 or more, deal twice X damage divided among target 1 instead
+  face "Shatterskull, the Hammer Pass" {
+    type Land
+    enters tapped unless pay 3 life
+    activated {T}: add {R}
+  }
+}
