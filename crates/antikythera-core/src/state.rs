@@ -1849,6 +1849,7 @@ impl Characteristics {
             && ((spell
                 && self.has(Keyword::ProtectionFromColoredSpells)
                 && !source.colors.is_colorless())
+                || (spell && self.has(Keyword::ProtectionFromSpellsAndCast))
                 || crate::mana::Color::ALL.into_iter().any(|col| {
                     self.has(Keyword::protection_from(col)) && source.colors.contains(col)
                 })
@@ -5424,6 +5425,19 @@ impl GameState {
         }
     }
 
+    /// Whether an object with characteristics `c` has protection from
+    /// `source` as a permanent that was cast this turn ("protection from
+    /// ... permanents that were cast this turn", Emrakul, the World Anew):
+    /// a permanent on the battlefield that was cast and entered this turn.
+    pub fn cast_this_turn_protected(&self, c: &Characteristics, source: ObjId) -> bool {
+        c.has(Keyword::ProtectionFromSpellsAndCast)
+            && self
+                .objects
+                .get(source)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.cast.cast_from().is_some())
+            && self.entered_this_turn.iter().any(|(_, id)| *id == source)
+    }
+
     /// The most life `p` can pay (CR 119.4): their life total, or none
     /// above 0 while it can't change (CR 119.8: "You can't pay any amount
     /// of life except 0.").
@@ -7761,12 +7775,14 @@ impl GameState {
             self.characteristics(target),
             self.characteristics(attachment),
         ) {
-            (Some(t), Some(a)) => t.protected_from(
-                &a,
-                self.objects[attachment].controller != self.objects[target].controller,
-                &self.pool,
-                false,
-            ),
+            (Some(t), Some(a)) => {
+                t.protected_from(
+                    &a,
+                    self.objects[attachment].controller != self.objects[target].controller,
+                    &self.pool,
+                    false,
+                ) || self.cast_this_turn_protected(&t, attachment)
+            }
             _ => false,
         }
     }
@@ -11029,6 +11045,7 @@ impl GameState {
                                 .and_then(|s| self.objects.get(s))
                                 .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
                             c.protected_from(&sc, caster != obj.controller, &self.pool, spell)
+                                || source.is_some_and(|s| self.cast_this_turn_protected(&c, s))
                         });
                 type_ok && hexproof_ok && protection_ok && self.target_ban_ok(id, caster, source)
             }

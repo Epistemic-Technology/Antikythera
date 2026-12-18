@@ -217,3 +217,107 @@ scenario "Legion's End: only an opponent's creature with mana value 2 or less" {
   run_to turn 1 postcombat_main
   assert hand A contains "Legion's End"
 }
+
+scenario "Emrakul, the World Anew: cast, gain control of all creatures the target player controls" {
+  battlefield A: 12 "Wastes"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Emrakul, the World Anew"
+  turn 1 A: cast "Emrakul, the World Anew"
+  turn 1 A: trigger "Emrakul, the World Anew" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Emrakul, the World Anew"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Emrakul, the World Anew: the creatures are taken even if it is countered" {
+  battlefield A: 12 "Wastes"
+  battlefield B: "Grizzly Bears", 2 "Island"
+  hand A: "Emrakul, the World Anew"
+  hand B: "Counterspell"
+  turn 1 A: cast "Emrakul, the World Anew"
+  turn 1 A: trigger "Emrakul, the World Anew" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Emrakul, the World Anew"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Emrakul, the World Anew"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Emrakul, the World Anew: protection from spells" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Emrakul, the World Anew"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Emrakul, the World Anew: protection from a permanent cast this turn" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: "Mountain"
+  hand B: "Mogg Fanatic"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mogg Fanatic"
+  illegal turn 2 B: activate "Mogg Fanatic" targeting "Emrakul, the World Anew"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Mogg Fanatic"
+}
+
+scenario "Emrakul, the World Anew: no protection from a permanent cast on an earlier turn" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: "Mogg Fanatic"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mogg Fanatic" targeting "Emrakul, the World Anew"
+  run_to turn 2 postcombat_main
+  assert damage "Emrakul, the World Anew" 1
+}
+
+scenario "Emrakul, the World Anew: a flyer cast this turn can't block it" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: 2 "Island"
+  hand B: "Spellstutter Sprite"
+  start turn 3 A upkeep
+  turn 3 upkeep B: cast "Spellstutter Sprite"
+  turn 3 A: attack "Emrakul, the World Anew"
+  illegal turn 3 B: block "Emrakul, the World Anew" with "Spellstutter Sprite"
+  run_to turn 3 postcombat_main
+  assert life B 8
+  assert battlefield B contains "Spellstutter Sprite"
+}
+
+scenario "Emrakul, the World Anew: a flyer cast on an earlier turn can block it" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: "Spellstutter Sprite"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Emrakul, the World Anew"
+  turn 3 B: block "Emrakul, the World Anew" with "Spellstutter Sprite"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Spellstutter Sprite"
+}
+
+scenario "Emrakul, the World Anew: leaving, its controller sacrifices all creatures, stolen ones too" {
+  battlefield A: 12 "Wastes", "Grizzly Bears", "Ashnod's Altar"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "Emrakul, the World Anew"
+  turn 1 A: cast "Emrakul, the World Anew"
+  turn 1 A: trigger "Emrakul, the World Anew" targeting player B
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Emrakul, the World Anew"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Emrakul, the World Anew"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Llanowar Elves"
+}
+
+scenario "Emrakul, the World Anew: madness, paying six {C}" {
+  battlefield A: "Mountain", 6 "Wastes"
+  hand A: "Faithless Looting", "Emrakul, the World Anew"
+  library A: 3 "Island"
+  turn 1 A: cast "Faithless Looting"
+  turn 1 precombat_main A: discard "Emrakul, the World Anew"
+  run_to turn 1 end
+  assert battlefield A contains "Emrakul, the World Anew"
+}

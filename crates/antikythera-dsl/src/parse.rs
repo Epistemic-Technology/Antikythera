@@ -197,6 +197,22 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
         Keyword::ProtectionFromColoredSpells,
     ),
     (
+        &[
+            "protection",
+            "from",
+            "spells",
+            "and",
+            "from",
+            "permanents",
+            "that",
+            "were",
+            "cast",
+            "this",
+            "turn",
+        ],
+        Keyword::ProtectionFromSpellsAndCast,
+    ),
+    (
         &["protection", "from", "white"],
         Keyword::ProtectionFromWhite,
     ),

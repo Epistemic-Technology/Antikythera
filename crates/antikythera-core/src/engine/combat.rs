@@ -397,7 +397,8 @@ impl GameState {
             self.objects[blocker].controller != self.objects[attacker].controller,
             &self.pool,
             false,
-        ) {
+        ) || self.cast_this_turn_protected(&a, blocker)
+        {
             return false;
         }
         // CR 509.1b: blocking restrictions of the attacker and the blocker.

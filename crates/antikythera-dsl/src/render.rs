@@ -43117,6 +43117,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::CrewOnce(n) => format!("Crew {n}. Activate only once each turn."),
             crate::ast::Mechanic::Morph(c) => format!("Morph {c}"),
             crate::ast::Mechanic::Evoke(c) => format!("Evoke {c}"),
+            // "Madness—Pay six {C}." (Emrakul, the World Anew): a cost of
+            // several {C} alone.
+            crate::ast::Mechanic::Madness(c)
+                if c.to_string().len() > 3 && c.to_string().split("{C}").all(str::is_empty) =>
+            {
+                let n = u32::try_from(c.to_string().len() / 3).unwrap_or(0);
+                format!("Madness\u{2014}Pay {} {{C}}.", number_word(n))
+            }
             crate::ast::Mechanic::Madness(c) => format!("Madness {c}"),
             // A land's mayhem has no cost (Oscorp Industries).
             crate::ast::Mechanic::Mayhem(c) if c.is_empty() => "Mayhem".to_string(),

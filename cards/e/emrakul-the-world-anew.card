@@ -1,0 +1,10 @@
+card "Emrakul, the World Anew" {
+  oracle_id 33300e69-29f6-41e4-92ab-82d8b018b217
+  cost {12}
+  type Legendary Creature — Eldrazi
+  pt 12/12
+  triggered when you cast this: gain control of all creature target player controls indefinitely
+  keywords flying, protection from spells and from permanents that were cast this turn
+  triggered when this leaves the battlefield: sacrifice all creature you control
+  madness {C}{C}{C}{C}{C}{C}
+}

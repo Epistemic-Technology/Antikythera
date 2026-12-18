@@ -431,6 +431,11 @@ pub enum Keyword {
     /// (Emrakul, the Aeons Torn): from colored spells only, not from
     /// permanents or abilities.
     ProtectionFromColoredSpells,
+    /// CR 702.16: "protection from spells and from permanents that were
+    /// cast this turn" (Emrakul, the World Anew): from every spell, and
+    /// from each permanent that was cast and entered this turn
+    /// (`GameState::cast_this_turn_permanent`).
+    ProtectionFromSpellsAndCast,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -703,7 +708,8 @@ impl KeywordSet {
         .with(Keyword::ProtectionFromRed)
         .with(Keyword::ProtectionFromGreen)
         .with(Keyword::ProtectionFromFilter)
-        .with(Keyword::ProtectionFromColoredSpells);
+        .with(Keyword::ProtectionFromColoredSpells)
+        .with(Keyword::ProtectionFromSpellsAndCast);
 
     pub const fn contains_all(self, other: KeywordSet) -> bool {
         self.0[0] & other.0[0] == other.0[0] && self.0[1] & other.0[1] == other.0[1]
@@ -753,7 +759,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 89] = [
+    pub const ALL: [Keyword; 90] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -843,6 +849,7 @@ impl Keyword {
         Keyword::Epic,
         Keyword::TrampleOverPlaneswalkers,
         Keyword::ProtectionFromColoredSpells,
+        Keyword::ProtectionFromSpellsAndCast,
     ];
 
     /// The keyword as Oracle prints it.
@@ -909,6 +916,9 @@ impl Keyword {
             Keyword::TrampleOverPlaneswalkers => "trample over planeswalkers",
             Keyword::ProtectionFromColoredSpells => {
                 "protection from spells that are one or more colors"
+            }
+            Keyword::ProtectionFromSpellsAndCast => {
+                "protection from spells and from permanents that were cast this turn"
             }
             Keyword::SplitSecond => "split second",
             Keyword::Aftermath => "aftermath",
