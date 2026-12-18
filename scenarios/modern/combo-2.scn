@@ -526,6 +526,7 @@ scenario "sundering titan: a breeding pool under alpine moon has no basic types 
   hand A: "Alpine Moon", "Sundering Titan"
   start turn 3 A precombat_main
   turn 3 A: cast "Alpine Moon"
+  turn 3 A: choose "Breeding Pool"
   turn 3 A: wait
   turn 3 A: cast "Sundering Titan"
   run_to turn 3 postcombat_main
@@ -659,6 +660,7 @@ scenario "alpine moon naming a fetchland: it can't be cracked, taps for any colo
   library B: "Island", "Island"
   start turn 1 A precombat_main
   turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Polluted Delta"
   turn 2 B: check cannot_activate "Polluted Delta"
   run_to turn 2 postcombat_main
   assert battlefield B contains "Polluted Delta"

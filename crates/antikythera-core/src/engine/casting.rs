@@ -18492,49 +18492,46 @@ impl GameState {
                     _ => true,
                 };
                 let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
-                for (id, o) in &self.objects {
-                    if o.kind != ObjKind::Card {
-                        continue;
-                    }
-                    let d = self.pool.get(o.card);
-                    if d.name.is_empty() || !allowed(d) {
-                        continue;
-                    }
-                    if revealed && (o.zone != Zone::Hand || o.owner == p) {
-                        continue;
-                    }
-                    if !seen.iter().any(|(n, _, _)| *n == d.name) {
-                        seen.push((d.name.as_str(), id, o.card));
-                    }
-                }
-                // The names of a card's other faces too: a back face, a
-                // split half, an Adventure, an Omen, a prepare spell (CR
-                // 201.4, 712.19, 722.5).
-                for (id, o) in &self.objects {
-                    if o.kind != ObjKind::Card
-                        || (revealed && (o.zone != Zone::Hand || o.owner == p))
-                    {
-                        continue;
-                    }
-                    for f in &self.pool.get(o.card).faces {
-                        let fd = self.pool.get(*f);
-                        if !fd.name.is_empty()
-                            && allowed(fd)
-                            && !seen.iter().any(|(n, _, _)| *n == fd.name)
-                        {
-                            seen.push((fd.name.as_str(), id, *f));
+                if revealed {
+                    for (id, o) in &self.objects {
+                        if o.kind != ObjKind::Card || o.zone != Zone::Hand || o.owner == p {
+                            continue;
+                        }
+                        // The names of a card's other faces too: a back
+                        // face, a split half, an Adventure, an Omen, a
+                        // prepare spell (CR 201.4, 712.19, 722.5).
+                        let card = std::iter::once(o.card)
+                            .chain(self.pool.get(o.card).faces.iter().copied());
+                        for f in card {
+                            let d = self.pool.get(f);
+                            if !d.name.is_empty()
+                                && allowed(d)
+                                && !seen.iter().any(|(n, _, _)| *n == d.name)
+                            {
+                                seen.push((d.name.as_str(), id, f));
+                            }
                         }
                     }
-                }
-                // The entering card itself, which is between zones (no
-                // object stands for it; the choice is read by its name).
-                let own = self.pool.get(def);
-                if !own.name.is_empty()
-                    && !revealed
-                    && allowed(own)
-                    && !seen.iter().any(|(n, _, _)| *n == own.name)
-                {
-                    seen.push((own.name.as_str(), ObjId::default(), def));
+                } else {
+                    // CR 201.4: any card name may be chosen, not only those
+                    // of cards in the game (which would show a player the
+                    // names of the cards in hidden zones): every card in the
+                    // pool, each face's name too, once.
+                    let mut names: std::collections::HashSet<&str> =
+                        std::collections::HashSet::new();
+                    for (r, d) in self.pool.iter() {
+                        if d.token
+                            || d.emblem
+                            || d.name.is_empty()
+                            || self.pool.is_face_down(r)
+                            || !allowed(d)
+                        {
+                            continue;
+                        }
+                        if names.insert(d.name.as_str()) {
+                            seen.push((d.name.as_str(), ObjId::default(), r));
+                        }
+                    }
                 }
                 seen.sort_by(|a, b| a.0.cmp(b.0));
                 (

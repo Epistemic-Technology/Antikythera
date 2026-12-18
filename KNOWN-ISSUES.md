@@ -16,12 +16,12 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 182 |
+| 2. Wrong in a specific interaction | 181 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 129 |
-| 7. Tools and performance | 48 |
+| 7. Tools and performance | 49 |
 
 ## 1. Wrong in ordinary play
 
@@ -783,9 +783,6 @@ touch the most played cards come first.
 
 ### Choices and prompts
 
-- **A card name choice offers only the cards in the game.** "Choose a card
-  name" lists the names, of every face, of the cards in the game; any card
-  name may be chosen (CR 201.4).
 - **"Choose a number" offers 0 to 20 only.**
 - **"Any player may" asks from the active player on.** Some rulings start with
   the controller.
@@ -1702,6 +1699,10 @@ wrong.
   `offer_exile_cast_by`): it looks the card up in the state before the
   action, where it doesn't exist yet. Tibalt's Trickery names the card as it
   was in the library; the others don't.
+- **A card name choice lists every card name in the pool**, some 27,000
+  options (CR 201.4: any name may be chosen). The MCP server's
+  `get_decision`, the bench's model prompts and `aky play` print each one,
+  where a typed name (the MCP `act` tool takes an option's text) would do.
 - **`illegal ... trigger "X" targeting player B` fails instead of passing**
   for a divided "any number of targets" ability (Fury) or when two triggers
   wait together (an evoked Subtlety).
