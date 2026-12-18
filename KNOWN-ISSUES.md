@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 188 |
+| 2. Wrong in a specific interaction | 187 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -39,9 +39,6 @@ touch the most played cards come first.
 
 ### Casting and costs
 
-- **Soulless Jailer doesn't stop a cast made by an effect.** `CantCastFrom`
-  is checked for casts the player makes, not for effect casts (cascade,
-  discover and the like) from the graveyard or exile.
 - **A play permission over exiled cards with a spell filter judges the whole
   card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
   from among cards exiled with this") read the card's printed

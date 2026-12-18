@@ -9337,6 +9337,13 @@ impl GameState {
         if def.is_land() || self.cast_forbidden(p) || self.play_from_banned(card, p) {
             return false;
         }
+        // "Players can't cast noncreature spells from graveyards or
+        // exile." (Soulless Jailer), "... from anywhere other than their
+        // hands": an effect's cast (cascade, discover) is still a cast
+        // from that zone, judged as the face being cast (CR 101.2).
+        if self.cast_from_banned_as(card, face) || self.cast_from_hand_only(card, p) {
+            return false;
+        }
         // "Spells with the chosen name can't be cast." (Meddling Mage),
         // "Your opponents can't cast ...": an effect that lets a card be
         // cast doesn't override a "can't" (CR 101.2).

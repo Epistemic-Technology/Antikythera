@@ -150,3 +150,43 @@ scenario "Shadow of Doubt: only this turn" {
   run_to turn 3 postcombat_main
   assert battlefield A contains "Plains"
 }
+
+# Soulless Jailer: "Players can't cast noncreature spells from graveyards
+# or exile." An effect's cast is a cast too (CR 101.2): cascade can't cast
+# the exiled Living End, which goes to the bottom with the rest.
+scenario "Soulless Jailer: cascade can't cast a noncreature card from exile" {
+  battlefield A: "Forest", "Mountain", "Swamp"
+  battlefield B: "Soulless Jailer"
+  hand A: "Violent Outburst"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Striped Riverwinder"
+  assert library A contains "Living End"
+  assert graveyard A lacks "Living End"
+}
+
+scenario "Soulless Jailer: cascade still casts a creature card from exile" {
+  battlefield A: "Forest", "Mountain", "Swamp"
+  battlefield B: "Soulless Jailer"
+  hand A: "Violent Outburst"
+  library A: "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Soulless Jailer: Torrential Gearhulk can't cast the instant from the graveyard" {
+  battlefield A: 6 "Island"
+  battlefield B: "Soulless Jailer"
+  graveyard A: "Lightning Bolt"
+  hand A: "Torrential Gearhulk"
+  turn 1 A: cast "Torrential Gearhulk"
+  turn 1 A: trigger "Torrential Gearhulk" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Lightning Bolt"
+}
