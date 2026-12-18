@@ -4108,6 +4108,12 @@ impl P {
                 self.pos += 6;
                 self.player_static(antikythera_core::card::PlayerStaticKind::KeepGreenMana)
             }
+            // "Players can't pay life to cast spells or to activate
+            // abilities that aren't mana abilities." (Karn's Sylex).
+            "players" if self.at_words(&["players", "can't", "pay", "life", "for", "costs"]) => {
+                self.pos += 6;
+                self.player_static(antikythera_core::card::PlayerStaticKind::CantPayLifeForCosts)
+            }
             // "Players don't lose unspent mana as steps and phases end."
             "players" if self.at_words(&["players", "don't", "lose", "unspent", "mana"]) => {
                 self.pos += 5;

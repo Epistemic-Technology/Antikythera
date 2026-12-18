@@ -5386,6 +5386,39 @@ impl GameState {
             || !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::LifeCantChange)
     }
 
+    /// Whether a static ability says "Players can't pay life to cast
+    /// spells or to activate abilities that aren't mana abilities."
+    /// (Karn's Sylex; its rulings: 0 life may still be paid, and life paid
+    /// as a spell or ability resolves isn't affected).
+    pub fn cost_life_banned(&self) -> bool {
+        self.player_static_sources > 0
+            && self
+                .player_statics()
+                .any(|(_, k)| k == crate::card::PlayerStaticKind::CantPayLifeForCosts)
+    }
+
+    /// The most life `p` can pay toward the cost of casting a spell
+    /// (CR 601.2h): as `payable_life`, or none above 0 while
+    /// `cost_life_banned`.
+    pub fn payable_cost_life(&self, p: PlayerId) -> i32 {
+        if self.cost_life_banned() {
+            self.player(p).life.min(0)
+        } else {
+            self.payable_life(p)
+        }
+    }
+
+    /// The most life `p` can pay toward the cost of activating `ab`
+    /// (CR 602.2b): a mana ability's as `payable_life`, another's as
+    /// `payable_cost_life`.
+    pub fn payable_ability_life(&self, p: PlayerId, ab: &crate::card::ActivatedAbility) -> i32 {
+        if ab.is_mana_ability() {
+            self.payable_life(p)
+        } else {
+            self.payable_cost_life(p)
+        }
+    }
+
     /// The most life `p` can pay (CR 119.4): their life total, or none
     /// above 0 while it can't change (CR 119.8: "You can't pay any amount
     /// of life except 0.").

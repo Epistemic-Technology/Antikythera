@@ -16035,6 +16035,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::KeepRedMana => "you don't lose unspent red mana".to_string(),
                 K::KeepGreenMana => "you don't lose unspent green mana".to_string(),
                 K::PlayersKeepMana => "players don't lose unspent mana".to_string(),
+                K::CantPayLifeForCosts => "players can't pay life for costs".to_string(),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
                 K::DiceAdvantage => "dice advantage".to_string(),

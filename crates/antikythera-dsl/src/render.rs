@@ -44854,6 +44854,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::PlayersKeepMana => {
                     "players don't lose unspent mana as steps and phases end".to_string()
                 }
+                K::CantPayLifeForCosts => "players can't pay life to cast spells or to activate abilities that aren't mana abilities".to_string(),
                 K::PayLifeExiles => "if you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead".to_string(),
                 K::LostManaBecomesRed => {
                     "if you would lose unspent mana, that mana becomes red instead".to_string()

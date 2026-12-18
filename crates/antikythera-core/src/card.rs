@@ -11650,6 +11650,11 @@ pub enum PlayerStaticKind {
     /// (Upwelling; CR 500.4): no player's mana empties from their pool,
     /// restricted mana included, while the source is on the battlefield.
     PlayersKeepMana,
+    /// "Players can't pay life to cast spells or to activate abilities
+    /// that aren't mana abilities." (Karn's Sylex; CR 119.4, 601.2h,
+    /// 602.2b): every player, while the source is on the battlefield; life
+    /// paid as a spell or ability resolves, and 0 life, still can be.
+    CantPayLifeForCosts,
     /// "If you would lose unspent mana, that mana becomes red instead."
     /// (Ozai, the Phoenix King; CR 500.4, 106.4): as each step and phase
     /// ends, the controller's mana stays in their pool as red mana, any

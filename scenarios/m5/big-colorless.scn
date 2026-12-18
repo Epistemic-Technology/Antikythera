@@ -43,3 +43,74 @@ scenario "Sundering Titan: leaving, its controller's own only Swamp must be chos
   assert graveyard B contains "Plains"
   assert graveyard B contains "Island"
 }
+
+scenario "Karn's Sylex: enters tapped" {
+  battlefield A: 3 "Wastes"
+  hand A: "Karn's Sylex"
+  turn 1 A: cast "Karn's Sylex"
+  run_to turn 1 end
+  assert tapped "Karn's Sylex"
+}
+
+scenario "Karn's Sylex: Phyrexian mana can't be paid with life" {
+  battlefield A: "Karn's Sylex", "Swamp", "Wastes"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dismember"
+  illegal turn 1 A: cast "Dismember" paying_life 2 targeting "Grizzly Bears"
+  illegal turn 1 A: cast "Dismember" paying_life 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dismember"
+  assert life A 20
+}
+
+scenario "Karn's Sylex: without it, Dismember is cast for life" {
+  battlefield A: "Swamp", "Wastes"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dismember"
+  turn 1 A: cast "Dismember" paying_life 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 16
+}
+
+scenario "Karn's Sylex: an opponent's fetch land can't be activated" {
+  battlefield A: "Karn's Sylex"
+  battlefield B: "Polluted Delta"
+  library B: "Island"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Polluted Delta"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Polluted Delta"
+  assert life B 20
+}
+
+scenario "Karn's Sylex: a mana ability may still cost life" {
+  battlefield A: "Karn's Sylex", "Sunbaked Canyon"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 19
+}
+
+scenario "Karn's Sylex: X 2 destroys each nonland permanent with mana value 2 or less" {
+  battlefield A: "Karn's Sylex", 2 "Wastes", "Ornithopter"
+  battlefield B: "Grizzly Bears", "Mind Stone", "Serra Angel", "Forest"
+  turn 1 A: activate "Karn's Sylex" x 2
+  run_to turn 1 end
+  assert exile A contains "Karn's Sylex"
+  assert graveyard A contains "Ornithopter"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Mind Stone"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Karn's Sylex: only as a sorcery" {
+  battlefield A: "Karn's Sylex", 2 "Wastes"
+  start turn 2 B upkeep
+  illegal turn 2 upkeep A: activate "Karn's Sylex" x 1
+  run_to turn 2 draw
+  assert battlefield A contains "Karn's Sylex"
+}

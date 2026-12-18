@@ -1,0 +1,8 @@
+card "Karn's Sylex" {
+  oracle_id c5e817f9-a003-45b5-8e16-1746e6096166
+  cost {3}
+  type Legendary Artifact
+  enters tapped
+  players can't pay life for costs
+  activated {X}, {T}, exile this, sorcery: destroy each single nonland permanent with mana value X or less
+}
