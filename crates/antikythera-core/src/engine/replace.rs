@@ -3820,6 +3820,17 @@ impl GameState {
             return 0;
         }
         if self.mid.pending.is_none() {
+            // What the player has looked at so far (CR 701.20a, 401.2):
+            // they decide knowing it.
+            let bit = 1u8 << player.index().min(7);
+            self.mid.seen = self
+                .objects
+                .iter()
+                .filter(|(_, o)| {
+                    o.revealed & bit != 0 && matches!(o.zone, Zone::Library | Zone::Hand)
+                })
+                .map(|(id, o)| (id, o.zone))
+                .collect();
             self.mid.pending = Some(Decision {
                 player,
                 kind,

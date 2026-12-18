@@ -547,6 +547,7 @@ impl Engine {
             next: 0,
             pending: None,
             armed: true,
+            seen: Vec::new(),
         };
         if let Some((p, c)) = action {
             self.state.apply_choice(p, c);
@@ -554,7 +555,19 @@ impl Engine {
         let result = self.state.run();
         if let Some(pending) = self.state.mid.pending.take() {
             let answers = std::mem::take(&mut self.state.mid.answers);
+            let zones = std::mem::take(&mut self.state.mid.seen);
             self.restore(snapshot, log_len);
+            // The cards the action showed the player before asking stay
+            // known while the question is open (the state is the one
+            // before the action): the same card in the same zone.
+            let bit = 1u8 << pending.player.index().min(7);
+            for (id, zone) in zones {
+                if let Some(o) = self.state.objects.get_mut(id)
+                    && o.zone == zone
+                {
+                    o.revealed |= bit;
+                }
+            }
             self.snapshot = Some(Box::new(Snapshot {
                 action: saved_action,
                 answers,

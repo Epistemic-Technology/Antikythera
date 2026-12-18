@@ -31396,6 +31396,20 @@ impl GameState {
                 // plus the sacrificed creature's mana value." (Birthing
                 // Ritual): `Some(None)` when none was sacrificed.
                 let sac_x: Option<Option<usize>> = if *sac_first {
+                    // The player looks first, then decides (its text's
+                    // order): the cards are seen as the sacrifice is asked.
+                    let bit = 1u8 << p.index().min(7);
+                    let looked: SmallVec<[ObjId; 8]> = self
+                        .player(p)
+                        .library
+                        .iter()
+                        .rev()
+                        .take(n)
+                        .copied()
+                        .collect();
+                    for id in looked {
+                        self.objects[id].revealed |= bit;
+                    }
                     Some(self.dig_sacrifice(p))
                 } else {
                     None

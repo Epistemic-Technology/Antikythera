@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 185 |
+| 2. Wrong in a specific interaction | 184 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -521,10 +521,6 @@ touch the most played cards come first.
   Strionic Resonator copying The Cloning of Shredder's chapter I, two cards
   are exiled, and chapter II makes a token of each instead of one.
   `scenarios/unconfirmed/zones-open.scn`.
-- **Birthing Ritual asks for the sacrifice before the player sees the top
-  seven cards.** By its text the player looks first; the engine asks whether
-  to sacrifice, then reads the cards (`Effect::Dig::sac_first`), so a player
-  or agent decides without the information the rules give.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).

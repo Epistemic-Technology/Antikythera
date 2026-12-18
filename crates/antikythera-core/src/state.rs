@@ -1711,6 +1711,12 @@ pub struct MidDecision {
     /// be asked and the action replayed. Without one a question can't be
     /// put: the first option stands (`GameState::choose_mid`).
     pub armed: bool,
+    /// The cards in libraries and hands the player asked `pending` had
+    /// seen as it was asked: what the action showed them before the
+    /// question ("look at the top seven cards of your library. Then you
+    /// may sacrifice a creature."), kept in the state put back while it
+    /// is open. Each with the zone it was seen in.
+    pub seen: Vec<(crate::ids::ObjId, Zone)>,
 }
 
 /// An object's current characteristics (CR 109.3), derived from printed
