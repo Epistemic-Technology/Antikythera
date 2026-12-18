@@ -10352,6 +10352,29 @@ pub enum Effect {
     /// have been, `ThisWayLog::unchosen` (`Recipient::Rest`, "Destroy the
     /// rest."; `StatusQuals::unchosen`, "all other creatures").
     ChooseFor(Box<ChooseFor>),
+    /// "Each player chooses a number of lands they control equal to the
+    /// number of lands controlled by the player who controls the fewest,
+    /// then sacrifices the rest. Players sacrifice creatures and discard
+    /// cards the same way." (Restore Balance): each step in order, each
+    /// player in turn order from the active player choosing what to keep
+    /// (knowing the choices before theirs), then everything not kept
+    /// sacrificed or discarded at once.
+    Balance(Vec<BalanceKind>),
+    /// "Shuffle all permanents you own into your library, then reveal
+    /// that many cards from the top of your library. Put all non-Aura
+    /// permanent cards revealed this way onto the battlefield, then do the
+    /// same for Aura cards, then put the rest on the bottom of your library
+    /// in a random order." (Glimpse of Tomorrow): tokens count toward
+    /// "that many" (the ruling).
+    ReshufflePermanents,
+    /// "Choose 1, 2, or 3 at random. Its controller mills that many cards,
+    /// then exiles cards from the top of their library until they exile a
+    /// nonland card with a different name than that spell. They may cast
+    /// that card without paying its mana cost. Then they put the exiled
+    /// cards on the bottom of their library in a random order." (Tibalt's
+    /// Trickery, after "Counter target spell."): the `n`th target, as it
+    /// last existed, names the spell and its controller.
+    Trickery(u8),
     /// "Choose two target creatures controlled by the same player. That
     /// player sacrifices one of them of their choice." (Incriminate,
     /// Cannibalize, Trial of Agony): targets `first` and `first + 1`; the
@@ -10808,6 +10831,8 @@ impl Effect {
                 | Effect::ExileChosen { .. }
                 | Effect::PlayerChooses { .. }
                 | Effect::ChooseFor(_)
+                | Effect::Balance(_)
+                | Effect::ReshufflePermanents
                 | Effect::PickTarget { .. }
                 | Effect::AddCountersOneOf { .. }
                 | Effect::CountersEachColor { .. }
@@ -10854,6 +10879,7 @@ impl Effect {
                 | Effect::SuspendTick
                 | Effect::Cascade
                 | Effect::Ripple
+                | Effect::Trickery(_)
                 | Effect::Counter {
                     dest: CounteredTo::LibraryTopOrBottom,
                     ..
@@ -11096,6 +11122,17 @@ pub const MOVE_X: u32 = u32::MAX - 1;
 /// a target ("If that land is a Mountain, add {R}."), judged as it is or
 /// as it last existed (CR 608.2h).
 pub const IF_TRIGGER_OBJ: u8 = 254;
+
+/// One step of `Effect::Balance`.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum BalanceKind {
+    /// Lands each player controls, the rest sacrificed.
+    Lands,
+    /// Creatures each player controls, the rest sacrificed.
+    Creatures,
+    /// Cards in each player's hand, the rest discarded.
+    Hand,
+}
 
 /// `Effect::ChooseFor`: what is chosen, for whom, and by whom.
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -12126,6 +12163,12 @@ pub enum GrantedWay {
     /// mana cost.": cast from the graveyard if its owner discarded it this
     /// turn.
     Mayhem(Option<crate::mana::ManaCost>),
+    /// Escape (CR 702.138a), in a graveyard: "Each nonland card in your
+    /// graveyard has escape. The escape cost is equal to the card's mana
+    /// cost plus exile three other cards from your graveyard." (Underworld
+    /// Breach): cast from the graveyard for its mana cost and this many
+    /// other cards from its owner's graveyard exiled (`AltCast::Escape`).
+    Escape(u32),
     /// Warp (CR 702.185a), cast from the hand for this cost.
     Warp(crate::mana::ManaCost),
     /// Miracle (CR 702.94a) for this cost, in a hand: the card is revealed
@@ -14826,6 +14869,11 @@ pub struct Cost {
     /// rather than discarded.
     #[serde(default)]
     pub discard_exile: bool,
+    /// "Exile a blue card with mana value X from your hand" (the Shoals,
+    /// CR 118.9, 107.3): the card exiled sets the spell's X to its mana
+    /// value.
+    #[serde(default)]
+    pub discard_x_value: bool,
     /// A loyalty ability's cost (CR 606): +N puts, −N removes that many
     /// loyalty counters; nonzero marks the ability as a loyalty ability
     /// (sorcery speed, one per planeswalker per turn, CR 606.3).
@@ -15221,6 +15269,7 @@ impl Cost {
             discard_random: false,
             discard_filter: None,
             discard_exile: false,
+            discard_x_value: false,
             loyalty: 0,
             loyalty_x: false,
             loyalty_ability: false,
@@ -20400,6 +20449,11 @@ impl CardPool {
             || def.abilities.iter().any(|a| {
                 matches!(a, AbilityDef::CostChange(cc)
                     if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)))
+                    // "Each nonland card in your graveyard has escape."
+                    // (Underworld Breach): escape's other cards are asked
+                    // as a spell is paid for.
+                    || matches!(a, AbilityDef::CardGrant(g)
+                        if matches!(g.grant, GrantedWay::Escape(_)))
             });
         def.mana_req = def.mana_cost.requirements(0);
         def.targeted_life = def

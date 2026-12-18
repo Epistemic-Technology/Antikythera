@@ -1,0 +1,380 @@
+# Underworld Breach, Restore Balance, Glimpse of Tomorrow, Tibalt's
+# Trickery, Shatterskull Smashing, Disrupting Shoal (the cascade-combo
+# staples).
+
+scenario "underworld breach: a bolt in the graveyard escapes for {R} and three other cards" {
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Opt"
+  assert exile A contains "Forest"
+  assert exile A contains "Thoughtseize"
+  # Escape doesn't exile the spell: the bolt is back in the graveyard.
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A count 1
+}
+
+scenario "underworld breach: the same bolt escapes again while fuel lasts" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Thoughtseize", "Island", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A count 1
+  assert exile A count 6
+}
+
+scenario "underworld breach: with only two other cards there is no escape" {
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Lightning Bolt", "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+}
+
+scenario "underworld breach: lands in the graveyard don't gain escape" {
+  battlefield A: "Underworld Breach", "Island"
+  graveyard A: "Forest", "Opt", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Forest"
+  turn 1 A: check can_cast "Opt"
+  run_to turn 1 end
+}
+
+scenario "underworld breach: only its controller's graveyard" {
+  battlefield A: "Mountain"
+  battlefield B: "Underworld Breach"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+}
+
+scenario "underworld breach: a card with no mana cost can't escape" {
+  battlefield A: "Underworld Breach", 4 "Mountain"
+  graveyard A: "Living End", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Living End"
+  run_to turn 1 end
+}
+
+scenario "underworld breach: a sorcery escapes only at sorcery speed" {
+  battlefield A: "Underworld Breach", "Swamp"
+  graveyard A: "Thoughtseize", "Opt", "Forest", "Island"
+  start turn 2 B precombat_main
+  turn 2 A: check cannot_cast "Thoughtseize"
+  run_to turn 2 end
+}
+
+scenario "underworld breach is sacrificed at the beginning of the end step, the opponent's too" {
+  battlefield A: "Underworld Breach"
+  battlefield B: "Underworld Breach"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Underworld Breach"
+  assert battlefield B lacks "Underworld Breach"
+  assert graveyard A contains "Underworld Breach"
+}
+
+scenario "underworld breach: a creature card escapes onto the battlefield" {
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Monastery Swiftspear", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monastery Swiftspear" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Monastery Swiftspear"
+  assert exile A count 3
+}
+
+scenario "disrupting shoal pitching a two-drop counters a two-mana-value spell" {
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Snapcaster Mage"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Snapcaster Mage" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert exile A contains "Snapcaster Mage"
+  assert graveyard A contains "Disrupting Shoal"
+}
+
+scenario "disrupting shoal pitching a card of the wrong mana value does nothing" {
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Brainstorm"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Brainstorm" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+  assert exile A contains "Brainstorm"
+}
+
+scenario "disrupting shoal can't pitch a card that isn't blue" {
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Lightning Bolt"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: check cannot_cast "Disrupting Shoal"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+}
+
+scenario "disrupting shoal hard-cast for X 1 counters a one-drop" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Disrupting Shoal"
+  hand B: "Ragavan, Nimble Pilferer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ragavan, Nimble Pilferer"
+  turn 2 A: cast "Disrupting Shoal" x 1 targeting "Ragavan, Nimble Pilferer" in response to "Ragavan, Nimble Pilferer"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+}
+
+scenario "disrupting shoal hard-cast for X 0 doesn't counter a one-drop" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Disrupting Shoal"
+  hand B: "Ragavan, Nimble Pilferer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ragavan, Nimble Pilferer"
+  turn 2 A: cast "Disrupting Shoal" targeting "Ragavan, Nimble Pilferer" in response to "Ragavan, Nimble Pilferer"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Ragavan, Nimble Pilferer"
+}
+
+scenario "shatterskull smashing for X 3 divides 3 damage between two creatures" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Tarmogoyf", "Dark Confidant"
+  graveyard B: "Opt"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 3 targeting "Tarmogoyf", "Dark Confidant" dividing 2, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dark Confidant"
+  assert battlefield B contains "Tarmogoyf"
+  assert damage "Tarmogoyf" 2
+}
+
+scenario "shatterskull smashing for X 6 divides twice X: 12 damage" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Primeval Titan", "Wurmcoil Engine"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 6 targeting "Primeval Titan", "Wurmcoil Engine" dividing 6, 6
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Primeval Titan"
+  assert graveyard B contains "Wurmcoil Engine"
+}
+
+scenario "shatterskull smashing for X 5 divides only 5" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Primeval Titan"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 5 targeting "Primeval Titan" dividing 5
+  run_to turn 1 postcombat_main
+  assert damage "Primeval Titan" 5
+}
+
+scenario "shatterskull smashing can't target a player" {
+  battlefield A: 5 "Mountain"
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shatterskull Smashing" x 3 targeting player B dividing 3
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "shatterskull, the hammer pass: pay 3 life and it enters untapped" {
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shatterskull, the Hammer Pass"
+  turn 1 A: accept "Shatterskull, the Hammer Pass"
+  run_to turn 1 postcombat_main
+  assert untapped "Shatterskull, the Hammer Pass"
+  assert life A 17
+}
+
+scenario "shatterskull, the hammer pass: don't pay and it enters tapped" {
+  hand A: "Shatterskull Smashing // Shatterskull, the Hammer Pass"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shatterskull, the Hammer Pass"
+  turn 1 A: decline "Shatterskull, the Hammer Pass"
+  run_to turn 1 postcombat_main
+  assert tapped "Shatterskull, the Hammer Pass"
+  assert life A 20
+}
+
+scenario "restore balance off cascade: the opponent sacrifices down to the fewest lands and creatures and discards down to the fewest cards" {
+  battlefield A: "Mountain", "Plains", "Forest"
+  battlefield B: "Forest", "Island", "Swamp", "Plains", "Mountain", "Tarmogoyf", "Dark Confidant"
+  hand A: "Violent Outburst"
+  hand B: "Lightning Bolt", "Opt", "Counterspell"
+  library A: "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: choose "Island"
+  turn 1 B: choose "Plains"
+  turn 1 B: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Restore Balance"
+  assert battlefield B contains "Island"
+  assert battlefield B contains "Plains"
+  assert battlefield B contains "Swamp"
+  assert battlefield B lacks "Forest"
+  assert battlefield B lacks "Mountain"
+  assert battlefield B lacks "Tarmogoyf"
+  assert battlefield B lacks "Dark Confidant"
+  assert hand B count 0
+  assert graveyard B contains "Counterspell"
+  assert battlefield A count 3
+}
+
+scenario "restore balance: the player with fewer keeps everything, and the hand step counts the hand after the lands and creatures" {
+  battlefield A: "Mountain", "Plains", "Forest", "Ornithopter"
+  battlefield B: 4 "Island", "Tarmogoyf", "Dark Confidant"
+  hand A: "Violent Outburst", "Opt"
+  hand B: "Lightning Bolt", "Counterspell"
+  library A: "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: choose "Dark Confidant"
+  turn 1 B: choose "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A count 4
+  assert hand A count 1
+  assert battlefield B count 4
+  assert battlefield B contains "Dark Confidant"
+  assert graveyard B contains "Tarmogoyf"
+  assert hand B count 1
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "restore balance has no mana cost: it can't be cast from the hand" {
+  battlefield A: 6 "Plains"
+  hand A: "Restore Balance"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Restore Balance"
+  run_to turn 1 end
+}
+
+scenario "restore balance suspended for {W} is cast six upkeeps later" {
+  battlefield A: "Plains"
+  hand A: "Restore Balance"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Restore Balance"
+  run_to turn 11 precombat_main
+  assert exile A contains "Restore Balance"
+  run_to turn 13 precombat_main
+  assert graveyard A contains "Restore Balance"
+}
+
+scenario "glimpse of tomorrow off cascade: every permanent comes back, the Aura last, attached to the creature" {
+  battlefield A: "Mountain", "Forest", "Plains", "Tarmogoyf", "Rancor" on "Tarmogoyf"
+  hand A: "Violent Outburst"
+  library A: "Glimpse of Tomorrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Glimpse of Tomorrow"
+  assert battlefield A count 5
+  assert battlefield A contains "Tarmogoyf"
+  assert attached "Rancor" to "Tarmogoyf"
+  assert library A count 0
+}
+
+scenario "glimpse of tomorrow: a token counts toward the cards revealed, and ceases to exist" {
+  battlefield A: "Mountain", "Forest", "Plains", "Treasure"
+  hand A: "Violent Outburst"
+  library A: "Glimpse of Tomorrow", 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield A count 4
+  assert battlefield A lacks "Treasure"
+  assert library A count 5
+}
+
+scenario "glimpse of tomorrow: the opponent's permanents stay" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  battlefield B: "Tarmogoyf", "Island"
+  hand A: "Violent Outburst"
+  library A: "Glimpse of Tomorrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield B count 2
+  assert battlefield A count 3
+}
+
+
+scenario "tibalt's trickery on the opponent's creature: it's countered and they get the next nonland card with another name, free" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Tibalt's Trickery"
+  hand B: "Tarmogoyf"
+  library B: "Forest", "Forest", "Forest", "Tarmogoyf", "Dark Confidant", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Tibalt's Trickery" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert battlefield B contains "Dark Confidant"
+  assert battlefield B lacks "Tarmogoyf"
+  assert library B contains "Tarmogoyf"
+  assert exile B count 0
+}
+
+scenario "tibalt's trickery: the free card may be declined, and goes to the bottom with the rest" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Tibalt's Trickery"
+  hand B: "Tarmogoyf"
+  library B: "Forest", "Forest", "Forest", "Dark Confidant", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Tibalt's Trickery" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  turn 2 B: decline "Dark Confidant"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Dark Confidant"
+  assert library B contains "Dark Confidant"
+  assert library B contains "Island"
+}
+
+scenario "tibalt's trickery on its caster's own spell: the combo casts a bolt for free" {
+  battlefield A: 3 "Mountain"
+  hand A: "Tibalt's Trickery", "Lightning Bolt"
+  library A: "Forest", "Forest", "Forest", "Lightning Bolt", "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Tibalt's Trickery" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Opt"
+  assert library A contains "Lightning Bolt"
+}
+
+scenario "tibalt's trickery: a spell that can't be countered still gives its controller the mill and the free card" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 6 "Forest"
+  hand A: "Tibalt's Trickery"
+  hand B: "Carnage Tyrant"
+  library B: "Forest", "Forest", "Forest", "Dark Confidant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Carnage Tyrant"
+  turn 2 A: cast "Tibalt's Trickery" targeting "Carnage Tyrant" in response to "Carnage Tyrant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Carnage Tyrant"
+  assert battlefield B contains "Dark Confidant"
+}

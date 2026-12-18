@@ -7370,7 +7370,10 @@ fn hand_exile_text(cost: &crate::ast::Cost, card: &Card) -> String {
         .as_ref()
         .map_or(String::new(), |f| card_filter_phrase(f, card) + " ");
     let n = Num::N(cost.discard.max(1));
-    let what = if cost.discard <= 1 {
+    let what = if cost.discard_x_value {
+        // "exile a blue card with mana value X from your hand".
+        format!("{} with mana value X", with_article(&format!("{kind}card")))
+    } else if cost.discard <= 1 {
         with_article(&format!("{kind}card"))
     } else {
         format!("{} {kind}cards", count_words(n, "a"))
@@ -16857,6 +16860,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "{} in your graveyard gain \"You may cast this card from your graveyard\" until end of turn",
             cards_phrase(f, ctx.card, true)
         )),
+        // "Each player chooses a number of lands they control equal to the
+        // number of lands controlled by the player who controls the
+        // fewest, then sacrifices the rest. Players sacrifice creatures and
+        // discard cards the same way." (Restore Balance).
+        // Tibalt's Trickery, after "Counter target spell.".
+        Effect::Trickery(_) => Clause::imperative(
+            "choose 1, 2, or 3 at random. Its controller mills that many cards, then exiles cards from the top of their library until they exile a nonland card with a different name than that spell. They may cast that card without paying its mana cost. Then they put the exiled cards on the bottom of their library in a random order".to_string(),
+        ),
+        // Glimpse of Tomorrow.
+        Effect::ReshufflePermanents => Clause::imperative(
+            "shuffle all permanents you own into your library, then reveal that many cards from the top of your library. Put all non-Aura permanent cards revealed this way onto the battlefield, then do the same for Aura cards, then put the rest on the bottom of your library in a random order".to_string(),
+        ),
+        Effect::Balance(kinds) => {
+            use antikythera_core::card::BalanceKind;
+            let rest: Vec<&str> = kinds[1..]
+                .iter()
+                .map(|k| match k {
+                    BalanceKind::Lands => "sacrifice lands",
+                    BalanceKind::Creatures => "sacrifice creatures",
+                    BalanceKind::Hand => "discard cards",
+                })
+                .collect();
+            let mut s = "each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest".to_string();
+            if !rest.is_empty() {
+                let _ = write!(s, ". Players {} the same way", rest.join(" and "));
+            }
+            Clause::imperative(s)
+        }
         Effect::SwitchPt { to } => {
             let o = ctx.obj(*to);
             // "Switch the power and toughness of each of up to two target
@@ -25846,6 +25877,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         }
             });
             let cond = match (check.tense, has) {
+                // "Counter target spell if its mana value is X."
+                // (Disrupting Shoal).
+                (TargetTense::Is, _)
+                    if !check.it
+                        && (Filter {
+                            status: antikythera_core::card::StatusQuals::default(),
+                            mana_value: None,
+                            ..f.clone()
+                        }) == Filter::default()
+                        && f.mana_value == Some((antikythera_core::card::Cmp::Exactly, 0))
+                        && f.status
+                            == antikythera_core::card::StatusQuals {
+                                mana_value_x: true,
+                                ..antikythera_core::card::StatusQuals::default()
+                            } =>
+                {
+                    "its mana value is X".to_string()
+                }
                 (TargetTense::Is, _) if let Some(stat) = greatest_all => {
                     let stat = match stat {
                         antikythera_core::card::Stat::Power => "power",
@@ -28946,6 +28995,10 @@ fn card_grant_text(
         Granted::Flashback(Some(c)) => format!("flashback {c}"),
         Granted::Mayhem(None) => "mayhem. The mayhem cost is equal to its mana cost".to_string(),
         Granted::Mayhem(Some(c)) => format!("mayhem {c}"),
+        Granted::Escape(n) => format!(
+            "escape. The escape cost is equal to the card's mana cost plus exile {} other cards from your graveyard",
+            number_word(*n)
+        ),
         Granted::Warp(c) => format!("warp {c}"),
         Granted::Miracle(c) => format!("miracle {c}"),
         Granted::Retrace => "retrace".to_string(),

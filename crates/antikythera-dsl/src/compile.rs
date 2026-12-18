@@ -5134,6 +5134,7 @@ impl Compiler<'_> {
             discard_random: c.discard_random,
             discard_filter: c.discard_filter.as_ref().map(|f| self.filter(f)),
             discard_exile: c.discard_exile,
+            discard_x_value: c.discard_x_value,
             loyalty: c.loyalty.unwrap_or(0),
             loyalty_x: c.loyalty_x,
             loyalty_ability: c.loyalty.is_some() || c.loyalty_x,
@@ -10319,6 +10320,9 @@ impl Compiler<'_> {
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
+            Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
+            Effect::ReshufflePermanents => out.push(CoreEffect::ReshufflePermanents),
+            Effect::Trickery(n) => out.push(CoreEffect::Trickery(*n)),
             Effect::GrantFlashback {
                 to,
                 harmonize,
@@ -14213,6 +14217,7 @@ impl Compiler<'_> {
                 let grant = match grant {
                     crate::ast::Granted::Flashback(c) if !hand => GrantedWay::Flashback(c.clone()),
                     crate::ast::Granted::Mayhem(c) if !hand => GrantedWay::Mayhem(c.clone()),
+                    crate::ast::Granted::Escape(n) if !hand => GrantedWay::Escape(*n),
                     crate::ast::Granted::Warp(c) if hand => GrantedWay::Warp(c.clone()),
                     crate::ast::Granted::Miracle(c) if hand => GrantedWay::Miracle(c.clone()),
                     crate::ast::Granted::Retrace if !hand => GrantedWay::Retrace,

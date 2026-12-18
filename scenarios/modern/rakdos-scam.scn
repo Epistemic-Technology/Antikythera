@@ -1,0 +1,498 @@
+# Rakdos / Grixis Scam and midrange: passing scenarios.
+
+scenario "scam: evoked solitude + undying malice exiles two, returns 4/3 tapped, and a second removal kills it for good" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant", "Craw Wurm", 2 "Blood Crypt"
+  hand A: "Solitude", "Savannah Lions", "Undying Malice"
+  hand B: "Terminate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 1 A: cast "Undying Malice" targeting "Solitude" in response to trigger "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Craw Wurm"
+  turn 2 B: cast "Terminate" targeting "Solitude"
+  run_to turn 1 end
+  assert battlefield A contains "Solitude"
+  assert tapped "Solitude"
+  assert pt "Solitude" 4 3
+  assert counters "Solitude" +1/+1 1
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+  assert life B 29
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Solitude"
+  assert battlefield A lacks "Solitude"
+}
+
+scenario "scam vs leyline of the void: the evoked creature is exiled, never dies, and undying malice returns nothing" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant", "Leyline of the Void"
+  hand A: "Solitude", "Savannah Lions", "Undying Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  turn 1 A: cast "Undying Malice" targeting "Solitude" in response to trigger "Solitude"
+  run_to turn 1 end
+  assert battlefield A lacks "Solitude"
+  assert exile A contains "Solitude"
+  assert exile A contains "Undying Malice"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "endurance flashed in response to undying malice's return trigger: the card goes to the library and doesn't return" {
+  battlefield A: "Bloodtithe Harvester", "Swamp"
+  battlefield B: "Mountain", 3 "Forest"
+  hand A: "Undying Malice"
+  hand B: "Lightning Bolt", "Endurance"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Bloodtithe Harvester"
+  turn 2 A: cast "Undying Malice" targeting "Bloodtithe Harvester" in response to "Lightning Bolt"
+  turn 2 B: cast "Endurance" in response to trigger "Bloodtithe Harvester"
+  turn 2 B: trigger "Endurance" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Bloodtithe Harvester"
+  assert graveyard A lacks "Bloodtithe Harvester"
+  assert library A contains "Bloodtithe Harvester"
+  assert library A contains "Undying Malice"
+}
+
+scenario "kalitas: the opponent's feign death creature is exiled instead of dying, and kalitas's controller gets a zombie" {
+  battlefield A: "Kalitas, Traitor of Ghet", "Blood Crypt", "Swamp"
+  battlefield B: "Hill Giant", "Swamp"
+  hand A: "Terminate"
+  hand B: "Feign Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminate" targeting "Hill Giant"
+  turn 1 B: cast "Feign Death" targeting "Hill Giant" in response to "Terminate"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Zombie"
+}
+
+scenario "kroxa hard-cast with undying malice: it returns, still didn't escape, and is sacrificed again; two discard triggers" {
+  battlefield A: 2 "Swamp", "Mountain"
+  hand A: "Kroxa, Titan of Death's Hunger", "Undying Malice"
+  hand B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger"
+  turn 1 A: cast "Undying Malice" targeting "Kroxa, Titan of Death's Hunger" in response to trigger "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Kroxa, Titan of Death's Hunger"
+  assert graveyard A contains "Kroxa, Titan of Death's Hunger"
+  assert graveyard B contains "Mountain"
+  assert life B 14
+}
+
+scenario "kroxa escaped: it stays, the enters trigger takes a spell, and the attack trigger takes a land for 3 more" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  graveyard A: "Kroxa, Titan of Death's Hunger", "Thoughtseize", "Lightning Bolt", "Terminate", "Unholy Heat", "Fatal Push"
+  hand B: "Lightning Bolt"
+  library B: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger" from graveyard
+  turn 3 A: attack "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kroxa, Titan of Death's Hunger"
+  assert graveyard B contains "Lightning Bolt"
+  assert life B 20
+  assert graveyard A count 0
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Forest"
+  assert life B 11
+}
+
+scenario "leyline of the void: a hard-cast kroxa is exiled when sacrificed, so it can never escape" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Leyline of the Void"
+  hand A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Kroxa, Titan of Death's Hunger"
+  assert graveyard A lacks "Kroxa, Titan of Death's Hunger"
+  # B's own discard is not affected by B's own Leyline.
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "endurance in the upkeep takes kroxa's escape fuel: no escape that turn" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  battlefield B: 3 "Forest"
+  graveyard A: "Kroxa, Titan of Death's Hunger", "Thoughtseize", "Lightning Bolt", "Terminate", "Unholy Heat", "Fatal Push"
+  hand B: "Endurance"
+  start turn 2 B end
+  turn 2 end B: cast "Endurance"
+  turn 2 end B: trigger "Endurance" targeting player A
+  turn 3 A: check cannot_cast "Kroxa, Titan of Death's Hunger"
+  run_to turn 3 postcombat_main
+  assert graveyard A count 0
+  assert library A contains "Kroxa, Titan of Death's Hunger"
+}
+
+scenario "sheoldred and bowmasters: the draw step costs 2, then opt's draw costs 2 more and a ping, and the opponent dies" {
+  life B 5
+  battlefield A: "Sheoldred, the Apocalypse", "Orcish Bowmasters"
+  battlefield B: "Island"
+  hand B: "Opt"
+  library B: "Island", "Island", "Island"
+  start turn 2 B upkeep
+  turn 2 B: cast "Opt"
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 precombat_main
+  assert life B 3
+  run_to end
+  assert winner A
+}
+
+scenario "sheoldred: fable's chapter two rummages two, the controller gains 4, and the opponent's bowmasters pings twice" {
+  battlefield A: "Sheoldred, the Apocalypse", "Fable of the Mirror-Breaker" with 1 lore
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Mountain", "Swamp"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 3 A upkeep
+  turn 3 A: choose "Mountain"
+  turn 3 A: choose "Swamp"
+  turn 3 B: trigger "Orcish Bowmasters" targeting player A
+  turn 3 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Swamp"
+  assert hand A count 3
+  assert life A 24
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "reflection of kiki-jiki can't copy sheoldred, a legend" {
+  battlefield A: "Reflection of Kiki-Jiki", "Sheoldred, the Apocalypse", 2 "Mountain"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Reflection of Kiki-Jiki" targeting "Sheoldred, the Apocalypse"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Sheoldred, the Apocalypse"
+}
+
+scenario "fable line: goblin on chapter one, its attack makes a treasure, chapter two rummages" {
+  battlefield A: 3 "Mountain"
+  hand A: "Fable of the Mirror-Breaker", "Swamp"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fable of the Mirror-Breaker"
+  turn 3 A: choose "Swamp"
+  turn 3 A: choose done
+  turn 3 A: attack "Goblin Shaman"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin Shaman"
+  assert counters "Fable of the Mirror-Breaker" lore 1
+  run_to turn 3 postcombat_main
+  assert counters "Fable of the Mirror-Breaker" lore 2
+  assert graveyard A contains "Swamp"
+  assert battlefield A contains "Treasure"
+  assert life B 18
+}
+
+scenario "bloodtithe harvester with one blood: -2/-2, a 6/4 survives" {
+  battlefield A: "Bloodtithe Harvester", "Blood"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bloodtithe Harvester" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+  assert pt "Craw Wurm" 4 2
+  assert graveyard A contains "Bloodtithe Harvester"
+}
+
+scenario "bloodtithe harvester with two blood: -4/-4 kills a 6/4" {
+  battlefield A: "Bloodtithe Harvester", 2 "Blood"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bloodtithe Harvester" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains 2 "Blood"
+}
+
+scenario "bloodtithe harvester's ability is sorcery speed: not in the opponent's combat" {
+  battlefield A: "Bloodtithe Harvester", "Blood"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 declare_attackers A: activate "Bloodtithe Harvester" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "cracking a blood token draws: the opponent's bowmasters pings and their sheoldred drains 2" {
+  battlefield A: "Blood", "Mountain"
+  battlefield B: "Orcish Bowmasters", "Sheoldred, the Apocalypse"
+  hand A: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blood"
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Swamp"
+  assert hand A count 1
+  assert life A 17
+  assert battlefield B contains "Orc Army"
+}
+
+scenario "teferi -3 bounces sheoldred and draws: bowmasters pings teferi off its last loyalty and sheoldred no longer drains" {
+  battlefield A: "Orcish Bowmasters", "Sheoldred, the Apocalypse"
+  battlefield B: "Teferi, Time Raveler"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Teferi, Time Raveler" ability 2 targeting "Sheoldred, the Apocalypse"
+  turn 2 A: trigger "Orcish Bowmasters" targeting "Teferi, Time Raveler"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Sheoldred, the Apocalypse"
+  assert battlefield B lacks "Teferi, Time Raveler"
+  assert graveyard B contains "Teferi, Time Raveler"
+  assert life B 20
+}
+
+scenario "teferi -3 on bowmasters itself: it is in hand when teferi draws, so no ping" {
+  battlefield A: "Orcish Bowmasters"
+  battlefield B: "Teferi, Time Raveler"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Teferi, Time Raveler" ability 2 targeting "Orcish Bowmasters"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Orcish Bowmasters"
+  assert counters "Teferi, Time Raveler" loyalty 1
+  assert battlefield A lacks "Orc Army"
+}
+
+scenario "teferi, time raveler: undying malice can't be cast in response to removal" {
+  battlefield A: "Sheoldred, the Apocalypse", "Swamp"
+  battlefield B: "Teferi, Time Raveler", "Mountain"
+  hand A: "Undying Malice"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Sheoldred, the Apocalypse"
+  illegal turn 2 A: cast "Undying Malice" targeting "Sheoldred, the Apocalypse" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Undying Malice"
+}
+
+scenario "kolaghan's command at instant speed: bowmasters back to hand and 2 to the face, then flash it in" {
+  battlefield A: 2 "Blood Crypt", 3 "Swamp"
+  graveyard A: "Orcish Bowmasters"
+  hand A: "Kolaghan's Command"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Kolaghan's Command" mode 3 targeting "Orcish Bowmasters", player B
+  turn 2 end A: wait
+  turn 2 end A: cast "Orcish Bowmasters"
+  turn 2 end A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 3 upkeep
+  assert battlefield A contains "Orcish Bowmasters"
+  assert battlefield A contains "Orc Army"
+  assert life B 17
+}
+
+scenario "kolaghan's command: discard and destroy a treasure in response to its use" {
+  battlefield A: "Blood Crypt", "Swamp", "Mountain"
+  battlefield B: "Treasure"
+  hand A: "Kolaghan's Command"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kolaghan's Command" mode 4 targeting player B, "Treasure"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield B lacks "Treasure"
+}
+
+scenario "undying malice on bowmasters: bolted, it returns 2/2 tapped, pings again, and the army grows" {
+  battlefield A: "Orcish Bowmasters", "Orc Army" with 1 +1/+1, "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Undying Malice"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Orcish Bowmasters"
+  turn 2 A: cast "Undying Malice" targeting "Orcish Bowmasters" in response to "Lightning Bolt"
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Orcish Bowmasters"
+  assert tapped "Orcish Bowmasters"
+  assert pt "Orcish Bowmasters" 2 2
+  assert counters "Orc Army" +1/+1 2
+  assert life B 19
+}
+
+scenario "undying malice on fable's goblin token: the token dies and can't come back" {
+  battlefield A: "Goblin Shaman", "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Undying Malice"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Goblin Shaman"
+  turn 2 A: cast "Undying Malice" targeting "Goblin Shaman" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Goblin Shaman"
+}
+
+scenario "solitude exiles a sheoldred protected by undying malice: exile is not dying, so nothing returns" {
+  battlefield A: "Sheoldred, the Apocalypse", "Swamp"
+  battlefield B: 5 "Plains"
+  hand A: "Undying Malice"
+  hand B: "Solitude"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Undying Malice" targeting "Sheoldred, the Apocalypse" in response to "Solitude"
+  turn 2 B: cast "Solitude"
+  turn 2 B: trigger "Solitude" targeting "Sheoldred, the Apocalypse"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Sheoldred, the Apocalypse"
+  assert battlefield A lacks "Sheoldred, the Apocalypse"
+  assert life A 24
+}
+
+scenario "ragavan exiles the opponent's bowmasters, cast with flash in the combat damage step with the treasure" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Swamp"
+  library B: "Orcish Bowmasters", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 combat_damage A: wait
+  turn 1 combat_damage A: cast "Orcish Bowmasters"
+  turn 1 combat_damage A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 1 end_combat
+  assert battlefield A contains "Orcish Bowmasters"
+  assert battlefield A contains "Orc Army"
+  assert battlefield A lacks "Treasure"
+  assert life B 17
+}
+
+scenario "bowmasters flashed in response to opt: one ping on entering and one for the draw" {
+  battlefield A: "Swamp", "Swamp"
+  battlefield B: "Island"
+  hand A: "Orcish Bowmasters"
+  hand B: "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  turn 2 A: cast "Orcish Bowmasters" in response to "Opt"
+  target A: player B
+  target A: player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "feign death on sheoldred against terminate: it returns 5/6 tapped and drains on the next draw step" {
+  battlefield A: "Sheoldred, the Apocalypse", "Swamp"
+  battlefield B: "Blood Crypt", "Mountain"
+  hand A: "Feign Death"
+  hand B: "Terminate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Terminate" targeting "Sheoldred, the Apocalypse"
+  turn 2 A: cast "Feign Death" targeting "Sheoldred, the Apocalypse" in response to "Terminate"
+  run_to turn 2 postcombat_main
+  assert pt "Sheoldred, the Apocalypse" 5 6
+  assert tapped "Sheoldred, the Apocalypse"
+  run_to turn 3 precombat_main
+  assert life A 22
+  run_to turn 4 precombat_main
+  assert life B 18
+}
+
+scenario "not dead after all on bowmasters: returns with a wicked role, pings again; when the role goes, the opponent loses 1" {
+  battlefield A: "Orcish Bowmasters", "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Not Dead After All"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Orcish Bowmasters"
+  turn 2 A: cast "Not Dead After All" targeting "Orcish Bowmasters" in response to "Lightning Bolt"
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Orcish Bowmasters"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Orcish Bowmasters"
+  assert battlefield A lacks "Wicked Role"
+  assert life B 18
+}
+
+scenario "unholy heat with delirium from fable's rummage: six damage kills sheoldred" {
+  battlefield A: "Fable of the Mirror-Breaker" with 1 lore, "Mountain"
+  battlefield B: "Sheoldred, the Apocalypse"
+  graveyard A: "Thoughtseize", "Fatal Push"
+  hand A: "Swamp", "Bloodtithe Harvester", "Unholy Heat"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 3 A upkeep
+  turn 3 A: choose "Swamp"
+  turn 3 A: choose "Bloodtithe Harvester"
+  turn 3 A: wait
+  turn 3 A: cast "Unholy Heat" targeting "Sheoldred, the Apocalypse"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Sheoldred, the Apocalypse"
+}
+
+scenario "dragon's rage channeler: thoughtseize surveils and the opponent loses no life; you lose 2" {
+  battlefield A: "Dragon's Rage Channeler", "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Lightning Bolt", "Mountain"
+  library A: "Kroxa, Titan of Death's Hunger", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: surveil "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard A contains "Kroxa, Titan of Death's Hunger"
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B contains "Mountain"
+}
+
+scenario "dashed ragavan saved by undying malice: the returned ragavan is a new object and stays at end of turn" {
+  battlefield A: 2 "Mountain", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Ragavan, Nimble Pilferer", "Undying Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 B: block "Ragavan, Nimble Pilferer" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Undying Malice" targeting "Ragavan, Nimble Pilferer"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Ragavan, Nimble Pilferer"
+  assert counters "Ragavan, Nimble Pilferer" +1/+1 1
+  assert hand A lacks "Ragavan, Nimble Pilferer"
+}
+
+scenario "reflection copies bloodtithe harvester: a second blood, and the hasty copy sacrifices itself for -4/-4" {
+  battlefield A: "Reflection of Kiki-Jiki", "Bloodtithe Harvester" tapped, "Blood", "Mountain"
+  battlefield B: "Craw Wurm"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Reflection of Kiki-Jiki" targeting "Bloodtithe Harvester"
+  turn 3 A: wait
+  turn 3 A: activate "Bloodtithe Harvester" targeting "Craw Wurm"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains 1 "Bloodtithe Harvester"
+  assert battlefield A contains 2 "Blood"
+}
+
+scenario "not dead after all can't target the opponent's creature" {
+  battlefield A: "Swamp"
+  battlefield B: "Sheoldred, the Apocalypse"
+  hand A: "Not Dead After All"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Not Dead After All" targeting "Sheoldred, the Apocalypse"
+  run_to turn 1 end
+  assert hand A contains "Not Dead After All"
+}
+
+scenario "kroxa can't escape with only four other cards in the graveyard" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  graveyard A: "Kroxa, Titan of Death's Hunger", "Thoughtseize", "Lightning Bolt", "Terminate", "Unholy Heat"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert graveyard A count 5
+}
+
+scenario "undying malice on the opponent's creature: it returns under its owner's control" {
+  battlefield A: "Swamp", "Blood Crypt", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Undying Malice", "Terminate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Undying Malice" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Terminate" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert pt "Hill Giant" 4 4
+  assert tapped "Hill Giant"
+}

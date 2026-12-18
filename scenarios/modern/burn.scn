@@ -1,0 +1,793 @@
+# Modern Burn: red aggro lines and the hate it meets.
+
+scenario "Goblin Guide: a revealed land goes to the defender's hand" {
+  battlefield A: "Goblin Guide"
+  library B: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert hand B count 1
+  assert life B 18
+}
+
+scenario "Goblin Guide: a revealed nonland card stays on top and B draws it next" {
+  battlefield A: "Goblin Guide"
+  library B: "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert known A "Lightning Bolt"
+  run_to turn 2 precombat_main
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Eidolon of the Great Revel is symmetric: its controller's Bolt costs 2 too" {
+  battlefield A: "Eidolon of the Great Revel", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert life B 17
+}
+
+scenario "Eidolon of the Great Revel: suspending Rift Bolt is not a cast, the upkeep cast is" {
+  battlefield A: "Mountain"
+  battlefield B: "Eidolon of the Great Revel"
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: check life A 20
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert life B 17
+}
+
+scenario "Eidolon of the Great Revel: Fireblast has mana value 6 and doesn't trigger it" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Eidolon of the Great Revel"
+  hand A: "Fireblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireblast" alternative targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 16
+  assert graveyard A contains 2 "Mountain"
+}
+
+scenario "Eidolon of the Great Revel: Skewer cast for spectacle is still mana value 3" {
+  battlefield A: "Goblin Guide", "Mountain"
+  battlefield B: "Eidolon of the Great Revel"
+  hand A: "Skewer the Critics"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Guide"
+  turn 1 postcombat_main A: cast "Skewer the Critics" alternative targeting player B
+  run_to turn 1 end
+  assert life A 18
+  assert life B 15
+}
+
+scenario "Chalice of the Void on 1 doesn't counter Rift Bolt cast from suspend (mana value 3)" {
+  battlefield A: "Mountain"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 17
+  assert graveyard A contains "Rift Bolt"
+}
+
+scenario "Chalice of the Void on 1 counters Lava Spike but not Skewer cast for spectacle" {
+  battlefield A: "Goblin Guide", 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Lava Spike", "Skewer the Critics"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: attack "Goblin Guide"
+  turn 1 postcombat_main A: cast "Skewer the Critics" alternative targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard A contains "Lava Spike"
+  assert graveyard A contains "Skewer the Critics"
+}
+
+scenario "Kor Firewalker: Bolt can't target it; a Bolt to the face gains its controller 1 first" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Kor Firewalker"
+  hand A: "Lightning Bolt", "Lava Spike"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Kor Firewalker"
+  turn 1 A: cast "Lava Spike" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert battlefield B contains "Kor Firewalker"
+}
+
+scenario "Kor Firewalker blocks Goblin Guide: the Guide's damage is prevented, the Guide dies" {
+  battlefield A: "Goblin Guide"
+  battlefield B: "Kor Firewalker"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Guide"
+  turn 1 B: block "Goblin Guide" with "Kor Firewalker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goblin Guide"
+  assert battlefield B contains "Kor Firewalker"
+  assert damage "Kor Firewalker" 0
+}
+
+scenario "Skullcrack: Firewalker's trigger resolves first and gains; then its protection can't prevent the Guide's damage" {
+  battlefield A: "Goblin Guide", 2 "Mountain"
+  battlefield B: "Kor Firewalker"
+  hand A: "Skullcrack"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: attack "Goblin Guide"
+  turn 1 B: block "Goblin Guide" with "Kor Firewalker"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Goblin Guide"
+  assert graveyard B contains "Kor Firewalker"
+}
+
+scenario "Skullcrack in response to Timely Reinforcements: no life, still three Soldiers" {
+  life B 10
+  battlefield A: "Goblin Guide", 2 "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Skullcrack"
+  hand B: "Timely Reinforcements"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Timely Reinforcements"
+  turn 2 A: cast "Skullcrack" targeting player B in response to "Timely Reinforcements"
+  run_to turn 2 postcombat_main
+  assert life B 7
+  assert battlefield B contains 3 "Soldier"
+}
+
+scenario "Timely Reinforcements: no life gained when its caster isn't behind on life" {
+  life A 10
+  life B 10
+  battlefield A: "Goblin Guide"
+  battlefield B: 3 "Plains"
+  hand B: "Timely Reinforcements"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Timely Reinforcements"
+  run_to turn 2 postcombat_main
+  assert life B 10
+  assert battlefield B contains 3 "Soldier"
+}
+
+scenario "Skullcrack then Lightning Helix: the Helix deals 3 and gains nothing" {
+  life A 10
+  battlefield A: 2 "Mountain", 2 "Sacred Foundry"
+  hand A: "Skullcrack", "Lightning Helix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 10
+  assert life B 14
+}
+
+scenario "Leyline of Sanctity: Lava Spike can't target its controller, but Eidolon's trigger still hits them" {
+  battlefield A: "Eidolon of the Great Revel", "Mountain"
+  battlefield B: "Leyline of Sanctity", "Mountain"
+  hand A: "Lava Spike"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting "Eidolon of the Great Revel"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Eidolon of the Great Revel"
+}
+
+scenario "Leyline of Sanctity from the opening hand: Boros Charm's 4 to the face has no target" {
+  opening hand
+  battlefield A: "Mountain", "Sacred Foundry"
+  hand A: "Boros Charm"
+  hand B: "Leyline of Sanctity"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Boros Charm" mode 1 targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Leyline of Sanctity"
+  assert life B 20
+}
+
+scenario "Leyline of Sanctity: Searing Blaze can't be cast, its player target is required" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Leyline of Sanctity", "Grizzly Bears"
+  hand A: "Searing Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Searing Blaze" targeting player B, "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Searing Blaze with landfall: 3 to the player and 3 to the creature" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Mountain", "Searing Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Searing Blaze" targeting player B, "Hill Giant"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Searing Blaze on the opponent's turn: their land drop isn't your landfall, so 1 and 1" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Searing Blaze"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  turn 2 postcombat_main A: cast "Searing Blaze" targeting player B, "Hill Giant"
+  run_to turn 2 end
+  assert life B 19
+  assert damage "Hill Giant" 1
+}
+
+scenario "Searing Blaze: the creature must be one the targeted player controls" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Searing Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Searing Blaze" targeting player B, A "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Searing Blaze: the creature dies in response, the player still takes 3" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Mountain", "Searing Blaze", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Searing Blaze" targeting player B, "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears" in response to "Searing Blaze"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Searing Blaze"
+}
+
+scenario "Boros Charm double strike on a prowess-pumped Swiftspear: 4 damage" {
+  battlefield A: "Monastery Swiftspear", "Mountain", "Sacred Foundry"
+  hand A: "Boros Charm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_attackers A: cast "Boros Charm" mode 3 targeting "Monastery Swiftspear"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Boros Charm's indestructible mode saves the team from Wrath of God" {
+  battlefield A: "Goblin Guide", "Monastery Swiftspear", "Mountain", "Sacred Foundry"
+  battlefield B: 4 "Plains"
+  hand A: "Boros Charm"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of God"
+  turn 2 A: cast "Boros Charm" mode 2 in response to "Wrath of God"
+  run_to turn 2 end
+  assert battlefield A contains "Goblin Guide"
+  assert battlefield A contains "Monastery Swiftspear"
+}
+
+scenario "Rift Bolt off suspend pumps Swiftspear for the turn's attack" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  turn 3 A: attack "Monastery Swiftspear"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+scenario "Light Up the Stage for spectacle: the exiled Bolt is cast now, the exiled land played next turn" {
+  battlefield A: "Goblin Guide", 2 "Mountain"
+  hand A: "Light Up the Stage"
+  library A: "Lightning Bolt", "Mountain", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Guide"
+  turn 1 postcombat_main A: cast "Light Up the Stage" alternative
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 3 A: play "Mountain"
+  run_to turn 3 begin_combat
+  assert life B 15
+  assert battlefield A contains 3 "Mountain"
+}
+
+scenario "Light Up the Stage: an exiled card is no longer playable after your next turn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Light Up the Stage"
+  library A: "Lightning Bolt", "Shock", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light Up the Stage"
+  turn 1 A: wait
+  turn 3 A: check can_cast "Lightning Bolt"
+  turn 5 A: check cannot_cast "Lightning Bolt"
+  run_to turn 5 begin_combat
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Play with Fire to the face scries 1" {
+  battlefield A: "Mountain"
+  hand A: "Play with Fire"
+  library A: "Plains", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Play with Fire" targeting player B
+  turn 1 A: scry "Plains"
+  run_to turn 3 precombat_main
+  assert life B 18
+  assert hand A contains "Mountain"
+}
+
+scenario "Fireblast sacrifices Sacred Foundry as a Mountain" {
+  battlefield A: "Sacred Foundry", "Mountain"
+  hand A: "Fireblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireblast" alternative sacrificing "Sacred Foundry" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert graveyard A contains "Sacred Foundry"
+  assert graveyard A contains "Mountain"
+}
+
+scenario "Fireblast can't be cast for free with one Mountain and a fastland" {
+  battlefield A: "Mountain", "Inspiring Vantage"
+  hand A: "Fireblast"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Fireblast"
+  run_to turn 1 begin_combat
+  assert hand A contains "Fireblast"
+}
+
+scenario "Sunbaked Canyon: its red mana costs 1 life" {
+  battlefield A: "Sunbaked Canyon"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 17
+}
+
+scenario "Inspiring Vantage enters tapped as the fourth land" {
+  battlefield A: 3 "Mountain"
+  hand A: "Inspiring Vantage"
+  start turn 1 A precombat_main
+  turn 1 A: play "Inspiring Vantage"
+  run_to turn 1 begin_combat
+  assert tapped "Inspiring Vantage"
+}
+
+scenario "The One Ring: protection from everything stops Bolt's target and the Guide's damage until B's next turn" {
+  battlefield A: "Goblin Guide", "Mountain"
+  battlefield B: 4 "Plains"
+  hand A: "Lightning Bolt"
+  hand B: "The One Ring"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: attack "Goblin Guide"
+  run_to turn 3 end
+  assert life B 20
+}
+
+scenario "The One Ring: Eidolon's damage to the protected player is prevented" {
+  battlefield A: "Eidolon of the Great Revel"
+  battlefield B: 5 "Plains"
+  hand B: "The One Ring", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  turn 2 B: wait
+  turn 2 B: cast "Savannah Lions"
+  run_to turn 2 end
+  assert life B 20
+}
+
+scenario "Smash to Smithereens on The One Ring: indestructible survives, but its controller takes 3 once protection ends" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "The One Ring"
+  hand A: "Smash to Smithereens"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Smash to Smithereens" targeting "The One Ring"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert battlefield B contains "The One Ring"
+}
+
+scenario "Smash to Smithereens during the Ring's protection: the 3 damage is prevented" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 4 "Plains"
+  hand A: "Smash to Smithereens"
+  hand B: "The One Ring"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  turn 3 A: cast "Smash to Smithereens" targeting "The One Ring"
+  run_to turn 3 begin_combat
+  assert life B 20
+  assert battlefield B contains "The One Ring"
+}
+
+scenario "Collective Brutality -2/-2 on Swiftspear: a Bolt in response leaves it 0/1" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  battlefield B: 2 "Swamp"
+  hand A: "Lightning Bolt"
+  hand B: "Collective Brutality"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Collective Brutality" mode 2 targeting "Monastery Swiftspear"
+  turn 2 A: cast "Lightning Bolt" targeting player B in response to "Collective Brutality"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Monastery Swiftspear"
+  assert pt "Monastery Swiftspear" 0 1
+  assert life B 17
+}
+
+scenario "Collective Brutality escalated drain under Skullcrack: B gains nothing, A loses 2, a burn spell is discarded" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Swamp"
+  hand A: "Skullcrack", "Lava Spike", "Mountain"
+  hand B: "Collective Brutality", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Collective Brutality" mode 5 discarding "Plains" targeting player A, player A
+  turn 2 A: cast "Skullcrack" targeting player B in response to "Collective Brutality"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert life B 17
+  assert graveyard A contains "Lava Spike"
+  assert hand A contains "Mountain"
+}
+
+scenario "Veil of Summer gives hexproof only from blue and black: Bolt still kills the creature" {
+  battlefield A: "Mountain"
+  battlefield B: "Forest", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 B: cast "Veil of Summer" in response to "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B count 0
+}
+
+scenario "Deflecting Palm under Skullcrack: nothing is prevented, so nothing is reflected" {
+  battlefield A: "Mountain", "Sacred Foundry"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand A: "Deflecting Palm"
+  hand B: "Skullcrack"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Skullcrack" targeting player A
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_blockers A: cast "Deflecting Palm"
+  turn 2 declare_blockers A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 14
+  assert life B 20
+}
+
+scenario "Roiling Vortex's activation stops Lightning Helix's gain; its upkeep ping hits both" {
+  life B 10
+  battlefield A: "Roiling Vortex", "Mountain"
+  battlefield B: "Mountain", "Plains"
+  hand B: "Lightning Helix"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Roiling Vortex"
+  turn 2 B: cast "Lightning Helix" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 9
+  assert life A 17
+}
+
+scenario "Grim Lavamancer: exiling two graveyard cards for 2 to the face" {
+  battlefield A: "Grim Lavamancer", "Mountain"
+  graveyard A: "Lightning Bolt", "Lava Spike", "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grim Lavamancer" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A count 2
+}
+
+scenario "Burst Lightning kicked deals 4" {
+  battlefield A: 5 "Mountain"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+scenario "Bonecrusher Giant: targeting it with Bolt costs the caster 2" {
+  battlefield A: "Mountain"
+  battlefield B: "Bonecrusher Giant"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Bonecrusher Giant"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert graveyard B contains "Bonecrusher Giant"
+}
+
+scenario "Stomp makes damage unpreventable: Kor Firewalker blocking Goblin Guide dies" {
+  battlefield A: "Goblin Guide", 2 "Mountain"
+  battlefield B: "Kor Firewalker"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: attack "Goblin Guide"
+  turn 1 B: block "Goblin Guide" with "Kor Firewalker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kor Firewalker"
+  assert exile A contains "Bonecrusher Giant"
+  assert life B 19
+}
+
+scenario "Kor Firewalker's trigger gains nothing once Skullcrack has resolved" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Kor Firewalker"
+  hand A: "Skullcrack", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+scenario "Searing Blaze on the opponent's turn: cracking Arid Mesa first turns on landfall" {
+  battlefield A: 2 "Mountain", "Arid Mesa"
+  battlefield B: "Hill Giant"
+  hand A: "Searing Blaze"
+  library A: "Sacred Foundry", 5 "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Arid Mesa"
+  turn 2 A: choose "Sacred Foundry"
+  turn 2 A: wait
+  turn 2 A: cast "Searing Blaze" targeting player B, "Hill Giant"
+  run_to turn 2 end
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Stomp under The One Ring's protection: Bolt still can't target, but the Guide's damage is dealt" {
+  battlefield A: "Goblin Guide", 3 "Mountain"
+  battlefield B: 4 "Plains", "Savannah Lions"
+  hand A: "Bonecrusher Giant", "Lightning Bolt"
+  hand B: "The One Ring"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  turn 3 A: cast "Stomp" targeting "Savannah Lions"
+  turn 3 A: wait
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: attack "Goblin Guide"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "Chalice of the Void on 1: the countered Bolt still triggers Eidolon" {
+  battlefield A: "Mountain"
+  battlefield B: "Chalice of the Void" with 1 charge, "Eidolon of the Great Revel"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert life B 20
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Deflecting Palm on the opponent's Lightning Bolt sends 3 back" {
+  battlefield A: "Mountain", "Sacred Foundry"
+  battlefield B: "Mountain"
+  hand A: "Deflecting Palm"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Deflecting Palm" in response to "Lightning Bolt"
+  turn 2 A: choose "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 17
+}
+
+scenario "The One Ring's protection ends as B's next turn begins: Bolt in B's upkeep lands" {
+  battlefield A: "Mountain"
+  battlefield B: 4 "Plains"
+  hand A: "Lightning Bolt"
+  hand B: "The One Ring"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 4 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 4 precombat_main
+  assert life B 17
+}
+
+scenario "Chalice of the Void on 3 counters Rift Bolt as it comes off suspend" {
+  battlefield A: "Mountain"
+  battlefield B: "Chalice of the Void" with 3 charge
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 20
+  assert graveyard A contains "Rift Bolt"
+}
+
+scenario "Fireblast sacrifices the two Mountains already tapped for Bolt and Lava Spike" {
+  battlefield A: 2 "Mountain"
+  hand A: "Lightning Bolt", "Lava Spike", "Fireblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Fireblast" alternative targeting player B
+  run_to turn 1 begin_combat
+  assert life B 10
+  assert graveyard A contains 2 "Mountain"
+}
+
+scenario "Skullcrack beats Kami of False Hope: combat damage can't be prevented" {
+  battlefield A: "Goblin Guide", "Monastery Swiftspear", 2 "Mountain"
+  battlefield B: "Kami of False Hope"
+  hand A: "Skullcrack"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: attack "Goblin Guide", "Monastery Swiftspear"
+  turn 1 declare_attackers B: activate "Kami of False Hope"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert graveyard B contains "Kami of False Hope"
+}
+
+scenario "Kami of False Hope without Skullcrack prevents the attack" {
+  battlefield A: "Goblin Guide", "Monastery Swiftspear"
+  battlefield B: "Kami of False Hope"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Guide", "Monastery Swiftspear"
+  turn 1 declare_attackers B: activate "Kami of False Hope"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Sunbaked Canyon: sacrifice it to draw" {
+  battlefield A: "Sunbaked Canyon", "Mountain"
+  library A: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sunbaked Canyon"
+  run_to turn 1 begin_combat
+  assert hand A contains "Lightning Bolt"
+  assert graveyard A contains "Sunbaked Canyon"
+}
+
+scenario "Swiftspear: Fireblast is a noncreature spell, prowess triggers" {
+  battlefield A: "Monastery Swiftspear", 2 "Mountain"
+  hand A: "Fireblast"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_attackers A: cast "Fireblast" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Lightning Helix under Leyline of Sanctity: it can still go at a creature and gain 3" {
+  life A 10
+  battlefield A: "Mountain", "Sacred Foundry"
+  battlefield B: "Leyline of Sanctity", "Grizzly Bears"
+  hand A: "Lightning Helix"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Helix" targeting player B
+  turn 1 A: cast "Lightning Helix" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 13
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Eidolon of the Great Revel: Chalice of the Void cast for X=1 is mana value 2 on the stack" {
+  battlefield A: "Eidolon of the Great Revel"
+  battlefield B: 2 "Plains"
+  hand B: "Chalice of the Void"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Chalice of the Void" x 1
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert counters "Chalice of the Void" charge 1
+}
+
+scenario "Spectacle off Eidolon: the opponent's instant on your turn costs them 2, then Skewer is {R}" {
+  battlefield A: "Eidolon of the Great Revel", "Mountain"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Skewer the Critics"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Eidolon of the Great Revel"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Skewer the Critics" alternative targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard A contains "Eidolon of the Great Revel"
+}
+
+scenario "Roiling Vortex punishes its own controller's Fireblast: no mana spent, 5 damage" {
+  battlefield A: "Roiling Vortex", 2 "Mountain"
+  hand A: "Fireblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireblast" alternative targeting player B
+  run_to turn 1 begin_combat
+  assert life A 15
+  assert life B 16
+}
+
+scenario "Boros Charm double strike, then Bolt between first-strike and regular damage: Swiftspear hits for 2 and 3" {
+  battlefield A: "Monastery Swiftspear", 2 "Mountain", "Sacred Foundry"
+  hand A: "Boros Charm", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_blockers A: cast "Boros Charm" mode 3 targeting "Monastery Swiftspear"
+  turn 1 first_strike_damage A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "Boros Charm double strike on Goblin Guide: one attack trigger only" {
+  battlefield A: "Goblin Guide", "Mountain", "Sacred Foundry"
+  hand A: "Boros Charm"
+  library B: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boros Charm" mode 3 targeting "Goblin Guide"
+  turn 1 A: attack "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand B count 1
+}
+
+scenario "Searing Blaze at a planeswalker and a creature its controller controls" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Jace Beleren", "Grizzly Bears"
+  hand A: "Mountain", "Searing Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Searing Blaze" targeting "Jace Beleren", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Jace Beleren"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Lightning Helix whose only target died in response: it doesn't resolve and gains nothing" {
+  life A 10
+  battlefield A: 2 "Mountain", "Sacred Foundry"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Helix", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Helix" targeting "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears" in response to "Lightning Helix"
+  run_to turn 1 begin_combat
+  assert life A 10
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Lightning Helix"
+}
+
+scenario "Inspiring Vantage enters untapped as the third land" {
+  battlefield A: 2 "Mountain"
+  hand A: "Inspiring Vantage"
+  start turn 1 A precombat_main
+  turn 1 A: play "Inspiring Vantage"
+  run_to turn 1 begin_combat
+  assert untapped "Inspiring Vantage"
+}

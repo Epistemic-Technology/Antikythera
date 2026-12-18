@@ -2892,6 +2892,21 @@ impl Fmt {
                 s
             }
             Effect::SwitchPt { to } => format!("switch pt of {}", self.recipient(*to, t)),
+            Effect::Trickery(n) => format!("trickery target {}", n + 1),
+            Effect::ReshufflePermanents => {
+                "reshuffle permanents you own and reveal that many".to_string()
+            }
+            Effect::Balance(kinds) => {
+                let words: Vec<&str> = kinds
+                    .iter()
+                    .map(|k| match k {
+                        antikythera_core::card::BalanceKind::Lands => "lands",
+                        antikythera_core::card::BalanceKind::Creatures => "creatures",
+                        antikythera_core::card::BalanceKind::Hand => "hand",
+                    })
+                    .collect();
+                format!("balance {}", words.join(" "))
+            }
             Effect::GrantFlashback {
                 to,
                 that_card,
@@ -12024,7 +12039,12 @@ fn cost_text(c: &Cost) -> String {
                     String::new()
                 };
                 let cards = if c.discard > 1 { "cards" } else { "card" };
-                parts.push(format!("exile {n}{what}{cards} from hand"));
+                let mv = if c.discard_x_value {
+                    " with mana value X"
+                } else {
+                    ""
+                };
+                parts.push(format!("exile {n}{what}{cards}{mv} from hand"));
             }
             CostItem::Discard => {
                 if c.discard_self {
@@ -15332,6 +15352,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let what = match grant {
                 crate::ast::Granted::Flashback(c) => format!("flashback{}", cost(c)),
                 crate::ast::Granted::Mayhem(c) => format!("mayhem{}", cost(c)),
+                crate::ast::Granted::Escape(n) => format!("escape exile {n}"),
                 crate::ast::Granted::Warp(c) => format!("warp {c}"),
                 crate::ast::Granted::Miracle(c) => format!("miracle {c}"),
                 crate::ast::Granted::Retrace => "retrace".to_string(),

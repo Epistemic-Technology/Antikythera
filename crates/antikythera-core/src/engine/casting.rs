@@ -3463,6 +3463,214 @@ impl GameState {
         (get, may)
     }
 
+    /// `Effect::Balance` (Restore Balance): for each step, the fewest
+    /// any player has; each player in turn order from the active player
+    /// chooses that many of theirs to keep (CR 608.2d; the ruling: each
+    /// knows the choices before theirs), then the rest of every player's
+    /// are sacrificed or discarded at the same time.
+    #[cold]
+    #[inline(never)]
+    fn balance(&mut self, kinds: &[crate::card::BalanceKind]) {
+        use crate::card::BalanceKind;
+        let mut order: SmallVec<[PlayerId; 4]> = SmallVec::new();
+        let mut p = self.active_player;
+        for _ in 0..self.num_players() {
+            if self.player(p).lost.is_none() {
+                order.push(p);
+            }
+            p = self.next_player(p);
+        }
+        for kind in kinds {
+            let of = |s: &Self, p: PlayerId| -> Vec<ObjId> {
+                match kind {
+                    BalanceKind::Hand => s.player(p).hand.clone().into_iter().collect(),
+                    BalanceKind::Lands | BalanceKind::Creatures => s
+                        .permanents_of(p)
+                        .filter(|id| {
+                            s.characteristics(*id).is_some_and(|c| {
+                                if *kind == BalanceKind::Lands {
+                                    c.is_land()
+                                } else {
+                                    c.is_creature()
+                                }
+                            })
+                        })
+                        .collect(),
+                }
+            };
+            let Some(fewest) = order.iter().map(|p| of(self, *p).len()).min() else {
+                return;
+            };
+            let mut gone: Vec<(PlayerId, ObjId)> = Vec::new();
+            for &p in &order {
+                let mut cands = of(self, p);
+                let mut kept = 0;
+                // Whatever is left once only enough to keep remains is
+                // kept without asking.
+                while kept < fewest {
+                    if cands.len() <= fewest - kept {
+                        cands.clear();
+                        break;
+                    }
+                    let options: Vec<Choice> = cands
+                        .iter()
+                        .map(|c| match kind {
+                            BalanceKind::Hand => Choice::Discard {
+                                card: *c,
+                                def: self.objects[*c].def,
+                            },
+                            _ => Choice::Sacrifice(*c),
+                        })
+                        .collect();
+                    let k = if self.interchangeable(&cands) {
+                        0
+                    } else {
+                        self.choose_mid(p, DecisionKind::ChooseCard, options)
+                    };
+                    cands.remove(k);
+                    kept += 1;
+                }
+                gone.extend(cands.into_iter().map(|c| (p, c)));
+            }
+            let together = self.begin_together(gone.len());
+            for (p, id) in gone {
+                if !self.objects.contains_key(id) {
+                    continue;
+                }
+                match kind {
+                    BalanceKind::Hand => {
+                        if self.objects[id].zone == Zone::Hand {
+                            self.discard_card(p, id);
+                        }
+                    }
+                    _ => {
+                        if self.objects[id].zone == Zone::Battlefield {
+                            self.sacrifice(id);
+                        }
+                    }
+                }
+            }
+            self.end_together(together);
+        }
+    }
+
+    /// `Effect::ReshufflePermanents` (Glimpse of Tomorrow): `p`'s
+    /// permanents into their library, shuffled (CR 701.24); then that
+    /// many cards from the top revealed, the non-Aura permanent cards put
+    /// onto the battlefield together, then the Aura cards (each attached
+    /// to what its owner chooses, CR 303.4f, or left where it is), then
+    /// the rest on the bottom in a random order.
+    #[cold]
+    #[inline(never)]
+    fn reshuffle_permanents(&mut self, p: PlayerId) {
+        let ids: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| self.objects[*id].owner == p)
+            .collect();
+        let n = ids.len();
+        let together = self.begin_together(n);
+        for id in ids {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                self.move_object(id, Zone::Library, true);
+            }
+        }
+        self.end_together(together);
+        self.shuffle_library(p);
+        let revealed: Vec<ObjId> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .take(n)
+            .copied()
+            .collect();
+        for id in &revealed {
+            let def = self.objects[*id].def;
+            self.emit(Event::Revealed { obj: *id, def });
+        }
+        let in_library =
+            |s: &Self, id: ObjId| s.objects.get(id).is_some_and(|o| o.zone == Zone::Library);
+        let (auras, others): (Vec<ObjId>, Vec<ObjId>) = revealed
+            .iter()
+            .copied()
+            .filter(|id| self.pool.get(self.objects[*id].def).is_permanent_card())
+            .partition(|id| self.pool.get(self.objects[*id].def).is_aura());
+        for group in [others, auras] {
+            let together = self.begin_together(group.len());
+            for id in group {
+                if in_library(self, id) {
+                    self.put_onto_battlefield(id, p);
+                }
+            }
+            self.end_together(together);
+        }
+        let mut rest: Vec<ObjId> = revealed
+            .into_iter()
+            .filter(|id| in_library(self, *id))
+            .collect();
+        rand::seq::SliceRandom::shuffle(rest.as_mut_slice(), &mut self.rng);
+        let lib = &mut self.player_mut(p).library;
+        lib.retain(|id| !rest.contains(id));
+        // The bottom of a library is its front.
+        lib.splice(0..0, rest);
+    }
+
+    /// `Effect::Trickery` (Tibalt's Trickery) for the countered `spell`:
+    /// its controller mills 1, 2, or 3 cards at random, then exiles cards
+    /// from the top of their library until a nonland card with a name
+    /// other than the spell's (as it last existed), which they may cast
+    /// without paying its mana cost; the rest of the exiled cards go on
+    /// the bottom of their library in a random order.
+    #[cold]
+    #[inline(never)]
+    fn trickery(&mut self, spell: ObjId) {
+        let obj = self
+            .objects
+            .get(spell)
+            .or_else(|| self.lki.get(&spell).map(|l| &l.object));
+        let Some(obj) = obj else {
+            return;
+        };
+        let (p, name) = (obj.controller, self.pool.get(obj.def).name.clone());
+        let n = rand::Rng::random_range(&mut self.rng, 1..=3u32);
+        self.mill(p, n);
+        let mut exiled: Vec<ObjId> = Vec::new();
+        let mut hit = None;
+        while let Some(top) = self.player(p).library.last().copied() {
+            let new = self.move_object(top, Zone::Exile, true);
+            let d = self.pool.get(self.objects[new].def);
+            if !d.is_land() && d.name != name {
+                hit = Some((new, top));
+                break;
+            }
+            exiled.push(new);
+        }
+        // The decision names the card as it was in the library, which
+        // existed before the resolution began (a split card or an
+        // Adventure asks for its face as `offer_exile_cast_by` does).
+        if let Some((h, shown)) = hit
+            && !(if self.effect_cast_faces(h).as_slice() == [self.objects[h].def] {
+                self.offer_exile_cast_shown(h, AltCast::Free, p, shown)
+            } else {
+                self.offer_exile_cast_by(h, AltCast::Free, p)
+            })
+        {
+            exiled.push(h);
+        }
+        rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
+        for id in exiled {
+            if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
+                self.move_object(id, Zone::Library, false);
+            }
+        }
+    }
+
     /// `Effect::ChooseFor` (CR 608.2d): for each player in turn order from
     /// the active player, the chooser picks each slot's permanents among
     /// that player's; what was chosen and what could have been are
@@ -11296,16 +11504,34 @@ impl GameState {
         // damage divided as you choose among any number of targets"
         // (Kuldotha Flamefiend): the division is announced with the
         // targets all the same.
-        fn find(effects: &[Effect]) -> Option<crate::card::Num> {
+        fn find(s: &GameState, ctx: &EffectCtx, effects: &[Effect]) -> Option<crate::card::Num> {
             effects.iter().find_map(|e| match e {
                 Effect::YouMay(inner) | Effect::IfYouDo(inner) | Effect::IfKicked(inner) => {
-                    find(inner)
+                    find(s, ctx, inner)
+                }
+                // "If X is 6 or more, Shatterskull Smashing deals twice X
+                // damage divided as you choose among them instead": both
+                // divide among the same targets, and the condition is
+                // known as the spell is cast (its X), so the amount
+                // divided is the one that will be dealt.
+                Effect::Instead {
+                    cond: cond @ crate::card::EffectCond::Static(_),
+                    base,
+                    alt,
+                } if find(s, ctx, base).is_some() => {
+                    if s.effect_cond_holds(ctx, cond) {
+                        find(s, ctx, alt)
+                    } else {
+                        find(s, ctx, base)
+                    }
                 }
                 // "If this spell was kicked, it deals 10 damage divided as
                 // you choose among any number of targets instead" (Fight
                 // with Fire): a kicked spell's targets are the
                 // replacement's (CR 601.2c).
-                Effect::Instead { base, alt, .. } => find(alt).or_else(|| find(base)),
+                Effect::Instead { base, alt, .. } => {
+                    find(s, ctx, alt).or_else(|| find(s, ctx, base))
+                }
                 Effect::DealDamageDivided { amount, .. } => Some(*amount),
                 Effect::DistributeCounters { count, .. } => Some(*count),
                 // "Prevent the next 4 damage that would be dealt this turn
@@ -11322,7 +11548,6 @@ impl GameState {
                 _ => None,
             })
         }
-        let amount = find(self.effects_of(spell))?;
         let o = &self.objects[spell];
         let ctx = EffectCtx {
             source: o.ability.map_or(spell, |a| a.source),
@@ -11344,6 +11569,7 @@ impl GameState {
             counts: None,
             source_left: false,
         };
+        let amount = find(self, &ctx, self.effects_of(spell))?;
         Some(self.eval_num(amount, &ctx))
     }
 
@@ -14136,6 +14362,13 @@ impl GameState {
                 // "Put a card from your hand on top of your library".
                 self.move_object(c, Zone::Library, true);
             } else {
+                // "Exile a blue card with mana value X from your hand"
+                // (the Shoals; CR 107.3): X is the card's mana value.
+                if cost.discard_x_value {
+                    let mv = self.pool.get(self.objects[c].def).mana_cost.mana_value();
+                    self.x_values.retain(|(id, _)| *id != this);
+                    self.x_values.push((this, mv));
+                }
                 self.discard_or_exile(p, c, cost.discard_exile);
             }
             // "Discard two cards": the card chosen with the action, then
@@ -15716,8 +15949,18 @@ impl GameState {
         }
         // CR 702.138a: exile the other cards escape asks for, each the
         // caster's choice (unanswered, the oldest).
+        // Escape a grant gives (Underworld Breach): its other cards.
+        let granted_escape = if self.objects[spell].alt == AltCast::Escape
+            && def.escape.is_none()
+            && self.card_grants_live()
+        {
+            self.granted_escape(spell)
+                .map(|n| (crate::mana::ManaCost::default(), n, 0))
+        } else {
+            None
+        };
         if self.objects[spell].alt == AltCast::Escape
-            && let Some(&(_, n, types)) = def.escape.as_deref()
+            && let Some(&(_, n, types)) = def.escape.as_deref().or(granted_escape.as_ref())
         {
             if types > 0 {
                 self.pay_escape_types(caster, spell, types);
@@ -24690,6 +24933,13 @@ impl GameState {
                 }
             }
             Effect::ChooseFor(spec) => self.choose_for(ctx, spec),
+            Effect::Balance(kinds) => self.balance(kinds),
+            Effect::ReshufflePermanents => self.reshuffle_permanents(ctx.controller),
+            Effect::Trickery(n) => {
+                if let Some(Target::Object(id)) = ctx.targets.get(usize::from(*n)).copied() {
+                    self.trickery(id);
+                }
+            }
             Effect::PickTarget {
                 first,
                 by_controller,
@@ -32995,10 +33245,24 @@ impl GameState {
             filter
         };
         let filled;
-        let filter = if filter.status.spent_colors || filter.status.bound.is_some() {
+        let filter = if filter.status.spent_colors
+            || filter.status.bound.is_some()
+            || filter.status.mana_value_x
+        {
             let mut g = filter.clone();
             if g.status.spent_colors {
                 GameState::fill_spent_colors(&mut g, self.spent_on(ctx.source).colors());
+            }
+            // "Counter target spell if its mana value is X." (Disrupting
+            // Shoal): the spell's X.
+            if g.status.mana_value_x {
+                g.status.mana_value_x = false;
+                g.mana_value = g.mana_value.map(|(cmp, n)| {
+                    (
+                        cmp,
+                        u8::try_from(ctx.x).unwrap_or(u8::MAX).saturating_add(n),
+                    )
+                });
             }
             // "if its toughness is less than or equal to the number of
             // cards in your graveyard": the count as the effect happens.

@@ -1,0 +1,476 @@
+scenario "Two Hardened Scales: Walking Ballista for X=1 enters with three, {4} pump adds three" {
+  battlefield A: 2 "Hardened Scales", 6 "Forest"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 A: wait
+  turn 1 A: check counters "Walking Ballista" +1/+1 3
+  turn 1 A: activate "Walking Ballista" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 6
+}
+
+scenario "Hardened Scales doesn't apply to zero counters: Walking Ballista for X=0 dies" {
+  battlefield A: "Hardened Scales"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+}
+
+scenario "Hardened Scales doesn't apply to zero counters: Stonecoil Serpent for X=0 dies" {
+  battlefield A: "Hardened Scales"
+  hand A: "Stonecoil Serpent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stonecoil Serpent" x 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Stonecoil Serpent"
+}
+
+scenario "Metallic Mimic (Construct) and Hardened Scales: Ballista X=1 enters with three, Memnite with two" {
+  battlefield A: "Hardened Scales", 4 "Forest"
+  hand A: "Metallic Mimic", "Walking Ballista", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Construct
+  turn 1 A: wait
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 3
+  assert counters "Memnite" +1/+1 2
+  assert counters "Metallic Mimic" +1/+1 0
+}
+
+scenario "Llanowar Reborn enters with one counter: Hardened Scales doesn't apply to a land" {
+  battlefield A: "Hardened Scales"
+  hand A: "Llanowar Reborn"
+  start turn 1 A precombat_main
+  turn 1 A: play "Llanowar Reborn"
+  run_to turn 1 begin_combat
+  assert counters "Llanowar Reborn" +1/+1 1
+}
+
+scenario "Modular onto the opponent's artifact creature: your Hardened Scales doesn't add" {
+  battlefield A: "Hardened Scales", "Arcbound Worker" with 2 +1/+1, "Mountain"
+  battlefield B: "Memnite"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Arcbound Worker"
+  turn 1 A: trigger "Arcbound Worker" targeting B "Memnite"
+  run_to turn 1 begin_combat
+  assert counters B "Memnite" +1/+1 2
+}
+
+scenario "Modular onto the opponent's artifact creature: their Hardened Scales does add" {
+  battlefield A: "Arcbound Worker" with 2 +1/+1, "Mountain"
+  battlefield B: "Memnite", "Hardened Scales"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Arcbound Worker"
+  turn 1 A: trigger "Arcbound Worker" targeting B "Memnite"
+  run_to turn 1 begin_combat
+  assert counters B "Memnite" +1/+1 3
+}
+
+scenario "Kolaghan's Command on Ravager and Ballista: Ravager sacrifices itself and the Scaled modular lets Ballista survive the 2 damage" {
+  battlefield A: "Hardened Scales", "Arcbound Ravager" with 2 +1/+1, "Walking Ballista" with 1 +1/+1
+  battlefield B: "Swamp", 2 "Mountain"
+  hand B: "Kolaghan's Command"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kolaghan's Command" mode 6 targeting "Arcbound Ravager", "Walking Ballista"
+  turn 2 A: activate "Arcbound Ravager" sacrificing "Arcbound Ravager" in response to "Kolaghan's Command"
+  turn 2 A: trigger "Arcbound Ravager" targeting "Walking Ballista"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Arcbound Ravager"
+  assert battlefield A contains "Walking Ballista"
+  assert counters "Walking Ballista" +1/+1 4
+  assert damage "Walking Ballista" 2
+}
+
+scenario "Stonecoil Serpent has protection from multicolored: Kolaghan's Command can't target it" {
+  battlefield A: "Stonecoil Serpent" with 3 +1/+1, "Memnite"
+  battlefield B: "Swamp", 2 "Mountain"
+  hand B: "Kolaghan's Command"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Kolaghan's Command" mode 6 targeting "Memnite", "Stonecoil Serpent"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Stonecoil Serpent"
+}
+
+scenario "Stonecoil Serpent X=2 under Hardened Scales: a 3/3 with reach and trample" {
+  battlefield A: "Hardened Scales", 2 "Forest"
+  hand A: "Stonecoil Serpent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stonecoil Serpent" x 2
+  run_to turn 1 begin_combat
+  assert pt "Stonecoil Serpent" 3 3
+  assert has "Stonecoil Serpent" reach
+  assert has "Stonecoil Serpent" trample
+}
+
+scenario "Force of Vigor kills Hardened Scales in response to Walking Ballista: it enters with X only" {
+  battlefield A: "Hardened Scales", 2 "Forest"
+  hand A: "Walking Ballista"
+  hand B: "Force of Vigor", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 B: cast "Force of Vigor" alternative targeting "Hardened Scales" in response to "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hardened Scales"
+  assert counters "Walking Ballista" +1/+1 1
+  assert exile B contains "Llanowar Elves"
+}
+
+scenario "Patchwork Automaton and Hardened Scales: each artifact spell adds two counters" {
+  battlefield A: "Hardened Scales", "Patchwork Automaton"
+  hand A: "Memnite", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 begin_combat
+  assert counters "Patchwork Automaton" +1/+1 4
+  assert pt "Patchwork Automaton" 5 5
+}
+
+scenario "Patchwork Automaton's trigger resolves before the artifact spell: countering the spell doesn't stop the counter" {
+  battlefield A: "Patchwork Automaton", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Walking Ballista"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 B: cast "Counterspell" targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+  assert counters "Patchwork Automaton" +1/+1 1
+}
+
+scenario "Patchwork Automaton ward {2}: an unpaid Lightning Bolt is countered" {
+  battlefield A: "Patchwork Automaton"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Patchwork Automaton"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patchwork Automaton"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Patchwork Automaton ward {2}: a paid Lightning Bolt kills it" {
+  battlefield A: "Patchwork Automaton"
+  battlefield B: 3 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Patchwork Automaton"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Patchwork Automaton"
+  assert tapped_count "Mountain" 3
+}
+
+scenario "Steel Overseer's counter stays on Inkmoth Nexus after it stops being a creature, Scales adds one" {
+  battlefield A: "Hardened Scales", "Steel Overseer", "Inkmoth Nexus", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Steel Overseer"
+  run_to turn 2 precombat_main
+  assert counters "Inkmoth Nexus" +1/+1 2
+  assert is not "Inkmoth Nexus" creature
+  assert counters "Steel Overseer" +1/+1 2
+}
+
+scenario "Inkmoth Nexus with stored counters animates as a 3/3 infect: three poison" {
+  battlefield A: "Inkmoth Nexus" with 2 +1/+1, "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: attack "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert poison B 3
+  assert life B 20
+}
+
+scenario "The Ozolith moves its counters onto an animated Inkmoth Nexus, Hardened Scales adds one: four poison" {
+  battlefield A: "The Ozolith" with 2 +1/+1, "Hardened Scales", "Inkmoth Nexus", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 begin_combat A: trigger "The Ozolith" targeting "Inkmoth Nexus"
+  turn 1 A: attack "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert counters "Inkmoth Nexus" +1/+1 3
+  assert counters "The Ozolith" +1/+1 0
+  assert poison B 4
+}
+
+scenario "The Ozolith's move is optional: declined, the counters stay on it" {
+  battlefield A: "The Ozolith" with 2 +1/+1, "Memnite"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "The Ozolith" targeting "Memnite"
+  turn 1 begin_combat A: decline "The Ozolith"
+  run_to turn 1 postcombat_main
+  assert counters "The Ozolith" +1/+1 2
+  assert counters "Memnite" +1/+1 0
+}
+
+scenario "Walking Ballista that shoots itself to zero leaves nothing for The Ozolith" {
+  battlefield A: "The Ozolith", "Walking Ballista" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+  assert life B 18
+  assert counters "The Ozolith" +1/+1 0
+}
+
+scenario "Hangarback Walker dies: Thopters for its counters, and The Ozolith keeps the counters too" {
+  battlefield A: "The Ozolith", "Hangarback Walker" with 2 +1/+1
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Hangarback Walker"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 2 "Thopter"
+  assert counters "The Ozolith" +1/+1 2
+}
+
+scenario "The Ozolith ignores an opponent's creature dying" {
+  battlefield A: "The Ozolith", "Mountain"
+  battlefield B: "Walking Ballista" with 1 +1/+1
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Walking Ballista"
+  assert counters "The Ozolith" +1/+1 0
+}
+
+scenario "Hurkyl's Recall in response to The Ozolith's combat trigger: the counters are lost" {
+  battlefield A: "The Ozolith" with 3 +1/+1, "Llanowar Elves"
+  battlefield B: 2 "Island"
+  hand B: "Hurkyl's Recall"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "The Ozolith" targeting "Llanowar Elves"
+  turn 1 begin_combat B: cast "Hurkyl's Recall" targeting player A in response to trigger "The Ozolith"
+  run_to turn 1 declare_attackers
+  assert hand A contains "The Ozolith"
+  assert counters "Llanowar Elves" +1/+1 0
+}
+
+scenario "Hangarback Walker X=1 under Hardened Scales, eaten by Ravager: two Thopters and two Ravager counters" {
+  battlefield A: "Hardened Scales", "Arcbound Ravager" with 1 +1/+1, 2 "Forest"
+  hand A: "Hangarback Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hangarback Walker" x 1
+  turn 1 A: wait
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Hangarback Walker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Thopter"
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+scenario "Arcbound Ravager can't eat an unanimated Inkmoth Nexus, but can eat an animated one" {
+  battlefield A: "Arcbound Ravager" with 1 +1/+1, "Inkmoth Nexus", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Arcbound Ravager" sacrificing "Inkmoth Nexus"
+  turn 1 postcombat_main A: activate "Inkmoth Nexus" ability 2
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Arcbound Ravager" sacrificing "Inkmoth Nexus"
+  run_to turn 1 end
+  assert graveyard A contains "Inkmoth Nexus"
+  assert counters "Arcbound Ravager" +1/+1 2
+}
+
+scenario "Modular can go onto an animated Inkmoth Nexus but not onto a noncreature artifact" {
+  battlefield A: "Arcbound Ravager" with 2 +1/+1, "Inkmoth Nexus", "Springleaf Drum", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Arcbound Ravager"
+  illegal turn 1 A: trigger "Arcbound Ravager" targeting "Springleaf Drum"
+  turn 1 A: trigger "Arcbound Ravager" targeting "Inkmoth Nexus"
+  run_to turn 1 begin_combat
+  assert counters "Inkmoth Nexus" +1/+1 2
+}
+
+scenario "Urza's Saga chapter III can't find Walking Ballista: its mana cost is {X}{X}, not {0}" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Forest", "Walking Ballista", "Stonecoil Serpent", "Welding Jar", 5 "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Welding Jar"
+  assert library A contains "Walking Ballista"
+  assert battlefield A lacks "Walking Ballista"
+}
+
+scenario "Urza's Saga chapter III can't find Stonecoil Serpent: its mana cost is {X}" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Forest", "Stonecoil Serpent", "Welding Jar", 5 "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Welding Jar"
+  assert library A contains "Stonecoil Serpent"
+  assert battlefield A lacks "Stonecoil Serpent"
+}
+
+scenario "Ancient Stirrings takes Urza's Saga, a colorless land" {
+  battlefield A: "Forest"
+  hand A: "Ancient Stirrings"
+  library A: "Hardened Scales", "Urza's Saga", "Llanowar Elves", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancient Stirrings"
+  turn 1 A: choose "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert hand A contains "Urza's Saga"
+  assert library A contains "Hardened Scales"
+}
+
+scenario "Ancient Stirrings: the first card offered is the Forest (lands are colorless), not Hardened Scales or Llanowar Elves above it" {
+  battlefield A: "Forest"
+  hand A: "Ancient Stirrings"
+  library A: "Hardened Scales", "Llanowar Elves", "Forest", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancient Stirrings"
+  run_to turn 1 begin_combat
+  assert hand A contains "Forest"
+  assert hand A lacks "Hardened Scales"
+}
+
+scenario "Engineered Explosives for zero: Walking Ballista and Stonecoil Serpent have mana value 0 on the battlefield" {
+  battlefield A: "Walking Ballista" with 3 +1/+1, "Stonecoil Serpent" with 3 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Hardened Scales", "Inkmoth Nexus", "Memnite"
+  battlefield B: "Engineered Explosives", 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Walking Ballista"
+  assert graveyard A contains "Stonecoil Serpent"
+  assert graveyard A contains "Memnite"
+  assert battlefield A contains "Arcbound Ravager"
+  assert battlefield A contains "Hardened Scales"
+  assert battlefield A contains "Inkmoth Nexus"
+}
+
+scenario "Ravager eats Ballista and Memnite in response to Engineered Explosives for zero" {
+  battlefield A: "Walking Ballista" with 2 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Memnite", "Hardened Scales"
+  battlefield B: "Engineered Explosives", 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  turn 2 A: activate "Arcbound Ravager" sacrificing "Walking Ballista" in response to "Engineered Explosives"
+  turn 2 A: activate "Arcbound Ravager" sacrificing "Memnite" in response to "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 5
+  assert battlefield A contains "Arcbound Ravager"
+}
+
+scenario "Welding Jar regenerates Walking Ballista from Engineered Explosives" {
+  battlefield A: "Walking Ballista" with 2 +1/+1, "Welding Jar"
+  battlefield B: "Engineered Explosives", 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  turn 2 A: activate "Welding Jar" targeting "Walking Ballista" in response to "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Walking Ballista"
+  assert tapped "Walking Ballista"
+  assert counters "Walking Ballista" +1/+1 2
+  assert graveyard A contains "Welding Jar"
+}
+
+scenario "Pithing Needle on Walking Ballista: no pings and no pump" {
+  battlefield A: "Walking Ballista" with 2 +1/+1, 4 "Forest"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Walking Ballista"
+  turn 3 A: check cannot_activate "Walking Ballista"
+  run_to turn 3 end
+  assert counters "Walking Ballista" +1/+1 2
+  assert life B 20
+}
+
+scenario "Pithing Needle on Arcbound Ravager: no sacrifices, but modular still triggers when it dies" {
+  battlefield A: "Arcbound Ravager" with 2 +1/+1, "Memnite"
+  battlefield B: "Plains", "Mountain"
+  hand B: "Pithing Needle", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Arcbound Ravager"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Arcbound Ravager"
+  illegal turn 2 A: activate "Arcbound Ravager" sacrificing "Memnite" in response to "Lightning Bolt"
+  turn 2 A: trigger "Arcbound Ravager" targeting "Memnite"
+  run_to turn 2 end
+  assert graveyard A contains "Arcbound Ravager"
+  assert counters "Memnite" +1/+1 2
+}
+
+scenario "Hurkyl's Recall during combat bounces an attacking animated Inkmoth Nexus: no poison" {
+  battlefield A: "Inkmoth Nexus", "Forest", "Walking Ballista" with 1 +1/+1
+  battlefield B: 2 "Island"
+  hand B: "Hurkyl's Recall"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: attack "Inkmoth Nexus"
+  turn 1 declare_attackers B: cast "Hurkyl's Recall" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Inkmoth Nexus"
+  assert hand A contains "Walking Ballista"
+  assert poison B 0
+}
+
+scenario "Damping Sphere: Memnite is free, the second spell (Ornithopter) costs {1}" {
+  battlefield A: "Forest"
+  battlefield B: "Damping Sphere"
+  hand A: "Memnite", "Ornithopter", "Welding Jar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Welding Jar"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+  assert tapped "Forest"
+  assert hand A contains "Welding Jar"
+}
+
+scenario "Ravager eats the target of Wear in response: Wear fizzles, Ravager grows by two under Scales" {
+  battlefield A: "Hardened Scales", "Arcbound Ravager" with 1 +1/+1, "Springleaf Drum"
+  battlefield B: 2 "Mountain"
+  hand B: "Wear // Tear"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wear" targeting "Springleaf Drum"
+  turn 2 A: activate "Arcbound Ravager" sacrificing "Springleaf Drum" in response to "Wear"
+  run_to turn 2 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 3
+  assert graveyard B contains "Wear // Tear"
+}
+
+scenario "Tamiyo's Safekeeping saves Ravager from Kolaghan's Command; the 2 damage still hits the player" {
+  battlefield A: "Arcbound Ravager" with 1 +1/+1, "Forest"
+  battlefield B: "Swamp", 2 "Mountain"
+  hand A: "Tamiyo's Safekeeping"
+  hand B: "Kolaghan's Command"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kolaghan's Command" mode 6 targeting "Arcbound Ravager", player A
+  turn 2 A: cast "Tamiyo's Safekeeping" targeting "Arcbound Ravager" in response to "Kolaghan's Command"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Arcbound Ravager"
+  assert life A 20
+}
+
+scenario "Arcbound Javelineer removes X counters to kill an attacker" {
+  battlefield A: "Arcbound Javelineer" with 2 +1/+1
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Arcbound Javelineer" x 2 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Arcbound Javelineer" +1/+1 0
+  assert life A 20
+}

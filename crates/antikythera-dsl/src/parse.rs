@@ -2522,6 +2522,11 @@ impl P {
                 self.pos += 1;
                 crate::ast::Granted::Mayhem(cost(self)?)
             }
+            Some("escape") => {
+                self.pos += 1;
+                self.expect_word("exile")?;
+                crate::ast::Granted::Escape(self.number()?)
+            }
             Some("warp") => {
                 self.pos += 1;
                 crate::ast::Granted::Warp(self.mana_cost()?)
@@ -23497,6 +23502,48 @@ impl P {
                 self.eat_words(&["the", "top", "card", "of", "your", "library"]);
                 Ok(Effect::Manifest)
             }
+            // `trickery target 1` (Tibalt's Trickery): of a spell target.
+            "trickery" => {
+                self.expect_word("target")?;
+                let n = self.number()?;
+                let Some(i) = usize::try_from(n).ok().and_then(|n| n.checked_sub(1)) else {
+                    return self.fail("`trickery target N`: N from 1");
+                };
+                if i >= self.targets.len() {
+                    return self.fail(format!("target {n} has not been declared"));
+                }
+                Ok(Effect::Trickery(u8::try_from(i).unwrap_or(0)))
+            }
+            // `reshuffle permanents you own and reveal that many` (Glimpse
+            // of Tomorrow).
+            "reshuffle" => {
+                self.expect_words(&["permanents", "you", "own", "and", "reveal", "that", "many"])?;
+                Ok(Effect::ReshufflePermanents)
+            }
+            // `balance lands creatures hand` (Restore Balance).
+            "balance" => {
+                use antikythera_core::card::BalanceKind;
+                let mut kinds = Vec::new();
+                loop {
+                    let k = if self.eat_word("lands") {
+                        BalanceKind::Lands
+                    } else if self.eat_word("creatures") {
+                        BalanceKind::Creatures
+                    } else if self.eat_word("hand") {
+                        BalanceKind::Hand
+                    } else {
+                        break;
+                    };
+                    if kinds.contains(&k) {
+                        return self.fail("`balance`: each of lands, creatures, hand once");
+                    }
+                    kinds.push(k);
+                }
+                if kinds.first() != Some(&BalanceKind::Lands) {
+                    return self.fail("`balance lands ...`: lands first");
+                }
+                Ok(Effect::Balance(kinds))
+            }
             "switch" => {
                 self.expect_words(&["pt", "of"])?;
                 let to = self.recipient()?;
@@ -27649,6 +27696,18 @@ impl P {
 
     /// What a divided amount is divided among: a variable target group.
     fn divided_group(&mut self) -> R<Recipient> {
+        // `divided among target 1`: "divided as you choose among them
+        // instead" (Shatterskull Smashing), a group declared before.
+        if self.at_word("target")
+            && let Some(Tok::Num(n)) = self.peek_at(1)
+        {
+            let i = *n as usize;
+            if i == 0 || !matches!(self.targets.get(i - 1), Some(Target::Many { .. })) {
+                return self.fail(format!("target {i} is not a declared group of targets"));
+            }
+            self.pos += 2;
+            return Ok(Recipient::Target(i - 1));
+        }
         if !self.at_many() {
             return self.unexpected("`1 to 2 targets` or `any number of targets`");
         }
@@ -35867,6 +35926,16 @@ impl P {
                             Some(self.filter()?)
                         };
                         self.cards_word()?;
+                        // `exile blue card with mana value X from hand`
+                        // (the Shoals): the card sets X.
+                        let x_value = !top
+                            && !x
+                            && n == 1
+                            && self.at_words(&["with", "mana", "value", "x", "from", "hand"]);
+                        if x_value {
+                            self.pos += 4;
+                            cost.discard_x_value = true;
+                        }
                         // `exile blue card from hand` (CR 118.9: a pitch
                         // spell's cost): cards from the hand, chosen.
                         if !top

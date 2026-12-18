@@ -1,0 +1,518 @@
+# Modern Temur / 4-color Rhinos: cascade into Crashing Footfalls and friends.
+
+scenario "Violent Outburst: the Rhinos its cascade makes get its +1/+0 (cascade resolves first)" {
+  battlefield A: "Forest", "Mountain", "Forest"
+  hand A: "Violent Outburst"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert pt all "Rhino" 5 4
+}
+
+scenario "Violent Outburst in the opponent's end step: the Rhinos attack on your turn" {
+  battlefield A: "Forest", "Mountain", "Forest"
+  hand A: "Violent Outburst"
+  library A: "Crashing Footfalls", "Island", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Violent Outburst"
+  turn 3 A: attack "Rhino", "Rhino"
+  run_to turn 3 postcombat_main
+  assert life B 12
+  assert pt all "Rhino" 4 4
+}
+
+scenario "cascade: the cards exiled and not cast go to the bottom; the next draw is the card under them" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Forest", "Island", "Crashing Footfalls", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 2 "Rhino"
+  assert hand A contains "Mountain"
+  assert hand A lacks "Forest"
+  assert hand A lacks "Island"
+  assert library A count 3
+  assert exile A count 0
+}
+
+scenario "cascade: declining to cast the card puts it on the bottom with the rest" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Forest", "Crashing Footfalls", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  answer A: no
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert library A count 3
+  assert library A contains "Crashing Footfalls"
+  assert exile A count 0
+}
+
+scenario "cascade: with no nonland card of lower mana value the whole library is exiled and put back" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Forest", "Subtlety", "Island", "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert battlefield A contains "Shardless Agent"
+  assert library A count 3
+  assert hand A count 1
+  assert exile A count 0
+}
+
+scenario "cascade with an empty library does nothing and loses no game" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 end
+  assert not game_over
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "Bloodbraid Elf cascades into Shardless Agent, which cascades into Crashing Footfalls" {
+  battlefield A: "Forest", "Mountain", "Island", "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Shardless Agent", "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bloodbraid Elf"
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield A contains 2 "Rhino"
+  assert library A count 2
+}
+
+scenario "Bloodbraid Elf has haste; the Rhinos its cascade made can't attack that turn" {
+  battlefield A: "Forest", "Mountain", "Island", "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  illegal turn 1 A: attack "Rhino"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Rhino"
+  assert untapped all "Rhino"
+}
+
+scenario "Bloodbraid Elf attacks with haste after cascading" {
+  battlefield A: "Forest", "Mountain", "Island", "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  turn 1 A: attack "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Ardent Plea: a Rhino attacking alone gets exalted and tramples over a chump blocker" {
+  battlefield A: "Ardent Plea", 2 "Rhino"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rhino"
+  turn 1 B: block "Rhino" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Rhino" to "Grizzly Bears" 2, player B 3
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "Ardent Plea: two Pleas give a lone Rhino +2/+2; two attackers get nothing" {
+  battlefield A: 2 "Ardent Plea", "Rhino"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rhino"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Ardent Plea: no exalted when two Rhinos attack" {
+  battlefield A: "Ardent Plea", 2 "Rhino"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rhino", "Rhino"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "Chalice of the Void on 1 stops neither Shardless Agent nor Crashing Footfalls (mana value 0)" {
+  battlefield B: "Chalice of the Void" with 1 charge
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Forest", "Crashing Footfalls", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "Chalice of the Void on 0 and on 3: Shardless Agent and the cascaded Footfalls are both countered" {
+  battlefield B: "Chalice of the Void", "Chalice of the Void" with 3 charge
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Forest", "Crashing Footfalls", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shardless Agent"
+  assert graveyard A contains "Crashing Footfalls"
+  assert battlefield A lacks "Rhino"
+}
+
+scenario "Chalice of the Void on 2 counters Glimpse of Freedom cast by cascade" {
+  battlefield B: "Chalice of the Void" with 2 charge
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Forest", "Glimpse of Freedom", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Glimpse of Freedom"
+  assert hand A count 0
+}
+
+scenario "Shardless Agent cascades into Glimpse of Freedom (mana value 2): it is cast and draws a card" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Forest", "Glimpse of Freedom", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Glimpse of Freedom"
+  assert hand A contains "Island"
+  assert hand A count 1
+}
+
+scenario "Glimpse of Freedom escapes from the graveyard by exiling five other cards, and returns to the graveyard" {
+  battlefield A: "Island", "Island", "Island"
+  graveyard A: "Glimpse of Freedom", "Forest", "Island", "Mountain", "Plains", "Swamp"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse of Freedom" from graveyard
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert exile A count 5
+  assert graveyard A contains "Glimpse of Freedom"
+}
+
+scenario "Shardless Agent cascades into Chalice of the Void: X is 0, it enters with no counters" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Forest", "Chalice of the Void", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Chalice of the Void"
+  assert counters "Chalice of the Void" charge 0
+}
+
+scenario "Shardless Agent cascades into Ancestral Vision: cast for free, its controller draws three" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Ancestral Vision", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 A: cast "Ancestral Vision" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert graveyard A contains "Ancestral Vision"
+}
+
+scenario "Shardless Agent cascades into Lotus Bloom: no time counters, it can be sacrificed for mana at once" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent", "Centaur Courser"
+  library A: "Lotus Bloom", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 A: wait
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Centaur Courser"
+  assert graveyard A contains "Lotus Bloom"
+}
+
+scenario "Crashing Footfalls can't be cast from the hand (it has no mana cost)" {
+  battlefield A: 6 "Forest"
+  hand A: "Crashing Footfalls"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert hand A contains "Crashing Footfalls"
+}
+
+scenario "Counterspell on Crashing Footfalls cast by cascade: it goes to the graveyard" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shardless Agent"
+  hand B: "Counterspell"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Counterspell" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Crashing Footfalls"
+  assert exile A count 0
+  assert battlefield A lacks "Rhino"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "Spell Pierce on cascaded Crashing Footfalls: the controller pays {2} and gets the Rhinos" {
+  battlefield A: "Forest", "Island", "Mountain", 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Shardless Agent"
+  hand B: "Spell Pierce"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Spell Pierce" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert tapped_count "Forest" 3
+}
+
+scenario "Spell Pierce on cascaded Crashing Footfalls with no mana left counters it" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Island"
+  hand A: "Shardless Agent"
+  hand B: "Spell Pierce"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Spell Pierce" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert graveyard A contains "Crashing Footfalls"
+}
+
+scenario "Mystical Dispute costs its full {2}{U} against green Crashing Footfalls" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Island"
+  hand A: "Shardless Agent"
+  hand B: "Mystical Dispute"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  illegal turn 1 B: cast "Mystical Dispute" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert hand B contains "Mystical Dispute"
+}
+
+scenario "Mystical Dispute with three lands counters cascaded Footfalls when its controller can't pay {3}" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Shardless Agent"
+  hand B: "Mystical Dispute"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Mystical Dispute" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert graveyard A contains "Crashing Footfalls"
+}
+
+scenario "Force of Negation pitched in the Rhino player's upkeep exiles Crashing Footfalls coming off suspend" {
+  battlefield B: "Forest"
+  hand B: "Crashing Footfalls"
+  hand A: "Force of Negation", "Counterspell"
+  start turn 2 B precombat_main
+  turn 2 B: suspend "Crashing Footfalls"
+  turn 10 upkeep A: wait one
+  turn 10 upkeep A: wait one
+  turn 10 upkeep A: cast "Force of Negation" alternative discarding "Counterspell" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 10 precombat_main
+  assert battlefield B lacks "Rhino"
+  assert exile B contains "Crashing Footfalls"
+  assert graveyard A contains "Force of Negation"
+}
+
+scenario "Consign to Memory on the last time-counter removal: Footfalls keeps a counter and is cast a turn cycle later" {
+  battlefield B: "Forest"
+  battlefield A: "Island"
+  hand B: "Crashing Footfalls"
+  hand A: "Consign to Memory"
+  start turn 2 B precombat_main
+  turn 2 B: suspend "Crashing Footfalls"
+  turn 10 upkeep A: cast "Consign to Memory" targeting "Crashing Footfalls" in response to trigger "Crashing Footfalls"
+  run_to turn 10 postcombat_main
+  assert battlefield B lacks "Rhino"
+  assert exile B contains "Crashing Footfalls"
+  run_to turn 12 precombat_main
+  assert battlefield B contains 2 "Rhino"
+}
+
+scenario "Subtlety puts Shardless Agent on top with cascade on the stack: cascade exiles the Agent, which goes to the bottom" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  hand B: "Subtlety", "Wind Drake"
+  library A: "Island", "Crashing Footfalls", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Subtlety" alternative discarding "Wind Drake" in response to trigger "Shardless Agent"
+  turn 1 B: trigger "Subtlety" targeting "Shardless Agent"
+  turn 1 A: accept "Shardless Agent"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 2 "Rhino"
+  assert battlefield A lacks "Shardless Agent"
+  assert hand A contains "Forest"
+  assert hand A lacks "Shardless Agent"
+  assert library A contains "Shardless Agent"
+  assert library A count 3
+}
+
+scenario "Tishana's Tidebinder counters Violent Outburst's cascade trigger; the pump still resolves" {
+  battlefield A: "Forest", "Mountain", "Forest", "Grizzly Bears"
+  battlefield B: 3 "Island"
+  hand A: "Violent Outburst"
+  hand B: "Tishana's Tidebinder"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: cast "Tishana's Tidebinder" in response to trigger "Violent Outburst"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert library A count 3
+  assert power "Grizzly Bears" 3
+  assert graveyard A contains "Violent Outburst"
+}
+
+scenario "Stern Scolding counters Shardless Agent with cascade on the stack; the cascade still happens" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Island"
+  hand A: "Shardless Agent"
+  hand B: "Stern Scolding"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Stern Scolding" targeting "Shardless Agent" in response to trigger "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shardless Agent"
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "Teferi, Time Raveler: Violent Outburst can be cast only in a main phase, and then its cascade can't cast Footfalls (not sorcery timing)" {
+  battlefield B: "Teferi, Time Raveler"
+  battlefield A: "Forest", "Mountain", "Forest"
+  hand A: "Violent Outburst"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 1 A begin_combat
+  illegal turn 1 begin_combat A: cast "Violent Outburst"
+  turn 1 postcombat_main A: cast "Violent Outburst"
+  run_to turn 1 end
+  assert graveyard A contains "Violent Outburst"
+  assert battlefield A lacks "Rhino"
+  assert library A count 3
+  assert exile A count 0
+}
+
+scenario "Violent Outburst in response to Teferi, Time Raveler being cast is legal (Teferi isn't on the battlefield yet)" {
+  battlefield B: "Plains", "Island", "Island"
+  hand B: "Teferi, Time Raveler"
+  battlefield A: "Forest", "Mountain", "Forest"
+  hand A: "Violent Outburst"
+  library A: "Crashing Footfalls", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Teferi, Time Raveler"
+  turn 2 A: cast "Violent Outburst" in response to "Teferi, Time Raveler"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Rhino"
+  assert battlefield B contains "Teferi, Time Raveler"
+}
+
+scenario "Teferi, Time Raveler -3 on a Rhino token: the token ceases to exist" {
+  battlefield B: "Teferi, Time Raveler"
+  battlefield A: "Rhino"
+  library B: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Teferi, Time Raveler" ability 2 targeting "Rhino"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Rhino"
+  assert hand A count 0
+  assert counters "Teferi, Time Raveler" loyalty 1
+}
+
+scenario "Chalice of the Void on 2 counters Fire cast from the hand (a split half has only its own mana value on the stack)" {
+  battlefield B: "Chalice of the Void" with 2 charge
+  battlefield A: "Mountain", "Island"
+  hand A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Fire // Ice"
+}
+
+scenario "Chalice of the Void on 4 doesn't counter Fire" {
+  battlefield B: "Chalice of the Void" with 4 charge
+  battlefield A: "Mountain", "Island"
+  hand A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "Bloodbraid Elf finds Brazen Borrower and casts the creature (not the Adventure)" {
+  battlefield A: "Forest", "Mountain", "Island", "Forest"
+  hand A: "Bloodbraid Elf"
+  battlefield B: "Hill Giant"
+  library A: "Brazen Borrower", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  answer A: "Cast Brazen Borrower"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Brazen Borrower"
+  assert battlefield A contains "Bloodbraid Elf"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Solitude evoked exiles an attacking Rhino; its controller gains 4" {
+  battlefield A: "Rhino", "Grizzly Bears"
+  hand B: "Solitude", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rhino"
+  turn 1 declare_attackers B: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 B: trigger "Solitude" targeting "Rhino"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Rhino"
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 24
+  assert life B 20
+  assert graveyard B contains "Solitude"
+}
+
+scenario "Endurance evoked puts a graveyard on the bottom: Glimpse of Freedom can't escape" {
+  battlefield A: "Island", "Island", "Island"
+  graveyard A: "Glimpse of Freedom", "Forest", "Island", "Mountain", "Plains", "Swamp"
+  hand B: "Endurance", "Grizzly Bears"
+  library A: "Island"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Endurance" alternative discarding "Grizzly Bears"
+  turn 1 upkeep B: trigger "Endurance" targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard A count 0
+  assert library A count 7
+  assert graveyard B contains "Endurance"
+}
+
+scenario "Leyline Binding costs {W} with five basic land types from two Triomes, and flashes in" {
+  battlefield A: "Zagoth Triome", "Raugrin Triome"
+  battlefield B: "Hill Giant"
+  hand A: "Leyline Binding"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Leyline Binding"
+  turn 2 end A: trigger "Leyline Binding" targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Leyline Binding"
+  assert untapped "Zagoth Triome"
+}

@@ -1770,6 +1770,9 @@ pub struct Cost {
     /// `discard` cards are exiled from the hand instead ("Exile a blue
     /// card from your hand", a pitch spell's alternative cost).
     pub discard_exile: bool,
+    /// `exile blue card with mana value X from hand`: the card exiled
+    /// sets X to its mana value (the Shoals).
+    pub discard_x_value: bool,
     /// A loyalty ability's cost (CR 606).
     pub loyalty: Option<i32>,
     /// `loyalty -X`: "−X" (with `loyalty` `Some(0)`), X announced as the
@@ -3062,6 +3065,10 @@ pub enum Granted {
     /// `mayhem` ("has mayhem. The mayhem cost is equal to its mana
     /// cost."), `mayhem {1}{R}`.
     Mayhem(Option<ManaCost>),
+    /// `escape exile 3`, in a graveyard: "has escape. The escape cost is
+    /// equal to the card's mana cost plus exile three other cards from
+    /// your graveyard." (Underworld Breach).
+    Escape(u32),
     /// `warp {2}{R}`.
     Warp(ManaCost),
     /// `retrace` ("have retrace", in a graveyard).
@@ -11979,6 +11986,26 @@ pub enum Effect {
         ability: Box<Ability>,
         to: Recipient,
     },
+    /// `balance lands creatures hand`: "Each player chooses a number of
+    /// lands they control equal to the number of lands controlled by the
+    /// player who controls the fewest, then sacrifices the rest. Players
+    /// sacrifice creatures and discard cards the same way." (Restore
+    /// Balance; the first step is lands).
+    Balance(Vec<antikythera_core::card::BalanceKind>),
+    /// `reshuffle permanents you own and reveal that many`: "Shuffle all
+    /// permanents you own into your library, then reveal that many cards
+    /// from the top of your library. Put all non-Aura permanent cards
+    /// revealed this way onto the battlefield, then do the same for Aura
+    /// cards, then put the rest on the bottom of your library in a random
+    /// order." (Glimpse of Tomorrow).
+    ReshufflePermanents,
+    /// `trickery target 1` after `counter target spell`: "Choose 1, 2, or
+    /// 3 at random. Its controller mills that many cards, then exiles
+    /// cards from the top of their library until they exile a nonland card
+    /// with a different name than that spell. They may cast that card
+    /// without paying its mana cost. Then they put the exiled cards on the
+    /// bottom of their library in a random order." (Tibalt's Trickery).
+    Trickery(u8),
     /// `switch pt of target creature`: "Switch target creature's power
     /// and toughness until end of turn."
     SwitchPt {

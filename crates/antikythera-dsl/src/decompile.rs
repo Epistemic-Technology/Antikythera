@@ -794,6 +794,7 @@ impl Decompiler<'_> {
             discard_random: c.discard_random,
             discard_filter: c.discard_filter.as_ref().map(|f| self.filter(f)),
             discard_exile: c.discard_exile,
+            discard_x_value: c.discard_x_value,
             loyalty: (c.loyalty != 0 || c.loyalty_x || c.loyalty_ability).then_some(c.loyalty),
             loyalty_x: c.loyalty_x,
             sacrifice: match (&c.sacrifice, c.sac_also.as_deref().map(Vec::as_slice)) {
@@ -3944,6 +3945,9 @@ impl Decompiler<'_> {
                     },
                 }))
             }
+            CoreEffect::Balance(kinds) => Effect::Balance(kinds.clone()),
+            CoreEffect::ReshufflePermanents => Effect::ReshufflePermanents,
+            CoreEffect::Trickery(n) => Effect::Trickery(*n),
             CoreEffect::SwitchPt { to } => Effect::SwitchPt {
                 to: Self::recipient(*to),
             },
@@ -5121,6 +5125,9 @@ impl Decompiler<'_> {
                     }
                     antikythera_core::card::GrantedWay::Mayhem(c) => {
                         crate::ast::Granted::Mayhem(c.clone())
+                    }
+                    antikythera_core::card::GrantedWay::Escape(n) => {
+                        crate::ast::Granted::Escape(*n)
                     }
                     antikythera_core::card::GrantedWay::Warp(c) => {
                         crate::ast::Granted::Warp(c.clone())

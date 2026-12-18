@@ -1,0 +1,6 @@
+card "Tibalt's Trickery" {
+  oracle_id 6623cb85-fb1e-4561-8b21-0977c25096c2
+  cost {1}{R}
+  type Instant
+  spell: counter target spell; trickery target 1
+}

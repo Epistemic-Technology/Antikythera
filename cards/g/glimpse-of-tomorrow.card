@@ -1,0 +1,7 @@
+card "Glimpse of Tomorrow" {
+  oracle_id 12778951-7b11-400b-98ed-06434d7ecc11
+  type Sorcery
+  color red
+  suspend 3 {R}{R}
+  spell: reshuffle permanents you own and reveal that many
+}

@@ -313,7 +313,8 @@ impl GameState {
             && self.player_static_sources > 0
             && (self.granted_flashback(id).is_some()
                 || self.granted_discard_way(id).is_some()
-                || (discarded && self.granted_mayhem(id).is_some()));
+                || (discarded && self.granted_mayhem(id).is_some())
+                || (!def.no_mana_cost && self.granted_escape(id).is_some()));
         !(own || until_eot || granted)
     }
 
@@ -415,6 +416,18 @@ impl GameState {
             GrantedWay::Mayhem(c) => Some(GrantCost::of(c.as_ref())),
             _ => None,
         })
+    }
+
+    /// How many other cards the escape a grant gives `card` exiles (CR
+    /// 702.138a; Underworld Breach), the fewest with several; its cost is
+    /// the card's mana cost.
+    pub(in crate::engine) fn granted_escape(&self, card: ObjId) -> Option<u32> {
+        self.grants_of(card)
+            .filter_map(|g| match g {
+                GrantedWay::Escape(n) => Some(*n),
+                _ => None,
+            })
+            .min()
     }
 
     /// The warp cost a grant gives `card` (CR 702.185a).
@@ -659,6 +672,26 @@ impl GameState {
                 )
             {
                 options.push(Choice::Cast(id));
+                continue;
+            }
+            // CR 702.138a: escape a grant gives (Underworld Breach), for
+            // its mana cost and enough other cards to exile. A card with
+            // no mana cost can't be cast for it (CR 118.6).
+            if def.escape.is_none()
+                && !def.no_mana_cost
+                && let Some(n) = self.granted_escape(id)
+            {
+                if self.player(p).graveyard.len() > n as usize
+                    && self.granted_castable(
+                        p,
+                        &self.offer_basis(p, id, def, AltCast::Escape),
+                        sorcery_timing,
+                        sources,
+                        changers,
+                    )
+                {
+                    options.push(Choice::Cast(id));
+                }
                 continue;
             }
             // CR 601.3: "You may cast artifact spells from your graveyard
