@@ -5091,6 +5091,7 @@ impl Compiler<'_> {
         specs
     }
 
+    #[allow(clippy::too_many_lines)] // one field per cost part
     fn cost(&mut self, c: &Cost) -> CoreCost {
         CoreCost {
             craft: None,
