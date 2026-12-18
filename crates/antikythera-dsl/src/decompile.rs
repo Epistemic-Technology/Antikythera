@@ -1996,10 +1996,16 @@ impl Decompiler<'_> {
             CoreEffect::Tap { to } => Effect::Tap { to: vec![r(*to)] },
             CoreEffect::TapOrUntap { to } => Effect::TapOrUntap { to: r(*to) },
             CoreEffect::BanOwnerName { what } => Effect::BanOwnerName { what: r(*what) },
-            CoreEffect::ExileSameName { what, any, draw } => Effect::ExileSameName {
+            CoreEffect::ExileSameName {
+                what,
+                any,
+                draw,
+                hand_graveyard,
+            } => Effect::ExileSameName {
                 what: r(*what),
                 any: *any,
                 draw: *draw,
+                hand_graveyard: *hand_graveyard,
             },
             CoreEffect::ExileChosenName {
                 who,
@@ -2443,6 +2449,17 @@ impl Decompiler<'_> {
                 who: r(*who),
                 filter: self.filter(filter),
             },
+            // Sundering Titan: one land of each basic land type, anyone's.
+            CoreEffect::ChooseFor(c)
+                if c.who.is_none()
+                    && c.slots.len() == 5
+                    && c.slots.iter().all(|s| {
+                        s.filter.subtypes.as_slice().len() == 1
+                            && s.filter.subtypes.as_slice()[0].basic_color().is_some()
+                    }) =>
+            {
+                Effect::ChooseLandOfEachBasicType
+            }
             CoreEffect::ChooseFor(c) => {
                 let each_type = c.slots.len() == 6;
                 let (filter, count, types) = match c.slots.as_slice() {

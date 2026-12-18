@@ -991,6 +991,9 @@ impl Compiler<'_> {
                 Ability::Uncounterable => {
                     b = b.uncounterable();
                 }
+                Ability::EveryNonbasicLandType => {
+                    b = b.every_nonbasic_land_type();
+                }
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
@@ -2391,6 +2394,7 @@ impl Compiler<'_> {
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
                     | Ability::Uncopyable
+                    | Ability::EveryNonbasicLandType
                     | Ability::CastTargetTapped { .. }
                     | Ability::XMaxPlayers
                     | Ability::AsTransforms(_)
@@ -5420,7 +5424,10 @@ impl Compiler<'_> {
             Recipient::Those(crate::ast::Those::Exiled | crate::ast::Those::ExiledAll) => {
                 CoreRecipient::ExiledThisWay
             }
-            Recipient::Those(_) | Recipient::TheChosenCreatures => CoreRecipient::ThoseObjects,
+            // `chosen lands`: Sundering Titan's "those lands".
+            Recipient::Those(_) | Recipient::TheChosenCreatures | Recipient::ChosenLands => {
+                CoreRecipient::ThoseObjects
+            }
         }
     }
 
@@ -6741,11 +6748,17 @@ impl Compiler<'_> {
             }
             Effect::TapOrUntap { to } => out.push(CoreEffect::TapOrUntap { to: r(*to) }),
             Effect::BanOwnerName { what } => out.push(CoreEffect::BanOwnerName { what: r(*what) }),
-            Effect::ExileSameName { what, any, draw } => {
+            Effect::ExileSameName {
+                what,
+                any,
+                draw,
+                hand_graveyard,
+            } => {
                 out.push(CoreEffect::ExileSameName {
                     what: r(*what),
                     any: *any,
                     draw: *draw,
+                    hand_graveyard: *hand_graveyard,
                 });
             }
             Effect::ExileChosenName {
@@ -7673,6 +7686,35 @@ impl Compiler<'_> {
                 who: r(*who),
                 filter: self.filter(filter),
             }),
+            // "choose a land of each basic land type" (Sundering Titan):
+            // one slot per basic land type among every player's lands (CR
+            // 608.2d); a land of several types may fill several slots, and
+            // a type no land has is skipped.
+            Effect::ChooseLandOfEachBasicType => {
+                use antikythera_core::card::{CardType, ChooseSlot, Subtype, SubtypeSet};
+                let slots = antikythera_core::mana::Color::ALL
+                    .into_iter()
+                    .map(|c| ChooseSlot {
+                        filter: ObjFilter {
+                            types: TypeSet::of([CardType::Land]),
+                            subtypes: SubtypeSet::from_slice(&[Subtype::basic(c)]),
+                            ..ObjFilter::default()
+                        },
+                        count: 1,
+                    })
+                    .collect();
+                out.push(CoreEffect::ChooseFor(Box::new(
+                    antikythera_core::card::ChooseFor {
+                        who: None,
+                        by_you: true,
+                        slots,
+                        among: None,
+                        up_to: false,
+                        total_power: None,
+                        starting_with_you: false,
+                    },
+                )));
+            }
             Effect::ChooseFor {
                 who,
                 by,
@@ -12002,6 +12044,9 @@ impl Compiler<'_> {
             }
             Ability::Uncopyable => {
                 return self.err("\"can't be copied\" is a property of the spell");
+            }
+            Ability::EveryNonbasicLandType => {
+                return self.err("\"every nonbasic land type\" is a property of the card");
             }
             Ability::CastTargetTapped { .. } => {
                 return self.err("a cast-time target rule is a property of the spell");

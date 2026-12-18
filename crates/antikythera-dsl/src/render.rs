@@ -3448,7 +3448,9 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedTokens | Recipient::SameTokens | Recipient::CreatedThose => {
                 "those tokens".to_string()
             }
-            Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
+            Recipient::PutLands | Recipient::SameLands | Recipient::ChosenLands => {
+                "those lands".to_string()
+            }
             Recipient::TappedToPay => {
                 "the creature tapped to pay this spell's additional cost".to_string()
             }
@@ -4492,6 +4494,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::SameTokens
                 | Recipient::PutLands
                 | Recipient::SameLands
+                | Recipient::ChosenLands
                 | Recipient::SameCards
                 | Recipient::SameExiledCards
                 | Recipient::SameThem
@@ -12139,6 +12142,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .replacen(' ', ". ", 1);
             Clause::imperative(format!("until end of turn, you {body}{after}"))
         }
+        // "choose a land of each basic land type" (Sundering Titan).
+        Effect::ChooseLandOfEachBasicType => {
+            Clause::imperative("choose a land of each basic land type".to_string())
+        }
         // "Each player chooses an artifact, a creature, an enchantment, and
         // a planeswalker from among the nonland permanents they control",
         // "For each player, you choose a creature that player controls".
@@ -18836,7 +18843,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Search its controller's graveyard, hand, and library for all
         // cards with the same name as that spell and exile them. Then that
         // player shuffles."
-        Effect::ExileSameName { what, any, draw } => {
+        // "Then that player reveals their hand and exiles all cards with
+        // that name from their hand and graveyard." (Legion's End).
+        Effect::ExileSameName {
+            hand_graveyard: true,
+            ..
+        } => Clause::imperative(
+            "then that player reveals their hand and exiles all cards with that name from their hand and graveyard"
+                .to_string(),
+        ),
+        Effect::ExileSameName {
+            what, any, draw, ..
+        } => {
             let o = match what {
                 // The target's own noun, though it has been exiled since
                 // ("that creature", not "that card").
@@ -43099,6 +43117,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::CrewOnce(n) => format!("Crew {n}. Activate only once each turn."),
             crate::ast::Mechanic::Morph(c) => format!("Morph {c}"),
             crate::ast::Mechanic::Evoke(c) => format!("Evoke {c}"),
+            // "Madness—Pay six {C}." (Emrakul, the World Anew): a cost of
+            // several {C} alone.
+            crate::ast::Mechanic::Madness(c)
+                if c.to_string().len() > 3 && c.to_string().split("{C}").all(str::is_empty) =>
+            {
+                let n = u32::try_from(c.to_string().len() / 3).unwrap_or(0);
+                format!("Madness\u{2014}Pay {} {{C}}.", number_word(n))
+            }
             crate::ast::Mechanic::Madness(c) => format!("Madness {c}"),
             // A land's mayhem has no cost (Oscorp Industries).
             crate::ast::Mechanic::Mayhem(c) if c.is_empty() => "Mayhem".to_string(),
@@ -43574,6 +43600,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         Ability::Uncounterable => "This spell can't be countered.".to_string(),
         Ability::Uncopyable => "This spell can't be copied.".to_string(),
+        Ability::EveryNonbasicLandType => format!(
+            "This {} is every nonbasic land type. (Nonbasic land types include Cave, Desert, Gate, Lair, Locus, Mine, Power-Plant, Sphere, Tower, and Urza's.)",
+            self_noun(card)
+        ),
         Ability::CastTargetTapped { creature } => format!(
             "You can't choose an untapped {} as this spell's target as you cast it.",
             if *creature { "creature" } else { "permanent" }
@@ -44847,6 +44877,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::PlayersKeepMana => {
                     "players don't lose unspent mana as steps and phases end".to_string()
                 }
+                K::CantPayLifeForCosts => "players can't pay life to cast spells or to activate abilities that aren't mana abilities".to_string(),
                 K::PayLifeExiles => "if you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead".to_string(),
                 K::LostManaBecomesRed => {
                     "if you would lose unspent mana, that mana becomes red instead".to_string()

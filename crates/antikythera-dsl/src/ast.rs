@@ -2151,6 +2151,20 @@ pub const HISTORIC: &str = "historic";
 /// The creature types "outlaw" stands for (CR 700.12).
 pub const OUTLAW_TYPES: [&str; 5] = ["Assassin", "Mercenary", "Pirate", "Rogue", "Warlock"];
 
+/// "with mana value X" alone: "Discard a card with mana value X" (Kozilek,
+/// the Great Distortion).
+#[must_use]
+pub fn mana_value_x_filter() -> Filter {
+    Filter {
+        mana_value: Some((antikythera_core::card::Cmp::Exactly, 0)),
+        status: antikythera_core::card::StatusQuals {
+            mana_value_x: true,
+            ..Default::default()
+        },
+        ..Filter::default()
+    }
+}
+
 /// Which objects something applies to; see `antikythera_core::card::ObjFilter`.
 #[derive(Clone, Eq, PartialEq, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed qualifier
@@ -4016,6 +4030,9 @@ pub enum Ability {
     Uncounterable,
     /// `this spell can't be copied`: "This spell can't be copied."
     Uncopyable,
+    /// `this is every nonbasic land type`: "This land is every nonbasic
+    /// land type." (Planar Nexus; `CardDef::every_nonbasic_land_type`).
+    EveryNonbasicLandType,
     /// `cast target tapped creature` (`... permanent`): "You can't choose
     /// an untapped creature as this spell's target as you cast it."
     /// (Enthralling Hold, Dream Leash; CR 601.2c): the Aura spell's target
@@ -8349,6 +8366,9 @@ pub enum Recipient {
     /// turn (`SameLands`, the core `SameObject`).
     PutLands,
     SameLands,
+    /// `chosen lands`: "those lands" after `choose land of each basic land
+    /// type` (Sundering Titan), the lands chosen (core `ThoseObjects`).
+    ChosenLands,
     /// `the creature tapped to pay`: "the creature tapped to pay this
     /// spell's additional cost" (Swallow Whole): what the spell's
     /// additional cost tapped (the core `TappedThisWay`).
@@ -9127,6 +9147,10 @@ pub enum Effect {
         what: Recipient,
         any: bool,
         draw: bool,
+        /// `from its controller hand and graveyard`: "Then that player
+        /// reveals their hand and exiles all cards with that name from
+        /// their hand and graveyard." (Legion's End).
+        hand_graveyard: bool,
     },
     /// `exile up to 4 with chosen name from zones of target opponent`
     /// (`any number`, `all`): "Search target opponent's graveyard, hand,
@@ -9764,6 +9788,13 @@ pub enum Effect {
         who: Recipient,
         filter: Filter,
     },
+    /// `choose land of each basic land type`: "choose a land of each basic
+    /// land type" (Sundering Titan): not targeted, the controller chooses
+    /// one land of each basic land type among every player's, if there is
+    /// one (a land of several types may be chosen for each); what was
+    /// chosen is `those lands` after it (`antikythera_core::card::ChooseFor`
+    /// with no players and one slot per basic land type).
+    ChooseLandOfEachBasicType,
     /// Permanents chosen for each player and remembered
     /// (`antikythera_core::card::ChooseFor`): `each player chooses each of
     /// artifact, creature, enchantment, planeswalker from among nonland

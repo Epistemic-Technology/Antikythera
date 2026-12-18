@@ -709,6 +709,7 @@ impl Fmt {
             Recipient::CreatedTokens | Recipient::SameTokens => "those tokens".to_string(),
             Recipient::ThoseStillExiled => "those cards still exiled".to_string(),
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
+            Recipient::ChosenLands => "chosen lands".to_string(),
             Recipient::TappedToPay => "the creature tapped to pay".to_string(),
             Recipient::CreatedThem => "each of them".to_string(),
             Recipient::CreatedThose => "those copies".to_string(),
@@ -3906,10 +3907,20 @@ impl Fmt {
             ),
             Effect::Tap { to } => format!("tap {}", self.recipients(to, t)),
             Effect::TapOrUntap { to } => format!("tap or untap {}", self.recipient(*to, t)),
-            Effect::ExileSameName { what, any, draw } => format!(
-                "exile {}same name as {} from its controller zones{}",
+            Effect::ExileSameName {
+                what,
+                any,
+                draw,
+                hand_graveyard,
+            } => format!(
+                "exile {}same name as {} from its controller {}{}",
                 if *any { "any number " } else { "" },
                 self.recipient(*what, t),
+                if *hand_graveyard {
+                    "hand and graveyard"
+                } else {
+                    "zones"
+                },
                 if *draw {
                     " then draws for each from hand"
                 } else {
@@ -4888,6 +4899,7 @@ impl Fmt {
                 self.recipient(*who, t),
                 num(*count)
             ),
+            Effect::ChooseLandOfEachBasicType => "choose land of each basic land type".to_string(),
             Effect::PlayerChooses { who, filter: f } => format!(
                 "{} chooses {} they control",
                 self.recipient(*who, t),
@@ -12080,6 +12092,12 @@ fn cost_text(c: &Cost) -> String {
                         .as_ref()
                         .map_or(String::new(), |f| filter(f) + " ");
                     parts.push(format!("discard X {what}cards"));
+                } else if let Some(f) = &c.discard_filter
+                    && f.status.mana_value_x
+                    && *f == crate::ast::mana_value_x_filter()
+                {
+                    // Kozilek, the Great Distortion.
+                    parts.push("discard card with mana value X".to_string());
                 } else if let Some(f) = &c.discard_filter {
                     // `discard legendary card with same name as legendary
                     // permanent you control`: the name after the noun.
@@ -15227,6 +15245,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::Uncounterable => {
             let _ = writeln!(out, "{indent}this spell can't be countered");
         }
+        Ability::EveryNonbasicLandType => {
+            let _ = writeln!(out, "{indent}this is every nonbasic land type");
+        }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");
         }
@@ -16033,6 +16054,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::KeepRedMana => "you don't lose unspent red mana".to_string(),
                 K::KeepGreenMana => "you don't lose unspent green mana".to_string(),
                 K::PlayersKeepMana => "players don't lose unspent mana".to_string(),
+                K::CantPayLifeForCosts => "players can't pay life for costs".to_string(),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
                 K::DiceAdvantage => "dice advantage".to_string(),

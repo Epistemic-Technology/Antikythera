@@ -2927,7 +2927,7 @@ impl GameState {
                 // CR 702.16d: damage from a source with the quality is
                 // prevented.
                 if let Some(sc) = src.as_ref()
-                    && c.protected_from(
+                    && (c.protected_from(
                         sc,
                         self.objects
                             .get(source)
@@ -2937,7 +2937,7 @@ impl GameState {
                         self.objects
                             .get(source)
                             .is_some_and(|s| s.zone == Zone::Stack && s.ability.is_none()),
-                    )
+                    ) || self.cast_this_turn_protected(&c, source))
                     && !self.damage_unpreventable(combat, source)
                 {
                     return;

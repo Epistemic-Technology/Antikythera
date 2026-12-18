@@ -1,0 +1,7 @@
+card "Planar Nexus" {
+  oracle_id 26005003-afcb-4c32-a760-be950246ff0f
+  type Land
+  this is every nonbasic land type
+  mana {C}
+  activated {1}, {T}: add any
+}

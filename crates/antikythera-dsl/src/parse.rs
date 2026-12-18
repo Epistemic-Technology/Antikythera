@@ -197,6 +197,22 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
         Keyword::ProtectionFromColoredSpells,
     ),
     (
+        &[
+            "protection",
+            "from",
+            "spells",
+            "and",
+            "from",
+            "permanents",
+            "that",
+            "were",
+            "cast",
+            "this",
+            "turn",
+        ],
+        Keyword::ProtectionFromSpellsAndCast,
+    ),
+    (
         &["protection", "from", "white"],
         Keyword::ProtectionFromWhite,
     ),
@@ -4108,6 +4124,12 @@ impl P {
                 self.pos += 6;
                 self.player_static(antikythera_core::card::PlayerStaticKind::KeepGreenMana)
             }
+            // "Players can't pay life to cast spells or to activate
+            // abilities that aren't mana abilities." (Karn's Sylex).
+            "players" if self.at_words(&["players", "can't", "pay", "life", "for", "costs"]) => {
+                self.pos += 6;
+                self.player_static(antikythera_core::card::PlayerStaticKind::CantPayLifeForCosts)
+            }
             // "Players don't lose unspent mana as steps and phases end."
             "players" if self.at_words(&["players", "don't", "lose", "unspent", "mana"]) => {
                 self.pos += 5;
@@ -4988,6 +5010,11 @@ impl P {
                 }
                 self.end_stmt()?;
                 Ok(Ability::CastTargetTapped { creature })
+            }
+            "this" if self.at_words(&["this", "is", "every", "nonbasic", "land", "type"]) => {
+                self.pos += 6;
+                self.end_stmt()?;
+                Ok(Ability::EveryNonbasicLandType)
             }
             "this" if self.at_words(&["this", "spell", "can't", "be", "copied"]) => {
                 self.pos += 5;
@@ -20325,9 +20352,21 @@ impl P {
         let any = self.eat_words(&["any", "number"]);
         self.pos += 3;
         let what = self.recipient()?;
-        self.expect_words(&["from", "its", "controller", "zones"])?;
-        let draw = self.eat_words(&["then", "draws", "for", "each", "from", "hand"]);
-        Ok(Effect::ExileSameName { what, any, draw })
+        self.expect_words(&["from", "its", "controller"])?;
+        // "Then that player reveals their hand and exiles all cards with
+        // that name from their hand and graveyard." (Legion's End).
+        let hand_graveyard = !any && self.eat_words(&["hand", "and", "graveyard"]);
+        if !hand_graveyard {
+            self.expect_word("zones")?;
+        }
+        let draw =
+            !hand_graveyard && self.eat_words(&["then", "draws", "for", "each", "from", "hand"]);
+        Ok(Effect::ExileSameName {
+            what,
+            any,
+            draw,
+            hand_graveyard,
+        })
     }
 
     /// After `may` (`owner may`): `play target ...` / `cast that card ...`
@@ -20665,6 +20704,12 @@ impl P {
                 self.pos += 6;
                 let kind = self.counter_kind()?;
                 Ok(Effect::ChooseExiledCard(kind))
+            }
+            // "choose a land of each basic land type" (Sundering Titan).
+            "choose" if self.at_words(&["land", "of", "each", "basic", "land", "type"]) => {
+                self.pos += 6;
+                self.group_named = true;
+                Ok(Effect::ChooseLandOfEachBasicType)
             }
             "choose" if self.at_words(&["per", "opponent"]) => {
                 self.pos += 2;
@@ -28789,6 +28834,10 @@ impl P {
         if self.eat_words(&["the", "creature", "tapped", "to", "pay"]) {
             return Ok(Recipient::TappedToPay);
         }
+        // "then destroy those lands" (Sundering Titan): the lands chosen.
+        if self.eat_words(&["chosen", "lands"]) {
+            return Ok(Recipient::ChosenLands);
+        }
         if self.eat_words(&["those", "lands"]) {
             return Ok(if self.in_delayed {
                 Recipient::SameLands
@@ -36061,6 +36110,12 @@ impl P {
                             }
                             self.cards_word()?;
                             cost.discard_x = true;
+                        } else if self.at_words(&["card", "with", "mana", "value", "x"]) {
+                            // "Discard a card with mana value X" (Kozilek,
+                            // the Great Distortion): the card sets X.
+                            self.pos += 5;
+                            cost.discard = 1;
+                            cost.discard_filter = Some(crate::ast::mana_value_x_filter());
                         } else if matches!(self.peek(), Some(Tok::Num(_))) {
                             cost.discard = self.count()?;
                             self.cards_word()?;

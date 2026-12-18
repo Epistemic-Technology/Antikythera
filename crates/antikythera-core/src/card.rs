@@ -431,6 +431,11 @@ pub enum Keyword {
     /// (Emrakul, the Aeons Torn): from colored spells only, not from
     /// permanents or abilities.
     ProtectionFromColoredSpells,
+    /// CR 702.16: "protection from spells and from permanents that were
+    /// cast this turn" (Emrakul, the World Anew): from every spell, and
+    /// from each permanent that was cast and entered this turn
+    /// (`GameState::cast_this_turn_permanent`).
+    ProtectionFromSpellsAndCast,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -703,7 +708,8 @@ impl KeywordSet {
         .with(Keyword::ProtectionFromRed)
         .with(Keyword::ProtectionFromGreen)
         .with(Keyword::ProtectionFromFilter)
-        .with(Keyword::ProtectionFromColoredSpells);
+        .with(Keyword::ProtectionFromColoredSpells)
+        .with(Keyword::ProtectionFromSpellsAndCast);
 
     pub const fn contains_all(self, other: KeywordSet) -> bool {
         self.0[0] & other.0[0] == other.0[0] && self.0[1] & other.0[1] == other.0[1]
@@ -753,7 +759,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 89] = [
+    pub const ALL: [Keyword; 90] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -843,6 +849,7 @@ impl Keyword {
         Keyword::Epic,
         Keyword::TrampleOverPlaneswalkers,
         Keyword::ProtectionFromColoredSpells,
+        Keyword::ProtectionFromSpellsAndCast,
     ];
 
     /// The keyword as Oracle prints it.
@@ -909,6 +916,9 @@ impl Keyword {
             Keyword::TrampleOverPlaneswalkers => "trample over planeswalkers",
             Keyword::ProtectionFromColoredSpells => {
                 "protection from spells that are one or more colors"
+            }
+            Keyword::ProtectionFromSpellsAndCast => {
+                "protection from spells and from permanents that were cast this turn"
             }
             Keyword::SplitSecond => "split second",
             Keyword::Aftermath => "aftermath",
@@ -1041,6 +1051,12 @@ impl Subtype {
     /// treats it as each of them, like changeling (CR 702.73a) but as a
     /// type-changing effect, not an ability.
     pub const ALL_CREATURE_TYPES: Subtype = Subtype(u16::MAX);
+    /// Not interned: "This land is every nonbasic land type." (Planar
+    /// Nexus, a characteristic-defining ability, CR 604.3, 205.3i), held
+    /// among an object's subtypes; `has_subtype` treats it as each
+    /// nonbasic land type, and it is a land type itself, so an effect
+    /// that removes land types removes it.
+    pub const ALL_NONBASIC_LAND_TYPES: Subtype = Subtype(u16::MAX - 1);
 
     /// The color a basic land type produces (CR 305.6), if this is one.
     pub fn basic_color(self) -> Option<Color> {
@@ -1052,14 +1068,20 @@ impl Subtype {
     /// first, so every later index is a creature type (planeswalker types
     /// are counted as creature types; no filter tells them apart).
     pub const fn is_creature_type(self) -> bool {
-        self.0 as usize >= 5 + NONCREATURE_SUBTYPES.len()
+        self.0 as usize >= 5 + NONCREATURE_SUBTYPES.len() && self.0 != u16::MAX - 1
+    }
+
+    /// Whether this is a nonbasic land type (Cave to Planet), which
+    /// `ALL_NONBASIC_LAND_TYPES` stands for.
+    pub const fn is_nonbasic_land_type(self) -> bool {
+        self.0 >= 5 && (self.0 as usize) < 5 + 13
     }
 
     /// Whether this is a land type (CR 205.3i): the basic land types and
     /// the land types interned first among `NONCREATURE_SUBTYPES` (Cave to
     /// Planet).
     pub const fn is_land_type(self) -> bool {
-        (self.0 as usize) < 5 + 13
+        (self.0 as usize) < 5 + 13 || self.0 == u16::MAX - 1
     }
 }
 
@@ -8383,6 +8405,12 @@ pub enum Effect {
         any: bool,
         #[serde(default)]
         draw: bool,
+        /// "Then that player reveals their hand and exiles all cards with
+        /// that name from their hand and graveyard." (Legion's End): the
+        /// hand revealed (CR 701.20), the library not searched, nothing
+        /// shuffled.
+        #[serde(default)]
+        hand_graveyard: bool,
     },
     /// "Choose a card name. Search target opponent's graveyard, hand, and
     /// library for up to four cards with that name and exile them. Then
@@ -11650,6 +11678,11 @@ pub enum PlayerStaticKind {
     /// (Upwelling; CR 500.4): no player's mana empties from their pool,
     /// restricted mana included, while the source is on the battlefield.
     PlayersKeepMana,
+    /// "Players can't pay life to cast spells or to activate abilities
+    /// that aren't mana abilities." (Karn's Sylex; CR 119.4, 601.2h,
+    /// 602.2b): every player, while the source is on the battlefield; life
+    /// paid as a spell or ability resolves, and 0 life, still can be.
+    CantPayLifeForCosts,
     /// "If you would lose unspent mana, that mana becomes red instead."
     /// (Ozai, the Phoenix King; CR 500.4, 106.4): as each step and phase
     /// ends, the controller's mana stays in their pool as red mana, any
@@ -15405,6 +15438,20 @@ impl Cost {
             && !self.mana.has_x()
     }
 
+    /// "Discard a card with mana value X" (Kozilek, the Great Distortion):
+    /// with no X of its own elsewhere in the cost, X is the mana value of
+    /// the card discarded, chosen as the ability is activated (CR 107.3,
+    /// 601.2b).
+    pub fn discard_sets_x(&self) -> bool {
+        self.discard == 1
+            && self
+                .discard_filter
+                .as_ref()
+                .is_some_and(|f| f.status.mana_value_x)
+            && !self.mana.has_x()
+            && !self.sacrifice_sets_x()
+    }
+
     /// "Tap an untapped creature you control": the chosen permanents are
     /// tapped, before any mana is paid, so they don't also tap for mana.
     pub fn taps_chosen(&self) -> bool {
@@ -16960,6 +17007,11 @@ pub struct CardDef {
     /// What this card's copy effects add to the copiable values of what
     /// they copy (CR 707.9b).
     pub copy_except: Option<CopyExcept>,
+    /// "This land is every nonbasic land type." (Planar Nexus; CR
+    /// 604.3): `CardPool::add` adds `Subtype::ALL_NONBASIC_LAND_TYPES` to
+    /// `subtype_ids`, in every zone.
+    #[serde(default)]
+    pub every_nonbasic_land_type: bool,
     /// Filled in by `CardPool::add`: `subtypes` interned.
     #[serde(skip)]
     pub subtype_ids: SubtypeSet,
@@ -20122,6 +20174,9 @@ impl CardPool {
             .iter()
             .map(|s| self.subtype(s))
             .collect();
+        if def.every_nonbasic_land_type {
+            def.subtype_ids.push(Subtype::ALL_NONBASIC_LAND_TYPES);
+        }
         def.ability_ids = def
             .abilities
             .clone()
@@ -20801,6 +20856,9 @@ impl CardPool {
         if s == Subtype::ALL_CREATURE_TYPES {
             return "(every creature type)";
         }
+        if s == Subtype::ALL_NONBASIC_LAND_TYPES {
+            return "(every nonbasic land type)";
+        }
         self.subtypes.get(s.0 as usize).map_or("?", String::as_str)
     }
 
@@ -20894,6 +20952,7 @@ impl Builder {
             stages: Vec::new(),
             marks: Marks::NONE,
             copy_except: None,
+            every_nonbasic_land_type: false,
             subtype_ids: SubtypeSet::new(),
             ability_ids: AbilitySet::new(),
             except_subtype_ids: SubtypeSet::new(),
@@ -21736,6 +21795,13 @@ impl Builder {
     #[must_use]
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
+        self
+    }
+
+    /// "This land is every nonbasic land type." (Planar Nexus).
+    #[must_use]
+    pub fn every_nonbasic_land_type(mut self) -> Self {
+        self.0.every_nonbasic_land_type = true;
         self
     }
 

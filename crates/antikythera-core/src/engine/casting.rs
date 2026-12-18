@@ -471,7 +471,7 @@ impl GameState {
                     let mv = def.mana_cost.mana_value();
                     if (sorcery_timing || def.is_instant() || self.has_flash(p, def, pe.card))
                         && (alt != AltCast::PayLife
-                            || self.payable_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX))
+                            || self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX))
                         && self.exile_castable(p, pe.card, alt)
                         && !options.contains(&Choice::Cast(pe.card))
                     {
@@ -574,7 +574,8 @@ impl GameState {
                                 || flash
                                 || def.is_instant()
                                 || self.has_flash(p, def, card))
-                                && self.payable_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
+                                && self.payable_cost_life(p)
+                                    >= i32::try_from(mv).unwrap_or(i32::MAX)
                                 && self.exile_castable(p, card, AltCast::PayLife)
                         } else {
                             self.castable(
@@ -905,7 +906,8 @@ impl GameState {
                 if !self.basis_payable(&b, &sources, &changers) {
                     continue;
                 }
-                if fb.life > 0 && self.payable_life(p) < i32::try_from(fb.life).unwrap_or(i32::MAX)
+                if fb.life > 0
+                    && self.payable_cost_life(p) < i32::try_from(fb.life).unwrap_or(i32::MAX)
                 {
                     continue;
                 }
@@ -6489,7 +6491,7 @@ impl GameState {
             None => self.mana_value(&self.objects[top]),
         };
         (instant_speed || sorcery_timing || perms.iter().any(|t| t.flash))
-            && self.payable_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
+            && self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
             && self.alt_payable(p, top, def, AltCast::PayLife, sources, changers)
             && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
                 || self.way_targets_available(p, def, top))
@@ -7740,7 +7742,7 @@ impl GameState {
         changers: &[ObjId],
     ) -> bool {
         (sorcery_timing || self.has_flash(p, def, id))
-            && (def.warp_life == 0 || self.payable_life(p) >= i32::from(def.warp_life))
+            && (def.warp_life == 0 || self.payable_cost_life(p) >= i32::from(def.warp_life))
             && self.alt_payable(p, id, def, AltCast::Warp, sources, changers)
             && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
     }
@@ -7794,7 +7796,7 @@ impl GameState {
         // CR 119.4: life can be paid only if the life total is at least
         // the amount.
         if alt.cost.life > 0
-            && self.payable_life(p) < i32::try_from(alt.cost.life).unwrap_or(i32::MAX)
+            && self.payable_cost_life(p) < i32::try_from(alt.cost.life).unwrap_or(i32::MAX)
         {
             return false;
         }
@@ -7906,7 +7908,7 @@ impl GameState {
     /// cards to exile from the graveyard. The spell's own card is never one
     /// of them, wherever it is cast from.
     pub(super) fn additional_payable(&self, p: PlayerId, add: &Cost, spell: ObjId) -> bool {
-        if add.life > 0 && self.payable_life(p) < i32::try_from(add.life).unwrap_or(i32::MAX) {
+        if add.life > 0 && self.payable_cost_life(p) < i32::try_from(add.life).unwrap_or(i32::MAX) {
             return false;
         }
         if add.discard > 0
@@ -8636,7 +8638,7 @@ impl GameState {
         {
             return false;
         }
-        i64::from(c.life) <= i64::from(self.player(p).life)
+        i64::from(c.life) <= i64::from(self.payable_cost_life(p))
             && c.energy <= self.player(p).energy
             && self.other_costs_payable(p, c, spell)
     }
@@ -10044,7 +10046,8 @@ impl GameState {
                     continue;
                 }
                 if ab.cost.life > 0
-                    && self.payable_life(p) < i32::try_from(ab.cost.life).unwrap_or(i32::MAX)
+                    && self.payable_ability_life(p, ab)
+                        < i32::try_from(ab.cost.life).unwrap_or(i32::MAX)
                 {
                     continue;
                 }
@@ -10163,6 +10166,19 @@ impl GameState {
                     // card is picked as the cost is paid.
                     if ab.cost.discard_random {
                         c.truncate(1);
+                    }
+                    // "Discard a card with mana value X": the card's mana
+                    // value is X, so only one some target fits with (CR
+                    // 601.2c).
+                    if ab.cost.discard_sets_x() {
+                        c.retain(|cand| {
+                            cand.is_some_and(|cand| {
+                                let mv = self.mana_value(&self.objects[cand]);
+                                ab.targets
+                                    .iter()
+                                    .all(|spec| self.x_fits_from(p, *spec, id, id, mv))
+                            })
+                        });
                     }
                     c
                 } else {
@@ -10903,6 +10919,14 @@ impl GameState {
             let x = self.mana_value(&self.objects[s]);
             self.x_values.push((obj, x));
         }
+        // "Discard a card with mana value X": likewise the discarded card's.
+        if let AbilityDef::Activated(a) = self.pool.ability(ability)
+            && a.cost.discard_sets_x()
+            && let Some(d) = discard
+        {
+            let x = self.mana_value(&self.objects[d]);
+            self.x_values.push((obj, x));
+        }
         // The grant this instance of the ability came from (CR 113.2c),
         // for its "Blazing Torch" as it resolves.
         if let Some(g) = sacrifice
@@ -11268,7 +11292,8 @@ impl GameState {
             None => add.life_x,
         };
         let max_x = if life_x {
-            max_x.min(u32::try_from(self.player(caster).life.max(0)).unwrap_or(0))
+            // Karn's Sylex: X is 0 (0 life may be paid).
+            max_x.min(u32::try_from(self.payable_cost_life(caster).max(0)).unwrap_or(0))
         } else {
             max_x
         };
@@ -13195,10 +13220,13 @@ impl GameState {
     ) -> bool {
         // "Your life total can't change." (CR 119.8): no Phyrexian symbol
         // paid with life.
+        // "Players can't pay life to cast spells or to activate abilities
+        // that aren't mana abilities." (Karn's Sylex): nor for a Phyrexian
+        // symbol.
         let life = if (self.player_static_sources > 0 || !self.player_rules.is_empty())
             && life > 0
             && req.phyrexian_count() > 0
-            && self.life_cant_change(p)
+            && (self.life_cant_change(p) || self.cost_life_banned())
         {
             0
         } else {
@@ -24216,7 +24244,12 @@ impl GameState {
                 self.next_spell_less[i] =
                     self.next_spell_less[i].saturating_add(u16::try_from(*n).unwrap_or(u16::MAX));
             }
-            Effect::ExileSameName { what, draw, .. } => {
+            Effect::ExileSameName {
+                what,
+                draw,
+                hand_graveyard,
+                ..
+            } => {
                 for t in self.recipients(ctx, *what) {
                     let Target::Object(id) = t else {
                         continue;
@@ -24236,7 +24269,15 @@ impl GameState {
                         continue;
                     };
                     let name = self.pool.get(def).name.clone();
-                    let top_limit = self.search_limit(ctx.controller);
+                    // Legion's End: the hand revealed, the library left.
+                    if *hand_graveyard {
+                        self.reveal_hand(owner_ctl);
+                    }
+                    let top_limit = if *hand_graveyard {
+                        0
+                    } else {
+                        self.search_limit(ctx.controller)
+                    };
                     let ps = self.player(owner_ctl);
                     let cards: Vec<ObjId> = ps
                         .graveyard
@@ -24250,6 +24291,9 @@ impl GameState {
                     for c in cards {
                         from_hand += u32::from(self.objects[c].zone == Zone::Hand);
                         self.move_object(c, Zone::Exile, true);
+                    }
+                    if *hand_graveyard {
+                        continue;
                     }
                     self.shuffle_library(owner_ctl);
                     // "That player shuffles, then draws a card for each card

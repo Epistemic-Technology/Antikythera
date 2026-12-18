@@ -367,6 +367,8 @@ like the card; either half may still be cast alone.
 | `graveyard cards can't be targeted` | "Cards in graveyards can't be the targets of spells or abilities." (CR 115.4): while the source is on the battlefield, no card in a graveyard is a legal target (an untargeted choice still finds them). |
 | `you don't lose unspent red mana` | "You don't lose unspent red mana as steps and phases end." (CR 500.4): its controller's red mana stays in their pool as each step and phase ends, the cleanup step included, while the source is on the battlefield. |
 | `you don't lose unspent green mana`, `players don't lose unspent mana` | "You don't lose unspent green mana as steps and phases end." (Omnath, Locus of Mana), the same rule for green; "Players don't lose unspent mana as steps and phases end." (Upwelling; CR 500.4): no player's mana empties from their pool, of any kind, restricted mana included, while the source is on the battlefield. |
+| `this is every nonbasic land type` | "This land is every nonbasic land type. (Nonbasic land types include Cave, Desert, Gate, Lair, Locus, Mine, Power-Plant, Sphere, Tower, and Urza's.)" (Planar Nexus; CR 205.3i, 604.3): a characteristic-defining ability, in every zone, that gives the card each nonbasic land type (`Subtype::ALL_NONBASIC_LAND_TYPES`; Urza's Tower sees an Urza's Mine and an Urza's Power-Plant). An effect that removes land types (Blood Moon) removes it. |
+| `players can't pay life for costs` | "Players can't pay life to cast spells or to activate abilities that aren't mana abilities." (Karn's Sylex; CR 119.4, 601.2h, 602.2b): while the source is on the battlefield no player may pay more than 0 life toward a spell's costs (alternative and additional costs, Phyrexian symbols, "pay X life") or a non-mana activated ability's (a fetch land's); a mana ability's life cost and life paid as a spell or ability resolves are unaffected. |
 | `lost mana becomes red` | "If you would lose unspent mana, that mana becomes red instead." (Ozai, the Phoenix King; CR 500.4): as each step and phase ends, all of its controller's unspent mana stays in their pool as red mana (restricted mana keeping its restriction and rider, the card's ruling), while the source is on the battlefield. |
 | `paid life exiles from library` | "If you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead." (Ashiok, Wicked Manipulator; CR 119.4, 614.1a): every payment of life by its controller (a cost, Phyrexian mana, an "unless" or "you may pay N life" payment), not life lost; whether they can pay is still judged by their life total (the card's rulings), and with too few cards in the library life is paid as normal. |
 | `you may play lands from your graveyard` | "You may play lands from your graveyard." (CR 305.1): its controller may play land cards from their graveyard, with their usual land plays. |
@@ -611,7 +613,11 @@ may pay it the same way (`accept`/`decline` in scenarios).
 with no {X} in the cost): X is the chosen permanent's mana value, known
 before targets (CR 601.2b), and only a permanent some target fits with is
 offered (`return target creature card with mana value X plus 1 from your
-graveyard to battlefield`, "with mana value X plus 1"). `sacrifice 3
+graveyard to battlefield`, "with mana value X plus 1"). `discard card
+with mana value X` ("Discard a card with mana value X", Kozilek, the
+Great Distortion, with `counter target with mana value X spell`) is the
+same for a card discarded from the hand: X is its mana value, and only a
+card some target fits with is offered. `sacrifice 3
 differently named artifact token` prints "Sacrifice three artifact tokens
 with different names" (CR 201.2): offered only with that many names among
 them, and each one after the first is chosen among those named unlike the
@@ -4930,6 +4936,13 @@ permanent matching, `your` the controller's; two players may choose the
 same one; `exile those permanents` exiles what anyone chose; no `the
 rest`); `choose up to 1 creature chosen`
 ("Choose up to one creature.", any player's) is remembered the same way.
+`choose land of each basic land type then destroy chosen lands` ("choose
+a land of each basic land type, then destroy those lands", Sundering
+Titan): not targeted, the controller chooses among every player's lands
+one Plains, one Island, one Swamp, one Mountain and one Forest (a type no
+land has is skipped; a land of two basic types may be chosen for each,
+its rulings), and `chosen lands` ("those lands") is what was chosen,
+destroyed at once.
 `counter target spell; trickery target 1` (Tibalt's Trickery): "Counter
 target spell. Choose 1, 2, or 3 at random. Its controller mills that many
 cards, then exiles cards from the top of their library until they exile a
@@ -5289,7 +5302,11 @@ exiled; the engine finds every such card, CR 701.19b; `exile any number
 same name as target 1 from its controller zones then draws for each from
 hand` prints "... for any number of cards with the same name as that
 permanent and exile them. That player shuffles, then draws a card for
-each card exiled from their hand this way.", The End; `same name as
+each card exiled from their hand this way.", The End; `exile same name
+as target 1 from its controller hand and graveyard` prints "Then that
+player reveals their hand and exiles all cards with that name from their
+hand and graveyard." (Legion's End: the hand is revealed, CR 701.20, the
+library isn't searched, and nothing is shuffled); `same name as
 that target 1` prints "as that card", the exiled target (Deicide); a
 target card in a graveyard prints "Search its owner's graveyard, ..."
 (`choose target nonbasic card in a graveyard; exile any number same
@@ -8714,6 +8731,7 @@ player) pairs.
 | `keywords trample over planeswalkers` | Trample over planeswalkers (CR 702.19c): attacking a planeswalker, blocked or not, its controller divides the damage (`assign "Thrasta, Tempest's Roar" to "Grizzly Bears" 2, "Jace Beleren" 3, player B 2` in scenarios); the planeswalker's controller may be assigned damage only once each blocker has lethal damage and the planeswalker damage equal to its loyalty. |
 | `choose color; this gains hexproof from chosen color until end of turn and can't be blocked by chosen color creature this turn` | "Choose a color. This creature gains hexproof from that color until end of turn and can't be blocked by creatures of that color this turn." (Sungold Sentinel): the color chosen as the ability resolves; each part one of five abilities granted until end of turn (`Effect::HexproofFromChosen`, its abilities hexproof from a color or "can't be blocked by" creatures of it). The second part is optional. |
 | `keywords flying, protection from spells that are one or more colors` | "protection from spells that are one or more colors" (Emrakul, the Aeons Torn; CR 702.16): colored spells can't target it and their damage to it is prevented; abilities and permanents of any color are unaffected (`Keyword::ProtectionFromColoredSpells`). |
+| `keywords flying, protection from spells and from permanents that were cast this turn`, `madness {C}{C}{C}{C}{C}{C}` | "Protection from spells and from permanents that were cast this turn" (Emrakul, the World Anew; CR 702.16, `Keyword::ProtectionFromSpellsAndCast`): no spell can target it or damage it, and a permanent that was cast and entered this turn can't target it with its abilities, block it, damage it, or be attached to it; a permanent cast on an earlier turn, or put onto the battlefield without being cast, can. A madness cost of {C} alone, two or more, prints "Madness—Pay six {C}." |
 | `triggered whenever you cast Vampire creature spell: that spell gains bloodthirst 3` | "Whenever you cast a Vampire creature spell, it gains bloodthirst 3." (Bloodlord of Vaasgoth, CR 702.54): if an opponent was dealt damage this turn as the spell's permanent enters, it enters with three more +1/+1 counters (`Effect::SpellBloodthirst`, `GameState::spell_bloodthirst`). |
 
 ### Casting permissions, costs and trap records, second pass (rules-10b)
