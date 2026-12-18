@@ -1,0 +1,62 @@
+# Unconfirmed KNOWN-ISSUES.md entries (continuous effects, copying) shown to be faults.
+# Each scenario is skipped with its entry's title; remove the skip when fixed.
+
+# CR 201.2, Honest Work: an enchanted creature is named Humble Merchant, so two of them share a name.
+scenario "maelstrom pulse destroys both creatures honest work names humble merchant" {
+  skip "\"Same name\" filters compare definitions, not names. (KNOWN-ISSUES.md)"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  battlefield A: "Honest Work" on "Grizzly Bears", "Honest Work" on "Hill Giant", "Swamp", "Forest", "Forest"
+  hand A: "Maelstrom Pulse"
+  turn 1 A: cast "Maelstrom Pulse" targeting oldest B "Humble Merchant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# Vraska, the Silencer ruling: the returned card is only a Treasure artifact; it loses its other card types and subtypes.
+scenario "vraska, the silencer returns dryad arbor as only a treasure artifact, not a land" {
+  skip "`it is <types> ... and loses other card types` keeps Land. (KNOWN-ISSUES.md)"
+  battlefield A: "Vraska, the Silencer", 2 "Mountain"
+  battlefield B: "Dryad Arbor"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Dryad Arbor"
+  turn 1 A: accept "Vraska, the Silencer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dryad Arbor"
+  assert is "Dryad Arbor" artifact
+  assert is "Dryad Arbor" treasure
+  assert is not "Dryad Arbor" creature
+  assert is not "Dryad Arbor" land
+  assert is not "Dryad Arbor" forest
+}
+
+# CR 201.2, 707.9b: Sakashima copying Grizzly Bears is named Sakashima the Impostor.
+scenario "maelstrom pulse on grizzly bears leaves sakashima copying it, which keeps its own name" {
+  skip "\"Named\" filters match the copied card's name on a copy that keeps its own name. (KNOWN-ISSUES.md)"
+  battlefield A: 4 "Island", "Swamp", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Sakashima the Impostor", "Maelstrom Pulse"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Sakashima the Impostor"
+  turn 1 A: check pt "Sakashima the Impostor" 2 2
+  turn 1 A: cast "Maelstrom Pulse" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Sakashima the Impostor"
+}
+
+scenario "maelstrom pulse on sakashima copying grizzly bears leaves the real grizzly bears" {
+  skip "\"Named\" filters match the copied card's name on a copy that keeps its own name. (KNOWN-ISSUES.md)"
+  battlefield A: 4 "Island", "Swamp", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Sakashima the Impostor", "Maelstrom Pulse"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Maelstrom Pulse" targeting "Sakashima the Impostor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sakashima the Impostor"
+  assert battlefield B contains "Grizzly Bears"
+}

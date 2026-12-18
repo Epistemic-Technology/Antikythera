@@ -16,11 +16,11 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 171 |
+| 2. Wrong in a specific interaction | 173 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 13 |
-| 5. Unconfirmed | 101 |
-| 6. Card-language traps | 114 |
+| 5. Unconfirmed | 87 |
+| 6. Card-language traps | 117 |
 | 7. Tools and performance | 48 |
 
 ## 1. Wrong in ordinary play
@@ -350,6 +350,19 @@ touch the most played cards come first.
 
 ### Continuous effects and characteristics
 
+- **Name filters read the definition, not the name.** "Named" and "same
+  name" filters compare definitions (`GameState::with_same_of` fills `named`
+  from the copied definition), not the permanent's current name (CR 201.2,
+  707.9b). Maelstrom Pulse on one of two Humble Merchants that Honest Work
+  named leaves the other alive; Pulse on Grizzly Bears also destroys a
+  Sakashima the Impostor copying it (which keeps its own name), and Pulse on
+  that Sakashima destroys the real Bears. The legend rule and the log use the
+  right name. `scenarios/unconfirmed/continuous-open.scn`.
+- **"It is ... and loses other card types" keeps the Land type.** Vraska, the
+  Silencer's returned Dryad Arbor is still a land; the ruling makes it only a
+  Treasure artifact. The form compiles to `BecomeTypes`, which keeps Land, and
+  `crates/antikythera-dsl/SYNTAX.md` documents that as intended.
+  `scenarios/unconfirmed/continuous-open.scn`.
 - **An Aura whose enchant restriction has a game-state condition can be put
   onto the battlefield attached illegally.** `is_legal_attachment` checks
   characteristics only, not `StatusQuals` ("enchant creature with another
@@ -1212,46 +1225,6 @@ an entry that can't be reproduced should be deleted.
 
 ### Continuous effects and characteristics
 
-- **Card types off the battlefield are read through `GameState::card_types`
-  in the places found.** Grist, the Hunger Tide is a 1/1 Insect creature off
-  the battlefield; a rule that reads a card's printed subtypes or power
-  directly from its definition would still miss that. Not swept.
-- **A Theros God that loses all abilities probably becomes a creature.** Under
-  Humility or Dress Down: its "isn't a creature" static is an ordinary static
-  ability, though the rulings keep it applying (CR 613.8). Not tested.
-- **An ability that applies to a player doesn't work when a static ability
-  grants it.** It works when an effect grants it (Nog, Ambitious Cadet).
-- **"Same name" filters compare definitions, not names.** `SameWhat::Name`:
-  two permanents an effect named the same (two Humble Merchants) don't share a
-  name, and a set name equal to a real card's doesn't match that card's
-  "named" filter. The legend rule and the log use the set name. No card known
-  to care. `SearchNameExileTests`, `RoomCardTest.testNameMatchOnStack`.
-- **A filter's count bound (`status.bound`) is ignored where an `ObjFilter` is
-  matched outside `chosen_filter`.** `Effect::IfCard`,
-  `choose_copy_on_entering` and choose-group candidates honour it; other
-  places, such as static conditions (`StaticCond::YouControl`), still ignore
-  the bound. Needs a sweep; no card named.
-- **Granted spell keywords read the spell's printed types.** "Instant and
-  sorcery spells you control have lifelink" judges the printed types, not the
-  spell's current ones. No corpus card known.
-- **`it is <types> ... and loses other card types` keeps Land.** The form uses
-  `BecomeTypes`, which keeps the Land type: a returned Dryad Arbor stays a
-  land. No test card.
-- **`AttachOnly` isn't handled for Auras.** The restriction on what a
-  permanent may be attached to covers Equipment only.
-- **`attached to your creature` outside the layers compares controllers.** It
-  compares the host's and the attachment's controllers rather than the
-  controller of the effect; to check against the rulings.
-- **"Until your next end step" on a play permission given to another player
-  ends on the holder's end step.** With `impulse ... by <who>`,
-  `PlayUntil::YourNextEndStep` ends at the end step of the permission's holder
-  (`PlayableExile::player`), not of the effect's controller. No card combines
-  the two yet.
-- **Some hand, exile and library conditions don't bump the static cache.**
-  `StaticCondition::NoCardInHand`, `EachHandEmpty` and a hand condition nested
-  in and/or/not are not in `hand_reader`; a static granted by another
-  permanent that reads exile or a library doesn't set `EXILE_STATIC` or
-  `LIBRARY_STATIC`. No corpus card reaches it.
 - **`name_of` can cache stale characteristics once a renaming effect has been
   in the game.** After a renaming or "is legendary" effect
   (`GameState::renamed`, sticky) `name_of` reads characteristics; a caller
@@ -1259,21 +1232,8 @@ an entry that can't be reproduced should be deleted.
   build's stale-cache check catches it.
 - **Graveyard cards with a static take printed characteristics.** A copy
   effect or "lose all abilities" applying in the graveyard wouldn't reach a
-  card like Wonder; no case is known.
-- **`those creatures` after a count re-reads the group as the effect happens,
-  not the objects counted.** Right unless something between the count and the
-  effect changes which creatures match; nothing can within Inspiring Call.
-- **`Duration::WhileCounter` begins on a permanent that never got the
-  counter.** When the permanent can't have counters, the effect still begins
-  and lasts until the next state-based pass ends it. Nothing can act in
-  between.
-
-### Copying
-
-- **"Named" filters match the copied card's name on a copy that keeps its own
-  name.** A copy made with `except { named this }` is named correctly by
-  `GameState::obj_name`, but `ObjFilter::named` compares the copied
-  definition. No card known to care.
+  card like Wonder. Yixlid Jailer (not written yet) with Wonder would reach
+  it; no written card does.
 
 ### Zones and hidden information
 
@@ -1645,6 +1605,15 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Continuous effects and characteristics
 
+- **`attached only to` on an Aura is not enforced.** `AttachOnly` limits what
+  Equipment may be attached to; on an Aura the restriction is ignored. Only
+  Equipment use the form.
+- **A static ability's hand, exile or library condition can go stale.**
+  `StaticCondition::NoCardInHand`, `EachHandEmpty` and a hand condition nested
+  in and/or/not are not in `hand_reader`, and a static granted by another
+  permanent that reads exile or a library doesn't set `EXILE_STATIC` or
+  `LIBRARY_STATIC`, so the static isn't recomputed when that zone changes. No
+  card has such a condition on a static ability.
 - **`this gains ability { ... } indefinitely` in a `when you cast this`
   trigger gives the spell the ability; the permanent it becomes doesn't have
   it.** Thief of Existence (not written).
@@ -1691,6 +1660,10 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Zones and hidden information
 
+- **`impulse ... by <who>` with `next end step` ends at the holder's end
+  step.** `PlayUntil::YourNextEndStep` ends at the end step of the
+  permission's holder (`PlayableExile::player`), not of the effect's
+  controller. No card combines the two.
 - **`those cards still exiled` as a recipient finds nothing without the count
   too.** A delayed ability remembers its resolution's exiled cards only when
   `CountExpr::ThoseStillExiled` is among the card's counts; `put those cards
