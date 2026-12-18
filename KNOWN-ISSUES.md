@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 189 |
+| 2. Wrong in a specific interaction | 191 |
 | 3. The engine chooses for the player | 57 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -39,6 +39,14 @@ touch the most played cards come first.
 
 ### Casting and costs
 
+- **Soulless Jailer doesn't stop a cast made by an effect.** `CantCastFrom`
+  is checked for casts the player makes, not for effect casts (cascade,
+  discover and the like) from the graveyard or exile.
+- **A play permission over exiled cards with a spell filter judges the whole
+  card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
+  from among cards exiled with this") read the card's printed
+  characteristics, not those of the face being cast (CR 715.3a-b). The
+  "from among them" impulse permission is right.
 - **The offer for "costs {1} less for each creature tapped this way" may come
   with no payable X.** It counts every untapped creature as tappable without
   checking that the mana stays payable: with only six Birds of Paradise,
@@ -472,8 +480,10 @@ touch the most played cards come first.
 
 ### Copying
 
-- **Reflector Mage's ban reads the bounced object's definition.** A Clone
-  copying something bans "Clone", not the copied name.
+- **Name bans compare definitions, not names.** `NameRule` bans (Reflector
+  Mage, Meddling Mage) read the definition, though name filters now compare
+  names: Reflector Mage bouncing a Clone copying something bans "Clone", not
+  the copied name, and a set name or a copy keeping its own name is missed.
 - **A copy of a face-down creature counts as face down.** Face-down status is
   modelled as the definition, which a Clone copies (CR 707.2: status isn't
   copied). `CloneTest`.
