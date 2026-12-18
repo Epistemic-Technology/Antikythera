@@ -8823,6 +8823,11 @@ pub enum Effect {
         /// counter of that kind on that permanent." (Ichormoon Gauntlet;
         /// wording only).
         additional: bool,
+        /// `give another counter of chosen kind to target permanent or
+        /// player`: "Choose a counter on target permanent or player. Give
+        /// that permanent or player another counter of that kind."
+        /// (Animation Module; wording only).
+        give: bool,
     },
     /// `trigger again while tapped another target creature you control`:
     /// "Choose another target creature you control. For as long as

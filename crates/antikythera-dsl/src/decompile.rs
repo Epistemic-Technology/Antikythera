@@ -1893,6 +1893,7 @@ impl Decompiler<'_> {
             CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen {
                 to: r(*to),
                 additional: false,
+                give: false,
             },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
             CoreEffect::ChosenCounterKind { kinds, to } => Effect::ChosenCounterKind {

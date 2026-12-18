@@ -22437,6 +22437,37 @@ impl GameState {
                     .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
                     .map(|o| o.def);
                 for t in self.recipients(ctx, *to) {
+                    // "Choose a counter on target permanent or player. Give
+                    // that permanent or player another counter of that
+                    // kind." (Animation Module): a player's poison or
+                    // energy (CR 122.1).
+                    if let Target::Player(p) = t {
+                        let (poison, energy) = (self.player(p).poison, self.player(p).energy);
+                        let energy_chosen = match def {
+                            _ if poison == 0 && energy == 0 => continue,
+                            Some(def) if poison > 0 && energy > 0 => {
+                                self.choose_mid_labeled(
+                                    ctx.controller,
+                                    DecisionKind::ChooseOption { def },
+                                    vec![Choice::Mode(0), Choice::Mode(1)],
+                                    vec![
+                                        "add a poison counter".to_string(),
+                                        "add an energy counter".to_string(),
+                                    ],
+                                ) == 1
+                            }
+                            _ => poison == 0,
+                        };
+                        if !energy_chosen {
+                            self.add_poison_by(p, 1, Some(ctx.controller));
+                        } else if !self.players_cant_get_counters() {
+                            let n = self.player_counters(ctx.controller, 1);
+                            let n = self.player_counters_plus(p, n);
+                            self.player_mut(p).energy += n;
+                            self.bump();
+                        }
+                        continue;
+                    }
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
                     };

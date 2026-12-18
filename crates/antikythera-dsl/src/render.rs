@@ -17527,8 +17527,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         // Dathon, His Heart Open.
-        Effect::AddCounterChosen { to, additional } => {
+        Effect::AddCounterChosen { to, additional, give } => {
             let o = ctx.obj(*to);
+            // "Choose a counter on target permanent or player. Give that
+            // permanent or player another counter of that kind."
+            // (Animation Module).
+            if *give {
+                let that = o.replacen("target ", "that ", 1);
+                return Clause::imperative(format!(
+                    "choose a counter on {o}. Give {that} another counter of that kind"
+                ));
+            }
             // "Put an additional counter of that kind on that permanent."
             // (Ichormoon Gauntlet).
             if *additional {

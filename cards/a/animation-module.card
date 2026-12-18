@@ -1,0 +1,7 @@
+card "Animation Module" {
+  oracle_id af42079b-a3c0-448c-9bb2-b915252e87a9
+  cost {1}
+  type Artifact
+  triggered whenever one or more +1/+1 counters put on permanent you control: you may pay {1}; if you do, create 1 "1/1 colorless Servo artifact creature"
+  activated {3}, {T}: give another counter of chosen kind to target permanent or player
+}

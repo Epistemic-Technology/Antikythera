@@ -14122,6 +14122,17 @@ impl P {
             return Ok(Effect::AddCounterChosen {
                 to,
                 additional: false,
+                give: false,
+            });
+        }
+        // `give another counter of chosen kind to target permanent or
+        // player` (Animation Module).
+        if self.eat_words(&["give", "another", "counter", "of", "chosen", "kind", "to"]) {
+            let to = self.recipient()?;
+            return Ok(Effect::AddCounterChosen {
+                to,
+                additional: false,
+                give: true,
             });
         }
         // `put additional counter of chosen kind on target permanent`
@@ -14131,6 +14142,7 @@ impl P {
             return Ok(Effect::AddCounterChosen {
                 to,
                 additional: true,
+                give: false,
             });
         }
         // `random counter kind on this from flying, first strike, +1/+1`

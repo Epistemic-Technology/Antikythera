@@ -3439,7 +3439,11 @@ impl Fmt {
                     self.recipient(*to, t)
                 )
             }
-            Effect::AddCounterChosen { to, additional } => {
+            Effect::AddCounterChosen { to, give: true, .. } => format!(
+                "give another counter of chosen kind to {}",
+                self.recipient(*to, t)
+            ),
+            Effect::AddCounterChosen { to, additional, .. } => {
                 format!(
                     "put {} counter of chosen kind on {}",
                     if *additional { "additional" } else { "another" },
