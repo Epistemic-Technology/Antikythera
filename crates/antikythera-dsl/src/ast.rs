@@ -1770,6 +1770,9 @@ pub struct Cost {
     /// `discard` cards are exiled from the hand instead ("Exile a blue
     /// card from your hand", a pitch spell's alternative cost).
     pub discard_exile: bool,
+    /// `exile blue card with mana value X from hand`: the card exiled
+    /// sets X to its mana value (the Shoals).
+    pub discard_x_value: bool,
     /// A loyalty ability's cost (CR 606).
     pub loyalty: Option<i32>,
     /// `loyalty -X`: "−X" (with `loyalty` `Some(0)`), X announced as the

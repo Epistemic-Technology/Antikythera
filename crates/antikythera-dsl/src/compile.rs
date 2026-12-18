@@ -5134,6 +5134,7 @@ impl Compiler<'_> {
             discard_random: c.discard_random,
             discard_filter: c.discard_filter.as_ref().map(|f| self.filter(f)),
             discard_exile: c.discard_exile,
+            discard_x_value: c.discard_x_value,
             loyalty: c.loyalty.unwrap_or(0),
             loyalty_x: c.loyalty_x,
             loyalty_ability: c.loyalty.is_some() || c.loyalty_x,

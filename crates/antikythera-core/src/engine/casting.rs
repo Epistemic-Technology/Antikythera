@@ -14136,6 +14136,13 @@ impl GameState {
                 // "Put a card from your hand on top of your library".
                 self.move_object(c, Zone::Library, true);
             } else {
+                // "Exile a blue card with mana value X from your hand"
+                // (the Shoals; CR 107.3): X is the card's mana value.
+                if cost.discard_x_value {
+                    let mv = self.pool.get(self.objects[c].def).mana_cost.mana_value();
+                    self.x_values.retain(|(id, _)| *id != this);
+                    self.x_values.push((this, mv));
+                }
                 self.discard_or_exile(p, c, cost.discard_exile);
             }
             // "Discard two cards": the card chosen with the action, then
@@ -33005,10 +33012,24 @@ impl GameState {
             filter
         };
         let filled;
-        let filter = if filter.status.spent_colors || filter.status.bound.is_some() {
+        let filter = if filter.status.spent_colors
+            || filter.status.bound.is_some()
+            || filter.status.mana_value_x
+        {
             let mut g = filter.clone();
             if g.status.spent_colors {
                 GameState::fill_spent_colors(&mut g, self.spent_on(ctx.source).colors());
+            }
+            // "Counter target spell if its mana value is X." (Disrupting
+            // Shoal): the spell's X.
+            if g.status.mana_value_x {
+                g.status.mana_value_x = false;
+                g.mana_value = g.mana_value.map(|(cmp, n)| {
+                    (
+                        cmp,
+                        u8::try_from(ctx.x).unwrap_or(u8::MAX).saturating_add(n),
+                    )
+                });
             }
             // "if its toughness is less than or equal to the number of
             // cards in your graveyard": the count as the effect happens.

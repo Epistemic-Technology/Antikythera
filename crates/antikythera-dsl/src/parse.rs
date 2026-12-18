@@ -35872,6 +35872,16 @@ impl P {
                             Some(self.filter()?)
                         };
                         self.cards_word()?;
+                        // `exile blue card with mana value X from hand`
+                        // (the Shoals): the card sets X.
+                        let x_value = !top
+                            && !x
+                            && n == 1
+                            && self.at_words(&["with", "mana", "value", "x", "from", "hand"]);
+                        if x_value {
+                            self.pos += 4;
+                            cost.discard_x_value = true;
+                        }
                         // `exile blue card from hand` (CR 118.9: a pitch
                         // spell's cost): cards from the hand, chosen.
                         if !top

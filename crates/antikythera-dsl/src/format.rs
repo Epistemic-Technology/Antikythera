@@ -12024,7 +12024,12 @@ fn cost_text(c: &Cost) -> String {
                     String::new()
                 };
                 let cards = if c.discard > 1 { "cards" } else { "card" };
-                parts.push(format!("exile {n}{what}{cards} from hand"));
+                let mv = if c.discard_x_value {
+                    " with mana value X"
+                } else {
+                    ""
+                };
+                parts.push(format!("exile {n}{what}{cards}{mv} from hand"));
             }
             CostItem::Discard => {
                 if c.discard_self {

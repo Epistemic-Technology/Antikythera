@@ -7370,7 +7370,10 @@ fn hand_exile_text(cost: &crate::ast::Cost, card: &Card) -> String {
         .as_ref()
         .map_or(String::new(), |f| card_filter_phrase(f, card) + " ");
     let n = Num::N(cost.discard.max(1));
-    let what = if cost.discard <= 1 {
+    let what = if cost.discard_x_value {
+        // "exile a blue card with mana value X from your hand".
+        format!("{} with mana value X", with_article(&format!("{kind}card")))
+    } else if cost.discard <= 1 {
         with_article(&format!("{kind}card"))
     } else {
         format!("{} {kind}cards", count_words(n, "a"))
@@ -25846,6 +25849,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         }
             });
             let cond = match (check.tense, has) {
+                // "Counter target spell if its mana value is X."
+                // (Disrupting Shoal).
+                (TargetTense::Is, _)
+                    if !check.it
+                        && (Filter {
+                            status: antikythera_core::card::StatusQuals::default(),
+                            mana_value: None,
+                            ..f.clone()
+                        }) == Filter::default()
+                        && f.mana_value == Some((antikythera_core::card::Cmp::Exactly, 0))
+                        && f.status
+                            == antikythera_core::card::StatusQuals {
+                                mana_value_x: true,
+                                ..antikythera_core::card::StatusQuals::default()
+                            } =>
+                {
+                    "its mana value is X".to_string()
+                }
                 (TargetTense::Is, _) if let Some(stat) = greatest_all => {
                     let stat = match stat {
                         antikythera_core::card::Stat::Power => "power",

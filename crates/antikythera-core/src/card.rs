@@ -14832,6 +14832,11 @@ pub struct Cost {
     /// rather than discarded.
     #[serde(default)]
     pub discard_exile: bool,
+    /// "Exile a blue card with mana value X from your hand" (the Shoals,
+    /// CR 118.9, 107.3): the card exiled sets the spell's X to its mana
+    /// value.
+    #[serde(default)]
+    pub discard_x_value: bool,
     /// A loyalty ability's cost (CR 606): +N puts, −N removes that many
     /// loyalty counters; nonzero marks the ability as a loyalty ability
     /// (sorcery speed, one per planeswalker per turn, CR 606.3).
@@ -15227,6 +15232,7 @@ impl Cost {
             discard_random: false,
             discard_filter: None,
             discard_exile: false,
+            discard_x_value: false,
             loyalty: 0,
             loyalty_x: false,
             loyalty_ability: false,

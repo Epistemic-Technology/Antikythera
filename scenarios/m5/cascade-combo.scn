@@ -91,3 +91,63 @@ scenario "underworld breach: a creature card escapes onto the battlefield" {
   assert battlefield A contains "Monastery Swiftspear"
   assert exile A count 3
 }
+
+scenario "disrupting shoal pitching a two-drop counters a two-mana-value spell" {
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Snapcaster Mage"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Snapcaster Mage" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert exile A contains "Snapcaster Mage"
+  assert graveyard A contains "Disrupting Shoal"
+}
+
+scenario "disrupting shoal pitching a card of the wrong mana value does nothing" {
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Brainstorm"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Brainstorm" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+  assert exile A contains "Brainstorm"
+}
+
+scenario "disrupting shoal can't pitch a card that isn't blue" {
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Lightning Bolt"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: check cannot_cast "Disrupting Shoal"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+}
+
+scenario "disrupting shoal hard-cast for X 1 counters a one-drop" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Disrupting Shoal"
+  hand B: "Ragavan, Nimble Pilferer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ragavan, Nimble Pilferer"
+  turn 2 A: cast "Disrupting Shoal" x 1 targeting "Ragavan, Nimble Pilferer" in response to "Ragavan, Nimble Pilferer"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+}
+
+scenario "disrupting shoal hard-cast for X 0 doesn't counter a one-drop" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Disrupting Shoal"
+  hand B: "Ragavan, Nimble Pilferer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ragavan, Nimble Pilferer"
+  turn 2 A: cast "Disrupting Shoal" targeting "Ragavan, Nimble Pilferer" in response to "Ragavan, Nimble Pilferer"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Ragavan, Nimble Pilferer"
+}

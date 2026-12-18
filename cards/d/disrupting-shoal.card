@@ -1,0 +1,7 @@
+card "Disrupting Shoal" {
+  oracle_id 2912d93d-ed51-41ef-b64f-3cb6581c09e5
+  cost {X}{U}{U}
+  type Instant — Arcane
+  alternative cost exile blue card with mana value X from hand
+  spell: counter target spell if target 1 is with mana value X
+}
