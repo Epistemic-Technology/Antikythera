@@ -29648,7 +29648,9 @@ impl GameState {
                 if n > 0 {
                     for t in self.recipients(ctx, *to) {
                         if let Some(id) = on_battlefield(self, t) {
+                            let outer = std::mem::replace(&mut self.modular_putting, true);
                             self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+                            self.modular_putting = outer;
                         }
                     }
                 }

@@ -3608,6 +3608,10 @@ pub struct GameState {
     /// applied: who puts counters it puts ("Whenever you put one or more
     /// +1/+1 counters on a creature", CR 122.6).
     pub effect_controller: Option<PlayerId>,
+    /// While a modular triggered ability puts its +1/+1 counters (CR
+    /// 702.43a): what "If a modular triggered ability would put ..."
+    /// (Zabaz, the Glimmerwasp) replaces.
+    pub modular_putting: bool,
     /// While extra turns run: whose regular turn comes after them.
     pub resume_player: Option<PlayerId>,
     /// Additional phases added after the current phase (CR 500.8), each

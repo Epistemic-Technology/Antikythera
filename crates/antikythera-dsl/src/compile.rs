@@ -11480,9 +11480,12 @@ impl Compiler<'_> {
                 you: *you,
                 treasure: *treasure,
             },
-            Replaces::PlusCounters { on, you, .. } => CoreReplaces::PlusCounters {
+            Replaces::PlusCounters {
+                on, you, modular, ..
+            } => CoreReplaces::PlusCounters {
                 on: self.filter(on),
                 you: *you,
+                modular: *modular,
             },
             Replaces::TappedForMana { what, two_or_more } => CoreReplaces::TappedForMana {
                 what: self.filter(what),

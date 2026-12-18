@@ -12696,6 +12696,11 @@ pub enum Replaces {
         /// `CountersBy::You`).
         #[serde(default)]
         you: bool,
+        /// "If a modular triggered ability would put one or more +1/+1
+        /// counters on ..." (Zabaz, the Glimmerwasp; CR 702.43a): only the
+        /// counters a modular dies trigger puts.
+        #[serde(default)]
+        modular: bool,
     },
     /// Counters of any kind would be put on a permanent matching `on`,
     /// including as it enters (CR 122.6): "If one or more counters would

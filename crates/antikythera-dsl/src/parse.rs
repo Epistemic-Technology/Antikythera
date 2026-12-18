@@ -36954,13 +36954,17 @@ impl P {
             self.pos += 1;
             // `+1/+1 counters you put on ...` (Prairie Dog).
             let you = self.eat_words(&["counters", "you", "put", "on"]);
-            if !you {
+            // `+1/+1 counters put by modular on ...` (Zabaz, the
+            // Glimmerwasp).
+            let modular = !you && self.eat_words(&["counters", "put", "by", "modular", "on"]);
+            if !you && !modular {
                 self.expect_words(&["counters", "put", "on"])?;
             }
             return Ok(Replaces::PlusCounters {
                 on: self.filter()?,
                 you,
                 named: false,
+                modular,
             });
         }
         // Counters of any kind (CR 122.6), or of one named kind:

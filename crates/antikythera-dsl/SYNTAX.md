@@ -2179,7 +2179,12 @@ or more +1/+1 counters on a creature you control, put that many plus one
 counters you put on creature you control: plus one` prints "Until end of
 turn, if you would put ..." (Prairie Dog). Each also changes the counters a
 permanent enters with, its own included (a planeswalker's loyalty, a
-Saga's lore counter, modular's, CR 122.6).
+Saga's lore counter, modular's, CR 122.6). `replace +1/+1 counters put by modular on creature you
+control: plus one` prints "If a modular triggered ability would put one or
+more +1/+1 counters on a creature you control, that many plus one +1/+1
+counters are put on it instead." (Zabaz, the Glimmerwasp): only the
+counters a modular dies trigger moves (CR 702.43a), not those a modular
+permanent enters with.
 Token creation (CR 111.1, 614.1a): `replace tokens created under your
 control: double` prints "If one or more tokens would be created under your
 control, twice that many of those tokens are created instead." (`... by

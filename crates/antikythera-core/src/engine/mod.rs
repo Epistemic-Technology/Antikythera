@@ -881,6 +881,7 @@ impl GameState {
             no_powerup_turn: false,
             extra_turn_now: false,
             effect_controller: None,
+            modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),
             pending_combat_attackers: None,

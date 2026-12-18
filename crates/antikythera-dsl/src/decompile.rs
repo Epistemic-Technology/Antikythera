@@ -4736,10 +4736,11 @@ impl Decompiler<'_> {
                     you: *you,
                     treasure: *treasure,
                 },
-                CoreReplaces::PlusCounters { on, you } => Replaces::PlusCounters {
+                CoreReplaces::PlusCounters { on, you, modular } => Replaces::PlusCounters {
                     on: self.filter(on),
                     you: *you,
                     named: false,
+                    modular: *modular,
                 },
                 CoreReplaces::TappedForMana { what, two_or_more } => Replaces::TappedForMana {
                     what: self.filter(what),

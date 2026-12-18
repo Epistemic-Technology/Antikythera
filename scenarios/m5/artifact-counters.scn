@@ -256,3 +256,55 @@ scenario "suncleanser keeps poison from infect damage off the opponent" {
   assert poison B 0
   assert life B 20
 }
+
+# ---- Zabaz, the Glimmerwasp ----------------------------------------------------------
+
+scenario "zabaz adds one to the counters a modular trigger puts on your creature" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Worker" with 1 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Arcbound Worker"
+  turn 1 A: trigger "Arcbound Worker" targeting "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+scenario "zabaz doesn't add to counters from anything but modular" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Ravager" with 1 +1/+1, 4 "Forest"
+  hand A: "Dragonscale Boon"
+  turn 1 A: cast "Dragonscale Boon" targeting "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+scenario "zabaz's own modular gets no bonus: it has left the battlefield" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 2 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Zabaz, the Glimmerwasp"
+  turn 1 A: trigger "Zabaz, the Glimmerwasp" targeting "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+scenario "zabaz destroys your own artifact and grows from its modular" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Worker" with 1 +1/+1, "Mountain"
+  turn 1 A: activate "Zabaz, the Glimmerwasp" targeting "Arcbound Worker"
+  turn 1 A: trigger "Arcbound Worker" targeting "Zabaz, the Glimmerwasp"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Arcbound Worker"
+  assert counters "Zabaz, the Glimmerwasp" +1/+1 3
+}
+
+scenario "zabaz can't destroy an opponent's artifact" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Mountain"
+  battlefield B: "Arcbound Worker" with 1 +1/+1
+  illegal turn 1 A: activate "Zabaz, the Glimmerwasp" targeting "Arcbound Worker"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Arcbound Worker"
+}
+
+scenario "zabaz gains flying for {W}" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Plains"
+  turn 1 A: activate "Zabaz, the Glimmerwasp" ability 2
+  run_to turn 1 begin_combat
+  assert has "Zabaz, the Glimmerwasp" flying
+}

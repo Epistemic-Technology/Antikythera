@@ -1226,6 +1226,11 @@ impl Fmt {
                 if *artifact { "artifact " } else { "" },
                 if *effect { " by an effect" } else { "" }
             ),
+            Replaces::PlusCounters {
+                on, modular: true, ..
+            } => {
+                format!("+1/+1 counters put by modular on {}", filter(on))
+            }
             Replaces::PlusCounters { on, you: false, .. } => {
                 format!("+1/+1 counters put on {}", filter(on))
             }

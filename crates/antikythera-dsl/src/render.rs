@@ -34607,6 +34607,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         }
         // "If one or more +1/+1 counters would be put on Mowu, that many
         // plus one +1/+1 counters are put on it instead.": the source only.
+        // Zabaz, the Glimmerwasp.
+        (Replaces::PlusCounters { on, modular: true, .. }, Outcome::PlusOne) => format!(
+            "If a modular triggered ability would put one or more +1/+1 counters on {}, that many plus one +1/+1 counters are put on it instead.",
+            filter_a(on, ctx.card)
+        ),
         (Replaces::PlusCounters { on, .. }, Outcome::PlusOne) if *on == Filter::this() => format!(
             "If one or more +1/+1 counters would be put on {}, that many plus one +1/+1 counters are put on it instead.",
             this_ref(ctx.card)

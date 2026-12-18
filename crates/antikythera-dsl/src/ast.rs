@@ -6850,6 +6850,10 @@ pub enum Replaces {
         /// (Corpsejack Menace), "that many plus one +1/+1 counters are put
         /// on that creature instead" (Conclave Mentor).
         named: bool,
+        /// `+1/+1 counters put by modular on ...`: "If a modular triggered
+        /// ability would put one or more +1/+1 counters on ..." (Zabaz,
+        /// the Glimmerwasp).
+        modular: bool,
     },
     /// `counters put on permanent you control` ("If one or more counters
     /// would be put on ..."), `counters put by effect on ...` ("If an
