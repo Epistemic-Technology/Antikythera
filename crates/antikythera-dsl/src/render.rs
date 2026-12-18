@@ -34520,11 +34520,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     }
                 ),
                 // Loading Zone; "on that permanent" with no card type
-                // named, until end of turn as an effect (Brad Boimler).
+                // named, until end of turn as an effect (Brad Boimler), or
+                // with "an artifact or creature" (Winding Constrictor).
                 CountersBy::Any => format!(
                     "{}f one or more counters would be put on {on_text}, {many} of each of those kinds of counters are put on {} instead.",
                     if this_turn { "Until end of turn, i" } else { "I" },
-                    if on.types.is_empty() && on.any_types.is_empty() && on.subtypes.is_empty() {
+                    if on.types.is_empty() && on.any_types.is_empty() && on.subtypes.is_empty()
+                        || on.any_types == [CardType::Artifact, CardType::Creature]
+                    {
                         "that permanent"
                     } else {
                         "it"
@@ -44722,6 +44725,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::GetCountersPlusOne => "if you would get one or more counters, you get that many plus one of each of those kinds of counters instead".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cards from your hand costs {1} less and can be done on any player's turn".to_string(),
                 K::ProtectionFromOpponents => {
                     "you have protection from each of your opponents".to_string()

@@ -2528,12 +2528,29 @@ impl GameState {
             return;
         }
         let n = by.map_or(n, |b| self.player_counters(b, n));
+        let n = self.player_counters_plus(p, n);
         if n == 0 {
             return;
         }
         self.player_mut(p).poison += n;
         self.cbump();
         self.sba_touch();
+    }
+
+    /// How many of `n` counters given to `p` arrive after `p`'s "If you
+    /// would get one or more counters, you get that many plus one ...
+    /// instead." (Winding Constrictor): one more for each.
+    pub(super) fn player_counters_plus(&self, p: PlayerId, n: u32) -> u32 {
+        if n == 0 || self.player_static_sources == 0 {
+            return n;
+        }
+        let more = self
+            .player_statics()
+            .filter(|(who, kind)| {
+                *who == p && *kind == crate::card::PlayerStaticKind::GetCountersPlusOne
+            })
+            .count();
+        n.saturating_add(u32::try_from(more).unwrap_or(u32::MAX))
     }
 
     /// "Players can't get counters." (Solemnity, CR 122.1).

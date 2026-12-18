@@ -1,0 +1,56 @@
+# Modern staples, round 2: counters on artifacts, creatures, and players
+# (Winding Constrictor, Suncleanser, Animation Module, Zabaz, the
+# Glimmerwasp, Scrap Trawler, Chthonian Nightmare).
+
+# ---- Winding Constrictor ---------------------------------------------------------
+
+scenario "winding constrictor adds one to counters put on a creature you control" {
+  battlefield A: "Winding Constrictor", "Grizzly Bears", 5 "Forest"
+  hand A: "Dragonscale Boon"
+  turn 1 A: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+scenario "winding constrictor adds one to the counters an artifact creature enters with (CR 122.6)" {
+  battlefield A: "Winding Constrictor", 2 "Plains"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "winding constrictor ignores the opponent's creatures" {
+  battlefield A: "Winding Constrictor"
+  battlefield B: "Grizzly Bears", 5 "Forest"
+  hand B: "Dragonscale Boon"
+  start turn 2 B
+  turn 2 B: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "winding constrictor gives its controller one more energy" {
+  battlefield A: "Winding Constrictor"
+  hand A: "Aether Hub"
+  turn 1 A: play "Aether Hub"
+  run_to turn 1 begin_combat
+  assert energy A 2
+}
+
+scenario "winding constrictor doesn't add to an opponent's energy" {
+  battlefield A: "Winding Constrictor"
+  hand B: "Aether Hub"
+  start turn 2 B
+  turn 2 B: play "Aether Hub"
+  run_to turn 2 begin_combat
+  assert energy B 1
+}
+
+scenario "two winding constrictors add two to a player's counters" {
+  battlefield A: 2 "Winding Constrictor"
+  hand A: "Aether Hub"
+  turn 1 A: play "Aether Hub"
+  run_to turn 1 begin_combat
+  assert energy A 3
+}

@@ -1,0 +1,8 @@
+card "Winding Constrictor" {
+  oracle_id c9404d7d-a026-4082-9fcb-1ab571a136b5
+  cost {B}{G}
+  type Creature — Snake
+  pt 2/3
+  replace counters put on artifact or creature you control: plus one
+  you get counters plus one
+}

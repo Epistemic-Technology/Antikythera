@@ -11601,6 +11601,11 @@ pub enum PlayerStaticKind {
     /// "You can't get poison counters." (Melira, Sylvok Outcast; CR
     /// 122.1f): poison counters given to the controller aren't.
     CantGetPoison,
+    /// "If you would get one or more counters, you get that many plus one
+    /// of each of those kinds of counters instead." (Winding Constrictor;
+    /// CR 122.1, 614.1a): each poison or energy counter instruction giving
+    /// the controller counters gives one more.
+    GetCountersPlusOne,
     /// "Foretelling cards from your hand costs {1} less and can be done on
     /// any player's turn." (Cosmos Charger; CR 702.143a): each such static
     /// takes {1} off the foretell action's {2}, which may then be taken

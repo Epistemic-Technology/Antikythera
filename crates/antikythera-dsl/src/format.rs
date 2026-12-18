@@ -15990,6 +15990,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::GetCountersPlusOne => "you get counters plus one".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cheaper any turn".to_string(),
                 K::ProtectionFromOpponents => "you have protection from opponents".to_string(),
                 K::EnchantedUntargetable(antikythera_core::card::TargetBan::Opponents) => {

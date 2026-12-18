@@ -4266,6 +4266,12 @@ impl P {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::ForetellCheaperAnyTurn)
             }
+            // "If you would get one or more counters, you get that many
+            // plus one ... instead." (Winding Constrictor).
+            "you" if self.at_words(&["you", "get", "counters", "plus", "one"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::GetCountersPlusOne)
+            }
             "you" if self.at_words(&["you", "can't", "get", "poison", "counters"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantGetPoison)

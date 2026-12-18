@@ -28531,6 +28531,7 @@ impl GameState {
                 };
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
+                        let n = self.player_counters_plus(p, n);
                         self.player_mut(p).energy += n;
                         self.bump();
                         // "Whenever you get one or more {E}".
@@ -30297,6 +30298,7 @@ impl GameState {
                         }
                         if self.player(p).energy > 0 && !self.players_cant_get_counters() {
                             let n = self.player_counters(ctx.controller, 1);
+                            let n = self.player_counters_plus(p, n);
                             self.player_mut(p).energy += n;
                             self.bump();
                         }
