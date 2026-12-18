@@ -5,3 +5,11 @@
 # release build is nowhere near it.
 [env]
 RUST_MIN_STACK = "16777216"
+RUST_TEST_THREADS = "8"
+
+# Release builds use thin LTO with one codegen unit, so each rustc can take
+# several GB, and some test binaries reach 9 GB. Unbounded parallelism on
+# this 16-core, 28 GB machine exhausted memory and swap and froze it
+# (Nov 27 and Dec 17, 2026). Override per run with `-j` if needed.
+[build]
+jobs = 8
