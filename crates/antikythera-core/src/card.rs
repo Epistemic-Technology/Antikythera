@@ -10352,6 +10352,14 @@ pub enum Effect {
     /// have been, `ThisWayLog::unchosen` (`Recipient::Rest`, "Destroy the
     /// rest."; `StatusQuals::unchosen`, "all other creatures").
     ChooseFor(Box<ChooseFor>),
+    /// "Each player chooses a number of lands they control equal to the
+    /// number of lands controlled by the player who controls the fewest,
+    /// then sacrifices the rest. Players sacrifice creatures and discard
+    /// cards the same way." (Restore Balance): each step in order, each
+    /// player in turn order from the active player choosing what to keep
+    /// (knowing the choices before theirs), then everything not kept
+    /// sacrificed or discarded at once.
+    Balance(Vec<BalanceKind>),
     /// "Choose two target creatures controlled by the same player. That
     /// player sacrifices one of them of their choice." (Incriminate,
     /// Cannibalize, Trial of Agony): targets `first` and `first + 1`; the
@@ -10808,6 +10816,7 @@ impl Effect {
                 | Effect::ExileChosen { .. }
                 | Effect::PlayerChooses { .. }
                 | Effect::ChooseFor(_)
+                | Effect::Balance(_)
                 | Effect::PickTarget { .. }
                 | Effect::AddCountersOneOf { .. }
                 | Effect::CountersEachColor { .. }
@@ -11096,6 +11105,17 @@ pub const MOVE_X: u32 = u32::MAX - 1;
 /// a target ("If that land is a Mountain, add {R}."), judged as it is or
 /// as it last existed (CR 608.2h).
 pub const IF_TRIGGER_OBJ: u8 = 254;
+
+/// One step of `Effect::Balance`.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum BalanceKind {
+    /// Lands each player controls, the rest sacrificed.
+    Lands,
+    /// Creatures each player controls, the rest sacrificed.
+    Creatures,
+    /// Cards in each player's hand, the rest discarded.
+    Hand,
+}
 
 /// `Effect::ChooseFor`: what is chosen, for whom, and by whom.
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]

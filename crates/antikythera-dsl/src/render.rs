@@ -16860,6 +16860,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "{} in your graveyard gain \"You may cast this card from your graveyard\" until end of turn",
             cards_phrase(f, ctx.card, true)
         )),
+        // "Each player chooses a number of lands they control equal to the
+        // number of lands controlled by the player who controls the
+        // fewest, then sacrifices the rest. Players sacrifice creatures and
+        // discard cards the same way." (Restore Balance).
+        Effect::Balance(kinds) => {
+            use antikythera_core::card::BalanceKind;
+            let rest: Vec<&str> = kinds[1..]
+                .iter()
+                .map(|k| match k {
+                    BalanceKind::Lands => "sacrifice lands",
+                    BalanceKind::Creatures => "sacrifice creatures",
+                    BalanceKind::Hand => "discard cards",
+                })
+                .collect();
+            let mut s = "each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest".to_string();
+            if !rest.is_empty() {
+                let _ = write!(s, ". Players {} the same way", rest.join(" and "));
+            }
+            Clause::imperative(s)
+        }
         Effect::SwitchPt { to } => {
             let o = ctx.obj(*to);
             // "Switch the power and toughness of each of up to two target

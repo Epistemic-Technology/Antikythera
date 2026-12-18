@@ -1,0 +1,7 @@
+card "Restore Balance" {
+  oracle_id ca79d130-6387-47b0-bde8-f45dd93f9221
+  type Sorcery
+  color white
+  suspend 6 {W}
+  spell: balance lands creatures hand
+}

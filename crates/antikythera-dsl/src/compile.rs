@@ -10320,6 +10320,7 @@ impl Compiler<'_> {
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
+            Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
             Effect::GrantFlashback {
                 to,
                 harmonize,

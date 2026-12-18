@@ -3945,6 +3945,7 @@ impl Decompiler<'_> {
                     },
                 }))
             }
+            CoreEffect::Balance(kinds) => Effect::Balance(kinds.clone()),
             CoreEffect::SwitchPt { to } => Effect::SwitchPt {
                 to: Self::recipient(*to),
             },

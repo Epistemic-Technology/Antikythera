@@ -23502,6 +23502,30 @@ impl P {
                 self.eat_words(&["the", "top", "card", "of", "your", "library"]);
                 Ok(Effect::Manifest)
             }
+            // `balance lands creatures hand` (Restore Balance).
+            "balance" => {
+                use antikythera_core::card::BalanceKind;
+                let mut kinds = Vec::new();
+                loop {
+                    let k = if self.eat_word("lands") {
+                        BalanceKind::Lands
+                    } else if self.eat_word("creatures") {
+                        BalanceKind::Creatures
+                    } else if self.eat_word("hand") {
+                        BalanceKind::Hand
+                    } else {
+                        break;
+                    };
+                    if kinds.contains(&k) {
+                        return self.fail("`balance`: each of lands, creatures, hand once");
+                    }
+                    kinds.push(k);
+                }
+                if kinds.first() != Some(&BalanceKind::Lands) {
+                    return self.fail("`balance lands ...`: lands first");
+                }
+                Ok(Effect::Balance(kinds))
+            }
             "switch" => {
                 self.expect_words(&["pt", "of"])?;
                 let to = self.recipient()?;

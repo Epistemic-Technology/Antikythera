@@ -214,3 +214,68 @@ scenario "shatterskull, the hammer pass: don't pay and it enters tapped" {
   assert tapped "Shatterskull, the Hammer Pass"
   assert life A 20
 }
+
+scenario "restore balance off cascade: the opponent sacrifices down to the fewest lands and creatures and discards down to the fewest cards" {
+  battlefield A: "Mountain", "Plains", "Forest"
+  battlefield B: "Forest", "Island", "Swamp", "Plains", "Mountain", "Tarmogoyf", "Dark Confidant"
+  hand A: "Violent Outburst"
+  hand B: "Lightning Bolt", "Opt", "Counterspell"
+  library A: "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: choose "Island"
+  turn 1 B: choose "Plains"
+  turn 1 B: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Restore Balance"
+  assert battlefield B contains "Island"
+  assert battlefield B contains "Plains"
+  assert battlefield B contains "Swamp"
+  assert battlefield B lacks "Forest"
+  assert battlefield B lacks "Mountain"
+  assert battlefield B lacks "Tarmogoyf"
+  assert battlefield B lacks "Dark Confidant"
+  assert hand B count 0
+  assert graveyard B contains "Counterspell"
+  assert battlefield A count 3
+}
+
+scenario "restore balance: the player with fewer keeps everything, and the hand step counts the hand after the lands and creatures" {
+  battlefield A: "Mountain", "Plains", "Forest", "Ornithopter"
+  battlefield B: 4 "Island", "Tarmogoyf", "Dark Confidant"
+  hand A: "Violent Outburst", "Opt"
+  hand B: "Lightning Bolt", "Counterspell"
+  library A: "Restore Balance", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: choose "Dark Confidant"
+  turn 1 B: choose "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A count 4
+  assert hand A count 1
+  assert battlefield B count 4
+  assert battlefield B contains "Dark Confidant"
+  assert graveyard B contains "Tarmogoyf"
+  assert hand B count 1
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "restore balance has no mana cost: it can't be cast from the hand" {
+  battlefield A: 6 "Plains"
+  hand A: "Restore Balance"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Restore Balance"
+  run_to turn 1 end
+}
+
+scenario "restore balance suspended for {W} is cast six upkeeps later" {
+  battlefield A: "Plains"
+  hand A: "Restore Balance"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Restore Balance"
+  run_to turn 11 precombat_main
+  assert exile A contains "Restore Balance"
+  run_to turn 13 precombat_main
+  assert graveyard A contains "Restore Balance"
+}

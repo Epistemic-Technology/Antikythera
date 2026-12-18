@@ -2892,6 +2892,17 @@ impl Fmt {
                 s
             }
             Effect::SwitchPt { to } => format!("switch pt of {}", self.recipient(*to, t)),
+            Effect::Balance(kinds) => {
+                let words: Vec<&str> = kinds
+                    .iter()
+                    .map(|k| match k {
+                        antikythera_core::card::BalanceKind::Lands => "lands",
+                        antikythera_core::card::BalanceKind::Creatures => "creatures",
+                        antikythera_core::card::BalanceKind::Hand => "hand",
+                    })
+                    .collect();
+                format!("balance {}", words.join(" "))
+            }
             Effect::GrantFlashback {
                 to,
                 that_card,

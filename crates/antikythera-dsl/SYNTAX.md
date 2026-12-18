@@ -4906,6 +4906,14 @@ permanent matching, `your` the controller's; two players may choose the
 same one; `exile those permanents` exiles what anyone chose; no `the
 rest`); `choose up to 1 creature chosen`
 ("Choose up to one creature.", any player's) is remembered the same way.
+`balance lands creatures hand` (Restore Balance): "Each player chooses a
+number of lands they control equal to the number of lands controlled by
+the player who controls the fewest, then sacrifices the rest. Players
+sacrifice creatures and discard cards the same way." Each step in the
+order written (lands first; `creatures` and `hand` follow in either
+order, each at most once): each player in turn order from the active
+player chooses what to keep (`choose "Island"` in scenarios), then the
+rest of every player's are sacrificed or discarded at once.
 After such a choice, the recipient `the rest` is what could have been
 chosen and wasn't (`destroy the rest`, `... then sacrifices the rest`),
 and a group filter's `unchosen` ("all other nonland permanents"), `not

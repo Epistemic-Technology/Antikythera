@@ -3468,6 +3468,97 @@ impl GameState {
     /// that player's; what was chosen and what could have been are
     /// remembered for "the rest" and "chosen this way".
     #[allow(clippy::too_many_lines)] // the players, then each slot's picks
+    /// `Effect::Balance` (Restore Balance): for each step, the fewest
+    /// any player has; each player in turn order from the active player
+    /// chooses that many of theirs to keep (CR 608.2d; the ruling: each
+    /// knows the choices before theirs), then the rest of every player's
+    /// are sacrificed or discarded at the same time.
+    #[cold]
+    #[inline(never)]
+    fn balance(&mut self, kinds: &[crate::card::BalanceKind]) {
+        use crate::card::BalanceKind;
+        let mut order: SmallVec<[PlayerId; 4]> = SmallVec::new();
+        let mut p = self.active_player;
+        for _ in 0..self.num_players() {
+            if self.player(p).lost.is_none() {
+                order.push(p);
+            }
+            p = self.next_player(p);
+        }
+        for kind in kinds {
+            let of = |s: &Self, p: PlayerId| -> Vec<ObjId> {
+                match kind {
+                    BalanceKind::Hand => s.player(p).hand.clone().into_iter().collect(),
+                    BalanceKind::Lands | BalanceKind::Creatures => s
+                        .permanents_of(p)
+                        .filter(|id| {
+                            s.characteristics(*id).is_some_and(|c| {
+                                if *kind == BalanceKind::Lands {
+                                    c.is_land()
+                                } else {
+                                    c.is_creature()
+                                }
+                            })
+                        })
+                        .collect(),
+                }
+            };
+            let Some(fewest) = order.iter().map(|p| of(self, *p).len()).min() else {
+                return;
+            };
+            let mut gone: Vec<(PlayerId, ObjId)> = Vec::new();
+            for &p in &order {
+                let mut cands = of(self, p);
+                let mut kept = 0;
+                // Whatever is left once only enough to keep remains is
+                // kept without asking.
+                while kept < fewest {
+                    if cands.len() <= fewest - kept {
+                        cands.clear();
+                        break;
+                    }
+                    let options: Vec<Choice> = cands
+                        .iter()
+                        .map(|c| match kind {
+                            BalanceKind::Hand => Choice::Discard {
+                                card: *c,
+                                def: self.objects[*c].def,
+                            },
+                            _ => Choice::Sacrifice(*c),
+                        })
+                        .collect();
+                    let k = if self.interchangeable(&cands) {
+                        0
+                    } else {
+                        self.choose_mid(p, DecisionKind::ChooseCard, options)
+                    };
+                    cands.remove(k);
+                    kept += 1;
+                }
+                gone.extend(cands.into_iter().map(|c| (p, c)));
+            }
+            let together = self.begin_together(gone.len());
+            for (p, id) in gone {
+                if !self.objects.contains_key(id) {
+                    continue;
+                }
+                match kind {
+                    BalanceKind::Hand => {
+                        if self.objects[id].zone == Zone::Hand {
+                            self.discard_card(p, id);
+                        }
+                    }
+                    _ => {
+                        if self.objects[id].zone == Zone::Battlefield {
+                            self.sacrifice(id);
+                        }
+                    }
+                }
+            }
+            self.end_together(together);
+        }
+    }
+
     fn choose_for(&mut self, ctx: &mut EffectCtx, spec: &crate::card::ChooseFor) {
         let mut players: SmallVec<[Option<PlayerId>; 4]> = SmallVec::new();
         match spec.who {
@@ -24725,6 +24816,7 @@ impl GameState {
                 }
             }
             Effect::ChooseFor(spec) => self.choose_for(ctx, spec),
+            Effect::Balance(kinds) => self.balance(kinds),
             Effect::PickTarget {
                 first,
                 by_controller,

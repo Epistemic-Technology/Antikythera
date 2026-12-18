@@ -11986,6 +11986,12 @@ pub enum Effect {
         ability: Box<Ability>,
         to: Recipient,
     },
+    /// `balance lands creatures hand`: "Each player chooses a number of
+    /// lands they control equal to the number of lands controlled by the
+    /// player who controls the fewest, then sacrifices the rest. Players
+    /// sacrifice creatures and discard cards the same way." (Restore
+    /// Balance; the first step is lands).
+    Balance(Vec<antikythera_core::card::BalanceKind>),
     /// `switch pt of target creature`: "Switch target creature's power
     /// and toughness until end of turn."
     SwitchPt {
