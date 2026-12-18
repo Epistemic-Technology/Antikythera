@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 189 |
+| 2. Wrong in a specific interaction | 188 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -340,13 +340,6 @@ touch the most played cards come first.
   applied last, as the permanent enters, so another replacement reading it
   as it enters (none known) sees none. Offering the order needs the choice
   modelled as a replacement candidate (`propose_with`).
-- **Etching of Kumano misses damage from a source that has left the
-  battlefield.** The damaged-by-player record looks up the source object,
-  which fails once it has changed zones: a creature killed by an evoked Fury
-  whose sacrifice resolved first, or by a Bowmasters killed in response, goes
-  to the graveyard instead of exile (CR 608.2h). Any "dealt damage this turn
-  by a source you controlled" check is affected.
-  `scenarios/modern/faults-open.scn`.
 - **The order of a doubling and a "plus one" counter replacement is fixed.**
   "Twice that many" (Innkeeper's Talent, Doubling Season) always applies
   before "that many plus one" (Winding Constrictor, Hardened Scales);

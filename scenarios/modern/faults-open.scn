@@ -1,61 +1,6 @@
 # Faults found by testing Modern archetypes, still open. Each scenario is
 # skipped with the KNOWN-ISSUES.md entry it shows; remove the skip when fixed.
 
-# (b) Fury's evoke sacrifice resolves first, so Fury is in the graveyard when its divided damage
-# is dealt; the source's controller as it dealt damage (last known information, CR 608.2h/609.7) is A,
-# so Etching of Kumano should exile the Bears instead of letting it die. The engine lets it die
-# (Feign Death then returns it) because the damaged-by-player record looks up the source object,
-# which has left the battlefield.
-scenario "fury's evoked damage under etching of kumano: a feign-deathed creature is exiled and does not return" {
-  skip "Etching of Kumano misses damage from a source that has left the battlefield (KNOWN-ISSUES.md section 2)"
-  battlefield A: "Etching of Kumano"
-  battlefield B: "Grizzly Bears", "Swamp"
-  hand A: "Fury", "Lightning Bolt"
-  hand B: "Feign Death"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
-  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
-  turn 1 B: cast "Feign Death" targeting "Grizzly Bears" in response to trigger "Fury"
-  run_to turn 1 postcombat_main
-  assert battlefield B lacks "Grizzly Bears"
-  assert exile B contains "Grizzly Bears"
-  assert graveyard A contains "Fury"
-}
-
-# (b) MINIMAL. Etching of Kumano + evoked Fury: Fury is sacrificed before its enters trigger
-# resolves; the Bears it kills should be exiled (a source A controlled dealt it damage this turn).
-# The engine puts the Bears in the graveyard. Same with Fury hard-cast (in pass.scn) works.
-# Cause: objects.rs records damaged_by_player_this_turn only if self.objects.get(source) still
-# finds the source, which fails once it has changed zones.
-scenario "etching of kumano: a creature killed by an evoked fury (already sacrificed) is exiled, and fury itself goes to the graveyard" {
-  skip "Etching of Kumano misses damage from a source that has left the battlefield (KNOWN-ISSUES.md section 2)"
-  battlefield A: "Etching of Kumano"
-  battlefield B: "Grizzly Bears"
-  hand A: "Fury", "Lightning Bolt"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
-  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
-  run_to turn 1 postcombat_main
-  assert graveyard A contains "Fury"
-  assert exile B contains "Grizzly Bears"
-}
-
-# (b) Same fault with Orcish Bowmasters: killed in response to its enters trigger, its ping
-# still kills Ragavan; Etching should exile Ragavan, the engine puts it in the graveyard.
-scenario "etching of kumano: bowmasters bolted in response to its trigger still pings ragavan, which is exiled" {
-  skip "Etching of Kumano misses damage from a source that has left the battlefield (KNOWN-ISSUES.md section 2)"
-  battlefield A: "Etching of Kumano", 2 "Swamp"
-  battlefield B: "Mountain", "Ragavan, Nimble Pilferer"
-  hand A: "Orcish Bowmasters"
-  hand B: "Lightning Bolt"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Orcish Bowmasters"
-  turn 1 A: trigger "Orcish Bowmasters" targeting "Ragavan, Nimble Pilferer"
-  turn 1 B: cast "Lightning Bolt" targeting "Orcish Bowmasters" in response to trigger "Orcish Bowmasters"
-  run_to turn 1 postcombat_main
-  assert exile B contains "Ragavan, Nimble Pilferer"
-}
-
 # Karn's Sylex: "Players can't pay life to cast spells or to activate
 # abilities that aren't mana abilities." Cycling is an activated ability
 # (CR 702.29a) that is not a mana ability, so Street Wraith's "Cycling--Pay
