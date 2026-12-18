@@ -147,17 +147,29 @@ pub fn batch(
     logging: bool,
     agent_names: [&str; 2],
 ) -> BatchStats {
-    batch_with(pool, decks, games, base_seed, logging, agent_names, &|_| {})
+    batch_with(
+        pool,
+        decks,
+        &[],
+        games,
+        base_seed,
+        logging,
+        agent_names,
+        &|_| {},
+    )
 }
 
-/// `batch`, calling `on_game` with each finished game's summary (from
-/// the thread that played it; the callback must be `Sync`).
+/// `batch`, with each player's sideboard (`GameConfig::sideboards`;
+/// empty for none), calling `on_game` with each finished game's summary
+/// (from the thread that played it; the callback must be `Sync`).
 ///
 /// # Panics
 /// If an agent name is unknown.
+#[allow(clippy::too_many_arguments)]
 pub fn batch_with(
     pool: &Arc<CardPool>,
     decks: &[Vec<CardRef>; 2],
+    sideboards: &[Vec<CardRef>],
     games: usize,
     base_seed: u64,
     logging: bool,
@@ -180,6 +192,7 @@ pub fn batch_with(
                 starting_life: 20,
                 seed,
                 logging,
+                sideboards: sideboards.to_vec(),
             };
             let mut agents: [Box<dyn Agent>; 2] = [
                 antikythera_agents::by_name(agent_names[0], seed.wrapping_mul(31).wrapping_add(1))
@@ -225,6 +238,7 @@ pub fn clone_cost(
         starting_life: 20,
         seed,
         logging: false,
+        sideboards: Vec::new(),
     };
     let mut engine = Engine::new(pool.clone(), &config);
     let mut agent = RandomAgent::new(seed);
@@ -328,6 +342,7 @@ mod tests {
                     starting_life: 20,
                     seed,
                     logging: true,
+                    sideboards: Vec::new(),
                 };
                 let mut agents = [RandomAgent::new(seed), RandomAgent::new(seed + 1)];
                 let mut engine = Engine::new(pool.clone(), &config);

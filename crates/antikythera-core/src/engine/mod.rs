@@ -50,6 +50,11 @@ pub struct GameConfig {
     pub seed: u64,
     /// Record events in `GameState::log`.
     pub logging: bool,
+    /// Each player's sideboard, their cards outside the game (CR 400.11a,
+    /// 100.4a), for "a card you own from outside the game" (Karn, the
+    /// Great Creator). Empty, or missing for a player, means none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sideboards: Vec<Vec<CardRef>>,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -173,6 +178,18 @@ impl Engine {
                 state.player_mut(p).library.push(id);
             }
             state.shuffle_library(p);
+        }
+        for (i, side) in config.sideboards.iter().enumerate().take(2) {
+            let p = PlayerId(u8::try_from(i).unwrap_or(0));
+            // CR 400.11a: cards outside the game a permission may play
+            // (The Holodeck) are objects, judged as any other card.
+            if state.pool.outside_play {
+                for def in side {
+                    let id = state.new_object(*def, p, Zone::Command);
+                    state.player_mut(p).outside.push(id);
+                }
+            }
+            state.player_mut(p).sideboard.clone_from(side);
         }
         state.emit(Event::GameStart { starting_player });
         for p in [PlayerId(0), PlayerId(1)] {
@@ -5546,6 +5563,7 @@ mod tests {
             starting_life: 20,
             seed,
             logging: true,
+            sideboards: Vec::new(),
         }
     }
 

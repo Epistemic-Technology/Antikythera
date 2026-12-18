@@ -37,32 +37,41 @@ fn build(pool: &CardPool, spec: &[(&str, usize)]) -> Vec<CardRef> {
 
 /// A deck by name: a built-in list, or `random` / `random:<seed>` for a
 /// seeded two-color deck drawn from the whole pool (`seed` is used when
-/// the name gives none).
+/// the name gives none). Its main deck only; see `with_sideboard_seeded`.
 pub fn by_name_seeded(pool: &CardPool, name: &str, seed: u64) -> Option<Vec<CardRef>> {
+    with_sideboard_seeded(pool, name, seed).map(|(main, _)| main)
+}
+
+/// `by_name_seeded`, with the deck's sideboard: the player's cards outside
+/// the game (CR 100.4a, 400.11a; `GameConfig::sideboards`). Only a deck
+/// list file (`file:<path>`) has one.
+pub fn with_sideboard_seeded(
+    pool: &CardPool,
+    name: &str,
+    seed: u64,
+) -> Option<(Vec<CardRef>, Vec<CardRef>)> {
     if name == "random" {
-        return Some(random_deck(pool, seed));
+        return Some((random_deck(pool, seed), Vec::new()));
     }
     if let Some(s) = name.strip_prefix("random:") {
-        return s.parse().ok().map(|s| random_deck(pool, s));
+        return s.parse().ok().map(|s| (random_deck(pool, s), Vec::new()));
     }
     if let Some(path) = name.strip_prefix("file:") {
         return from_file(pool, path);
     }
-    by_name(pool, name)
+    by_name(pool, name).map(|d| (d, Vec::new()))
 }
 
-/// A deck list file, one `<count> <name>` per line (what `aky deck`
+/// A deck list file: one `<count> <name>` per line (what `aky deck`
 /// prints), so a benchmark can keep a random deck fixed while the corpus
-/// grows. `None` if the file can't be read or names a card not in the pool.
-fn from_file(pool: &CardPool, path: &str) -> Option<Vec<CardRef>> {
+/// grows, or any list `antikythera_formats::Deck::parse` reads, with a
+/// sideboard after a `Sideboard` line. `None` if the file can't be read
+/// or names a card not in the pool.
+fn from_file(pool: &CardPool, path: &str) -> Option<(Vec<CardRef>, Vec<CardRef>)> {
     let text = std::fs::read_to_string(path).ok()?;
-    let mut deck = Vec::new();
-    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        let (n, card) = line.split_once(' ')?;
-        let r = pool.lookup(card.trim())?;
-        deck.extend(std::iter::repeat_n(r, n.parse().ok()?));
-    }
-    Some(deck)
+    let deck = antikythera_formats::Deck::parse(&text).ok()?;
+    let d = antikythera_formats::resolve(&deck, pool, None).ok()?;
+    Some((d.main, d.sideboard))
 }
 
 /// A 60-card deck in two colors chosen by `seed`: 24 basic lands split
@@ -349,5 +358,45 @@ mod tests {
             assert_eq!(by_name(&pool, name).unwrap().len(), 60, "{name}");
         }
         assert!(by_name(&pool, "nope").is_none());
+    }
+
+    /// A deck list file's sideboard reaches the game as the player's cards
+    /// outside the game (CR 400.11a), and its record replays with it.
+    #[test]
+    fn a_deck_file_sideboard_is_outside_the_game() {
+        use antikythera_core::engine::{Engine, GameConfig};
+        use antikythera_core::ids::PlayerId;
+        use antikythera_core::record::GameRecord;
+        use std::sync::Arc;
+        let pool = Arc::new(builtin_pool());
+        let dir = std::env::temp_dir().join(format!("aky-sideboard-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("deck.txt");
+        std::fs::write(
+            &path,
+            "24 Mountain\n36 Lightning Bolt\n\nSideboard\n2 Shock\n1 Lava Axe\n",
+        )
+        .unwrap();
+        let spec = format!("file:{}", path.display());
+        let (main, side) = with_sideboard_seeded(&pool, &spec, 0).unwrap();
+        assert_eq!((main.len(), side.len()), (60, 3));
+        assert_eq!(by_name_seeded(&pool, &spec, 0).unwrap(), main);
+        let red = by_name(&pool, "mono-red").unwrap();
+        let config = GameConfig {
+            decks: vec![main, red],
+            starting_life: 20,
+            seed: 3,
+            logging: false,
+            sideboards: vec![side.clone(), Vec::new()],
+        };
+        let engine = Engine::new(pool.clone(), &config);
+        assert_eq!(engine.state().player(PlayerId(0)).sideboard, side);
+        assert!(engine.state().player(PlayerId(1)).sideboard.is_empty());
+        let record = GameRecord::from_engine(&engine, &pool, &config);
+        let text = serde_json::to_string(&record).unwrap();
+        let back: GameRecord = serde_json::from_str(&text).unwrap();
+        let replayed = back.replay(pool.clone(), false).unwrap();
+        assert_eq!(replayed.state().player(PlayerId(0)).sideboard, side);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

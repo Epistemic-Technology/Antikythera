@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 191 |
+| 2. Wrong in a specific interaction | 190 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -561,12 +561,6 @@ touch the most played cards come first.
   `unshuffled` changes the wording only; the `shuffle` after it shuffles again
   (Peregrination, Stonehewer Giant, Verdant Crescendo), and shuffle triggers
   fire on every `shuffle_library`.
-- **Cards outside the game exist only in scenarios.** `PlayerState::sideboard`
-  is never filled by `Setup` from decks (sim, MCP games), so North Wind
-  Avatar, Extrapolate the Impossible and Turtles Forever find nothing there
-  (correct for a game without a sideboard, CR 400.11a). Determinizing for
-  search leaves a sideboard as it is (known to its owner only; nothing reveals
-  it to the AI).
 - **Looking at a new top card while a spell is being cast is not held back.**
   The new top card should stay hidden until the cast is complete.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR

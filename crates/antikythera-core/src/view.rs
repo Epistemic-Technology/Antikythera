@@ -744,6 +744,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let v = e.state().observe(PlayerId(0));
@@ -769,6 +770,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let mut s = e.state().clone();
@@ -801,6 +803,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let mut s = e.state().clone();
@@ -829,6 +832,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let real = Engine::new(pool, &cfg);
         let mut s = real.state().clone();
@@ -877,6 +881,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let real = Engine::new(pool, &cfg);
         let mut a = real.clone();
@@ -907,6 +912,7 @@ mod tests {
             starting_life: 20,
             seed: 3,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let mut real = e.state().clone();
@@ -945,6 +951,7 @@ mod tests {
             starting_life: 20,
             seed: 3,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let mut real = e.state().clone();
