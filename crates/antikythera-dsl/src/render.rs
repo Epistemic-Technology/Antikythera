@@ -6273,6 +6273,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.damaged_by_source {
         let _ = write!(s, " dealt damage by {} this turn", this_ref(card));
     }
+    // "a creature dealt damage this turn by a source you controlled"
+    // (Etching of Kumano).
+    if f.status.damaged_by_yours {
+        s.push_str(" dealt damage this turn by a source you controlled");
+    }
     // "a creature dealt damage by enchanted creature this turn" (Kumano's
     // Blessing).
     if f.status.damaged_by_attached {

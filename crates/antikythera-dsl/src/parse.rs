@@ -30938,6 +30938,15 @@ impl P {
                     f.status.blocked = Some(w == "blocked");
                     self.pos += 1;
                 }
+                // "a creature dealt damage this turn by a source you
+                // controlled" (Etching of Kumano).
+                "dealt"
+                    if self
+                        .at_words(&["dealt", "damage", "this", "turn", "by", "your", "source"]) =>
+                {
+                    f.status.damaged_by_yours = true;
+                    self.pos += 7;
+                }
                 "dealt" if self.at_words(&["dealt", "damage", "by", "this", "this", "turn"]) => {
                     f.status.damaged_by_source = true;
                     self.pos += 6;

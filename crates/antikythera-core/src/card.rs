@@ -1713,6 +1713,12 @@ pub struct StatusQuals {
     /// dies triggers ("Whenever a creature dealt damage by this creature
     /// this turn dies", looking back, CR 603.10a).
     pub damaged_by_source: bool,
+    /// "dealt damage this turn by a source you controlled" (Etching of
+    /// Kumano): a source the judging player controlled dealt damage to it
+    /// this turn (`GameState::damaged_by_player_this_turn`). Judged only
+    /// by replacement effects ("If a creature ... would die").
+    #[serde(default)]
+    pub damaged_by_yours: bool,
     /// "dealt damage by enchanted creature this turn" (Kumano's
     /// Blessing): the permanent the source is attached to dealt damage to
     /// it this turn. Judged only by replacement effects.
@@ -2204,6 +2210,7 @@ impl StatusQuals {
             || self.blocked_this_turn
             || self.attacked_this_turn
             || self.damaged_by_source
+            || self.damaged_by_yours
             || self.damaged_by_attached
             || self.mana_value_x
             || self.spent_colors

@@ -3408,7 +3408,11 @@ turn": the source dealt it damage this turn; only a dies trigger's subject,
 `triggered whenever creature dealt damage by this this turn dies`, which
 looks back, CR 603.10a, and a dies replacement's, `replace creature dealt
 damage by this this turn dies: exile`: "If a creature dealt damage by this
-creature this turn would die, exile it instead."), `whose controller was
+creature this turn would die, exile it instead."), `dealt damage this
+turn by your source` ("a creature dealt damage this turn by a source you
+controlled": a source the replacement's controller controlled as it dealt
+the damage; only a dies replacement's subject, `replace creature dealt
+damage this turn by your source dies: exile`, Etching of Kumano), `whose controller was
 dealt combat damage by this this turn` ("each nonland permanent with mana
 value X whose controller was dealt combat damage by this creature this
 turn", Steel Hellkite: in an effect's group, the players the source dealt

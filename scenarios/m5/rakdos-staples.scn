@@ -263,3 +263,83 @@ scenario "Daybreak Coronet goes to the graveyard when the other Aura leaves" {
   assert graveyard A contains "Daybreak Coronet"
   assert pt "Grizzly Bears" 2 2
 }
+
+scenario "Kumano Faces Kakkazan I: 1 damage to each opponent and their planeswalkers only" {
+  battlefield A: "Mountain", "Jace Beleren"
+  battlefield B: "Chandra, Torch of Defiance"
+  hand A: "Kumano Faces Kakkazan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kumano Faces Kakkazan"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 20
+  assert counters "Chandra, Torch of Defiance" loyalty 3
+  assert counters "Jace Beleren" loyalty 3
+  assert counters "Kumano Faces Kakkazan" lore 1
+}
+
+scenario "Kumano Faces Kakkazan II: the next creature spell this turn enters with a +1/+1 counter" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, 5 "Forest"
+  hand A: "Grizzly Bears", "Centaur Courser"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Grizzly Bears"
+  turn 3 A: cast "Centaur Courser"
+  run_to turn 3 postcombat_main
+  assert counters "Kumano Faces Kakkazan" lore 2
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Centaur Courser" +1/+1 0
+}
+
+scenario "Kumano Faces Kakkazan II: the counter is only for a creature cast this turn" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 3 A untap
+  run_to turn 5 precombat_main
+  turn 5 A: cast "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Kumano Faces Kakkazan III: it returns as Etching of Kumano with haste" {
+  battlefield A: "Kumano Faces Kakkazan" with 2 lore
+  start turn 3 A untap
+  run_to turn 3 declare_attackers
+  turn 3 declare_attackers A: attack "Etching of Kumano"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Etching of Kumano"
+  assert life B 18
+}
+
+scenario "Etching of Kumano: a creature you damaged this turn is exiled instead of dying" {
+  battlefield A: "Kumano Faces Kakkazan" with 2 lore, 3 "Mountain", 2 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Shock", "Murder", "Lightning Bolt"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: cast "Murder" targeting "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+  assert graveyard B count 0
+}
+
+scenario "Etching of Kumano: a creature only the opponent's sources damaged dies normally" {
+  battlefield A: "Kumano Faces Kakkazan" with 2 lore, "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant", 3 "Swamp"
+  hand B: "Lightning Bolt", "Murder"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  turn 3 A: wait
+  turn 3 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 3 B: wait
+  turn 3 B: cast "Murder" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}

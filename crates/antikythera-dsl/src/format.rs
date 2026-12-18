@@ -9713,6 +9713,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.damaged_by_source {
         words.push("dealt damage by this this turn".to_string());
     }
+    if f.status.damaged_by_yours {
+        words.push("dealt damage this turn by your source".to_string());
+    }
     if f.status.damaged_by_attached {
         words.push("dealt damage by enchanted this turn".to_string());
     }

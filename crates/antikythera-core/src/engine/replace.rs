@@ -1671,6 +1671,12 @@ impl GameState {
             // "a creature dealt damage by this creature this turn"
             // (Frostwielder): the source dealt it damage this turn.
             && (!f.status.damaged_by_source || self.damaged_by_this_turn.contains(&(source, id)))
+            // "a creature dealt damage this turn by a source you
+            // controlled" (Etching of Kumano).
+            && (!f.status.damaged_by_yours
+                || self
+                    .damaged_by_player_this_turn
+                    .contains(&(controller, id)))
             // "a creature dealt damage by enchanted creature this turn"
             // (Kumano's Blessing).
             && (!f.status.damaged_by_attached

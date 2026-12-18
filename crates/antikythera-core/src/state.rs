@@ -2790,6 +2790,10 @@ pub struct GameState {
     /// this turn ("a creature dealt damage by this creature this turn"),
     /// each once.
     pub damaged_by_this_turn: Vec<(ObjId, ObjId)>,
+    /// (player, permanent) pairs: a source that player controlled dealt
+    /// damage to the permanent this turn ("a creature dealt damage this
+    /// turn by a source you controlled", Etching of Kumano), each once.
+    pub damaged_by_player_this_turn: Vec<(PlayerId, ObjId)>,
     /// Sources that dealt combat damage to a creature this turn ("if
     /// equipped creature didn't deal combat damage to a creature this
     /// turn", Thirsting Axe), each once.
