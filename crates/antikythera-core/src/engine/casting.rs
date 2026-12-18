@@ -29612,24 +29612,23 @@ impl GameState {
                 }
             }
             // CR 727: done once this resolution has finished
-            // (`restart_game`). What stays in exile is chosen now: the
-            // non-Aura permanent cards linked to the source (CR 607.2a,
-            // 727.5), whether or not the source is still on the
-            // battlefield.
+            // (`restart_game`). What stays in exile is chosen now: every
+            // card linked to the source (CR 607.2a, 727.5), whether or not
+            // the source is still on the battlefield; its non-Aura
+            // permanent cards then enter, and the rest remain in exile
+            // (Karn Liberated's rulings).
             Effect::RestartGame => {
-                let keep: Vec<ObjId> = self
+                let (keep, stay): (Vec<ObjId>, Vec<ObjId>) = self
                     .exiled_with(ctx.source)
-                    .filter(|id| {
-                        let o = &self.objects[*id];
-                        let d = self.pool.get(o.card);
-                        o.kind == ObjKind::Card
-                            && d.types.is_permanent_type()
-                            && !d.subtypes.iter().any(|t| t == "Aura")
-                    })
-                    .collect();
+                    .filter(|id| self.objects[*id].kind == ObjKind::Card)
+                    .partition(|id| {
+                        let d = self.pool.get(self.objects[*id].card);
+                        d.types.is_permanent_type() && !d.subtypes.iter().any(|t| t == "Aura")
+                    });
                 self.restart = Some(Box::new(crate::state::Restart {
                     by: ctx.controller,
                     keep,
+                    stay,
                 }));
             }
             Effect::CrossReveal { who } => {

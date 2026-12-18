@@ -587,3 +587,36 @@ scenario "hammer: re-equipping the hammer gives it a new timestamp, so it remove
   assert has not "Memnite" flying
   assert has "Ornithopter" flying
 }
+
+# Karn Liberated -14: "Restart the game, then put all non-Aura permanent cards
+# exiled with Karn Liberated onto the battlefield under your control." Karn's
+# effect exempts the cards exiled with it from the restart (CR 727.5); per the
+# Gatherer ruling the ones not put onto the battlefield (Auras, instants,
+# sorceries) remain in exile. Engine: Pacifism goes back into B's deck
+# (exile B is empty).
+scenario "Karn's restart: an Aura exiled with Karn stays in exile" {
+  battlefield A: "Karn Liberated" with 20 loyalty, "Grizzly Bears"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Pacifism"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert exile B contains "Pacifism"
+}
+
+# As above: a Lightning Bolt exiled from B's hand by Karn's +4 should remain in
+# exile through the restart (not a non-Aura permanent card, exempted from the
+# restart by Karn). Engine: it returns to B's deck.
+scenario "Karn's restart: an instant exiled from hand by +4 stays in exile" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  hand B: "Lightning Bolt"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert exile B contains "Lightning Bolt"
+}

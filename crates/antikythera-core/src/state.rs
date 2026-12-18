@@ -1571,12 +1571,15 @@ pub struct NameRule {
 /// player stays the active player.
 /// A pending restart of the game (CR 727): the player whose ability
 /// restarted it (the new game's starting player, CR 727.1a) and the cards
-/// left in exile (CR 727.5), to be put onto the battlefield under that
-/// player's control as the ability finishes resolving (Karn Liberated).
+/// left in exile (CR 727.5): `keep`, to be put onto the battlefield under
+/// that player's control as the ability finishes resolving (Karn
+/// Liberated's non-Aura permanent cards), and `stay`, the others the
+/// effect exempts, which remain in exile (Karn's rulings).
 #[derive(Clone, Debug)]
 pub struct Restart {
     pub by: PlayerId,
     pub keep: Vec<ObjId>,
+    pub stay: Vec<ObjId>,
 }
 
 #[derive(Copy, Clone, Debug)]
