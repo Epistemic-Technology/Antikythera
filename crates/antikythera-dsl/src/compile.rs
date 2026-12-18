@@ -5384,7 +5384,6 @@ impl Compiler<'_> {
             | Recipient::CreatedCreatures => CoreRecipient::CreatedTokens,
             Recipient::ThoseStillExiled => CoreRecipient::ThoseStillExiled,
             Recipient::PutLands => CoreRecipient::PutOntoBattlefieldThisWay,
-            Recipient::ChosenLands => CoreRecipient::ThoseObjects,
             Recipient::TappedToPay => CoreRecipient::TappedThisWay,
             // `ChosenOf`: chosen by the `ChooseAct` compiled before the
             // effect.
@@ -5425,7 +5424,10 @@ impl Compiler<'_> {
             Recipient::Those(crate::ast::Those::Exiled | crate::ast::Those::ExiledAll) => {
                 CoreRecipient::ExiledThisWay
             }
-            Recipient::Those(_) | Recipient::TheChosenCreatures => CoreRecipient::ThoseObjects,
+            // `chosen lands`: Sundering Titan's "those lands".
+            Recipient::Those(_) | Recipient::TheChosenCreatures | Recipient::ChosenLands => {
+                CoreRecipient::ThoseObjects
+            }
         }
     }
 

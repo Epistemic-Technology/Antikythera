@@ -12084,12 +12084,7 @@ fn cost_text(c: &Cost) -> String {
                     parts.push(format!("discard X {what}cards"));
                 } else if let Some(f) = &c.discard_filter
                     && f.status.mana_value_x
-                    && *f == {
-                        let mut g = crate::ast::Filter::default();
-                        g.mana_value = Some((antikythera_core::card::Cmp::Exactly, 0));
-                        g.status.mana_value_x = true;
-                        g
-                    }
+                    && *f == crate::ast::mana_value_x_filter()
                 {
                     // Kozilek, the Great Distortion.
                     parts.push("discard card with mana value X".to_string());

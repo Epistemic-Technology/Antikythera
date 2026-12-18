@@ -21783,6 +21783,7 @@ impl Builder {
     }
 
     /// "This land is every nonbasic land type." (Planar Nexus).
+    #[must_use]
     pub fn every_nonbasic_land_type(mut self) -> Self {
         self.0.every_nonbasic_land_type = true;
         self

@@ -2151,6 +2151,20 @@ pub const HISTORIC: &str = "historic";
 /// The creature types "outlaw" stands for (CR 700.12).
 pub const OUTLAW_TYPES: [&str; 5] = ["Assassin", "Mercenary", "Pirate", "Rogue", "Warlock"];
 
+/// "with mana value X" alone: "Discard a card with mana value X" (Kozilek,
+/// the Great Distortion).
+#[must_use]
+pub fn mana_value_x_filter() -> Filter {
+    Filter {
+        mana_value: Some((antikythera_core::card::Cmp::Exactly, 0)),
+        status: antikythera_core::card::StatusQuals {
+            mana_value_x: true,
+            ..Default::default()
+        },
+        ..Filter::default()
+    }
+}
+
 /// Which objects something applies to; see `antikythera_core::card::ObjFilter`.
 #[derive(Clone, Eq, PartialEq, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed qualifier
