@@ -33,3 +33,6 @@ dist/
 # are a person's own or copied from elsewhere, not part of the project; the
 # decks the engine ships are built in (crates/antikythera-sim/src/decks.rs).
 /decks/
+
+# Claude Code agent worktrees
+/.claude/worktrees/
