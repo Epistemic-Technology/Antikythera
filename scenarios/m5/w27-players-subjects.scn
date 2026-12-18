@@ -400,3 +400,36 @@ scenario "Harald Unites the Elves I: declined, the Elf stays in the graveyard" {
   run_to turn 1 begin_combat
   assert graveyard A contains "Llanowar Elves"
 }
+
+# "All lands you control don't untap during your next untap step." The
+# ruling: "This includes lands that enter the battlefield after this spell
+# resolves." (CR 611.2c: it changes the rules, not the lands.) It ends with
+# that untap step.
+scenario "Oketra's Last Mercy: a land played after it resolves doesn't untap either" {
+  battlefield A: 3 "Plains"
+  hand A: "Oketra's Last Mercy", "Forest", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oketra's Last Mercy"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 3 upkeep
+  assert tapped "Forest"
+  assert tapped oldest A "Plains"
+  run_to turn 5 upkeep
+  assert untapped "Forest"
+}
+
+# The opponent's lands untap as usual.
+scenario "Bontu's Last Reckoning: only its controller's lands are held" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Forest" tapped, "Grizzly Bears"
+  hand A: "Bontu's Last Reckoning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bontu's Last Reckoning"
+  run_to turn 2 upkeep
+  assert untapped "Forest"
+  assert graveyard B contains "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert tapped oldest A "Swamp"
+}

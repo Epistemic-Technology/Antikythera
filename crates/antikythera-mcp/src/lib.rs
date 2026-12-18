@@ -245,10 +245,11 @@ impl Games {
         seat: u8,
         opponent: &str,
     ) -> Result<String, String> {
-        let d1 = antikythera_sim::decks::by_name_seeded(&self.pool, deck_a, seed)
+        let (d1, s1) = antikythera_sim::decks::with_sideboard_seeded(&self.pool, deck_a, seed)
             .ok_or_else(|| format!("unknown deck {deck_a:?}"))?;
-        let d2 = antikythera_sim::decks::by_name_seeded(&self.pool, deck_b, seed ^ 0x9e37_79b9)
-            .ok_or_else(|| format!("unknown deck {deck_b:?}"))?;
+        let (d2, s2) =
+            antikythera_sim::decks::with_sideboard_seeded(&self.pool, deck_b, seed ^ 0x9e37_79b9)
+                .ok_or_else(|| format!("unknown deck {deck_b:?}"))?;
         let agent = if opponent == "none" {
             None
         } else {
@@ -266,6 +267,7 @@ impl Games {
             starting_life: 20,
             seed,
             logging: true,
+            sideboards: vec![s1, s2],
         };
         let engine = Engine::new(self.pool.clone(), &config);
         let mut game = Game {
@@ -317,7 +319,9 @@ impl Games {
 #[derive(Deserialize, JsonSchema)]
 pub struct NewGameParams {
     /// Deck for seat 0: a built-in name (`mono-red`, `mono-green`,
-    /// `mono-white`, `copy`, `triggers`, ... or `random:<seed>`).
+    /// `mono-white`, `copy`, `triggers`, ... or `random:<seed>`), or
+    /// `file:<path>` for a deck list file, whose sideboard is the
+    /// player's cards outside the game.
     pub deck_a: String,
     /// Deck for seat 1.
     pub deck_b: String,

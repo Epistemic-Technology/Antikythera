@@ -158,3 +158,25 @@ scenario "Test of Talents: counters, exiles that name from the zones, draws for 
   assert hand B count 2
   assert hand B contains "Shock"
 }
+
+# A copy has the name of what it copies (CR 707.2): returned, its owner
+# may cast Clone but not the copied name.
+scenario "Reflector Mage: a Clone copying Grizzly Bears bans Grizzly Bears, not Clone" {
+  battlefield A: 3 "Island", 2 "Plains", "Grizzly Bears"
+  battlefield B: 4 "Island", 2 "Forest"
+  hand A: "Reflector Mage"
+  hand B: "Clone", "Grizzly Bears"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Clone"
+  turn 1 B: copy "Grizzly Bears"
+  run_to turn 2 precombat_main
+  turn 2 A: cast "Reflector Mage"
+  turn 2 A: trigger "Reflector Mage" targeting newest B "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand B contains "Clone"
+  assert hand B contains "Grizzly Bears"
+  illegal turn 3 B: cast "Grizzly Bears"
+  turn 3 B: cast "Clone"
+  turn 3 B: copy "Grizzly Bears"
+  run_to turn 3 end
+}

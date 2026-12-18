@@ -728,14 +728,26 @@ impl GameState {
                 continue;
             }
             let def = self.pool.get(o.def);
-            if def.flashback.is_none()
-                && if self.granted_flashback_free.contains(id) {
+            let castable_as = |d: &crate::card::CardDef| {
+                if self.granted_flashback_free.contains(id) {
                     // "flashback {0}": without paying its mana cost.
-                    self.free_flashback_castable(p, def, *id, sorcery_timing, &sources, &changers)
+                    self.free_flashback_castable(p, d, *id, sorcery_timing, &sources, &changers)
                 } else {
-                    self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+                    self.castable(p, d, *id, sorcery_timing, &sources, &changers)
                 }
-            {
+            };
+            if def.flashback.is_none() && def.layout == Layout::Split && def.faces.len() >= 2 {
+                // CR 709.3: a split card is cast as one half, never as
+                // the whole card.
+                for (i, f) in def.faces.iter().take(2).enumerate() {
+                    if self.as_face(*id, *f, || castable_as(self.pool.get(*f))) {
+                        options.push(Choice::CastFace {
+                            card: *id,
+                            face: u8::try_from(i).unwrap_or(0),
+                        });
+                    }
+                }
+            } else if def.flashback.is_none() && castable_as(def) {
                 options.push(Choice::Cast(*id));
             }
         }
@@ -4504,11 +4516,22 @@ impl GameState {
     }
 
     fn discard_n(&mut self, p: PlayerId, n: u32) {
+        for card in self.discard_picks(p, n) {
+            self.discard_card(p, card);
+        }
+    }
+
+    /// The `n` cards (or the whole hand, if fewer) `p` chooses to discard,
+    /// one at a time, before any is discarded: the cards are discarded at
+    /// once (CR 701.9a).
+    fn discard_picks(&mut self, p: PlayerId, n: u32) -> SmallVec<[ObjId; 2]> {
+        let mut picks: SmallVec<[ObjId; 2]> = SmallVec::new();
         for _ in 0..n {
             let options: Vec<Choice> = self
                 .player(p)
                 .hand
                 .iter()
+                .filter(|id| !picks.contains(id))
                 .map(|id| Choice::Discard {
                     card: *id,
                     def: self.objects[*id].def,
@@ -4519,9 +4542,10 @@ impl GameState {
             }
             let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
             if let Choice::Discard { card, .. } = options[k] {
-                self.discard_card(p, card);
+                picks.push(card);
             }
         }
+        picks
     }
 
     /// `Effect::UnlessPaysCost` (CR 702.21a, 118.3): `p` may pay one of
@@ -9337,6 +9361,13 @@ impl GameState {
         if def.is_land() || self.cast_forbidden(p) || self.play_from_banned(card, p) {
             return false;
         }
+        // "Players can't cast noncreature spells from graveyards or
+        // exile." (Soulless Jailer), "... from anywhere other than their
+        // hands": an effect's cast (cascade, discover) is still a cast
+        // from that zone, judged as the face being cast (CR 101.2).
+        if self.cast_from_banned_as(card, face) || self.cast_from_hand_only(card, p) {
+            return false;
+        }
         // "Spells with the chosen name can't be cast." (Meddling Mage),
         // "Your opponents can't cast ...": an effect that lets a card be
         // cast doesn't override a "can't" (CR 101.2).
@@ -9763,13 +9794,18 @@ impl GameState {
         // The spell cast has the lesser mana value, whichever face it
         // is (CR 702.85a; discover, CR 701.57a).
         let below = |st: &Self, f: crate::card::CardRef| st.pool.get(f).mana_cost.mana_value() < mv;
-        if let Some(h) = hit
-            && !self.offer_exile_cast_where(h, AltCast::Free, p, &below)
-        {
-            if discover.is_some() {
-                self.move_object(h, Zone::Hand, false);
-            } else {
-                exiled.push(h);
+        if let Some(h) = hit {
+            if !self.offer_exile_cast_where(h, AltCast::Free, p, &below) {
+                if discover.is_some() {
+                    self.move_object(h, Zone::Hand, false);
+                } else {
+                    exiled.push(h);
+                }
+            } else if discover.is_some() {
+                self.exile_casts
+                    .get_or_insert_with(Box::default)
+                    .discovered
+                    .push(h);
             }
         }
         rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
@@ -16570,6 +16606,8 @@ impl GameState {
         {
             self.cbump();
         }
+        // CR 401.5, 601.2i: the spell is cast; a new top card may be seen.
+        self.top_hidden = None;
         self.emit(Event::Cast {
             player: caster,
             spell,
@@ -18454,49 +18492,46 @@ impl GameState {
                     _ => true,
                 };
                 let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
-                for (id, o) in &self.objects {
-                    if o.kind != ObjKind::Card {
-                        continue;
-                    }
-                    let d = self.pool.get(o.card);
-                    if d.name.is_empty() || !allowed(d) {
-                        continue;
-                    }
-                    if revealed && (o.zone != Zone::Hand || o.owner == p) {
-                        continue;
-                    }
-                    if !seen.iter().any(|(n, _, _)| *n == d.name) {
-                        seen.push((d.name.as_str(), id, o.card));
-                    }
-                }
-                // The names of a card's other faces too: a back face, a
-                // split half, an Adventure, an Omen, a prepare spell (CR
-                // 201.4, 712.19, 722.5).
-                for (id, o) in &self.objects {
-                    if o.kind != ObjKind::Card
-                        || (revealed && (o.zone != Zone::Hand || o.owner == p))
-                    {
-                        continue;
-                    }
-                    for f in &self.pool.get(o.card).faces {
-                        let fd = self.pool.get(*f);
-                        if !fd.name.is_empty()
-                            && allowed(fd)
-                            && !seen.iter().any(|(n, _, _)| *n == fd.name)
-                        {
-                            seen.push((fd.name.as_str(), id, *f));
+                if revealed {
+                    for (id, o) in &self.objects {
+                        if o.kind != ObjKind::Card || o.zone != Zone::Hand || o.owner == p {
+                            continue;
+                        }
+                        // The names of a card's other faces too: a back
+                        // face, a split half, an Adventure, an Omen, a
+                        // prepare spell (CR 201.4, 712.19, 722.5).
+                        let card = std::iter::once(o.card)
+                            .chain(self.pool.get(o.card).faces.iter().copied());
+                        for f in card {
+                            let d = self.pool.get(f);
+                            if !d.name.is_empty()
+                                && allowed(d)
+                                && !seen.iter().any(|(n, _, _)| *n == d.name)
+                            {
+                                seen.push((d.name.as_str(), id, f));
+                            }
                         }
                     }
-                }
-                // The entering card itself, which is between zones (no
-                // object stands for it; the choice is read by its name).
-                let own = self.pool.get(def);
-                if !own.name.is_empty()
-                    && !revealed
-                    && allowed(own)
-                    && !seen.iter().any(|(n, _, _)| *n == own.name)
-                {
-                    seen.push((own.name.as_str(), ObjId::default(), def));
+                } else {
+                    // CR 201.4: any card name may be chosen, not only those
+                    // of cards in the game (which would show a player the
+                    // names of the cards in hidden zones): every card in the
+                    // pool, each face's name too, once.
+                    let mut names: std::collections::HashSet<&str> =
+                        std::collections::HashSet::new();
+                    for (r, d) in self.pool.iter() {
+                        if d.token
+                            || d.emblem
+                            || d.name.is_empty()
+                            || self.pool.is_face_down(r)
+                            || !allowed(d)
+                        {
+                            continue;
+                        }
+                        if names.insert(d.name.as_str()) {
+                            seen.push((d.name.as_str(), ObjId::default(), r));
+                        }
+                    }
                 }
                 seen.sort_by(|a, b| a.0.cmp(b.0));
                 (
@@ -23507,8 +23542,20 @@ impl GameState {
             }
             Effect::Discard { count, who } => {
                 ctx.couldnt = 0;
-                let players = self.recipients(ctx, *who);
+                let mut players = self.recipients(ctx, *who);
+                // CR 101.4: "each player discards a card" (Liliana of the
+                // Veil): each player in turn order from the active player
+                // chooses, then every chosen card is discarded at once.
+                if players.len() > 1 {
+                    let n = self.num_players();
+                    let active = self.active_player.index();
+                    players.sort_by_key(|t| match t {
+                        Target::Player(p) => (p.index() + n - active) % n,
+                        Target::Object(_) => n,
+                    });
+                }
                 self.begin_asking();
+                let mut chosen: SmallVec<[(PlayerId, ObjId); 2]> = SmallVec::new();
                 for t in players {
                     let Target::Player(p) = t else {
                         continue;
@@ -23524,7 +23571,10 @@ impl GameState {
                         ctx.couldnt += 1;
                     }
                     self.note_asked(p, couldnt);
-                    self.discard_n(p, n);
+                    chosen.extend(self.discard_picks(p, n).into_iter().map(|c| (p, c)));
+                }
+                for (p, card) in chosen {
+                    self.discard_card(p, card);
                 }
             }
             Effect::DiscardAllButOne(who) => {
@@ -24927,22 +24977,33 @@ impl GameState {
                         self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
                     }
                 }
-                // "Creatures and lands target opponent controls": a rule
-                // for that player's next untap step, so it holds what they
-                // come to control before it too (CR 611.2c).
+                // "Creatures and lands target opponent controls", "lands you
+                // control": a rule for the next untap step of each player
+                // whose permanents the group names, so it holds what they
+                // come to control before it too (CR 611.2c; Bontu's Last
+                // Reckoning's ruling: "This includes lands that enter the
+                // battlefield after this spell resolves.").
                 if let Recipient::Group(group) = *to {
                     let mut players = ctx.targets.iter().filter_map(|t| match t {
                         Target::Player(p) => Some(*p),
                         Target::Object(_) => None,
                     });
+                    let lock = |player| crate::state::UntapLock {
+                        player,
+                        group,
+                        source: ctx.source,
+                        controller: ctx.controller,
+                        targets: ctx.targets.clone(),
+                    };
                     if let (Some(player), None) = (players.next(), players.next()) {
-                        self.untap_locks.push(crate::state::UntapLock {
-                            player,
-                            group,
-                            source: ctx.source,
-                            controller: ctx.controller,
-                            targets: ctx.targets.clone(),
-                        });
+                        self.untap_locks.push(lock(player));
+                    } else {
+                        for i in 0..self.num_players() {
+                            let player = PlayerId(u8::try_from(i).unwrap_or(0));
+                            if self.player(player).lost.is_none() {
+                                self.untap_locks.push(lock(player));
+                            }
+                        }
                     }
                 }
             }
@@ -31350,6 +31411,20 @@ impl GameState {
                 // plus the sacrificed creature's mana value." (Birthing
                 // Ritual): `Some(None)` when none was sacrificed.
                 let sac_x: Option<Option<usize>> = if *sac_first {
+                    // The player looks first, then decides (its text's
+                    // order): the cards are seen as the sacrifice is asked.
+                    let bit = 1u8 << p.index().min(7);
+                    let looked: SmallVec<[ObjId; 8]> = self
+                        .player(p)
+                        .library
+                        .iter()
+                        .rev()
+                        .take(n)
+                        .copied()
+                        .collect();
+                    for id in looked {
+                        self.objects[id].revealed |= bit;
+                    }
                     Some(self.dig_sacrifice(p))
                 } else {
                     None

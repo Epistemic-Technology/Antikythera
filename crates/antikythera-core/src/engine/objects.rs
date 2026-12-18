@@ -3003,8 +3003,10 @@ impl GameState {
                     self.damaged_by_this_turn.push((source, id));
                 }
                 // Who controlled the source as it dealt the damage (CR
-                // 609.7: a source's controller then).
-                if let Some(by) = self.objects.get(source).map(|s| s.controller)
+                // 609.7: a source's controller then; CR 608.2h: its last
+                // known information once it has left its zone, as an
+                // evoked Fury sacrificed before its trigger resolves).
+                if let Some(by) = controller
                     && !self.damaged_by_player_this_turn.contains(&(by, id))
                 {
                     self.damaged_by_player_this_turn.push((by, id));

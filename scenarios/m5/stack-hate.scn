@@ -509,6 +509,7 @@ scenario "Alpine Moon: a named tapland enters untapped and its trigger is lost" 
   library B: "Island", "Plains"
   start turn 1 A precombat_main
   turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Temple of Epiphany"
   turn 2 B: play "Temple of Epiphany"
   run_to turn 2 postcombat_main
   assert untapped "Temple of Epiphany"

@@ -745,3 +745,123 @@ scenario "reflection of kiki-jiki can't copy on the turn fable transforms, and t
   assert battlefield A contains 1 "Orcish Bowmasters"
   assert battlefield A contains "Orc Army"
 }
+
+# CR 702.43a: modular's "enters with N +1/+1 counters" is its static
+# ability; Zabaz, the Glimmerwasp changes only what "a modular triggered
+# ability" puts (its Oracle text), so a modular creature enters with its
+# own N under Zabaz. (Listed as a fault once; the engine was right.)
+scenario "zabaz adds nothing to the counter another modular creature enters with" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Plains"
+  hand A: "Arcbound Worker"
+  turn 1 A: cast "Arcbound Worker"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Worker" +1/+1 1
+}
+
+scenario "zabaz adds nothing to arcbound ravager's entering counter" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, 2 "Plains"
+  hand A: "Arcbound Ravager"
+  turn 1 A: cast "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 1
+}
+
+# (b) Fury's evoke sacrifice resolves first, so Fury is in the graveyard when its divided damage
+# is dealt; the source's controller as it dealt damage (last known information, CR 608.2h/609.7) is A,
+# so Etching of Kumano exiles the Bears instead of letting it die. (The damaged-by-player record
+# once looked up the source object, which had left the battlefield, and let it die.)
+scenario "fury's evoked damage under etching of kumano: a feign-deathed creature is exiled and does not return" {
+  battlefield A: "Etching of Kumano"
+  battlefield B: "Grizzly Bears", "Swamp"
+  hand A: "Fury", "Lightning Bolt"
+  hand B: "Feign Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  turn 1 B: cast "Feign Death" targeting "Grizzly Bears" in response to trigger "Fury"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert exile B contains "Grizzly Bears"
+  assert graveyard A contains "Fury"
+}
+
+# (b) MINIMAL. Etching of Kumano + evoked Fury: Fury is sacrificed before its enters trigger
+# resolves; the Bears it kills are exiled (a source A controlled dealt it damage this turn; its
+# controller is its last known information, CR 608.2h).
+scenario "etching of kumano: a creature killed by an evoked fury (already sacrificed) is exiled, and fury itself goes to the graveyard" {
+  battlefield A: "Etching of Kumano"
+  battlefield B: "Grizzly Bears"
+  hand A: "Fury", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fury"
+  assert exile B contains "Grizzly Bears"
+}
+
+# (b) Same fault with Orcish Bowmasters: killed in response to its enters trigger, its ping
+# still kills Ragavan, and Etching exiles Ragavan.
+scenario "etching of kumano: bowmasters bolted in response to its trigger still pings ragavan, which is exiled" {
+  battlefield A: "Etching of Kumano", 2 "Swamp"
+  battlefield B: "Mountain", "Ragavan, Nimble Pilferer"
+  hand A: "Orcish Bowmasters"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting "Ragavan, Nimble Pilferer"
+  turn 1 B: cast "Lightning Bolt" targeting "Orcish Bowmasters" in response to trigger "Orcish Bowmasters"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Ragavan, Nimble Pilferer"
+}
+
+# CR 709.3: a split card is cast as one half, by any way the card has to
+# be cast from the graveyard. Underworld Breach's escape costs the half's
+# mana cost and three other cards; Snapcaster Mage's flashback costs the
+# half's mana cost, and the card is exiled after. (No half was offered
+# once: the whole card was judged, and it has no spell to cast.)
+scenario "breach: fire // ice in the graveyard can be escaped as fire" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Fire // Ice", "Opt", "Forest", "Ponder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A count 3
+  assert graveyard A contains "Fire // Ice"
+}
+
+scenario "breach: fire // ice escaped as ice, for blue mana" {
+  battlefield A: "Underworld Breach", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Fire // Ice", "Opt", "Forest", "Ponder"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice" from graveyard targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert hand A count 1
+  assert exile A count 3
+}
+
+scenario "breach: fire // ice can't escape without three other cards" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Fire // Ice", "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Fire // Ice"
+  run_to turn 1 end
+}
+
+scenario "snapcaster mage: fire // ice gets flashback and fire is cast, then exiled" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Fire // Ice"
+  turn 1 A: wait
+  turn 1 A: cast "Fire" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Fire // Ice"
+}

@@ -182,6 +182,9 @@ impl GameState {
         };
         match o.zone {
             Zone::Battlefield => self.face_down_card_for(viewer, id).is_some(),
+            // CR 401.5: a card that became the top as a spell was cast
+            // from the library is hidden until it is cast.
+            Zone::Library if self.top_hidden == Some(id) => Self::seen_by(o, viewer),
             Zone::Library => {
                 Self::seen_by(o, viewer)
                     || (o.owner == viewer
@@ -744,6 +747,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let v = e.state().observe(PlayerId(0));
@@ -769,6 +773,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let mut s = e.state().clone();
@@ -801,6 +806,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let mut s = e.state().clone();
@@ -829,6 +835,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let real = Engine::new(pool, &cfg);
         let mut s = real.state().clone();
@@ -877,6 +884,7 @@ mod tests {
             starting_life: 20,
             seed: 1,
             logging: false,
+            sideboards: Vec::new(),
         };
         let real = Engine::new(pool, &cfg);
         let mut a = real.clone();
@@ -907,6 +915,7 @@ mod tests {
             starting_life: 20,
             seed: 3,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let mut real = e.state().clone();
@@ -945,6 +954,7 @@ mod tests {
             starting_life: 20,
             seed: 3,
             logging: false,
+            sideboards: Vec::new(),
         };
         let e = Engine::new(pool, &cfg);
         let mut real = e.state().clone();

@@ -149,10 +149,13 @@ fn main() -> Result<()> {
             record_dir,
         } => {
             let pool = Arc::new(builtin_pool());
-            let Some(d1) = antikythera_sim::decks::by_name_seeded(&pool, &deck1, seed) else {
+            let Some((d1, s1)) = antikythera_sim::decks::with_sideboard_seeded(&pool, &deck1, seed)
+            else {
                 bail!("unknown deck {deck1}");
             };
-            let Some(d2) = antikythera_sim::decks::by_name_seeded(&pool, &deck2, seed + 1) else {
+            let Some((d2, s2)) =
+                antikythera_sim::decks::with_sideboard_seeded(&pool, &deck2, seed + 1)
+            else {
                 bail!("unknown deck {deck2}");
             };
             for a in [&agent1, &agent2] {
@@ -184,6 +187,7 @@ fn main() -> Result<()> {
             let stats = antikythera_sim::batch_with(
                 &pool,
                 &[d1, d2],
+                &[s1, s2],
                 games,
                 seed,
                 logging,

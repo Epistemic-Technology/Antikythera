@@ -16,12 +16,12 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 191 |
+| 2. Wrong in a specific interaction | 180 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 129 |
-| 7. Tools and performance | 48 |
+| 7. Tools and performance | 49 |
 
 ## 1. Wrong in ordinary play
 
@@ -39,9 +39,6 @@ touch the most played cards come first.
 
 ### Casting and costs
 
-- **Soulless Jailer doesn't stop a cast made by an effect.** `CantCastFrom`
-  is checked for casts the player makes, not for effect casts (cascade,
-  discover and the like) from the graveyard or exile.
 - **A play permission over exiled cards with a spell filter judges the whole
   card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
   from among cards exiled with this") read the card's printed
@@ -64,10 +61,6 @@ touch the most played cards come first.
   to ... activate abilities that aren't mana abilities" stops spells and
   fetchlands but not an activation from the hand: Street Wraith still cycles
   for 2 life. `scenarios/modern/faults-open.scn`.
-- **A split card in a graveyard can't be cast through a granted way.** Fire //
-  Ice under Underworld Breach (escape) or with Snapcaster Mage's flashback is
-  never offered, and a scenario can't name a split half in the graveyard
-  (CR 709.3). `scenarios/modern/faults-open.scn`.
 - **A cast ban's mana value counts X as 0 except where an X cap is written
   for it.** Lurrus and Lavinia bound the X offered; other bans by mana value
   (`spell_cant_be_cast`, Sanctum Prelate-like statics) let an X spell
@@ -340,17 +333,6 @@ touch the most played cards come first.
   applied last, as the permanent enters, so another replacement reading it
   as it enters (none known) sees none. Offering the order needs the choice
   modelled as a replacement candidate (`propose_with`).
-- **Zabaz adds nothing to the counters a modular creature enters with.** Its
-  "that many plus one" applies to modular's death trigger only; modular's
-  "enters with N +1/+1 counters" (CR 702.43a, 122.6) should get one more under
-  Zabaz, as Hardened Scales now gives. `scenarios/modern/faults-open.scn`.
-- **Etching of Kumano misses damage from a source that has left the
-  battlefield.** The damaged-by-player record looks up the source object,
-  which fails once it has changed zones: a creature killed by an evoked Fury
-  whose sacrifice resolved first, or by a Bowmasters killed in response, goes
-  to the graveyard instead of exile (CR 608.2h). Any "dealt damage this turn
-  by a source you controlled" check is affected.
-  `scenarios/modern/faults-open.scn`.
 - **The order of a doubling and a "plus one" counter replacement is fixed.**
   "Twice that many" (Innkeeper's Talent, Doubling Season) always applies
   before "that many plus one" (Winding Constrictor, Hardened Scales);
@@ -427,12 +409,6 @@ touch the most played cards come first.
 - **A spell's conditional keyword is judged once, as it is cast.** Bloodbraid
   Marauder's and Molten Disaster's condition isn't re-read while the spell is
   on the stack.
-- **"Don't untap during their next untap step" for a group not tied to one
-  target player is fixed to the permanents present.** "Creatures and lands
-  target opponent controls" (Exhaustion, Icebreaker Kraken) correctly holds
-  what that player comes to control before the step (CR 611.2c,
-  `GameState::untap_locks`); a group named another way ("creatures your
-  opponents control") locks only the permanents there as the effect begins.
 - **An effect that sets a permanent's card types keeps its old subtypes.**
   `Effect::Animate` with its card types set (`becomes ... indefinitely`
   without `in addition`, `is ... and loses other card types`, `is 3/3 Robot
@@ -480,10 +456,14 @@ touch the most played cards come first.
 
 ### Copying
 
-- **Name bans compare definitions, not names.** `NameRule` bans (Reflector
-  Mage, Meddling Mage) read the definition, though name filters now compare
-  names: Reflector Mage bouncing a Clone copying something bans "Clone", not
-  the copied name, and a set name or a copy keeping its own name is missed.
+- **Reflector Mage's ban is the definition's name, not the permanent's.**
+  `Effect::BanOwnerName` records the returned permanent's definition (a
+  `NameRule`), so a name an effect gave it (Witness Protection's "Legitimate
+  Businessperson", `Modification::SetName`) or a copy keeping its own name
+  (CR 707.9b) is missed. A copy's definition is the copied card's, so a
+  Clone copying Grizzly Bears bans Grizzly Bears (`exiled-name.scn`). The
+  chosen-name bans (Meddling Mage's static, Conjurer's Ban) choose a name and
+  are right.
 - **A copy of a face-down creature counts as face down.** Face-down status is
   modelled as the definition, which a Clone copies (CR 707.2: status isn't
   copied). `CloneTest`.
@@ -539,14 +519,6 @@ touch the most played cards come first.
   Strionic Resonator copying The Cloning of Shredder's chapter I, two cards
   are exiled, and chapter II makes a token of each instead of one.
   `scenarios/unconfirmed/zones-open.scn`.
-- **"Each player discards a card" discards one player at a time.** Liliana of
-  the Veil's ruling has each player choose in turn order and then all
-  discard at once (CR 101.4): a later player sees the earlier discard, and
-  discard triggers are ordered by player.
-- **Birthing Ritual asks for the sacrifice before the player sees the top
-  seven cards.** By its text the player looks first; the engine asks whether
-  to sacrifice, then reads the cards (`Effect::Dig::sac_first`), so a player
-  or agent decides without the information the rules give.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).
@@ -561,14 +533,6 @@ touch the most played cards come first.
   `unshuffled` changes the wording only; the `shuffle` after it shuffles again
   (Peregrination, Stonehewer Giant, Verdant Crescendo), and shuffle triggers
   fire on every `shuffle_library`.
-- **Cards outside the game exist only in scenarios.** `PlayerState::sideboard`
-  is never filled by `Setup` from decks (sim, MCP games), so North Wind
-  Avatar, Extrapolate the Impossible and Turtles Forever find nothing there
-  (correct for a game without a sideboard, CR 400.11a). Determinizing for
-  search leaves a sideboard as it is (known to its owner only; nothing reveals
-  it to the AI).
-- **Looking at a new top card while a spell is being cast is not held back.**
-  The new top card should stay hidden until the cast is complete.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those
@@ -787,9 +751,6 @@ touch the most played cards come first.
   Sanguinary Mage with Wizard's Staff, `WizardsStaffTest`); flanking granted
   to a creature with flanking triggers once (CR 702.25b; Cavalry Master on
   Benalish Cavalry).
-- **A discovered card that can't be cast as the cast begins stays in exile.**
-  When its only targets are gone, the card found by discover should go to its
-  owner's hand (CR 701.57a). Seen with Return the Favor.
 - **A spell cast free from the hand does not rebound.**
 - **Convoke records leave out some creatures and spells.** "Creatures that
   convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
@@ -820,9 +781,6 @@ touch the most played cards come first.
 
 ### Choices and prompts
 
-- **A card name choice offers only the cards in the game.** "Choose a card
-  name" lists the names, of every face, of the cards in the game; any card
-  name may be chosen (CR 201.4).
 - **"Choose a number" offers 0 to 20 only.**
 - **"Any player may" asks from the active player on.** Some rulings start with
   the controller.
@@ -830,7 +788,14 @@ touch the most played cards come first.
   The Destruction of Praxis: the count is taken a second time for the
   condition instead of once.
 - **"The rest" and "not chosen this way" read the resolution's last choice
-  only.**
+  only** (`Recipient::Rest`, `StatusQuals::unchosen`, from `this_way`). One
+  choice gathers every player's picks (`ChooseFor`, `PlayerChooses`), so no
+  card reaches it: each card using them (Cataclysmic Gearhulk, Ajani, Nacatl
+  Avenger -4, Liliana, Dreadhorde General -9, Tragic Arrogance, Razia's
+  Purification, Single Combat, Consuming Tide, The Eternal Wanderer,
+  Duneblast, Mount Doom, Archfiend of Depravity) makes one choice and reads
+  it next. A card choosing twice before "the rest" would read the second.
+  `scenarios/m5/player-choices.scn`.
 
 ## 3. The engine chooses for the player
 
@@ -1739,6 +1704,10 @@ wrong.
   `offer_exile_cast_by`): it looks the card up in the state before the
   action, where it doesn't exist yet. Tibalt's Trickery names the card as it
   was in the library; the others don't.
+- **A card name choice lists every card name in the pool**, some 27,000
+  options (CR 201.4: any name may be chosen). The MCP server's
+  `get_decision`, the bench's model prompts and `aky play` print each one,
+  where a typed name (the MCP `act` tool takes an option's text) would do.
 - **`illegal ... trigger "X" targeting player B` fails instead of passing**
   for a divided "any number of targets" ability (Fury) or when two triggers
   wait together (an evoked Subtlety).

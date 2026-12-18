@@ -348,30 +348,35 @@ fn main() -> Result<()> {
 
 fn matchup(pool: &CardPool, m: &str) -> Result<(String, String, GameConfig)> {
     let (a, b) = m.split_once(':').context("a matchup is deck1:deck2")?;
-    let deck = |n: &str| load_deck(pool, n, None);
+    let (da, db) = (load_deck(pool, a, None)?, load_deck(pool, b, None)?);
     Ok((
         a.to_string(),
         b.to_string(),
         GameConfig {
-            decks: vec![deck(a)?, deck(b)?],
+            decks: vec![da.main, db.main],
             starting_life: 20,
             seed: 0,
             logging: true,
+            sideboards: vec![da.sideboard, db.sideboard],
         },
     ))
 }
 
-/// A deck by built-in name, or from a deck list file (its main deck; the
-/// engine plays single games, so a sideboard is left out). A list must be
-/// legal in `format`, when one is given, and every card must be one the
-/// engine has.
+/// A deck by built-in name, or from a deck list file with its sideboard
+/// (the player's cards outside the game, CR 400.11a; the engine plays
+/// single games, so there is no sideboarding between them). A list must
+/// be legal in `format`, when one is given, and every card must be one
+/// the engine has.
 fn load_deck(
     pool: &CardPool,
     spec: &str,
     format: Option<antikythera_formats::Format>,
-) -> Result<Vec<antikythera_core::card::CardRef>> {
-    if let Some(d) = antikythera_sim::decks::by_name(pool, spec) {
-        return Ok(d);
+) -> Result<antikythera_formats::ResolvedDeck> {
+    if let Some(main) = antikythera_sim::decks::by_name(pool, spec) {
+        return Ok(antikythera_formats::ResolvedDeck {
+            main,
+            sideboard: Vec::new(),
+        });
     }
     let path = Path::new(spec);
     if !path.is_file() {
@@ -393,7 +398,7 @@ fn load_deck(
         }
     }
     match antikythera_formats::resolve(&deck, pool, Some(table)) {
-        Ok(d) => Ok(d.main),
+        Ok(d) => Ok(d),
         Err(problems) => bail!("{spec} has cards the engine lacks:{}", list(&problems)),
     }
 }
@@ -426,10 +431,12 @@ fn duel(pool: &Arc<CardPool>, d: &Duel, records: &Path, out: Option<&Path>) -> R
         "none" => None,
         f => Some(antikythera_formats::Format::from_key(f).context("unknown format")?),
     };
-    let decks = vec![
+    let (da, db) = (
         load_deck(pool, &d.decks[0], format)?,
         load_deck(pool, &d.decks[1], format)?,
-    ];
+    );
+    let decks = vec![da.main, db.main];
+    let sideboards = vec![da.sideboard, db.sideboard];
     let labels = [deck_label(&d.decks[0]), deck_label(&d.decks[1])];
     let model = |name: &str| -> Result<Arc<llm::Model>> {
         Ok(Arc::new(llm::Model::new(
@@ -449,6 +456,7 @@ fn duel(pool: &Arc<CardPool>, d: &Duel, records: &Path, out: Option<&Path>) -> R
             starting_life: 20,
             seed: d.seed * 1_000_003 + k,
             logging: true,
+            sideboards: sideboards.clone(),
         };
         let seat = |i: usize| {
             let mut s = ModelSeat::new(models[i].clone(), d.max_model_decisions)
@@ -629,6 +637,7 @@ fn ladder(
             // A deck of its own goes with its agent to the other seat.
             if *swap && a.contains('@') {
                 config.decks.swap(0, 1);
+                config.sideboards.swap(0, 1);
                 std::mem::swap(&mut d1, &mut d2);
             }
             let name = |p: &str| p.split_once('@').map_or(p, |(n, _)| n).to_string();
@@ -807,6 +816,7 @@ fn puzzles(
                 starting_life: 20,
                 seed: 0,
                 logging: true,
+                sideboards: Vec::new(),
             };
             let mut g = play::play(pool, engine, &config, &mut seats, 500, &|e| {
                 e.state().turn_number > turn

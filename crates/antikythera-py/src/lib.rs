@@ -24,24 +24,26 @@ fn pool() -> &'static Arc<CardPool> {
     POOL.get_or_init(|| Arc::new(antikythera_dsl::builtin_pool()))
 }
 
-/// A deck from a built-in deck name (`mono-red`, `random:7`, ...) or a
-/// list of card names.
-fn deck_from(obj: &Bound<'_, PyAny>, seed: u64) -> PyResult<Vec<CardRef>> {
+/// A deck and its sideboard (CR 400.11a) from a built-in deck name
+/// (`mono-red`, `random:7`, ...), a deck list file (`file:<path>`, which
+/// may have a sideboard), or a list of card names (no sideboard).
+fn deck_and_sideboard(obj: &Bound<'_, PyAny>, seed: u64) -> PyResult<(Vec<CardRef>, Vec<CardRef>)> {
     if let Ok(name) = obj.extract::<String>() {
-        return antikythera_sim::decks::by_name_seeded(pool(), &name, seed)
+        return antikythera_sim::decks::with_sideboard_seeded(pool(), &name, seed)
             .ok_or_else(|| PyValueError::new_err(format!("unknown deck {name}")));
     }
     let names: Vec<String> = obj
         .extract()
         .map_err(|_| PyValueError::new_err("a deck is a deck name or a list of card names"))?;
-    names
+    let main = names
         .iter()
         .map(|n| {
             pool()
                 .lookup(n)
                 .ok_or_else(|| PyValueError::new_err(format!("unknown card {n}")))
         })
-        .collect()
+        .collect::<PyResult<Vec<_>>>()?;
+    Ok((main, Vec::new()))
 }
 
 fn player(p: u8) -> PyResult<PlayerId> {
@@ -80,14 +82,14 @@ impl PyEngine {
         logging: bool,
         starting_life: i32,
     ) -> PyResult<Self> {
+        let (d1, s1) = deck_and_sideboard(deck_a, seed)?;
+        let (d2, s2) = deck_and_sideboard(deck_b, seed ^ 0x9e37_79b9)?;
         let config = GameConfig {
-            decks: vec![
-                deck_from(deck_a, seed)?,
-                deck_from(deck_b, seed ^ 0x9e37_79b9)?,
-            ],
+            decks: vec![d1, d2],
             starting_life,
             seed,
             logging,
+            sideboards: vec![s1, s2],
         };
         let engine = Engine::new(pool().clone(), &config);
         Ok(PyEngine { engine, config })
@@ -297,17 +299,27 @@ fn simulate_batch<'py>(
     agent_a: &str,
     agent_b: &str,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let decks = [
-        deck_from(deck_a, seed)?,
-        deck_from(deck_b, seed ^ 0x9e37_79b9)?,
-    ];
+    let (d1, s1) = deck_and_sideboard(deck_a, seed)?;
+    let (d2, s2) = deck_and_sideboard(deck_b, seed ^ 0x9e37_79b9)?;
+    let (decks, sideboards) = ([d1, d2], [s1, s2]);
     for a in [agent_a, agent_b] {
         if antikythera_agents::by_name(a, 0).is_none() {
             return Err(PyValueError::new_err(format!("unknown agent {a}")));
         }
     }
     let (a, b) = (agent_a.to_string(), agent_b.to_string());
-    let stats = py.detach(|| antikythera_sim::batch(pool(), &decks, games, seed, false, [&a, &b]));
+    let stats = py.detach(|| {
+        antikythera_sim::batch_with(
+            pool(),
+            &decks,
+            &sideboards,
+            games,
+            seed,
+            false,
+            [&a, &b],
+            &|_| {},
+        )
+    });
     let d = PyDict::new(py);
     d.set_item("games", stats.games)?;
     d.set_item("wins", (stats.wins[0], stats.wins[1]))?;

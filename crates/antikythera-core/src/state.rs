@@ -455,6 +455,10 @@ pub struct ExileCasts {
     /// permission says "If you cast a spell this way, that creature enters
     /// with a finality counter on it." (`PlayExiledMore::finality`).
     pub finality: Vec<ObjId>,
+    /// Pending cards found by discover (CR 701.57a): one not cast after
+    /// all ("If you don't cast it, put that card into your hand"), its
+    /// targets gone as the cast begins, goes to its owner's hand.
+    pub discovered: Vec<ObjId>,
 }
 
 /// `PlayableExile::own_ends` for a warped card exiled this turn: castable
@@ -1711,6 +1715,12 @@ pub struct MidDecision {
     /// be asked and the action replayed. Without one a question can't be
     /// put: the first option stands (`GameState::choose_mid`).
     pub armed: bool,
+    /// The cards in libraries and hands the player asked `pending` had
+    /// seen as it was asked: what the action showed them before the
+    /// question ("look at the top seven cards of your library. Then you
+    /// may sacrifice a creature."), kept in the state put back while it
+    /// is open. Each with the zone it was seen in.
+    pub seen: Vec<(crate::ids::ObjId, Zone)>,
 }
 
 /// An object's current characteristics (CR 109.3), derived from printed
@@ -3414,6 +3424,10 @@ pub struct GameState {
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
+    /// The card that became the top of a library as a spell was cast from
+    /// it: not revealed, and not to be looked at, until the spell becomes
+    /// cast (CR 401.5, 601.2i).
+    pub top_hidden: Option<ObjId>,
     /// Activated abilities granted to cards in exile, each with its card
     /// ("That nonland card gains \"Exile a card from your hand: ...
     /// Activate only during your turn and only if this card is

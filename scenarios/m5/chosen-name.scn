@@ -115,3 +115,18 @@ scenario "Voidstone Gargoyle: the chosen name can't be cast" {
   run_to turn 1 cleanup
   assert life A 20
 }
+
+# CR 201.4: any card name may be chosen, not only one of a card in the
+# game; the choice lists every card in the pool, so it shows nothing of
+# the hidden zones.
+scenario "Meddling Mage: a name no card in the game has may be chosen" {
+  battlefield A: "Plains", "Island", "Mountain"
+  hand A: "Meddling Mage", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meddling Mage"
+  turn 1 A: choose "Counterspell"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

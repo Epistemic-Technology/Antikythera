@@ -30,6 +30,7 @@ pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
         starting_life: 20,
         seed,
         logging: true,
+        sideboards: Vec::new(),
     };
     let mut engine = Engine::new(pool, &config);
     let stdin = std::io::stdin();

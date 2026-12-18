@@ -239,6 +239,7 @@ dependencies = [
  "antikythera-agents",
  "antikythera-core",
  "antikythera-dsl",
+ "antikythera-formats",
  "rand 0.9.5",
  "rand_chacha",
  "rayon",

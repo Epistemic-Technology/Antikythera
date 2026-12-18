@@ -50,6 +50,11 @@ pub struct GameConfig {
     pub seed: u64,
     /// Record events in `GameState::log`.
     pub logging: bool,
+    /// Each player's sideboard, their cards outside the game (CR 400.11a,
+    /// 100.4a), for "a card you own from outside the game" (Karn, the
+    /// Great Creator). Empty, or missing for a player, means none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sideboards: Vec<Vec<CardRef>>,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -173,6 +178,18 @@ impl Engine {
                 state.player_mut(p).library.push(id);
             }
             state.shuffle_library(p);
+        }
+        for (i, side) in config.sideboards.iter().enumerate().take(2) {
+            let p = PlayerId(u8::try_from(i).unwrap_or(0));
+            // CR 400.11a: cards outside the game a permission may play
+            // (The Holodeck) are objects, judged as any other card.
+            if state.pool.outside_play {
+                for def in side {
+                    let id = state.new_object(*def, p, Zone::Command);
+                    state.player_mut(p).outside.push(id);
+                }
+            }
+            state.player_mut(p).sideboard.clone_from(side);
         }
         state.emit(Event::GameStart { starting_player });
         for p in [PlayerId(0), PlayerId(1)] {
@@ -530,6 +547,7 @@ impl Engine {
             next: 0,
             pending: None,
             armed: true,
+            seen: Vec::new(),
         };
         if let Some((p, c)) = action {
             self.state.apply_choice(p, c);
@@ -537,7 +555,19 @@ impl Engine {
         let result = self.state.run();
         if let Some(pending) = self.state.mid.pending.take() {
             let answers = std::mem::take(&mut self.state.mid.answers);
+            let zones = std::mem::take(&mut self.state.mid.seen);
             self.restore(snapshot, log_len);
+            // The cards the action showed the player before asking stay
+            // known while the question is open (the state is the one
+            // before the action): the same card in the same zone.
+            let bit = 1u8 << pending.player.index().min(7);
+            for (id, zone) in zones {
+                if let Some(o) = self.state.objects.get_mut(id)
+                    && o.zone == zone
+                {
+                    o.revealed |= bit;
+                }
+            }
             self.snapshot = Some(Box::new(Snapshot {
                 action: saved_action,
                 answers,
@@ -804,6 +834,7 @@ impl GameState {
             linked_durations: 0,
             combat_durations: 0,
             undone_cast: None,
+            top_hidden: None,
             exile_abilities: Vec::new(),
             face_down_count: 0,
             turned_face_down: Vec::new(),
@@ -1053,6 +1084,19 @@ impl GameState {
                     if let Some((p, card, alt)) =
                         self.exile_casts.as_mut().and_then(|e| e.pending.pop())
                     {
+                        // A discovered card (CR 701.57a) not cast after all
+                        // goes to its owner's hand.
+                        let discovered = self.exile_casts.as_mut().is_some_and(|e| {
+                            let i = e.discovered.iter().position(|c| *c == card);
+                            i.map(|i| e.discovered.swap_remove(i)).is_some()
+                        });
+                        let to_hand = |s: &mut Self| {
+                            if discovered
+                                && s.objects.get(card).is_some_and(|o| o.zone == Zone::Exile)
+                            {
+                                s.move_object(card, Zone::Hand, false);
+                            }
+                        };
                         // From exile, the hand (Mad Wizard's Lair), a
                         // graveyard (The Dawning Archaic), or the top of a
                         // library looked at (Planetarium of Wan Shi Tong).
@@ -1087,6 +1131,7 @@ impl GameState {
                                 if self.objects[card].cast.copy() {
                                     self.remove_from_game(card);
                                 }
+                                to_hand(self);
                                 continue;
                             }
                             // An Adventure or Omen chosen for it (CR 715.3).
@@ -1103,6 +1148,8 @@ impl GameState {
                                     ..cast_way::CastWay::new(card, alt)
                                 },
                             );
+                        } else {
+                            to_hand(self);
                         }
                         // The effect's rider went with the cast
                         // (`begin_way` kept it for the payment).
@@ -4473,6 +4520,9 @@ impl GameState {
     /// CR 726: a spell or ability that turns out to have no legal target
     /// as it is put on the stack is rewound; nothing has been paid yet.
     fn undo_cast(&mut self, spell: ObjId, is_ability: bool) {
+        if !is_ability {
+            self.top_hidden = None;
+        }
         let o = &self.objects[spell];
         let (controller, source, def) = (o.controller, o.ability.map(|a| a.source), o.def);
         if is_ability {
@@ -5546,6 +5596,7 @@ mod tests {
             starting_life: 20,
             seed,
             logging: true,
+            sideboards: Vec::new(),
         }
     }
 

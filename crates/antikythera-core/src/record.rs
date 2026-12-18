@@ -17,6 +17,9 @@ pub struct GameRecord {
     pub starting_life: i32,
     /// Decks as card names, one list per player.
     pub decks: Vec<Vec<String>>,
+    /// Sideboards as card names, one list per player (`GameConfig::sideboards`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sideboards: Vec<Vec<String>>,
     pub actions: Vec<ChoiceId>,
     pub result: Option<GameResult>,
     pub turns: u32,
@@ -57,15 +60,18 @@ pub struct DecisionNote {
 
 impl GameRecord {
     pub fn from_engine(engine: &Engine, pool: &CardPool, config: &GameConfig) -> GameRecord {
+        let names = |lists: &[Vec<crate::card::CardRef>]| -> Vec<Vec<String>> {
+            lists
+                .iter()
+                .map(|d| d.iter().map(|r| pool.get(*r).name.clone()).collect())
+                .collect()
+        };
         GameRecord {
             engine_version: crate::ENGINE_VERSION.to_string(),
             seed: config.seed,
             starting_life: config.starting_life,
-            decks: config
-                .decks
-                .iter()
-                .map(|d| d.iter().map(|r| pool.get(*r).name.clone()).collect())
-                .collect(),
+            decks: names(&config.decks),
+            sideboards: names(&config.sideboards),
             actions: engine.history().to_vec(),
             result: engine.state().result,
             turns: engine.state().turn_number,
@@ -75,16 +81,18 @@ impl GameRecord {
     }
 
     pub fn config(&self, pool: &CardPool, logging: bool) -> Option<GameConfig> {
-        let decks = self
-            .decks
-            .iter()
-            .map(|d| d.iter().map(|n| pool.lookup(n)).collect::<Option<Vec<_>>>())
-            .collect::<Option<Vec<_>>>()?;
+        let refs = |lists: &[Vec<String>]| {
+            lists
+                .iter()
+                .map(|d| d.iter().map(|n| pool.lookup(n)).collect::<Option<Vec<_>>>())
+                .collect::<Option<Vec<_>>>()
+        };
         Some(GameConfig {
-            decks,
+            decks: refs(&self.decks)?,
             starting_life: self.starting_life,
             seed: self.seed,
             logging,
+            sideboards: refs(&self.sideboards)?,
         })
     }
 
