@@ -16,11 +16,11 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 173 |
-| 3. The engine chooses for the player | 52 |
+| 2. Wrong in a specific interaction | 176 |
+| 3. The engine chooses for the player | 55 |
 | 4. Multiplayer only | 13 |
-| 5. Unconfirmed | 87 |
-| 6. Card-language traps | 117 |
+| 5. Unconfirmed | 72 |
+| 6. Card-language traps | 119 |
 | 7. Tools and performance | 48 |
 
 ## 1. Wrong in ordinary play
@@ -193,6 +193,14 @@ touch the most played cards come first.
 
 ### Targets
 
+- **`all Aura attached to target 1` after `any number of target creature`
+  takes only the first target's Auras.** Silence the Believers exiles its
+  targets "and all Auras attached to them", but an Aura on its second target
+  stays. `scenarios/unconfirmed/choices-open.scn`.
+- **"Choose new targets" doesn't refuse a change that makes a kept target
+  illegal.** CR 115.7d: Redirect may change Run Away Together's target to one
+  that makes the other target illegal, and the spell then fizzles; the change
+  should be refused. `scenarios/unconfirmed/choices-open.scn`.
 - **Only a single target can be changed.** Bolt Bend can't change the targets
   of a spell or ability with more than one.
 - **The Flagbearer rule is approximated.** It forces only the last eligible
@@ -548,6 +556,12 @@ touch the most played cards come first.
 
 ### Combat
 
+- **Maximum Carnage's chapter I misses creatures that enter after it
+  resolves.** Its ruling: it "affects all creatures until your next turn,
+  regardless of whether or not they were on the battlefield at the time the
+  ability resolved". Only the creatures there as it resolves are made to
+  attack, so a Raging Goblin cast afterwards need not.
+  `scenarios/unconfirmed/choices-open.scn`.
 - **Ninjutsu and sneak disagree on when the creature is attacking.** A
   ninjutsu creature is marked attacking before its enters event, a sneaking
   one after, so enters triggers that look at attacking creatures see different
@@ -964,6 +978,18 @@ hand first.
 
 ### Choices and prompts
 
+- **A dig by type asks which type a multi-type card counts as with numbers
+  only.** Portent of Calamity and Sanar, Innovative First-Year offer "mode 1;
+  mode 2" (`DecisionKind::ChooseOption`, `Mode(i)` indexing the card's types
+  in `CardType` order); the options should name the types, as the color
+  question does. `scenarios/unconfirmed/choices-open.scn`.
+- **Untap limits ask through the "you may" decision.** Stoic Angel and Dovin
+  Baan's emblem ask "You may choose not to untap" for each permanent where
+  the player is choosing which one untaps. Every outcome can be reached.
+  `scenarios/unconfirmed/choices-open.scn`.
+- **Multiversal Passage asks for the life payment before the land type.** Its
+  text chooses the type first. The result is the same.
+  `scenarios/unconfirmed/choices-open.scn`.
 - **Proliferate picks the permanents and players itself.** It adds to the
   controller's +1/+1 counters and opponents' -1/-1 counters; the player
   should choose any number of permanents and players with counters (CR
@@ -1116,30 +1142,6 @@ an entry that can't be reproduced should be deleted.
   payment planner uses them.** Not audited.
 - **"One mana of any type" offers colors only when a color is possible.**
   Reflecting Pool.
-
-### Targets
-
-- **`all Aura attached to target 1` after `any number of target creature`
-  takes only the first target's Auras.** Silence the Believers: it prints "and
-  all Auras attached to them" but exiles only the Auras on the first target.
-  Its scenario (`scenarios/agents/silence-the-believers.scn`) puts an Aura on
-  the first target only. The card is now in the corpus written this way; not
-  rechecked.
-- **A target used only under an "if additional cost paid" condition is
-  demanded at cast.** Hulk's Thunderclap: the conditional third target must be
-  chosen even when the cost is not paid, so the spell is uncastable with no
-  noncreature artifact or enchantment in play. Unchecked report; card not
-  written.
-- **"Choose new targets" doesn't refuse a change that makes a kept target
-  illegal.** CR 115.7d. No corpus card known.
-- **"Can't be the target of spells" counts anything on the stack that isn't an
-  ability as a spell.** No corpus card uses it yet.
-- **A variable target group is assumed to come last, and two cases are not
-  handled.** A group written first is compiled last (`TargetMap::group`), with
-  an optional target joined to it as one subject moving with it
-  (`TargetMap::ups`). Not handled: two groups in one ability, and a group with
-  a plain (non-optional) target joined to it as one subject. No accepted card
-  known.
 
 ### Triggered abilities
 
@@ -1302,23 +1304,6 @@ an entry that can't be reproduced should be deleted.
   only for `create`.** It puts the first word in the third person and "your"
   as "their".
 
-### Combat
-
-- **A noncreature artifact animated after attackers are declared is reportedly
-  not offered a block.** Foriysian Totem, Guardian Idol, animated in the
-  declare attackers step; animated at the beginning of combat it is offered
-  one. An unchecked report that was not reproduced.
-- **"Assign as though it weren't blocked" is offered to the banding player.**
-  A creature with `Keyword::AssignsAsUnblocked` blocked by a creature with
-  banding: the engine asks `damage_assigner`, the banding player, for the
-  whole division, so that option is theirs too. Not tested against the
-  rulings.
-- **Maximum Carnage's chapter I makes each creature goaded.** "Until your next
-  turn, each creature attacks each combat if able and attacks a player other
-  than you if able" compiles to goading each creature (`goad spelled`), so the
-  creatures count as goaded for anything that reads goaded. Nothing in the
-  corpus reads it beyond goad's own rules.
-
 ### Counters and tokens
 
 - **A counter move asks its questions unevenly.** `move 1 counter from <a>
@@ -1371,31 +1356,6 @@ an entry that can't be reproduced should be deleted.
   Bear` (a fixed type) works. Riders of Gavony.
 - **`with level up` is judged by the ability's shape.** A filter for cards
   with level up looks at the form of the ability, not a keyword; not checked.
-
-### Choices and prompts
-
-- **A dig by type asks which type a multi-type card counts as with numbers
-  only.** The question for a card of several types (`Effect::Dig::per`, Sanar,
-  Innovative First-Year) is `DecisionKind::ChooseOption { def }` with
-  `Mode(i)` options indexing the card's open types in `CardType` order; a
-  decision kind naming the types is needed.
-- **Untap limits ask through the "you may" decision.** Stoic Angel and Dovin
-  Baan's emblem ask "You may choose not to untap" where the player is choosing
-  which permanents untap.
-- **`put hand on bottom of library` asks once per card.** The order is asked
-  one card at a time rather than in one decision.
-- **Agonizing Memories' "in any order" is the order of choice.** The cards go
-  on top of the library in the order they were picked, with no separate
-  ordering question.
-- **Multiversal Passage asks for the life payment before the land type.** Its
-  text chooses the type first. The result is the same.
-  `MultiversalPassageTest.testMultiversalPassage`.
-- **An unscripted dig by type or color always takes a card of every open
-  kind.** For `Effect::Dig::per` the engine's first option is a card, never
-  `Done`, so a random agent takes one card of each kind (legal, but for Sanar,
-  Innovative First-Year always the most cards exiled).
-- **Several early mechanics have the engine choose where the player should.**
-  No mechanic is named; too vague to act on as written.
 
 ## 6. Card-language traps
 
@@ -1455,6 +1415,14 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Targets
 
+- **A target used only under `if beheld` is demanded at cast.** `if kicked`,
+  gift and `if bargained` targets are optional at cast, but a target used
+  only under an optional behold is not, so a spell with no legal choice for
+  it can't be cast. Hulk's Thunderclap (not written) would need it.
+- **Two variable target groups in one ability, or a group joined to a plain
+  target as one subject, are not handled.** A group written first is compiled
+  last (`TargetMap::group`), and an optional target joined to it as one
+  subject moves with it (`TargetMap::ups`). No accepted card has either case.
 - **`target player owns` is judged in an effect's group and a count only.**
   `that_owns` (Hurkyl's Recall, which is in and uses it in the working place)
   is ignored by other readers: greatest-power counts and chosen acts compare

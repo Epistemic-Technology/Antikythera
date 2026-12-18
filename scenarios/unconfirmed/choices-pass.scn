@@ -1,0 +1,210 @@
+# Unconfirmed KNOWN-ISSUES.md entries (choices and prompts, targets, combat)
+# that the engine gets right, kept as regression tests, and the controls for
+# the faults in choices-open.scn. Every scenario here must pass.
+
+# ----- Controls for choices-open.scn
+
+scenario "silence the believers exiles the aura on its first target" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Flight" on "Grizzly Bears", "Island"
+  hand A: "Silence the Believers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silence the Believers" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Flight"
+}
+
+# CR 115.7d: a change that keeps the targets controlled by different
+# players is allowed.
+scenario "redirect changes run away together's target to another creature of the same player" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", 2 "Island"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Run Away Together"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Away Together" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Redirect" targeting "Run Away Together" in response to "Run Away Together"
+  answer B: "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Craw Wurm"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "portent of calamity: the type question answered by its number" {
+  battlefield A: 4 "Island"
+  hand A: "Portent of Calamity"
+  library A: "Ornithopter", "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent of Calamity" x 3
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "1"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "stoic angel: the player keeps a creature tapped through the may question" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
+  battlefield B: "Stoic Angel"
+  turn 1 untap A: accept "Grizzly Bears"
+  run_to turn 1 upkeep
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "multiversal passage: island chosen, life paid, untapped" {
+  hand A: "Multiversal Passage"
+  start turn 1 A precombat_main
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Island
+  turn 1 A: accept "Multiversal Passage"
+  run_to turn 1 postcombat_main
+  assert is "Multiversal Passage" Island
+  assert untapped "Multiversal Passage"
+  assert life A 18
+}
+
+scenario "maximum carnage control: a hasty creature that doesn't have to attack stays home" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Raging Goblin"
+  turn 2 B: cast "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Raging Goblin"
+  assert life A 20
+}
+
+# ----- "put hand on bottom of library" asks once per card (REFUTED as a
+# rules fault): asked one card at a time, the player can still give any
+# order (CR 401.4), so each of Forest and Island can be the one drawn back.
+
+scenario "mindmoil: forest put on the bottom first is drawn back first" {
+  battlefield A: "Mindmoil", "Mountain"
+  hand A: "Lightning Bolt", "Forest", "Island"
+  library A: "Plains"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert hand A contains "Plains"
+  assert library A contains "Island"
+}
+
+scenario "mindmoil: island put on the bottom first is drawn back first" {
+  battlefield A: "Mindmoil", "Mountain"
+  hand A: "Lightning Bolt", "Forest", "Island"
+  library A: "Plains"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A contains "Plains"
+  assert library A contains "Forest"
+}
+
+# ----- Agonizing Memories' "in any order" (REFUTED as a rules fault): the
+# last chosen goes on top, so choosing in the other order gives the other
+# order (scenarios/m5/agonizing-memories.scn has Hill Giant on top).
+
+scenario "agonizing memories: the cards chosen in the other order, shock on top" {
+  battlefield A: 4 "Swamp"
+  hand A: "Agonizing Memories"
+  hand B: "Shock", "Hill Giant", "Forest"
+  library B: 2 "Island"
+  turn 1 A: cast "Agonizing Memories" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 2 precombat_main
+  assert hand B contains "Shock"
+  assert hand B lacks "Hill Giant"
+  assert library B contains "Hill Giant"
+}
+
+# ----- An animated noncreature artifact is offered a block (REFUTED). CR
+# 509.1a: the defending player declares blockers among the creatures they
+# control as the declare blockers step begins; one animated in the declare
+# attackers step is a creature then.
+
+scenario "foriysian totem animated in the declare attackers step blocks" {
+  battlefield A: "Foriysian Totem", 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B begin_combat
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Foriysian Totem" ability 2
+  turn 2 A: block "Grizzly Bears" with "Foriysian Totem"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "guardian idol animated in the declare attackers step blocks" {
+  battlefield A: "Guardian Idol", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B begin_combat
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Guardian Idol"
+  turn 2 A: block "Grizzly Bears" with "Guardian Idol"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Guardian Idol"
+}
+
+scenario "guardian idol animated at the beginning of combat blocks" {
+  battlefield A: "Guardian Idol", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B begin_combat
+  turn 2 begin_combat A: activate "Guardian Idol"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Guardian Idol"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Guardian Idol"
+}
+
+# ----- "Assign as though it weren't blocked" with banding (REFUTED). Thorn
+# Elemental's ruling: "If blocked by a creature with banding, the defending
+# player decides whether or not the damage is assigned 'as though it
+# weren't blocked'." (CR 702.22j.)
+
+scenario "thorn elemental blocked by a banding creature: the defending player assigns its damage to the blocker" {
+  battlefield A: "Thorn Elemental"
+  battlefield B: "Mesa Pegasus"
+  turn 1 A: attack "Thorn Elemental"
+  turn 1 B: block "Thorn Elemental" with "Mesa Pegasus"
+  turn 1 B: assign "Thorn Elemental" to "Mesa Pegasus" 7
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Mesa Pegasus"
+}
+
+scenario "thorn elemental blocked by a banding creature: the defending player may assign it to themselves" {
+  battlefield A: "Thorn Elemental"
+  battlefield B: "Mesa Pegasus"
+  turn 1 A: attack "Thorn Elemental"
+  turn 1 B: block "Thorn Elemental" with "Mesa Pegasus"
+  turn 1 B: assign "Thorn Elemental" to player B 7
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert battlefield B contains "Mesa Pegasus"
+}
+
+# ----- A target only an additional cost brings (CR 601.2c): for the forms
+# that are handled (kicked, gift), the spell is cast without it. Hulk's
+# Thunderclap's "if beheld" form is not handled and no card reaches it.
+
+scenario "consumed by greed without the gift needs no creature card in the graveyard" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Consumed by Greed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consumed by Greed" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Consumed by Greed"
+}
