@@ -1,0 +1,9 @@
+card "Kozilek, the Great Distortion" {
+  oracle_id 4c1c1537-e519-4e2f-9bc2-d34b289d4487
+  cost {8}{C}{C}
+  type Legendary Creature — Eldrazi
+  pt 12/12
+  triggered when you cast this if hand fewer than 7: draw count equal difference 7 hand cards
+  keywords menace
+  activated discard card with mana value X: counter target with mana value X spell
+}

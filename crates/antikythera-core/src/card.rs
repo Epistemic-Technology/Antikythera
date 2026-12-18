@@ -15422,6 +15422,20 @@ impl Cost {
             && !self.mana.has_x()
     }
 
+    /// "Discard a card with mana value X" (Kozilek, the Great Distortion):
+    /// with no X of its own elsewhere in the cost, X is the mana value of
+    /// the card discarded, chosen as the ability is activated (CR 107.3,
+    /// 601.2b).
+    pub fn discard_sets_x(&self) -> bool {
+        self.discard == 1
+            && self
+                .discard_filter
+                .as_ref()
+                .is_some_and(|f| f.status.mana_value_x)
+            && !self.mana.has_x()
+            && !self.sacrifice_sets_x()
+    }
+
     /// "Tap an untapped creature you control": the chosen permanents are
     /// tapped, before any mana is paid, so they don't also tap for mana.
     pub fn taps_chosen(&self) -> bool {

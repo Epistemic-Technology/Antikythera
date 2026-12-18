@@ -36082,6 +36082,15 @@ impl P {
                             }
                             self.cards_word()?;
                             cost.discard_x = true;
+                        } else if self.at_words(&["card", "with", "mana", "value", "x"]) {
+                            // "Discard a card with mana value X" (Kozilek,
+                            // the Great Distortion): the card sets X.
+                            self.pos += 5;
+                            let mut f = Filter::default();
+                            f.mana_value = Some((Cmp::Exactly, 0));
+                            f.status.mana_value_x = true;
+                            cost.discard = 1;
+                            cost.discard_filter = Some(f);
                         } else if matches!(self.peek(), Some(Tok::Num(_))) {
                             cost.discard = self.count()?;
                             self.cards_word()?;

@@ -10167,6 +10167,19 @@ impl GameState {
                     if ab.cost.discard_random {
                         c.truncate(1);
                     }
+                    // "Discard a card with mana value X": the card's mana
+                    // value is X, so only one some target fits with (CR
+                    // 601.2c).
+                    if ab.cost.discard_sets_x() {
+                        c.retain(|cand| {
+                            cand.is_some_and(|cand| {
+                                let mv = self.mana_value(&self.objects[cand]);
+                                ab.targets
+                                    .iter()
+                                    .all(|spec| self.x_fits_from(p, *spec, id, id, mv))
+                            })
+                        });
+                    }
                     c
                 } else {
                     vec![None]
@@ -10904,6 +10917,14 @@ impl GameState {
             && let Some(s) = sacrifice
         {
             let x = self.mana_value(&self.objects[s]);
+            self.x_values.push((obj, x));
+        }
+        // "Discard a card with mana value X": likewise the discarded card's.
+        if let AbilityDef::Activated(a) = self.pool.ability(ability)
+            && a.cost.discard_sets_x()
+            && let Some(d) = discard
+        {
+            let x = self.mana_value(&self.objects[d]);
             self.x_values.push((obj, x));
         }
         // The grant this instance of the ability came from (CR 113.2c),

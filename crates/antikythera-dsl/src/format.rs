@@ -12082,6 +12082,17 @@ fn cost_text(c: &Cost) -> String {
                         .as_ref()
                         .map_or(String::new(), |f| filter(f) + " ");
                     parts.push(format!("discard X {what}cards"));
+                } else if let Some(f) = &c.discard_filter
+                    && f.status.mana_value_x
+                    && *f == {
+                        let mut g = crate::ast::Filter::default();
+                        g.mana_value = Some((antikythera_core::card::Cmp::Exactly, 0));
+                        g.status.mana_value_x = true;
+                        g
+                    }
+                {
+                    // Kozilek, the Great Distortion.
+                    parts.push("discard card with mana value X".to_string());
                 } else if let Some(f) = &c.discard_filter {
                     // `discard legendary card with same name as legendary
                     // permanent you control`: the name after the noun.

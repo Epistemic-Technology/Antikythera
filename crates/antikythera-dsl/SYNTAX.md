@@ -613,7 +613,11 @@ may pay it the same way (`accept`/`decline` in scenarios).
 with no {X} in the cost): X is the chosen permanent's mana value, known
 before targets (CR 601.2b), and only a permanent some target fits with is
 offered (`return target creature card with mana value X plus 1 from your
-graveyard to battlefield`, "with mana value X plus 1"). `sacrifice 3
+graveyard to battlefield`, "with mana value X plus 1"). `discard card
+with mana value X` ("Discard a card with mana value X", Kozilek, the
+Great Distortion, with `counter target with mana value X spell`) is the
+same for a card discarded from the hand: X is its mana value, and only a
+card some target fits with is offered. `sacrifice 3
 differently named artifact token` prints "Sacrifice three artifact tokens
 with different names" (CR 201.2): offered only with that many names among
 them, and each one after the first is chosen among those named unlike the
