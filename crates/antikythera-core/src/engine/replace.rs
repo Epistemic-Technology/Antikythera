@@ -2441,11 +2441,11 @@ impl GameState {
                     ..enter
                 };
                 // Its own counters of that kind too (CR 122.6).
-                if let Some(k) = only {
-                    if enter.own_kind.is_none_or(|o| o == k) {
-                        enter.own_kind = Some(k);
-                        enter.own_kind_doubled += 1;
-                    }
+                if let Some(k) = only
+                    && enter.own_kind.is_none_or(|o| o == k)
+                {
+                    enter.own_kind = Some(k);
+                    enter.own_kind_doubled += 1;
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
@@ -2601,11 +2601,11 @@ impl GameState {
                         )),
                     ..enter
                 };
-                if let Some(k) = only {
-                    if enter.own_kind.is_none_or(|o| o == k) {
-                        enter.own_kind = Some(k);
-                        enter.own_kind_plus += 1;
-                    }
+                if let Some(k) = only
+                    && enter.own_kind.is_none_or(|o| o == k)
+                {
+                    enter.own_kind = Some(k);
+                    enter.own_kind_plus += 1;
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,

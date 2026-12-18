@@ -2130,22 +2130,21 @@ impl Runner {
                     } else if *from_graveyard {
                         // An Adventure half named from the graveyard ("you
                         // may cast it from your graveyard as an Adventure").
-                        match self
+                        if let Some(c) = self
                             .face_in_graveyard(d.player, name)
                             .or_else(|| self.offered_graveyard_face(d, name))
                         {
-                            Some(c) => c,
+                            c
+                        } else {
                             // Its only cast from there may be by a
                             // permission (`permitted`, CR 601.3).
-                            None => {
-                                let id = self.in_graveyard(a.line, d.player, name)?;
-                                if !d.options.contains(&Choice::Cast(id))
-                                    && d.options.contains(&Choice::CastPermitted(id))
-                                {
-                                    Choice::CastPermitted(id)
-                                } else {
-                                    Choice::Cast(id)
-                                }
+                            let id = self.in_graveyard(a.line, d.player, name)?;
+                            if !d.options.contains(&Choice::Cast(id))
+                                && d.options.contains(&Choice::CastPermitted(id))
+                            {
+                                Choice::CastPermitted(id)
+                            } else {
+                                Choice::Cast(id)
                             }
                         }
                     } else if let Some(c) = self.face_in_hand(d.player, name) {

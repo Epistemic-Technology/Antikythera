@@ -1703,12 +1703,7 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
             // CR 613.2: characteristic-defining abilities apply before
             // other effects in their layer.
             let timestamp = if granted_cda {
-                grant_timestamp(
-                    live,
-                    ability,
-                    *id,
-                    work.state.effect_timestamp(*id, obj.timestamp),
-                )
+                grant_timestamp(live, ability, *id, work.state.effect_timestamp(*id))
             } else if sa.parts.iter().all(Modification::is_cda) {
                 0
             } else if sa
@@ -1719,7 +1714,7 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                 // "can't have or gain": after every other ability effect.
                 Timestamp::MAX
             } else {
-                work.state.effect_timestamp(*id, obj.timestamp)
+                work.state.effect_timestamp(*id)
             };
             live.push(Live {
                 origin,

@@ -10119,7 +10119,8 @@ impl GameState {
     /// The timestamp the effects of `id`'s static abilities have (CR
     /// 613.7e): the time it entered, or the time it last became attached.
     #[inline]
-    pub fn effect_timestamp(&self, id: ObjId, own: Timestamp) -> Timestamp {
+    pub fn effect_timestamp(&self, id: ObjId) -> Timestamp {
+        let own = self.objects[id].timestamp;
         if self.attached_at.is_empty() {
             return own;
         }
