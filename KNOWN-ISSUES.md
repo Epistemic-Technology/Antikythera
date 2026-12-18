@@ -16,11 +16,11 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 1 |
-| 2. Wrong in a specific interaction | 191 |
+| 2. Wrong in a specific interaction | 194 |
 | 3. The engine chooses for the player | 57 |
 | 4. Multiplayer only | 13 |
-| 5. Unconfirmed | 23 |
-| 6. Card-language traps | 126 |
+| 5. Unconfirmed | 3 |
+| 6. Card-language traps | 129 |
 | 7. Tools and performance | 48 |
 
 ## 1. Wrong in ordinary play
@@ -542,6 +542,18 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
+- **Aven Mindcensor limits only the searches known to the engine.**
+  `Effect::Search`, Signal the Clans and the name searches see the top four,
+  but Turtles Forever's search (`Effect::FromOutside`) sees the whole library.
+  `scenarios/unconfirmed/zones-open.scn`.
+- **"Exiled with" links whatever its ability moves to exile.** CR 607.2a:
+  under Rest in Peace, the card Toluz, Clever Conductor's connive discards is
+  exiled by the replacement, linked to Toluz, and returned to hand when Toluz
+  dies. `scenarios/unconfirmed/zones-open.scn`.
+- **"A card exiled with this" copies every linked card.** CR 607.3: with
+  Strionic Resonator copying The Cloning of Shredder's chapter I, two cards
+  are exiled, and chapter II makes a token of each instead of one.
+  `scenarios/unconfirmed/zones-open.scn`.
 - **"Each player discards a card" discards one player at a time.** Liliana of
   the Veil's ruling has each player choose in turn order and then all
   discard at once (CR 101.4): a later player sees the earlier discard, and
@@ -1176,73 +1188,6 @@ an entry that can't be reproduced should be deleted.
   card like Wonder. Yixlid Jailer (not written yet) with Wonder would reach
   it; no written card does.
 
-### Zones and hidden information
-
-- **Aven Mindcensor limits only the searches known to the engine.**
-  `Effect::Search`, Signal the Clans and the name searches (Surgical
-  Extraction) see the top four; another effect that searches a library
-  some other way would see all of it. None known.
-- **`cast free exiled card by owner` with several owners is untested.** Each
-  owner is offered their own cards, one owner after another; only Spell
-  Queller (one card) uses it.
-- **`exiles top <count>` counts once for each exiling player.** The count
-  reads that player as the acting player (as `mill` does), for Ulamog, the
-  Defiler's "the top half of their library". A count in such a line that
-  reads the acting player for something else would change meaning; none is
-  known.
-- **"Exile a creature you control" as an activation cost links nothing to the
-  source.** The Soul Stone: the exiled card is not linked to the permanent
-  whose cost exiled it.
-- **A mana value after the last side of an `or` filter bounds every side, and
-  the corpus cards it changed are unchecked.** "creature or Vehicle card with
-  mana value 2 or less" shares the bound with the earlier sides (unless the
-  side after `or` has its own article). Corpus cards with that shape changed
-  meaning to what they say; none but Thunderous Velocipede was checked by
-  scenario.
-- **Cards with "it" or "that card" after a random discard changed meaning.** A
-  random discard names its card (`Effect::DiscardRandom`), so a following
-  "it"/"that card" refers to the discarded card. No scenario failed; the
-  corpus was not swept.
-- **`ObjFilter::matches` doesn't read a filter's mana value.**
-  `Replaces::OthersEnter` checks each side of the filter by the card's mana
-  cost itself; other callers with a `mana_value` filter on a card not on the
-  battlefield may have the same gap (not audited).
-- **A search that puts a card onto the battlefield attached attaches after it
-  enters.** Runed Crown's search; untested for lack of a Rune card.
-- **"Exiled with" links whatever its ability moves to exile.** A card exiled
-  by a replacement effect (Rest in Peace) while the ability resolves is linked
-  to the permanent too. No card known to care.
-- **"A card exiled with this" copies every linked card.** Right while one card
-  is linked.
-- **`ExileTop` links its cards on any definition with `links_exile`.** Only
-  Ugin, the Ineffable has one, so nothing is known to be affected.
-- **Under "Players can't draw cards" a draw is skipped silently.** An effect
-  that counts "cards drawn this way" counts 0. No card known to combine them.
-- **Destroying several groups at once is ordered, not simultaneous.** "All
-  permanents attached to creatures" is destroyed first so the Equipment is
-  found; other combinations may still miss objects.
-- **Only a secret choice of a creature type is hidden from other players.**
-  "secretly choose" (A Killer Among Us) marks the permanent
-  `OBJ_SECRET_CHOICE` and `GameState::determinize` redraws another player's
-  secret choice from among the options, but only for
-  `ChoiceKind::CreatureTypeIn`: a secret choice of another kind would be
-  visible to every player. No other kind is chosen secretly in the corpus.
-- **Sideboard objects exist only when made at game setup.** They are made only
-  when the pool has The Holodeck (`CardPool::outside_play`); an effect adding
-  a card to a sideboard mid-game would need to make its object.
-- **`CastInfo::from_battlefield` is set only on a move to a graveyard.** It
-  also stops reading "this turn" if the card's timestamp changes there.
-- **`TurnEvent::ToGraveyard` is logged by the graveyard's owner.** Conditions
-  that count cards put into a graveyard by controller were not rechecked.
-- **Reveal-until digs don't count for "cards revealed this way".** `dig N
-  until`. No card asks.
-- **A dig's "instead" sentence is placed by string search.** `dig_alt_clause`:
-  a base text with neither ". " nor "the rest" would print the sentence last.
-  None known.
-- **`ForEachMovedController` renders its sentence by a word rewrite tested
-  only for `create`.** It puts the first word in the third person and "your"
-  as "their".
-
 ## 6. Card-language traps
 
 A form that passes the gate (its rendered text matches Oracle) but compiles
@@ -1532,6 +1477,17 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Zones and hidden information
 
+- **"Exile a creature you control" as an activation cost links nothing.** The
+  exiled card is not linked to the permanent whose cost exiled it, so "the
+  exiled card" after such a cost would find nothing. The Soul Stone and the
+  other cards with the cost don't refer back.
+- **A secret choice of anything but a creature type is visible.** "secretly
+  choose" marks the permanent `OBJ_SECRET_CHOICE`, and
+  `GameState::determinize` redraws only a `ChoiceKind::CreatureTypeIn`
+  choice; another kind would be seen by every player. A Killer Among Us is
+  the only secret choice.
+- **Reveal-until digs don't count for "cards revealed this way".** `dig N
+  until` records nothing for the count. No such card asks.
 - **`impulse ... by <who>` with `next end step` ends at the holder's end
   step.** `PlayUntil::YourNextEndStep` ends at the end step of the
   permission's holder (`PlayableExile::player`), not of the effect's

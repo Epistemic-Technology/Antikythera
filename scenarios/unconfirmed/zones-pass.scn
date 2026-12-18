@@ -1,0 +1,401 @@
+# Unconfirmed entries of KNOWN-ISSUES.md section 5 (Zones and hidden
+# information): regression tests for entries these scenarios refute, and the
+# controls for the confirmed ones in zones-open.scn. Every scenario passes.
+
+# --- Controls for zones-open.scn ---
+scenario "control: turtles forever without aven mindcensor finds four legendary creatures and keeps two" {
+  battlefield A: 4 "Plains"
+  hand A: "Turtles Forever"
+  library A: 4 "Island", "Isamaru, Hound of Konda", "Thalia, Guardian of Thraben", "Ragavan, Nimble Pilferer", "Thalia, Heretic Cathar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turtles Forever"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert library A count 6
+}
+
+scenario "control: toluz without rest in peace exiles the discarded card from the graveyard and returns it when it dies" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Toluz, Clever Conductor", "Hill Giant"
+  hand B: "Lightning Bolt"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toluz, Clever Conductor"
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Toluz, Clever Conductor"
+  run_to turn 1 end
+  assert graveyard A contains "Toluz, Clever Conductor"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "control: the cloning of shredder with one exiled card copies it again at chapter II" {
+  battlefield A: 6 "Swamp"
+  hand A: "The Cloning of Shredder"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Cloning of Shredder"
+  turn 1 A: trigger "The Cloning of Shredder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+# --- `exiles top <count>` counts once for each exiling player ---
+# The count's "you" is still the ability's controller (CR 109.5), not the
+# exiling player.
+scenario "ensign chekov: each opponent exiles as many cards as differently named lands chekov's controller controls" {
+  battlefield A: "Island", "Plains", "Swamp", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Ensign Pavel Chekov"
+  library B: 10 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ensign Pavel Chekov"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ensign Pavel Chekov"
+  assert library B count 6
+  assert exile B contains 4 "Grizzly Bears"
+}
+
+scenario "control: ensign chekov with both players controlling four differently named lands" {
+  battlefield A: "Island", "Plains", "Swamp", "Mountain"
+  battlefield B: "Forest", "Wastes", "Snow-Covered Forest", "Snow-Covered Island"
+  hand A: "Ensign Pavel Chekov"
+  library B: 10 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ensign Pavel Chekov"
+  run_to turn 1 postcombat_main
+  assert library B count 6
+}
+
+scenario "ashiok -7: the target player exiles cards equal to the total mana value of cards ashiok's controller owns in exile" {
+  battlefield A: "Ashiok, Wicked Manipulator" with 7 loyalty
+  exile A: "Hill Giant"
+  exile B: "Grizzly Bears"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashiok, Wicked Manipulator" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 6
+}
+
+scenario "control: ashiok -7 targeting its controller" {
+  battlefield A: "Ashiok, Wicked Manipulator" with 7 loyalty
+  exile A: "Hill Giant"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashiok, Wicked Manipulator" ability 3 targeting player A
+  run_to turn 1 postcombat_main
+  assert library A count 6
+}
+
+
+# --- A mana value after the last side of an `or` filter bounds every side ---
+scenario "long goodbye: a creature with mana value 4 can't be targeted; the bound covers the creature side too" {
+  battlefield A: "Swamp", "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Ajani Goldmane", "Jace Beleren"
+  hand A: "Long Goodbye"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Long Goodbye" targeting "Hill Giant"
+  illegal turn 1 A: cast "Long Goodbye" targeting "Ajani Goldmane"
+  run_to turn 1 postcombat_main
+}
+
+scenario "control: long goodbye destroys a creature with mana value 2 and a planeswalker with mana value 3" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Jace Beleren"
+  hand A: "Long Goodbye", "Long Goodbye"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Long Goodbye" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Long Goodbye" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "lorehold charm: an artifact or creature card with mana value over 2 can't be returned" {
+  battlefield A: "Mountain", "Plains"
+  graveyard A: "Hill Giant", "Wurmcoil Engine"
+  hand A: "Lorehold Charm"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lorehold Charm" mode 2 targeting "Hill Giant"
+  illegal turn 1 A: cast "Lorehold Charm" mode 2 targeting "Wurmcoil Engine"
+  run_to turn 1 postcombat_main
+}
+
+scenario "control: lorehold charm returns a creature card with mana value 2" {
+  battlefield A: "Mountain", "Plains"
+  graveyard A: "Grizzly Bears"
+  hand A: "Lorehold Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lorehold Charm" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "brightglass gearhulk: the search finds only cards with mana value 1 or less, of every type named" {
+  battlefield A: 2 "Forest", 2 "Plains"
+  hand A: "Brightglass Gearhulk"
+  library A: "Hill Giant", "Serra Angel", "Wurmcoil Engine", "Llanowar Elves", "Ornithopter", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brightglass Gearhulk"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+  assert hand A contains "Ornithopter"
+  assert hand A count 2
+}
+
+# --- Cards with "it" or "that card" after a random discard ---
+# Apathy's "that creature" stays the enchanted creature; Cragganwick Cremator's
+# and Kindle the Carnage's "that card" is the discarded card.
+scenario "apathy: after the random discard, \"that creature\" is still the enchanted creature, which untaps" {
+  battlefield B: "Grizzly Bears" tapped
+  battlefield A: "Apathy" on "Grizzly Bears"
+  hand B: "Hill Giant"
+  start turn 2 B
+  run_to turn 2 draw
+  assert graveyard B contains "Hill Giant"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "control: apathy with nothing to discard leaves the creature tapped" {
+  battlefield B: "Grizzly Bears" tapped
+  battlefield A: "Apathy" on "Grizzly Bears"
+  start turn 2 B
+  run_to turn 2 draw
+  assert tapped "Grizzly Bears"
+}
+
+scenario "cragganwick cremator: deals damage equal to the power of the creature card discarded at random" {
+  battlefield A: 4 "Mountain"
+  hand A: "Cragganwick Cremator", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cragganwick Cremator"
+  turn 1 A: trigger "Cragganwick Cremator" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert life B 17
+}
+
+scenario "control: cragganwick cremator discarding a land deals no damage" {
+  battlefield A: 4 "Mountain"
+  hand A: "Cragganwick Cremator", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cragganwick Cremator"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert life B 20
+}
+
+scenario "kindle the carnage: deals damage equal to the mana value of the card discarded at random" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Serra Angel", "Wurmcoil Engine"
+  hand A: "Kindle the Carnage", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kindle the Carnage"
+  turn 1 A: decline "Kindle the Carnage"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert damage "Wurmcoil Engine" 4
+}
+
+# --- `ObjFilter::matches` doesn't read a filter's mana value (sampled) ---
+scenario "up the beanstalk: casting a spell with mana value 5 draws a card, one with mana value 1 doesn't" {
+  battlefield A: "Up the Beanstalk", 6 "Mountain"
+  hand A: "Hour of Devastation", "Shock"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: cast "Hour of Devastation"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "simulacrum synthesizer: an artifact with mana value 3 entering makes a construct, one with mana value 0 doesn't" {
+  battlefield A: "Simulacrum Synthesizer", 3 "Island"
+  hand A: "Ornithopter", "Cultivator's Caravan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Construct"
+  turn 1 A: cast "Cultivator's Caravan"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Construct"
+}
+
+# --- A search that puts a card onto the battlefield attached ---
+scenario "runed crown: a rune found in the hand enters attached to the crown, and its enters trigger draws" {
+  battlefield A: "Grizzly Bears", 5 "Plains"
+  hand A: "Runed Crown", "Rune of Flight"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Crown"
+  turn 1 A: choose "Rune of Flight"
+  turn 1 A: wait
+  turn 1 A: activate "Runed Crown" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Rune of Flight" to "Runed Crown"
+  assert attached "Runed Crown" to "Grizzly Bears"
+  assert has "Grizzly Bears" flying
+  assert power "Grizzly Bears" 3
+  assert hand A count 1
+}
+
+scenario "runed crown: a rune found in the graveyard enters attached to the crown" {
+  battlefield A: "Grizzly Bears", 5 "Plains"
+  hand A: "Runed Crown"
+  graveyard A: "Rune of Might"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Crown"
+  turn 1 A: choose "Rune of Might"
+  turn 1 A: wait
+  turn 1 A: activate "Runed Crown" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Rune of Might" to "Runed Crown"
+  assert power "Grizzly Bears" 4
+  assert has "Grizzly Bears" trample
+}
+
+scenario "runed crown: a rune found in the library enters attached to the crown" {
+  battlefield A: 3 "Plains"
+  hand A: "Runed Crown"
+  library A: "Island", "Rune of Might", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Crown"
+  turn 1 A: choose "Rune of Might"
+  run_to turn 1 postcombat_main
+  assert attached "Rune of Might" to "Runed Crown"
+  assert library A count 1
+  assert hand A count 1
+}
+
+# CR 121.3 / 614: under "Players can't draw cards" no card is drawn, so "the number of cards drawn this way" is 0.
+scenario "rise of the deathbringer under maralen: no card is drawn and no life is lost" {
+  battlefield A: "Maralen of the Mornsong", "Hill Giant", 5 "Swamp"
+  hand A: "Rise of the Deathbringer"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise of the Deathbringer" mode 1
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 5
+  assert life A 20
+}
+
+scenario "control: rise of the deathbringer draws three and loses three life" {
+  battlefield A: "Hill Giant", 5 "Swamp"
+  hand A: "Rise of the Deathbringer"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise of the Deathbringer" mode 1
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert life A 17
+}
+
+# --- Destroying several groups at once ---
+# Destroy all blocking creatures and all blocked creatures: one simultaneous destruction (CR 701.8); an
+# attacker stays blocked after its blocker is gone (CR 509.1h), so it is destroyed either way.
+scenario "fight to the death destroys the blocker and the attacker it blocked, but not an unblocked attacker" {
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  battlefield A: "Serra Angel", "Mountain", "Plains"
+  hand A: "Fight to the Death"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 A: block "Grizzly Bears" with "Serra Angel"
+  turn 2 declare_blockers A: cast "Fight to the Death"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert life A 17
+}
+
+scenario "end hostilities destroys every creature and the equipment attached to one" {
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Bonesplitter", 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "End Hostilities"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End Hostilities"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains 1 "Bonesplitter"
+  assert battlefield A contains 1 "Bonesplitter"
+  assert graveyard B contains "Hill Giant"
+}
+
+# --- `CastInfo::from_battlefield` ---
+scenario "grim return: a creature card that died this turn can be returned; one put there on an earlier turn can't" {
+  battlefield A: 3 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Serra Angel"
+  hand A: "Grim Return", "Lightning Bolt", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 end A: cast "Grim Return" targeting "Serra Angel"
+  turn 1 end A: cast "Grim Return" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "grim return: a creature card discarded this turn was not put there from the battlefield" {
+  battlefield A: 6 "Swamp"
+  hand A: "Grim Return", "Mind Rot"
+  hand B: "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 end
+  illegal turn 1 end A: cast "Grim Return" targeting "Serra Angel"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Serra Angel"
+}
+
+# --- `TurnEvent::ToGraveyard` is logged by the graveyard's owner ---
+# Kami of Transience: "if an enchantment was put into your graveyard from the battlefield this turn" (CR 404.1: the owner's graveyard).
+scenario "kami of transience: an opponent's enchantment going to its owner's graveyard doesn't return kami" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Glorious Anthem"
+  graveyard A: "Kami of Transience"
+  hand A: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Naturalize" targeting "Glorious Anthem"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Glorious Anthem"
+  assert graveyard A contains "Kami of Transience"
+}
+
+scenario "control: kami of transience returns after its owner's enchantment goes to their graveyard" {
+  battlefield A: 2 "Forest", "Glorious Anthem"
+  graveyard A: "Kami of Transience"
+  hand A: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Naturalize" targeting "Glorious Anthem"
+  run_to turn 2 upkeep
+  assert hand A contains "Kami of Transience"
+}
+
+# --- `ForEachMovedController` with a verb other than create ---
+scenario "martyr's cry: each white creature's controller draws a card for each of theirs exiled" {
+  battlefield A: 2 "Plains", "Savannah Lions", "Grizzly Bears"
+  battlefield B: 2 "Savannah Lions", "Serra Angel"
+  hand A: "Martyr's Cry"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Martyr's Cry"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Savannah Lions"
+  assert exile B contains 2 "Savannah Lions"
+  assert exile B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 1
+  assert hand B count 3
+}

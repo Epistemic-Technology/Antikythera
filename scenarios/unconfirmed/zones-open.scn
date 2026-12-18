@@ -1,0 +1,67 @@
+# Unconfirmed entries of KNOWN-ISSUES.md section 5 (Zones and hidden
+# information) that these scenarios confirm. Each is skipped with its entry's
+# title; remove the skip when fixed. The controls are in zones-pass.scn.
+
+# Aven Mindcensor's ruling: a search of the library by an opponent of its
+# controller looks only at the top four cards. Turtles Forever searches the
+# library through `Effect::FromOutside` (bring_from_outside), which never
+# reads `search_limit`, so it sees the whole library.
+scenario "aven mindcensor: turtles forever searches only the top four cards of the library" {
+  skip "Aven Mindcensor limits only the searches known to the engine. (KNOWN-ISSUES.md)"
+  battlefield A: 4 "Plains"
+  battlefield B: "Aven Mindcensor"
+  hand A: "Turtles Forever"
+  library A: 4 "Island", "Isamaru, Hound of Konda", "Thalia, Guardian of Thraben", "Ragavan, Nimble Pilferer", "Thalia, Heretic Cathar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turtles Forever"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 8
+}
+
+# CR 607.2a: "exiled with Toluz" means only cards put into exile by an
+# instruction to exile in its linked ability. The card connive discards under
+# Rest in Peace is exiled by a replacement effect while Toluz's enters ability
+# resolves; it is linked anyway, so it returns to hand when Toluz dies.
+scenario "toluz under rest in peace: a card connive discards into exile is not exiled with toluz, so it stays in exile when toluz dies" {
+  skip "\"Exiled with\" links whatever its ability moves to exile. (KNOWN-ISSUES.md)"
+  battlefield A: "Rest in Peace", 3 "Island"
+  battlefield B: 2 "Mountain", 2 "Forest"
+  hand A: "Toluz, Clever Conductor", "Hill Giant"
+  hand B: "Lightning Bolt", "Naturalize"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toluz, Clever Conductor"
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 1 begin_combat B: cast "Naturalize" targeting "Rest in Peace"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Toluz, Clever Conductor"
+  run_to turn 1 end
+  assert graveyard A contains "Toluz, Clever Conductor"
+  assert exile A contains "Hill Giant"
+  assert hand A lacks "Hill Giant"
+}
+
+# CR 607.3: chapter II says "a card exiled with this Saga"; with two cards
+# exiled (chapter I copied by Strionic Resonator) its controller chooses one,
+# so one token. The engine makes a token of each linked card.
+# CR 607.3: "a card exiled with this" with several linked cards: the controller chooses one.
+scenario "the cloning of shredder: with two cards exiled by a copied chapter I, chapter II copies only one of them" {
+  skip "\"A card exiled with this\" copies every linked card. (KNOWN-ISSUES.md)"
+  battlefield A: 8 "Swamp", "Strionic Resonator"
+  hand A: "The Cloning of Shredder"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Cloning of Shredder"
+  turn 1 A: trigger "The Cloning of Shredder" targeting "Grizzly Bears"
+  turn 1 A: activate "Strionic Resonator" targeting "The Cloning of Shredder"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Hill Giant"
+  turn 3 precombat_main A: choose "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
