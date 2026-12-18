@@ -297,3 +297,14 @@ scenario "control: maelstrom pulse on grizzly bears also destroys a clone copyin
   assert graveyard B contains "Grizzly Bears"
   assert graveyard A contains "Clone"
 }
+
+# Control for the Humble Merchant case: a creature Honest Work doesn't enchant keeps its own name.
+scenario "maelstrom pulse on a humble merchant spares an unenchanted creature" {
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  battlefield A: "Honest Work" on "Grizzly Bears", "Swamp", "Forest", "Forest"
+  hand A: "Maelstrom Pulse"
+  turn 1 A: cast "Maelstrom Pulse" targeting B "Humble Merchant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}

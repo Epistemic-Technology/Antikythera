@@ -3031,21 +3031,20 @@ impl Compiler<'_> {
                     },
                 }
             }),
-            // `named "Keimi"`: a token definition's name; an unknown one
-            // matches nothing.
+            // `named "Keimi"`: the name, interned (CR 201.2); one no
+            // object has matches nothing.
             // A card compiled later (the three Workers name each other)
-            // gets its slot now.
+            // gets its slot now, so a name never defined is an error.
             named: f.named_card.as_ref().map(|n| {
-                let known = self.pool.lookup(n).or_else(|| {
-                    let later = self.lookup.get(n).is_some_and(|c| {
-                        c.kind == Kind::Card && c.name == *n && c.faces.is_empty()
-                    });
-                    if later { self.pool.reserve(n) } else { None }
-                });
-                (
-                    known.unwrap_or(antikythera_core::card::CardRef(u32::MAX)),
-                    true,
-                )
+                if self.pool.lookup(n).is_none()
+                    && self
+                        .lookup
+                        .get(n)
+                        .is_some_and(|c| c.kind == Kind::Card && c.name == *n && c.faces.is_empty())
+                {
+                    self.pool.reserve(n);
+                }
+                (self.pool.name_id(n), true)
             }),
             enchanted: f.enchanted,
             chosen_linked: f.chosen_linked,

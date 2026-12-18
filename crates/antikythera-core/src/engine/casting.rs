@@ -5187,7 +5187,7 @@ impl GameState {
         let Some(alias) = &self.pool.get(o.def).graveyard_alias else {
             return false;
         };
-        if *alias != self.pool.get(named).name {
+        if *alias != self.pool.name_text(named) {
             return false;
         }
         let mut rest = f.clone();
@@ -6440,7 +6440,7 @@ impl GameState {
                 // "creature spells of the chosen type" (Realmwalker).
                 let spells = spells.as_ref().map(|f| {
                     if f.chosen {
-                        std::borrow::Cow::Owned(f.with_chosen(s.chosen))
+                        std::borrow::Cow::Owned(f.with_chosen(s.chosen, &self.pool))
                     } else {
                         std::borrow::Cow::Borrowed(f)
                     }
@@ -7289,7 +7289,7 @@ impl GameState {
         // Psionic Weaver): the source's choice (CR 607.2a).
         let filled;
         let spells = if cc.spells.chosen {
-            filled = cc.spells.with_chosen(o.chosen);
+            filled = cc.spells.with_chosen(o.chosen, &self.pool);
             &filled
         } else if cc
             .spells
@@ -7963,7 +7963,7 @@ impl GameState {
                 c => c,
             };
             let filled = crate::card::Behold {
-                filter: b.filter.with_chosen(chosen),
+                filter: b.filter.with_chosen(chosen, &self.pool),
                 ..b.clone()
             };
             return self.behold_candidates(p, &filled, this);
@@ -13324,7 +13324,7 @@ impl GameState {
                 {
                     let fill = |f: &crate::card::ObjFilter| {
                         if f.chosen {
-                            f.with_chosen(o.chosen)
+                            f.with_chosen(o.chosen, &self.pool)
                         } else {
                             f.clone()
                         }
@@ -13665,7 +13665,7 @@ impl GameState {
                 .unwrap_or_default();
             let fill = |f: &crate::card::ObjFilter| {
                 if f.chosen {
-                    f.with_chosen(c)
+                    f.with_chosen(c, &self.pool)
                 } else {
                     f.clone()
                 }
@@ -20115,7 +20115,7 @@ impl GameState {
             match hit.as_slice() {
                 [p] => g.controlled_by = Some(*p),
                 // No player: nothing matches.
-                [] => g.named = Some((crate::card::CardRef(u32::MAX), true)),
+                [] => g.named = Some((crate::card::NameId::NONE, true)),
                 // Every player (CR 802 has more; this game has two).
                 _ => {}
             }
@@ -20139,7 +20139,7 @@ impl GameState {
             f.clone()
         };
         let mut g = if f.chosen {
-            f.with_chosen(self.resolution_chosen(ctx))
+            f.with_chosen(self.resolution_chosen(ctx), &self.pool)
         } else {
             f.clone()
         };
@@ -20171,7 +20171,7 @@ impl GameState {
                 )
             {
                 return std::borrow::Cow::Owned(g.with_same(
-                    Some(d),
+                    Some(self.pool.def_name(d)),
                     crate::mana::ColorSet::default(),
                     None,
                     crate::card::TypeSet::default(),
@@ -20214,7 +20214,7 @@ impl GameState {
                 g.same = None;
                 match ctl {
                     Some(p) => g.controlled_by = Some(p),
-                    None => g.named = Some((crate::card::CardRef(u32::MAX), true)),
+                    None => g.named = Some((crate::card::NameId::NONE, true)),
                 }
                 return std::borrow::Cow::Owned(g);
             }
@@ -33970,7 +33970,7 @@ impl GameState {
             };
         }
         if ctx.chosen != crate::state::Chosen::None {
-            ability.replaces.fill_chosen(ctx.chosen);
+            ability.replaces.fill_chosen(ctx.chosen, &self.pool);
         }
         // "If damage is prevented this way, Divine Deflection deals that
         // much damage to any target." (CR 615.5): the targets chosen as

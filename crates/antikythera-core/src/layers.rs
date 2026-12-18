@@ -1044,7 +1044,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                 && let Some(o) = state.objects.get(source)
             {
                 filled = filter.with_same(
-                    Some(o.def),
+                    Some(state.pool.def_name(o.def)),
                     crate::mana::ColorSet::default(),
                     None,
                     crate::card::TypeSet::EMPTY,
@@ -1730,7 +1730,7 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                     sa.affected
                         .with_enchanted_player(work.state.attached_player_of(*id))
                 } else if sa.affected.chosen {
-                    sa.affected.with_chosen(obj.chosen)
+                    sa.affected.with_chosen(obj.chosen, &work.state.pool)
                 } else if sa.affected.same.is_some() {
                     same_filled(work, &sa.affected, Some(*id)).into_owned()
                 } else {
@@ -2392,14 +2392,14 @@ fn per_count(
         // values, CR 613.2), each counted once.
         CountExpr::DifferentlyNamed(f) => {
             let f = same_filled(work, f, source);
-            let mut names: SmallVec<[&str; 8]> = SmallVec::new();
+            let mut names: SmallVec<[crate::card::NameId; 8]> = SmallVec::new();
             for id in work.matching(&f, source, Some(you)) {
                 let c = &work.chars[work.index[&id]];
-                let name = c.name.map_or_else(
-                    || state.obj_name(&state.objects[id]),
-                    |n| state.pool.name_text(n),
-                );
-                if !name.is_empty() && !names.contains(&name) {
+                // A face-down permanent has no name (CR 708.2).
+                if let Some(name) = state.name_key(c)
+                    && !state.pool.name_text(name).is_empty()
+                    && !names.contains(&name)
+                {
                     names.push(name);
                 }
             }
@@ -2407,16 +2407,15 @@ fn per_count(
         }
         CountExpr::MostSameNamed(f) => {
             let f = same_filled(work, f, source);
-            let mut names: SmallVec<[(&str, usize); 8]> = SmallVec::new();
+            let mut names: SmallVec<[(crate::card::NameId, usize); 8]> = SmallVec::new();
             for id in work.matching(&f, source, Some(you)) {
                 let c = &work.chars[work.index[&id]];
-                let name = c.name.map_or_else(
-                    || state.obj_name(&state.objects[id]),
-                    |n| state.pool.name_text(n),
-                );
-                if name.is_empty() {
+                let Some(name) = state
+                    .name_key(c)
+                    .filter(|n| !state.pool.name_text(*n).is_empty())
+                else {
                     continue;
-                }
+                };
                 match names.iter_mut().find(|(n, _)| *n == name) {
                     Some((_, k)) => *k += 1,
                     None => names.push((name, 1)),
@@ -2645,11 +2644,9 @@ fn same_filled<'f>(
         return std::borrow::Cow::Owned(work.state.with_same_of(f, source));
     }
     let c = source.and_then(|s| work.index.get(&s).map(|wi| work.chars[*wi]));
-    let def = c.map(|c| c.def).filter(|d| {
-        *d != work.state.pool.face_down(false) && *d != work.state.pool.face_down(true)
-    });
+    let name = c.and_then(|c| work.state.name_key(&c));
     std::borrow::Cow::Owned(f.with_same(
-        def,
+        name,
         c.map(|c| c.colors).unwrap_or_default(),
         c.map(|c| c.power),
         c.map(|c| c.types).unwrap_or_default(),
@@ -2825,7 +2822,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         }
         Modification::AddSupertype(s) => c.supertypes = c.supertypes.with(*s),
         Modification::RemoveSupertype(s) => c.supertypes = c.supertypes.without(*s),
-        Modification::SetName(n) => c.name = Some(*n),
+        Modification::SetName(n) => c.name = *n,
         Modification::AddLandType(color) => {
             let s = Subtype::basic(*color);
             if !c.subtypes.contains(&s) {

@@ -1014,11 +1014,19 @@ impl fmt::Debug for KeywordSet {
     }
 }
 
-/// A name an effect gives an object ("... named Legitimate Businessperson",
-/// CR 201.1): interned in the pool (`CardPool::name_id`), since it is no
-/// card's. Kept to two bytes so `Characteristics` stays small.
+/// A name (CR 201.2), interned in the pool (`CardPool::name_id`): every
+/// definition's name and every name an effect gives an object ("...
+/// named Legitimate Businessperson", CR 201.1) share one id space, so two
+/// objects have the same name exactly when their ids are equal. Kept to
+/// two bytes so `Characteristics` stays small.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct NameId(pub std::num::NonZeroU16);
+
+impl NameId {
+    /// No object's name: a "named" filter filled from an object with no
+    /// name (CR 708.2), or one that should match nothing. Never interned.
+    pub const NONE: NameId = NameId(std::num::NonZeroU16::MAX);
+}
 
 /// An interned subtype (creature type, land type, ...). The five basic land
 /// types are interned first, in WUBRG order, so `Subtype::basic(color)` is
@@ -1583,10 +1591,10 @@ pub struct ObjFilter {
     /// known; unfilled, nothing matches.
     pub same: Option<Same>,
     /// "named ~" filled in: the object must (or, with `false`, must not)
-    /// have this definition's name. The pool holds one definition per card
-    /// name (CR 201.2), so the definition stands for the name; tokens of
-    /// different definitions that share a name are not recognized as such.
-    pub named: Option<(CardRef, bool)>,
+    /// have this name (`Characteristics::name`, CR 201.2): its card's, the
+    /// name a copy exception keeps, or one an effect gave it.
+    /// `NameId::NONE` is no object's name.
+    pub named: Option<(NameId, bool)>,
     /// "attached to it" (CR 301.5, 303.4): the object must be attached to
     /// this. Judged where the source and targets are known (a count, a
     /// group of an effect); elsewhere it doesn't restrict.
@@ -2547,7 +2555,7 @@ impl ObjFilter {
     /// The filter with "the chosen color/type" filled in: that color or
     /// that subtype; with nothing chosen, a filter nothing matches.
     #[must_use]
-    pub fn with_chosen(&self, chosen: crate::state::Chosen) -> Self {
+    pub fn with_chosen(&self, chosen: crate::state::Chosen, pool: &CardPool) -> Self {
         let mut f = self.clone();
         f.chosen = false;
         match chosen {
@@ -2561,7 +2569,9 @@ impl ObjFilter {
             // "Spells of the chosen type" (a card type).
             crate::state::Chosen::CardType(t) => f.types = f.types.with(t),
             // "spell with the chosen name".
-            crate::state::Chosen::Card(_) => f.named = chosen.card_ref().map(|d| (d, true)),
+            crate::state::Chosen::Card(_) => {
+                f.named = chosen.card_ref().map(|d| (pool.def_name(d), true));
+            }
             // "with mana value of the chosen quality" (odd or even).
             // "without mana value of the chosen quality" (Ashling's
             // Prerogative): the other parity (zero is even).
@@ -2597,14 +2607,14 @@ impl ObjFilter {
     }
 
     /// The filter with its `same` relation filled in from the object it
-    /// relates to: that object's definition (`None` for an object with no
+    /// relates to: that object's name (`None` for an object with no
     /// name, CR 708.2: nothing has the same name as it), colors (sharing
     /// a color with a colorless object is impossible, CR 105.2c), and
     /// power (`None`: no object, so nothing has lesser power).
     #[must_use]
     pub fn with_same(
         &self,
-        def: Option<CardRef>,
+        name: Option<NameId>,
         colors: ColorSet,
         power: Option<i16>,
         types: TypeSet,
@@ -2615,8 +2625,8 @@ impl ObjFilter {
         };
         match same.what {
             // No name: a definition no object has.
-            SameWhat::Name => f.named = Some((def.unwrap_or(CardRef(u32::MAX)), true)),
-            SameWhat::NotName => f.named = def.map(|d| (d, false)),
+            SameWhat::Name => f.named = Some((name.unwrap_or(NameId::NONE), true)),
+            SameWhat::NotName => f.named = name.map(|n| (n, false)),
             SameWhat::Color => f.colors = Some(colors),
             SameWhat::LesserPower => {
                 f.power = Some((Cmp::AtMost, power.map_or(i16::MIN, |p| p.saturating_sub(1))));
@@ -2631,11 +2641,11 @@ impl ObjFilter {
             // A negative power (or none): no mana value is that small.
             SameWhat::ManaValueAtMostPower => match power.and_then(|p| u8::try_from(p).ok()) {
                 Some(p) => f.mana_value = Some((Cmp::AtMost, p)),
-                None => f.named = Some((CardRef(u32::MAX), true)),
+                None => f.named = Some((NameId::NONE, true)),
             },
             // No card types (or no object): nothing shares one.
             SameWhat::SharesType if types.is_empty() => {
-                f.named = Some((CardRef(u32::MAX), true));
+                f.named = Some((NameId::NONE, true));
             }
             SameWhat::SharesType => f.any_types = types,
             SameWhat::SharesPermanentType => {
@@ -2644,7 +2654,7 @@ impl ObjFilter {
                     .without(CardType::Instant)
                     .without(CardType::Sorcery);
                 if t.is_empty() {
-                    f.named = Some((CardRef(u32::MAX), true));
+                    f.named = Some((NameId::NONE, true));
                 } else {
                     f.any_types = t;
                 }
@@ -2718,9 +2728,10 @@ impl ObjFilter {
         if self.controlled_by.is_some_and(|p| p != obj_controller) {
             return false;
         }
-        // A name an effect gave it replaces its card's (CR 201.1).
-        if let Some((def, named)) = self.named
-            && (c.def == def && c.name.is_none()) != named
+        // Its name as it is now (CR 201.2): a name an effect gave it
+        // replaces its card's (CR 201.1).
+        if let Some((name, named)) = self.named
+            && (c.name == name) != named
         {
             return false;
         }
@@ -12835,7 +12846,7 @@ pub const COLLECT_EVIDENCE_X: u32 = u32::MAX;
 /// `Effect::PayEnergy`'s "any amount of {E}".
 pub const PAY_ANY_ENERGY: u32 = u32::MAX;
 impl Affects {
-    fn fill_chosen(&mut self, chosen: crate::state::Chosen) {
+    fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
         match self {
             Affects::Objects(f)
             | Affects::YouAnd(f)
@@ -12845,7 +12856,7 @@ impl Affects {
             | Affects::Except(f)
                 if f.chosen =>
             {
-                *f = f.with_chosen(chosen);
+                *f = f.with_chosen(chosen, pool);
             }
             _ => {}
         }
@@ -12855,15 +12866,15 @@ impl Affects {
 impl Replaces {
     /// The damage event's filters with "of the color of your choice" filled
     /// in from the choice made as the effect was created (CR 608.2d).
-    pub fn fill_chosen(&mut self, chosen: crate::state::Chosen) {
+    pub fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
         match self {
             Replaces::Damage { from, to, .. } => {
                 if let Some(f) = from {
-                    f.fill_chosen(chosen);
+                    f.fill_chosen(chosen, pool);
                 }
-                to.fill_chosen(chosen);
+                to.fill_chosen(chosen, pool);
             }
-            Replaces::DamageToAndBy { what, .. } => what.fill_chosen(chosen),
+            Replaces::DamageToAndBy { what, .. } => what.fill_chosen(chosen, pool),
             _ => {}
         }
     }
@@ -18761,8 +18772,10 @@ pub struct CardPool {
     reserved: HashMap<String, CardRef>,
     subtypes: Vec<String>,
     subtype_ids: HashMap<String, Subtype>,
-    /// Names given by effects (`NameId`, from 1).
+    /// Interned names (`NameId`, from 1): definitions' and those given by
+    /// effects.
     names: Vec<String>,
+    name_index: HashMap<String, NameId>,
     abilities: Vec<AbilityDef>,
     /// Filters behind `TargetSpec::Filtered`.
     filters: Vec<ObjFilter>,
@@ -18965,6 +18978,7 @@ impl CardPool {
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
             names: Vec::new(),
+            name_index: HashMap::new(),
             abilities: Vec::new(),
             filters: Vec::new(),
             up_to: Vec::new(),
@@ -20580,7 +20594,7 @@ impl CardPool {
             toughness: crate::state::pt16(def.toughness.unwrap_or(0)),
             keywords: def.keywords,
             abilities: def.ability_ids,
-            name: None,
+            name: self.name_id(&def.name),
         });
         self.by_name.insert(def.name.clone(), r);
         if slot.is_some() {
@@ -20766,20 +20780,34 @@ impl CardPool {
         }
     }
 
-    /// Intern a name an effect gives an object.
+    /// Intern a name: a definition's, or one an effect gives an object.
     pub fn name_id(&mut self, name: &str) -> NameId {
-        let i = if let Some(i) = self.names.iter().position(|n| n == name) {
-            i
-        } else {
-            self.names.push(name.to_string());
-            self.names.len() - 1
-        };
-        let n = u16::try_from(i + 1).expect("too many names");
-        NameId(std::num::NonZeroU16::new(n).expect("from 1"))
+        if let Some(n) = self.name_index.get(name) {
+            return *n;
+        }
+        self.names.push(name.to_string());
+        let n = u16::try_from(self.names.len())
+            .ok()
+            .filter(|n| *n < u16::MAX)
+            .expect("too many names");
+        let id = NameId(std::num::NonZeroU16::new(n).expect("from 1"));
+        self.name_index.insert(name.to_string(), id);
+        id
     }
 
+    /// The text of an interned name; `NameId::NONE` is empty.
     pub fn name_text(&self, n: NameId) -> &str {
-        &self.names[usize::from(n.0.get()) - 1]
+        self.names
+            .get(usize::from(n.0.get()) - 1)
+            .map_or("", String::as_str)
+    }
+
+    /// The name of a definition, as interned.
+    pub fn def_name(&self, r: CardRef) -> NameId {
+        self.get(r)
+            .printed
+            .as_ref()
+            .map_or(NameId::NONE, |p| p.name)
     }
 
     /// Intern a subtype name.

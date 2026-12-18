@@ -3,7 +3,6 @@
 
 # CR 201.2, Honest Work: an enchanted creature is named Humble Merchant, so two of them share a name.
 scenario "maelstrom pulse destroys both creatures honest work names humble merchant" {
-  skip "\"Same name\" filters compare definitions, not names. (KNOWN-ISSUES.md)"
   battlefield B: "Grizzly Bears", "Hill Giant"
   battlefield A: "Honest Work" on "Grizzly Bears", "Honest Work" on "Hill Giant", "Swamp", "Forest", "Forest"
   hand A: "Maelstrom Pulse"
@@ -32,7 +31,6 @@ scenario "vraska, the silencer returns dryad arbor as only a treasure artifact, 
 
 # CR 201.2, 707.9b: Sakashima copying Grizzly Bears is named Sakashima the Impostor.
 scenario "maelstrom pulse on grizzly bears leaves sakashima copying it, which keeps its own name" {
-  skip "\"Named\" filters match the copied card's name on a copy that keeps its own name. (KNOWN-ISSUES.md)"
   battlefield A: 4 "Island", "Swamp", 2 "Forest"
   battlefield B: "Grizzly Bears"
   hand A: "Sakashima the Impostor", "Maelstrom Pulse"
@@ -48,7 +46,6 @@ scenario "maelstrom pulse on grizzly bears leaves sakashima copying it, which ke
 }
 
 scenario "maelstrom pulse on sakashima copying grizzly bears leaves the real grizzly bears" {
-  skip "\"Named\" filters match the copied card's name on a copy that keeps its own name. (KNOWN-ISSUES.md)"
   battlefield A: 4 "Island", "Swamp", 2 "Forest"
   battlefield B: "Grizzly Bears"
   hand A: "Sakashima the Impostor", "Maelstrom Pulse"

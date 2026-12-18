@@ -1706,9 +1706,10 @@ pub struct Characteristics {
     pub toughness: i16,
     pub keywords: KeywordSet,
     pub abilities: AbilitySet,
-    /// A name an effect gave it (`Modification::SetName`); `None` keeps
-    /// the name of `def`.
-    pub name: Option<crate::card::NameId>,
+    /// Its name (CR 201.2): its definition's, the copying card's for a
+    /// copy whose exception keeps its own name (CR 707.9b), or one an
+    /// effect gave it (`Modification::SetName`).
+    pub name: crate::card::NameId,
 }
 
 /// `GameState::targets_of` for an object, from any handle on the pool (so
@@ -3861,7 +3862,7 @@ impl GameState {
                 .map(|o| o.def)
                 .or_else(|| self.lki.get(&source).map(|l| l.object.def));
             named = f.with_same(
-                def,
+                def.map(|d| self.pool.def_name(d)),
                 crate::mana::ColorSet::default(),
                 None,
                 crate::card::TypeSet::EMPTY,
@@ -4125,11 +4126,17 @@ impl GameState {
         // "... named Legitimate Businessperson" (`Modification::SetName`).
         if self.renamed
             && o.zone == Zone::Battlefield
-            && let Some(n) = self.characteristics(id).and_then(|c| c.name)
+            && let Some(n) = self.characteristics(id).map(|c| c.name)
         {
             return self.pool.name_text(n);
         }
         self.obj_name(o)
+    }
+
+    /// The name of an object with characteristics `c`, for "with the same
+    /// name": `None` for a face-down object, which has none (CR 708.2).
+    pub fn name_key(&self, c: &Characteristics) -> Option<crate::card::NameId> {
+        (!self.pool.is_face_down(c.def)).then_some(c.name)
     }
 
     /// An object's name: its definition's, or, for a copy whose exception
@@ -5749,7 +5756,7 @@ impl GameState {
             return std::borrow::Cow::Borrowed(f);
         }
         let chosen = self.objects.get(src).map(|o| o.chosen).unwrap_or_default();
-        std::borrow::Cow::Owned(f.with_chosen(chosen))
+        std::borrow::Cow::Owned(f.with_chosen(chosen, &self.pool))
     }
 
     /// Whether an activated ability (`mana`: a mana ability) of `source`
@@ -6887,6 +6894,11 @@ impl GameState {
             return c;
         };
         let xd = self.pool.get(except);
+        // "except his name is Absorbing Man" (CR 707.9b): the copying
+        // card's name.
+        if xd.copy_except.as_ref().is_some_and(|ce| ce.own_name) {
+            c.name = self.pool.def_name(except);
+        }
         // "except it's a 1/1 green Frog": its colors and creature types are
         // these instead (CR 707.9b).
         if let Some(ce) = xd.copy_except.as_ref().filter(|ce| ce.exactly) {
@@ -7184,7 +7196,7 @@ impl GameState {
                     {
                         self.room_names(x).iter().any(|n| names.contains(n))
                     } else {
-                        cx.def == c.def
+                        cx.name == c.name
                     };
                     same && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
@@ -7208,11 +7220,10 @@ impl GameState {
         // "with the same name as a card in your graveyard" (Frostpyre
         // Arcanist): the cards in its controller's (owner's) graveyard.
         if std::mem::take(&mut g.status.in_graveyard) {
-            let name = &self.pool.get(c.def).name;
             return self.player(o.controller).graveyard.iter().any(|&x| {
                 x != id
                     && self.characteristics(x).is_some_and(|cx| {
-                        self.pool.get(cx.def).name == *name
+                        cx.name == c.name
                             && g.matches(x, o.controller, &cx, None, Some(o.controller))
                     })
             });
@@ -7224,7 +7235,8 @@ impl GameState {
             x != id
                 && (anyone || self.objects[x].controller == o.controller)
                 && self.characteristics(x).is_some_and(|cx| {
-                    cx.def == c.def
+                    cx.name == c.name
+                        && !self.pool.is_face_down(cx.def)
                         && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
                 })
@@ -9847,20 +9859,22 @@ impl GameState {
             })
             .unwrap_or_default();
         let nothing = |mut g: crate::card::ObjFilter| {
-            g.named = Some((crate::card::CardRef(u32::MAX), true));
+            g.named = Some((crate::card::NameId::NONE, true));
             g
         };
         match what {
             SameWhat::Name => {
-                let mut defs: SmallVec<[crate::card::CardRef; 2]> =
-                    exiled.iter().map(|id| self.objects[*id].def).collect();
-                defs.sort_unstable_by_key(|d| d.0);
-                defs.dedup();
+                let mut names: SmallVec<[crate::card::NameId; 2]> = exiled
+                    .iter()
+                    .map(|id| self.base_characteristics(&self.objects[*id]).name)
+                    .collect();
+                names.sort_unstable_by_key(|n| n.0);
+                names.dedup();
                 // One alternative per name, the filter's own last.
                 let mut out: Option<crate::card::ObjFilter> = None;
-                for d in defs.into_iter().rev() {
+                for n in names.into_iter().rev() {
                     let mut g = base.clone();
-                    g.named = Some((d, true));
+                    g.named = Some((n, true));
                     if let Some(next) = out.take() {
                         g.or = Some(Box::new(next));
                     }
@@ -9926,17 +9940,14 @@ impl GameState {
                         c.power.saturating_add(c.toughness),
                     ));
                 }
-                None => g.named = Some((crate::card::CardRef(u32::MAX), true)),
+                None => g.named = Some((crate::card::NameId::NONE, true)),
             }
             return g;
         }
-        let def = c
-            .as_ref()
-            .map(|c| c.def)
-            .filter(|d| *d != self.pool.face_down(false) && *d != self.pool.face_down(true));
+        let name = c.as_ref().and_then(|c| self.name_key(c));
         let power = c.as_ref().map(|c| c.power);
         let types = c.as_ref().map(|c| c.types).unwrap_or_default();
-        f.with_same(def, c.map(|c| c.colors).unwrap_or_default(), power, types)
+        f.with_same(name, c.map(|c| c.colors).unwrap_or_default(), power, types)
     }
 
     /// A filter with "named ~" filled in from the source ("target
@@ -10009,7 +10020,7 @@ impl GameState {
                 .map(|o| o.chosen)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
                 .unwrap_or_default();
-            let g = out.to_mut().with_chosen(chosen);
+            let g = out.to_mut().with_chosen(chosen, &self.pool);
             *out.to_mut() = g;
         }
         // "target creature with power less than or equal to the number of
@@ -10676,7 +10687,7 @@ impl GameState {
                             .map(|o| o.chosen)
                             .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
                             .unwrap_or_default();
-                        filled_chosen = filter.with_chosen(chosen);
+                        filled_chosen = filter.with_chosen(chosen, &self.pool);
                         &filled_chosen
                     } else {
                         filter

@@ -1725,7 +1725,7 @@ impl GameState {
             Some((s, c)) if s == source && chosen == crate::state::Chosen::None => c,
             _ => chosen,
         };
-        std::borrow::Cow::Owned(f.with_chosen(chosen))
+        std::borrow::Cow::Owned(f.with_chosen(chosen, &self.pool))
     }
 
     /// Whether `source` (or its last known information) is attached to

@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 193 |
+| 2. Wrong in a specific interaction | 191 |
 | 3. The engine chooses for the player | 57 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -403,14 +403,6 @@ touch the most played cards come first.
 
 ### Continuous effects and characteristics
 
-- **Name filters read the definition, not the name.** "Named" and "same
-  name" filters compare definitions (`GameState::with_same_of` fills `named`
-  from the copied definition), not the permanent's current name (CR 201.2,
-  707.9b). Maelstrom Pulse on one of two Humble Merchants that Honest Work
-  named leaves the other alive; Pulse on Grizzly Bears also destroys a
-  Sakashima the Impostor copying it (which keeps its own name), and Pulse on
-  that Sakashima destroys the real Bears. The legend rule and the log use the
-  right name. `scenarios/unconfirmed/continuous-open.scn`.
 - **"It is ... and loses other card types" keeps the Land type.** Vraska, the
   Silencer's returned Dryad Arbor is still a land; the ruling makes it only a
   Treasure artifact. The form compiles to `BecomeTypes`, which keeps Land, and
@@ -479,9 +471,6 @@ touch the most played cards come first.
 - **Assimilate makes the card a Borg artifact creature only once it is on the
   battlefield.** "Enters" abilities see the plain card (Borg Cube, Death Is
   Irrelevant). It also acts on one card at a time.
-- **`name_unlike` compares definitions, not names, outside Rooms.** "That
-  doesn't have the same name as ..." compares names only when one side is a
-  Room; a face-down permanent or a copy is compared by its definition.
 - **"Card types among spells you've cast this turn" reads the cast cards'
   printed types.** April O'Neil, Hacktivist: it should read the spells as they
   were on the stack. Only an effect changing a spell's types would differ.

@@ -1562,7 +1562,7 @@ impl GameState {
                     .map(|o| o.def)
                     .or_else(|| self.lki.get(&w.source).map(|l| l.object.def));
                 named = f.with_same(
-                    def,
+                    def.map(|d| self.pool.def_name(d)),
                     crate::mana::ColorSet::default(),
                     None,
                     crate::card::TypeSet::EMPTY,

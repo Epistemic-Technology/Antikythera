@@ -358,6 +358,28 @@ scenario "The Apprentice's Folly copies only a creature no token you control sha
   assert battlefield A contains 1 "Hill Giant"
 }
 
+# CR 201.2, 707.9b: Sakashima copying Grizzly Bears is named Sakashima the
+# Impostor, so a Grizzly Bears token doesn't share its name.
+scenario "The Apprentice's Folly can copy Sakashima copying a creature a token shares its card with" {
+  battlefield A: 6 "Island", 2 "Mountain", "Grizzly Bears"
+  hand A: "Sakashima the Impostor", "The Apprentice's Folly"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy A "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "The Apprentice's Folly"
+  turn 1 A: trigger "The Apprentice's Folly" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Grizzly Bears"
+  illegal turn 3 A: trigger "The Apprentice's Folly" targeting oldest "Grizzly Bears"
+  turn 3 A: trigger "The Apprentice's Folly" targeting "Sakashima the Impostor"
+  run_to turn 4 upkeep
+  # The token copy drops Sakashima's own-name exception (KNOWN-ISSUES.md,
+  # "A copy of a copy drops the first copy's exceptions"), so it is a
+  # second Grizzly Bears token.
+  assert battlefield A contains 3 "Grizzly Bears"
+}
+
 scenario "Ajani Unrelenting: damage to each creature except for tokens you control" {
   battlefield A: "Ajani Unrelenting", "Cadet", "Grizzly Bears"
   battlefield B: "Cadet", "Hill Giant"
