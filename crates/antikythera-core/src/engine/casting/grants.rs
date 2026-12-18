@@ -579,6 +579,17 @@ impl GameState {
                 }
                 continue;
             }
+            // CR 709.3: a split card is cast as one half by the way a
+            // grant gives it (Underworld Breach's escape), never as the
+            // whole card.
+            if def.layout == crate::card::Layout::Split
+                && def.faces.len() >= 2
+                && !def.keywords.contains(crate::card::Keyword::Aftermath)
+                && !self.grave_way_open(id, def)
+            {
+                self.split_grant_options(p, id, def, sorcery_timing, sources, changers, options);
+                continue;
+            }
             // CR 601.2b, 601.3: a card with a way of its own from the
             // graveyard (escape, flashback) under a permission to cast it
             // from there (Lurrus of the Dream-Den): the player chooses
@@ -749,6 +760,74 @@ impl GameState {
             self.outside_options(p, sorcery_timing, sources, changers, options);
         }
         self.hand_grant_options(p, sorcery_timing, sources, changers, options);
+    }
+
+    /// `card_grant_options` for a split card in `p`'s graveyard with a
+    /// way a grant gives it (CR 709.3, 113.6b): each half (fused halves
+    /// only from a hand, CR 702.102a) the way would cast, in the order
+    /// `cast_way_of` takes them.
+    #[allow(clippy::too_many_arguments)]
+    fn split_grant_options(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        def: &crate::card::CardDef,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        let (alt, flashback) = if def.flashback.is_none()
+            && let Some(cost) = self.granted_flashback(id)
+        {
+            if cost.fixed().is_none() && def.faces.iter().all(|f| self.pool.get(*f).no_mana_cost) {
+                return;
+            }
+            (AltCast::None, true)
+        } else if let Some(alt) = self.granted_discard_way(id) {
+            let add = granted_way_additional(alt).expect("a discard way");
+            let none = if alt == AltCast::BeamMeUp {
+                !self.beam_candidate_exists(p, id)
+            } else {
+                self.discard_candidates(p, add.discard_filter.as_ref(), id)
+                    .is_empty()
+            };
+            if none {
+                return;
+            }
+            (alt, matches!(alt, AltCast::JumpStart | AltCast::BeamMeUp))
+        } else if def.mayhem.is_none()
+            && self.mayhem_discarded.contains(&id)
+            && self.granted_mayhem(id).is_some()
+        {
+            (AltCast::Mayhem, false)
+        } else if def.escape.is_none()
+            && let Some(n) = self.granted_escape(id)
+            && self.player(p).graveyard.len() > n as usize
+        {
+            (AltCast::Escape, false)
+        } else {
+            return;
+        };
+        for (i, f) in def.faces.iter().take(2).enumerate() {
+            let face = self.pool.get(*f);
+            // CR 118.6: a half with no mana cost can't be cast for it.
+            if face.no_mana_cost && matches!(alt, AltCast::Escape | AltCast::JumpStart) {
+                continue;
+            }
+            let basis = CostBasis {
+                flashback,
+                ..self.offer_basis(p, id, face, alt)
+            };
+            if self.as_face(id, *f, || {
+                self.granted_castable(p, &basis, sorcery_timing, sources, changers)
+            }) {
+                options.push(Choice::CastFace {
+                    card: id,
+                    face: u8::try_from(i).unwrap_or(0),
+                });
+            }
+        }
     }
 
     /// `card_grant_options` for `p`'s cards outside the game (CR 400.11a;

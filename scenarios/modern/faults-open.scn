@@ -19,35 +19,3 @@ scenario "karn's sylex: street wraith can't be cycled for 2 life" {
   assert life A 20
 }
 
-# Underworld Breach gives each nonland card in its controller's graveyard
-# escape. A split card in the graveyard is a nonland card; casting it, the
-# player chooses a half (CR 709.3), and the escape cost is that half's mana
-# cost plus exiling three other cards. With Breach, two Mountains, and Fire //
-# Ice plus three other cards in the graveyard, Fire (or Ice) should be
-# castable. The engine offers no cast at all (legal options: [pass]). The
-# same happens with Snapcaster Mage giving Fire // Ice flashback, so it looks
-# like split cards in the graveyard are never castable by a granted
-# permission. (The scenario language also can't name a split half in the
-# graveyard: `cast "Fire" from graveyard` says "Fire" is not in the
-# graveyard.) Control: a Lightning Bolt in the same spot is castable.
-scenario "breach: fire // ice in the graveyard can be escaped" {
-  skip "A split card in a graveyard can't be cast through a granted way (KNOWN-ISSUES.md section 2)"
-  battlefield A: "Underworld Breach", 2 "Mountain"
-  graveyard A: "Fire // Ice", "Opt", "Forest", "Ponder"
-  start turn 1 A precombat_main
-  turn 1 A: check can_cast "Fire // Ice"
-  run_to turn 1 postcombat_main
-}
-
-scenario "snapcaster mage: fire // ice gets flashback and can be cast" {
-  skip "A split card in a graveyard can't be cast through a granted way (KNOWN-ISSUES.md section 2)"
-  battlefield A: 2 "Island", 2 "Mountain"
-  hand A: "Snapcaster Mage"
-  graveyard A: "Fire // Ice"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Snapcaster Mage"
-  turn 1 A: trigger "Snapcaster Mage" targeting "Fire // Ice"
-  turn 1 A: wait
-  turn 1 A: check can_cast "Fire // Ice"
-  run_to turn 1 postcombat_main
-}

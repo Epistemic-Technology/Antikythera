@@ -814,3 +814,54 @@ scenario "etching of kumano: bowmasters bolted in response to its trigger still 
   run_to turn 1 postcombat_main
   assert exile B contains "Ragavan, Nimble Pilferer"
 }
+
+# CR 709.3: a split card is cast as one half, by any way the card has to
+# be cast from the graveyard. Underworld Breach's escape costs the half's
+# mana cost and three other cards; Snapcaster Mage's flashback costs the
+# half's mana cost, and the card is exiled after. (No half was offered
+# once: the whole card was judged, and it has no spell to cast.)
+scenario "breach: fire // ice in the graveyard can be escaped as fire" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Fire // Ice", "Opt", "Forest", "Ponder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A count 3
+  assert graveyard A contains "Fire // Ice"
+}
+
+scenario "breach: fire // ice escaped as ice, for blue mana" {
+  battlefield A: "Underworld Breach", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Fire // Ice", "Opt", "Forest", "Ponder"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice" from graveyard targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert hand A count 1
+  assert exile A count 3
+}
+
+scenario "breach: fire // ice can't escape without three other cards" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Fire // Ice", "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Fire // Ice"
+  run_to turn 1 end
+}
+
+scenario "snapcaster mage: fire // ice gets flashback and fire is cast, then exiled" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Fire // Ice"
+  turn 1 A: wait
+  turn 1 A: cast "Fire" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Fire // Ice"
+}

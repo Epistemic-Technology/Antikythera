@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 187 |
+| 2. Wrong in a specific interaction | 186 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -61,10 +61,6 @@ touch the most played cards come first.
   to ... activate abilities that aren't mana abilities" stops spells and
   fetchlands but not an activation from the hand: Street Wraith still cycles
   for 2 life. `scenarios/modern/faults-open.scn`.
-- **A split card in a graveyard can't be cast through a granted way.** Fire //
-  Ice under Underworld Breach (escape) or with Snapcaster Mage's flashback is
-  never offered, and a scenario can't name a split half in the graveyard
-  (CR 709.3). `scenarios/modern/faults-open.scn`.
 - **A cast ban's mana value counts X as 0 except where an X cap is written
   for it.** Lurrus and Lavinia bound the X offered; other bans by mana value
   (`spell_cant_be_cast`, Sanctum Prelate-like statics) let an X spell

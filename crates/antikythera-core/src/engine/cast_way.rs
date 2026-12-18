@@ -123,6 +123,17 @@ impl GameState {
                 }
                 let main = def_of(card);
                 let f = main.faces.get(usize::from(face)).copied();
+                // CR 709.3: a split half from the graveyard by a way the
+                // card has there (flashback, escape; given or its own),
+                // which `cast_way_of` finds as for the whole card; a
+                // permission to cast from there is for its mana cost.
+                if self.objects[card].zone == Zone::Graveyard
+                    && main.layout == Layout::Split
+                    && self.aftermath_index(card).is_none()
+                    && !self.grave_way_open(card, main)
+                {
+                    return Some(self.cast_way_of(player, card).face(f));
+                }
                 // From the top of the library, by the permission that
                 // covers this face: for life when none takes mana.
                 let alt = if self.objects[card].zone == Zone::Library {

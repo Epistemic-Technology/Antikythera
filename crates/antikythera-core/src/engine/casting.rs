@@ -728,14 +728,26 @@ impl GameState {
                 continue;
             }
             let def = self.pool.get(o.def);
-            if def.flashback.is_none()
-                && if self.granted_flashback_free.contains(id) {
+            let castable_as = |d: &crate::card::CardDef| {
+                if self.granted_flashback_free.contains(id) {
                     // "flashback {0}": without paying its mana cost.
-                    self.free_flashback_castable(p, def, *id, sorcery_timing, &sources, &changers)
+                    self.free_flashback_castable(p, d, *id, sorcery_timing, &sources, &changers)
                 } else {
-                    self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+                    self.castable(p, d, *id, sorcery_timing, &sources, &changers)
                 }
-            {
+            };
+            if def.flashback.is_none() && def.layout == Layout::Split && def.faces.len() >= 2 {
+                // CR 709.3: a split card is cast as one half, never as
+                // the whole card.
+                for (i, f) in def.faces.iter().take(2).enumerate() {
+                    if self.as_face(*id, *f, || castable_as(self.pool.get(*f))) {
+                        options.push(Choice::CastFace {
+                            card: *id,
+                            face: u8::try_from(i).unwrap_or(0),
+                        });
+                    }
+                }
+            } else if def.flashback.is_none() && castable_as(def) {
                 options.push(Choice::Cast(*id));
             }
         }
