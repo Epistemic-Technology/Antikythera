@@ -1,0 +1,45 @@
+// Staples round 2, `big-colorless`: Sundering Titan, ...
+
+scenario "Sundering Titan: enters, one land of each basic land type is destroyed" {
+  battlefield A: 8 "Wastes"
+  battlefield B: "Plains", "Island", "Swamp", "Mountain", "Forest", "Breeding Pool"
+  hand A: "Sundering Titan"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sundering Titan"
+  turn 3 A: choose "Island"
+  turn 3 A: choose "Forest"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Sundering Titan"
+  assert graveyard B count 5
+  assert battlefield B contains "Breeding Pool"
+}
+
+scenario "Sundering Titan: a land of two basic types may be chosen for both" {
+  battlefield A: 8 "Wastes"
+  battlefield B: "Plains", "Island", "Forest", "Breeding Pool"
+  hand A: "Sundering Titan"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sundering Titan"
+  turn 3 A: choose "Breeding Pool"
+  turn 3 A: choose "Breeding Pool"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Breeding Pool"
+  assert graveyard B contains "Plains"
+  assert graveyard B count 2
+  assert battlefield B contains "Island"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Sundering Titan: leaving, its controller's own only Swamp must be chosen" {
+  battlefield A: "Sundering Titan", 2 "Swamp"
+  battlefield B: "Plains", "Island"
+  hand A: "Doom Blade"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Doom Blade" targeting "Sundering Titan"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Sundering Titan"
+  assert graveyard A contains "Swamp"
+  assert battlefield A contains "Swamp"
+  assert graveyard B contains "Plains"
+  assert graveyard B contains "Island"
+}

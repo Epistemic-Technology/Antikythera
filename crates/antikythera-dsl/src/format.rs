@@ -709,6 +709,7 @@ impl Fmt {
             Recipient::CreatedTokens | Recipient::SameTokens => "those tokens".to_string(),
             Recipient::ThoseStillExiled => "those cards still exiled".to_string(),
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
+            Recipient::ChosenLands => "chosen lands".to_string(),
             Recipient::TappedToPay => "the creature tapped to pay".to_string(),
             Recipient::CreatedThem => "each of them".to_string(),
             Recipient::CreatedThose => "those copies".to_string(),
@@ -4888,6 +4889,7 @@ impl Fmt {
                 self.recipient(*who, t),
                 num(*count)
             ),
+            Effect::ChooseLandOfEachBasicType => "choose land of each basic land type".to_string(),
             Effect::PlayerChooses { who, filter: f } => format!(
                 "{} chooses {} they control",
                 self.recipient(*who, t),

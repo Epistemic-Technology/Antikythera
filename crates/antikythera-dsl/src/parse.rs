@@ -20666,6 +20666,12 @@ impl P {
                 let kind = self.counter_kind()?;
                 Ok(Effect::ChooseExiledCard(kind))
             }
+            // "choose a land of each basic land type" (Sundering Titan).
+            "choose" if self.at_words(&["land", "of", "each", "basic", "land", "type"]) => {
+                self.pos += 6;
+                self.group_named = true;
+                Ok(Effect::ChooseLandOfEachBasicType)
+            }
             "choose" if self.at_words(&["per", "opponent"]) => {
                 self.pos += 2;
                 let filter = self.filter()?;
@@ -28788,6 +28794,10 @@ impl P {
         // (Swallow Whole).
         if self.eat_words(&["the", "creature", "tapped", "to", "pay"]) {
             return Ok(Recipient::TappedToPay);
+        }
+        // "then destroy those lands" (Sundering Titan): the lands chosen.
+        if self.eat_words(&["chosen", "lands"]) {
+            return Ok(Recipient::ChosenLands);
         }
         if self.eat_words(&["those", "lands"]) {
             return Ok(if self.in_delayed {

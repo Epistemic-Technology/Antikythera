@@ -4930,6 +4930,13 @@ permanent matching, `your` the controller's; two players may choose the
 same one; `exile those permanents` exiles what anyone chose; no `the
 rest`); `choose up to 1 creature chosen`
 ("Choose up to one creature.", any player's) is remembered the same way.
+`choose land of each basic land type then destroy chosen lands` ("choose
+a land of each basic land type, then destroy those lands", Sundering
+Titan): not targeted, the controller chooses among every player's lands
+one Plains, one Island, one Swamp, one Mountain and one Forest (a type no
+land has is skipped; a land of two basic types may be chosen for each,
+its rulings), and `chosen lands` ("those lands") is what was chosen,
+destroyed at once.
 `counter target spell; trickery target 1` (Tibalt's Trickery): "Counter
 target spell. Choose 1, 2, or 3 at random. Its controller mills that many
 cards, then exiles cards from the top of their library until they exile a

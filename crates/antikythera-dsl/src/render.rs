@@ -3448,7 +3448,9 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedTokens | Recipient::SameTokens | Recipient::CreatedThose => {
                 "those tokens".to_string()
             }
-            Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
+            Recipient::PutLands | Recipient::SameLands | Recipient::ChosenLands => {
+                "those lands".to_string()
+            }
             Recipient::TappedToPay => {
                 "the creature tapped to pay this spell's additional cost".to_string()
             }
@@ -4492,6 +4494,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::SameTokens
                 | Recipient::PutLands
                 | Recipient::SameLands
+                | Recipient::ChosenLands
                 | Recipient::SameCards
                 | Recipient::SameExiledCards
                 | Recipient::SameThem
@@ -12138,6 +12141,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .unwrap_or(&after)
                 .replacen(' ', ". ", 1);
             Clause::imperative(format!("until end of turn, you {body}{after}"))
+        }
+        // "choose a land of each basic land type" (Sundering Titan).
+        Effect::ChooseLandOfEachBasicType => {
+            Clause::imperative("choose a land of each basic land type".to_string())
         }
         // "Each player chooses an artifact, a creature, an enchantment, and
         // a planeswalker from among the nonland permanents they control",

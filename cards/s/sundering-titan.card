@@ -1,0 +1,7 @@
+card "Sundering Titan" {
+  oracle_id d17d071d-dbee-4d65-8435-137f35cd89ca
+  cost {8}
+  type Artifact Creature — Golem
+  pt 7/10
+  triggered when this enters or leaves the battlefield: choose land of each basic land type then destroy chosen lands
+}

@@ -5380,6 +5380,7 @@ impl Compiler<'_> {
             | Recipient::CreatedCreatures => CoreRecipient::CreatedTokens,
             Recipient::ThoseStillExiled => CoreRecipient::ThoseStillExiled,
             Recipient::PutLands => CoreRecipient::PutOntoBattlefieldThisWay,
+            Recipient::ChosenLands => CoreRecipient::ThoseObjects,
             Recipient::TappedToPay => CoreRecipient::TappedThisWay,
             // `ChosenOf`: chosen by the `ChooseAct` compiled before the
             // effect.
@@ -7673,6 +7674,35 @@ impl Compiler<'_> {
                 who: r(*who),
                 filter: self.filter(filter),
             }),
+            // "choose a land of each basic land type" (Sundering Titan):
+            // one slot per basic land type among every player's lands (CR
+            // 608.2d); a land of several types may fill several slots, and
+            // a type no land has is skipped.
+            Effect::ChooseLandOfEachBasicType => {
+                use antikythera_core::card::{CardType, ChooseSlot, Subtype, SubtypeSet};
+                let slots = antikythera_core::mana::Color::ALL
+                    .into_iter()
+                    .map(|c| ChooseSlot {
+                        filter: ObjFilter {
+                            types: TypeSet::of([CardType::Land]),
+                            subtypes: SubtypeSet::from_slice(&[Subtype::basic(c)]),
+                            ..ObjFilter::default()
+                        },
+                        count: 1,
+                    })
+                    .collect();
+                out.push(CoreEffect::ChooseFor(Box::new(
+                    antikythera_core::card::ChooseFor {
+                        who: None,
+                        by_you: true,
+                        slots,
+                        among: None,
+                        up_to: false,
+                        total_power: None,
+                        starting_with_you: false,
+                    },
+                )));
+            }
             Effect::ChooseFor {
                 who,
                 by,

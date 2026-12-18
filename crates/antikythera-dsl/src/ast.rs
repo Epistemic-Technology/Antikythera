@@ -8349,6 +8349,9 @@ pub enum Recipient {
     /// turn (`SameLands`, the core `SameObject`).
     PutLands,
     SameLands,
+    /// `chosen lands`: "those lands" after `choose land of each basic land
+    /// type` (Sundering Titan), the lands chosen (core `ThoseObjects`).
+    ChosenLands,
     /// `the creature tapped to pay`: "the creature tapped to pay this
     /// spell's additional cost" (Swallow Whole): what the spell's
     /// additional cost tapped (the core `TappedThisWay`).
@@ -9764,6 +9767,13 @@ pub enum Effect {
         who: Recipient,
         filter: Filter,
     },
+    /// `choose land of each basic land type`: "choose a land of each basic
+    /// land type" (Sundering Titan): not targeted, the controller chooses
+    /// one land of each basic land type among every player's, if there is
+    /// one (a land of several types may be chosen for each); what was
+    /// chosen is `those lands` after it (`antikythera_core::card::ChooseFor`
+    /// with no players and one slot per basic land type).
+    ChooseLandOfEachBasicType,
     /// Permanents chosen for each player and remembered
     /// (`antikythera_core::card::ChooseFor`): `each player chooses each of
     /// artifact, creature, enchantment, planeswalker from among nonland
