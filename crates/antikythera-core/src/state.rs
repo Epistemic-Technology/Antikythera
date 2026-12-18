@@ -3420,6 +3420,10 @@ pub struct GameState {
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
+    /// The card that became the top of a library as a spell was cast from
+    /// it: not revealed, and not to be looked at, until the spell becomes
+    /// cast (CR 401.5, 601.2i).
+    pub top_hidden: Option<ObjId>,
     /// Activated abilities granted to cards in exile, each with its card
     /// ("That nonland card gains \"Exile a card from your hand: ...
     /// Activate only during your turn and only if this card is

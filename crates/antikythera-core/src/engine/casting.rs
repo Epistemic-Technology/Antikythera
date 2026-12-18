@@ -16601,6 +16601,8 @@ impl GameState {
         {
             self.cbump();
         }
+        // CR 401.5, 601.2i: the spell is cast; a new top card may be seen.
+        self.top_hidden = None;
         self.emit(Event::Cast {
             player: caster,
             spell,

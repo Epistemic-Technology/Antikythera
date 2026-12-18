@@ -834,6 +834,7 @@ impl GameState {
             linked_durations: 0,
             combat_durations: 0,
             undone_cast: None,
+            top_hidden: None,
             exile_abilities: Vec::new(),
             face_down_count: 0,
             turned_face_down: Vec::new(),
@@ -4503,6 +4504,9 @@ impl GameState {
     /// CR 726: a spell or ability that turns out to have no legal target
     /// as it is put on the stack is rewound; nothing has been paid yet.
     fn undo_cast(&mut self, spell: ObjId, is_ability: bool) {
+        if !is_ability {
+            self.top_hidden = None;
+        }
         let o = &self.objects[spell];
         let (controller, source, def) = (o.controller, o.ability.map(|a| a.source), o.def);
         if is_ability {

@@ -530,7 +530,12 @@ impl GameState {
         let finality = from == Zone::Exile
             && self.exile_casts.as_ref().is_some_and(|e| e.riders)
             && self.linked_permission(player, card).finality;
+        let owner = self.objects[card].owner;
         let spell = self.move_object(card, Zone::Stack, true);
+        // CR 401.5: the new top card stays hidden until the spell is cast.
+        if from == Zone::Library {
+            self.top_hidden = self.player(owner).library.last().copied();
+        }
         if finality && let Some(e) = &mut self.exile_casts {
             let objects = &self.objects;
             e.finality

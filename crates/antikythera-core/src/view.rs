@@ -182,6 +182,9 @@ impl GameState {
         };
         match o.zone {
             Zone::Battlefield => self.face_down_card_for(viewer, id).is_some(),
+            // CR 401.5: a card that became the top as a spell was cast
+            // from the library is hidden until it is cast.
+            Zone::Library if self.top_hidden == Some(id) => Self::seen_by(o, viewer),
             Zone::Library => {
                 Self::seen_by(o, viewer)
                     || (o.owner == viewer
