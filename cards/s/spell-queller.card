@@ -1,0 +1,9 @@
+card "Spell Queller" {
+  oracle_id 135135f2-1643-40db-91f2-bb7b956d212c
+  cost {1}{W}{U}
+  type Creature — Spirit
+  pt 2/3
+  keywords flash, flying
+  triggered when this enters: exile target with mana value 4 or less spell
+  triggered when this leaves the battlefield: cast free exiled card by owner
+}

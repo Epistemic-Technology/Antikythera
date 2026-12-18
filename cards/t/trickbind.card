@@ -1,0 +1,7 @@
+card "Trickbind" {
+  oracle_id 0c2abd2a-ca98-45d2-8dd1-984d2c0c266a
+  cost {1}{U}
+  type Instant
+  keywords split second
+  spell: counter target activated or triggered ability; countered source permanent gains can't activate until end of turn
+}

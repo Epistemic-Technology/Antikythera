@@ -4226,6 +4226,31 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::CantCastBy { players, filter })
             }
+            // "If an opponent would search a library, that player searches
+            // the top four cards of that library instead." (Aven
+            // Mindcensor).
+            "you" | "opponents" | "players"
+                if self.word_at(1).as_deref() == Some("search")
+                    && self.word_at(2).as_deref() == Some("top") =>
+            {
+                use antikythera_core::card::RulePlayers;
+                let players = match w.as_str() {
+                    "you" => RulePlayers::You,
+                    "opponents" => RulePlayers::Opponents,
+                    _ => RulePlayers::Each,
+                };
+                self.pos += 3;
+                let n = self.number()?;
+                let n = u8::try_from(n).map_err(|_| ParseError {
+                    line: self.line(),
+                    message: "too many cards".to_string(),
+                })?;
+                self.expect_word("instead")?;
+                self.player_static(antikythera_core::card::PlayerStaticKind::SearchTop {
+                    players,
+                    n,
+                })
+            }
             "you" if self.at_words(&["you", "have", "shroud"]) => {
                 self.pos += 3;
                 self.player_static(antikythera_core::card::PlayerStaticKind::Shroud)
@@ -4450,6 +4475,36 @@ impl P {
             }
             // "Each player who has cast a nonartifact spell this turn can't
             // cast additional nonartifact spells." (Ethersworn Canonist).
+            // "Each opponent can't cast noncreature spells with mana value
+            // greater than the number of lands that player controls."
+            // (Lavinia, Azorius Renegade).
+            "each"
+                if (self.at_words(&["each", "opponent", "can't", "cast"])
+                    || self.at_words(&["each", "player", "can't", "cast"]))
+                    && (4..12).any(|k| {
+                        self.word_at(k).as_deref() == Some("greater")
+                            && self.word_at(k + 1).as_deref() == Some("than")
+                            && self.word_at(k + 2).as_deref() == Some("lands")
+                    }) =>
+            {
+                use antikythera_core::card::RulePlayers;
+                let players = if self.word_at(1).as_deref() == Some("opponent") {
+                    RulePlayers::Opponents
+                } else {
+                    RulePlayers::Each
+                };
+                self.pos += 4;
+                let filter = if self.at_word("spell") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                self.expect_words(&[
+                    "spell", "with", "mana", "value", "greater", "than", "lands", "they", "control",
+                ])?;
+                self.end_stmt()?;
+                Ok(Ability::CantCastAboveLands { players, filter })
+            }
             "each" if self.at_words(&["each", "player", "who", "has", "cast"]) => {
                 self.pos += 5;
                 let filter = self.filter()?;
@@ -11515,6 +11570,10 @@ impl P {
             } else {
                 None
             };
+            // `cast free exiled card by owner`: "the exiled card's owner
+            // may cast that card without paying its mana cost" (Spell
+            // Queller).
+            more.by_owner = self.eat_words(&["by", "owner"]);
             (Some(what), filter, max)
         } else {
             let filter = if self.at_word("spell") {
@@ -36692,11 +36751,16 @@ impl P {
         // from anywhere".
         if !self.at_word("card") && !self.at_words(&["a", "card"]) {
             let start = self.pos;
-            if let Ok(f) = self.filter()
-                && self.eat_words(&["card", "put", "into", "a", "graveyard"])
-            {
-                self.eat_words(&["from", "anywhere"]);
-                return Ok(Replaces::FilteredToGraveyard(f));
+            if let Ok(f) = self.filter() {
+                if self.eat_words(&["card", "put", "into", "a", "graveyard"]) {
+                    self.eat_words(&["from", "anywhere"]);
+                    return Ok(Replaces::FilteredToGraveyard(f));
+                }
+                // `black or red object put into a graveyard` (Sanctifier
+                // en-Vec): a permanent, a spell, or a card.
+                if self.eat_words(&["object", "put", "into", "a", "graveyard"]) {
+                    return Ok(Replaces::ObjectToGraveyard(f));
+                }
             }
             self.pos = start;
         }

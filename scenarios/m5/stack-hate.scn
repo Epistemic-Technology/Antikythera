@@ -1,0 +1,516 @@
+# Modern stack and lock pieces: Stifle and Trickbind (countering
+# activated and triggered abilities, CR 701.6b; Trickbind's split second,
+# CR 702.61, and its ban on the countered permanent's activated
+# abilities, CR 602.5), Spell Queller (a spell exiled from the stack, cast
+# by its owner when the Queller leaves, CR 607.2a, 608.2g), Lavinia,
+# Azorius Renegade (a cast ban bounded by the caster's lands, X counted
+# as chosen, CR 202.3e; spells cast with no mana spent countered), Aven
+# Mindcensor (searches of the top four cards only, CR 701.19), Null Rod
+# (artifacts' activated abilities, mana abilities too, CR 602.5),
+# Sanctifier en-Vec (black and red permanents, spells and cards exiled
+# instead of going to a graveyard, CR 614.1a) and Alpine Moon (a chosen
+# nonbasic land name losing its land types and abilities, CR 613.1d,
+# 613.1f).
+
+# ---- Stifle ------------------------------------------------------------------
+
+scenario "Stifle: a fetchland's ability is countered; the land is gone and nothing is found" {
+  battlefield A: "Island"
+  battlefield B: "Polluted Delta"
+  hand A: "Stifle"
+  library B: "Island", "Swamp", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Polluted Delta"
+  turn 2 A: cast "Stifle" targeting "Polluted Delta" in response to trigger "Polluted Delta"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Polluted Delta"
+  assert battlefield B lacks "Island"
+  assert battlefield B lacks "Swamp"
+  assert library B count 3
+  assert graveyard A contains "Stifle"
+}
+
+scenario "Stifle: an enters trigger is countered" {
+  battlefield A: "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Stifle"
+  hand B: "Mogg War Marshal"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mogg War Marshal"
+  turn 2 A: cast "Stifle" targeting "Mogg War Marshal" in response to trigger "Mogg War Marshal"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Mogg War Marshal"
+  assert battlefield B lacks "Goblin"
+}
+
+scenario "Stifle: a spell is no target" {
+  battlefield A: "Island"
+  battlefield B: "Mountain"
+  hand A: "Stifle"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 A: cast "Stifle" targeting "Shock" in response to "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+# ---- Trickbind ---------------------------------------------------------------
+
+scenario "Trickbind: the ability is countered and the permanent can't activate again this turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Trickbind"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: cast "Trickbind" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  turn 2 end B: check cannot_activate "Prodigal Sorcerer"
+  run_to turn 2 cleanup
+  assert life A 20
+  assert graveyard A contains "Trickbind"
+}
+
+scenario "Trickbind: the ban ends with the turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Trickbind"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: cast "Trickbind" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  turn 4 upkeep B: check can_activate "Prodigal Sorcerer"
+  turn 4 upkeep B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 4 draw
+  assert life A 19
+}
+
+scenario "Trickbind: the countered land's mana ability is barred too" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mutavault", "Mountain"
+  hand A: "Trickbind"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mutavault"
+  turn 2 A: cast "Trickbind" targeting "Mutavault" in response to trigger "Mutavault"
+  turn 2 end B: check cannot_cast "Shock"
+  run_to turn 2 cleanup
+  assert is not "Mutavault" creature
+  assert untapped "Mutavault"
+}
+
+scenario "Trickbind: split second, no spell can be cast in response" {
+  battlefield A: 2 "Island"
+  battlefield B: "Prodigal Sorcerer", "Mountain"
+  hand A: "Trickbind"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: cast "Trickbind" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A in response to "Trickbind"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Trickbind: a triggered ability's source keeps its activated abilities only if it's no permanent" {
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Mountain", "Prodigal Sorcerer"
+  hand A: "Trickbind"
+  hand B: "Mogg War Marshal"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mogg War Marshal"
+  turn 2 A: cast "Trickbind" targeting "Mogg War Marshal" in response to trigger "Mogg War Marshal"
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Goblin"
+  assert life A 19
+}
+
+# ---- Spell Queller -----------------------------------------------------------
+
+scenario "Spell Queller: a spell with mana value 4 or less is exiled" {
+  battlefield A: "Plains", "Island", "Island"
+  battlefield B: "Mountain"
+  hand A: "Spell Queller"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Spell Queller" in response to "Lightning Bolt"
+  turn 2 A: trigger "Spell Queller" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert exile B contains "Lightning Bolt"
+  assert battlefield A contains "Spell Queller"
+}
+
+scenario "Spell Queller: leaving the battlefield, the owner casts the card free" {
+  battlefield A: "Plains", "Island", "Island"
+  battlefield B: "Mountain", "Mountain"
+  hand A: "Spell Queller"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Spell Queller" in response to "Lightning Bolt"
+  turn 2 A: trigger "Spell Queller" targeting "Lightning Bolt"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Spell Queller"
+  target B: player A
+  run_to turn 2 end
+  assert graveyard A contains "Spell Queller"
+  assert life A 17
+  assert graveyard B contains 2 "Lightning Bolt"
+  assert exile B count 0
+  assert untapped_count "Mountain" 0
+}
+
+scenario "Spell Queller: the owner may decline; the card stays exiled" {
+  battlefield A: "Plains", "Island", "Island"
+  battlefield B: "Mountain", "Mountain"
+  hand A: "Spell Queller"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Spell Queller" in response to "Lightning Bolt"
+  turn 2 A: trigger "Spell Queller" targeting "Lightning Bolt"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Spell Queller"
+  turn 2 B: decline "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 20
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "Spell Queller: a spell with mana value 5 is no target" {
+  battlefield A: "Plains", "Island", "Island"
+  battlefield B: 5 "Plains"
+  hand A: "Spell Queller"
+  hand B: "Serra Angel"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Serra Angel"
+  turn 2 A: cast "Spell Queller" in response to "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Spell Queller: killed before its enters trigger resolves, the spell is exiled for good" {
+  battlefield A: "Plains", "Island", "Island"
+  battlefield B: "Mountain", "Mountain"
+  hand A: "Spell Queller"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Spell Queller" in response to "Lightning Bolt"
+  turn 2 A: trigger "Spell Queller" targeting "Lightning Bolt"
+  turn 2 B: cast "Lightning Bolt" targeting "Spell Queller" in response to trigger "Spell Queller"
+  run_to turn 2 end
+  assert graveyard A contains "Spell Queller"
+  assert life A 20
+  assert exile B contains "Lightning Bolt"
+}
+
+# ---- Lavinia, Azorius Renegade -----------------------------------------------
+
+scenario "Lavinia: an opponent can't cast a noncreature spell above their land count" {
+  battlefield A: "Lavinia, Azorius Renegade"
+  battlefield B: 2 "Island", "Sol Ring"
+  hand B: "Divination", "Wind Drake", "Mind Stone"
+  start turn 2 B precombat_main
+  turn 2 B: check cannot_cast "Divination"
+  turn 2 B: check can_cast "Wind Drake"
+  turn 2 B: check can_cast "Mind Stone"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Lavinia: the bound grows with the lands" {
+  battlefield A: "Lavinia, Azorius Renegade"
+  battlefield B: 3 "Island"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Divination"
+}
+
+scenario "Lavinia: the controller is not bound" {
+  battlefield A: "Lavinia, Azorius Renegade", 2 "Island", "Sol Ring"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+}
+
+scenario "Lavinia: X is bounded by the lands" {
+  battlefield A: "Lavinia, Azorius Renegade"
+  battlefield B: 2 "Mountain", "Sol Ring"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Blaze" x 2 targeting player A
+  run_to turn 2 postcombat_main
+}
+
+scenario "Lavinia: X up to the lands is allowed" {
+  battlefield A: "Lavinia, Azorius Renegade"
+  battlefield B: 2 "Mountain", "Sol Ring"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 1 targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "Lavinia: a spell cast with no mana spent is countered" {
+  battlefield A: "Lavinia, Azorius Renegade"
+  battlefield B: 2 "Mountain"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Ornithopter"
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "Lavinia: Fireblast's mana value is above the lands, whatever its cost" {
+  battlefield A: "Lavinia, Azorius Renegade"
+  battlefield B: 2 "Mountain"
+  hand B: "Fireblast"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Fireblast" alternative targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Lavinia: a spell cast for its mana is not countered" {
+  battlefield A: "Lavinia, Azorius Renegade"
+  battlefield B: 2 "Island", "Island"
+  hand B: "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Wind Drake"
+}
+
+# ---- Aven Mindcensor ---------------------------------------------------------
+
+scenario "Aven Mindcensor: an opponent's fetch finds nothing below the top four" {
+  battlefield A: "Aven Mindcensor"
+  battlefield B: "Polluted Delta"
+  library B: "Plains", "Plains", "Plains", "Plains", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Polluted Delta"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Island"
+  assert library B contains "Island"
+  assert library B count 5
+}
+
+scenario "Aven Mindcensor: a card in the top four is found" {
+  battlefield A: "Aven Mindcensor"
+  battlefield B: "Polluted Delta"
+  library B: "Plains", "Plains", "Plains", "Island", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Polluted Delta"
+  turn 2 B: choose "Island"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Island"
+  assert library B count 4
+}
+
+scenario "Aven Mindcensor: flashed in response to the fetch" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Polluted Delta"
+  hand A: "Aven Mindcensor"
+  library B: "Plains", "Plains", "Plains", "Plains", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Polluted Delta"
+  turn 2 A: cast "Aven Mindcensor" in response to trigger "Polluted Delta"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Island"
+  assert battlefield A contains "Aven Mindcensor"
+}
+
+scenario "Aven Mindcensor: its controller searches the whole library" {
+  battlefield A: "Aven Mindcensor", "Polluted Delta"
+  library A: "Plains", "Plains", "Plains", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+}
+
+# ---- Null Rod ----------------------------------------------------------------
+
+scenario "Null Rod: artifact mana abilities can't be activated" {
+  battlefield A: "Null Rod"
+  battlefield B: 2 "Island", "Mind Stone"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: check cannot_cast "Divination"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Null Rod: an artifact creature's ability can't be activated, a creature's can" {
+  battlefield A: "Null Rod"
+  battlefield B: 6 "Plains", "Walking Ballista" with 2 +1/+1, "Prodigal Sorcerer"
+  start turn 2 B precombat_main
+  turn 2 B: check cannot_activate "Walking Ballista"
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "Null Rod: without it the artifact taps for mana" {
+  battlefield B: 2 "Island", "Mind Stone"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Divination"
+}
+
+# ---- Sanctifier en-Vec -------------------------------------------------------
+
+scenario "Sanctifier en-Vec: black and red cards in graveyards are exiled as it enters" {
+  battlefield A: 2 "Plains"
+  hand A: "Sanctifier en-Vec"
+  graveyard A: "Lightning Bolt", "Raise the Alarm"
+  graveyard B: "Vampire Nighthawk", "Shock", "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sanctifier en-Vec"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Raise the Alarm"
+  assert exile B contains "Vampire Nighthawk"
+  assert exile B contains "Shock"
+  assert graveyard B contains "Divination"
+}
+
+scenario "Sanctifier en-Vec: a red spell is exiled as it resolves" {
+  battlefield A: "Sanctifier en-Vec"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B count 0
+}
+
+scenario "Sanctifier en-Vec: a black creature dying is exiled; dies triggers don't happen" {
+  battlefield A: "Sanctifier en-Vec", "Mountain"
+  battlefield B: "Vampire Nighthawk"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Vampire Nighthawk"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Vampire Nighthawk"
+  assert graveyard B count 0
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Sanctifier en-Vec: a red creature is exiled rather than dying; its dies trigger doesn't happen" {
+  battlefield A: "Sanctifier en-Vec", "Mountain"
+  battlefield B: "Mogg War Marshal"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Mogg War Marshal"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Mogg War Marshal"
+  assert battlefield B lacks "Goblin"
+}
+
+scenario "Sanctifier en-Vec: a red token is exiled; it never dies" {
+  battlefield A: "Sanctifier en-Vec", "Mountain", "Blood Artist"
+  battlefield B: "Goblin"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Goblin"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Sanctifier en-Vec: without it, the token dies" {
+  battlefield A: "Mountain", "Blood Artist"
+  battlefield B: "Goblin"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Goblin"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Sanctifier en-Vec: a red discarded card is exiled; other cards are not" {
+  battlefield A: "Sanctifier en-Vec"
+  battlefield B: "Swamp"
+  hand A: "Lightning Bolt", "Divination"
+  hand B: "Thoughtseize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thoughtseize" targeting player A
+  turn 2 precombat_main B: discard "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert exile B contains "Thoughtseize"
+}
+
+scenario "Sanctifier en-Vec: protection from red, Lightning Bolt can't target it" {
+  battlefield A: "Sanctifier en-Vec"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Sanctifier en-Vec"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Sanctifier en-Vec: a white creature dies normally" {
+  battlefield A: "Sanctifier en-Vec", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert exile A contains "Shock"
+}
+
+# ---- Alpine Moon -------------------------------------------------------------
+
+scenario "Alpine Moon: the named land an opponent controls taps for any color and can't animate" {
+  battlefield A: "Mountain"
+  battlefield B: "Mutavault", "Polluted Delta"
+  hand A: "Alpine Moon"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Mutavault"
+  turn 2 B: check cannot_activate "Mutavault"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Alpine Moon: the controller's own land with the name is unaffected" {
+  battlefield A: "Mountain", "Mutavault"
+  battlefield B: "Mutavault"
+  hand A: "Alpine Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 3 A: activate "Mutavault"
+  run_to turn 3 begin_combat
+  assert is A "Mutavault" creature
+}
+
+scenario "Alpine Moon: a named tapland enters untapped and its trigger is lost" {
+  battlefield A: "Mountain"
+  hand A: "Alpine Moon"
+  hand B: "Temple of Epiphany"
+  library B: "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 2 B: play "Temple of Epiphany"
+  run_to turn 2 postcombat_main
+  assert untapped "Temple of Epiphany"
+  assert is not "Temple of Epiphany" creature
+}

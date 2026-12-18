@@ -1,0 +1,9 @@
+card "Sanctifier en-Vec" {
+  oracle_id 810d3afe-c644-444f-a4d9-88b323f0b581
+  cost {W}{W}
+  type Creature — Human Cleric
+  pt 2/2
+  keywords protection from black, protection from red
+  triggered when this enters: exile all black or red card from graveyard of each player
+  replace black or red object put into a graveyard: exile
+}

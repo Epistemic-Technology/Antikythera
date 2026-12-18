@@ -11454,6 +11454,11 @@ impl Compiler<'_> {
             Replaces::BeginExtraTurn => CoreReplaces::BeginExtraTurn,
             Replaces::FilteredToGraveyard(f) => CoreReplaces::FilteredToGraveyard {
                 filter: self.filter(f),
+                objects: false,
+            },
+            Replaces::ObjectToGraveyard(f) => CoreReplaces::FilteredToGraveyard {
+                filter: self.filter(f),
+                objects: true,
             },
             Replaces::CreateTokens {
                 creature,
@@ -13269,6 +13274,16 @@ impl Compiler<'_> {
                 let f = self.filter(filter);
                 AbilityDef::PlayerStatic {
                     kind: antikythera_core::card::PlayerStaticKind::CantCastBy {
+                        players: *players,
+                        spells: self.pool.intern_filter(f),
+                    },
+                    condition: None,
+                }
+            }
+            Ability::CantCastAboveLands { players, filter } => {
+                let f = self.filter(filter);
+                AbilityDef::PlayerStatic {
+                    kind: antikythera_core::card::PlayerStaticKind::CantCastAboveLands {
                         players: *players,
                         spells: self.pool.intern_filter(f),
                     },

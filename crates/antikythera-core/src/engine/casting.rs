@@ -10959,6 +10959,15 @@ impl GameState {
                 .map_or(max_x, |cap| max_x.min(cap)),
             Some(_) => max_x,
         };
+        // "Each opponent can't cast noncreature spells with mana value
+        // greater than the number of lands that player controls." (Lavinia,
+        // Azorius Renegade): X keeps the mana value within the bound.
+        let max_x = match ability {
+            None if self.player_static_sources > 0 => self
+                .lands_x_cap(self.objects[spell].def, caster)
+                .map_or(max_x, |cap| max_x.min(cap)),
+            _ => max_x,
+        };
         // "As an additional cost to cast this spell, pay X life": no more
         // than the caster's life (CR 119.4).
         let life_x = match ability {
@@ -20720,6 +20729,9 @@ impl GameState {
                 None => return,
             },
         };
+        // "that player searches the top four cards of that library
+        // instead" (Aven Mindcensor).
+        let top_limit = self.search_limit(p);
         let mut found: Vec<ObjId> = Vec::new();
         let mut declined = false;
         for (filter, name, n) in &slots {
@@ -20740,6 +20752,7 @@ impl GameState {
                     .library
                     .iter()
                     .rev()
+                    .take(top_limit)
                     .chain(graveyard_cards.iter().rev())
                     .chain(hand_cards.iter())
                 {
@@ -23818,12 +23831,13 @@ impl GameState {
                         continue;
                     };
                     let name = self.pool.get(def).name.clone();
+                    let top_limit = self.search_limit(ctx.controller);
                     let ps = self.player(owner_ctl);
                     let cards: Vec<ObjId> = ps
                         .graveyard
                         .iter()
                         .chain(ps.hand.iter())
-                        .chain(ps.library.iter())
+                        .chain(ps.library.iter().rev().take(top_limit))
                         .copied()
                         .filter(|c| self.pool.get(self.objects[*c].def).name == name)
                         .collect();
@@ -23895,6 +23909,7 @@ impl GameState {
                     crate::card::NameSearch::UpTo(n) => usize::from(*n),
                     _ => usize::MAX,
                 };
+                let top_limit = self.search_limit(ctx.controller);
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
                         continue;
@@ -23903,7 +23918,7 @@ impl GameState {
                     let cards: Vec<ObjId> = ps
                         .hand
                         .iter()
-                        .chain(ps.library.iter())
+                        .chain(ps.library.iter().rev().take(top_limit))
                         .chain(ps.graveyard.iter())
                         .copied()
                         .filter(|c| self.pool.get(self.objects[*c].def).name == name)
@@ -25086,6 +25101,7 @@ impl GameState {
             Effect::SearchRandomOfDifferent { filter, n } => {
                 let p = ctx.controller;
                 self.log_event(crate::card::TurnEvent::Searched, p, 1);
+                let top_limit = self.search_limit(p);
                 let mut found: Vec<ObjId> = Vec::new();
                 while found.len() < usize::from(*n) {
                     let options: Vec<Choice> = self
@@ -25093,6 +25109,7 @@ impl GameState {
                         .library
                         .iter()
                         .rev()
+                        .take(top_limit)
                         .copied()
                         .filter(|id| {
                             !found.contains(id) && {
@@ -28610,6 +28627,41 @@ impl GameState {
                 more,
             } => {
                 if *play && self.play_free_land(ctx, *what) {
+                    return;
+                }
+                // "the exiled card's owner may cast that card" (Spell
+                // Queller): each card's owner is offered it.
+                if more.by_owner
+                    && let Some(r) = *what
+                {
+                    let cards: Vec<ObjId> = self
+                        .recipients(ctx, r)
+                        .into_iter()
+                        .filter_map(|t| match t {
+                            Target::Object(id) => Some(id),
+                            Target::Player(_) => None,
+                        })
+                        .collect();
+                    let mut owners: SmallVec<[PlayerId; 2]> = SmallVec::new();
+                    for id in cards {
+                        if let Some(o) = self.objects.get(id)
+                            && !owners.contains(&o.owner)
+                        {
+                            owners.push(o.owner);
+                        }
+                    }
+                    let controller = ctx.controller;
+                    let mut did = false;
+                    // Each owner casts only their own cards (`owned`).
+                    let mut mine = *more;
+                    mine.owned = true;
+                    for owner in owners {
+                        ctx.controller = owner;
+                        self.cast_free(ctx, Some(r), filter.as_ref(), *max_mv, *exile, mine);
+                        did |= ctx.did;
+                    }
+                    ctx.controller = controller;
+                    ctx.did = did;
                     return;
                 }
                 self.cast_free(ctx, *what, filter.as_ref(), *max_mv, *exile, *more);

@@ -4708,7 +4708,11 @@ impl Decompiler<'_> {
                 CoreReplaces::FlipCoins => Replaces::FlipCoins,
                 CoreReplaces::Proliferate => Replaces::Proliferate,
                 CoreReplaces::BeginExtraTurn => Replaces::BeginExtraTurn,
-                CoreReplaces::FilteredToGraveyard { filter } => {
+                CoreReplaces::FilteredToGraveyard {
+                    filter,
+                    objects: true,
+                } => Replaces::ObjectToGraveyard(self.filter(filter)),
+                CoreReplaces::FilteredToGraveyard { filter, .. } => {
                     Replaces::FilteredToGraveyard(self.filter(filter))
                 }
                 CoreReplaces::CreateTokens {
@@ -4987,6 +4991,14 @@ impl Decompiler<'_> {
                 players: *players,
                 filter: self.filter(self.pool.filter(*spells)),
                 additional: false,
+            },
+            AbilityDef::PlayerStatic {
+                kind:
+                    antikythera_core::card::PlayerStaticKind::CantCastAboveLands { players, spells },
+                ..
+            } => Ability::CantCastAboveLands {
+                players: *players,
+                filter: self.filter(self.pool.filter(*spells)),
             },
             AbilityDef::PlayerStatic {
                 kind: antikythera_core::card::PlayerStaticKind::CantCastBy { players, spells },
