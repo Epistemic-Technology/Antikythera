@@ -456,10 +456,14 @@ touch the most played cards come first.
 
 ### Copying
 
-- **Name bans compare definitions, not names.** `NameRule` bans (Reflector
-  Mage, Meddling Mage) read the definition, though name filters now compare
-  names: Reflector Mage bouncing a Clone copying something bans "Clone", not
-  the copied name, and a set name or a copy keeping its own name is missed.
+- **Reflector Mage's ban is the definition's name, not the permanent's.**
+  `Effect::BanOwnerName` records the returned permanent's definition (a
+  `NameRule`), so a name an effect gave it (Witness Protection's "Legitimate
+  Businessperson", `Modification::SetName`) or a copy keeping its own name
+  (CR 707.9b) is missed. A copy's definition is the copied card's, so a
+  Clone copying Grizzly Bears bans Grizzly Bears (`exiled-name.scn`). The
+  chosen-name bans (Meddling Mage's static, Conjurer's Ban) choose a name and
+  are right.
 - **A copy of a face-down creature counts as face down.** Face-down status is
   modelled as the definition, which a Clone copies (CR 707.2: status isn't
   copied). `CloneTest`.
@@ -784,7 +788,14 @@ touch the most played cards come first.
   The Destruction of Praxis: the count is taken a second time for the
   condition instead of once.
 - **"The rest" and "not chosen this way" read the resolution's last choice
-  only.**
+  only** (`Recipient::Rest`, `StatusQuals::unchosen`, from `this_way`). One
+  choice gathers every player's picks (`ChooseFor`, `PlayerChooses`), so no
+  card reaches it: each card using them (Cataclysmic Gearhulk, Ajani, Nacatl
+  Avenger -4, Liliana, Dreadhorde General -9, Tragic Arrogance, Razia's
+  Purification, Single Combat, Consuming Tide, The Eternal Wanderer,
+  Duneblast, Mount Doom, Archfiend of Depravity) makes one choice and reads
+  it next. A card choosing twice before "the rest" would read the second.
+  `scenarios/m5/player-choices.scn`.
 
 ## 3. The engine chooses for the player
 

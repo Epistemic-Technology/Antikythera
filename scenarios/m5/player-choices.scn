@@ -275,3 +275,48 @@ scenario "Riches: the opponent chooses which creature you gain control of" {
   assert battlefield B contains "Serra Angel"
   assert exile A contains "Rags // Riches"
 }
+
+# "Each opponent chooses an artifact, a creature, an enchantment, and a
+# planeswalker from among the nonland permanents they control, then
+# sacrifices the rest." (Ajani, Nacatl Avenger's -4): B keeps what B chose,
+# and Ajani's controller loses nothing.
+scenario "Ajani, Nacatl Avenger -4: each opponent keeps one of each type and sacrifices the rest" {
+  battlefield A: "Ajani, Nacatl Avenger" with 4 loyalty, "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Wind Drake", "Sol Ring", "Bonesplitter", "Glorious Anthem", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Ajani, Nacatl Avenger" ability 3
+  turn 3 B: choose "Bonesplitter"
+  turn 3 B: choose "Wind Drake"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Bonesplitter"
+  assert battlefield B contains "Wind Drake"
+  assert battlefield B contains "Glorious Anthem"
+  assert battlefield B contains "Forest"
+  assert graveyard B contains "Sol Ring"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+# Liliana, Dreadhorde General's -4: "Each player sacrifices two
+# creatures." Each player chooses their own two; her controller draws for
+# each of theirs that dies.
+scenario "Liliana, Dreadhorde General -4: each player sacrifices two creatures of their choice" {
+  battlefield A: "Liliana, Dreadhorde General", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  battlefield B: "Wind Drake", "Savannah Lions", "Air Elemental"
+  library A: "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Liliana, Dreadhorde General" ability 2
+  turn 3 A: choose "Grizzly Bears"
+  turn 3 A: choose "Hill Giant"
+  turn 3 B: choose "Wind Drake"
+  turn 3 B: choose "Savannah Lions"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Air Elemental"
+  assert graveyard B contains "Wind Drake"
+  assert graveyard B contains "Savannah Lions"
+  assert hand A count 2
+}
