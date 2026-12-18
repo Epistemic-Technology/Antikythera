@@ -54,3 +54,40 @@ scenario "two winding constrictors add two to a player's counters" {
   run_to turn 1 begin_combat
   assert energy A 3
 }
+
+# ---- Scrap Trawler ---------------------------------------------------------------
+
+scenario "scrap trawler returns an artifact card of lesser mana value than the one that went to the graveyard" {
+  battlefield A: "Scrap Trawler", "Arcbound Ravager" with 1 +1/+1, "Mind Stone"
+  graveyard A: "Chromatic Star", "Ichor Wellspring"
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Mind Stone"
+  illegal turn 1 A: trigger "Scrap Trawler" targeting "Ichor Wellspring"
+  turn 1 A: trigger "Scrap Trawler" targeting "Chromatic Star"
+  run_to turn 1 begin_combat
+  assert hand A contains "Chromatic Star"
+  assert graveyard A contains "Ichor Wellspring"
+  assert graveyard A contains "Mind Stone"
+}
+
+scenario "scrap trawler triggers on its own death, by its mana value as it last existed" {
+  battlefield A: "Scrap Trawler", "Arcbound Ravager" with 1 +1/+1
+  graveyard A: "Ichor Wellspring", "Myr Enforcer"
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Scrap Trawler"
+  illegal turn 1 A: trigger "Scrap Trawler" targeting "Myr Enforcer"
+  turn 1 A: trigger "Scrap Trawler" targeting "Ichor Wellspring"
+  run_to turn 1 begin_combat
+  assert hand A contains "Ichor Wellspring"
+  assert counters "Arcbound Ravager" +1/+1 2
+}
+
+scenario "scrap trawler ignores an opponent's artifact" {
+  battlefield A: "Scrap Trawler", "Mountain"
+  battlefield B: "Scrap Trawler"
+  graveyard A: "Chromatic Star"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting B "Scrap Trawler"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Scrap Trawler"
+  assert graveyard A contains "Chromatic Star"
+  assert hand A count 0
+}

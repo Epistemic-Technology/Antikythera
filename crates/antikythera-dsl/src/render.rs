@@ -17694,6 +17694,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let o = ctx.obj(what[0]).replacen(" from your graveyard", "", 1);
                 return Clause::imperative(format!("return {o} from your graveyard to your hand"));
             }
+            // "return to your hand target artifact card in your graveyard
+            // with lesser mana value" (Scrap Trawler).
+            if let [Recipient::Target(t)] = what.as_slice()
+                && let Target::GraveyardCard {
+                    filter, who: Who::You, ..
+                } = ctx.targets[*t].base()
+                && filter.same == Some(SameRef::LesserManaValue)
+            {
+                let o = ctx.obj(what[0]);
+                if let Some(head) = o.strip_suffix(" with lesser mana value from your graveyard") {
+                    return Clause::imperative(format!(
+                        "return to your hand {head} in your graveyard with lesser mana value"
+                    ));
+                }
+            }
             let o = if all {
                 ctx.obj_all(what[0])
             } else if what.len() == 1 {
@@ -31479,6 +31494,25 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!(
                 "{dies} or is put into exile{}",
                 if *from_bf { " from the battlefield" } else { "" }
+            )
+        }
+        // "Whenever this creature dies or another artifact you control is
+        // put into a graveyard from the battlefield" (Scrap Trawler): only
+        // creatures die (CR 700.4).
+        Trigger::Dies(TriggerObj::ThisOr(f))
+            if f.types == [CardType::Artifact]
+                && f.or.is_none()
+                && ctx.card.types.contains(&CardType::Creature) =>
+        {
+            ctx.source_mentioned = true;
+            let p = trigger_filter_a(f, ctx.card);
+            let p = p
+                .strip_prefix("an ")
+                .or_else(|| p.strip_prefix("a "))
+                .unwrap_or(&p);
+            format!(
+                "whenever {} dies or another {p} is put into a graveyard from the battlefield",
+                this_ref(ctx.card)
             )
         }
         Trigger::Dies(o @ TriggerObj::ThisOr(_)) => {
