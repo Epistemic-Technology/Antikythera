@@ -5433,7 +5433,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.relation == Relation::Other && !f.other_than_this {
         words.push("other".to_string());
     }
-    if f.status.enchanted == Some(true) && !f.enchanted_late {
+    if f.status.enchanted == Some(true) && !f.enchanted_late && !f.status.aura_other {
         words.push("enchanted".to_string());
     }
     if f.status.equipped && !f.equipped_late {
@@ -6095,6 +6095,14 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     };
     if f.status.enchanted == Some(false) {
         that(&mut s, " that isn't enchanted", " that aren't enchanted");
+    }
+    // "creature with another Aura attached to it" (Daybreak Coronet).
+    if f.status.aura_other {
+        let _ = write!(
+            s,
+            " with another Aura attached to {}",
+            if plural_form { "them" } else { "it" }
+        );
     }
     // "another creature with a Communicator attached to it" (Combadge).
     if let Some(sub) = &f.attached_sub {
@@ -16888,6 +16896,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(s)
         }
+        // "Separate all permanents target player controls into two piles.
+        // That player sacrifices all permanents in the pile of their
+        // choice." (Liliana of the Veil).
+        Effect::PermanentPilesSacrifice { who } => Clause::imperative(format!(
+            "separate all permanents {} controls into two piles. That player sacrifices all permanents in the pile of their choice",
+            ctx.obj(*who)
+        )),
         Effect::SwitchPt { to } => {
             let o = ctx.obj(*to);
             // "Switch the power and toughness of each of up to two target

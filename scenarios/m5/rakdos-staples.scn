@@ -1,0 +1,265 @@
+# Liliana of the Veil, Grief, Fury, Price of Progress, Daybreak Coronet
+# (the rakdos-staples round of Modern staples).
+
+scenario "Liliana of the Veil +1: each player discards a card of their choice" {
+  battlefield A: "Liliana of the Veil"
+  hand A: "Forest", "Lightning Bolt"
+  hand B: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  turn 1 precombat_main A: discard "Forest"
+  turn 1 precombat_main B: discard "Island"
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 4
+  assert graveyard A contains "Forest"
+  assert hand A contains "Lightning Bolt"
+  assert graveyard B contains "Island"
+  assert hand B contains "Shock"
+}
+
+scenario "Liliana of the Veil +1 with empty hands still adds loyalty" {
+  battlefield A: "Liliana of the Veil"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 4
+  assert graveyard B contains "Shock"
+}
+
+scenario "Liliana of the Veil -2: the targeted player picks which creature to sacrifice" {
+  battlefield A: "Liliana of the Veil"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 2 targeting player B
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 1
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Liliana of the Veil: one loyalty ability a turn, and -6 needs six loyalty" {
+  battlefield A: "Liliana of the Veil"
+  battlefield B: "Grizzly Bears"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Liliana of the Veil" ability 3 targeting player B
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  run_to turn 1 postcombat_main
+  illegal turn 1 postcombat_main A: activate "Liliana of the Veil" ability 2 targeting player B
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Liliana of the Veil -6: the opponent sacrifices the pile they choose" {
+  battlefield A: "Liliana of the Veil" with 6 loyalty
+  battlefield B: "Grizzly Bears", "Hill Giant", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 3 targeting player B
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Island"
+  turn 1 A: choose done
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Island"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Swamp"
+  assert graveyard A contains "Liliana of the Veil"
+}
+
+scenario "Liliana of the Veil -6: an Aura can go in the other pile from its creature" {
+  battlefield A: "Liliana of the Veil" with 7 loyalty
+  battlefield B: "Grizzly Bears", "Rancor" on "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 3 targeting player B
+  turn 1 A: choose "Rancor"
+  turn 1 A: choose done
+  turn 1 B: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 1
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Forest"
+  assert battlefield B lacks "Rancor"
+}
+
+scenario "Liliana of the Veil -6: an empty pile may be chosen, sacrificing nothing" {
+  battlefield A: "Liliana of the Veil" with 6 loyalty
+  battlefield B: "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 3 targeting player B
+  turn 1 A: choose done
+  turn 1 B: choose "1"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Island"
+}
+
+scenario "Liliana of the Veil -6 can target her own controller" {
+  battlefield A: "Liliana of the Veil" with 8 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 3 targeting player A
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Liliana of the Veil"
+}
+
+scenario "Grief evoked: take a nonland card, then Grief is sacrificed" {
+  hand A: "Grief", "Thoughtseize"
+  hand B: "Lightning Bolt", "Tarmogoyf", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 precombat_main A: discard "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert hand B contains "Lightning Bolt"
+  assert hand B contains "Mountain"
+  assert exile A contains "Thoughtseize"
+  assert graveyard A contains "Grief"
+}
+
+scenario "Grief: a land can't be taken" {
+  hand A: "Grief", "Thoughtseize"
+  hand B: "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" alternative discarding "Thoughtseize"
+  turn 1 A: trigger "Grief" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+}
+
+scenario "Grief's evoke exiles only a black card" {
+  hand A: "Grief", "Lightning Bolt"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grief" alternative discarding "Lightning Bolt"
+  run_to turn 1 end
+  assert hand A contains "Grief"
+}
+
+scenario "Grief hard cast stays, with menace" {
+  battlefield A: 4 "Swamp"
+  hand A: "Grief"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grief"
+  assert has "Grief" menace
+  assert graveyard B contains "Shock"
+}
+
+scenario "Fury evoked divides 4 damage among creatures and planeswalkers" {
+  hand A: "Fury", "Lightning Bolt"
+  battlefield B: "Grizzly Bears", "Dark Confidant", "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears", "Dark Confidant", "Jace Beleren" dividing 2, 1, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Dark Confidant"
+  assert counters "Jace Beleren" loyalty 2
+  assert graveyard A contains "Fury"
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Fury evoked: one creature may take all 4" {
+  hand A: "Fury", "Lightning Bolt"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" alternative discarding "Lightning Bolt"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Fury hard cast stays and strikes twice" {
+  battlefield A: 5 "Mountain"
+  hand A: "Fury"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury"
+  turn 1 A: trigger "Fury" targeting "Grizzly Bears" dividing 4
+  run_to turn 3 precombat_main
+  turn 3 A: attack "Fury"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Fury"
+}
+
+scenario "Fury's evoke exiles only a red card" {
+  hand A: "Fury", "Thoughtseize"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fury" alternative discarding "Thoughtseize"
+  run_to turn 1 end
+  assert hand A contains "Fury"
+}
+
+scenario "Price of Progress: twice each player's nonbasic lands" {
+  battlefield A: 2 "Mountain", "Bloodstained Mire"
+  battlefield B: "Steam Vents", "Breeding Pool", "Hallowed Fountain", "Island"
+  hand A: "Price of Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Price of Progress"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 14
+}
+
+scenario "Price of Progress: basics only, no damage" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island", "Snow-Covered Island"
+  hand A: "Price of Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Price of Progress"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Daybreak Coronet can't enchant a creature with no Aura" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  hand A: "Daybreak Coronet"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Daybreak Coronet" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Daybreak Coronet"
+}
+
+scenario "Daybreak Coronet on an enchanted creature: +3/+3, first strike, vigilance, lifelink" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Rancor" on "Grizzly Bears"
+  hand A: "Daybreak Coronet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daybreak Coronet" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 7 5
+  assert has "Grizzly Bears" first_strike
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" lifelink
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert life A 27
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Daybreak Coronet goes to the graveyard when the other Aura leaves" {
+  battlefield A: "Grizzly Bears", "Rancor" on "Grizzly Bears", "Daybreak Coronet" on "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  assert pt "Grizzly Bears" 7 5
+  turn 1 B: cast "Disenchant" targeting "Rancor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Daybreak Coronet"
+  assert pt "Grizzly Bears" 2 2
+}

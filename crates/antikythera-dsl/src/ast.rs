@@ -11992,6 +11992,13 @@ pub enum Effect {
     /// sacrifice creatures and discard cards the same way." (Restore
     /// Balance; the first step is lands).
     Balance(Vec<antikythera_core::card::BalanceKind>),
+    /// `target player sacrifices chosen pile of permanents`: "Separate all
+    /// permanents target player controls into two piles. That player
+    /// sacrifices all permanents in the pile of their choice." (Liliana of
+    /// the Veil).
+    PermanentPilesSacrifice {
+        who: Recipient,
+    },
     /// `reshuffle permanents you own and reveal that many`: "Shuffle all
     /// permanents you own into your library, then reveal that many cards
     /// from the top of your library. Put all non-Aura permanent cards

@@ -16392,6 +16392,13 @@ impl P {
                     to: subject,
                 })
             }
+            // "Separate all permanents target player controls into two
+            // piles. That player sacrifices all permanents in the pile of
+            // their choice." (Liliana of the Veil).
+            "sacrifices" if self.at_words(&["chosen", "pile", "of", "permanents"]) => {
+                self.pos += 4;
+                Ok(Effect::PermanentPilesSacrifice { who: subject })
+            }
             "sacrifices" | "sacrifice"
                 if (self.at_word("that") && !self.at_words(&["that", "much"]))
                     || self.at_word("it")
@@ -29650,6 +29657,7 @@ impl P {
                         | (Some("other"), Some("than"))
                         | (Some("controller"), Some("of"))
                         | (Some("with" | "without"), Some("aura"))
+                        | (Some("with"), Some("other"))
                         | (
                             Some("with"),
                             Some(
@@ -30867,6 +30875,16 @@ impl P {
                 {
                     f.status.toxic = true;
                     self.pos += 2;
+                }
+                // "with another Aura attached to it" (Daybreak Coronet).
+                "with"
+                    if self.word_at(1).as_deref() == Some("other")
+                        && self.word_at(2).as_deref() == Some("aura")
+                        && f.status.enchanted.is_none() =>
+                {
+                    self.pos += 3;
+                    f.status.enchanted = Some(true);
+                    f.status.aura_other = true;
                 }
                 // "with a Communicator attached to it" (Combadge).
                 "with"

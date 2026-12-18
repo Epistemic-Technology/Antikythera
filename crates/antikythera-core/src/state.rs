@@ -7724,6 +7724,25 @@ impl GameState {
         }
     }
 
+    /// "Enchant creature with another Aura attached to it" (Daybreak
+    /// Coronet, `StatusQuals::aura_other`): attached, `aura` needs an Aura
+    /// other than itself on `target` (CR 704.5m).
+    pub fn other_aura_ok(&self, spec: TargetSpec, aura: ObjId, target: ObjId) -> bool {
+        let TargetSpec::Filtered(f) = spec else {
+            return true;
+        };
+        if !self.pool.filter(f).status.aura_other {
+            return true;
+        }
+        self.battlefield.iter().any(|a| {
+            *a != aura
+                && self.objects[*a].attached_to == Some(target)
+                && self
+                    .characteristics(*a)
+                    .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+        })
+    }
+
     pub fn is_legal_attachment(&self, spec: TargetSpec, target: ObjId) -> bool {
         let Some(obj) = self.objects.get(target) else {
             return false;

@@ -3463,6 +3463,60 @@ impl GameState {
         (get, may)
     }
 
+    /// `Effect::PermanentPilesSacrifice` (Liliana of the Veil): `me`
+    /// separates every permanent `p` controls into two piles (CR 700.3;
+    /// `choose "X"` puts one in the first pile, `choose done` leaves the
+    /// rest in the second), then `p` picks a pile (`choose "1"` or `"2"`)
+    /// and sacrifices everything in it at once (CR 701.21a: only their own
+    /// permanents, which these all are).
+    #[cold]
+    #[inline(never)]
+    fn permanent_piles_sacrifice(&mut self, me: PlayerId, p: PlayerId, def: crate::card::CardRef) {
+        if self.player(p).lost.is_some() {
+            return;
+        }
+        let mut second: Vec<ObjId> = self.permanents_of(p).collect();
+        let mut first: Vec<ObjId> = Vec::new();
+        while !second.is_empty() {
+            let mut options: Vec<Choice> = second
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            options.push(Choice::Done);
+            let k = self.choose_mid(me, DecisionKind::ChooseCard, options);
+            match second.get(k).copied() {
+                Some(id) => {
+                    second.remove(k);
+                    first.push(id);
+                }
+                None => break,
+            }
+        }
+        // CR 700.3: the chooser sees both piles; the separator decides
+        // which is "1" (the one built) and which "2" (the rest).
+        // No permanents at all: two empty piles, nothing to sacrifice.
+        if first.is_empty() && second.is_empty() {
+            return;
+        }
+        let k = self.choose_mid(
+            p,
+            DecisionKind::ChooseOption { def },
+            vec![Choice::Mode(0), Choice::Mode(1)],
+        );
+        let chosen = if k == 0 { first } else { second };
+        let together = self.begin_together(chosen.len());
+        for id in chosen {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+            {
+                self.sacrifice(id);
+            }
+        }
+        self.end_together(together);
+    }
+
     /// `Effect::Balance` (Restore Balance): for each step, the fewest
     /// any player has; each player in turn order from the active player
     /// chooses that many of theirs to keep (CR 608.2d; the ruling: each
@@ -24934,6 +24988,12 @@ impl GameState {
             }
             Effect::ChooseFor(spec) => self.choose_for(ctx, spec),
             Effect::Balance(kinds) => self.balance(kinds),
+            Effect::PermanentPilesSacrifice { who } => {
+                if let Some(Target::Player(p)) = self.recipients(ctx, *who).first().copied() {
+                    let def = self.source_def(ctx);
+                    self.permanent_piles_sacrifice(ctx.controller, p, def);
+                }
+            }
             Effect::ReshufflePermanents => self.reshuffle_permanents(ctx.controller),
             Effect::Trickery(n) => {
                 if let Some(Target::Object(id)) = ctx.targets.get(usize::from(*n)).copied() {

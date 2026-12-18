@@ -1,0 +1,9 @@
+card "Grief" {
+  oracle_id 0d6b89dc-23fb-48e9-a54b-cea2838ae7c8
+  cost {2}{B}{B}
+  type Creature — Elemental Incarnation
+  pt 3/2
+  keywords menace
+  triggered when this enters: target opponent reveals hand discarding nonland card
+  evoke exile black card from hand
+}

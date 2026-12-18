@@ -2021,6 +2021,13 @@ pub struct StatusQuals {
     /// and an attack ban; elsewhere nothing matches.
     #[serde(default)]
     pub aura_yours: bool,
+    /// With `enchanted`, "with another Aura attached to it" (Daybreak
+    /// Coronet's "Enchant creature with another Aura attached to it"): an
+    /// Aura is attached to it, and once the Aura with this enchant ability
+    /// is attached (CR 704.5m), one other than that Aura. Elsewhere it
+    /// reads as `enchanted`.
+    #[serde(default)]
+    pub aura_other: bool,
     /// "with warp" (CR 702.185): the card has warp. Judged on the card.
     #[serde(default)]
     pub has_warp: bool,
@@ -2228,6 +2235,7 @@ impl StatusQuals {
             || self.nameless
             || self.kicked
             || self.aura_yours
+            || self.aura_other
             || self.has_warp
             || self.has_flashback
             || self.has_activated
@@ -10360,6 +10368,15 @@ pub enum Effect {
     /// (knowing the choices before theirs), then everything not kept
     /// sacrificed or discarded at once.
     Balance(Vec<BalanceKind>),
+    /// "Separate all permanents target player controls into two piles.
+    /// That player sacrifices all permanents in the pile of their choice."
+    /// (Liliana of the Veil): the controller separates every permanent
+    /// `who` controls into two piles (CR 700.3: a pile may be empty, and an
+    /// Aura may go in a pile apart from what it enchants), then `who`
+    /// chooses a pile and sacrifices every permanent in it at once.
+    PermanentPilesSacrifice {
+        who: Recipient,
+    },
     /// "Shuffle all permanents you own into your library, then reveal
     /// that many cards from the top of your library. Put all non-Aura
     /// permanent cards revealed this way onto the battlefield, then do the
@@ -10832,6 +10849,7 @@ impl Effect {
                 | Effect::PlayerChooses { .. }
                 | Effect::ChooseFor(_)
                 | Effect::Balance(_)
+                | Effect::PermanentPilesSacrifice { .. }
                 | Effect::ReshufflePermanents
                 | Effect::PickTarget { .. }
                 | Effect::AddCountersOneOf { .. }

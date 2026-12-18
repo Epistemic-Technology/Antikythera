@@ -10321,6 +10321,9 @@ impl Compiler<'_> {
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
             Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
+            Effect::PermanentPilesSacrifice { who } => {
+                out.push(CoreEffect::PermanentPilesSacrifice { who: r(*who) });
+            }
             Effect::ReshufflePermanents => out.push(CoreEffect::ReshufflePermanents),
             Effect::Trickery(n) => out.push(CoreEffect::Trickery(*n)),
             Effect::GrantFlashback {

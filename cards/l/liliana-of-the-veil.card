@@ -1,0 +1,9 @@
+card "Liliana of the Veil" {
+  oracle_id 0ba134d8-ee7d-48ec-8dc6-57942b8e9261
+  cost {1}{B}{B}
+  type Legendary Planeswalker — Liliana
+  loyalty 3
+  loyalty +1: each player discards 1 cards
+  loyalty -2: target player sacrifices 1 creature bare
+  loyalty -6: target player sacrifices chosen pile of permanents
+}
