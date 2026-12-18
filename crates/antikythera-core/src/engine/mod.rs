@@ -1084,6 +1084,19 @@ impl GameState {
                     if let Some((p, card, alt)) =
                         self.exile_casts.as_mut().and_then(|e| e.pending.pop())
                     {
+                        // A discovered card (CR 701.57a) not cast after all
+                        // goes to its owner's hand.
+                        let discovered = self.exile_casts.as_mut().is_some_and(|e| {
+                            let i = e.discovered.iter().position(|c| *c == card);
+                            i.map(|i| e.discovered.swap_remove(i)).is_some()
+                        });
+                        let to_hand = |s: &mut Self| {
+                            if discovered
+                                && s.objects.get(card).is_some_and(|o| o.zone == Zone::Exile)
+                            {
+                                s.move_object(card, Zone::Hand, false);
+                            }
+                        };
                         // From exile, the hand (Mad Wizard's Lair), a
                         // graveyard (The Dawning Archaic), or the top of a
                         // library looked at (Planetarium of Wan Shi Tong).
@@ -1118,6 +1131,7 @@ impl GameState {
                                 if self.objects[card].cast.copy() {
                                     self.remove_from_game(card);
                                 }
+                                to_hand(self);
                                 continue;
                             }
                             // An Adventure or Omen chosen for it (CR 715.3).
@@ -1134,6 +1148,8 @@ impl GameState {
                                     ..cast_way::CastWay::new(card, alt)
                                 },
                             );
+                        } else {
+                            to_hand(self);
                         }
                         // The effect's rider went with the cast
                         // (`begin_way` kept it for the payment).

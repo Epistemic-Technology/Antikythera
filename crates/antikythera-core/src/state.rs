@@ -455,6 +455,10 @@ pub struct ExileCasts {
     /// permission says "If you cast a spell this way, that creature enters
     /// with a finality counter on it." (`PlayExiledMore::finality`).
     pub finality: Vec<ObjId>,
+    /// Pending cards found by discover (CR 701.57a): one not cast after
+    /// all ("If you don't cast it, put that card into your hand"), its
+    /// targets gone as the cast begins, goes to its owner's hand.
+    pub discovered: Vec<ObjId>,
 }
 
 /// `PlayableExile::own_ends` for a warped card exiled this turn: castable

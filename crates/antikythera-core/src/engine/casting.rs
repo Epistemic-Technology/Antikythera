@@ -9794,13 +9794,18 @@ impl GameState {
         // The spell cast has the lesser mana value, whichever face it
         // is (CR 702.85a; discover, CR 701.57a).
         let below = |st: &Self, f: crate::card::CardRef| st.pool.get(f).mana_cost.mana_value() < mv;
-        if let Some(h) = hit
-            && !self.offer_exile_cast_where(h, AltCast::Free, p, &below)
-        {
-            if discover.is_some() {
-                self.move_object(h, Zone::Hand, false);
-            } else {
-                exiled.push(h);
+        if let Some(h) = hit {
+            if !self.offer_exile_cast_where(h, AltCast::Free, p, &below) {
+                if discover.is_some() {
+                    self.move_object(h, Zone::Hand, false);
+                } else {
+                    exiled.push(h);
+                }
+            } else if discover.is_some() {
+                self.exile_casts
+                    .get_or_insert_with(Box::default)
+                    .discovered
+                    .push(h);
             }
         }
         rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);

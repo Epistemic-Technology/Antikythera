@@ -1,8 +1,11 @@
-scenario "discovered off its own trigger, no mode has a target once it resolved: it isn't cast" {
+# CR 701.57a: "If you don't cast it, put that card into your hand." A
+# discovered card that can't be cast as the cast begins goes to the hand.
+scenario "discovered off its own trigger, no mode has a target once it resolved: it isn't cast and goes to the hand" {
   battlefield A: "Chimil, the Inner Sun", 2 "Mountain"
   library A: "Forest", "Return the Favor"
   start turn 1 A postcombat_main
   run_to turn 2 upkeep
   assert graveyard A lacks "Return the Favor"
-  assert exile A contains "Return the Favor"
+  assert exile A lacks "Return the Favor"
+  assert hand A contains "Return the Favor"
 }

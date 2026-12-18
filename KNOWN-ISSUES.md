@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 183 |
+| 2. Wrong in a specific interaction | 182 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -753,9 +753,6 @@ touch the most played cards come first.
   Sanguinary Mage with Wizard's Staff, `WizardsStaffTest`); flanking granted
   to a creature with flanking triggers once (CR 702.25b; Cavalry Master on
   Benalish Cavalry).
-- **A discovered card that can't be cast as the cast begins stays in exile.**
-  When its only targets are gone, the card found by discover should go to its
-  owner's hand (CR 701.57a). Seen with Return the Favor.
 - **A spell cast free from the hand does not rebound.**
 - **Convoke records leave out some creatures and spells.** "Creatures that
   convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
