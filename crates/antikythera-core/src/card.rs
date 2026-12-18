@@ -1041,6 +1041,12 @@ impl Subtype {
     /// treats it as each of them, like changeling (CR 702.73a) but as a
     /// type-changing effect, not an ability.
     pub const ALL_CREATURE_TYPES: Subtype = Subtype(u16::MAX);
+    /// Not interned: "This land is every nonbasic land type." (Planar
+    /// Nexus, a characteristic-defining ability, CR 604.3, 205.3i), held
+    /// among an object's subtypes; `has_subtype` treats it as each
+    /// nonbasic land type, and it is a land type itself, so an effect
+    /// that removes land types removes it.
+    pub const ALL_NONBASIC_LAND_TYPES: Subtype = Subtype(u16::MAX - 1);
 
     /// The color a basic land type produces (CR 305.6), if this is one.
     pub fn basic_color(self) -> Option<Color> {
@@ -1052,14 +1058,20 @@ impl Subtype {
     /// first, so every later index is a creature type (planeswalker types
     /// are counted as creature types; no filter tells them apart).
     pub const fn is_creature_type(self) -> bool {
-        self.0 as usize >= 5 + NONCREATURE_SUBTYPES.len()
+        self.0 as usize >= 5 + NONCREATURE_SUBTYPES.len() && self.0 != u16::MAX - 1
+    }
+
+    /// Whether this is a nonbasic land type (Cave to Planet), which
+    /// `ALL_NONBASIC_LAND_TYPES` stands for.
+    pub const fn is_nonbasic_land_type(self) -> bool {
+        self.0 >= 5 && (self.0 as usize) < 5 + 13
     }
 
     /// Whether this is a land type (CR 205.3i): the basic land types and
     /// the land types interned first among `NONCREATURE_SUBTYPES` (Cave to
     /// Planet).
     pub const fn is_land_type(self) -> bool {
-        (self.0 as usize) < 5 + 13
+        (self.0 as usize) < 5 + 13 || self.0 == u16::MAX - 1
     }
 }
 
@@ -16965,6 +16977,11 @@ pub struct CardDef {
     /// What this card's copy effects add to the copiable values of what
     /// they copy (CR 707.9b).
     pub copy_except: Option<CopyExcept>,
+    /// "This land is every nonbasic land type." (Planar Nexus; CR
+    /// 604.3): `CardPool::add` adds `Subtype::ALL_NONBASIC_LAND_TYPES` to
+    /// `subtype_ids`, in every zone.
+    #[serde(default)]
+    pub every_nonbasic_land_type: bool,
     /// Filled in by `CardPool::add`: `subtypes` interned.
     #[serde(skip)]
     pub subtype_ids: SubtypeSet,
@@ -20127,6 +20144,9 @@ impl CardPool {
             .iter()
             .map(|s| self.subtype(s))
             .collect();
+        if def.every_nonbasic_land_type {
+            def.subtype_ids.push(Subtype::ALL_NONBASIC_LAND_TYPES);
+        }
         def.ability_ids = def
             .abilities
             .clone()
@@ -20806,6 +20826,9 @@ impl CardPool {
         if s == Subtype::ALL_CREATURE_TYPES {
             return "(every creature type)";
         }
+        if s == Subtype::ALL_NONBASIC_LAND_TYPES {
+            return "(every nonbasic land type)";
+        }
         self.subtypes.get(s.0 as usize).map_or("?", String::as_str)
     }
 
@@ -20899,6 +20922,7 @@ impl Builder {
             stages: Vec::new(),
             marks: Marks::NONE,
             copy_except: None,
+            every_nonbasic_land_type: false,
             subtype_ids: SubtypeSet::new(),
             ability_ids: AbilitySet::new(),
             except_subtype_ids: SubtypeSet::new(),
@@ -21741,6 +21765,12 @@ impl Builder {
     #[must_use]
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
+        self
+    }
+
+    /// "This land is every nonbasic land type." (Planar Nexus).
+    pub fn every_nonbasic_land_type(mut self) -> Self {
+        self.0.every_nonbasic_land_type = true;
         self
     }
 

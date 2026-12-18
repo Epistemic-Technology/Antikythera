@@ -991,6 +991,9 @@ impl Compiler<'_> {
                 Ability::Uncounterable => {
                     b = b.uncounterable();
                 }
+                Ability::EveryNonbasicLandType => {
+                    b = b.every_nonbasic_land_type();
+                }
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
@@ -2391,6 +2394,7 @@ impl Compiler<'_> {
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
                     | Ability::Uncopyable
+                    | Ability::EveryNonbasicLandType
                     | Ability::CastTargetTapped { .. }
                     | Ability::XMaxPlayers
                     | Ability::AsTransforms(_)
@@ -12032,6 +12036,9 @@ impl Compiler<'_> {
             }
             Ability::Uncopyable => {
                 return self.err("\"can't be copied\" is a property of the spell");
+            }
+            Ability::EveryNonbasicLandType => {
+                return self.err("\"every nonbasic land type\" is a property of the card");
             }
             Ability::CastTargetTapped { .. } => {
                 return self.err("a cast-time target rule is a property of the spell");

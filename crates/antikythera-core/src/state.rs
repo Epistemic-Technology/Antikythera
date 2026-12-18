@@ -1820,6 +1820,11 @@ impl Characteristics {
     /// Has this subtype; a changeling has every creature type (CR 702.73a).
     pub fn has_subtype(&self, s: crate::card::Subtype) -> bool {
         self.subtypes.contains(&s)
+            // Planar Nexus (CR 205.3i).
+            || (s.is_nonbasic_land_type()
+                && self
+                    .subtypes
+                    .contains(&crate::card::Subtype::ALL_NONBASIC_LAND_TYPES))
             || (s.is_creature_type()
                 && (self.has(Keyword::Changeling)
                     || self

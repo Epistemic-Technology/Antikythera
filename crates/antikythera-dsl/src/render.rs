@@ -43581,6 +43581,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         Ability::Uncounterable => "This spell can't be countered.".to_string(),
         Ability::Uncopyable => "This spell can't be copied.".to_string(),
+        Ability::EveryNonbasicLandType => format!(
+            "This {} is every nonbasic land type. (Nonbasic land types include Cave, Desert, Gate, Lair, Locus, Mine, Power-Plant, Sphere, Tower, and Urza's.)",
+            self_noun(card)
+        ),
         Ability::CastTargetTapped { creature } => format!(
             "You can't choose an untapped {} as this spell's target as you cast it.",
             if *creature { "creature" } else { "permanent" }

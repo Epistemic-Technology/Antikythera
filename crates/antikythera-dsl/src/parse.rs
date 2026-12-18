@@ -4995,6 +4995,11 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::CastTargetTapped { creature })
             }
+            "this" if self.at_words(&["this", "is", "every", "nonbasic", "land", "type"]) => {
+                self.pos += 6;
+                self.end_stmt()?;
+                Ok(Ability::EveryNonbasicLandType)
+            }
             "this" if self.at_words(&["this", "spell", "can't", "be", "copied"]) => {
                 self.pos += 5;
                 self.end_stmt()?;

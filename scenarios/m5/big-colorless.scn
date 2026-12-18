@@ -114,3 +114,28 @@ scenario "Karn's Sylex: only as a sorcery" {
   run_to turn 2 draw
   assert battlefield A contains "Karn's Sylex"
 }
+
+scenario "Planar Nexus: it is an Urza's Power-Plant, so Tower and Mine make Tron" {
+  battlefield A: "Planar Nexus", "Urza's Tower", "Urza's Mine"
+  hand A: "Wurmcoil Engine"
+  turn 1 A: cast "Wurmcoil Engine"
+  run_to turn 1 end
+  assert battlefield A contains "Wurmcoil Engine"
+}
+
+scenario "Planar Nexus: under Blood Moon it is a Mountain and no Power-Plant" {
+  battlefield A: "Planar Nexus", "Urza's Tower", "Urza's Mine", "Blood Moon"
+  hand A: "Wurmcoil Engine"
+  illegal turn 1 A: cast "Wurmcoil Engine"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wurmcoil Engine"
+}
+
+scenario "Planar Nexus: {1}, {T} adds one mana of any color" {
+  battlefield A: "Planar Nexus", "Wastes"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}

@@ -4016,6 +4016,9 @@ pub enum Ability {
     Uncounterable,
     /// `this spell can't be copied`: "This spell can't be copied."
     Uncopyable,
+    /// `this is every nonbasic land type`: "This land is every nonbasic
+    /// land type." (Planar Nexus; `CardDef::every_nonbasic_land_type`).
+    EveryNonbasicLandType,
     /// `cast target tapped creature` (`... permanent`): "You can't choose
     /// an untapped creature as this spell's target as you cast it."
     /// (Enthralling Hold, Dream Leash; CR 601.2c): the Aura spell's target
