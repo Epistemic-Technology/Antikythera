@@ -29657,12 +29657,11 @@ impl P {
                         | (Some("other"), Some("than"))
                         | (Some("controller"), Some("of"))
                         | (Some("with" | "without"), Some("aura"))
-                        | (Some("with"), Some("other"))
                         | (
                             Some("with"),
                             Some(
                                 "counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest"
-                                    | "nonmana" | "phyrexian"
+                                    | "nonmana" | "phyrexian" | "other"
                             )
                         )
                         | (Some("could"), Some("produce"))
