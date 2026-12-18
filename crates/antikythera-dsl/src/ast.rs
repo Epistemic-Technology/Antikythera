@@ -9147,6 +9147,10 @@ pub enum Effect {
         what: Recipient,
         any: bool,
         draw: bool,
+        /// `from its controller hand and graveyard`: "Then that player
+        /// reveals their hand and exiles all cards with that name from
+        /// their hand and graveyard." (Legion's End).
+        hand_graveyard: bool,
     },
     /// `exile up to 4 with chosen name from zones of target opponent`
     /// (`any number`, `all`): "Search target opponent's graveyard, hand,

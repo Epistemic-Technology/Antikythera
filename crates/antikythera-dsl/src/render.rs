@@ -18843,7 +18843,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Search its controller's graveyard, hand, and library for all
         // cards with the same name as that spell and exile them. Then that
         // player shuffles."
-        Effect::ExileSameName { what, any, draw } => {
+        // "Then that player reveals their hand and exiles all cards with
+        // that name from their hand and graveyard." (Legion's End).
+        Effect::ExileSameName {
+            hand_graveyard: true,
+            ..
+        } => Clause::imperative(
+            "then that player reveals their hand and exiles all cards with that name from their hand and graveyard"
+                .to_string(),
+        ),
+        Effect::ExileSameName {
+            what, any, draw, ..
+        } => {
             let o = match what {
                 // The target's own noun, though it has been exiled since
                 // ("that creature", not "that card").

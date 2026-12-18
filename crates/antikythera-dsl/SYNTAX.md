@@ -5302,7 +5302,11 @@ exiled; the engine finds every such card, CR 701.19b; `exile any number
 same name as target 1 from its controller zones then draws for each from
 hand` prints "... for any number of cards with the same name as that
 permanent and exile them. That player shuffles, then draws a card for
-each card exiled from their hand this way.", The End; `same name as
+each card exiled from their hand this way.", The End; `exile same name
+as target 1 from its controller hand and graveyard` prints "Then that
+player reveals their hand and exiles all cards with that name from their
+hand and graveyard." (Legion's End: the hand is revealed, CR 701.20, the
+library isn't searched, and nothing is shuffled); `same name as
 that target 1` prints "as that card", the exiled target (Deicide); a
 target card in a graveyard prints "Search its owner's graveyard, ..."
 (`choose target nonbasic card in a graveyard; exile any number same

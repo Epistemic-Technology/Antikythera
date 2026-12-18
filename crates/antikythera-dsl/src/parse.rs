@@ -20336,9 +20336,21 @@ impl P {
         let any = self.eat_words(&["any", "number"]);
         self.pos += 3;
         let what = self.recipient()?;
-        self.expect_words(&["from", "its", "controller", "zones"])?;
-        let draw = self.eat_words(&["then", "draws", "for", "each", "from", "hand"]);
-        Ok(Effect::ExileSameName { what, any, draw })
+        self.expect_words(&["from", "its", "controller"])?;
+        // "Then that player reveals their hand and exiles all cards with
+        // that name from their hand and graveyard." (Legion's End).
+        let hand_graveyard = !any && self.eat_words(&["hand", "and", "graveyard"]);
+        if !hand_graveyard {
+            self.expect_word("zones")?;
+        }
+        let draw =
+            !hand_graveyard && self.eat_words(&["then", "draws", "for", "each", "from", "hand"]);
+        Ok(Effect::ExileSameName {
+            what,
+            any,
+            draw,
+            hand_graveyard,
+        })
     }
 
     /// After `may` (`owner may`): `play target ...` / `cast that card ...`

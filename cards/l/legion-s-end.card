@@ -1,0 +1,6 @@
+card "Legion's End" {
+  oracle_id 7df8a8aa-1856-4fe6-a543-5de65da4f49f
+  cost {1}{B}
+  type Sorcery
+  spell: exile target creature an opponent controls with mana value 2 or less and all other creature controller of target 1 controls with same name as target 1; exile same name as target 1 from its controller hand and graveyard
+}

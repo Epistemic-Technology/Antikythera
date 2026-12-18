@@ -24244,7 +24244,12 @@ impl GameState {
                 self.next_spell_less[i] =
                     self.next_spell_less[i].saturating_add(u16::try_from(*n).unwrap_or(u16::MAX));
             }
-            Effect::ExileSameName { what, draw, .. } => {
+            Effect::ExileSameName {
+                what,
+                draw,
+                hand_graveyard,
+                ..
+            } => {
                 for t in self.recipients(ctx, *what) {
                     let Target::Object(id) = t else {
                         continue;
@@ -24264,7 +24269,15 @@ impl GameState {
                         continue;
                     };
                     let name = self.pool.get(def).name.clone();
-                    let top_limit = self.search_limit(ctx.controller);
+                    // Legion's End: the hand revealed, the library left.
+                    if *hand_graveyard {
+                        self.reveal_hand(owner_ctl);
+                    }
+                    let top_limit = if *hand_graveyard {
+                        0
+                    } else {
+                        self.search_limit(ctx.controller)
+                    };
                     let ps = self.player(owner_ctl);
                     let cards: Vec<ObjId> = ps
                         .graveyard
@@ -24278,6 +24291,9 @@ impl GameState {
                     for c in cards {
                         from_hand += u32::from(self.objects[c].zone == Zone::Hand);
                         self.move_object(c, Zone::Exile, true);
+                    }
+                    if *hand_graveyard {
+                        continue;
                     }
                     self.shuffle_library(owner_ctl);
                     // "That player shuffles, then draws a card for each card

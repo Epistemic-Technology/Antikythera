@@ -3907,10 +3907,20 @@ impl Fmt {
             ),
             Effect::Tap { to } => format!("tap {}", self.recipients(to, t)),
             Effect::TapOrUntap { to } => format!("tap or untap {}", self.recipient(*to, t)),
-            Effect::ExileSameName { what, any, draw } => format!(
-                "exile {}same name as {} from its controller zones{}",
+            Effect::ExileSameName {
+                what,
+                any,
+                draw,
+                hand_graveyard,
+            } => format!(
+                "exile {}same name as {} from its controller {}{}",
                 if *any { "any number " } else { "" },
                 self.recipient(*what, t),
+                if *hand_graveyard {
+                    "hand and graveyard"
+                } else {
+                    "zones"
+                },
                 if *draw {
                     " then draws for each from hand"
                 } else {

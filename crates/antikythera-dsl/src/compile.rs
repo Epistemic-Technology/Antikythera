@@ -6748,11 +6748,17 @@ impl Compiler<'_> {
             }
             Effect::TapOrUntap { to } => out.push(CoreEffect::TapOrUntap { to: r(*to) }),
             Effect::BanOwnerName { what } => out.push(CoreEffect::BanOwnerName { what: r(*what) }),
-            Effect::ExileSameName { what, any, draw } => {
+            Effect::ExileSameName {
+                what,
+                any,
+                draw,
+                hand_graveyard,
+            } => {
                 out.push(CoreEffect::ExileSameName {
                     what: r(*what),
                     any: *any,
                     draw: *draw,
+                    hand_graveyard: *hand_graveyard,
                 });
             }
             Effect::ExileChosenName {

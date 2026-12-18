@@ -8395,6 +8395,12 @@ pub enum Effect {
         any: bool,
         #[serde(default)]
         draw: bool,
+        /// "Then that player reveals their hand and exiles all cards with
+        /// that name from their hand and graveyard." (Legion's End): the
+        /// hand revealed (CR 701.20), the library not searched, nothing
+        /// shuffled.
+        #[serde(default)]
+        hand_graveyard: bool,
     },
     /// "Choose a card name. Search target opponent's graveyard, hand, and
     /// library for up to four cards with that name and exile them. Then
