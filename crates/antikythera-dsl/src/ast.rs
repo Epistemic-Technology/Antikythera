@@ -3062,6 +3062,10 @@ pub enum Granted {
     /// `mayhem` ("has mayhem. The mayhem cost is equal to its mana
     /// cost."), `mayhem {1}{R}`.
     Mayhem(Option<ManaCost>),
+    /// `escape exile 3`, in a graveyard: "has escape. The escape cost is
+    /// equal to the card's mana cost plus exile three other cards from
+    /// your graveyard." (Underworld Breach).
+    Escape(u32),
     /// `warp {2}{R}`.
     Warp(ManaCost),
     /// `retrace` ("have retrace", in a graveyard).

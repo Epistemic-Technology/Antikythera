@@ -2522,6 +2522,11 @@ impl P {
                 self.pos += 1;
                 crate::ast::Granted::Mayhem(cost(self)?)
             }
+            Some("escape") => {
+                self.pos += 1;
+                self.expect_word("exile")?;
+                crate::ast::Granted::Escape(self.number()?)
+            }
             Some("warp") => {
                 self.pos += 1;
                 crate::ast::Granted::Warp(self.mana_cost()?)

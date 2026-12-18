@@ -28946,6 +28946,10 @@ fn card_grant_text(
         Granted::Flashback(Some(c)) => format!("flashback {c}"),
         Granted::Mayhem(None) => "mayhem. The mayhem cost is equal to its mana cost".to_string(),
         Granted::Mayhem(Some(c)) => format!("mayhem {c}"),
+        Granted::Escape(n) => format!(
+            "escape. The escape cost is equal to the card's mana cost plus exile {} other cards from your graveyard",
+            number_word(*n)
+        ),
         Granted::Warp(c) => format!("warp {c}"),
         Granted::Miracle(c) => format!("miracle {c}"),
         Granted::Retrace => "retrace".to_string(),

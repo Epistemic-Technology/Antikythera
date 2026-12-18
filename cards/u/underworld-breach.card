@@ -1,0 +1,7 @@
+card "Underworld Breach" {
+  oracle_id 27e0948b-9916-473b-8d8c-a51bdfbc7457
+  cost {1}{R}
+  type Enchantment
+  static each nonland card in your graveyard: has escape exile 3
+  triggered at beginning of each end step: sacrifice this
+}

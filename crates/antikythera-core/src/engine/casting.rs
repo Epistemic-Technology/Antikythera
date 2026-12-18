@@ -15716,8 +15716,18 @@ impl GameState {
         }
         // CR 702.138a: exile the other cards escape asks for, each the
         // caster's choice (unanswered, the oldest).
+        // Escape a grant gives (Underworld Breach): its other cards.
+        let granted_escape = if self.objects[spell].alt == AltCast::Escape
+            && def.escape.is_none()
+            && self.card_grants_live()
+        {
+            self.granted_escape(spell)
+                .map(|n| (crate::mana::ManaCost::default(), n, 0))
+        } else {
+            None
+        };
         if self.objects[spell].alt == AltCast::Escape
-            && let Some(&(_, n, types)) = def.escape.as_deref()
+            && let Some(&(_, n, types)) = def.escape.as_deref().or(granted_escape.as_ref())
         {
             if types > 0 {
                 self.pay_escape_types(caster, spell, types);

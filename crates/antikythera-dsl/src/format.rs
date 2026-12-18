@@ -15332,6 +15332,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let what = match grant {
                 crate::ast::Granted::Flashback(c) => format!("flashback{}", cost(c)),
                 crate::ast::Granted::Mayhem(c) => format!("mayhem{}", cost(c)),
+                crate::ast::Granted::Escape(n) => format!("escape exile {n}"),
                 crate::ast::Granted::Warp(c) => format!("warp {c}"),
                 crate::ast::Granted::Miracle(c) => format!("miracle {c}"),
                 crate::ast::Granted::Retrace => "retrace".to_string(),

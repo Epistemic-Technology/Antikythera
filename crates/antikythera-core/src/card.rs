@@ -12126,6 +12126,12 @@ pub enum GrantedWay {
     /// mana cost.": cast from the graveyard if its owner discarded it this
     /// turn.
     Mayhem(Option<crate::mana::ManaCost>),
+    /// Escape (CR 702.138a), in a graveyard: "Each nonland card in your
+    /// graveyard has escape. The escape cost is equal to the card's mana
+    /// cost plus exile three other cards from your graveyard." (Underworld
+    /// Breach): cast from the graveyard for its mana cost and this many
+    /// other cards from its owner's graveyard exiled (`AltCast::Escape`).
+    Escape(u32),
     /// Warp (CR 702.185a), cast from the hand for this cost.
     Warp(crate::mana::ManaCost),
     /// Miracle (CR 702.94a) for this cost, in a hand: the card is revealed

@@ -14213,6 +14213,7 @@ impl Compiler<'_> {
                 let grant = match grant {
                     crate::ast::Granted::Flashback(c) if !hand => GrantedWay::Flashback(c.clone()),
                     crate::ast::Granted::Mayhem(c) if !hand => GrantedWay::Mayhem(c.clone()),
+                    crate::ast::Granted::Escape(n) if !hand => GrantedWay::Escape(*n),
                     crate::ast::Granted::Warp(c) if hand => GrantedWay::Warp(c.clone()),
                     crate::ast::Granted::Miracle(c) if hand => GrantedWay::Miracle(c.clone()),
                     crate::ast::Granted::Retrace if !hand => GrantedWay::Retrace,

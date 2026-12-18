@@ -5122,6 +5122,9 @@ impl Decompiler<'_> {
                     antikythera_core::card::GrantedWay::Mayhem(c) => {
                         crate::ast::Granted::Mayhem(c.clone())
                     }
+                    antikythera_core::card::GrantedWay::Escape(n) => {
+                        crate::ast::Granted::Escape(*n)
+                    }
                     antikythera_core::card::GrantedWay::Warp(c) => {
                         crate::ast::Granted::Warp(c.clone())
                     }

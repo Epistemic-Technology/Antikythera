@@ -1,0 +1,93 @@
+# Underworld Breach, Restore Balance, Glimpse of Tomorrow, Tibalt's
+# Trickery, Shatterskull Smashing, Disrupting Shoal (the cascade-combo
+# staples).
+
+scenario "underworld breach: a bolt in the graveyard escapes for {R} and three other cards" {
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Opt"
+  assert exile A contains "Forest"
+  assert exile A contains "Thoughtseize"
+  # Escape doesn't exile the spell: the bolt is back in the graveyard.
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A count 1
+}
+
+scenario "underworld breach: the same bolt escapes again while fuel lasts" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Thoughtseize", "Island", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A count 1
+  assert exile A count 6
+}
+
+scenario "underworld breach: with only two other cards there is no escape" {
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Lightning Bolt", "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+}
+
+scenario "underworld breach: lands in the graveyard don't gain escape" {
+  battlefield A: "Underworld Breach", "Island"
+  graveyard A: "Forest", "Opt", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Forest"
+  turn 1 A: check can_cast "Opt"
+  run_to turn 1 end
+}
+
+scenario "underworld breach: only its controller's graveyard" {
+  battlefield A: "Mountain"
+  battlefield B: "Underworld Breach"
+  graveyard A: "Lightning Bolt", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+}
+
+scenario "underworld breach: a card with no mana cost can't escape" {
+  battlefield A: "Underworld Breach", 4 "Mountain"
+  graveyard A: "Living End", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Living End"
+  run_to turn 1 end
+}
+
+scenario "underworld breach: a sorcery escapes only at sorcery speed" {
+  battlefield A: "Underworld Breach", "Swamp"
+  graveyard A: "Thoughtseize", "Opt", "Forest", "Island"
+  start turn 2 B precombat_main
+  turn 2 A: check cannot_cast "Thoughtseize"
+  run_to turn 2 end
+}
+
+scenario "underworld breach is sacrificed at the beginning of the end step, the opponent's too" {
+  battlefield A: "Underworld Breach"
+  battlefield B: "Underworld Breach"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Underworld Breach"
+  assert battlefield B lacks "Underworld Breach"
+  assert graveyard A contains "Underworld Breach"
+}
+
+scenario "underworld breach: a creature card escapes onto the battlefield" {
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Monastery Swiftspear", "Opt", "Forest", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monastery Swiftspear" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Monastery Swiftspear"
+  assert exile A count 3
+}
