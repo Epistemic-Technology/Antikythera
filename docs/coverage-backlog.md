@@ -875,6 +875,9 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Continuous effects and characteristics
 
+- **Cards in graveyards losing abilities.** [1] "Cards in graveyards lose all
+  abilities" needs a layer-6 effect on graveyard cards; characteristics are
+  derived for the battlefield only. Cards: Yixlid Jailer.
 - **Variable power and toughness forms.** [13] Power and toughness from an
   exiled, revealed or linked card (the last exiled creature's power, toughness
   and types; a card exiled as the permanent enters; twice a revealed card's);
@@ -1044,6 +1047,11 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Copying
 
+- **A copy of a linked exiled card chosen by X, and an emblem tied to a
+  permanent's exiles.** [1] Valki's "{X}: becomes a copy of a creature card
+  exiled with Valki with mana value X" and Tibalt, Cosmic Impostor's emblem
+  letting you play cards exiled with that Tibalt after it leaves. Cards:
+  Valki, God of Lies // Tibalt, Cosmic Impostor.
 - **Copies and pronouns.** [11] *(wording)* Copy effects and pronoun
   references whose rendered text differs from Oracle. Cards: Absorb Identity;
   Augmenter Pugilist // Echoing Equation; Blade of Shared Souls; Polymorphous

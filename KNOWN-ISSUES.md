@@ -16,12 +16,12 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 163 |
-| 3. The engine chooses for the player | 51 |
+| 2. Wrong in a specific interaction | 167 |
+| 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 13 |
-| 5. Unconfirmed | 97 |
+| 5. Unconfirmed | 101 |
 | 6. Card-language traps | 114 |
-| 7. Tools and performance | 46 |
+| 7. Tools and performance | 48 |
 
 ## 1. Wrong in ordinary play
 
@@ -39,6 +39,10 @@ touch the most played cards come first.
 
 ### Casting and costs
 
+- **A cast ban's mana value counts X as 0 except where an X cap is written
+  for it.** Lurrus and Lavinia bound the X offered; other bans by mana value
+  (`spell_cant_be_cast`, Sanctum Prelate-like statics) let an X spell
+  through or bar it by its X-as-0 value (CR 202.3e).
 - **A cast is offered at the cost the card has before it leaves its zone.**
   The cost is fixed with the card on the stack (CR 601.2f). When it is higher
   there than the offer assumed and can't be paid, the cast is reversed (CR
@@ -274,6 +278,12 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
+- **The order of a doubling and a "plus one" counter replacement is fixed.**
+  "Twice that many" (Innkeeper's Talent, Doubling Season) always applies
+  before "that many plus one" (Winding Constrictor, Hardened Scales);
+  CR 616.1 lets the affected player or controller choose. When the event
+  and a permanent's own entering counters are of one kind, the two parts are
+  doubled or increased separately.
 - **A life floor is applied before LoseLife replacements.** `life floor N`
   (Worship) caps the loss computed from damage before the LoseLife
   replacements, so "loses twice that much life" (Bloodletter of Aclazotz) can
@@ -321,6 +331,12 @@ touch the most played cards come first.
 
 ### Continuous effects and characteristics
 
+- **An Aura whose enchant restriction has a game-state condition can be put
+  onto the battlefield attached illegally.** `is_legal_attachment` checks
+  characteristics only, not `StatusQuals` ("enchant creature with another
+  Aura"): Daybreak Coronet put onto the battlefield without being cast may
+  attach to a creature with no other Aura; the state-based check then
+  removes it.
 - **"Until end of combat" made outside combat lasts to the end of the turn's
   next combat.**
 - **A search by power or toughness ignores a characteristic-defining
@@ -434,6 +450,10 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
+- **"Each player discards a card" discards one player at a time.** Liliana of
+  the Veil's ruling has each player choose in turn order and then all
+  discard at once (CR 101.4): a later player sees the earlier discard, and
+  discard triggers are ordered by player.
 - **Birthing Ritual asks for the sacrifice before the player sees the top
   seven cards.** By its text the player looks first; the engine asks whether
   to sacrifice, then reads the cards (`Effect::Dig::sac_first`), so a player
@@ -700,17 +720,21 @@ hand first.
 
 ### Casting and costs
 
+- **A card with its own escape is offered only that escape beside Underworld
+  Breach.** Kroxa or Uro under Breach can't use Breach's usually cheaper
+  escape (`cast_way_of`, `alt_base_cost` take `def.escape` first); the
+  player chooses which applies.
 - **Of several ways or permissions to cast one card from a graveyard, the
   engine picks one.** Of several granted graveyard ways one is offered
-  (flashback, then jump-start, retrace, mayhem), and a card's own graveyard
-  way or a granted one is used ahead of a permission. Among permissions
+  (flashback, then jump-start, retrace, mayhem). A permission to cast from
+  the graveyard (Lurrus of the Dream-Den) is offered beside a card's own way
+  as its own choice (`Choice::CastPermitted`); split cards with an aftermath
+  half aren't offered through one. Among permissions
   (`GrantedWay::Cast`, `Effect::GraveCastTurn`) the one with the fewest riders
   is used (no added cost first, then no finality counter), and a
   once-each-turn permission (`GraveRider::once`) ranks after a second source's
   unlimited one. A card's own sneak cost is likewise used ahead of a granted
   one. CR 601.3 lets the player choose.
-  With Lurrus of the Dream-Den out, Nethergoyf can only escape, never be
-  cast for {B} under Lurrus (`cast_way_of` takes a card's own way first).
 - **A mana ability's graveyard exile is picked by the engine.** A mana
   ability that exiles graveyard cards as a cost takes the oldest that match
   when payment activates it (`exile_for_cost`). The cards delve, escape and
@@ -1049,6 +1073,10 @@ an entry that can't be reproduced should be deleted.
 
 ### Mana and payment
 
+- **The Phyrexian life bans (Platinum Emperion, Karn's Sylex) apply in
+  `payable` only.** Other callers of the payment planner that pass a life
+  total could still pay a Phyrexian symbol with life; tested on spells, not
+  on activated abilities.
 - **Damping Sphere's {C} keeps the restriction of the mana it replaced.**
   Eldrazi Temple under the Sphere makes one {C} still spendable only on
   colorless Eldrazi. No ruling settles it.
@@ -1230,6 +1258,13 @@ an entry that can't be reproduced should be deleted.
 
 ### Zones and hidden information
 
+- **Aven Mindcensor limits only the searches known to the engine.**
+  `Effect::Search`, Signal the Clans and the name searches (Surgical
+  Extraction) see the top four; another effect that searches a library
+  some other way would see all of it. None known.
+- **`cast free exiled card by owner` with several owners is untested.** Each
+  owner is offered their own cards, one owner after another; only Spell
+  Queller (one card) uses it.
 - **`exiles top <count>` counts once for each exiling player.** The count
   reads that player as the acting player (as `mill` does), for Ulamog, the
   Defiler's "the top half of their library". A count in such a line that
@@ -1345,6 +1380,9 @@ an entry that can't be reproduced should be deleted.
 
 ### Keyword mechanics
 
+- **Emrakul, the World Anew's protection from permanents cast this turn is
+  checked in four places** (targeting, blocking, damage, attachment). A Role
+  or other effect reaching it another way would not be stopped.
 - **A granted foretell's cost is always the mana cost less {2}.**
 - **A player's protection from a color does not stop an Aura of that color
   enchanting the player.** Seht's Tiger stops targeting and damage but not a
@@ -1925,6 +1963,14 @@ wrong.
 
 ### Confirmed
 
+- **The scenario runner can't decline a cast of a card exiled during the same
+  resolution** (cascade and other "exile until" effects using
+  `offer_exile_cast_by`): it looks the card up in the state before the
+  action, where it doesn't exist yet. Tibalt's Trickery names the card as it
+  was in the library; the others don't.
+- **`illegal ... trigger "X" targeting player B` fails instead of passing**
+  for a divided "any number of targets" ability (Fury) or when two triggers
+  wait together (an evoked Subtlety).
 - **About 35 pedantic clippy warnings under rust 1.100.** `cargo clippy -q
   --workspace` reports `semicolon_if_nothing_returned`, `too_many_lines`,
   `match_same_arms` and others in parse.rs, render.rs, format.rs,
