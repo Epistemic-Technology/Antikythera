@@ -1,0 +1,7 @@
+card "Alpine Moon" {
+  oracle_id 8b46b50c-f824-4c4e-86de-38065c6f9a64
+  cost {R}
+  type Enchantment
+  as this enters choose nonbasic land card name
+  static land your opponents control with chosen name: loses all land types, loses all abilities, has ability { mana any }
+}

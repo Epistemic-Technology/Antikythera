@@ -1,0 +1,8 @@
+card "Lavinia, Azorius Renegade" {
+  oracle_id 81ba3a33-0e04-4f68-9a42-1dd717733b57
+  cost {W}{U}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  each opponent can't cast noncreature spell with mana value greater than lands they control
+  triggered whenever an opponent casts spell if no mana spent it: counter that spell
+}

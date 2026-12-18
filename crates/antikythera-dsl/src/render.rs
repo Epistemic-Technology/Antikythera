@@ -3528,10 +3528,17 @@ impl<'a> Ctx<'a> {
                     .get(usize::from(i))
                     .cloned()
                     .unwrap_or_default();
-                format!(
-                    "if an ability of {} is countered this way, that permanent",
-                    with_article(&filter_phrase(&f, self.card, false))
-                )
+                let kind = filter_phrase(&f, self.card, false);
+                // "If a permanent's ability is countered this way, ..."
+                // (Trickbind).
+                if kind == "permanent" {
+                    "if a permanent's ability is countered this way, that permanent".to_string()
+                } else {
+                    format!(
+                        "if an ability of {} is countered this way, that permanent",
+                        with_article(&kind)
+                    )
+                }
             }
             Recipient::PlayersWhere { opponents, test } => {
                 let who = if opponents {
@@ -18424,6 +18431,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         cards_phrase(&g, ctx.card, true)
                     ))
                 }
+                // "Exile all cards that are black or red from all
+                // graveyards." (Sanctifier en-Vec).
+                Some(f) if *who == Recipient::EachPlayer && !*hand => {
+                    let cards = match &f.colors {
+                        Some(cs)
+                            if cs.len() > 1
+                                && *f
+                                    == (Filter {
+                                        colors: f.colors.clone(),
+                                        ..Filter::default()
+                                    }) =>
+                        {
+                            let names: Vec<&str> = cs.iter().map(|c| color_name(*c)).collect();
+                            format!("cards that are {}", names.join(" or "))
+                        }
+                        _ => cards_phrase(f, ctx.card, true),
+                    };
+                    Clause::imperative(format!("exile all {cards} from all graveyards"))
+                }
                 // "Exile all creature cards from target player's graveyard."
                 Some(f) => Clause::imperative(format!(
                     "exile all {} from {whose} {}{yards}",
@@ -19103,6 +19129,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Its activated abilities can't be activated for as long as it
             // remains tapped" (CR 602.5).
             if keywords.len() == 1 && is_activation_bar(keywords[0]) {
+                // "If a permanent's ability is countered this way,
+                // activated abilities of that permanent can't be activated
+                // this turn." (Trickbind).
+                if matches!(to, Recipient::CounteredSources(_))
+                    && let Some(cond) = s.strip_suffix(" that permanent")
+                {
+                    let bar = &keywords[0].name()[4..];
+                    let rest = bar.strip_prefix("activated abilities ").unwrap_or(bar);
+                    let mut c = Clause::imperative(format!(
+                        "{cond} activated abilities of that permanent {rest}"
+                    ));
+                    c.suffix = Some("this turn");
+                    return c;
+                }
                 let mut c =
                     Clause::imperative(format!("{} {}", possessive(&s), &keywords[0].name()[4..]));
                 c.suffix = Some("this turn");
@@ -21137,6 +21177,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 _ => tail.clone(),
             };
+            // "the exiled card's owner may cast that card without paying
+            // its mana cost" (Spell Queller).
+            if more.by_owner {
+                return Clause::imperative(format!(
+                    "{} owner may cast that card{}{tail}",
+                    possessive(&what),
+                    if more.paid {
+                        ""
+                    } else {
+                        " without paying its mana cost"
+                    }
+                ));
+            }
             Clause::imperative(format!(
                 "you may {} {what}{}{tail}",
                 if *play { "play" } else { "cast" },
@@ -34082,6 +34135,21 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             let turn = if this_turn { " this turn" } else { "" };
             format!("If {what} would be put into {gy} {from}{turn}, {instead}.")
         }
+        // "If a black or red permanent, spell, or card not on the
+        // battlefield would be put into a graveyard, exile it instead."
+        // (Sanctifier en-Vec).
+        (Replaces::ObjectToGraveyard(f), outcome) => {
+            let instead = match outcome {
+                Outcome::Instead(antikythera_core::state::Zone::Exile) => "exile it instead",
+                _ => "something else happens instead",
+            };
+            let kind = filter_phrase(f, ctx.card, false);
+            let kind = kind.strip_suffix(" permanent").unwrap_or(&kind);
+            format!(
+                "If {} permanent, spell, or card not on the battlefield would be put into a graveyard, {instead}.",
+                with_article(kind)
+            )
+        }
         (Replaces::FilteredToGraveyard(f), outcome) => {
             let instead = match outcome {
                 Outcome::Instead(antikythera_core::state::Zone::Exile) => "exile it instead",
@@ -36729,7 +36797,20 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         && parts[..parts.len() - 1]
             .iter()
             .all(|p| p.starts_with("has ") && !p.contains('"'));
-    let mut body = if has_then_where {
+    // "Lands your opponents control with the chosen name lose all land
+    // types and abilities, and they gain \"{T}: Add one mana of any
+    // color.\"" (Alpine Moon).
+    let lose_then_gain = plural_form
+        && parts.len() == 2
+        && parts[0].ends_with(" all land types and abilities")
+        && parts[1].starts_with("have \"");
+    let mut body = if lose_then_gain {
+        format!(
+            "{subject} {}, and they gain {}",
+            parts[0],
+            &parts[1]["have ".len()..]
+        )
+    } else if has_then_where {
         let items: Vec<String> = parts[..parts.len() - 1]
             .iter()
             .flat_map(|p| {
@@ -44346,6 +44427,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
         }
         // "You can't cast noncreature spells." (CR 601.2).
+        // "Each opponent can't cast noncreature spells with mana value
+        // greater than the number of lands that player controls."
+        // (Lavinia, Azorius Renegade).
+        Ability::CantCastAboveLands { players, filter } => {
+            let s = spells_subject(filter, card);
+            let mut cs = s.chars();
+            let lower = cs.next().map_or_else(String::new, |c| {
+                c.to_lowercase().chain(cs).collect::<String>()
+            });
+            format!(
+                "{} can't cast {lower} with mana value greater than the number of lands that player controls.",
+                match players {
+                    antikythera_core::card::RulePlayers::Opponents => "Each opponent",
+                    _ => "Each player",
+                }
+            )
+        }
         Ability::CantCastBy { players, filter } => {
             let s = spells_subject(filter, card);
             // "spells of the chosen color" (Iona, Shield of Emeria): the
@@ -44511,6 +44609,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::ActivationCost { .. } => unreachable!("Ability::ActivationCost"),
                 K::CantCast { .. } => unreachable!("Ability::CantBeCast"),
                 K::CantCastBy { .. } => unreachable!("Ability::CantCastBy"),
+                K::CantCastAboveLands { .. } => unreachable!("Ability::CantCastAboveLands"),
                 K::CastLimitOf { .. } => unreachable!("Ability::CastLimitOf"),
                 K::CantEnterFrom { .. } => unreachable!("Ability::CantEnterFrom"),
                 K::CantCastFrom { .. } => unreachable!("Ability::CantCastFrom"),
@@ -44536,6 +44635,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     }
                 }
                 K::Hexproof => "you have hexproof".to_string(),
+                // "If an opponent would search a library, that player
+                // searches the top four cards of that library instead."
+                // (Aven Mindcensor).
+                K::SearchTop { players, n } => format!(
+                    "if {} would search a library, that player searches the top {} cards of that library instead",
+                    match players {
+                        antikythera_core::card::RulePlayers::Opponents => "an opponent",
+                        antikythera_core::card::RulePlayers::You => "you",
+                        _ => "a player",
+                    },
+                    number_word(u32::from(*n))
+                ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cards from your hand costs {1} less and can be done on any player's turn".to_string(),

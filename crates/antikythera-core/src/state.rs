@@ -5456,6 +5456,17 @@ impl GameState {
                         {
                             spells
                         }
+                        // "with mana value greater than the number of lands
+                        // that player controls" (Lavinia, Azorius
+                        // Renegade): X as 0 here, bounded as it is chosen
+                        // (`lands_x_cap`).
+                        crate::card::PlayerStaticKind::CantCastAboveLands { players, spells }
+                            if self.rule_players_include(players, who, src, p) =>
+                        {
+                            return self.printed_matches(spells, def, src)
+                                && self.pool.get(def).mana_cost.mana_value()
+                                    > self.lands_controlled(p);
+                        }
                         // A second matching spell this turn.
                         crate::card::PlayerStaticKind::CastLimitOf { players, spells }
                             if self.rule_players_include(players, who, src, p) =>
@@ -5470,6 +5481,69 @@ impl GameState {
                     };
                     self.printed_matches(spells, def, src)
                 })
+    }
+
+    /// How many cards from the top of a library `searcher` may search, if
+    /// fewer than all: "If an opponent would search a library, that player
+    /// searches the top four cards of that library instead." (Aven
+    /// Mindcensor). With several, the fewest.
+    pub fn search_limit(&self, searcher: PlayerId) -> usize {
+        if self.player_static_sources == 0 {
+            return usize::MAX;
+        }
+        self.player_statics_of()
+            .filter_map(|(who, kind, src)| match kind {
+                crate::card::PlayerStaticKind::SearchTop { players, n }
+                    if self.rule_players_include(players, who, src, searcher) =>
+                {
+                    Some(usize::from(n))
+                }
+                _ => None,
+            })
+            .min()
+            .unwrap_or(usize::MAX)
+    }
+
+    /// The number of lands `p` controls (Lavinia, Azorius Renegade).
+    pub fn lands_controlled(&self, p: PlayerId) -> u32 {
+        let n = self
+            .battlefield
+            .iter()
+            .filter(|&&id| self.objects[id].controller == p)
+            .filter(|&&id| self.characteristics(id).is_some_and(|c| c.is_land()))
+            .count();
+        u32::try_from(n).unwrap_or(u32::MAX)
+    }
+
+    /// The greatest X `p` may choose for the spell `def` under "can't cast
+    /// noncreature spells with mana value greater than the number of lands
+    /// that player controls" (Lavinia, Azorius Renegade; CR 202.3e, 601.2b:
+    /// X counts on the stack), if such a ban applies to it.
+    pub fn lands_x_cap(&self, def: crate::card::CardRef, p: PlayerId) -> Option<u32> {
+        if self.player_static_sources == 0 {
+            return None;
+        }
+        let cost = &self.pool.get(def).mana_cost;
+        if !cost.has_x() {
+            return None;
+        }
+        let mut cap: Option<u32> = None;
+        for (who, kind, src) in self.player_statics_of() {
+            if let crate::card::PlayerStaticKind::CantCastAboveLands { players, spells } = kind
+                && self.rule_players_include(players, who, src, p)
+                && self.printed_matches(spells, def, src)
+            {
+                let xs = cost
+                    .symbols()
+                    .iter()
+                    .filter(|s| **s == crate::mana::ManaSymbol::X)
+                    .count();
+                let xs = u32::try_from(xs).unwrap_or(1).max(1);
+                let c = self.lands_controlled(p).saturating_sub(cost.mana_value()) / xs;
+                cap = Some(cap.map_or(c, |k| k.min(c)));
+            }
+        }
+        cap
     }
 
     /// Whether an `Effect::CastBan` in force now forbids `p` casting the

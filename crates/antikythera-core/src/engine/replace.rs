@@ -1172,13 +1172,30 @@ impl GameState {
                 },
             ) => *obj == source,
             (
-                Replaces::FilteredToGraveyard { filter },
+                Replaces::FilteredToGraveyard { filter, objects },
                 Proposed::ZoneChange {
                     obj,
                     to: Zone::Graveyard,
                     ..
                 },
             ) => self.objects.get(*obj).is_some_and(|o| {
+                // "a black or red permanent, spell, or card" (Sanctifier
+                // en-Vec): a permanent's or a spell's color as it is now
+                // (its rulings: the color in the zone it moves from).
+                if *objects {
+                    let chars = match o.zone {
+                        Zone::Battlefield | Zone::Stack => self.characteristics(*obj),
+                        _ => None,
+                    }
+                    .unwrap_or_else(|| self.base_characteristics(o));
+                    return filter.matches(
+                        *obj,
+                        o.controller,
+                        &chars,
+                        Some(source),
+                        Some(controller),
+                    );
+                }
                 // A token isn't a card (CR 108.2).
                 o.kind == crate::state::ObjKind::Card
                     && filter.matches(

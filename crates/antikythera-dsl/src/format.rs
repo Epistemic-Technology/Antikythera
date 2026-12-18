@@ -1163,6 +1163,9 @@ impl Fmt {
             Replaces::FilteredToGraveyard(f) => {
                 format!("{} card put into a graveyard", filter(f))
             }
+            Replaces::ObjectToGraveyard(f) => {
+                format!("{} object put into a graveyard", filter(f))
+            }
             Replaces::ToGraveyard {
                 not_yours: true, ..
             } => "card you didnt control put into an opponent's graveyard".to_string(),
@@ -4664,6 +4667,9 @@ impl Fmt {
                     // `cast free exiled card with mana value up to 4`.
                     if let Some(n) = max {
                         let _ = write!(s, " with mana value up to {}", num(*n));
+                    }
+                    if more.by_owner {
+                        s.push_str(" by owner");
                     }
                 } else {
                     // `spell from exile owned with dream counter`.
@@ -15849,6 +15855,21 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 filter(f)
             );
         }
+        Ability::CantCastAboveLands { players, filter: f } => {
+            let who = match players {
+                antikythera_core::card::RulePlayers::Opponents => "each opponent",
+                _ => "each player",
+            };
+            let what = if *f == Filter::default() {
+                String::new()
+            } else {
+                format!("{} ", filter(f))
+            };
+            let _ = writeln!(
+                out,
+                "{indent}{who} can't cast {what}spell with mana value greater than lands they control"
+            );
+        }
         Ability::CantCastBy { players, filter: f } => {
             let what = if *f == Filter::default() {
                 "spell".to_string()
@@ -15923,6 +15944,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::ActivationCost { .. } => unreachable!("Ability::ActivationCost"),
                 K::CantCast { .. } => unreachable!("Ability::CantBeCast"),
                 K::CantCastBy { .. } => unreachable!("Ability::CantCastBy"),
+                K::CantCastAboveLands { .. } => unreachable!("Ability::CantCastAboveLands"),
                 K::CastLimitOf { .. } => unreachable!("Ability::CastLimitOf"),
                 K::CantEnterFrom { .. } => unreachable!("Ability::CantEnterFrom"),
                 K::CantCastFrom { .. } => unreachable!("Ability::CantCastFrom"),
@@ -15934,6 +15956,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("{} cast only from hand", cant_players_word(*players))
                 }
                 K::Hexproof => "you have hexproof".to_string(),
+                K::SearchTop { players, n } => {
+                    format!("{} search top {n} instead", cant_players_word(*players))
+                }
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cheaper any turn".to_string(),

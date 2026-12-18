@@ -3611,6 +3611,15 @@ pub enum Ability {
         players: antikythera_core::card::RulePlayers,
         filter: Filter,
     },
+    /// `each opponent can't cast noncreature spell with mana value greater
+    /// than lands they control`: "Each opponent can't cast noncreature
+    /// spells with mana value greater than the number of lands that player
+    /// controls." (Lavinia, Azorius Renegade;
+    /// `PlayerStaticKind::CantCastAboveLands`).
+    CantCastAboveLands {
+        players: antikythera_core::card::RulePlayers,
+        filter: Filter,
+    },
     /// `each player can't cast more than one noncreature spell each turn`
     /// (Deafening Silence); `each player who has cast nonartifact spell
     /// this turn can't cast additional` ("Each player who has cast a
@@ -6783,6 +6792,10 @@ pub enum Replaces {
     /// `instant or sorcery card put into a graveyard`: "If an instant or
     /// sorcery card would be put into a graveyard from anywhere".
     FilteredToGraveyard(Filter),
+    /// `black or red object put into a graveyard`: "If a black or red
+    /// permanent, spell, or card not on the battlefield would be put into
+    /// a graveyard" (Sanctifier en-Vec): tokens and spells too.
+    ObjectToGraveyard(Filter),
     /// `tokens created under your control`, `creature tokens created
     /// under your control`; `effect` (`... by an effect`) prints "If an
     /// effect would create one or more tokens under your control".

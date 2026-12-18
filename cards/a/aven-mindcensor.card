@@ -1,0 +1,8 @@
+card "Aven Mindcensor" {
+  oracle_id d9517c5d-66d0-4178-96fb-a8c04f311ad8
+  cost {2}{W}
+  type Creature — Bird Wizard
+  pt 2/1
+  keywords flash, flying
+  opponents search top 4 instead
+}

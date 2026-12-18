@@ -551,6 +551,11 @@ pub struct CastFreeMore {
     /// is the exact mana value, not a cap.
     #[serde(default)]
     pub exact_mv: bool,
+    /// "the exiled card's owner may cast that card without paying its
+    /// mana cost" (Spell Queller): each card's owner casts it, not the
+    /// effect's controller.
+    #[serde(default)]
+    pub by_owner: bool,
 }
 
 /// What `Effect::CastAmong` pays for the spell (CR 118.9).
@@ -11800,6 +11805,19 @@ pub enum PlayerStaticKind {
     /// `players` (relative to the source) may cast no spell matching the
     /// pooled filter `spells`, judged as `CantCast` judges it.
     CantCastBy { players: RulePlayers, spells: u16 },
+    /// "Each opponent can't cast noncreature spells with mana value
+    /// greater than the number of lands that player controls." (Lavinia,
+    /// Azorius Renegade; CR 601.2, 101.2): those `players` may cast no
+    /// spell matching `spells` whose mana value is greater than the number
+    /// of lands they control; X counts as chosen (CR 202.3e: the values of
+    /// X offered stop at the bound).
+    CantCastAboveLands { players: RulePlayers, spells: u16 },
+    /// "If an opponent would search a library, that player searches the
+    /// top four cards of that library instead." (Aven Mindcensor; CR
+    /// 701.19, 614.1a): a search of a library by one of `players` sees
+    /// only its top `n` cards (the same cards for the whole search); the
+    /// whole library is still shuffled after.
+    SearchTop { players: RulePlayers, n: u8 },
     /// "You can't play lands." (CR 305.1, 101.2): those players may not
     /// play lands.
     CantPlayLands(RulePlayers),
@@ -12566,6 +12584,12 @@ pub enum Replaces {
     /// instead." (Dryad Militant).
     FilteredToGraveyard {
         filter: ObjFilter,
+        /// "If a black or red permanent, spell, or card not on the
+        /// battlefield would be put into a graveyard" (Sanctifier en-Vec):
+        /// any object, tokens and spell copies too, a permanent or a
+        /// spell judged by its characteristics as it is (CR 613).
+        #[serde(default)]
+        objects: bool,
     },
     /// The ability's own card would be put into a graveyard from anywhere
     /// (Progenitus): the ability functions in every zone (CR 113.6b).
