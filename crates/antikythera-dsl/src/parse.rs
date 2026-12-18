@@ -17968,6 +17968,18 @@ impl P {
                     kind: antikythera_core::card::PlayerRuleKind::NoLegendRule,
                 })
             }
+            // "That player can't get counters for as long as this creature
+            // remains on the battlefield." (Suncleanser).
+            "can't"
+                if self.eat_words(&[
+                    "get", "counters", "for", "as", "long", "as", "this", "remains",
+                ]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: subject,
+                    kind: antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource,
+                })
+            }
             // "that player can't gain life for the rest of the game"
             // (Stigma Lasher).
             "can't" if self.eat_words(&["gain", "life", "for", "rest", "of", "game"]) => {

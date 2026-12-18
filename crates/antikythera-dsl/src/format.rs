@@ -7406,6 +7406,13 @@ impl Fmt {
             } => format!("{} ignore legend rule this turn", self.recipient(*who, t)),
             Effect::PlayerRule {
                 who,
+                kind: antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource,
+            } => format!(
+                "{} can't get counters for as long as this remains",
+                self.recipient(*who, t)
+            ),
+            Effect::PlayerRule {
+                who,
                 kind: antikythera_core::card::PlayerRuleKind::CantGainLifeForGame,
             } => format!(
                 "{} can't gain life for rest of game",
@@ -16497,6 +16504,8 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
         // Worded apart (`spells you control can't be countered this turn`).
         antikythera_core::card::PlayerRuleKind::SpellsUncounterable => "have spells countered",
+        // Worded apart (`can't get counters for as long as this remains`).
+        antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource => "get counters",
     }
 }
 

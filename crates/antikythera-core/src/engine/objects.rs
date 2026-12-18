@@ -2527,6 +2527,11 @@ impl GameState {
         {
             return;
         }
+        if !self.player_rules.is_empty()
+            && self.player_rule(p, crate::card::PlayerRuleKind::CantGetCountersWhileSource)
+        {
+            return;
+        }
         let n = by.map_or(n, |b| self.player_counters(b, n));
         let n = self.player_counters_plus(p, n);
         if n == 0 {
@@ -2551,6 +2556,15 @@ impl GameState {
             })
             .count();
         n.saturating_add(u32::try_from(more).unwrap_or(u32::MAX))
+    }
+
+    /// Whether `p` can't get counters: "Players can't get counters."
+    /// (Solemnity), or "That player can't get counters for as long as
+    /// this creature remains on the battlefield." (Suncleanser).
+    pub(super) fn player_cant_get_counters(&self, p: PlayerId) -> bool {
+        self.players_cant_get_counters()
+            || (!self.player_rules.is_empty()
+                && self.player_rule(p, crate::card::PlayerRuleKind::CantGetCountersWhileSource))
     }
 
     /// "Players can't get counters." (Solemnity, CR 122.1).

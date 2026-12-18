@@ -165,3 +165,94 @@ scenario "animation module chooses among a player's kinds of counters" {
   assert energy B 2
   assert poison B 1
 }
+
+# ---- Suncleanser -----------------------------------------------------------------
+
+scenario "suncleanser removes a creature's counters and keeps new ones off it" {
+  battlefield A: 2 "Plains", 4 "Forest"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Suncleanser", "Dragonscale Boon"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 0
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "suncleanser's creature can have counters again once suncleanser leaves" {
+  battlefield A: 3 "Plains", 4 "Forest"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Suncleanser", "Dragonscale Boon", "Path to Exile"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Suncleanser"
+  turn 1 A: wait
+  turn 1 A: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "suncleanser itself can still have counters put on it" {
+  battlefield A: 2 "Plains", 4 "Forest"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Suncleanser", "Dragonscale Boon"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Dragonscale Boon" targeting "Suncleanser"
+  run_to turn 1 begin_combat
+  assert counters "Suncleanser" +1/+1 2
+}
+
+scenario "suncleanser makes an opponent lose all counters and get none" {
+  battlefield A: 2 "Plains"
+  poison B: 3
+  energy B: 2
+  hand A: "Suncleanser"
+  hand B: "Aether Hub"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 2 B: play "Aether Hub"
+  run_to turn 2 begin_combat
+  assert poison B 0
+  assert energy B 0
+}
+
+scenario "suncleanser's opponent gets counters again once suncleanser leaves" {
+  battlefield A: 3 "Plains"
+  energy B: 2
+  hand A: "Suncleanser", "Path to Exile"
+  hand B: "Aether Hub"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Suncleanser"
+  turn 2 B: play "Aether Hub"
+  run_to turn 2 begin_combat
+  assert energy B 1
+}
+
+scenario "suncleanser's player effect doesn't stop its controller getting counters" {
+  battlefield A: 2 "Plains"
+  hand A: "Suncleanser", "Aether Hub"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: play "Aether Hub"
+  run_to turn 1 begin_combat
+  assert energy A 1
+}
+
+scenario "suncleanser keeps poison from infect damage off the opponent" {
+  battlefield A: 2 "Plains", "Glistener Elf"
+  hand A: "Suncleanser"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 3 A: attack "Glistener Elf"
+  run_to turn 3 postcombat_main
+  assert poison B 0
+  assert life B 20
+}

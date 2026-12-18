@@ -1,0 +1,10 @@
+card "Suncleanser" {
+  oracle_id 437661f7-a32f-45c9-a006-05a1e38ee8d9
+  cost {1}{W}
+  type Creature — Human Cleric
+  pt 1/4
+  triggered when this enters: choose one {
+    mode: remove all counters from target creature; it gains can't have counters put on it for as long as this remains
+    mode: remove all counters from target opponent; that player can't get counters for as long as this remains
+  }
+}

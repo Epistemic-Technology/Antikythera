@@ -12469,14 +12469,23 @@ pub enum PlayerRuleKind {
     /// Summer; CR 101.2): an effect that would counter a spell the player
     /// controls does nothing to it, for spells cast later this turn too.
     SpellsUncounterable,
+    /// "That player can't get counters for as long as this creature
+    /// remains on the battlefield." (Suncleanser; CR 122.1, 611.2b): no
+    /// poison or energy counters are given to the player while the
+    /// effect's source stays on the battlefield.
+    CantGetCountersWhileSource,
 }
 
 impl PlayerRuleKind {
     /// Whether the effect lasts for the rest of the game rather than until
-    /// the turn's end.
+    /// the turn's end (one tied to its source ends when the source
+    /// leaves the battlefield instead).
     #[must_use]
     pub fn for_game(self) -> bool {
-        matches!(self, PlayerRuleKind::CantGainLifeForGame)
+        matches!(
+            self,
+            PlayerRuleKind::CantGainLifeForGame | PlayerRuleKind::CantGetCountersWhileSource
+        )
     }
 }
 

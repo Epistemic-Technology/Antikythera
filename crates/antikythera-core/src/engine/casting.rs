@@ -21877,6 +21877,13 @@ impl GameState {
             self.granted_player_statics += 1;
             self.player_static_sources += 1;
         }
+        // A gained "can't have counters put on it" (Suncleanser) is looked
+        // for from now on: counted for good, as above.
+        if parts.iter().any(|m| {
+            matches!(m, Modification::AddKeywords(ks) if ks.contains(Keyword::CantHaveCounters))
+        }) {
+            self.counter_deniers += 1;
+        }
         // A gained state trigger (CR 603.8) is checked from now on:
         // counted for good, as above.
         if parts.iter().any(|m| {
@@ -22460,7 +22467,7 @@ impl GameState {
                         };
                         if !energy_chosen {
                             self.add_poison_by(p, 1, Some(ctx.controller));
-                        } else if !self.players_cant_get_counters() {
+                        } else if !self.player_cant_get_counters(p) {
                             let n = self.player_counters(ctx.controller, 1);
                             let n = self.player_counters_plus(p, n);
                             self.player_mut(p).energy += n;
@@ -22614,6 +22621,18 @@ impl GameState {
             }
             Effect::RemoveAllCounters { to } => {
                 for t in self.recipients(ctx, *to) {
+                    // "Target opponent loses all counters." (Suncleanser;
+                    // CR 122.1): poison and energy.
+                    if let Target::Player(p) = t {
+                        let pl = self.player_mut(p);
+                        let poison = std::mem::take(&mut pl.poison);
+                        pl.energy = 0;
+                        if poison > 0 {
+                            self.cbump();
+                        }
+                        self.bump();
+                        continue;
+                    }
                     if let Some(id) = on_battlefield(self, t) {
                         self.remove_all_counters(id);
                     }
@@ -23988,6 +24007,9 @@ impl GameState {
                         self.player_rules.push(crate::state::PlayerRuleEffect {
                             player: p,
                             kind: *kind,
+                            source: (*kind
+                                == crate::card::PlayerRuleKind::CantGetCountersWhileSource)
+                                .then_some(ctx.source),
                         });
                     }
                 }
@@ -28554,15 +28576,14 @@ impl GameState {
                 // "If you would put one or more counters on a permanent or
                 // player, put twice that many ..." (Innkeeper's Talent).
                 let n = self.player_counters(ctx.controller, n);
-                // "Players can't get counters." (Solemnity).
-                let n = if self.players_cant_get_counters() {
-                    0
-                } else {
-                    n
-                };
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
-                        let n = self.player_counters_plus(p, n);
+                        // "Players can't get counters." (Solemnity).
+                        let n = if self.player_cant_get_counters(p) {
+                            0
+                        } else {
+                            self.player_counters_plus(p, n)
+                        };
                         self.player_mut(p).energy += n;
                         self.bump();
                         // "Whenever you get one or more {E}".
@@ -30327,7 +30348,7 @@ impl GameState {
                         if self.player(p).poison > 0 {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         }
-                        if self.player(p).energy > 0 && !self.players_cant_get_counters() {
+                        if self.player(p).energy > 0 && !self.player_cant_get_counters(p) {
                             let n = self.player_counters(ctx.controller, 1);
                             let n = self.player_counters_plus(p, n);
                             self.player_mut(p).energy += n;

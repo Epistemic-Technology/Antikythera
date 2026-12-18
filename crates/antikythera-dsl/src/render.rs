@@ -17583,6 +17583,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             .to_string(),
         ),
+        // "Target opponent loses all counters." (Suncleanser).
+        Effect::RemoveAllCounters { to }
+            if matches!(to, Recipient::Target(i) if *i < 64
+                && matches!(ctx.targets[*i].base(),
+                    Target::Spec(TargetSpec::Player | TargetSpec::Opponent))) =>
+        {
+            let s = ctx.subj(*to);
+            Clause::with_subject(*to, s, "loses all counters".to_string())
+        }
         Effect::RemoveAllCounters { to } => {
             let o = ctx.obj_written(*to);
             Clause::imperative(format!("remove all counters from {o}"))
@@ -28065,6 +28074,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 Clause::with_subject(*who, s, format!("can't cast {spells}{tail}"))
             }
+        }
+        // Suncleanser.
+        Effect::PlayerRule {
+            who,
+            kind: antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource,
+        } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "can't get counters for as long as {} remains on the battlefield",
+                    ctx.source_name()
+                ),
+            )
         }
         Effect::PlayerRule {
             who,

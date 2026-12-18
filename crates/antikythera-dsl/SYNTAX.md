@@ -2390,7 +2390,13 @@ happens while that life total can't change (CR 701.12b, also for
 `exchange life totals with`).
 `that player can't gain life for rest of game` ("that player can't gain
 life for the rest of the game", Stigma Lasher; CR 119.7): as `can't gain
-life this turn`, but kept as turns end. `you can't lose the game this
+life this turn`, but kept as turns end. `that player can't get counters for as long as this remains`
+("That player can't get counters for as long as this creature remains on
+the battlefield.", Suncleanser; CR 122.1, 611.2b): no poison or energy
+counters are given to that player while this object stays on the
+battlefield. `remove all counters from target opponent` prints "Target
+opponent loses all counters.": the player's poison and energy counters
+are removed. `you can't lose the game this
 turn` ("You can't lose the game this turn and your opponents can't win the
 game this turn.", Angel's Grace), `you life floor this turn` ("until end of
 turn, damage that would reduce your life total to less than 1 reduces it to
