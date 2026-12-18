@@ -1,0 +1,362 @@
+# Modern staples, round 2: counters on artifacts, creatures, and players
+# (Winding Constrictor, Suncleanser, Animation Module, Zabaz, the
+# Glimmerwasp, Scrap Trawler, Chthonian Nightmare).
+
+# ---- Winding Constrictor ---------------------------------------------------------
+
+scenario "winding constrictor adds one to counters put on a creature you control" {
+  battlefield A: "Winding Constrictor", "Grizzly Bears", 5 "Forest"
+  hand A: "Dragonscale Boon"
+  turn 1 A: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+scenario "winding constrictor adds one to the counters an artifact creature enters with (CR 122.6)" {
+  battlefield A: "Winding Constrictor", 2 "Plains"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "winding constrictor ignores the opponent's creatures" {
+  battlefield A: "Winding Constrictor"
+  battlefield B: "Grizzly Bears", 5 "Forest"
+  hand B: "Dragonscale Boon"
+  start turn 2 B
+  turn 2 B: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "winding constrictor gives its controller one more energy" {
+  battlefield A: "Winding Constrictor"
+  hand A: "Aether Hub"
+  turn 1 A: play "Aether Hub"
+  run_to turn 1 begin_combat
+  assert energy A 2
+}
+
+scenario "winding constrictor doesn't add to an opponent's energy" {
+  battlefield A: "Winding Constrictor"
+  hand B: "Aether Hub"
+  start turn 2 B
+  turn 2 B: play "Aether Hub"
+  run_to turn 2 begin_combat
+  assert energy B 1
+}
+
+scenario "two winding constrictors add two to a player's counters" {
+  battlefield A: 2 "Winding Constrictor"
+  hand A: "Aether Hub"
+  turn 1 A: play "Aether Hub"
+  run_to turn 1 begin_combat
+  assert energy A 3
+}
+
+# ---- Scrap Trawler ---------------------------------------------------------------
+
+scenario "scrap trawler returns an artifact card of lesser mana value than the one that went to the graveyard" {
+  battlefield A: "Scrap Trawler", "Arcbound Ravager" with 1 +1/+1, "Mind Stone"
+  graveyard A: "Chromatic Star", "Ichor Wellspring"
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Mind Stone"
+  illegal turn 1 A: trigger "Scrap Trawler" targeting "Ichor Wellspring"
+  turn 1 A: trigger "Scrap Trawler" targeting "Chromatic Star"
+  run_to turn 1 begin_combat
+  assert hand A contains "Chromatic Star"
+  assert graveyard A contains "Ichor Wellspring"
+  assert graveyard A contains "Mind Stone"
+}
+
+scenario "scrap trawler triggers on its own death, by its mana value as it last existed" {
+  battlefield A: "Scrap Trawler", "Arcbound Ravager" with 1 +1/+1
+  graveyard A: "Ichor Wellspring", "Myr Enforcer"
+  turn 1 A: activate "Arcbound Ravager" sacrificing "Scrap Trawler"
+  illegal turn 1 A: trigger "Scrap Trawler" targeting "Myr Enforcer"
+  turn 1 A: trigger "Scrap Trawler" targeting "Ichor Wellspring"
+  run_to turn 1 begin_combat
+  assert hand A contains "Ichor Wellspring"
+  assert counters "Arcbound Ravager" +1/+1 2
+}
+
+scenario "scrap trawler ignores an opponent's artifact" {
+  battlefield A: "Scrap Trawler", "Mountain"
+  battlefield B: "Scrap Trawler"
+  graveyard A: "Chromatic Star"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting B "Scrap Trawler"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Scrap Trawler"
+  assert graveyard A contains "Chromatic Star"
+  assert hand A count 0
+}
+
+# ---- Animation Module ------------------------------------------------------------
+
+scenario "animation module makes a servo when +1/+1 counters are put on your creature and you pay {1}" {
+  battlefield A: "Animation Module", "Grizzly Bears", 6 "Forest"
+  hand A: "Dragonscale Boon"
+  turn 1 A: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  turn 1 A: accept "Animation Module"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Servo"
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "animation module makes nothing when you don't pay" {
+  battlefield A: "Animation Module", "Grizzly Bears", 6 "Forest"
+  hand A: "Dragonscale Boon"
+  turn 1 A: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  turn 1 A: decline "Animation Module"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 0 "Servo"
+}
+
+scenario "animation module triggers once for each permanent given counters at once" {
+  battlefield A: "Animation Module", "Grizzly Bears", "Hill Giant", 4 "Forest"
+  hand A: "Travel Preparations"
+  turn 1 A: cast "Travel Preparations" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Servo"
+}
+
+scenario "animation module ignores counters on an opponent's creature" {
+  battlefield A: "Animation Module", 2 "Forest"
+  battlefield B: "Grizzly Bears", 5 "Forest"
+  hand B: "Dragonscale Boon"
+  start turn 2 B
+  turn 2 B: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 0 "Servo"
+}
+
+scenario "animation module gives a permanent another counter of a kind on it" {
+  battlefield A: "Animation Module", "Grizzly Bears" with 1 +1/+1, 3 "Forest"
+  turn 1 A: activate "Animation Module" targeting "Grizzly Bears"
+  turn 1 A: decline "Animation Module"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "animation module gives a player another poison counter" {
+  battlefield A: "Animation Module", 3 "Forest"
+  poison B: 2
+  turn 1 A: activate "Animation Module" targeting player B
+  run_to turn 1 begin_combat
+  assert poison B 3
+}
+
+scenario "animation module gives you another energy counter" {
+  battlefield A: "Animation Module", 3 "Forest"
+  energy A: 3
+  turn 1 A: activate "Animation Module" targeting player A
+  run_to turn 1 begin_combat
+  assert energy A 4
+}
+
+scenario "animation module chooses among a player's kinds of counters" {
+  battlefield A: "Animation Module", 3 "Forest"
+  energy B: 1
+  poison B: 1
+  turn 1 A: activate "Animation Module" targeting player B
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert energy B 2
+  assert poison B 1
+}
+
+# ---- Suncleanser -----------------------------------------------------------------
+
+scenario "suncleanser removes a creature's counters and keeps new ones off it" {
+  battlefield A: 2 "Plains", 4 "Forest"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Suncleanser", "Dragonscale Boon"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 0
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "suncleanser's creature can have counters again once suncleanser leaves" {
+  battlefield A: 3 "Plains", 4 "Forest"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Suncleanser", "Dragonscale Boon", "Path to Exile"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Suncleanser"
+  turn 1 A: wait
+  turn 1 A: cast "Dragonscale Boon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "suncleanser itself can still have counters put on it" {
+  battlefield A: 2 "Plains", 4 "Forest"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Suncleanser", "Dragonscale Boon"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Dragonscale Boon" targeting "Suncleanser"
+  run_to turn 1 begin_combat
+  assert counters "Suncleanser" +1/+1 2
+}
+
+scenario "suncleanser makes an opponent lose all counters and get none" {
+  battlefield A: 2 "Plains"
+  poison B: 3
+  energy B: 2
+  hand A: "Suncleanser"
+  hand B: "Aether Hub"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 2 B: play "Aether Hub"
+  run_to turn 2 begin_combat
+  assert poison B 0
+  assert energy B 0
+}
+
+scenario "suncleanser's opponent gets counters again once suncleanser leaves" {
+  battlefield A: 3 "Plains"
+  energy B: 2
+  hand A: "Suncleanser", "Path to Exile"
+  hand B: "Aether Hub"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Suncleanser"
+  turn 2 B: play "Aether Hub"
+  run_to turn 2 begin_combat
+  assert energy B 1
+}
+
+scenario "suncleanser's player effect doesn't stop its controller getting counters" {
+  battlefield A: 2 "Plains"
+  hand A: "Suncleanser", "Aether Hub"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: play "Aether Hub"
+  run_to turn 1 begin_combat
+  assert energy A 1
+}
+
+scenario "suncleanser keeps poison from infect damage off the opponent" {
+  battlefield A: 2 "Plains", "Glistener Elf"
+  hand A: "Suncleanser"
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 3 A: attack "Glistener Elf"
+  run_to turn 3 postcombat_main
+  assert poison B 0
+  assert life B 20
+}
+
+# ---- Zabaz, the Glimmerwasp ----------------------------------------------------------
+
+scenario "zabaz adds one to the counters a modular trigger puts on your creature" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Worker" with 1 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Arcbound Worker"
+  turn 1 A: trigger "Arcbound Worker" targeting "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+scenario "zabaz doesn't add to counters from anything but modular" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Ravager" with 1 +1/+1, 4 "Forest"
+  hand A: "Dragonscale Boon"
+  turn 1 A: cast "Dragonscale Boon" targeting "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+scenario "zabaz's own modular gets no bonus: it has left the battlefield" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 2 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Zabaz, the Glimmerwasp"
+  turn 1 A: trigger "Zabaz, the Glimmerwasp" targeting "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+scenario "zabaz destroys your own artifact and grows from its modular" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Worker" with 1 +1/+1, "Mountain"
+  turn 1 A: activate "Zabaz, the Glimmerwasp" targeting "Arcbound Worker"
+  turn 1 A: trigger "Arcbound Worker" targeting "Zabaz, the Glimmerwasp"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Arcbound Worker"
+  assert counters "Zabaz, the Glimmerwasp" +1/+1 3
+}
+
+scenario "zabaz can't destroy an opponent's artifact" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Mountain"
+  battlefield B: "Arcbound Worker" with 1 +1/+1
+  illegal turn 1 A: activate "Zabaz, the Glimmerwasp" targeting "Arcbound Worker"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Arcbound Worker"
+}
+
+scenario "zabaz gains flying for {W}" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Plains"
+  turn 1 A: activate "Zabaz, the Glimmerwasp" ability 2
+  run_to turn 1 begin_combat
+  assert has "Zabaz, the Glimmerwasp" flying
+}
+
+# ---- Chthonian Nightmare ------------------------------------------------------------
+
+scenario "chthonian nightmare gives three energy as it enters" {
+  battlefield A: "Swamp", "Mountain"
+  hand A: "Chthonian Nightmare"
+  turn 1 A: cast "Chthonian Nightmare"
+  run_to turn 1 begin_combat
+  assert energy A 3
+}
+
+scenario "chthonian nightmare trades X energy, a creature, and itself for a creature card with mana value X" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  energy A: 4
+  graveyard A: "Wind Drake", "Hill Giant"
+  turn 1 A: activate "Chthonian Nightmare" x 3 sacrificing "Grizzly Bears" targeting "Wind Drake"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Wind Drake"
+  assert hand A contains "Chthonian Nightmare"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert energy A 1
+}
+
+scenario "chthonian nightmare's target must have mana value exactly X" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  energy A: 3
+  graveyard A: "Wind Drake", "Hill Giant"
+  illegal turn 1 A: activate "Chthonian Nightmare" x 3 sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Chthonian Nightmare"
+  assert energy A 3
+}
+
+scenario "chthonian nightmare can't pay more energy than you have" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  energy A: 3
+  graveyard A: "Hill Giant"
+  illegal turn 1 A: activate "Chthonian Nightmare" x 4 sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "chthonian nightmare activates only as a sorcery" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  energy A: 3
+  graveyard A: "Wind Drake"
+  start turn 2 B
+  illegal turn 2 upkeep A: activate "Chthonian Nightmare" x 3 sacrificing "Grizzly Bears" targeting "Wind Drake"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}

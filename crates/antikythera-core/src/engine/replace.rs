@@ -1216,7 +1216,7 @@ impl GameState {
                     )
             }),
             (
-                Replaces::PlusCounters { on, you },
+                Replaces::PlusCounters { on, you, modular },
                 Proposed::AddCounters {
                     obj,
                     kind: CounterKind::PlusOnePlusOne,
@@ -1224,6 +1224,7 @@ impl GameState {
                 },
             ) => {
                 *n > 0
+                    && (!*modular || self.modular_putting)
                     && (!*you
                         || self
                             .effect_controller
@@ -1394,7 +1395,11 @@ impl GameState {
                     )
             }),
             (
-                Replaces::PlusCounters { on, you },
+                Replaces::PlusCounters {
+                    on,
+                    you,
+                    modular: false,
+                },
                 Proposed::ZoneChange {
                     obj,
                     to: Zone::Battlefield,

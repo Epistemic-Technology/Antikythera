@@ -7599,6 +7599,9 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 "Put {} on the bottom of its owner's library",
                 ctx.source()
             )),
+            CostItem::ReturnThis => {
+                parts.push(format!("Return {} to its owner's hand", ctx.source()));
+            }
             CostItem::Mill => {
                 if cost.mill > 0 {
                     parts.push(format!(
@@ -7947,6 +7950,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 }
             )),
             CostItem::RevealThisCard => parts.push("Reveal this card from your hand".to_string()),
+            CostItem::Energy if cost.energy_x => parts.push("Pay X {E}".to_string()),
             CostItem::Energy => parts.push(format!("Pay {}", energy(cost.energy))),
             // CR 400.3: to the owner's graveyard.
             CostItem::Process => match cost.process {
@@ -17527,8 +17531,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         // Dathon, His Heart Open.
-        Effect::AddCounterChosen { to, additional } => {
+        Effect::AddCounterChosen { to, additional, give } => {
             let o = ctx.obj(*to);
+            // "Choose a counter on target permanent or player. Give that
+            // permanent or player another counter of that kind."
+            // (Animation Module).
+            if *give {
+                let that = o.replacen("target ", "that ", 1);
+                return Clause::imperative(format!(
+                    "choose a counter on {o}. Give {that} another counter of that kind"
+                ));
+            }
             // "Put an additional counter of that kind on that permanent."
             // (Ichormoon Gauntlet).
             if *additional {
@@ -17574,6 +17587,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             .to_string(),
         ),
+        // "Target opponent loses all counters." (Suncleanser).
+        Effect::RemoveAllCounters { to }
+            if matches!(to, Recipient::Target(i) if *i < 64
+                && matches!(ctx.targets[*i].base(),
+                    Target::Spec(TargetSpec::Player | TargetSpec::Opponent))) =>
+        {
+            let s = ctx.subj(*to);
+            Clause::with_subject(*to, s, "loses all counters".to_string())
+        }
         Effect::RemoveAllCounters { to } => {
             let o = ctx.obj_written(*to);
             Clause::imperative(format!("remove all counters from {o}"))
@@ -17693,6 +17715,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 let o = ctx.obj(what[0]).replacen(" from your graveyard", "", 1);
                 return Clause::imperative(format!("return {o} from your graveyard to your hand"));
+            }
+            // "return to your hand target artifact card in your graveyard
+            // with lesser mana value" (Scrap Trawler).
+            if let [Recipient::Target(t)] = what.as_slice()
+                && let Target::GraveyardCard {
+                    filter, who: Who::You, ..
+                } = ctx.targets[*t].base()
+                && filter.same == Some(SameRef::LesserManaValue)
+            {
+                let o = ctx.obj(what[0]);
+                if let Some(head) = o.strip_suffix(" with lesser mana value from your graveyard") {
+                    return Clause::imperative(format!(
+                        "return to your hand {head} in your graveyard with lesser mana value"
+                    ));
+                }
             }
             let o = if all {
                 ctx.obj_all(what[0])
@@ -28042,6 +28079,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::with_subject(*who, s, format!("can't cast {spells}{tail}"))
             }
         }
+        // Suncleanser.
+        Effect::PlayerRule {
+            who,
+            kind: antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource,
+        } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "can't get counters for as long as {} remains on the battlefield",
+                    ctx.source_name()
+                ),
+            )
+        }
         Effect::PlayerRule {
             who,
             kind: antikythera_core::card::PlayerRuleKind::CantGainLifeForGame,
@@ -31481,6 +31533,25 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 if *from_bf { " from the battlefield" } else { "" }
             )
         }
+        // "Whenever this creature dies or another artifact you control is
+        // put into a graveyard from the battlefield" (Scrap Trawler): only
+        // creatures die (CR 700.4).
+        Trigger::Dies(TriggerObj::ThisOr(f))
+            if f.types == [CardType::Artifact]
+                && f.or.is_none()
+                && ctx.card.types.contains(&CardType::Creature) =>
+        {
+            ctx.source_mentioned = true;
+            let p = trigger_filter_a(f, ctx.card);
+            let p = p
+                .strip_prefix("an ")
+                .or_else(|| p.strip_prefix("a "))
+                .unwrap_or(&p);
+            format!(
+                "whenever {} dies or another {p} is put into a graveyard from the battlefield",
+                this_ref(ctx.card)
+            )
+        }
         Trigger::Dies(o @ TriggerObj::ThisOr(_)) => {
             format!("whenever {} dies", trigger_subject(o, ctx))
         }
@@ -34520,11 +34591,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     }
                 ),
                 // Loading Zone; "on that permanent" with no card type
-                // named, until end of turn as an effect (Brad Boimler).
+                // named, until end of turn as an effect (Brad Boimler), or
+                // with "an artifact or creature" (Winding Constrictor).
                 CountersBy::Any => format!(
                     "{}f one or more counters would be put on {on_text}, {many} of each of those kinds of counters are put on {} instead.",
                     if this_turn { "Until end of turn, i" } else { "I" },
-                    if on.types.is_empty() && on.any_types.is_empty() && on.subtypes.is_empty() {
+                    if on.types.is_empty() && on.any_types.is_empty() && on.subtypes.is_empty()
+                        || on.any_types == [CardType::Artifact, CardType::Creature]
+                    {
                         "that permanent"
                     } else {
                         "it"
@@ -34537,6 +34611,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         }
         // "If one or more +1/+1 counters would be put on Mowu, that many
         // plus one +1/+1 counters are put on it instead.": the source only.
+        // Zabaz, the Glimmerwasp.
+        (Replaces::PlusCounters { on, modular: true, .. }, Outcome::PlusOne) => format!(
+            "If a modular triggered ability would put one or more +1/+1 counters on {}, that many plus one +1/+1 counters are put on it instead.",
+            filter_a(on, ctx.card)
+        ),
         (Replaces::PlusCounters { on, .. }, Outcome::PlusOne) if *on == Filter::this() => format!(
             "If one or more +1/+1 counters would be put on {}, that many plus one +1/+1 counters are put on it instead.",
             this_ref(ctx.card)
@@ -44722,6 +44801,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::GetCountersPlusOne => "if you would get one or more counters, you get that many plus one of each of those kinds of counters instead".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cards from your hand costs {1} less and can be done on any player's turn".to_string(),
                 K::ProtectionFromOpponents => {
                     "you have protection from each of your opponents".to_string()

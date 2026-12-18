@@ -1949,6 +1949,11 @@ pub struct Cost {
     /// `put this on bottom of library`: "Put this creature on the bottom
     /// of its owner's library".
     pub bottom_this: bool,
+    /// `return this to hand`: "Return this enchantment to its owner's
+    /// hand" (Chthonian Nightmare).
+    pub return_this: bool,
+    /// `pay X energy`: "Pay X {E}" (Chthonian Nightmare).
+    pub energy_x: bool,
 }
 
 /// `behold Kithkin`: "behold a Kithkin" (CR 701.69a); `and exile`: "and
@@ -2090,6 +2095,8 @@ pub enum CostItem {
     HandToTop,
     /// `put this on bottom of library`.
     BottomThis,
+    /// `return this to hand`.
+    ReturnThis,
     /// `sacrifice this` after a permanent part of another kind
     /// (`Cost::sac_also_part`).
     SacAlso,
@@ -6850,6 +6857,10 @@ pub enum Replaces {
         /// (Corpsejack Menace), "that many plus one +1/+1 counters are put
         /// on that creature instead" (Conclave Mentor).
         named: bool,
+        /// `+1/+1 counters put by modular on ...`: "If a modular triggered
+        /// ability would put one or more +1/+1 counters on ..." (Zabaz,
+        /// the Glimmerwasp).
+        modular: bool,
     },
     /// `counters put on permanent you control` ("If one or more counters
     /// would be put on ..."), `counters put by effect on ...` ("If an
@@ -8823,6 +8834,11 @@ pub enum Effect {
         /// counter of that kind on that permanent." (Ichormoon Gauntlet;
         /// wording only).
         additional: bool,
+        /// `give another counter of chosen kind to target permanent or
+        /// player`: "Choose a counter on target permanent or player. Give
+        /// that permanent or player another counter of that kind."
+        /// (Animation Module; wording only).
+        give: bool,
     },
     /// `trigger again while tapped another target creature you control`:
     /// "Choose another target creature you control. For as long as

@@ -4266,6 +4266,12 @@ impl P {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::ForetellCheaperAnyTurn)
             }
+            // "If you would get one or more counters, you get that many
+            // plus one ... instead." (Winding Constrictor).
+            "you" if self.at_words(&["you", "get", "counters", "plus", "one"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::GetCountersPlusOne)
+            }
             "you" if self.at_words(&["you", "can't", "get", "poison", "counters"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantGetPoison)
@@ -14116,6 +14122,17 @@ impl P {
             return Ok(Effect::AddCounterChosen {
                 to,
                 additional: false,
+                give: false,
+            });
+        }
+        // `give another counter of chosen kind to target permanent or
+        // player` (Animation Module).
+        if self.eat_words(&["give", "another", "counter", "of", "chosen", "kind", "to"]) {
+            let to = self.recipient()?;
+            return Ok(Effect::AddCounterChosen {
+                to,
+                additional: false,
+                give: true,
             });
         }
         // `put additional counter of chosen kind on target permanent`
@@ -14125,6 +14142,7 @@ impl P {
             return Ok(Effect::AddCounterChosen {
                 to,
                 additional: true,
+                give: false,
             });
         }
         // `random counter kind on this from flying, first strike, +1/+1`
@@ -17948,6 +17966,18 @@ impl P {
                 Ok(Effect::PlayerRule {
                     who: subject,
                     kind: antikythera_core::card::PlayerRuleKind::NoLegendRule,
+                })
+            }
+            // "That player can't get counters for as long as this creature
+            // remains on the battlefield." (Suncleanser).
+            "can't"
+                if self.eat_words(&[
+                    "get", "counters", "for", "as", "long", "as", "this", "remains",
+                ]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: subject,
+                    kind: antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource,
                 })
             }
             // "that player can't gain life for the rest of the game"
@@ -35822,6 +35852,13 @@ impl P {
                     }
                     // `untap 2 tapped creature you control`: "Untap two
                     // tapped creatures you control" (Halo Fountain).
+                    // `return this to hand`: "Return this enchantment to its
+                    // owner's hand" (Chthonian Nightmare).
+                    "return" if self.at_words(&["return", "this", "to", "hand"]) => {
+                        self.pos += 4;
+                        cost.return_this = true;
+                        cost.order.push(CostItem::ReturnThis);
+                    }
                     "return" | "tap" | "untap" if !matches!(self.peek_at(1), Some(Tok::Sym(_))) => {
                         cost.chosen = if w.eq_ignore_ascii_case("return") {
                             antikythera_core::card::ChosenCost::Return
@@ -36111,6 +36148,16 @@ impl P {
                         self.pos += 3;
                         cost.life_x = true;
                         cost.order.push(CostItem::Life);
+                    }
+                    // `pay X energy`: "Pay X {E}" (CR 107.3, Chthonian
+                    // Nightmare).
+                    "pay"
+                        if self.word_at(1).as_deref() == Some("x")
+                            && self.word_at(2).as_deref() == Some("energy") =>
+                    {
+                        self.pos += 3;
+                        cost.energy_x = true;
+                        cost.order.push(CostItem::Energy);
                     }
                     // `pay half life`: "Pay half your life, rounded up".
                     "pay" if self.word_at(1).as_deref() == Some("half") => {
@@ -36924,13 +36971,17 @@ impl P {
             self.pos += 1;
             // `+1/+1 counters you put on ...` (Prairie Dog).
             let you = self.eat_words(&["counters", "you", "put", "on"]);
-            if !you {
+            // `+1/+1 counters put by modular on ...` (Zabaz, the
+            // Glimmerwasp).
+            let modular = !you && self.eat_words(&["counters", "put", "by", "modular", "on"]);
+            if !you && !modular {
                 self.expect_words(&["counters", "put", "on"])?;
             }
             return Ok(Replaces::PlusCounters {
                 on: self.filter()?,
                 you,
                 named: false,
+                modular,
             });
         }
         // Counters of any kind (CR 122.6), or of one named kind:

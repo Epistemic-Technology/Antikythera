@@ -810,6 +810,8 @@ impl Decompiler<'_> {
             exile_top: c.exile_top,
             hand_to_top: c.hand_to_top,
             bottom_this: c.bottom_this,
+            return_this: c.return_this,
+            energy_x: c.energy_x,
             sac_also: match (&c.sacrifice, c.sac_also.as_deref().map(Vec::as_slice)) {
                 (None, Some([_, rest @ ..])) => rest.iter().map(|f| self.filter(f)).collect(),
                 (_, Some(fs)) => fs.iter().map(|f| self.filter(f)).collect(),
@@ -1893,6 +1895,7 @@ impl Decompiler<'_> {
             CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen {
                 to: r(*to),
                 additional: false,
+                give: false,
             },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
             CoreEffect::ChosenCounterKind { kinds, to } => Effect::ChosenCounterKind {
@@ -4735,10 +4738,11 @@ impl Decompiler<'_> {
                     you: *you,
                     treasure: *treasure,
                 },
-                CoreReplaces::PlusCounters { on, you } => Replaces::PlusCounters {
+                CoreReplaces::PlusCounters { on, you, modular } => Replaces::PlusCounters {
                     on: self.filter(on),
                     you: *you,
                     named: false,
+                    modular: *modular,
                 },
                 CoreReplaces::TappedForMana { what, two_or_more } => Replaces::TappedForMana {
                     what: self.filter(what),

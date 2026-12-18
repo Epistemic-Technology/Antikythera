@@ -1,0 +1,7 @@
+card "Chthonian Nightmare" {
+  oracle_id c7a360f5-725e-4864-93cc-87f96f95975e
+  cost {1}{B}
+  type Enchantment
+  triggered when this enters: you get 3 energy
+  activated pay X energy, sacrifice creature, return this to hand, sorcery: return target creature card with mana value X from your graveyard to battlefield
+}

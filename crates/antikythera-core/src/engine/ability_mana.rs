@@ -848,6 +848,8 @@ impl GameState {
             || cost.sac_also.is_some()
             || cost.exile_top > 0
             || cost.bottom_this
+            || cost.return_this
+            || cost.energy_x
             // Likewise blighting, collecting evidence, beholding, and
             // revealing: costs with a choice the planner doesn't make.
             || cost.blight > 0

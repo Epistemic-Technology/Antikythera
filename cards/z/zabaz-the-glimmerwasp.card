@@ -1,0 +1,10 @@
+card "Zabaz, the Glimmerwasp" {
+  oracle_id 549dc9f3-1fda-4ad3-87bc-8a990800380b
+  cost {1}
+  type Legendary Artifact Creature — Insect
+  pt 0/0
+  modular 1
+  replace +1/+1 counters put by modular on creature you control: plus one
+  activated {R}: destroy target artifact you control
+  activated {W}: this gains flying until end of turn
+}

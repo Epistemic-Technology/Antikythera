@@ -11601,6 +11601,11 @@ pub enum PlayerStaticKind {
     /// "You can't get poison counters." (Melira, Sylvok Outcast; CR
     /// 122.1f): poison counters given to the controller aren't.
     CantGetPoison,
+    /// "If you would get one or more counters, you get that many plus one
+    /// of each of those kinds of counters instead." (Winding Constrictor;
+    /// CR 122.1, 614.1a): each poison or energy counter instruction giving
+    /// the controller counters gives one more.
+    GetCountersPlusOne,
     /// "Foretelling cards from your hand costs {1} less and can be done on
     /// any player's turn." (Cosmos Charger; CR 702.143a): each such static
     /// takes {1} off the foretell action's {2}, which may then be taken
@@ -12464,14 +12469,23 @@ pub enum PlayerRuleKind {
     /// Summer; CR 101.2): an effect that would counter a spell the player
     /// controls does nothing to it, for spells cast later this turn too.
     SpellsUncounterable,
+    /// "That player can't get counters for as long as this creature
+    /// remains on the battlefield." (Suncleanser; CR 122.1, 611.2b): no
+    /// poison or energy counters are given to the player while the
+    /// effect's source stays on the battlefield.
+    CantGetCountersWhileSource,
 }
 
 impl PlayerRuleKind {
     /// Whether the effect lasts for the rest of the game rather than until
-    /// the turn's end.
+    /// the turn's end (one tied to its source ends when the source
+    /// leaves the battlefield instead).
     #[must_use]
     pub fn for_game(self) -> bool {
-        matches!(self, PlayerRuleKind::CantGainLifeForGame)
+        matches!(
+            self,
+            PlayerRuleKind::CantGainLifeForGame | PlayerRuleKind::CantGetCountersWhileSource
+        )
     }
 }
 
@@ -12682,6 +12696,11 @@ pub enum Replaces {
         /// `CountersBy::You`).
         #[serde(default)]
         you: bool,
+        /// "If a modular triggered ability would put one or more +1/+1
+        /// counters on ..." (Zabaz, the Glimmerwasp; CR 702.43a): only the
+        /// counters a modular dies trigger puts.
+        #[serde(default)]
+        modular: bool,
     },
     /// Counters of any kind would be put on a permanent matching `on`,
     /// including as it enters (CR 122.6): "If one or more counters would
@@ -15088,6 +15107,15 @@ pub struct Cost {
     /// 401.1).
     #[serde(default)]
     pub bottom_this: bool,
+    /// "Return this enchantment to its owner's hand" (Chthonian
+    /// Nightmare): the source, from the battlefield (CR 602.2b).
+    #[serde(default)]
+    pub return_this: bool,
+    /// "Pay X {E}" (Chthonian Nightmare; CR 107.3, 107.14): X announced
+    /// as the ability is activated, at most the payer's energy, and that
+    /// much energy paid besides `energy`.
+    #[serde(default)]
+    pub energy_x: bool,
 }
 
 /// One alternative of `Effect::UnlessPaysCost`: a cost paid by a player
@@ -15331,6 +15359,8 @@ impl Cost {
             exile_top: 0,
             hand_to_top: false,
             bottom_this: false,
+            return_this: false,
+            energy_x: false,
         }
     }
 

@@ -10920,6 +10920,7 @@ impl GameState {
                 || a.cost.remove_x
                 || a.cost.sacrifice_any > 0
                 || a.cost.loyalty_x
+                || a.cost.energy_x
                 || a.cost.behold.as_ref().is_some_and(|b| b.x)
                 || a.cost.exile_cards.as_ref().is_some_and(|g| g.x))
                 && !a.is_mana_ability())
@@ -11294,6 +11295,13 @@ impl GameState {
                 let b = a.cost.behold.as_deref().expect("checked");
                 let n = self.behold_candidates(caster, b, source).len();
                 max_x.min(u32::try_from(n).unwrap_or(MAX_X))
+            }
+            _ => max_x,
+        };
+        // "Pay X {E}": no more than the payer's energy (CR 107.14).
+        let max_x = match ability {
+            Some((_, a)) if a.cost.energy_x => {
+                max_x.min(self.player(caster).energy.saturating_sub(a.cost.energy))
             }
             _ => max_x,
         };
@@ -12626,6 +12634,10 @@ impl GameState {
         if ab.cost.bottom_this && self.objects[sa.source].zone == Zone::Battlefield {
             // "Put this creature on the bottom of its owner's library".
             self.move_object(sa.source, Zone::Library, false);
+        } else if ab.cost.return_this && self.objects[sa.source].zone == Zone::Battlefield {
+            // "Return this enchantment to its owner's hand" (Chthonian
+            // Nightmare).
+            self.move_object(sa.source, Zone::Hand, false);
         } else if ab.cost.bottom_self && self.objects[sa.source].zone == Zone::Graveyard {
             // "Put this card from your graveyard on the bottom of your
             // library" (CR 401.1: the bottom).
@@ -12665,6 +12677,7 @@ impl GameState {
                 || ab.cost.remove_x
                 || ab.cost.sacrifice_any > 0
                 || ab.cost.loyalty_x
+                || ab.cost.energy_x
                 || ab.cost.behold.as_ref().is_some_and(|b| b.x)
                 || ab.cost.exile_cards.as_ref().is_some_and(|g| g.x)
             {
@@ -12685,6 +12698,10 @@ impl GameState {
                 }
                 if cost.loyalty_x {
                     cost.loyalty = -i32::try_from(s.x_of(obj)).unwrap_or(i32::MAX);
+                }
+                if cost.energy_x {
+                    cost.energy_x = false;
+                    cost.energy = cost.energy.saturating_add(s.x_of(obj));
                 }
                 // "Sacrifice X Goats": X of them, the engine's pick (the
                 // tapped ones are tapped above).
@@ -21877,6 +21894,13 @@ impl GameState {
             self.granted_player_statics += 1;
             self.player_static_sources += 1;
         }
+        // A gained "can't have counters put on it" (Suncleanser) is looked
+        // for from now on: counted for good, as above.
+        if parts.iter().any(|m| {
+            matches!(m, Modification::AddKeywords(ks) if ks.contains(Keyword::CantHaveCounters))
+        }) {
+            self.counter_deniers += 1;
+        }
         // A gained state trigger (CR 603.8) is checked from now on:
         // counted for good, as above.
         if parts.iter().any(|m| {
@@ -22437,6 +22461,37 @@ impl GameState {
                     .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
                     .map(|o| o.def);
                 for t in self.recipients(ctx, *to) {
+                    // "Choose a counter on target permanent or player. Give
+                    // that permanent or player another counter of that
+                    // kind." (Animation Module): a player's poison or
+                    // energy (CR 122.1).
+                    if let Target::Player(p) = t {
+                        let (poison, energy) = (self.player(p).poison, self.player(p).energy);
+                        let energy_chosen = match def {
+                            _ if poison == 0 && energy == 0 => continue,
+                            Some(def) if poison > 0 && energy > 0 => {
+                                self.choose_mid_labeled(
+                                    ctx.controller,
+                                    DecisionKind::ChooseOption { def },
+                                    vec![Choice::Mode(0), Choice::Mode(1)],
+                                    vec![
+                                        "add a poison counter".to_string(),
+                                        "add an energy counter".to_string(),
+                                    ],
+                                ) == 1
+                            }
+                            _ => poison == 0,
+                        };
+                        if !energy_chosen {
+                            self.add_poison_by(p, 1, Some(ctx.controller));
+                        } else if !self.player_cant_get_counters(p) {
+                            let n = self.player_counters(ctx.controller, 1);
+                            let n = self.player_counters_plus(p, n);
+                            self.player_mut(p).energy += n;
+                            self.bump();
+                        }
+                        continue;
+                    }
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
                     };
@@ -22583,6 +22638,18 @@ impl GameState {
             }
             Effect::RemoveAllCounters { to } => {
                 for t in self.recipients(ctx, *to) {
+                    // "Target opponent loses all counters." (Suncleanser;
+                    // CR 122.1): poison and energy.
+                    if let Target::Player(p) = t {
+                        let pl = self.player_mut(p);
+                        let poison = std::mem::take(&mut pl.poison);
+                        pl.energy = 0;
+                        if poison > 0 {
+                            self.cbump();
+                        }
+                        self.bump();
+                        continue;
+                    }
                     if let Some(id) = on_battlefield(self, t) {
                         self.remove_all_counters(id);
                     }
@@ -23957,6 +24024,9 @@ impl GameState {
                         self.player_rules.push(crate::state::PlayerRuleEffect {
                             player: p,
                             kind: *kind,
+                            source: (*kind
+                                == crate::card::PlayerRuleKind::CantGetCountersWhileSource)
+                                .then_some(ctx.source),
                         });
                     }
                 }
@@ -28523,14 +28593,14 @@ impl GameState {
                 // "If you would put one or more counters on a permanent or
                 // player, put twice that many ..." (Innkeeper's Talent).
                 let n = self.player_counters(ctx.controller, n);
-                // "Players can't get counters." (Solemnity).
-                let n = if self.players_cant_get_counters() {
-                    0
-                } else {
-                    n
-                };
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
+                        // "Players can't get counters." (Solemnity).
+                        let n = if self.player_cant_get_counters(p) {
+                            0
+                        } else {
+                            self.player_counters_plus(p, n)
+                        };
                         self.player_mut(p).energy += n;
                         self.bump();
                         // "Whenever you get one or more {E}".
@@ -29595,7 +29665,9 @@ impl GameState {
                 if n > 0 {
                     for t in self.recipients(ctx, *to) {
                         if let Some(id) = on_battlefield(self, t) {
+                            let outer = std::mem::replace(&mut self.modular_putting, true);
                             self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+                            self.modular_putting = outer;
                         }
                     }
                 }
@@ -30295,8 +30367,9 @@ impl GameState {
                         if self.player(p).poison > 0 {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         }
-                        if self.player(p).energy > 0 && !self.players_cant_get_counters() {
+                        if self.player(p).energy > 0 && !self.player_cant_get_counters(p) {
                             let n = self.player_counters(ctx.controller, 1);
+                            let n = self.player_counters_plus(p, n);
                             self.player_mut(p).energy += n;
                             self.bump();
                         }

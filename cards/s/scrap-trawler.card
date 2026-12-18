@@ -1,0 +1,7 @@
+card "Scrap Trawler" {
+  oracle_id 164f3f85-21fc-40b7-9871-4f303ba98428
+  cost {3}
+  type Artifact Creature — Construct
+  pt 3/2
+  triggered whenever this or artifact you control dies: return target artifact card with lesser mana value from your graveyard to hand
+}

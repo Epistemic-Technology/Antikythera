@@ -1226,6 +1226,11 @@ impl Fmt {
                 if *artifact { "artifact " } else { "" },
                 if *effect { " by an effect" } else { "" }
             ),
+            Replaces::PlusCounters {
+                on, modular: true, ..
+            } => {
+                format!("+1/+1 counters put by modular on {}", filter(on))
+            }
             Replaces::PlusCounters { on, you: false, .. } => {
                 format!("+1/+1 counters put on {}", filter(on))
             }
@@ -3439,7 +3444,11 @@ impl Fmt {
                     self.recipient(*to, t)
                 )
             }
-            Effect::AddCounterChosen { to, additional } => {
+            Effect::AddCounterChosen { to, give: true, .. } => format!(
+                "give another counter of chosen kind to {}",
+                self.recipient(*to, t)
+            ),
+            Effect::AddCounterChosen { to, additional, .. } => {
                 format!(
                     "put {} counter of chosen kind on {}",
                     if *additional { "additional" } else { "another" },
@@ -7400,6 +7409,13 @@ impl Fmt {
                 who,
                 kind: antikythera_core::card::PlayerRuleKind::NoLegendRule,
             } => format!("{} ignore legend rule this turn", self.recipient(*who, t)),
+            Effect::PlayerRule {
+                who,
+                kind: antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource,
+            } => format!(
+                "{} can't get counters for as long as this remains",
+                self.recipient(*who, t)
+            ),
             Effect::PlayerRule {
                 who,
                 kind: antikythera_core::card::PlayerRuleKind::CantGainLifeForGame,
@@ -11856,6 +11872,7 @@ fn cost_text(c: &Cost) -> String {
             )),
             CostItem::HandToTop => parts.push("put 1 card from hand on top of library".to_string()),
             CostItem::BottomThis => parts.push("put this on bottom of library".to_string()),
+            CostItem::ReturnThis => parts.push("return this to hand".to_string()),
             CostItem::Mill => {
                 if c.mill > 0 {
                     parts.push(format!(
@@ -12109,6 +12126,7 @@ fn cost_text(c: &Cost) -> String {
             CostItem::RevealChosen => parts.push("reveal chosen type".to_string()),
             CostItem::RevealThis => parts.push("reveal this".to_string()),
             CostItem::RevealThisCard => parts.push("reveal this card".to_string()),
+            CostItem::Energy if c.energy_x => parts.push("pay X energy".to_string()),
             CostItem::Energy => parts.push(format!("pay {} energy", c.energy)),
             CostItem::Blight => {
                 if c.blight > 0 && c.blight_put {
@@ -15990,6 +16008,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::GetCountersPlusOne => "you get counters plus one".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cheaper any turn".to_string(),
                 K::ProtectionFromOpponents => "you have protection from opponents".to_string(),
                 K::EnchantedUntargetable(antikythera_core::card::TargetBan::Opponents) => {
@@ -16492,6 +16511,8 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
         // Worded apart (`spells you control can't be countered this turn`).
         antikythera_core::card::PlayerRuleKind::SpellsUncounterable => "have spells countered",
+        // Worded apart (`can't get counters for as long as this remains`).
+        antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource => "get counters",
     }
 }
 

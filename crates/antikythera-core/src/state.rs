@@ -1617,6 +1617,11 @@ pub struct TurnSpellChange {
 pub struct PlayerRuleEffect {
     pub player: PlayerId,
     pub kind: PlayerRuleKind,
+    /// "for as long as this creature remains on the battlefield"
+    /// (`PlayerRuleKind::CantGetCountersWhileSource`): the effect applies
+    /// only while this object is on the battlefield (CR 611.2b; a new
+    /// object after a zone change, CR 400.7, doesn't count).
+    pub source: Option<ObjId>,
 }
 
 /// A resolved epic spell (CR 702.50a), as each upkeep's copy copies it:
@@ -3603,6 +3608,10 @@ pub struct GameState {
     /// applied: who puts counters it puts ("Whenever you put one or more
     /// +1/+1 counters on a creature", CR 122.6).
     pub effect_controller: Option<PlayerId>,
+    /// While a modular triggered ability puts its +1/+1 counters (CR
+    /// 702.43a): what "If a modular triggered ability would put ..."
+    /// (Zabaz, the Glimmerwasp) replaces.
+    pub modular_putting: bool,
     /// While extra turns run: whose regular turn comes after them.
     pub resume_player: Option<PlayerId>,
     /// Additional phases added after the current phase (CR 500.8), each
@@ -4874,9 +4883,15 @@ impl GameState {
 
     /// Whether a "can't" effect of this kind applies to `p` this turn.
     pub fn player_rule(&self, p: PlayerId, kind: PlayerRuleKind) -> bool {
-        self.player_rules
-            .iter()
-            .any(|r| r.player == p && r.kind == kind)
+        self.player_rules.iter().any(|r| {
+            r.player == p
+                && r.kind == kind
+                && r.source.is_none_or(|s| {
+                    self.objects
+                        .get(s)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                })
+        })
     }
 
     /// The player-level static abilities in force: each with its

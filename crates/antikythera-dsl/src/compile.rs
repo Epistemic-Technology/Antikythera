@@ -5091,6 +5091,7 @@ impl Compiler<'_> {
         specs
     }
 
+    #[allow(clippy::too_many_lines)] // one field per cost part
     fn cost(&mut self, c: &Cost) -> CoreCost {
         CoreCost {
             craft: None,
@@ -5152,6 +5153,8 @@ impl Compiler<'_> {
             exile_top: c.exile_top,
             hand_to_top: c.hand_to_top,
             bottom_this: c.bottom_this,
+            return_this: c.return_this,
+            energy_x: c.energy_x,
             sac_also: (!c.sac_also.is_empty()).then(|| {
                 let first = match &c.sacrifice {
                     Some(SacCost::Filter(f)) if !c.sac_also_part => Some(self.filter(f)),
@@ -11480,9 +11483,12 @@ impl Compiler<'_> {
                 you: *you,
                 treasure: *treasure,
             },
-            Replaces::PlusCounters { on, you, .. } => CoreReplaces::PlusCounters {
+            Replaces::PlusCounters {
+                on, you, modular, ..
+            } => CoreReplaces::PlusCounters {
                 on: self.filter(on),
                 you: *you,
+                modular: *modular,
             },
             Replaces::TappedForMana { what, two_or_more } => CoreReplaces::TappedForMana {
                 what: self.filter(what),
