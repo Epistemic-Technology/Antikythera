@@ -8,7 +8,6 @@
 # spells from graveyards or exile" forbids casting it from exile. The engine
 # judges the whole card (a creature card) and allows it.
 scenario "soulless jailer: stomp (an instant adventure) can't be cast from exile" {
-  skip "`CantCastFrom` and `CantCastBy` judge the whole card's printed characteristics, not the face being cast. (KNOWN-ISSUES.md)"
   battlefield A: 6 "Mountain"
   battlefield B: "Soulless Jailer"
   hand A: "Light Up the Stage"
@@ -40,7 +39,6 @@ scenario "explosive singularity: six birds alone can't cast it" {
 # cast as an Adventure is an instant spell (CR 715.3a), so it may be cast
 # free. The engine judges the exiled card (a creature card) and offers nothing.
 scenario "narset: stomp, the instant half of an exiled bonecrusher giant, can be cast free" {
-  skip "\"You may cast <filter> spells from among them\" judges the exiled card. (KNOWN-ISSUES.md)"
   battlefield A: "Narset, Enlightened Master"
   library A: "Bonecrusher Giant", "Plains", "Plains", "Plains", "Plains"
   start turn 1 A precombat_main

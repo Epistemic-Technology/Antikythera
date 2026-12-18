@@ -376,6 +376,22 @@ pub enum Chosen {
     Player(PlayerId),
 }
 
+impl PlayableExile {
+    /// `faces`: every way allowed.
+    pub const FACES_ALL: u8 = 0;
+
+    /// Whether the permission lets the card be cast as its face `face`
+    /// (`None`: the card itself).
+    pub const fn allows_face(&self, face: Option<usize>) -> bool {
+        let bit = match face {
+            None => 0,
+            Some(i) if i < 7 => i + 1,
+            Some(_) => return false,
+        };
+        self.faces == Self::FACES_ALL || self.faces & (1 << bit) != 0
+    }
+}
+
 impl Chosen {
     /// A chosen card name (`Chosen::Card`).
     pub fn card(def: crate::card::CardRef) -> Self {
@@ -474,6 +490,12 @@ pub struct PlayableExile {
     /// "you may cast it from your graveyard as an Adventure": only the
     /// Adventure half (CR 715.3).
     pub adventure: bool,
+    /// "You may cast noncreature spells from among them" (Narset,
+    /// Enlightened Master): the ways the permission's filter allows, each
+    /// judged with the characteristics of the face cast (CR 715.3a-b,
+    /// 712.11c). 0: every way; otherwise bit 0 the card itself and bit
+    /// `i + 1` its face `i` (`PlayableExile::FACES_ALL`).
+    pub faces: u8,
     /// "..., and mana of any type can be spent to cast that spell".
     pub rider: crate::card::CastRider,
     /// "you may play one of those cards" (Flameskull): playing one of the
@@ -5732,11 +5754,19 @@ impl GameState {
     }
 
     pub fn cast_from_banned(&self, id: ObjId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| self.cast_from_banned_as(id, o.def))
+    }
+
+    /// `cast_from_banned`, the spell having the characteristics of `def`,
+    /// the face being cast (CR 715.3a-b: an Adventure cast from exile is
+    /// an instant or sorcery spell; 712.11c).
+    pub fn cast_from_banned_as(&self, id: ObjId, def: crate::card::CardRef) -> bool {
         let Some(o) = self.objects.get(id) else {
             return false;
         };
         let zone = o.zone;
-        let def = o.def;
         matches!(zone, Zone::Graveyard | Zone::Library | Zone::Exile)
             && self.player_static_sources > 0
             && self.player_statics_of().any(|(_, kind, src)| {

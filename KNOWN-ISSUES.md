@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 191 |
+| 2. Wrong in a specific interaction | 189 |
 | 3. The engine chooses for the player | 57 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -39,15 +39,6 @@ touch the most played cards come first.
 
 ### Casting and costs
 
-- **`CantCastFrom` and `CantCastBy` judge the whole card's printed
-  characteristics, not the face being cast.** Under Soulless Jailer, Stomp
-  is offered from Light Up the Stage's exile; CR 715.3a makes it a spell cast
-  from exile with the Adventure's characteristics, so it can't be.
-  `scenarios/unconfirmed/casting-open.scn`.
-- **"You may cast <filter> spells from among them" judges the exiled card.**
-  Narset, Enlightened Master can't cast Stomp from an exiled Bonecrusher
-  Giant, though Stomp is a noncreature spell (CR 715.3a-b).
-  `scenarios/unconfirmed/casting-open.scn`.
 - **The offer for "costs {1} less for each creature tapped this way" may come
   with no payable X.** It counts every untapped creature as tappable without
   checking that the mana stays payable: with only six Birds of Paradise,

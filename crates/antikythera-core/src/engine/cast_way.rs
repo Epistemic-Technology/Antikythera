@@ -132,6 +132,19 @@ impl GameState {
                     } else {
                         AltCast::None
                     }
+                } else if self.objects[card].zone == Zone::Exile
+                    && self.exile_casts.as_ref().is_some_and(|e| {
+                        e.playable.iter().any(|pe| {
+                            pe.card == card
+                                && pe.player == player
+                                && pe.free
+                                && pe.allows_face(Some(usize::from(face)))
+                        })
+                    })
+                {
+                    // "... without paying its mana cost" (Narset,
+                    // Enlightened Master): as an Adventure too (CR 715.3).
+                    AltCast::Free
                 } else {
                     AltCast::None
                 };

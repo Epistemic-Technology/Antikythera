@@ -29,6 +29,18 @@ scenario "jailer control: the creature half of an adventure card can be cast fro
   assert battlefield A contains "Bonecrusher Giant"
 }
 
+# CR 715.3a: "You can't cast creature spells" judges the face being cast.
+scenario "steel golem: stomp can be cast from the hand, bonecrusher giant can't" {
+  battlefield A: "Steel Golem", 3 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}
+
 scenario "explosive singularity control: two mountains and eight elves cast it with six tapped" {
   battlefield A: 2 "Mountain", 8 "Llanowar Elves"
   hand A: "Explosive Singularity"

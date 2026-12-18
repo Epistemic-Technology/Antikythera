@@ -427,6 +427,7 @@ impl GameState {
                 let def = self.pool.get(o.def);
                 if def.layout == Layout::ModalDfc
                     && let Some(&back) = def.faces.first()
+                    && pe.allows_face(Some(0))
                     && !options.contains(&Choice::CastFace {
                         card: pe.card,
                         face: 0,
@@ -469,13 +470,42 @@ impl GameState {
                         AltCast::PayLife
                     };
                     let mv = def.mana_cost.mana_value();
-                    if (sorcery_timing || def.is_instant() || self.has_flash(p, def, pe.card))
+                    if pe.allows_face(None)
+                        && (sorcery_timing || def.is_instant() || self.has_flash(p, def, pe.card))
                         && (alt != AltCast::PayLife
                             || self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX))
                         && self.exile_castable(p, pe.card, alt)
                         && !options.contains(&Choice::Cast(pe.card))
                     {
                         options.push(Choice::Cast(pe.card));
+                    }
+                    // "... without paying their mana costs" as an Adventure
+                    // (CR 715.3): Stomp from Narset's exile.
+                    if pe.free
+                        && !def.faces.is_empty()
+                        && matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split)
+                    {
+                        for (i, f) in def.faces.iter().enumerate() {
+                            let face = self.pool.get(*f);
+                            if !pe.allows_face(Some(i))
+                                || face.keywords.contains(Keyword::Aftermath)
+                                || (def.layout == Layout::Split && i >= 2)
+                            {
+                                continue;
+                            }
+                            let choice = Choice::CastFace {
+                                card: pe.card,
+                                face: u8::try_from(i).unwrap_or(0),
+                            };
+                            if (sorcery_timing
+                                || face.is_instant()
+                                || self.has_flash(p, face, pe.card))
+                                && self.exile_castable_as(p, pe.card, AltCast::Free, *f)
+                                && !options.contains(&choice)
+                            {
+                                options.push(choice);
+                            }
+                        }
                     }
                     continue;
                 }
@@ -488,6 +518,7 @@ impl GameState {
                         // from a graveyard, fused halves only from a hand.
                         if face.keywords.contains(Keyword::Aftermath)
                             || (def.layout == Layout::Split && i >= 2)
+                            || !pe.allows_face(Some(i))
                         {
                             continue;
                         }
@@ -504,6 +535,7 @@ impl GameState {
                 }
                 if self.castable(p, def, pe.card, sorcery_timing, &sources, &changers)
                     && !pe.adventure
+                    && pe.allows_face(None)
                     && !options.contains(&Choice::Cast(pe.card))
                 {
                     options.push(Choice::Cast(pe.card));
@@ -514,6 +546,7 @@ impl GameState {
                 if self.pool.alt_grants
                     && !changers.is_empty()
                     && !pe.adventure
+                    && pe.allows_face(None)
                     && o.zone == Zone::Exile
                     && !options.contains(&Choice::CastAlt(pe.card))
                     && self.granted_alt_castable(
@@ -997,17 +1030,15 @@ impl GameState {
                             .is_some_and(|f| unplayable(*f))
                     })
                 }
-                Choice::CastFace { card, .. }
-                    if self.cast_from_banned(*card) || self.cast_from_hand_only(*card, p) =>
-                {
-                    false
-                }
+                // CR 715.3a-b, 712.11c: judged as the face being cast.
                 Choice::CastFace { card, face } => !self.objects.get(*card).is_some_and(|o| {
-                    self.pool
-                        .get(o.def)
-                        .faces
-                        .get(usize::from(*face))
-                        .is_some_and(|f| banned(*f))
+                    self.cast_from_hand_only(*card, p)
+                        || self
+                            .pool
+                            .get(o.def)
+                            .faces
+                            .get(usize::from(*face))
+                            .is_some_and(|f| banned(*f) || self.cast_from_banned_as(*card, *f))
                 }),
                 Choice::Cast(id)
                 | Choice::CastEvoke(id)
@@ -1028,17 +1059,16 @@ impl GameState {
                         && !self.cast_from_banned(*id)
                         && !self.cast_from_hand_only(*id, p)
                 }
-                Choice::CastDisturb(id)
-                    if self.cast_from_banned(*id) || self.cast_from_hand_only(*id, p) =>
-                {
-                    false
-                }
+                // CR 702.146a: cast transformed, as its back face.
                 Choice::CastDisturb(id) => !self.objects.get(*id).is_some_and(|o| {
-                    self.pool
-                        .get(o.def)
-                        .faces
-                        .get(1)
-                        .is_some_and(|f| banned(*f))
+                    self.cast_from_hand_only(*id, p)
+                        || self
+                            .pool
+                            .get(o.def)
+                            .faces
+                            .get(1)
+                            .copied()
+                            .is_some_and(|f| banned(f) || self.cast_from_banned_as(*id, f))
                 }),
                 _ => true,
             });
@@ -9519,6 +9549,45 @@ impl GameState {
                 .push((card, face));
         }
         face
+    }
+
+    /// The ways a permission with spell filter `f` lets card `id` be cast
+    /// (`PlayableExile::faces`): the card itself, judged with its
+    /// characteristics, and each face a card can be cast as from where it
+    /// is (an Adventure, Omen, split half, or modal back face), judged
+    /// with that face's (CR 715.3a-b, 709.3a, 712.11c). `None`: no way.
+    fn permitted_faces(
+        &self,
+        f: &crate::card::ObjFilter,
+        id: ObjId,
+        source: ObjId,
+        you: PlayerId,
+    ) -> Option<u8> {
+        let o = &self.objects[id];
+        let c = self.base_characteristics(o);
+        let main_ok = f.matches(id, o.owner, &c, Some(source), Some(you));
+        let def = self.pool.get(o.def);
+        if def.faces.is_empty()
+            || !matches!(
+                def.layout,
+                Layout::Adventure | Layout::Omen | Layout::Split | Layout::ModalDfc
+            )
+        {
+            return main_ok.then_some(crate::state::PlayableExile::FACES_ALL);
+        }
+        let mut mask = u8::from(main_ok);
+        for (i, face) in def.faces.iter().enumerate().take(7) {
+            let fc = self.printed(*face);
+            if f.matches(id, o.owner, &fc, Some(source), Some(you)) {
+                mask |= 1 << (i + 1);
+            }
+        }
+        let all = (1u16 << (def.faces.len().min(7) + 1)) - 1;
+        match mask {
+            0 => None,
+            m if u16::from(m) == all => Some(crate::state::PlayableExile::FACES_ALL),
+            m => Some(m),
+        }
     }
 
     /// `offer_exile_cast_by`, as one of the faces `fits` allows (a
@@ -29399,14 +29468,17 @@ impl GameState {
                 };
                 for id in cards {
                     // "You may cast red spells from among them": only
-                    // those (CR 601.3).
-                    if let Some(f) = spells.as_deref() {
-                        let o = &self.objects[id];
-                        let c = self.base_characteristics(o);
-                        if !f.matches(id, o.owner, &c, Some(ctx.source), Some(you)) {
-                            continue;
+                    // those (CR 601.3), each way judged as the spell it
+                    // would be (CR 715.3a-b: Stomp is an instant spell).
+                    let faces = match spells.as_deref() {
+                        Some(f) => {
+                            let Some(faces) = self.permitted_faces(f, id, ctx.source, you) else {
+                                continue;
+                            };
+                            faces
                         }
-                    }
+                        None => crate::state::PlayableExile::FACES_ALL,
+                    };
                     // "its owner may play it": each card's owner's (CR
                     // 108.3), "until the end of their next turn" theirs.
                     let p = if *owner { self.objects[id].owner } else { you };
@@ -29444,6 +29516,7 @@ impl GameState {
                         free: *free,
                         source: ctx.source,
                         adventure: *adventure,
+                        faces,
                         rider,
                     });
                 }
@@ -30538,6 +30611,7 @@ impl GameState {
                         free: false,
                         source: ctx.source,
                         adventure: false,
+                        faces: crate::state::PlayableExile::FACES_ALL,
                         rider: crate::card::CastRider::default(),
                     });
                 }
@@ -31638,6 +31712,7 @@ impl GameState {
                             free: false,
                             source: ObjId::default(),
                             adventure: false,
+                            faces: crate::state::PlayableExile::FACES_ALL,
                             rider: crate::card::CastRider::default(),
                         });
                 }
@@ -31672,6 +31747,7 @@ impl GameState {
                                 free: false,
                                 source: ObjId::default(),
                                 adventure: false,
+                                faces: crate::state::PlayableExile::FACES_ALL,
                                 rider: crate::card::CastRider::default(),
                             });
                     }
@@ -31807,6 +31883,7 @@ impl GameState {
                         free: false,
                         source: ctx.source,
                         adventure: false,
+                        faces: crate::state::PlayableExile::FACES_ALL,
                         rider: *rider,
                     });
                 }
@@ -31933,6 +32010,7 @@ impl GameState {
                             free: false,
                             source: ctx.source,
                             adventure: false,
+                            faces: crate::state::PlayableExile::FACES_ALL,
                             rider: crate::card::CastRider::default(),
                         });
                     }
