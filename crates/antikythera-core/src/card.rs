@@ -10841,6 +10841,8 @@ impl Effect {
                 | Effect::MayOr { .. }
                 | Effect::UnlessYou { .. }
                 | Effect::Scry { .. }
+                // Which cards are exiled (CR 701.59a).
+                | Effect::CollectEvidence(_)
                 // Which permanents and players get counters (CR 701.34a).
                 | Effect::Proliferate { .. }
                 | Effect::Fateseal { .. }
@@ -10937,6 +10939,8 @@ impl Effect {
                 | Effect::Champion(_)
                 | Effect::Blight(_)
                 | Effect::BlightBy { .. }
+                // What is beheld or revealed (CR 701.69a).
+                | Effect::Behold(_)
                 | Effect::Connive { .. }
                 | Effect::ConniveN { .. }
                 | Effect::CastExiled(_)
@@ -15010,7 +15014,7 @@ pub struct Cost {
     #[serde(default)]
     pub reveal_self: bool,
     /// "Blight N" (CR 701.68a): put N -1/-1 counters on a creature the
-    /// payer controls (the engine picks the toughest).
+    /// payer controls, of their choice (unanswered, the toughest).
     #[serde(default)]
     pub blight: u32,
     /// "Behold a Kithkin" (CR 701.69a): choose a Kithkin you control or
@@ -15018,13 +15022,14 @@ pub struct Cost {
     #[serde(default)]
     pub behold: Option<Box<Behold>>,
     /// "Collect evidence N" (CR 701.59a): exile cards with total mana value
-    /// N or greater from the payer's graveyard (the engine picks them).
+    /// N or greater from the payer's graveyard, each of their choice.
     /// `EVIDENCE_TARGETS`: "collect evidence X, where X is the total mana
     /// value of the permanents this spell targets" (Urgent Necropsy).
     pub evidence: u32,
     /// "Forage" (CR 701.61a): exile three cards from the payer's graveyard
-    /// or sacrifice a Food (the engine picks: the three oldest cards if
-    /// there are three, else a Food).
+    /// or sacrifice a Food, which and which ones of their choice
+    /// (unanswered: the three oldest cards if there are three, else a
+    /// Food).
     #[serde(default)]
     pub forage: bool,
     /// Craft's materials (CR 702.167a): "Exile another artifact you
@@ -15073,8 +15078,8 @@ pub struct Cost {
     pub blight_x: bool,
     /// "Put a card an opponent owns from exile into that player's
     /// graveyard" (a processor's cost): that many cards in exile owned by
-    /// the payer's opponents go to their owners' graveyards (the engine
-    /// picks: the longest exiled first).
+    /// the payer's opponents go to their owners' graveyards, each of the
+    /// payer's choice (unanswered, the longest exiled first).
     #[serde(default)]
     pub process: u32,
     /// "Remove a +1/+1 counter from a creature you control": the
@@ -15439,6 +15444,14 @@ impl Cost {
             || self.exile_cards.is_some()
             // Crew and saddle: which creatures are tapped (CR 702.122a).
             || self.crew > 0
+            // Which creature is blighted, what is beheld or revealed,
+            // which cards are collected as evidence or foraged, which
+            // exiled cards a processor puts back (CR 601.2h).
+            || self.blight > 0
+            || self.behold.is_some()
+            || self.evidence > 0
+            || self.forage
+            || self.process > 0
     }
 
     /// "Sacrifice a creature you control with mana value X" (Sidisi,
@@ -20573,13 +20586,28 @@ impl CardPool {
         // granter counts too (`GameState::pick_cost_cards`).
         def.pick_cost = def.picks_many_cost()
             || def.abilities.iter().any(|a| {
+                // A mana ability's graveyard exile is asked as payment
+                // activates it, during any action that pays.
+                matches!(a, AbilityDef::Activated(ab)
+                    if ab.cost.exile_cards.is_some() && ab.is_mana_ability())
+                    ||
                 matches!(a, AbilityDef::CostChange(cc)
-                    if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)))
+                    if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)
+                        // "Spells you cast have an alternative cost:
+                        // collect evidence 10." (Conspiracy Unraveler).
+                        || g.alt.as_ref().is_some_and(|c| c.picks_many())))
                     // "Each nonland card in your graveyard has escape."
                     // (Underworld Breach): escape's other cards are asked
                     // as a spell is paid for.
                     || matches!(a, AbilityDef::CardGrant(g)
-                        if matches!(g.grant, GrantedWay::Escape(_)))
+                        if matches!(&g.grant, GrantedWay::Escape(_))
+                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage))
+                    // "you may cast creature spells from your graveyard by
+                    // foraging" (Osteomancer Adept): the forage is asked
+                    // as such a spell is paid for.
+                    || matches!(a, AbilityDef::Activated(ab)
+                        if ab.effects.iter().any(|e| matches!(e,
+                            Effect::GraveCastTurn { rider, .. } if rider.forage)))
             });
         def.mana_req = def.mana_cost.requirements(0);
         def.targeted_life = def

@@ -1,0 +1,275 @@
+# The cards and permanents a cost takes are the paying player's choice (CR
+# 601.2h): a mana ability's graveyard exile when payment activates it, a
+# processor's exiled card, forage's cards or Food, Fabrication Foundry's
+# artifacts, craft's materials, the cards collected as evidence, the
+# creature blighted, and the card revealed or permanent beheld.
+# Unscripted, the engine's old pick stands.
+
+scenario "Molt Tender: payment exiles the graveyard card the player chooses" {
+  battlefield A: "Molt Tender"
+  graveyard A: "Opt", "Shock"
+  hand A: "Llanowar Elves"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert exile A contains "Shock"
+  assert graveyard A contains "Opt"
+}
+
+scenario "Molt Tender unscripted: the oldest graveyard card is exiled" {
+  battlefield A: "Molt Tender"
+  graveyard A: "Opt", "Shock"
+  hand A: "Llanowar Elves"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert exile A contains "Opt"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Oracle of Dust: the player chooses which exiled card goes back" {
+  battlefield A: "Oracle of Dust", 2 "Island"
+  exile B: "Lightning Bolt", "Shock"
+  hand A: "Forest"
+  library A: "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oracle of Dust"
+  turn 1 A: choose "Shock"
+  turn 1 precombat_main A: discard "Island"
+  run_to turn 1 end
+  assert graveyard B contains "Shock"
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "Oracle of Dust unscripted: the longest exiled goes back" {
+  battlefield A: "Oracle of Dust", 2 "Island"
+  exile B: "Lightning Bolt", "Shock"
+  hand A: "Forest"
+  library A: "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oracle of Dust"
+  turn 1 precombat_main A: discard "Island"
+  run_to turn 1 end
+  assert graveyard B contains "Lightning Bolt"
+  assert exile B contains "Shock"
+}
+
+scenario "Feed the Cycle: forage's Food instead of the cards, as the player chooses" {
+  battlefield A: 2 "Swamp", "Food"
+  battlefield B: "Hill Giant"
+  graveyard A: "Opt", "Shock", "Lightning Bolt"
+  hand A: "Feed the Cycle"
+  turn 1 A: cast "Feed the Cycle" targeting "Hill Giant"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Food"
+  assert graveyard A contains "Opt"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Feed the Cycle: forage exiles the three cards the player chooses" {
+  battlefield A: 2 "Swamp", "Food"
+  battlefield B: "Hill Giant"
+  graveyard A: "Opt", "Shock", "Lightning Bolt", "Grizzly Bears"
+  hand A: "Feed the Cycle"
+  turn 1 A: cast "Feed the Cycle" targeting "Hill Giant"
+  turn 1 A: choose "1"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Food"
+  assert graveyard A contains "Opt"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Feed the Cycle unscripted: forage exiles the three oldest cards" {
+  battlefield A: 2 "Swamp", "Food"
+  battlefield B: "Hill Giant"
+  graveyard A: "Opt", "Shock", "Lightning Bolt", "Grizzly Bears"
+  hand A: "Feed the Cycle"
+  turn 1 A: cast "Feed the Cycle" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Food"
+  assert graveyard A contains "Grizzly Bears"
+  assert exile A contains "Opt"
+}
+
+scenario "Fabrication Foundry: an artifact with mana value 0 may join a total already made" {
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Mind Stone", "Ornithopter"
+  graveyard A: "Millstone"
+  turn 1 A: activate "Fabrication Foundry" x 2 targeting "Millstone"
+  turn 1 A: choose "Mind Stone"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A contains "Millstone"
+  assert exile A contains "Mind Stone"
+  assert exile A contains "Ornithopter"
+}
+
+scenario "Saheeli's Lattice: craft with a Dinosaur permanent, the graveyard card left" {
+  battlefield A: 5 "Mountain", "Saheeli's Lattice // Mastercraft Raptor", "Scytheclaw Raptor"
+  graveyard A: "Sun-Crested Pterodon"
+  turn 1 A: activate "Saheeli's Lattice"
+  turn 1 A: choose "Scytheclaw Raptor"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mastercraft Raptor"
+  assert exile A contains "Scytheclaw Raptor"
+  assert graveyard A contains "Sun-Crested Pterodon"
+  assert power "Mastercraft Raptor" 4
+}
+
+scenario "Saheeli's Lattice: craft with a graveyard card and a permanent too" {
+  battlefield A: 5 "Mountain", "Saheeli's Lattice // Mastercraft Raptor", "Scytheclaw Raptor"
+  graveyard A: "Sun-Crested Pterodon"
+  turn 1 A: activate "Saheeli's Lattice"
+  turn 1 A: choose "Sun-Crested Pterodon"
+  turn 1 A: choose "Scytheclaw Raptor"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Scytheclaw Raptor"
+  assert exile A contains "Sun-Crested Pterodon"
+  assert power "Mastercraft Raptor" 6
+}
+
+scenario "Saheeli's Lattice unscripted: the graveyard card, the permanent kept" {
+  battlefield A: 5 "Mountain", "Saheeli's Lattice // Mastercraft Raptor", "Scytheclaw Raptor"
+  graveyard A: "Sun-Crested Pterodon"
+  turn 1 A: activate "Saheeli's Lattice"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Scytheclaw Raptor"
+  assert exile A contains "Sun-Crested Pterodon"
+}
+
+scenario "Surveillance Monitor: the player collects the small cards as evidence" {
+  battlefield A: 4 "Island"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Llanowar Elves", "Opt"
+  hand A: "Surveillance Monitor"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surveillance Monitor"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Opt"
+  assert battlefield A contains "Thopter"
+}
+
+scenario "Surveillance Monitor unscripted: the greatest mana value is collected" {
+  battlefield A: 4 "Island"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Llanowar Elves", "Opt"
+  hand A: "Surveillance Monitor"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surveillance Monitor"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Opt"
+}
+
+scenario "Sting-Slinger: the player blights the creature they choose" {
+  battlefield A: "Sting-Slinger", 2 "Mountain", "Grizzly Bears", "Hill Giant"
+  library A: 10 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sting-Slinger"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Grizzly Bears" -1/-1 1
+  assert counters "Hill Giant" -1/-1 0
+}
+
+scenario "Sting-Slinger unscripted: the toughest creature is blighted" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Sting-Slinger", 2 "Mountain"
+  library A: 10 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sting-Slinger"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" -1/-1 0
+  assert counters "Sting-Slinger" -1/-1 1
+}
+
+scenario "Living Destiny: the player reveals the card they choose" {
+  battlefield A: 4 "Forest"
+  hand A: "Living Destiny", "Grizzly Bears", "Craw Wurm"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Destiny"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life A 26
+}
+
+scenario "Living Destiny unscripted: the first matching card is revealed" {
+  battlefield A: 4 "Forest"
+  hand A: "Living Destiny", "Grizzly Bears", "Craw Wurm"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Destiny"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+
+scenario "Monstrous Emergence: the player chooses a weaker creature than the strongest" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Monstrous Emergence"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monstrous Emergence" targeting "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Monstrous Emergence unscripted: the strongest creature is chosen" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Monstrous Emergence"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monstrous Emergence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Worf: with more than twelve candidates the player still picks what to tap" {
+  battlefield A: "Worf, Honor-Bound Warrior", "Grizzly Bears", "Hill Giant", "Llanowar Elves", "Craw Wurm", "Serra Angel", "Ornithopter", "Mind Stone", "Sol Ring", "Millstone", "Icy Manipulator", "Wayfarer's Bauble", "Scytheclaw Raptor", "Sun-Crested Pterodon"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Worf, Honor-Bound Warrior" sacrificing "Serra Angel"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Worf, Honor-Bound Warrior" +1/+1 1
+  assert tapped "Serra Angel"
+  assert tapped "Craw Wurm"
+  assert untapped "Grizzly Bears"
+  assert untapped "Worf, Honor-Bound Warrior"
+}
+
+scenario "Vicious Betrayal: the caster chooses each creature after the first" {
+  battlefield A: 5 "Swamp", "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  battlefield B: "Serra Angel"
+  hand A: "Vicious Betrayal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vicious Betrayal" x 2 sacrificing "Grizzly Bears" targeting "Serra Angel"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Llanowar Elves"
+  assert battlefield A contains "Hill Giant"
+  assert power "Serra Angel" 8
+}

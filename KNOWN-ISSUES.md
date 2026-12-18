@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 191 |
-| 3. The engine chooses for the player | 56 |
+| 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 129 |
@@ -855,26 +855,12 @@ hand first.
   once-each-turn permission (`GraveRider::once`) ranks after a second source's
   unlimited one. A card's own sneak cost is likewise used ahead of a granted
   one. CR 601.3 lets the player choose.
-- **A mana ability's graveyard exile is picked by the engine.** A mana
-  ability that exiles graveyard cards as a cost takes the oldest that match
-  when payment activates it (`exile_for_cost`). The cards delve, escape and
-  "exile N cards from your graveyard" take are the player's pick
-  (`scenarios/m5/graveyard-cost-picks.scn`).
-- **Behold and reveal-from-hand costs are picked by the engine.** A reveal
-  cost reveals the first matching cards in hand, which matters where the
-  revealed card's mana value or power is used (Living Destiny, Induce Despair,
-  Disaster Radius, Charge of the Forever-Beast). Behold takes a permanent
-  first; for `choose or reveal`, Monstrous Emergence's `Behold::strongest`
-  takes the greatest power, as does Close Encounter's "choose a creature you
-  control or a warped creature card you own in exile". A player choice needs
-  `choose_cost_picks` and a mid-decision snapshot.
-- **A tap-cost pick is not always offered.** For "tap N untapped <filter> you
-  control" (Worf, Honor-Bound Warrior) `choose_tap_picks` offers the pick only
-  if the mana can still be paid, and with more than twelve candidates the
-  engine's own pick is used.
-- **Forage as a cost is picked by the engine.** It exiles the three oldest
-  graveyard cards, else sacrifices a Food, also as a spell's added cost; the
-  player should choose which way and which cards.
+- **A tap-cost pick isn't asked when the engine's first pick leaves the mana
+  unpayable among more than twelve candidates.** For "tap N untapped
+  <filter> you control" with a mana cost too, `tap_picks_where` searches for
+  a pick that leaves the mana payable over at most twelve candidates; with
+  more, and its first pick tapping a source the mana needs, the cast or
+  activation isn't offered a choice (`choose_tap_picks`).
 - **Spells cast "from among" exiled cards are cast in exile order, not the
   player's order.** `Effect::CastAmong` (Etali, Improvisation Capstone, Doom
   Reigns Supreme) offers one card at a time in exile order. Castability is
@@ -891,14 +877,8 @@ hand first.
 - **A card cast from a graveyard by an effect paying its costs is chosen from
   the cards castable now.** "From your graveyard" or "from each opponent's
   graveyard" (Bilbo, Thief in the Night; Flotsam // Jetsam).
-- **"Sacrifice any number of creatures" as a cost offers the number and the
-  first creature only.** Vicious Betrayal: the caster should choose each
-  creature.
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost.
-- **A processor's cost picks the exiled card for the player.** "Put a card an
-  opponent owns from exile into that player's graveyard" (Oracle of Dust)
-  takes the longest exiled.
 - **Muldrotha's permission picks the permanent type for a spell of several
   types.** "A permanent spell of each permanent type" takes the first type
   still open in the order artifact, enchantment, planeswalker, battle,
@@ -912,10 +892,6 @@ hand first.
   Mikey & Don, Party Planners' counter is given when any permission that lets
   the top card be cast has the rider; the player doesn't choose which
   permission is used.
-- **Fabrication Foundry's exile stops picking once the total is made.** "Exile
-  one or more other artifacts you control with total mana value X" never adds
-  an artifact with mana value 0 to the exiled set; the rules allow it, and it
-  changes only what is exiled.
 
 ### Mana and payment
 
@@ -1037,16 +1013,6 @@ hand first.
 
 ### Keyword mechanics
 
-- **Craft's materials are picked by the engine whenever a graveyard card will
-  do.** Graveyard first, and for "one or more" every other matching graveyard
-  card and never more permanents (Saheeli's Lattice, Sunbird Standard). Among
-  permanents the player chooses each.
-- **The cards collected as evidence are picked by the engine.** As a cost,
-  including a ward cost, the engine picks the cards; "collect evidence X" as
-  an effect (`COLLECT_EVIDENCE_X`, a `u32::MAX` sentinel) takes X from the
-  ChooseX decision's default, the most. The player should choose.
-- **The creature blighted as a cost is picked by the engine.** This includes
-  blight paid as a ward cost; the player should choose the creature.
 - **The controller of a hideaway permanent can't decline to play the exiled
   card once the condition holds.**
 

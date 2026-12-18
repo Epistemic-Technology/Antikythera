@@ -5898,10 +5898,11 @@ impl GameState {
     /// the smallest picks the total doesn't need. Sparing what the spell or
     /// ability being paid for targets. Whether it was done.
     /// CR 701.61a: `p` forages: exiles three cards from their graveyard
-    /// (the oldest, other than `except`) or sacrifices a Food. With both
-    /// possible, `ask` (the source's definition, as an effect resolves)
-    /// lets them choose (`choose "1"` the cards, `choose "2"` a Food);
-    /// paying a cost, the engine exiles the cards. Whether they foraged.
+    /// (other than `except`) or sacrifices a Food. With both possible,
+    /// `ask` (the source's definition) lets them choose which (`choose
+    /// "1"` the cards, `choose "2"` a Food; unanswered, the cards); then
+    /// which cards or Food, each the player's choice (unanswered, the
+    /// oldest cards, the first Food). Whether they foraged.
     #[cold]
     #[inline(never)]
     pub(super) fn forage(
@@ -5931,11 +5932,11 @@ impl GameState {
             _ => can_exile,
         };
         if exile {
-            for id in cards.into_iter().take(3) {
+            for id in self.choose_cost_picks(p, cards, 3, None, false) {
                 self.move_object(id, Zone::Exile, true);
             }
-        } else {
-            self.sacrifice(foods[0]);
+        } else if let Some(&food) = self.choose_cost_picks(p, foods, 1, None, true).first() {
+            self.sacrifice(food);
         }
         self.emit(Event::Foraged { player: p });
         true
@@ -5973,7 +5974,37 @@ impl GameState {
                 i += 1;
             }
         }
-        for (id, _) in picks {
+        // The player chooses each card (CR 701.59a), one at a time with
+        // "done" once the total is made; unanswered, the picks above.
+        let mut rest: Vec<(ObjId, u32)> = self.evidence_cards(p, except);
+        rest.sort_by_key(|(id, _)| picks.iter().position(|d| d.0 == *id).unwrap_or(usize::MAX));
+        let mut gone: SmallVec<[ObjId; 4]> = SmallVec::new();
+        let mut sum = 0;
+        while !rest.is_empty() {
+            let enough = sum >= n;
+            let ids: Vec<ObjId> = rest.iter().map(|(c, _)| *c).collect();
+            // Nothing to choose: every card left is needed, or they are
+            // all alike.
+            let left: u32 = rest.iter().map(|(_, mv)| *mv).sum();
+            let all_needed = rest.iter().all(|(_, mv)| sum + left - mv < n);
+            let k = if !enough && (all_needed || self.interchangeable(&ids)) {
+                0
+            } else {
+                let mut options: Vec<Choice> = Vec::new();
+                if enough {
+                    options.push(Choice::Done);
+                }
+                options.extend(ids.iter().map(|c| cost_pick_choice(*c, false)));
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            if enough && k == 0 {
+                break;
+            }
+            let (id, mv) = rest.remove(k - usize::from(enough));
+            sum += mv;
+            gone.push(id);
+        }
+        for id in gone {
             self.move_object(id, Zone::Exile, true);
         }
         self.emit(Event::CollectedEvidence { player: p });
@@ -5981,10 +6012,19 @@ impl GameState {
     }
 
     /// The creature a blight cost puts its counters on (CR 701.68a): the
-    /// engine picks the toughest creature `p` controls.
-    fn blight_pick(&self, p: PlayerId) -> Option<ObjId> {
-        self.creatures_of(p)
-            .max_by_key(|id| self.characteristics(*id).map_or(0, |c| c.toughness))
+    /// payer's choice of a creature they control; unanswered, the
+    /// toughest.
+    fn choose_blight(&mut self, p: PlayerId) -> Option<ObjId> {
+        let mut cands: Vec<ObjId> = self.creatures_of(p).collect();
+        // The toughest first (the first of them, as `max_by_key` took the
+        // last).
+        cands.reverse();
+        cands.sort_by_key(|id| {
+            std::cmp::Reverse(self.characteristics(*id).map_or(0, |c| c.toughness))
+        });
+        self.choose_cost_picks(p, cands, 1, None, false)
+            .first()
+            .copied()
     }
 
     /// What turning the face-down permanent `id` face up costs: its morph
@@ -8119,10 +8159,13 @@ impl GameState {
                 std::cmp::Reverse(self.characteristics(*c).map_or(i16::MIN, |ch| ch.power))
             });
         }
-        let picks: SmallVec<[ObjId; 4]> = cands.into_iter().take(b.n as usize).collect();
-        if picks.len() < b.n as usize {
+        if cands.len() < b.n as usize {
             return;
         }
+        // The payer chooses each (CR 601.2h, 701.69a); unanswered, the
+        // first: a permanent before a card in hand, the strongest for
+        // `strongest`.
+        let picks = self.choose_cost_picks(p, cands.into_vec(), b.n as usize, None, false);
         for id in picks {
             // "the power of the creature you chose" as the spell resolves
             // (or of the warped card chosen in exile).
@@ -8327,10 +8370,11 @@ impl GameState {
 
     /// The permanents a cost taps (`tap_picks`), chosen by the paying
     /// player one at a time. Only a pick that leaves the rest of the cost
-    /// payable is offered (`ok`: the mana, with those permanents tapped);
-    /// with more than twelve candidates, or none of them needed to make
-    /// mana work out, the search is skipped and any candidate may be
-    /// chosen while the engine's own pick stays payable.
+    /// payable is offered (`ok`: the mana, with those permanents tapped):
+    /// with at most twelve left to choose from, any pick some choice of
+    /// the rest completes; with more, a pick completed by the engine's
+    /// own picks, then the candidates that make no mana. When the cost
+    /// can't be paid with the engine's own pick, nothing is asked.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn choose_tap_picks(
         &mut self,
@@ -8352,9 +8396,13 @@ impl GameState {
         };
         let mut cands = self.sacrifice_candidates(p, f, source);
         cands.retain(|c| !(skip_source && *c == source));
-        if cands.len() <= n || cands.len() > 12 || !ok(self, &default) {
+        if cands.len() <= n || !ok(self, &default) {
             return default;
         }
+        // The order a greedy completion tries the rest in: the engine's
+        // picks, then those that make no mana, then the others.
+        let makes_mana = |c: &ObjId| sources.iter().any(|(s, _)| s == c);
+        cands.sort_by_key(|c| (!default.contains(c), makes_mana(c)));
         let mut picks: SmallVec<[ObjId; 4]> = first.into_iter().collect();
         while picks.len() < n {
             let free: Vec<ObjId> = cands
@@ -8366,6 +8414,12 @@ impl GameState {
             // A pick is offered if some choice of the rest still pays.
             let completes = |c: ObjId| {
                 let rest: Vec<ObjId> = free.iter().copied().filter(|x| *x != c).collect();
+                if rest.len() > 12 {
+                    let mut all = picks.clone();
+                    all.push(c);
+                    all.extend(rest.iter().copied().take(need - 1));
+                    return ok(self, &all);
+                }
                 (0u32..(1u32 << rest.len())).any(|mask| {
                     if mask.count_ones() as usize != need - 1 {
                         return false;
@@ -11117,8 +11171,8 @@ impl GameState {
 
     /// For "Exile one or more ... with total mana value X": `p` chooses
     /// the permanents one at a time, each pick leaving a total the rest
-    /// can still make exactly (CR 602.2b); once the total is made, no
-    /// more (a mana value 0 one isn't offered after).
+    /// can still make exactly (CR 602.2b); once the total is made, "done"
+    /// or another with mana value 0 (unanswered, done).
     fn choose_mv_total_picks(
         &mut self,
         p: PlayerId,
@@ -11157,15 +11211,24 @@ impl GameState {
                     }
                 })
                 .collect();
-            if ok.is_empty() || (left == 0 && !picks.is_empty()) {
+            if ok.is_empty() {
                 break;
             }
-            let pick = if ok.len() == 1 {
+            // The total is made: a mana value 0 one may still be added.
+            let made = left == 0 && !picks.is_empty();
+            let pick = if ok.len() == 1 && !made {
                 ok[0]
             } else {
-                let options: Vec<Choice> = ok.iter().map(|c| cost_pick_choice(*c, false)).collect();
+                let mut options: Vec<Choice> = Vec::new();
+                if made {
+                    options.push(Choice::Done);
+                }
+                options.extend(ok.iter().map(|c| cost_pick_choice(*c, false)));
                 let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
-                ok[k.min(ok.len() - 1)]
+                if made && k == 0 {
+                    break;
+                }
+                ok[(k - usize::from(made)).min(ok.len() - 1)]
             };
             left -= mv(self, pick);
             picks.push(pick);
@@ -14227,7 +14290,7 @@ impl GameState {
             self.pay_behold(p, b, this);
         }
         if cost.blight > 0
-            && let Some(c) = self.blight_pick(p)
+            && let Some(c) = self.choose_blight(p)
         {
             self.add_counters(c, CounterKind::MinusOneMinusOne, cost.blight);
         }
@@ -14258,17 +14321,17 @@ impl GameState {
             }
         }
         // A processor's cost (CR 400.3: to the owner's graveyard).
+        // The payer chooses each (CR 601.2h); unanswered, the longest
+        // exiled.
         if cost.process > 0 {
-            for id in self
-                .process_candidates(p)
-                .into_iter()
-                .take(cost.process as usize)
-            {
+            let cands = self.process_candidates(p);
+            for id in self.choose_cost_picks(p, cands, cost.process as usize, None, false) {
                 self.move_object(id, Zone::Graveyard, false);
             }
         }
         if cost.forage {
-            self.forage(p, this, None);
+            let def = self.objects.get(this).map(|o| o.def);
+            self.forage(p, this, def);
         }
         // CR 702.167a: craft's materials, graveyard cards first.
         if let Some(f) = cost.craft.as_deref() {
@@ -14589,10 +14652,12 @@ impl GameState {
         }
     }
 
-    /// Craft's materials (CR 702.167a, 601.2h): for each in turn, a card in
-    /// `p`'s graveyard if one will do, else the permanent `p` chooses
-    /// among those that leave the rest payable; for "one or more", then
-    /// every other matching card in the graveyard (`craft_picks`).
+    /// Craft's materials (CR 702.167a, 601.2h): for each in turn, the
+    /// card or permanent `p` chooses among those that leave the rest
+    /// payable; for "one or more", then any number of other matching
+    /// ones, one at a time with "done". Unanswered, a graveyard card where
+    /// one will do, then every other matching graveyard card
+    /// (`craft_picks`).
     fn choose_craft_picks(
         &mut self,
         p: PlayerId,
@@ -14618,24 +14683,38 @@ impl GameState {
                     GameState::craft_assign(&cands, i + 1, &mut t)
                 })
                 .collect();
-            let grave = &self.player(p).graveyard;
-            let pick = if let Some(g) = ok.iter().find(|c| grave.contains(c)) {
-                *g
-            } else if ok.is_empty() {
+            if ok.is_empty() {
                 return picks;
-            } else {
-                self.choose_cost_picks(p, ok, 1, None, false)[0]
-            };
-            picks.push(pick);
+            }
+            // Graveyard cards first, the old pick.
+            let mut ok = ok;
+            let grave = &self.player(p).graveyard;
+            ok.sort_by_key(|c| !grave.contains(c));
+            picks.push(self.choose_cost_picks(p, ok, 1, None, false)[0]);
         }
         if craft.or_more
             && let Some(last) = cands.last()
         {
+            // Any number more; unanswered, every other graveyard card.
             let grave = &self.player(p).graveyard;
-            for c in last {
-                if grave.contains(c) && !picks.contains(c) {
-                    picks.push(*c);
+            let mut rest: Vec<(ObjId, bool)> = last
+                .iter()
+                .filter(|c| !picks.contains(c))
+                .map(|c| (*c, grave.contains(c)))
+                .collect();
+            rest.sort_by_key(|(_, g)| !g);
+            while !rest.is_empty() {
+                let defaults = rest.iter().filter(|(_, g)| *g).count();
+                let mut options: Vec<Choice> = rest
+                    .iter()
+                    .map(|(c, _)| cost_pick_choice(*c, false))
+                    .collect();
+                options.insert(defaults, Choice::Done);
+                let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                if k == defaults {
+                    break;
                 }
+                picks.push(rest.remove(k - usize::from(k > defaults)).0);
             }
         }
         picks
@@ -15521,9 +15600,9 @@ impl GameState {
     }
 
     /// Pay the "exile cards from your graveyard" cost of mana ability `a`
-    /// of `id` as payment activates it: the oldest that match, sparing
-    /// what the spell or ability being paid for targets (as
-    /// `pay_other_costs`).
+    /// of `id` as payment activates it: the payer chooses each (CR
+    /// 601.2h); unanswered, the oldest that match, sparing what the spell
+    /// or ability being paid for targets (as `pay_other_costs`).
     #[cold]
     fn exile_for_cost(&mut self, p: PlayerId, id: ObjId, a: crate::card::AbilityId) {
         let pool = std::sync::Arc::clone(&self.pool);
@@ -15540,7 +15619,7 @@ impl GameState {
         if let Some(top) = self.stack.last().and_then(|t| self.objects.get(*t)) {
             cands.sort_by_key(|c| top.targets.contains(&Target::Object(*c)));
         }
-        for c in cands.into_iter().take(g.n as usize) {
+        for c in self.choose_cost_picks(p, cands.into_vec(), g.n as usize, None, false) {
             self.move_object(c, Zone::Exile, true);
         }
     }
