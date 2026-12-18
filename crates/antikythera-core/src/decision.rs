@@ -246,6 +246,12 @@ pub enum Choice {
     CastDash(ObjId),
     /// Cast a card from hand for its warp cost (CR 702.185a).
     CastWarp(ObjId),
+    /// Cast a card from a graveyard by a permission to cast it from there
+    /// (Lurrus of the Dream-Den), for its mana cost and the permission's
+    /// costs, when the card also has a way of its own from there (escape,
+    /// flashback; `Choice::Cast`): the player chooses which (CR 601.2b,
+    /// 601.3).
+    CastPermitted(ObjId),
     /// Cast a card from hand without paying its mana cost, by a static
     /// permission (`AbilityDef::CastFree`: Omniscience).
     CastFree(ObjId),
@@ -420,6 +426,7 @@ impl Choice {
             Choice::CastEvoke(id) => format!("cast {} for its evoke cost", name(id)),
             Choice::CastDash(id) => format!("cast {} for its dash cost", name(id)),
             Choice::CastWarp(id) => format!("cast {} for its warp cost", name(id)),
+            Choice::CastPermitted(id) => format!("cast {} by a permission", name(id)),
             Choice::CastFree(id) => format!("cast {} without paying its mana cost", name(id)),
             Choice::CastSneak(id) => format!("cast {} for its sneak cost", name(id)),
             Choice::CastImpending(id) => format!("cast {} for its impending cost", name(id)),

@@ -2835,6 +2835,7 @@ impl GameState {
                 | Choice::CastWebSlinging(_)
                 | Choice::CastHarmonize { .. }
                 | Choice::CastFree(_)
+                | Choice::CastPermitted(_)
                 | Choice::CastWarp(_)
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)

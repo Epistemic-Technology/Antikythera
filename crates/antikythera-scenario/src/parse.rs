@@ -684,6 +684,12 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             } else {
                 false
             };
+            let permitted = if line.peek_ident("permitted") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
             let free = if line.peek_ident("free") {
                 line.pos += 1;
                 true
@@ -869,6 +875,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     evoked,
                     dashed,
                     warped,
+                    permitted,
                     free,
                     sneaked,
                     webslung,
