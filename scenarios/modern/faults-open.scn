@@ -1,24 +1,6 @@
 # Faults found by testing Modern archetypes, still open. Each scenario is
 # skipped with the KNOWN-ISSUES.md entry it shows; remove the skip when fixed.
 
-scenario "zabaz adds one to the modular counter another artifact creature enters with" {
-  skip "Zabaz adds nothing to the counters a modular creature enters with (KNOWN-ISSUES.md section 2)"
-  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Plains"
-  hand A: "Arcbound Worker"
-  turn 1 A: cast "Arcbound Worker"
-  run_to turn 1 begin_combat
-  assert counters "Arcbound Worker" +1/+1 2
-}
-
-scenario "zabaz adds one to arcbound ravager's modular counter as it is cast" {
-  skip "Zabaz adds nothing to the counters a modular creature enters with (KNOWN-ISSUES.md section 2)"
-  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, 2 "Plains"
-  hand A: "Arcbound Ravager"
-  turn 1 A: cast "Arcbound Ravager"
-  run_to turn 1 begin_combat
-  assert counters "Arcbound Ravager" +1/+1 2
-}
-
 # (b) Fury's evoke sacrifice resolves first, so Fury is in the graveyard when its divided damage
 # is dealt; the source's controller as it dealt damage (last known information, CR 608.2h/609.7) is A,
 # so Etching of Kumano should exile the Bears instead of letting it die. The engine lets it die

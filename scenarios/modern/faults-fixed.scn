@@ -745,3 +745,23 @@ scenario "reflection of kiki-jiki can't copy on the turn fable transforms, and t
   assert battlefield A contains 1 "Orcish Bowmasters"
   assert battlefield A contains "Orc Army"
 }
+
+# CR 702.43a: modular's "enters with N +1/+1 counters" is its static
+# ability; Zabaz, the Glimmerwasp changes only what "a modular triggered
+# ability" puts (its Oracle text), so a modular creature enters with its
+# own N under Zabaz. (Listed as a fault once; the engine was right.)
+scenario "zabaz adds nothing to the counter another modular creature enters with" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, "Arcbound Ravager" with 1 +1/+1, "Plains"
+  hand A: "Arcbound Worker"
+  turn 1 A: cast "Arcbound Worker"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Worker" +1/+1 1
+}
+
+scenario "zabaz adds nothing to arcbound ravager's entering counter" {
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1, 2 "Plains"
+  hand A: "Arcbound Ravager"
+  turn 1 A: cast "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 1
+}

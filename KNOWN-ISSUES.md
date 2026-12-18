@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 190 |
+| 2. Wrong in a specific interaction | 189 |
 | 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -340,10 +340,6 @@ touch the most played cards come first.
   applied last, as the permanent enters, so another replacement reading it
   as it enters (none known) sees none. Offering the order needs the choice
   modelled as a replacement candidate (`propose_with`).
-- **Zabaz adds nothing to the counters a modular creature enters with.** Its
-  "that many plus one" applies to modular's death trigger only; modular's
-  "enters with N +1/+1 counters" (CR 702.43a, 122.6) should get one more under
-  Zabaz, as Hardened Scales now gives. `scenarios/modern/faults-open.scn`.
 - **Etching of Kumano misses damage from a source that has left the
   battlefield.** The damaged-by-player record looks up the source object,
   which fails once it has changed zones: a creature killed by an evoked Fury
