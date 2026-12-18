@@ -199,6 +199,7 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         Choice::CastDash(_)
         | Choice::CastWarp(_)
         | Choice::CastFree(_)
+        | Choice::CastPermitted(_)
         | Choice::CastSneak(_)
         | Choice::CastWebSlinging(_)
         | Choice::CastImpending(_) => 37,
@@ -423,6 +424,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             | Choice::CastDash(id)
             | Choice::CastWarp(id)
             | Choice::CastFree(id)
+            | Choice::CastPermitted(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id)

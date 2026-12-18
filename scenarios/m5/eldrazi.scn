@@ -257,19 +257,21 @@ scenario "Karn -14 restarts the game; the non-Aura permanent cards it exiled beg
   assert life A 20
   assert life B 20
   # Hill Giant (B's card) begins the new game on A's battlefield; Pacifism,
-  # an Aura, went back into B's deck with every other card.
+  # an Aura exiled with Karn, is exempt from the restart too (CR 727.5)
+  # and remains in exile (Karn's rulings).
   assert battlefield A contains "Hill Giant"
   assert battlefield A count 1
   assert battlefield B count 0
-  assert exile B count 0
+  assert exile B count 1
+  assert exile B contains "Pacifism"
   assert hand A count 7
   assert hand B count 7
   # A's deck: Karn, Wastes, Grizzly Bears, Lightning Bolt and A's eight
-  # Islands (those drawn on turns 5 and 7 among them); B's: Serra Angel,
-  # Shock, Pacifism, Forest and eight Swamps, the token gone. 12 cards
-  # each, 7 in hand.
+  # Islands (those drawn on turns 5 and 7 among them), 12 cards; B's:
+  # Serra Angel, Shock, Forest and eight Swamps, the token gone, 11. Seven
+  # of each in hand.
   assert library A count 5
-  assert library B count 5
+  assert library B count 4
 }
 
 scenario "Karn's restart: its controller starts, untaps, and may attack with the creatures it kept" {

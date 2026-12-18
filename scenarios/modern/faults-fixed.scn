@@ -464,3 +464,284 @@ scenario "Isochron Scepter's Orim's Chant copy may be kicked: no attacks either"
   assert life A 20
   assert tapped_count "Plains" 5
 }
+
+# --- Modern bug fixes (staples2-modern-bugs) ---
+
+# FAULT 1: Hardened Scales does not apply to the +1/+1 counters a permanent
+# enters with from modular (CR 702.43a: "This permanent enters with N +1/+1
+# counters on it"; CR 122.6: counters given as it enters are counters "put"
+# on it, so Hardened Scales adds one). It does apply to "enters with X"
+# (Walking Ballista, Stonecoil, Hangarback) and to Metallic Mimic's counter.
+# Should: Arcbound Worker cast under Hardened Scales enters with 2.
+# Does: it enters with 1.
+scenario "Hardened Scales adds one to modular's enters-with counters: Arcbound Worker enters with two" {
+  battlefield A: "Hardened Scales", "Forest"
+  hand A: "Arcbound Worker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Worker"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Worker" +1/+1 2
+}
+
+# Same fault, Arcbound Ravager. Should: 2 counters. Does: 1.
+scenario "Hardened Scales adds one to modular's enters-with counters: Arcbound Ravager enters with two" {
+  battlefield A: "Hardened Scales", 2 "Forest"
+  hand A: "Arcbound Ravager"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 2
+}
+
+# Same fault, a longer line. Should: Ravager enters with 2 (modular 1 + Scales)
+# and graft's moved counter becomes 2 (CR 122.5: a move puts the counter on
+# the creature, Scales applies), total 4. Does: 3 (the graft part is right).
+scenario "Llanowar Reborn grafts onto Arcbound Ravager under Hardened Scales: Ravager ends with four" {
+  battlefield A: "Hardened Scales", "Llanowar Reborn" with 1 +1/+1, 2 "Forest"
+  hand A: "Arcbound Ravager"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Ravager"
+  turn 1 A: accept "Llanowar Reborn"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 4
+  assert counters "Llanowar Reborn" +1/+1 0
+}
+
+
+# Same fault, modular 2. Should: Shikari enters with 3. Does: 2. (Its ETB
+# counters on the other artifact creatures are correctly 2 each.)
+scenario "Arcbound Shikari under Hardened Scales: enters with three, each other artifact creature gets two" {
+  battlefield A: "Hardened Scales", "Memnite", "Arcbound Ravager" with 1 +1/+1, "Mountain", "Plains", "Forest"
+  hand A: "Arcbound Shikari"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Shikari"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Shikari" +1/+1 3
+  assert counters "Memnite" +1/+1 2
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+
+
+# The same for a doubler of one kind (CR 122.6): Corpsejack Menace doubles
+# modular's +1/+1 counters.
+scenario "Corpsejack Menace doubles modular's enters-with counters" {
+  battlefield A: "Corpsejack Menace", 2 "Forest"
+  hand A: "Arcbound Ravager"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 2
+}
+
+# FAULT 2: a split card's half cast alone has only that half's
+# characteristics on the stack (CR 709.3, 709.3b): Wear is a red spell, not
+# multicolored, so Stonecoil Serpent's protection from multicolored doesn't
+# stop it targeting. Should: Wear destroys Stonecoil. Does: Wear isn't offered
+# (only pass), though the same Wear can target Memnite.
+scenario "Stonecoil Serpent: monocolored Wear destroys it" {
+  battlefield A: "Stonecoil Serpent" with 3 +1/+1
+  battlefield B: 2 "Mountain"
+  hand B: "Wear // Tear"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wear" targeting "Stonecoil Serpent"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Stonecoil Serpent"
+}
+
+
+# FAULT: an Equipment already on the battlefield does not get a new timestamp
+# when it becomes attached (CR 613.7e: "An Aura, Equipment, or Fortification
+# receives a new timestamp at the time it becomes attached to an object").
+# Colossus Hammer's "loses flying" (layer 6) should therefore apply after an
+# earlier "gains flying" effect such as Jump's (CR 613.7, timestamp order), so
+# the equipped creature should not have flying.
+# Does: the creature keeps flying after the equip resolves. When the Hammer
+# itself enters after Jump (cast with Sigarda's Aid) the result is right, so
+# it is the re-attach timestamp that is missing.
+
+# Should: Memnite has no flying. Does: it has flying.
+scenario "min: equipping the hammer after jump removes flying" {
+  battlefield A: "Memnite", "Colossus Hammer", "Island", 8 "Plains"
+  hand A: "Jump"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Jump" targeting "Memnite"
+  turn 3 A: wait
+  turn 3 A: activate "Colossus Hammer" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert attached "Colossus Hammer" to "Memnite"
+  assert has not "Memnite" flying
+}
+
+# Same fault in a Hammer Time line: the Hammer moved by Puresteel Paladin's
+# equip {0} onto a creature that was given flying earlier this turn.
+# Should: Memnite has no flying. Does: it has flying.
+scenario "hammer: re-equipping the hammer gives it a new timestamp, so it removes the earlier flying grant" {
+  battlefield A: "Puresteel Paladin", "Memnite", "Ornithopter", "Colossus Hammer" on "Ornithopter", "Island"
+  hand A: "Jump"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Jump" targeting "Memnite"
+  turn 3 A: wait
+  turn 3 A: activate "Colossus Hammer" targeting "Memnite"
+  run_to turn 3 begin_combat
+  assert has not "Memnite" flying
+  assert has "Ornithopter" flying
+}
+
+# Karn Liberated -14: "Restart the game, then put all non-Aura permanent cards
+# exiled with Karn Liberated onto the battlefield under your control." Karn's
+# effect exempts the cards exiled with it from the restart (CR 727.5); per the
+# Gatherer ruling the ones not put onto the battlefield (Auras, instants,
+# sorceries) remain in exile. Engine: Pacifism goes back into B's deck
+# (exile B is empty).
+scenario "Karn's restart: an Aura exiled with Karn stays in exile" {
+  battlefield A: "Karn Liberated" with 20 loyalty, "Grizzly Bears"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Pacifism"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert exile B contains "Pacifism"
+}
+
+# As above: a Lightning Bolt exiled from B's hand by Karn's +4 should remain in
+# exile through the restart (not a non-Aura permanent card, exempted from the
+# restart by Karn). Engine: it returns to B's deck.
+scenario "Karn's restart: an instant exiled from hand by +4 stays in exile" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  hand B: "Lightning Bolt"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert exile B contains "Lightning Bolt"
+}
+
+# Lurrus: "During each of your turns, you may cast one permanent spell with
+# mana value 2 or less from your graveyard." Nethergoyf (MV 1) and Kroxa (MV 2)
+# qualify; having escape doesn't stop Lurrus's permission (the player picks
+# which permission and cost to use, CR 601.2b). Engine: no cast is offered for
+# a card with escape unless its escape cost can be paid (legal options: [pass]).
+# Lurrus works for Ornithopter in the same setup.
+scenario "Lurrus recasts Nethergoyf from the graveyard for its mana cost, exiling nothing" {
+  battlefield A: "Lurrus of the Dream-Den", "Swamp"
+  graveyard A: "Nethergoyf", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nethergoyf" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Nethergoyf"
+  assert graveyard A count 2
+  assert pt "Nethergoyf" 2 3
+}
+
+# Minimal form of the Lurrus fault, with the archetype's classic target:
+# Kroxa (MV 2, escape) should be castable for {B}{R} through Lurrus.
+scenario "Lurrus casts Kroxa from the graveyard for its mana cost" {
+  battlefield A: "Lurrus of the Dream-Den", "Swamp", "Mountain"
+  graveyard A: "Kroxa, Titan of Death's Hunger"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Kroxa, Titan of Death's Hunger"
+}
+
+
+# With both ways open, the player picks (CR 601.2b, 601.3): Kroxa's escape
+# (`cast ... from graveyard`) or Lurrus's permission (`permitted`). By
+# Lurrus, for {B}{R}: not escaped, so Kroxa is sacrificed, and nothing is
+# exiled.
+scenario "Lurrus or escape: Kroxa cast by Lurrus's permission is sacrificed, exiling nothing" {
+  battlefield A: "Lurrus of the Dream-Den", 2 "Swamp", 2 "Mountain"
+  graveyard A: "Kroxa, Titan of Death's Hunger", 5 "Island"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger" from graveyard permitted
+  run_to turn 1 end
+  assert graveyard A contains "Kroxa, Titan of Death's Hunger"
+  assert graveyard A count 6
+  assert exile A count 0
+}
+
+# The same board, escaping: Kroxa stays, five other cards exiled.
+scenario "Lurrus or escape: Kroxa escaped stays on the battlefield" {
+  battlefield A: "Lurrus of the Dream-Den", 2 "Swamp", 2 "Mountain"
+  graveyard A: "Kroxa, Titan of Death's Hunger", 5 "Island"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Kroxa, Titan of Death's Hunger"
+  assert exile A count 5
+}
+
+# Lurrus's permission is once each turn: used on Kroxa, a second card
+# can't be cast by it.
+scenario "Lurrus's permission used on a card with escape is used up" {
+  battlefield A: "Lurrus of the Dream-Den", 2 "Swamp", 2 "Mountain", "Plains"
+  graveyard A: "Kroxa, Titan of Death's Hunger", "Ornithopter"
+  library A: 30 "Plains"
+  library B: 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger" from graveyard permitted
+  run_to turn 1 postcombat_main
+  illegal turn 1 A: cast "Ornithopter" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Ornithopter"
+}
+
+# FAULT: Reflection of Kiki-Jiki's copy lacks haste when the Reflection
+# came from transforming Fable of the Mirror-Breaker (chapter III exiles
+# Fable and returns it transformed). Should: the token copy has haste
+# (Reflection's text: "except it has haste"), so both Bears attack, B to 16.
+# Does: only the original Bears may attack. The same activation from a
+# Reflection put onto the battlefield directly gives the copy haste
+# (see the control scenario below, which passes).
+scenario "transformed fable's reflection: the token copy should have haste" {
+  battlefield A: "Fable of the Mirror-Breaker" with 2 lore, "Grizzly Bears", "Mountain"
+  start turn 3 A upkeep
+  turn 5 A: activate "Reflection of Kiki-Jiki" targeting "Grizzly Bears"
+  turn 5 A: attack "Grizzly Bears", "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert life B 16
+}
+
+# Control (passes): the same with Reflection set up directly.
+scenario "control: reflection set up on the battlefield gives the copy haste" {
+  battlefield A: "Reflection of Kiki-Jiki", "Grizzly Bears", "Mountain"
+  start turn 5 A precombat_main
+  turn 5 A: activate "Reflection of Kiki-Jiki" targeting "Grizzly Bears"
+  turn 5 A: attack "Grizzly Bears", "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert life B 16
+}
+
+# The same fault in the deck's real line: Fable flips, next turn Reflection
+# copies Orcish Bowmasters; the hasty copy should attack alongside the
+# original (B: 20 - 1 ping - 1 - 1 = 17). Does: the copy can't attack.
+scenario "reflection of kiki-jiki can't copy on the turn fable transforms, and the next turn copies bowmasters for a ping" {
+  battlefield A: "Fable of the Mirror-Breaker" with 2 lore, "Orcish Bowmasters", 2 "Mountain"
+  start turn 3 A upkeep
+  illegal turn 3 A: activate "Reflection of Kiki-Jiki" targeting "Orcish Bowmasters"
+  turn 5 A: activate "Reflection of Kiki-Jiki" targeting "Orcish Bowmasters"
+  turn 5 A: trigger "Orcish Bowmasters" targeting player B
+  turn 5 A: attack "Orcish Bowmasters", "Orcish Bowmasters"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Reflection of Kiki-Jiki"
+  assert untapped "Reflection of Kiki-Jiki"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 2 "Orcish Bowmasters"
+  # the hasty copy attacks too: 1 ping + 1 + 1
+  assert life B 17
+  assert counters "Orc Army" +1/+1 1
+  run_to turn 6 upkeep
+  assert battlefield A contains 1 "Orcish Bowmasters"
+  assert battlefield A contains "Orc Army"
+}

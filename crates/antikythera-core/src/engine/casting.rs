@@ -118,7 +118,9 @@ impl GameState {
                     if face.keywords.contains(Keyword::Aftermath) {
                         continue;
                     }
-                    if self.castable(p, face, *id, sorcery_timing, &sources, &changers) {
+                    if self.as_face(*id, *f, || {
+                        self.castable(p, face, *id, sorcery_timing, &sources, &changers)
+                    }) {
                         options.push(Choice::CastFace {
                             card: *id,
                             face: u8::try_from(i).unwrap_or(0),
@@ -662,15 +664,17 @@ impl GameState {
                     }
                     let perms = self.top_permissions_as(p, top, Some(*f));
                     if !perms.is_empty()
-                        && self.top_castable(
-                            p,
-                            top,
-                            &perms,
-                            Some(*f),
-                            sorcery_timing,
-                            &sources,
-                            &changers,
-                        )
+                        && self.as_face(top, *f, || {
+                            self.top_castable(
+                                p,
+                                top,
+                                &perms,
+                                Some(*f),
+                                sorcery_timing,
+                                &sources,
+                                &changers,
+                            )
+                        })
                     {
                         options.push(Choice::CastFace {
                             card: top,
@@ -842,14 +846,16 @@ impl GameState {
                 // cost (`Choice::Cast` of the card in the graveyard).
                 if def.keywords.contains(Keyword::Aftermath) {
                     if let Some(face) = self.aftermath_face(*id)
-                        && self.castable(
-                            p,
-                            self.pool.get(face),
-                            *id,
-                            sorcery_timing,
-                            &sources,
-                            &changers,
-                        )
+                        && self.as_face(*id, face, || {
+                            self.castable(
+                                p,
+                                self.pool.get(face),
+                                *id,
+                                sorcery_timing,
+                                &sources,
+                                &changers,
+                            )
+                        })
                     {
                         options.push(Choice::Cast(*id));
                     }
@@ -950,6 +956,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastPermitted(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -1004,6 +1011,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastPermitted(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastAlt(id)
@@ -1056,6 +1064,7 @@ impl GameState {
                     | Choice::CastEvoke(id)
                     | Choice::CastDash(id)
                     | Choice::CastFree(id)
+                    | Choice::CastPermitted(id)
                     | Choice::CastWarp(id)
                     | Choice::CastSneak(id)
                     | Choice::CastWebSlinging(id)
@@ -1082,6 +1091,7 @@ impl GameState {
                 | Choice::CastEvoke(_)
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
+                | Choice::CastPermitted(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastImpending(_)
@@ -1154,6 +1164,7 @@ impl GameState {
             | Choice::CastEvoke(id)
             | Choice::CastDash(id)
             | Choice::CastFree(id)
+            | Choice::CastPermitted(id)
             | Choice::CastWarp(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
@@ -3369,6 +3380,23 @@ impl GameState {
 
     /// The card a resolving spell or ability comes from, for decisions
     /// that name it.
+    /// The card whose `except` block a source's "copy ... except" effect
+    /// reads: the face it shows if that is one of its card's faces (a
+    /// transformed Fable of the Mirror-Breaker is Reflection of
+    /// Kiki-Jiki, CR 712.8e), else its card (what it is a copy of has
+    /// other exceptions or none).
+    fn except_card(&self, source: ObjId) -> Option<crate::card::CardRef> {
+        let o = self
+            .objects
+            .get(source)
+            .or_else(|| self.lki.get(&source).map(|l| &l.object))?;
+        Some(if self.pool.get(o.card).faces.contains(&o.def) {
+            o.def
+        } else {
+            o.card
+        })
+    }
+
     fn resolving_def(&self, ctx: &EffectCtx) -> crate::card::CardRef {
         self.objects
             .get(ctx.source)
@@ -5208,7 +5236,9 @@ impl GameState {
         let ok = if face.is_land() {
             sorcery_timing && self.may_play_another_land(p)
         } else {
-            self.castable(p, face, id, sorcery_timing, sources, changers)
+            self.as_face(id, back, || {
+                self.castable(p, face, id, sorcery_timing, sources, changers)
+            })
         };
         if ok {
             options.push(Choice::CastFace { card: id, face: 0 });
@@ -19443,6 +19473,14 @@ impl GameState {
         // from that one ("Whenever this Equipment becomes unattached from
         // a permanent").
         let old = self.objects[obj].attached_to.replace(host);
+        // CR 613.7e: it receives a new timestamp as it becomes attached.
+        if self.objects[obj].zone == Zone::Battlefield {
+            let t = self.tick();
+            match self.attached_at.iter_mut().find(|(o, _)| *o == obj) {
+                Some((_, at)) => *at = t,
+                None => self.attached_at.push((obj, t)),
+            }
+        }
         self.cbump();
         if let Some(from) = old {
             self.emit(Event::Unattached { obj, from });
@@ -28079,10 +28117,7 @@ impl GameState {
                 use crate::card::CopyUntil;
                 // The exceptions are the source card's (`except` block).
                 let x = if *except {
-                    self.objects
-                        .get(ctx.source)
-                        .map(|o| o.card)
-                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.card))
+                    self.except_card(ctx.source)
                 } else {
                     None
                 };
@@ -29596,24 +29631,23 @@ impl GameState {
                 }
             }
             // CR 727: done once this resolution has finished
-            // (`restart_game`). What stays in exile is chosen now: the
-            // non-Aura permanent cards linked to the source (CR 607.2a,
-            // 727.5), whether or not the source is still on the
-            // battlefield.
+            // (`restart_game`). What stays in exile is chosen now: every
+            // card linked to the source (CR 607.2a, 727.5), whether or not
+            // the source is still on the battlefield; its non-Aura
+            // permanent cards then enter, and the rest remain in exile
+            // (Karn Liberated's rulings).
             Effect::RestartGame => {
-                let keep: Vec<ObjId> = self
+                let (keep, stay): (Vec<ObjId>, Vec<ObjId>) = self
                     .exiled_with(ctx.source)
-                    .filter(|id| {
-                        let o = &self.objects[*id];
-                        let d = self.pool.get(o.card);
-                        o.kind == ObjKind::Card
-                            && d.types.is_permanent_type()
-                            && !d.subtypes.iter().any(|t| t == "Aura")
-                    })
-                    .collect();
+                    .filter(|id| self.objects[*id].kind == ObjKind::Card)
+                    .partition(|id| {
+                        let d = self.pool.get(self.objects[*id].card);
+                        d.types.is_permanent_type() && !d.subtypes.iter().any(|t| t == "Aura")
+                    });
                 self.restart = Some(Box::new(crate::state::Restart {
                     by: ctx.controller,
                     keep,
+                    stay,
                 }));
             }
             Effect::CrossReveal { who } => {
@@ -31852,10 +31886,7 @@ impl GameState {
                 };
                 let x = except_from.or_else(|| {
                     except.then(|| {
-                        self.objects
-                            .get(ctx.source)
-                            .map(|o| o.card)
-                            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.card))
+                        self.except_card(ctx.source)
                             .expect("a resolving spell or its last known information exists")
                     })
                 });

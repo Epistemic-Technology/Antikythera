@@ -404,6 +404,26 @@ impl GameState {
             || d.modular + d.graft + d.vanishing + d.fading > 0
     }
 
+    /// Whether a permanent of `def` enters with counters of `kind` by its
+    /// own rules (`entering_counters`): what a replacement of one kind of
+    /// counter (Hardened Scales, CR 122.6) applies to.
+    pub(super) fn enters_with_own_counters_of(&self, def: CardRef, kind: CounterKind) -> bool {
+        let d = self.pool.get(def);
+        match kind {
+            CounterKind::PlusOnePlusOne => d.modular + d.graft > 0,
+            CounterKind::Loyalty => {
+                d.types.contains(crate::card::CardType::Planeswalker) && d.loyalty > 0
+            }
+            CounterKind::Defense => {
+                d.types.contains(crate::card::CardType::Battle) && d.defense > 0
+            }
+            CounterKind::Lore => d.final_chapter > 0,
+            CounterKind::Time => d.vanishing > 0,
+            CounterKind::Fade => d.fading > 0,
+            _ => false,
+        }
+    }
+
     /// Counters a permanent enters the battlefield with: those the event
     /// says ("with a +1/+1 counter"), and a planeswalker's printed loyalty
     /// (CR 306.5b), less two for each Phyrexian symbol paid with life
@@ -430,16 +450,22 @@ impl GameState {
         if to != Zone::Battlefield {
             return counters;
         }
-        let given = [enter.counters, enter.more]
-            .into_iter()
-            .flatten()
-            .filter(|(_, n)| *n > 0)
-            .count();
         for (kind, n) in [enter.counters, enter.more].into_iter().flatten() {
             if n > 0 {
                 counters.push((kind, n));
             }
         }
+        // Its own rules' counters, apart from those the event gives.
+        let mut own: SmallVec<[(CounterKind, u32); 2]> = SmallVec::new();
+        let mut add = |kind: CounterKind, n: u32| {
+            if n == 0 {
+                return;
+            }
+            match own.iter_mut().find(|(k, _)| *k == kind) {
+                Some((_, m)) => *m += n,
+                None => own.push((kind, n)),
+            }
+        };
         let d = self.pool.get(def);
         if d.types.contains(crate::card::CardType::Planeswalker) && d.loyalty > 0 {
             // CR 702.150a: compleated, "that many loyalty counters minus
@@ -449,56 +475,52 @@ impl GameState {
             } else {
                 0
             };
-            let n = d.loyalty.saturating_sub(less);
-            // "Each planeswalker you control enters with an additional
-            // loyalty counter on it" (Oath of Gideon): with those the event
-            // gives, not a second entry of the same kind.
-            if n > 0 {
-                match counters
-                    .iter_mut()
-                    .find(|(k, _)| *k == CounterKind::Loyalty)
-                {
-                    Some((_, m)) => *m += n,
-                    None => counters.push((CounterKind::Loyalty, n)),
-                }
-            }
+            add(CounterKind::Loyalty, d.loyalty.saturating_sub(less));
         }
         // CR 310.4b: a battle enters with its printed defense in defense
         // counters.
-        if d.types.contains(crate::card::CardType::Battle) && d.defense > 0 {
-            counters.push((CounterKind::Defense, d.defense));
+        if d.types.contains(crate::card::CardType::Battle) {
+            add(CounterKind::Defense, d.defense);
         }
         // CR 714.3a: a Saga enters with a lore counter (with read ahead's
         // others, CR 702.155a).
         if d.final_chapter > 0 {
-            match counters.iter_mut().find(|(k, _)| *k == CounterKind::Lore) {
-                Some((_, n)) => *n += 1,
-                None => counters.push((CounterKind::Lore, 1)),
-            }
+            add(CounterKind::Lore, 1);
         }
         // CR 702.43a, 702.58a: modular's and graft's counters; CR 702.63a:
-        // vanishing's time counters.
-        for (kind, extra) in [
-            (CounterKind::PlusOnePlusOne, d.modular + d.graft),
-            (CounterKind::Time, d.vanishing),
-            // CR 702.32a: fading's fade counters.
-            (CounterKind::Fade, d.fading),
-        ] {
-            if extra == 0 {
+        // vanishing's time counters; CR 702.32a: fading's fade counters.
+        add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
+        add(CounterKind::Time, d.vanishing);
+        add(CounterKind::Fade, d.fading);
+        // Doubling Season, Hardened Scales and the like on the counters it
+        // enters with by its own rules (CR 122.6): the event's were
+        // replaced already. "Plus one" adds one to a kind once: not again
+        // when the event gives that kind too (one event puts them all).
+        for (kind, n) in &mut own {
+            let in_event = counters.iter().any(|(k, _)| k == kind);
+            *n <<= enter.intrinsic_doubled.min(16);
+            if !in_event {
+                *n += u32::from(enter.intrinsic_plus);
+            }
+            if enter.own_kind == Some(*kind) {
+                *n <<= enter.own_kind_doubled.min(16);
+                if !in_event {
+                    *n += u32::from(enter.own_kind_plus);
+                }
+                *n = n.saturating_sub(enter.own_kind_less);
+            }
+            *n >>= enter.intrinsic_halved.min(31);
+        }
+        // "Each planeswalker you control enters with an additional loyalty
+        // counter on it" (Oath of Gideon): with those the event gives, not
+        // a second entry of the same kind.
+        for (kind, n) in own {
+            if n == 0 {
                 continue;
             }
             match counters.iter_mut().find(|(k, _)| *k == kind) {
-                Some((_, n)) => *n += extra,
-                None => counters.push((kind, extra)),
-            }
-        }
-        // Doubling Season and the like on the counters it enters with by
-        // its own rules (CR 122.6); those the event gave were replaced
-        // already. (A kind in both is counted with the event's.)
-        if enter.intrinsic_doubled > 0 || enter.intrinsic_plus > 0 || enter.intrinsic_halved > 0 {
-            for (_, n) in counters.iter_mut().skip(given) {
-                *n = (*n << enter.intrinsic_doubled.min(16)) + u32::from(enter.intrinsic_plus);
-                *n >>= enter.intrinsic_halved.min(31);
+                Some((_, m)) => *m += n,
+                None => counters.push((kind, n)),
             }
         }
         counters
@@ -1171,6 +1193,9 @@ impl GameState {
         }
         if old.zone == Zone::Exile && old.alt == AltCast::Suspended {
             self.suspended_count = self.suspended_count.saturating_sub(1);
+        }
+        if old.zone == Zone::Battlefield && !self.attached_at.is_empty() {
+            self.attached_at.retain(|(s, _)| *s != id);
         }
         if old.zone == Zone::Stack && !self.x_values.is_empty() {
             // CR 107.3m: the permanent's enters triggers keep the spell's X.

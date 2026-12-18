@@ -62,6 +62,8 @@ impl GameState {
             Choice::CastImpending(card) => CastWay::new(card, AltCast::Impending),
             Choice::CastWebSlinging(card) => CastWay::new(card, AltCast::WebSlinging),
             Choice::CastWarp(card) => CastWay::new(card, AltCast::Warp),
+            // CR 601.3: by the permission, for its mana cost; not exiled.
+            Choice::CastPermitted(card) => CastWay::new(card, AltCast::None),
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
             // CR 702.180a: from the graveyard, exiled as it leaves the
             // stack (as with flashback).
@@ -420,7 +422,8 @@ impl GameState {
             && !way.flashback
             && self.objects[way.card].zone == Zone::Graveyard
             && self.card_grants_live()
-            && self.grave_way_open(way.card, self.pool.get(self.objects[way.card].def))
+            && (matches!(choice, Choice::CastPermitted(_))
+                || self.grave_way_open(way.card, self.pool.get(self.objects[way.card].def)))
         {
             self.grave_permission_as(player, way.card, way.face)
                 .cloned()

@@ -566,6 +566,25 @@ impl GameState {
                 }
                 continue;
             }
+            // CR 601.2b, 601.3: a card with a way of its own from the
+            // graveyard (escape, flashback) under a permission to cast it
+            // from there (Lurrus of the Dream-Den): the player chooses
+            // which, the permission's cast a choice of its own.
+            if !self.grave_way_open(id, def)
+                && def.layout != crate::card::Layout::Split
+                && !def.keywords.contains(crate::card::Keyword::Aftermath)
+                && let Some(r) = self.grave_permission(p, id)
+                && self.additional_payable(p, &r.cost(), id)
+                && self.granted_castable(
+                    p,
+                    &self.offer_basis(p, id, def, AltCast::None),
+                    sorcery_timing,
+                    sources,
+                    changers,
+                )
+            {
+                options.push(Choice::CastPermitted(id));
+            }
             if options.contains(&Choice::Cast(id)) {
                 continue;
             }

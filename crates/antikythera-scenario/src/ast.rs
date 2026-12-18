@@ -203,6 +203,9 @@ pub enum Action {
         dashed: bool,
         /// `warped`: cast for the warp cost (CR 702.185a).
         warped: bool,
+        /// `permitted`: from the graveyard by a permission to cast it
+        /// from there (Lurrus) rather than its own way (escape; CR 601.3).
+        permitted: bool,
         /// `free`: cast from hand without paying its mana cost by a static
         /// permission (Omniscience, CR 118.9).
         free: bool,

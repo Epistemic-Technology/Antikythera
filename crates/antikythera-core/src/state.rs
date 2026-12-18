@@ -1571,12 +1571,15 @@ pub struct NameRule {
 /// player stays the active player.
 /// A pending restart of the game (CR 727): the player whose ability
 /// restarted it (the new game's starting player, CR 727.1a) and the cards
-/// left in exile (CR 727.5), to be put onto the battlefield under that
-/// player's control as the ability finishes resolving (Karn Liberated).
+/// left in exile (CR 727.5): `keep`, to be put onto the battlefield under
+/// that player's control as the ability finishes resolving (Karn
+/// Liberated's non-Aura permanent cards), and `stay`, the others the
+/// effect exempts, which remain in exile (Karn's rulings).
 #[derive(Clone, Debug)]
 pub struct Restart {
     pub by: PlayerId,
     pub keep: Vec<ObjId>,
+    pub stay: Vec<ObjId>,
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -2829,6 +2832,11 @@ pub struct GameState {
     /// X as chosen for spells on the stack (CR 107.3), kept off
     /// `GameObject` so the hot struct stays at 120 bytes.
     pub x_values: Vec<(ObjId, u32)>,
+    /// An Aura, Equipment or Fortification on the battlefield and the
+    /// timestamp it got when it last became attached (CR 613.7e): its
+    /// effects apply by that one. Its own timestamp stays the time it
+    /// entered ("entered this turn"). Kept off `GameObject`.
+    pub attached_at: Vec<(ObjId, Timestamp)>,
     /// An ability on the stack and the second object of the event that
     /// triggered it (`PendingTrigger::trigger_other`); kept off
     /// `GameObject` like `x_values`, and removed with the ability.
@@ -3634,6 +3642,12 @@ pub struct GameState {
     pub log: Vec<Event>,
     pub logging: bool,
     pub cache: DerivedCache,
+    /// While a priority listing asks whether a card can be cast as one of
+    /// its faces (a split half, an Adventure, a modal double-faced card's
+    /// back): that card and face. Target legality judges the card, as a
+    /// source, by the face's characteristics: the spell it would be (CR
+    /// 709.3b, 715.3, 601.2a).
+    pub casting_face: std::cell::Cell<Option<(ObjId, CardRef)>>,
     /// Each player's untapped mana sources, keyed by (`cversion`,
     /// `tap_epoch`, turn): priority listings ask for them again and again
     /// with nothing changed.
@@ -6144,6 +6158,7 @@ impl GameState {
                 | Choice::CastEvoke(_)
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
+                | Choice::CastPermitted(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
@@ -10101,9 +10116,40 @@ impl GameState {
             .map(|(_, x)| *x)
     }
 
+    /// The timestamp the effects of `id`'s static abilities have (CR
+    /// 613.7e): the time it entered, or the time it last became attached.
+    #[inline]
+    pub fn effect_timestamp(&self, id: ObjId) -> Timestamp {
+        let own = self.objects[id].timestamp;
+        if self.attached_at.is_empty() {
+            return own;
+        }
+        self.attached_at
+            .iter()
+            .find(|(o, _)| *o == id)
+            .map_or(own, |(_, t)| (*t).max(own))
+    }
+
     pub fn characteristics_or_lki(&self, id: ObjId) -> Option<Characteristics> {
         self.characteristics(id)
             .or_else(|| self.lki.get(&id).map(|l| l.characteristics))
+    }
+
+    /// A targeting source's characteristics: `characteristics_or_lki`, or
+    /// the face a card is being judged as cast as (`casting_face`).
+    pub(crate) fn source_characteristics(&self, id: ObjId) -> Option<Characteristics> {
+        match self.casting_face.get() {
+            Some((card, face)) if card == id => Some(self.printed(face)),
+            _ => self.characteristics_or_lki(id),
+        }
+    }
+
+    /// `f` run with `card` judged as cast as `face` (`casting_face`).
+    pub(crate) fn as_face<R>(&self, card: ObjId, face: CardRef, f: impl FnOnce() -> R) -> R {
+        let old = self.casting_face.replace(Some((card, face)));
+        let r = f();
+        self.casting_face.set(old);
+        r
     }
 
     pub fn is_creature_on_battlefield(&self, id: ObjId) -> bool {
@@ -10862,7 +10908,7 @@ impl GameState {
                     && (!c.has(Keyword::HexproofFromFilter)
                         || exposed()
                         || !source
-                            .and_then(|s| self.characteristics_or_lki(s))
+                            .and_then(|s| self.source_characteristics(s))
                             .is_some_and(|sc| {
                                 // A spell is its own source (an ability's
                                 // is its permanent or card).
@@ -10900,7 +10946,7 @@ impl GameState {
                 // spells and abilities from sources with it.
                 let protection_ok = !c.keywords.intersects(crate::card::KeywordSet::PROTECTION)
                     || !source
-                        .and_then(|s| self.characteristics_or_lki(s))
+                        .and_then(|s| self.source_characteristics(s))
                         .is_some_and(|sc| {
                             // A spell is its own source (CR 702.16b).
                             let spell = source
