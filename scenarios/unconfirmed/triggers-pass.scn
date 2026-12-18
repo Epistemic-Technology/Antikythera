@@ -225,3 +225,19 @@ scenario "control: dust animus without hardened scales" {
   assert counters "Dust Animus" +1/+1 2
   assert counters "Dust Animus" lifelink 1
 }
+
+# Control for the Roaming Throne case: a Throne choosing another type gets no counter from a Mimic set to Bear.
+scenario "metallic mimic set to bear gives roaming throne choosing elf no counter" {
+  battlefield A: 6 "Forest"
+  hand A: "Metallic Mimic", "Roaming Throne"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: cast "Roaming Throne"
+  turn 1 A: choose Elf
+  run_to turn 1 postcombat_main
+  assert is "Roaming Throne" Elf
+  assert is not "Roaming Throne" Bear
+  assert counters "Roaming Throne" +1/+1 0
+}

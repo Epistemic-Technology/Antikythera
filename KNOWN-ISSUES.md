@@ -323,13 +323,15 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
-- **An "As this enters, choose ..." choice is unseen by other replacements
-  that read it as the permanent enters.** Only the permanent's own "enters
-  with a counter for each ... of the chosen type" sees it
-  (`GameState::entering_chosen`; Banner of Kinship is right). Roaming Throne
-  choosing Bear under Metallic Mimic set to Bear gets no counter, and the
-  order of the two replacements is never offered.
-  `scenarios/unconfirmed/triggers-open.scn`.
+- **The order of a permanent's own "As this enters, choose ..." and another
+  replacement is never offered.** CR 616.1: the entering permanent's
+  controller chooses. A chosen creature type or color the permanent's own
+  static reads is applied first (`GameState::choose_entering_early`), so
+  Roaming Throne choosing Bear gets Metallic Mimic's counter, with no option
+  to apply the Mimic first; a chosen land type (Multiversal Passage) is
+  applied last, as the permanent enters, so another replacement reading it
+  as it enters (none known) sees none. Offering the order needs the choice
+  modelled as a replacement candidate (`propose_with`).
 - **Zabaz adds nothing to the counters a modular creature enters with.** Its
   "that many plus one" applies to modular's death trigger only; modular's
   "enters with N +1/+1 counters" (CR 702.43a, 122.6) should get one more under

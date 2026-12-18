@@ -53,7 +53,6 @@ scenario "relic vial: sacrificing the only cleric to it triggers the granted abi
 # Metallic Mimic (Bear) gives it a +1/+1 counter. The engine gives none and
 # offers no order of the two replacements.
 scenario "metallic mimic sees roaming throne's own chosen type as it enters" {
-  skip "An \"As this enters, choose ...\" choice is unseen by other replacements that read it as the permanent enters. (KNOWN-ISSUES.md)"
   battlefield A: 6 "Forest"
   hand A: "Metallic Mimic", "Roaming Throne"
   start turn 1 A precombat_main

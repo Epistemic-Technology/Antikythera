@@ -324,6 +324,15 @@ impl GameState {
             if ev.is_nothing() {
                 return None;
             }
+            if let Proposed::ZoneChange {
+                obj,
+                to: Zone::Battlefield,
+                controller,
+                ..
+            } = ev
+            {
+                self.choose_entering_early(obj, controller);
+            }
             let candidates = self.candidates(&ev, applied);
             if candidates.is_empty() {
                 let new = self.perform(ev);
@@ -396,6 +405,49 @@ impl GameState {
                 }
             }
         }
+    }
+}
+
+impl GameState {
+    /// CR 614.12, 616.1: a permanent's own "As this enters, choose a
+    /// creature type" applied before the other replacements look at it,
+    /// when its own static abilities read the choice ("This creature is
+    /// the chosen type in addition to its other types.", Roaming Throne):
+    /// Metallic Mimic set to Bear then sees a Bear entering. The zone
+    /// change uses the answer (`GameState::entering_chosen`).
+    #[cold]
+    #[inline(never)]
+    fn choose_entering_early(&mut self, obj: ObjId, controller: PlayerId) {
+        let Some(o) = self.objects.get(obj) else {
+            return;
+        };
+        if o.zone == Zone::Battlefield
+            || !self.flags_of(o).has_type_statics()
+            || self.entering_chosen.is_some_and(|(x, _)| x == obj)
+        {
+            return;
+        }
+        let def = o.def;
+        // A chosen creature type or color only adds to what it is; a land
+        // type set by the choice would take away the rules-text
+        // replacements it enters with (CR 305.7; Multiversal Passage's
+        // "enters tapped unless you pay 2 life"), so that one waits for
+        // the zone change.
+        let Some(
+            k @ (crate::card::ChoiceKind::CreatureType { .. }
+            | crate::card::ChoiceKind::CreatureTypeIn { .. }
+            | crate::card::ChoiceKind::Color { .. }),
+        ) = self.pool.get(def).enters_choice()
+        else {
+            return;
+        };
+        let ch = self.choose_kind(controller, k, def);
+        self.entering_chosen = Some((obj, ch));
+        // The replacements read it from the entering object.
+        if let Some(o) = self.objects.get_mut(obj) {
+            o.chosen = ch;
+        }
+        self.cbump();
     }
 }
 
