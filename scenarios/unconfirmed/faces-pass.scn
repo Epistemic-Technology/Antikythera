@@ -1,0 +1,218 @@
+# Unconfirmed KNOWN-ISSUES.md entries (section 5: card faces, keyword
+# mechanics, counters and tokens) that testing refuted, kept as regression
+# tests, with the control cases of the confirmed ones. Every scenario here
+# must pass.
+
+# King T'Challa is written `transform this` on a `modal_dfc` card and the transform is untested. CR 701.27a, 712.8f.
+scenario "king t'challa transforms into black panther, hope enduring" {
+  battlefield A: "King T'Challa", 3 "Plains", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "King T'Challa"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "King T'Challa"
+  assert battlefield A contains "Black Panther, Hope Enduring"
+  assert pt "Black Panther, Hope Enduring" 3 3
+  assert has "Black Panther, Hope Enduring" double_strike
+  assert has "Black Panther, Hope Enduring" flash
+}
+
+scenario "black panther, hope enduring: transformed, it prevents damage dealt to it" {
+  battlefield A: "King T'Challa", 3 "Plains", 3 "Island"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "King T'Challa"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Black Panther, Hope Enduring"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Black Panther, Hope Enduring"
+  assert graveyard B contains "Lightning Bolt"
+  assert damage "Black Panther, Hope Enduring" 0
+}
+
+scenario "king t'challa: control, untransformed it is a 3/2 without double strike" {
+  battlefield A: "King T'Challa", 3 "Plains", 3 "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "King T'Challa" 3 2
+  assert has not "King T'Challa" double_strike
+}
+# The Legend of Yangchen, chapter I: two players may choose the same permanent. Nothing forbids it; it is exiled once.
+scenario "the legend of yangchen chapter I: both players choose the same permanent; it is exiled once and the rest stay" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "The Legend of Yangchen"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Legend of Yangchen"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 begin_combat
+  assert exile B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "the legend of yangchen chapter I: control, the players choose different permanents and both are exiled" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "The Legend of Yangchen"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Legend of Yangchen"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile B contains "Serra Angel"
+  assert exile B contains "Hill Giant"
+}
+# The Legend of Yangchen, chapter I on another player's turn (cast with Leyline of Anticipation).
+scenario "the legend of yangchen chapter I on the opponent's turn: the controller still chooses, and both choices are exiled" {
+  battlefield A: 5 "Plains", "Leyline of Anticipation"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "The Legend of Yangchen"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "The Legend of Yangchen"
+  turn 2 upkeep A: choose "Serra Angel"
+  turn 2 upkeep B: choose "Hill Giant"
+  run_to turn 2 draw
+  assert battlefield A contains "The Legend of Yangchen"
+  assert exile B contains "Serra Angel"
+  assert exile B contains "Hill Giant"
+}
+# A copy of a mutating spell (CR 707.10f, 702.140c, 702.140e): it merges too; the second merge has two Heron triggers.
+scenario "a copy of a mutating spell also merges with the target: three draws (the second merge has two heron triggers), one permanent" {
+  battlefield A: "Grizzly Bears", "Lithoform Engine", 8 "Island"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Dreamtail Heron" in response to "Dreamtail Heron"
+  run_to turn 1 begin_combat
+  assert stack count 0
+  assert hand A count 3
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A lacks "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 3 4
+  assert has "Dreamtail Heron" flying
+}
+
+scenario "a mutating spell, uncopied: control, one trigger and one permanent" {
+  battlefield A: "Grizzly Bears", "Lithoform Engine", 8 "Island"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert battlefield A lacks "Grizzly Bears"
+}
+# A granted foretell's cost: a card with its own foretell keeps it under Dream Devourer; front face of a modal DFC.
+scenario "dream devourer: a card with its own foretell keeps its printed foretell cost (alrund's epiphany needs six)" {
+  battlefield A: "Dream Devourer", 5 "Island"
+  hand A: "Alrund's Epiphany"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Alrund's Epiphany"
+  illegal turn 3 A: cast "Alrund's Epiphany"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Alrund's Epiphany"
+}
+
+scenario "dream devourer: control, alrund's epiphany foretold is cast for {4}{U}{U} with six lands" {
+  battlefield A: "Dream Devourer", 6 "Island"
+  hand A: "Alrund's Epiphany"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Alrund's Epiphany"
+  turn 3 A: cast "Alrund's Epiphany"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Bird"
+}
+
+scenario "dream devourer: control, a foretold modal double-faced card's front face costs {G}{G}" {
+  battlefield A: "Dream Devourer", 2 "Forest"
+  hand A: "Kolvori, God of Kinship"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Kolvori, God of Kinship"
+  turn 3 A: cast "Kolvori, God of Kinship"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Kolvori, God of Kinship"
+}
+# Controls for the confirmed entries in faces-open.scn.
+scenario "howling galefang: control, an adventurer on an adventure face up gives haste" {
+  battlefield A: "Howling Galefang", 2 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 begin_combat
+  assert exile A contains "Bonecrusher Giant"
+  assert has "Howling Galefang" haste
+}
+
+scenario "emrakul, the world anew: control, a permanent not cast this turn deals its dies-trigger damage" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: "Magma Phoenix", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Magma Phoenix"
+  run_to turn 2 begin_combat
+  assert life A 17
+  assert damage "Emrakul, the World Anew" 3
+}
+
+scenario "emrakul, the world anew: control, combat damage from a creature cast this turn still on the battlefield is prevented" {
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: "Mountain"
+  hand B: "Raging Goblin"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Raging Goblin"
+  turn 2 B: attack "Raging Goblin"
+  turn 2 A: block "Raging Goblin" with "Emrakul, the World Anew"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert damage "Emrakul, the World Anew" 0
+}
+
+scenario "seht's tiger: control, protection from another color leaves the black curse attached" {
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  battlefield B: 5 "Swamp"
+  hand A: "Seht's Tiger"
+  hand B: "Curse of Death's Hold"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Curse of Death's Hold" targeting player A
+  turn 2 end A: cast "Seht's Tiger"
+  turn 2 end A: choose red
+  run_to turn 3 upkeep
+  assert battlefield B contains "Curse of Death's Hold"
+  assert pt "Grizzly Bears" 1 1
+}
+
+scenario "venerated teacher: control, a level up creature gets two level counters" {
+  battlefield A: "Student of Warfare", 5 "Island"
+  hand A: "Venerated Teacher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Venerated Teacher"
+  run_to turn 1 begin_combat
+  assert counters "Student of Warfare" level 2
+  assert pt "Student of Warfare" 3 3
+}
+
+scenario "counters on a permanent: control, its controller orders innkeeper's doubling and vorinclex's halving" {
+  battlefield A: "Powerful Broker", "Innkeeper's Talent", 5 "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider", "Hill Giant" with 1 +1/+1
+  start turn 2 A precombat_main
+  turn 2 A: activate "Innkeeper's Talent"
+  turn 2 A: wait
+  turn 2 A: activate "Innkeeper's Talent"
+  turn 2 A: wait
+  turn 2 A: activate "Powerful Broker" targeting "Hill Giant"
+  turn 2 B: apply "Vorinclex, Monstrous Raider"
+  run_to turn 2 begin_combat
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "a card exiled face down by hideaway: control, it is face down" {
+  hand A: "Windbrisk Heights"
+  library A: "Saw It Coming", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Windbrisk Heights"
+  turn 1 A: choose "Saw It Coming"
+  run_to turn 1 begin_combat
+  assert face_down "Saw It Coming"
+  assert unknown B "Saw It Coming"
+}

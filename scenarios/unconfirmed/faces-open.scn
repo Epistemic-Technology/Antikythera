@@ -1,0 +1,172 @@
+# Unconfirmed KNOWN-ISSUES.md entries (section 5: card faces, keyword
+# mechanics, counters and tokens) that testing confirmed, and new faults
+# found on the way. Each is skipped with the entry it shows; remove the skip
+# when fixed. Their control cases are in faces-pass.scn.
+
+
+# CR 406.3a: a card exiled face down has no characteristics, so it is not a card that has an Adventure.
+
+scenario "howling galefang: an adventurer exiled face down by hideaway is not a card that has an adventure" {
+  skip "\"Cards that have an Adventure\" reads a face-down exiled card's printed layout. (KNOWN-ISSUES.md)"
+  battlefield A: "Howling Galefang"
+  hand A: "Windbrisk Heights"
+  library A: "Bonecrusher Giant", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Windbrisk Heights"
+  turn 1 A: choose "Bonecrusher Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Bonecrusher Giant"
+  assert face_down "Bonecrusher Giant"
+  assert has not "Howling Galefang" haste
+}
+
+# CR 702.16e, 113.7a: the dies trigger's source is Magma Phoenix as it last existed, a permanent cast this turn.
+# The engine's check wants the source on the battlefield.
+
+scenario "emrakul, the world anew: damage from a dies trigger of a permanent cast this turn is prevented" {
+  skip "Emrakul, the World Anew's protection misses damage from a permanent cast this turn that has left the battlefield. (KNOWN-ISSUES.md)"
+  battlefield A: "Emrakul, the World Anew"
+  battlefield B: 6 "Mountain"
+  hand B: "Magma Phoenix", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Magma Phoenix"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Magma Phoenix"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Magma Phoenix"
+  assert life A 17
+  assert damage "Emrakul, the World Anew" 0
+}
+
+# CR 702.16c, 704.5m.
+
+scenario "seht's tiger: a player who gains protection from black stops a black curse enchanting them" {
+  skip "A player's protection from a color does not stop an Aura of that color enchanting the player. (KNOWN-ISSUES.md)"
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  battlefield B: 5 "Swamp"
+  hand A: "Seht's Tiger"
+  hand B: "Curse of Death's Hold"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Curse of Death's Hold" targeting player A
+  turn 2 end A: cast "Seht's Tiger"
+  turn 2 end A: choose black
+  run_to turn 3 upkeep
+  assert graveyard B contains "Curse of Death's Hold"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 702.87a, 613.1f: level up is an activated ability; a creature that lost all abilities has no level up.
+# The filter reads the printed abilities.
+
+scenario "venerated teacher: a level up creature that has lost all abilities is not a creature with level up" {
+  skip "`with level up` is judged by the ability's shape. (KNOWN-ISSUES.md)"
+  battlefield A: "Student of Warfare", 5 "Island"
+  hand A: "Turn to Frog", "Venerated Teacher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Student of Warfare"
+  turn 1 A: wait
+  turn 1 A: cast "Venerated Teacher"
+  run_to turn 1 begin_combat
+  assert no_abilities "Student of Warfare"
+  assert counters "Student of Warfare" level 0
+}
+
+# CR 616.1, Vorinclex ruling: the affected player orders the doubling and the halving. Halving first gives
+# 0 more; the engine always doubles first for a player (player_counters), giving 1 more.
+
+scenario "counters on a player: the affected player orders innkeeper's doubling and vorinclex's halving (CR 616.1)" {
+  skip "Counters put on a player skip the halving and the order choice. (KNOWN-ISSUES.md)"
+  battlefield A: "Powerful Broker", "Innkeeper's Talent", 5 "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  poison B: 1
+  start turn 2 A precombat_main
+  turn 2 A: activate "Innkeeper's Talent"
+  turn 2 A: wait
+  turn 2 A: activate "Innkeeper's Talent"
+  turn 2 A: wait
+  turn 2 A: activate "Powerful Broker" targeting player B
+  turn 2 B: apply "Vorinclex, Monstrous Raider"
+  run_to turn 2 begin_combat
+  assert poison B 1
+}
+
+# CR 702.143a: foretell exiles the card face down; only its owner may look at it. The engine exiles it face up
+# (no OBJ_FACE_DOWN_EXILE mark), so it is visible to the opponent and keeps its characteristics.
+
+scenario "a foretold card is exiled face down (CR 702.143a)" {
+  skip "A foretold card is exiled face up. (KNOWN-ISSUES.md section 1)"
+  battlefield A: 2 "Island"
+  hand A: "Saw It Coming"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Saw It Coming"
+  run_to turn 1 begin_combat
+  assert exile A contains "Saw It Coming"
+  assert face_down "Saw It Coming"
+}
+
+scenario "a foretold card is hidden from the opponent (CR 702.143a, 406.3)" {
+  skip "A foretold card is exiled face up. (KNOWN-ISSUES.md section 1)"
+  battlefield A: 2 "Island"
+  hand A: "Saw It Coming"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Saw It Coming"
+  run_to turn 1 begin_combat
+  assert unknown B "Saw It Coming"
+}
+
+scenario "howling galefang: an adventurer foretold face down is not a card that has an adventure" {
+  skip "A foretold card is exiled face up. (KNOWN-ISSUES.md section 1)"
+  battlefield A: "Howling Galefang", "Dream Devourer", 2 "Swamp"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Bonecrusher Giant"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert exile A contains "Bonecrusher Giant"
+  assert has not "Howling Galefang" haste
+}
+
+# Dream Devourer rulings: a foretold modal double-faced card may be cast as either face, the foretell cost
+# being that face's mana cost reduced by {2}. The engine offers only the front face.
+
+scenario "dream devourer: control, a foretold modal double-faced card's back face can be cast from exile with two lands" {
+  skip "A foretold modal double-faced card's back face can't be cast from exile. (KNOWN-ISSUES.md)"
+  battlefield A: "Dream Devourer", 2 "Forest"
+  hand A: "Kolvori, God of Kinship"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Kolvori, God of Kinship"
+  turn 3 A: cast "The Ringhart Crest"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "The Ringhart Crest"
+}
+
+scenario "dream devourer: a foretold modal double-faced card's back face costs that face's mana cost less {2}" {
+  skip "A foretold modal double-faced card's back face can't be cast from exile. (KNOWN-ISSUES.md)"
+  battlefield A: "Dream Devourer", 2 "Forest"
+  hand A: "Kolvori, God of Kinship", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Kolvori, God of Kinship"
+  turn 3 A: cast "Giant Growth" targeting "Dream Devourer"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Kolvori, God of Kinship"
+  turn 3 A: check can_cast "The Ringhart Crest"
+  run_to turn 3 postcombat_main
+}
+
+# CR 707.10f, 730.3, 704.5d: the copy of the mutating spell is a token component; when the merged permanent
+# goes to hand it ceases to exist. The engine puts a second Dreamtail Heron card into the hand.
+
+scenario "a copy of a mutating spell: the merged permanent bounced, its token component ceases to exist" {
+  skip "Mutate leaves out a token component's kind. (KNOWN-ISSUES.md)"
+  battlefield A: "Grizzly Bears", "Lithoform Engine", 9 "Island"
+  hand A: "Dreamtail Heron", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Dreamtail Heron" in response to "Dreamtail Heron"
+  turn 1 postcombat_main A: cast "Unsummon" targeting "Dreamtail Heron"
+  run_to turn 1 end
+  assert battlefield A lacks "Dreamtail Heron"
+  assert hand A contains 1 "Dreamtail Heron"
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 5
+}

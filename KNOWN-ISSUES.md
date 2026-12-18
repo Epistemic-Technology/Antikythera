@@ -15,12 +15,12 @@ fault, when it happens, the cards, and the rule or code it concerns.
 
 | Section | Entries |
 |---|---|
-| 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 185 |
+| 1. Wrong in ordinary play | 1 |
+| 2. Wrong in a specific interaction | 191 |
 | 3. The engine chooses for the player | 57 |
 | 4. Multiplayer only | 13 |
-| 5. Unconfirmed | 39 |
-| 6. Card-language traps | 124 |
+| 5. Unconfirmed | 23 |
+| 6. Card-language traps | 126 |
 | 7. Tools and performance | 48 |
 
 ## 1. Wrong in ordinary play
@@ -28,8 +28,15 @@ fault, when it happens, the cards, and the rule or code it concerns.
 A crash or hang a game can reach, or a commonly played card giving a wrong
 result with no unusual setup. Fix these first.
 
-None open. Modern archetypes are tested by `scenarios/modern/`; faults they
-find go here until fixed.
+Modern archetypes are tested by `scenarios/modern/`; faults they find go
+here until fixed.
+
+- **A foretold card is exiled face up.** CR 702.143a: foretell exiles the
+  card face down, and only its owner may look at it (CR 406.3). The foretell
+  action in `engine/mod.rs` never marks it face down, so the opponent sees it
+  and it keeps its characteristics in exile (Howling Galefang has haste from
+  a foretold Bonecrusher Giant). Every foretell card.
+  `scenarios/unconfirmed/faces-open.scn`.
 
 ## 2. Wrong in a specific interaction
 
@@ -634,6 +641,12 @@ touch the most played cards come first.
 
 ### Counters and tokens
 
+- **Counters put on a player skip the halving and the order choice.** Poison
+  and energy are scaled only by "put twice that many"
+  (`player_counter_factor`; Innkeeper's Talent): with an opposing Vorinclex,
+  Monstrous Raider, B ends with 2 poison, not 1, and the affected player is
+  never asked to order the two (CR 616.1). The same setup on a permanent
+  works. `scenarios/unconfirmed/faces-open.scn`.
 - **An entering permanent carries counters of at most two kinds.**
   `Enter::more` holds one second kind, so a third kind from "enters with an
   additional counter" effects is dropped (Dragonstorm Globe, Gev, Giada).
@@ -656,6 +669,10 @@ touch the most played cards come first.
 
 ### Card faces, face-down and merged permanents
 
+- **"Cards that have an Adventure" reads a face-down exiled card's printed
+  layout.** Howling Galefang keeps haste with Bonecrusher Giant exiled face
+  down by Windbrisk Heights; the check ignores the face-down mark.
+  `scenarios/unconfirmed/faces-open.scn`.
 - **A cloaked or manifested card with morph or disguise can't be turned face
   up for its mana cost.** It turns face up only for its morph or disguise cost
   (`face_up_cost`, casting.rs); a creature card cloaked or manifested may also
@@ -702,7 +719,9 @@ touch the most played cards come first.
   a face-down or flip card among its components is not handled.
 - **Mutate leaves out a token component's kind.** A merged permanent with a
   token among its components does not track correctly which component is the
-  token.
+  token: Lithoform Engine's copy of Dreamtail Heron merged onto it, bounced,
+  puts two Dreamtail Herons in hand; the copy should cease to exist.
+  `scenarios/unconfirmed/faces-open.scn`.
 
 ### Turn structure
 
@@ -752,6 +771,23 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
+- **A foretold modal double-faced card's back face can't be cast from
+  exile.** Kolvori, God of Kinship foretold under Dream Devourer is offered
+  only as Kolvori, never as The Ringhart Crest; the rulings allow either
+  face, for that face's mana cost less {2}.
+  `scenarios/unconfirmed/faces-open.scn`.
+- **Emrakul, the World Anew's protection misses damage from a permanent cast
+  this turn that has left the battlefield.** Magma Phoenix cast and then
+  Bolted deals 3 to Emrakul through its dies trigger. The protection is
+  checked in four places (targeting, blocking, damage, attachment), reading
+  the source as it is now. `scenarios/unconfirmed/faces-open.scn`.
+- **A player's protection from a color does not stop an Aura of that color
+  enchanting the player.** CR 702.16c: Curse of Death's Hold stays on a player
+  who gains protection from black through Seht's Tiger.
+  `scenarios/unconfirmed/faces-open.scn`.
+- **`with level up` is judged by the ability's shape.** Venerated Teacher puts
+  level counters on a Student of Warfare that has lost all abilities: the
+  filter reads the printed abilities. `scenarios/unconfirmed/faces-open.scn`.
 - **A triggered keyword granted to a creature that already has it triggers
   once, not once per instance.** Keyword sets don't count instances. A
   creature with prowess that is also given prowess triggers once (CR 702.108b;
@@ -1207,59 +1243,6 @@ an entry that can't be reproduced should be deleted.
   only for `create`.** It puts the first word in the third person and "your"
   as "their".
 
-### Counters and tokens
-
-- **A counter move asks its questions unevenly.** `move 1 counter from <a>
-  onto <b>` of any kind asks the kind only when the source has two or more
-  kinds, and a move of `count` above 1 asks once per counter.
-- **Counters given to players are numbers, not proposed events.** Poison and
-  energy are scaled only by "put twice that many" on a permanent or player
-  (`CountersBy::YouOrPlayers`, by `player_counter_factor`; Innkeeper's
-  Talent); a "that many plus one" for players, or "if one or more counters
-  would be put on a player" by anyone, is not supported.
-- **A group of `other` tokens excludes every token the resolution created, not
-  only the one the sentence names.** `group_into`: "Create two tokens. Then
-  exile all other tokens" would keep both created tokens. No card known.
-
-### Card faces, face-down and merged permanents
-
-- **"Enters as a copy" is not offered for a modal double-faced card's land
-  face, and "enters tapped as a copy" would enter untapped.** A land face
-  played as a land is not offered the copy; a permanent spell with "enters
-  tapped as a copy" would enter untapped. No such card known.
-- **"Cards that have an Adventure" reads a face-down exiled card's printed
-  layout.** No corpus card known.
-- **A morph or disguise cost with both {X} and a discard or return part asks
-  only for X.** No printed card has both.
-- **`as this transforms: <effects>` applies its effects with no snapshot
-  check.** An effect there that asks a question would be a mid-event decision
-  `may_need_mid_decision` doesn't know about. The only card (Sephiroth's Super
-  Nova) makes an emblem, which asks nothing; a compile check rejecting asking
-  effects there would close it.
-- **King T'Challa is written `transform this` on a `modal_dfc` card and the
-  transform is untested.** Its scenario tests only the draw trigger.
-- **The Legend of Yangchen, chapter I: two players may choose the same
-  permanent.** It is exiled once; no ruling found either way.
-- **The Legend of Yangchen, chapter I on another player's turn has no
-  scenario.** The choice starts with the controller, not the active player;
-  untested.
-- **A copy of a mutating spell is untested.**
-
-### Keyword mechanics
-
-- **Emrakul, the World Anew's protection from permanents cast this turn is
-  checked in four places** (targeting, blocking, damage, attachment). A Role
-  or other effect reaching it another way would not be stopped.
-- **A granted foretell's cost is always the mana cost less {2}.**
-- **A player's protection from a color does not stop an Aura of that color
-  enchanting the player.** Seht's Tiger stops targeting and damage but not a
-  Curse (CR 702.16c). No card in the corpus combines them.
-- **Protection from a chosen creature type cannot be written.** `protection
-  from creature of chosen type` is refused by the compiler; `protection from
-  Bear` (a fixed type) works. Riders of Gavony.
-- **`with level up` is judged by the ability's shape.** A filter for cards
-  with level up looks at the form of the ability, not a keyword; not checked.
-
 ## 6. Card-language traps
 
 A form that passes the gate (its rendered text matches Oracle) but compiles
@@ -1669,6 +1652,10 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Counters and tokens
 
+- **A group of `other` tokens excludes every token the resolution created.**
+  `group_into`: "Create two tokens. Then exile all other tokens" would keep
+  both created tokens, where only the one the sentence names should be kept.
+  Abyssal Harvester makes one, which is right.
 - **`they` right after `create N "..."` does not reach the created tokens.**
   `create ...; they gain haste until end of turn` (or first strike) prints
   "They gain ..." but `they` is a group named before, or the triggering spell
@@ -1711,6 +1698,10 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Card faces, face-down and merged permanents
 
+- **`as this transforms: <effects>` takes no snapshot.** An effect there that
+  asks a question would be a mid-event decision `may_need_mid_decision`
+  doesn't know about. Sephiroth's Super Nova makes an emblem, which asks
+  nothing; the compiler should refuse asking effects there.
 - **`transform it` after `exile target creature; then if 3 cards exiled with
   this, ...` is the exiled target, not the source.** Write `transform this`,
   as Profane Procession // Tomb of the Dusk Rose is written. The compiler
