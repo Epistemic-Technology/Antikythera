@@ -3380,6 +3380,23 @@ impl GameState {
 
     /// The card a resolving spell or ability comes from, for decisions
     /// that name it.
+    /// The card whose `except` block a source's "copy ... except" effect
+    /// reads: the face it shows if that is one of its card's faces (a
+    /// transformed Fable of the Mirror-Breaker is Reflection of
+    /// Kiki-Jiki, CR 712.8e), else its card (what it is a copy of has
+    /// other exceptions or none).
+    fn except_card(&self, source: ObjId) -> Option<crate::card::CardRef> {
+        let o = self
+            .objects
+            .get(source)
+            .or_else(|| self.lki.get(&source).map(|l| &l.object))?;
+        Some(if self.pool.get(o.card).faces.contains(&o.def) {
+            o.def
+        } else {
+            o.card
+        })
+    }
+
     fn resolving_def(&self, ctx: &EffectCtx) -> crate::card::CardRef {
         self.objects
             .get(ctx.source)
@@ -28100,10 +28117,7 @@ impl GameState {
                 use crate::card::CopyUntil;
                 // The exceptions are the source card's (`except` block).
                 let x = if *except {
-                    self.objects
-                        .get(ctx.source)
-                        .map(|o| o.card)
-                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.card))
+                    self.except_card(ctx.source)
                 } else {
                     None
                 };
@@ -31872,10 +31886,7 @@ impl GameState {
                 };
                 let x = except_from.or_else(|| {
                     except.then(|| {
-                        self.objects
-                            .get(ctx.source)
-                            .map(|o| o.card)
-                            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.card))
+                        self.except_card(ctx.source)
                             .expect("a resolving spell or its last known information exists")
                     })
                 });

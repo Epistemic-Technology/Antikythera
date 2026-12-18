@@ -696,3 +696,52 @@ scenario "Lurrus's permission used on a card with escape is used up" {
   run_to turn 1 end
   assert graveyard A contains "Ornithopter"
 }
+
+# FAULT: Reflection of Kiki-Jiki's copy lacks haste when the Reflection
+# came from transforming Fable of the Mirror-Breaker (chapter III exiles
+# Fable and returns it transformed). Should: the token copy has haste
+# (Reflection's text: "except it has haste"), so both Bears attack, B to 16.
+# Does: only the original Bears may attack. The same activation from a
+# Reflection put onto the battlefield directly gives the copy haste
+# (see the control scenario below, which passes).
+scenario "transformed fable's reflection: the token copy should have haste" {
+  battlefield A: "Fable of the Mirror-Breaker" with 2 lore, "Grizzly Bears", "Mountain"
+  start turn 3 A upkeep
+  turn 5 A: activate "Reflection of Kiki-Jiki" targeting "Grizzly Bears"
+  turn 5 A: attack "Grizzly Bears", "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert life B 16
+}
+
+# Control (passes): the same with Reflection set up directly.
+scenario "control: reflection set up on the battlefield gives the copy haste" {
+  battlefield A: "Reflection of Kiki-Jiki", "Grizzly Bears", "Mountain"
+  start turn 5 A precombat_main
+  turn 5 A: activate "Reflection of Kiki-Jiki" targeting "Grizzly Bears"
+  turn 5 A: attack "Grizzly Bears", "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert life B 16
+}
+
+# The same fault in the deck's real line: Fable flips, next turn Reflection
+# copies Orcish Bowmasters; the hasty copy should attack alongside the
+# original (B: 20 - 1 ping - 1 - 1 = 17). Does: the copy can't attack.
+scenario "reflection of kiki-jiki can't copy on the turn fable transforms, and the next turn copies bowmasters for a ping" {
+  battlefield A: "Fable of the Mirror-Breaker" with 2 lore, "Orcish Bowmasters", 2 "Mountain"
+  start turn 3 A upkeep
+  illegal turn 3 A: activate "Reflection of Kiki-Jiki" targeting "Orcish Bowmasters"
+  turn 5 A: activate "Reflection of Kiki-Jiki" targeting "Orcish Bowmasters"
+  turn 5 A: trigger "Orcish Bowmasters" targeting player B
+  turn 5 A: attack "Orcish Bowmasters", "Orcish Bowmasters"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Reflection of Kiki-Jiki"
+  assert untapped "Reflection of Kiki-Jiki"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 2 "Orcish Bowmasters"
+  # the hasty copy attacks too: 1 ping + 1 + 1
+  assert life B 17
+  assert counters "Orc Army" +1/+1 1
+  run_to turn 6 upkeep
+  assert battlefield A contains 1 "Orcish Bowmasters"
+  assert battlefield A contains "Orc Army"
+}
