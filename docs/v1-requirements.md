@@ -19,7 +19,7 @@ Oracle-text gate.
 
 ### Gameplay
 
-- [ ] Deck validation for Standard, Pioneer, Modern, Legacy, Vintage, Pauper,
+- [x] Deck validation for Standard, Pioneer, Modern, Legacy, Vintage, Pauper,
       Historic and Timeless (`aky deck-check`)
 - [ ] Two-player games: a fuzz run over every covered card finishes with no
       panics and no unfinished games
@@ -27,12 +27,21 @@ Oracle-text gate.
       between games as a decision, play/draw chosen by the loser of the
       previous game, drawn games, and a cap that ends a game that would not
       end
+- [ ] Loop shortcuts (CR 732): the engine detects a loop within a turn. A
+      loop no player chose anything in is a draw. In an optional loop the
+      player driving it names a number of repetitions, up to 1,000, and the
+      engine carries them out; each opponent may accept or name a smaller
+      number after which they get priority. A loop whose outcome isn't
+      predictable (unknown draws, shuffles, coin flips) is not offered as a
+      shortcut
 
 ### Correctness
 
-- [ ] No open entry in KNOWN-ISSUES.md sections 1 and 2 (wrong behaviour in
-      accepted cards, forms that gate with the wrong meaning) that affects a
-      Modern-legal card, or each one named in the release notes
+- [ ] No known issue affects normal two-player Modern play. This is a
+      judgement made when triaging KNOWN-ISSUES.md, by asking of each open
+      entry: is this likely to come up in a real competitive match? Entries
+      where the answer is yes are fixed; the rest are named in the release
+      notes
 - [ ] Every scenario passes. No skipped scenario without a KNOWN-ISSUES.md
       entry that names it.
 - [ ] Every applicable XMage test is converted and either passes or is
@@ -47,13 +56,13 @@ Oracle-text gate.
 ### Interfaces
 
 - [ ] MCP: a model plays a complete match, including sideboarding
-- [ ] Language models through OpenRouter in `aky-bench`
+- [x] Language models through OpenRouter in `aky-bench`
 - [ ] Python: the PettingZoo environment and batch simulation
 - [ ] TypeSafe's Jev as a player in `aky-bench`, through TypeSafe's own
       API, rated against the built-in agents with cost and latency per game
       recorded. How decisions are put to it is open (design.md §12,
       question 14).
-- [ ] Built-in agents: random, greedy, IS-MCTS
+- [x] Built-in agents: random, greedy, IS-MCTS
 - [ ] Web review UI: record and play back any game or match
 
 ### Release
