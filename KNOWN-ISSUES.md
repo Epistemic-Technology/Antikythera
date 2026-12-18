@@ -15,8 +15,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 
 | Section | Entries |
 |---|---|
-| 1. Wrong in ordinary play | 1 |
-| 2. Wrong in a specific interaction | 194 |
+| 1. Wrong in ordinary play | 0 |
+| 2. Wrong in a specific interaction | 193 |
 | 3. The engine chooses for the player | 57 |
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
@@ -28,15 +28,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 A crash or hang a game can reach, or a commonly played card giving a wrong
 result with no unusual setup. Fix these first.
 
-Modern archetypes are tested by `scenarios/modern/`; faults they find go
-here until fixed.
-
-- **A foretold card is exiled face up.** CR 702.143a: foretell exiles the
-  card face down, and only its owner may look at it (CR 406.3). The foretell
-  action in `engine/mod.rs` never marks it face down, so the opponent sees it
-  and it keeps its characteristics in exile (Howling Galefang has haste from
-  a foretold Bonecrusher Giant). Every foretell card.
-  `scenarios/unconfirmed/faces-open.scn`.
+None open. Modern archetypes are tested by `scenarios/modern/`; faults they
+find go here until fixed.
 
 ## 2. Wrong in a specific interaction
 
@@ -681,10 +674,6 @@ touch the most played cards come first.
 
 ### Card faces, face-down and merged permanents
 
-- **"Cards that have an Adventure" reads a face-down exiled card's printed
-  layout.** Howling Galefang keeps haste with Bonecrusher Giant exiled face
-  down by Windbrisk Heights; the check ignores the face-down mark.
-  `scenarios/unconfirmed/faces-open.scn`.
 - **A cloaked or manifested card with morph or disguise can't be turned face
   up for its mana cost.** It turns face up only for its morph or disguise cost
   (`face_up_cost`, casting.rs); a creature card cloaked or manifested may also

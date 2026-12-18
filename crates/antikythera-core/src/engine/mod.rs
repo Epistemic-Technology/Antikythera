@@ -2880,6 +2880,9 @@ impl GameState {
                 );
                 let new = self.move_object(id, Zone::Exile, true);
                 self.objects[new].alt = crate::state::AltCast::Foretold;
+                // Exiled face down; its owner may look at it (CR 702.143a,
+                // 406.3).
+                self.turn_face_down_in_exile(new, crate::card::ExileFace::Look, player);
                 self.player_mut(player).adventures_in_exile += 1;
                 self.exile_casts
                     .get_or_insert_with(Box::default)

@@ -9552,6 +9552,11 @@ impl GameState {
             C::EachPlayerLifeAtMost(n) => self.players_in_game().all(|p| self.player(p).life <= *n),
             C::OwnInExile(filter) => self.player(you).exile.iter().any(|id| {
                 let o = &self.objects[*id];
+                // A face-down card has no characteristics and no
+                // Adventure (CR 708.2a), whoever may look at it.
+                if o.exiled_face_down() {
+                    return false;
+                }
                 let c = self.base_characteristics(o);
                 filter.matches(*id, you, &c, None, Some(you))
                     && Self::card_quals_ok(&filter.status, self.pool.get(o.def))

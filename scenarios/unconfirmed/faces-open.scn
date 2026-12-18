@@ -7,7 +7,6 @@
 # CR 406.3a: a card exiled face down has no characteristics, so it is not a card that has an Adventure.
 
 scenario "howling galefang: an adventurer exiled face down by hideaway is not a card that has an adventure" {
-  skip "\"Cards that have an Adventure\" reads a face-down exiled card's printed layout. (KNOWN-ISSUES.md)"
   battlefield A: "Howling Galefang"
   hand A: "Windbrisk Heights"
   library A: "Bonecrusher Giant", "Plains", "Plains", "Plains", "Plains"
@@ -94,7 +93,6 @@ scenario "counters on a player: the affected player orders innkeeper's doubling 
 # (no OBJ_FACE_DOWN_EXILE mark), so it is visible to the opponent and keeps its characteristics.
 
 scenario "a foretold card is exiled face down (CR 702.143a)" {
-  skip "A foretold card is exiled face up. (KNOWN-ISSUES.md section 1)"
   battlefield A: 2 "Island"
   hand A: "Saw It Coming"
   start turn 1 A precombat_main
@@ -105,7 +103,6 @@ scenario "a foretold card is exiled face down (CR 702.143a)" {
 }
 
 scenario "a foretold card is hidden from the opponent (CR 702.143a, 406.3)" {
-  skip "A foretold card is exiled face up. (KNOWN-ISSUES.md section 1)"
   battlefield A: 2 "Island"
   hand A: "Saw It Coming"
   start turn 1 A precombat_main
@@ -115,7 +112,6 @@ scenario "a foretold card is hidden from the opponent (CR 702.143a, 406.3)" {
 }
 
 scenario "howling galefang: an adventurer foretold face down is not a card that has an adventure" {
-  skip "A foretold card is exiled face up. (KNOWN-ISSUES.md section 1)"
   battlefield A: "Howling Galefang", "Dream Devourer", 2 "Swamp"
   hand A: "Bonecrusher Giant"
   start turn 1 A precombat_main
