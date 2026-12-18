@@ -464,3 +464,72 @@ scenario "Isochron Scepter's Orim's Chant copy may be kicked: no attacks either"
   assert life A 20
   assert tapped_count "Plains" 5
 }
+
+# --- Modern bug fixes (staples2-modern-bugs) ---
+
+# FAULT 1: Hardened Scales does not apply to the +1/+1 counters a permanent
+# enters with from modular (CR 702.43a: "This permanent enters with N +1/+1
+# counters on it"; CR 122.6: counters given as it enters are counters "put"
+# on it, so Hardened Scales adds one). It does apply to "enters with X"
+# (Walking Ballista, Stonecoil, Hangarback) and to Metallic Mimic's counter.
+# Should: Arcbound Worker cast under Hardened Scales enters with 2.
+# Does: it enters with 1.
+scenario "Hardened Scales adds one to modular's enters-with counters: Arcbound Worker enters with two" {
+  battlefield A: "Hardened Scales", "Forest"
+  hand A: "Arcbound Worker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Worker"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Worker" +1/+1 2
+}
+
+# Same fault, Arcbound Ravager. Should: 2 counters. Does: 1.
+scenario "Hardened Scales adds one to modular's enters-with counters: Arcbound Ravager enters with two" {
+  battlefield A: "Hardened Scales", 2 "Forest"
+  hand A: "Arcbound Ravager"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 2
+}
+
+# Same fault, a longer line. Should: Ravager enters with 2 (modular 1 + Scales)
+# and graft's moved counter becomes 2 (CR 122.5: a move puts the counter on
+# the creature, Scales applies), total 4. Does: 3 (the graft part is right).
+scenario "Llanowar Reborn grafts onto Arcbound Ravager under Hardened Scales: Ravager ends with four" {
+  battlefield A: "Hardened Scales", "Llanowar Reborn" with 1 +1/+1, 2 "Forest"
+  hand A: "Arcbound Ravager"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Ravager"
+  turn 1 A: accept "Llanowar Reborn"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 4
+  assert counters "Llanowar Reborn" +1/+1 0
+}
+
+
+# Same fault, modular 2. Should: Shikari enters with 3. Does: 2. (Its ETB
+# counters on the other artifact creatures are correctly 2 each.)
+scenario "Arcbound Shikari under Hardened Scales: enters with three, each other artifact creature gets two" {
+  battlefield A: "Hardened Scales", "Memnite", "Arcbound Ravager" with 1 +1/+1, "Mountain", "Plains", "Forest"
+  hand A: "Arcbound Shikari"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Shikari"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Shikari" +1/+1 3
+  assert counters "Memnite" +1/+1 2
+  assert counters "Arcbound Ravager" +1/+1 3
+}
+
+
+
+# The same for a doubler of one kind (CR 122.6): Corpsejack Menace doubles
+# modular's +1/+1 counters.
+scenario "Corpsejack Menace doubles modular's enters-with counters" {
+  battlefield A: "Corpsejack Menace", 2 "Forest"
+  hand A: "Arcbound Ravager"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Ravager"
+  run_to turn 1 begin_combat
+  assert counters "Arcbound Ravager" +1/+1 2
+}

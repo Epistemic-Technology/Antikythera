@@ -65,6 +65,15 @@ pub(crate) struct Enter {
     /// Then halved, rounded down, this many times (Vorinclex, Monstrous
     /// Raider: an opponent's planeswalker's loyalty).
     pub intrinsic_halved: u8,
+    /// The same by replacements of one kind of counter (Hardened Scales,
+    /// Corpsejack Menace): its own counters of `own_kind` doubled this many
+    /// times, then `own_kind_plus` added (modular's +1/+1 counters, CR
+    /// 122.6, 702.43a).
+    pub own_kind: Option<CounterKind>,
+    pub own_kind_doubled: u8,
+    pub own_kind_plus: u8,
+    /// Then this many taken away ("prevent": all of them).
+    pub own_kind_less: u32,
 }
 
 impl Enter {
@@ -1263,10 +1272,16 @@ impl GameState {
                 (match kind {
                     // One kind only (Lt. Cmdr. Geordi La Forge): the
                     // counters a replacement has it enter with.
-                    Some(k) => [enter.counters, enter.more]
-                        .into_iter()
-                        .flatten()
-                        .any(|(c, n)| c == *k && n > 0),
+                    Some(k) => {
+                        [enter.counters, enter.more]
+                            .into_iter()
+                            .flatten()
+                            .any(|(c, n)| c == *k && n > 0)
+                            || self
+                                .objects
+                                .get(*obj)
+                                .is_some_and(|o| self.enters_with_own_counters_of(o.def, *k))
+                    }
                     None => {
                         enter.counters.is_some_and(|(_, n)| n > 0)
                             || self
@@ -1384,16 +1399,20 @@ impl GameState {
                     obj,
                     to: Zone::Battlefield,
                     controller: ctl,
-                    enter:
-                        Enter {
-                            counters: Some((CounterKind::PlusOnePlusOne, n)),
-                            ..
-                        },
+                    enter,
                     ..
                 },
             ) => {
-                // CR 122.6: counters it enters with count as being put on it.
-                *n > 0
+                // CR 122.6: counters it enters with count as being put on
+                // it, those the event gives and those by its own rules
+                // (modular, CR 702.43a).
+                ([enter.counters, enter.more]
+                    .into_iter()
+                    .flatten()
+                    .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0)
+                    || self.objects.get(*obj).is_some_and(|o| {
+                        self.enters_with_own_counters_of(o.def, CounterKind::PlusOnePlusOne)
+                    }))
                     && (!*you || self.effect_controller.unwrap_or(*ctl) == controller)
                     && self.objects.contains_key(*obj)
                     && on.matches(
@@ -2397,6 +2416,7 @@ impl GameState {
                 // One kind only (Lt. Cmdr. Geordi La Forge): the others,
                 // and its own rules' counters, stay as they are.
                 let only = match c.ability.replaces {
+                    Replaces::PlusCounters { .. } => Some(CounterKind::PlusOnePlusOne),
                     Replaces::AnyCounters { kind, .. } => kind,
                     _ => None,
                 };
@@ -2410,21 +2430,29 @@ impl GameState {
                         },
                     )
                 };
+                let mut enter = Enter {
+                    counters: enter.counters.map(double),
+                    more: enter.more.map(double),
+                    intrinsic_doubled: enter.intrinsic_doubled
+                        + u8::from(matches!(
+                            c.ability.replaces,
+                            Replaces::AnyCounters { kind: None, .. }
+                        )),
+                    ..enter
+                };
+                // Its own counters of that kind too (CR 122.6).
+                if let Some(k) = only {
+                    if enter.own_kind.is_none_or(|o| o == k) {
+                        enter.own_kind = Some(k);
+                        enter.own_kind_doubled += 1;
+                    }
+                }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        counters: enter.counters.map(double),
-                        more: enter.more.map(double),
-                        intrinsic_doubled: enter.intrinsic_doubled
-                            + u8::from(matches!(
-                                c.ability.replaces,
-                                Replaces::AnyCounters { kind: None, .. }
-                            )),
-                        ..enter
-                    },
+                    enter,
                 })
             }
             // "they lose twice that much life instead".
@@ -2493,16 +2521,31 @@ impl GameState {
                     }
                     other => other,
                 };
+                // Its own counters of that kind too (CR 122.6): all of them
+                // prevented, or one fewer if the event gives none of them.
+                let in_event = [enter.counters, enter.more]
+                    .into_iter()
+                    .flatten()
+                    .any(|(k, n)| k == only && n > 0);
+                let mut enter = Enter {
+                    counters: less(enter.counters),
+                    more: less(enter.more),
+                    ..enter
+                };
+                if enter.own_kind.is_none_or(|o| o == only) {
+                    enter.own_kind = Some(only);
+                    if !minus {
+                        enter.own_kind_less = u32::MAX;
+                    } else if !in_event {
+                        enter.own_kind_less = enter.own_kind_less.saturating_add(1);
+                    }
+                }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        counters: less(enter.counters),
-                        more: less(enter.more),
-                        ..enter
-                    },
+                    enter,
                 })
             }
             (Replacement::PlusOne, Proposed::AddCounters { obj, kind, n }) => {
@@ -2524,26 +2567,52 @@ impl GameState {
                 },
             ) => {
                 self.emit(Event::Replaced { by: c.def });
+                // "that many plus one of each of those kinds": of one kind
+                // only for "+1/+1 counters" (Hardened Scales) and the like.
+                let only = match c.ability.replaces {
+                    Replaces::PlusCounters { .. } => Some(CounterKind::PlusOnePlusOne),
+                    Replaces::AnyCounters { kind, .. } => kind,
+                    _ => None,
+                };
+                let plus = |kn: Option<(CounterKind, u32)>| {
+                    kn.map(|(k, n)| {
+                        (
+                            k,
+                            if only.is_none_or(|o| o == k) && n > 0 {
+                                n + 1
+                            } else {
+                                n
+                            },
+                        )
+                    })
+                };
+                let any = matches!(c.ability.replaces, Replaces::AnyCounters { .. });
+                let mut enter = Enter {
+                    counters: plus(enter.counters),
+                    more: if any || only.is_some() {
+                        plus(enter.more)
+                    } else {
+                        enter.more
+                    },
+                    intrinsic_plus: enter.intrinsic_plus
+                        + u8::from(matches!(
+                            c.ability.replaces,
+                            Replaces::AnyCounters { kind: None, .. }
+                        )),
+                    ..enter
+                };
+                if let Some(k) = only {
+                    if enter.own_kind.is_none_or(|o| o == k) {
+                        enter.own_kind = Some(k);
+                        enter.own_kind_plus += 1;
+                    }
+                }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        counters: enter.counters.map(|(k, n)| (k, n + 1)),
-                        // "that many plus one of each of those kinds".
-                        more: if matches!(c.ability.replaces, Replaces::AnyCounters { .. }) {
-                            enter.more.map(|(k, n)| (k, n + 1))
-                        } else {
-                            enter.more
-                        },
-                        intrinsic_plus: enter.intrinsic_plus
-                            + u8::from(matches!(
-                                c.ability.replaces,
-                                Replaces::AnyCounters { kind: None, .. }
-                            )),
-                        ..enter
-                    },
+                    enter,
                 })
             }
             (
