@@ -20,7 +20,7 @@
 #   AUTO_WAVE_MARGIN       weekly points to leave unspent (default 1)
 #   AUTO_WAVE_MIN_HOURS    shortest start before the reset (default 5)
 #   AUTO_WAVE_MAX_HOURS    longest start before the reset (default 17)
-#   AUTO_WAVE_RATE         weekly points a wave spends an hour (default 4)
+#   AUTO_WAVE_RATE         weekly points a wave spends an hour (default 2)
 #   AUTO_WAVE_MODEL        model of the lead session (default opus)
 
 set -euo pipefail
@@ -35,7 +35,7 @@ MIN_HEADROOM="${AUTO_WAVE_MIN_HEADROOM:-3}"
 MARGIN="${AUTO_WAVE_MARGIN:-1}"
 MIN_HOURS="${AUTO_WAVE_MIN_HOURS:-5}"
 MAX_HOURS="${AUTO_WAVE_MAX_HOURS:-17}"
-RATE="${AUTO_WAVE_RATE:-4}"
+RATE="${AUTO_WAVE_RATE:-2}"
 MODEL="${AUTO_WAVE_MODEL:-opus}"
 
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
@@ -98,9 +98,12 @@ read_meter() {
 # The wave is there to use the week up, so it is sized from everything
 # left. Cost figures are the readings of 2026-12-08: an Opus wording or
 # feature agent (310 to 565k tokens) is about 0.8 points all-in, a Sonnet
-# batch of 40 cards about 0.21. Six build agents run at a time on this
-# machine and one takes a little over an hour, so a wave spends about
-# RATE points an hour; the timer fires every hour on Thursday and the wave
+# batch of 40 cards about 0.21. One build agent runs at a time on this
+# machine (CLAUDE.md: one cargo job at a time; six at once ran it out of
+# memory), taking 30 to 60 minutes, with card batches and scenario
+# testers beside it, so a wave spends about RATE points an hour (an
+# estimate from the 2026-12-17 evening; recalibrate from a wave's
+# report). The timer fires every hour on Thursday and the wave
 # starts at the first firing close enough to the reset to need the time.
 plan() {
   read_meter || return 1
@@ -150,7 +153,11 @@ show_plan() {
 prepare_tree() {
   local branch="$1"
   if [[ -d "$TREE" ]]; then
-    [[ -z "$(git -C "$TREE" status --porcelain)" ]] ||
+    # The data links made for the last wave (below) aren't work: a
+    # branch's .gitignore from before 2026-12-18 matched those paths only
+    # as directories, so the links showed as untracked files.
+    [[ -z "$(git -C "$TREE" status --porcelain |
+      grep -vxE '\?\? data/(games|mtgjson|scryfall|xmage)/?')" ]] ||
       { echo "the wave worktree has uncommitted changes: $TREE" >&2; return 1; }
     git -C "$TREE" checkout -q -B "$branch" main
   else
@@ -194,6 +201,7 @@ run() {
     -e "s|@WEEK@|$WEEK|g" -e "s|@BRANCH@|$branch|g" -e "s|@REPORT@|$report|g" \
     -e "s|@DEADLINE@|$(date -d "@$DEADLINE" '+%H:%M %Z')|g" \
     -e "s|@METER@|$REPO/scripts/coverage/auto-wave.sh usage|g" \
+    -e "s|@REPO@|$REPO|g" \
     "$REPO/scripts/coverage/auto-wave-prompt.md")"
 
   seconds=$(( DEADLINE - $(now) ))

@@ -23,8 +23,9 @@ pass. Everything here is about reaching that at less cost.
   A systemd user timer (`coverage-wave.timer`, every hour on Thursday,
   America/New_York) runs `auto-wave.sh run`, which reads the weekly
   usage meter and starts the wave at the first firing close enough to
-  the reset to spend everything left (about four points an hour with
-  six build agents; between 5 and 17 hours ahead). The headless lead
+  the reset to spend everything left (about two points an hour with one
+  build agent at a time and non-building agents beside it; between 5
+  and 17 hours ahead). The headless lead
   runs in the worktree `.claude/worktrees/auto-wave` on a branch
   `wave-auto-<date>` and is told to use the budget up: Opus feature,
   wording and bug agents merged as they report, and Sonnet batches
@@ -198,7 +199,10 @@ The partition worked; the scale did not.
 - The machine has 28 GB. Twenty worktrees building and running debug
   test binaries (one held 9.3 GB) brought the kernel's OOM killer,
   which took the lead's process twice (`journalctl -k | grep -i
-  "killed process"`). Run about six build-running agents at once.
+  "killed process"`). Six at once did the same on 2026-12-17. Since
+  then the rule is `CLAUDE.md`'s: one cargo job at a time across the
+  repo, its worktrees and every agent. Run one build agent at a time;
+  agents that only run the frozen binaries may run beside it.
 - A killed lead stops every agent. Their worktrees survive, and
   `SendMessage` to an agent's id resumes it from its transcript, but
   nine of twenty had committed nothing after hours of work: tell

@@ -12,8 +12,8 @@ already hold.
 - Budget about 0.8 points of the week for each Opus build agent, all
   in (310 to 565k tokens). A Sonnet batch of 40 cards takes 185 to
   275k tokens.
-- The limit of six builders does not bound card agents, which build
-  nothing. Their limit is memory: each gate process holds about 640 MB,
+- The one-build-at-a-time rule (`CLAUDE.md`) does not bound card agents
+  or scenario testers, which build nothing. Their limit is memory: each gate process holds about 640 MB,
   and about fifty at once filled the swap. The frozen binaries sit
   behind a wrapper that runs at most twelve at a time; keep it.
 - Give every helper or batch agent its own scratch directory, and back

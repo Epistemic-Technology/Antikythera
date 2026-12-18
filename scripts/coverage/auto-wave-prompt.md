@@ -28,8 +28,9 @@ next; never stop while there is budget, time and anything uncovered.
   launched at the costs above.
 - Be finished by @DEADLINE@: the session is ended then. Stop launching
   75 minutes before it and use the rest for integration and the report.
-  Keep six build agents running the whole time until then: when one
-  reports, merge it and start the next.
+  Keep one build agent running the whole time until then, and the
+  agents that don't build (card batches, scenario testers) beside it:
+  when the build agent reports, merge it and start the next.
 
 ## The work, in this order of preference
 
@@ -70,21 +71,37 @@ Opus-only wave; its lists, notes and scripts are in
 
 - Every Agent call names its `model`: `sonnet` for card batches, `opus`
   for everything else. Tell each Opus agent its token limit.
-- Six agents that build at a time, each in its own worktree with
-  `-j 4`, no debug `cargo test` inside agents; check `free -g` before
-  each group. This is the machine's limit, not a budget limit.
-- Merge each agent branch into `@BRANCH@` as it reports: merge, build,
-  gate, scenarios, and commit only once it builds, so no agent branches
-  from a broken tip. Resolve conflicts yourself and keep going; where
-  two branches disagree, pick one and note it. If a branch cannot be
-  made to build or gate within about twenty minutes, leave it
-  unmerged, list it in the report and move on.
+- **One cargo job at a time, across this repo, its worktrees and every
+  agent** (`@REPO@/CLAUDE.md`, in the main checkout; read it first and
+  pass its path to every agent).
+  Six build agents at once ran the machine out of memory on 2026-12-17
+  and stopped the session. So: one build agent at a time, in its own
+  worktree; you build nothing while it runs; every agent checks
+  `pgrep -a cargo` before each cargo command and waits if one is
+  running. Agents that only run the frozen binaries (card batches,
+  scenario testers) never start cargo and may run beside the build
+  agent, up to ten. This is the machine's limit, not a budget limit.
+- Have each build agent merge `@BRANCH@` into its branch before its
+  final full test run, so the tree it tested is the one you merge. Then
+  merge it into `@BRANCH@` as it reports: if `@BRANCH@` hasn't moved
+  since (`git merge-base --is-ancestor @BRANCH@ <branch>`), its checks
+  stand and you merge without building; otherwise build, gate and run
+  the scenarios yourself before starting the next build agent. Resolve
+  conflicts yourself and keep going; where two branches disagree, pick
+  one and note it. If a branch cannot be made to build or gate within
+  about twenty minutes, leave it unmerged, list it in the report and
+  move on.
+- With one build agent at a time, card batches and testers carry much
+  of the spend: keep them running. Testers write scenarios for real
+  Modern decks against the frozen binary and report faults, which become
+  the next bug agent's list (`scenarios/modern/` holds their scenarios;
+  `faults-open.scn` the failing ones).
 - Hold back a card that fails the gate, a scenario or the format round
   trip rather than weakening the check.
 - Commit with `git commit -F <file>`, writing the message file as its
   own step. Every long command gets a `timeout`.
-- At the end run `cargo test --workspace --release` and the release
-  fuzz on the final tree. Leave the debug sweep and the bench for the
+- At the end, with no agent building, run `cargo test --workspace
+  --release` and the release fuzz on the final tree. Leave the debug sweep and the bench for the
   morning and say so.
 
 ## Limits
