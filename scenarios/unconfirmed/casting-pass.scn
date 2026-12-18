@@ -1,0 +1,241 @@
+# Unconfirmed entries of KNOWN-ISSUES.md section 5 (Casting and costs; Mana
+# and payment): regression tests for entries these scenarios refute, and the
+# controls for the confirmed ones in casting-open.scn. Every scenario passes.
+
+# --- Controls for casting-open.scn ---
+
+scenario "jailer control: without the jailer, stomp can be cast from light up the stage's exile" {
+  battlefield A: 6 "Mountain"
+  hand A: "Light Up the Stage"
+  library A: "Bonecrusher Giant", "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light Up the Stage"
+  turn 1 A: wait
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "jailer control: the creature half of an adventure card can be cast from exile under soulless jailer" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Soulless Jailer"
+  hand A: "Light Up the Stage"
+  library A: "Bonecrusher Giant", "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light Up the Stage"
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+scenario "explosive singularity control: two mountains and eight elves cast it with six tapped" {
+  battlefield A: 2 "Mountain", 8 "Llanowar Elves"
+  hand A: "Explosive Singularity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Explosive Singularity" x 6 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 10
+}
+
+scenario "narset control: a noncreature card exiled by narset can be cast free" {
+  battlefield A: "Narset, Enlightened Master"
+  library A: "Lightning Bolt", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Narset, Enlightened Master"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "narset: the creature half of an exiled bonecrusher giant can't be cast" {
+  battlefield A: "Narset, Enlightened Master", 3 "Mountain"
+  library A: "Bonecrusher Giant", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Narset, Enlightened Master"
+  illegal turn 1 postcombat_main A: cast "Bonecrusher Giant"
+  run_to turn 1 end
+  assert battlefield A lacks "Bonecrusher Giant"
+}
+
+scenario "carth control: liliana's -2 costs -1 under carth" {
+  battlefield A: "Carth the Lion", "Liliana of the Veil" with 3 loyalty
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 2
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "carth control: under carth and vorinclex, liliana's +1 costs +2, doubled to four" {
+  battlefield A: "Carth the Lion", "Vorinclex, Monstrous Raider", "Liliana of the Veil" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 7
+}
+
+scenario "inferno trap control: two planeswalkers turned dragons by sarkhan deal combat damage; the trap costs {R}" {
+  battlefield A: "Sarkhan the Masterless", "Chandra, Torch of Defiance"
+  battlefield B: "Mountain"
+  hand B: "Inferno Trap"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sarkhan the Masterless" ability 1
+  turn 1 declare_attackers A: attack "Sarkhan the Masterless", "Chandra, Torch of Defiance"
+  turn 1 end B: cast "Inferno Trap" alternative targeting "Sarkhan the Masterless"
+  run_to turn 2 upkeep
+  assert life B 12
+  assert graveyard B contains "Inferno Trap"
+}
+
+scenario "reflecting pool with only wastes adds {C}: warping wail is cast" {
+  battlefield A: "Reflecting Pool", "Wastes"
+  hand A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warping Wail" mode 3
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Warping Wail"
+  assert tapped "Reflecting Pool"
+  assert tapped "Wastes"
+}
+
+scenario "reflecting pool with only wastes adds no color: grizzly bears can't be cast" {
+  battlefield A: "Reflecting Pool", "Wastes"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "reflecting pool control: with a forest it adds {G}" {
+  battlefield A: "Reflecting Pool", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "reflecting pool with spire of industry and no artifact adds any color" {
+  battlefield A: "Reflecting Pool", "Spire of Industry" tapped
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+}
+
+# --- A modal spell cast while another spell resolves has no scenario. (REFUTED) ---
+# CR 700.2: modes are chosen as the spell is cast, also a cast made while
+# another spell resolves (CR 608.2g); the Star Trek reminder: "You face a
+# dilemma as you choose one or more modes for a spell or ability."
+
+scenario "electrodominance casts abrade from hand as it resolves, choosing its first mode" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears", "Ornithopter"
+  hand A: "Electrodominance", "Abrade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electrodominance" x 2 targeting player B
+  turn 1 A: choose "Abrade"
+  target A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Ornithopter"
+  assert graveyard A contains "Abrade"
+}
+
+scenario "electrodominance casts abrade from hand as it resolves, choosing its second mode" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears", "Ornithopter"
+  hand A: "Electrodominance", "Abrade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electrodominance" x 2 targeting player B
+  turn 1 A: choose "Abrade"
+  answer A: "2"
+  target A: "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Abrade"
+}
+
+scenario "dilemma control: abrade cast from the hand is a dilemma; captain sisko makes one officer" {
+  battlefield A: 2 "Mountain", "Captain Benjamin Sisko"
+  battlefield B: "Grizzly Bears"
+  hand A: "Abrade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abrade" mode 1 targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Officer"
+}
+
+scenario "dilemma control: electrodominance casting a nonmodal spell is no dilemma" {
+  battlefield A: 4 "Mountain", "Captain Benjamin Sisko"
+  hand A: "Electrodominance", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electrodominance" x 2 targeting player B
+  turn 1 A: choose "Shock"
+  target A: player B
+  run_to turn 2 upkeep
+  assert life B 16
+  assert battlefield A lacks "Officer"
+}
+
+scenario "a modal spell cast as electrodominance resolves is a dilemma; captain sisko makes one officer" {
+  battlefield A: 4 "Mountain", "Captain Benjamin Sisko"
+  battlefield B: "Grizzly Bears", "Ornithopter"
+  hand A: "Electrodominance", "Abrade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electrodominance" x 2 targeting player B
+  turn 1 A: choose "Abrade"
+  answer A: "2"
+  target A: "Ornithopter"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Ornithopter"
+  assert battlefield A contains 1 "Officer"
+}
+
+# --- The Phyrexian life bans (Platinum Emperion, Karn's Sylex) apply in `payable` only. (REFUTED) ---
+# CR 119.4, 119.8: a player whose life total can't change, or who can't pay
+# life (Karn's Sylex), can't pay a Phyrexian symbol of an activated ability with life.
+
+scenario "phyrexian control: trespassing souleater's {U/P} can be paid with 2 life" {
+  battlefield A: "Trespassing Souleater"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Trespassing Souleater" paying_life 1
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "platinum emperion: trespassing souleater's {U/P} can't be paid with life" {
+  battlefield A: "Trespassing Souleater", "Platinum Emperion"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Trespassing Souleater" paying_life 1
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "karn's sylex: trespassing souleater's {U/P} can't be paid with life" {
+  battlefield A: "Trespassing Souleater"
+  battlefield B: "Karn's Sylex"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Trespassing Souleater" paying_life 1
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "phyrexian control: under platinum emperion the {U/P} is still paid with {U}" {
+  battlefield A: "Trespassing Souleater", "Platinum Emperion", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Trespassing Souleater"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+  assert life A 20
+}
+

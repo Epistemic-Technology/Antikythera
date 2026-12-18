@@ -1,0 +1,68 @@
+# Unconfirmed KNOWN-ISSUES.md entries (triggers; replacement and prevention)
+# shown to fail. Each is skipped with its entry's title; remove the skip when fixed.
+
+# Frost Titan's trigger is not a ward ability (CR 702.21a: ward is a keyword),
+# so Nowhere to Run ("Ward abilities of those creatures don't trigger") leaves
+# it alone: A can't pay {2}, so the Bolt is countered. The engine drops the
+# trigger (triggers.rs is_ward matches its shape) and the Bolt resolves.
+scenario "nowhere to run does not stop frost titan's counter-unless-pays trigger" {
+  skip "Ward abilities are recognized by shape, so a non-ward trigger worded like ward is treated as ward. (KNOWN-ISSUES.md)"
+  battlefield A: "Nowhere to Run", "Mountain"
+  battlefield B: "Frost Titan"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Frost Titan"
+  run_to turn 1 postcombat_main
+  assert damage "Frost Titan" 0
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# Vampiric Sliver ruling: dying at the same time as a creature another Sliver
+# damaged, its ability still triggers for that Sliver (CR 603.10a). The engine
+# gives no counter.
+scenario "vampiric sliver dying with the damaged creature: the other sliver still gets a counter" {
+  skip "A leaves-the-battlefield trigger granted by a permanent that leaves at the same time is missed. (KNOWN-ISSUES.md)"
+  battlefield A: "Synchronous Sliver", "Vampiric Sliver", 3 "Mountain"
+  battlefield B: "Steel Wall"
+  hand A: "Shock", "Pyroclasm"
+  turn 1 A: attack "Synchronous Sliver"
+  turn 1 B: block "Synchronous Sliver" with "Steel Wall"
+  turn 1 postcombat_main A: cast "Shock" targeting "Vampiric Sliver"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert graveyard B contains "Steel Wall"
+  assert graveyard A contains "Vampiric Sliver"
+  assert counters "Synchronous Sliver" +1/+1 1
+}
+
+# Relic Vial ruling: "If you sacrifice the only Cleric you control to activate
+# Relic Vial's first ability, the triggered ability it gives itself triggers"
+# (CR 603.10a). The engine draws but drains nothing.
+scenario "relic vial: sacrificing the only cleric to it triggers the granted ability" {
+  skip "A trigger granted by a static whose condition leaves in the same event is missed. (KNOWN-ISSUES.md)"
+  battlefield A: "Relic Vial", "Soul Warden", 2 "Plains"
+  turn 1 A: activate "Relic Vial" sacrificing "Soul Warden"
+  run_to turn 1 end
+  assert life A 21
+  assert life B 19
+  assert hand A count 1
+}
+
+# CR 614.12, 616.1: Roaming Throne's "As this enters, choose a creature type"
+# modifies how it enters; applied first, the Throne enters as a Bear, so
+# Metallic Mimic (Bear) gives it a +1/+1 counter. The engine gives none and
+# offers no order of the two replacements.
+scenario "metallic mimic sees roaming throne's own chosen type as it enters" {
+  skip "An \"As this enters, choose ...\" choice is unseen by other replacements that read it as the permanent enters. (KNOWN-ISSUES.md)"
+  battlefield A: 6 "Forest"
+  hand A: "Metallic Mimic", "Roaming Throne"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: cast "Roaming Throne"
+  turn 1 A: choose Bear
+  run_to turn 1 postcombat_main
+  assert is "Roaming Throne" Bear
+  assert counters "Roaming Throne" +1/+1 1
+}

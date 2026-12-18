@@ -1,0 +1,227 @@
+# Unconfirmed KNOWN-ISSUES.md entries (triggers; replacement and prevention)
+# that these scenarios refute, and the controls of the confirmed ones.
+
+scenario "control: frost titan counters an unpaid bolt without nowhere to run" {
+  battlefield A: "Mountain"
+  battlefield B: "Frost Titan"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Frost Titan"
+  run_to turn 1 postcombat_main
+  assert damage "Frost Titan" 0
+}
+
+scenario "control: nowhere to run stops a real ward {2}" {
+  battlefield A: "Nowhere to Run", "Mountain"
+  battlefield B: "Skyward Spider"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Skyward Spider"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Skyward Spider"
+}
+
+scenario "control: vampiric sliver survives, the other sliver gets a counter" {
+  battlefield A: "Synchronous Sliver", "Vampiric Sliver", 2 "Mountain"
+  battlefield B: "Steel Wall"
+  hand A: "Pyroclasm"
+  turn 1 A: attack "Synchronous Sliver"
+  turn 1 B: block "Synchronous Sliver" with "Steel Wall"
+  turn 1 postcombat_main A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert graveyard B contains "Steel Wall"
+  assert battlefield A contains "Vampiric Sliver"
+  assert counters "Synchronous Sliver" +1/+1 1
+}
+
+scenario "two expedition diviners dying together each draw" {
+  battlefield A: 2 "Expedition Diviner", 2 "Mountain"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert graveyard A contains 2 "Expedition Diviner"
+  assert hand A count 2
+}
+
+scenario "hushbringer: serra avatar's from-anywhere trigger still fires when it dies" {
+  battlefield A: "Hushbringer", "Serra Avatar"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Serra Avatar"
+  run_to turn 2 end
+  assert graveyard A lacks "Serra Avatar"
+  assert library A contains "Serra Avatar"
+}
+
+scenario "control: hushbringer stops a granted dies trigger" {
+  battlefield A: "Hushbringer", "Grizzly Bears", "Infernal Scarring" on "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "control: serra avatar dying without hushbringer is shuffled in" {
+  battlefield A: "Serra Avatar"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Serra Avatar"
+  run_to turn 2 end
+  assert library A contains "Serra Avatar"
+}
+
+scenario "token copy of anointer of valor: the reflexive counter goes on the attacker" {
+  battlefield A: "Anointer of Valor", "Grizzly Bears", 3 "Island", 6 "Plains"
+  hand A: "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting "Anointer of Valor"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Anointer of Valor"
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters oldest "Anointer of Valor" +1/+1 0
+  assert counters newest "Anointer of Valor" +1/+1 0
+}
+
+scenario "control: the card anointer of valor puts the counter on the attacker" {
+  battlefield A: "Anointer of Valor", "Grizzly Bears", 3 "Plains"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Anointer of Valor" +1/+1 0
+}
+
+scenario "rekindling phoenix token: the returned phoenix has haste" {
+  battlefield A: "Rekindling Phoenix"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Rekindling Phoenix"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Rekindling Phoenix"
+  assert battlefield A lacks "Elemental"
+  assert has "Rekindling Phoenix" haste
+}
+
+scenario "curse of the werefox: the enchanted creature fights" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  battlefield B: "Llanowar Elves"
+  hand A: "Curse of the Werefox"
+  turn 1 A: cast "Curse of the Werefox" targeting "Grizzly Bears"
+  turn 1 A: trigger "Curse of the Werefox" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert pt "Grizzly Bears" 3 3
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "phytotitan stolen and killed returns at its owner's next upkeep" {
+  battlefield A: "Phytotitan"
+  battlefield B: 4 "Mountain"
+  hand B: "Act of Treason", "Shock"
+  start turn 2 B
+  turn 2 B: cast "Act of Treason" targeting "Phytotitan"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Phytotitan"
+  run_to turn 2 end
+  assert graveyard A contains "Phytotitan"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Phytotitan"
+  assert tapped "Phytotitan"
+}
+
+scenario "control: phytotitan killed on its owner's turn waits for the owner's next upkeep" {
+  battlefield A: "Phytotitan"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Phytotitan"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Phytotitan"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Phytotitan"
+}
+
+scenario "quantum riddler: the draw step's draw with an empty hand draws two" {
+  battlefield A: "Quantum Riddler"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+scenario "quantum riddler: a cycling draw with an empty hand draws two" {
+  battlefield A: "Quantum Riddler", 3 "Plains"
+  hand A: "Zagoth Triome"
+  turn 1 A: activate "Zagoth Triome"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Zagoth Triome"
+  assert hand A count 2
+}
+
+scenario "control: quantum riddler with two cards in hand: a cycling draw draws one" {
+  battlefield A: "Quantum Riddler", 3 "Plains"
+  hand A: "Zagoth Triome", "Plains", "Plains"
+  turn 1 A: activate "Zagoth Triome"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "quantum riddler then thought reflection: decode transmissions draws six" {
+  battlefield A: "Quantum Riddler", "Thought Reflection", 3 "Swamp"
+  hand A: "Decode Transmissions"
+  turn 1 A: cast "Decode Transmissions"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+}
+
+scenario "the water crystal: a mill cost paid by an opponent mills five" {
+  battlefield A: "The Water Crystal", "Grizzly Bears"
+  battlefield B: "Sinister Concoction", "Swamp"
+  hand B: "Plains"
+  start turn 2 B
+  turn 2 B: activate "Sinister Concoction" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert library B count 34
+}
+
+scenario "the water crystal: thought scour on an opponent mills six" {
+  battlefield A: "The Water Crystal", "Island"
+  hand A: "Thought Scour"
+  turn 1 A: cast "Thought Scour" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 34
+}
+
+scenario "control: roaming throne choosing another type gets no counter" {
+  battlefield A: 6 "Forest"
+  hand A: "Metallic Mimic", "Roaming Throne"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: cast "Roaming Throne"
+  turn 1 A: choose Elf
+  run_to turn 1 postcombat_main
+  assert is "Roaming Throne" Elf
+  assert counters "Roaming Throne" +1/+1 0
+}
+
+scenario "hardened scales: dust animus enters with three +1/+1 and one lifelink" {
+  battlefield A: "Hardened Scales", 7 "Plains"
+  hand A: "Dust Animus"
+  turn 1 A: cast "Dust Animus"
+  run_to turn 1 postcombat_main
+  assert counters "Dust Animus" +1/+1 3
+  assert counters "Dust Animus" lifelink 1
+}
+
+scenario "control: dust animus without hardened scales" {
+  battlefield A: 7 "Plains"
+  hand A: "Dust Animus"
+  turn 1 A: cast "Dust Animus"
+  run_to turn 1 postcombat_main
+  assert counters "Dust Animus" +1/+1 2
+  assert counters "Dust Animus" lifelink 1
+}

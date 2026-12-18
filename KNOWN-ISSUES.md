@@ -16,11 +16,11 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 176 |
-| 3. The engine chooses for the player | 55 |
+| 2. Wrong in a specific interaction | 185 |
+| 3. The engine chooses for the player | 57 |
 | 4. Multiplayer only | 13 |
-| 5. Unconfirmed | 72 |
-| 6. Card-language traps | 119 |
+| 5. Unconfirmed | 39 |
+| 6. Card-language traps | 124 |
 | 7. Tools and performance | 48 |
 
 ## 1. Wrong in ordinary play
@@ -39,6 +39,28 @@ touch the most played cards come first.
 
 ### Casting and costs
 
+- **`CantCastFrom` and `CantCastBy` judge the whole card's printed
+  characteristics, not the face being cast.** Under Soulless Jailer, Stomp
+  is offered from Light Up the Stage's exile; CR 715.3a makes it a spell cast
+  from exile with the Adventure's characteristics, so it can't be.
+  `scenarios/unconfirmed/casting-open.scn`.
+- **"You may cast <filter> spells from among them" judges the exiled card.**
+  Narset, Enlightened Master can't cast Stomp from an exiled Bonecrusher
+  Giant, though Stomp is a noncreature spell (CR 715.3a-b).
+  `scenarios/unconfirmed/casting-open.scn`.
+- **The offer for "costs {1} less for each creature tapped this way" may come
+  with no payable X.** It counts every untapped creature as tappable without
+  checking that the mana stays payable: with only six Birds of Paradise,
+  Explosive Singularity is offered, but every X rewinds the cast to the hand.
+  `scenarios/unconfirmed/casting-open.scn`.
+- **Carth the Lion's extra loyalty counter is put on before the rest of the
+  cost.** Its ruling nets the cost before counters move: with Carth and
+  Vorinclex, Monstrous Raider, Liliana of the Veil's -2 should leave loyalty
+  2; it leaves 3. `scenarios/unconfirmed/casting-open.scn`.
+- **Inferno Trap judges a source as a creature when it first dealt damage.**
+  Chandra, Torch of Defiance pings as a planeswalker, then deals combat damage
+  as a creature (Sarkhan the Masterless): two creatures have dealt damage, but
+  the {R} cost isn't offered. `scenarios/unconfirmed/casting-open.scn`.
 - **Karn's Sylex doesn't stop paying life to cycle.** "Players can't pay life
   to ... activate abilities that aren't mana abilities" stops spells and
   fetchlands but not an activation from the hand: Street Wraith still cycles
@@ -134,6 +156,9 @@ touch the most played cards come first.
 
 ### Mana and payment
 
+- **"One mana of any type" offers colors only when a color is possible.**
+  Reflecting Pool with a Forest and a tapped Wastes can't add {C} for Warping
+  Wail; with Wastes alone it can. `scenarios/unconfirmed/casting-open.scn`.
 - **Damping Sphere doesn't see a mana multiplier's extra mana.** Its
   replacement is applied to what a land's own ability makes, before any
   multiplier: a Forest under Nyxbloom Ancient and Damping Sphere makes
@@ -212,6 +237,19 @@ touch the most played cards come first.
 
 ### Triggered abilities
 
+- **Ward abilities are recognized by shape, so a non-ward trigger worded like
+  ward is treated as ward.** `triggers.rs` `is_ward`: under Nowhere to Run,
+  Frost Titan's "counter it unless that player pays {2}" stops triggering,
+  and a Lightning Bolt at it resolves. `scenarios/unconfirmed/triggers-open.scn`.
+- **A leaves-the-battlefield trigger granted by a permanent that leaves at the
+  same time is missed.** The pre-check looks at the departing object's own
+  grants, not at grants that left with it: Vampiric Sliver dying together with
+  a creature another Sliver damaged gives no counter. Two Expedition Diviners
+  dying together work. `scenarios/unconfirmed/triggers-open.scn`.
+- **A trigger granted by a static whose condition leaves in the same event is
+  missed.** CR 603.10a: sacrificing your only Cleric to Relic Vial's own
+  ability should still trigger the drain (its ruling); the card is drawn but
+  no life is lost or gained. `scenarios/unconfirmed/triggers-open.scn`.
 - **A delayed trigger's "if any of those cards remain exiled" is checked only
   on resolution.** Glimpse the Impossible's end-step ability goes on the stack
   even when nothing remains exiled (CR 603.4 makes it an intervening "if");
@@ -294,6 +332,13 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
+- **An "As this enters, choose ..." choice is unseen by other replacements
+  that read it as the permanent enters.** Only the permanent's own "enters
+  with a counter for each ... of the chosen type" sees it
+  (`GameState::entering_chosen`; Banner of Kinship is right). Roaming Throne
+  choosing Bear under Metallic Mimic set to Bear gets no counter, and the
+  order of the two replacements is never offered.
+  `scenarios/unconfirmed/triggers-open.scn`.
 - **Zabaz adds nothing to the counters a modular creature enters with.** Its
   "that many plus one" applies to modular's death trigger only; modular's
   "enters with N +1/+1 counters" (CR 702.43a, 122.6) should get one more under
@@ -1076,154 +1121,12 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
-### Casting and costs
-
-- **A cast spell's record misses some changes to the spell.**
-  `casts_this_turn`, `cast_as`: the record is refreshed as the spell leaves
-  the stack through `move_object_now` only. "Another" for the permanent a
-  spell became has no link to the spell's record and is judged by its printed
-  values with a Leyline's types. No corpus card reaches it.
-- **`CantCastFrom` and `CantCastBy` judge the whole card's printed
-  characteristics, not the face being cast.** An Adventure or split half cast
-  from exile under Soulless Jailer. No test card.
-- **The offer for "costs {1} less for each creature tapped this way" may come
-  with no payable X.** It counts every untapped creature as tappable without
-  checking that the mana stays payable; X options are then checked exactly, so
-  when the creatures are the mana sources the offer can have no payable X. No
-  card known to hit it in play.
-- **"You may cast <filter> spells from among them" judges the exiled card.**
-  The filter reads the card's characteristics in exile, not the spell's; to
-  check against the rulings.
-- **A "once each turn" linked permission is used up by a cast made under an
-  impulse permission.** Maralen's `linked_once_use` looks only at the linked
-  permissions of the card's sources: a card both linked to such a source and
-  playable by an impulse permission (`PlayableExile`) would use up the
-  once-each-turn permission even when cast by the impulse one. No corpus card
-  does both.
-- **"Each land played this way enters tapped" is honoured only for a land
-  played from exile.** `CastRider::land_tapped` is read only when the land is
-  played from exile (put onto the battlefield with `Enter::tapped`, a
-  replacement-free "enters tapped"); a permission over a graveyard card with
-  the same rider would not tap it. Lightstall Inquisitor is right; no card
-  needs the graveyard case yet.
-- **A cast rider that adds a subtype without a finality counter drops the
-  subtype.** "Is a Vampire in addition to its other types" is applied only on
-  the path that puts a finality counter (Tarrian's Journal // The Tomb of
-  Aclazotz always has both), so a rider with a subtype and no finality would
-  lose the type.
-- **A third "This spell costs ... less to cast if ..." line on one card would
-  overwrite the second.** `CardDef::cond_cost2`. No card known.
-- **`buyback sacrifice 3 Island` is refused, so a buyback cost of several
-  permanents cannot be written.** The compiler refuses it; `buyback sacrifice
-  land` (one permanent) works. Walk the Aeons.
-- **`blight X` as a spell's additional cost always prints and enforces its
-  cap.** "X can't be greater than the greatest toughness among creatures you
-  control" is always applied (right for Soul Immolation); an uncapped "blight
-  X" would need a flag.
-- **Carth the Lion's extra loyalty counter is put on before the rest of the
-  cost.** An approximation to check against the rulings.
-- **Inferno Trap judges a source as a creature when it first dealt damage.** A
-  source that became or stopped being a creature between two damage events is
-  judged at the first; to check against the rulings.
-- **A modal spell cast while another spell resolves has no scenario.** The
-  Caretaker's or Captain Sisko's free casts face the modal spell's dilemma as
-  any cast does; untested.
-
-### Mana and payment
-
-- **The Phyrexian life bans (Platinum Emperion, Karn's Sylex) apply in
-  `payable` only.** Other callers of the payment planner that pass a life
-  total could still pay a Phyrexian symbol with life; tested on spells, not
-  on activated abilities.
-- **Damping Sphere's {C} keeps the restriction of the mana it replaced.**
-  Eldrazi Temple under the Sphere makes one {C} still spendable only on
-  colorless Eldrazi. No ruling settles it.
-- **Cost changes to mana abilities with a mana cost apply only where the
-  payment planner uses them.** Not audited.
-- **"One mana of any type" offers colors only when a color is possible.**
-  Reflecting Pool.
-
-### Triggered abilities
-
-- **Ward abilities are recognized by shape, so a non-ward trigger worded like
-  ward is treated as ward.** `triggers.rs` `is_ward` takes any "becomes the
-  target of a spell or ability an opponent controls" trigger whose only effect
-  is "counter it unless ... pays/sacrifices", so under Nowhere to Run such a
-  trigger (Frost Titan's) would also stop triggering. Frost Titan is now in
-  the corpus with a trigger of that shape; the pairing has not been run.
-- **A leaves-the-battlefield trigger granted by a permanent that leaves at the
-  same time may be missed.** The pre-check looks at the departing object's own
-  grants, not at grants that left with it. Not reproduced with an Aura
-  granting its own creature a dies trigger
-  (`scenarios/m5/granted-leaves-together.scn`); a permanent granting a leaves
-  trigger to other permanents is untested (no corpus card).
-- **Hushbringer suppresses a dying card's own "put into a graveyard from
-  anywhere" trigger.** `trigger never permanent when creature enters or dies`
-  suppresses every trigger of the dying event (dies, leaves-the-battlefield,
-  "put into a graveyard from the battlefield"); its rulings let a "put into a
-  graveyard from anywhere" ability of the dying card itself still trigger. No
-  corpus card combines them.
-- **"It" in a reflexive trigger on a token may read the wrong object.** It may
-  read the token where the text means the triggering object.
-- **Early template-author cards may read "it" as the source where the text
-  means another object.** Cards written by the template author before the
-  back-reference rules were settled; not audited.
-- **A reflexive ability after an attach is given the host as its object.**
-  `Effect::Reflexive` gives the reflexive ability the last permanent the
-  resolution attached something to (`ThisWayLog::attached`) when it created
-  nothing. The existing cards with an attach before "when you do" (the
-  Equipment "attach it ... When you do, equipped creature fights", Curse of
-  the Werefox) don't read the object; check a future card reading `that
-  creature` there.
-- **A trigger's object filter with a count bound restricts only in a cast
-  trigger.** A filter such as "with mana value equal to this creature's power"
-  is filled in a cast trigger; other trigger kinds don't fill the bound. None
-  known in the corpus.
-- **Phytotitan's "their next upkeep" is untested for a stolen Phytotitan.**
-  The engine uses the card owner's upkeep.
-- **A mulligan's shuffle fires shuffle triggers.** Shuffle triggers fire on
-  every `shuffle_library`, a mulligan's too; no card is on the battlefield
-  then, so nothing is known to be affected.
-
 ### Replacement and prevention
 
 - **A kicked `instead` over a divided prevention reportedly loses the
   division.** Pollen Remedy (not written): unkicked each target gets the full
   shield, kicked the player's damage is not prevented. An unchecked report,
   not reproduced.
-- **Mill and "one or more" draw replacements see only `mill` and `draw_n`.**
-  The Water Crystal, Quantum Riddler: other draw paths are not audited.
-  Mulligan draws don't use `draw_n`, but no permanent exists to see them.
-- **The mid-decision snapshot gate misses regeneration and the first shield
-  counter.** `may_need_mid_decision`: `Effect::Regenerate` is not in
-  `Effect::asks`, so a resolution that makes a regeneration shield and then
-  destroys that permanent, with another destruction replacement on it, would
-  ask without a snapshot. `shield_counters` turns on only once a shield
-  counter is in the game, so a resolution that puts the first one and then
-  deals damage or destroys, with another such replacement in play, would too.
-  No corpus card reaches it.
-- **The gate for judging an entering permanent as it would exist is too
-  narrow.** `entering_characteristics` (CR 614.12): the gate counts
-  battlefield permanents with a layer 4 or 5 static, not emblems or stored
-  effects, and not ability- or power-changing statics. A permanent put onto
-  the battlefield earlier by the same instruction is left out only during a
-  resolution, and only as a source of effects. No corpus card reaches it.
-- **An "As this enters, choose ..." choice is unseen by other replacements
-  that read it as the permanent enters.** The permanent's own "enters with a
-  counter for each ... of the chosen type" replacement asks first and the zone
-  change reuses the answer (`GameState::entering_chosen`; Banner of Kinship is
-  right); another replacement reading the choice as the permanent enters (none
-  known) would still see none.
-- **A one-kind "plus one" counter replacement adds one to every kind.** Only
-  doubling is limited to its kind; a permanent entering with several kinds
-  gets one more of each. No card has a one-kind "that many plus one".
-- **"Wasn't cast" is judged by the zone the card enters from.**
-  `Replaces::EntersUncast` (Containment Priest, Hallowed Moonlight,
-  Mistcaller) would miss a card put onto the battlefield from the stack
-  without being cast. No such case is known.
-- **Wilt-Leaf Liege's discard replacement is not offered as a choice beside
-  madness.** The Liege has no madness, so nothing is affected unless it is
-  granted.
 
 ### Continuous effects and characteristics
 
@@ -1366,6 +1269,15 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Casting and costs
 
+- **A graveyard permission's `lands tapped` rider doesn't tap the land.**
+  `CastRider::land_tapped` is read only for a land played from exile
+  (Lightstall Inquisitor, right); the same rider on a permission over
+  graveyard cards would let the land enter untapped.
+- **A cast rider that adds a subtype without `finality` drops the subtype.**
+  "Is a Vampire in addition to its other types" is applied only on the path
+  that puts a finality counter, which Tarrian's Journal always has.
+- **A third "This spell costs ... less to cast if ..." line on one card
+  overwrites the second.** `CardDef::cond_cost2` holds two; no card has three.
 - **A bare `X` in a spell with no {X} and no X cost reads 0.** "deals X damage
   ... and you gain X life, where X is ..." gates with the X doing nothing;
   write the count twice (Profane Prayers, Feast of Flesh, Lantern Flare).
@@ -1478,6 +1390,15 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Triggered abilities
 
+- **`that creature` in a reflexive ability after an attach names the host.**
+  `Effect::Reflexive` gives the ability the last permanent the resolution
+  attached something to when it created nothing. Curse of the Werefox and
+  Novel Nunchaku mean the host; a card meaning another creature would be
+  wrong.
+- **A count bound in a trigger's object filter restricts only in a cast
+  trigger.** "With mana value equal to this creature's power" is filled in a
+  cast trigger; other trigger kinds don't fill the bound, so they match
+  without it. No non-cast trigger has one.
 - **A back-reference after a target in a trigger names the triggering object,
   not the target.** `that creature` after `choose target creature that player
   controls` in a combat damage trigger, `that card` inside `if that land is
