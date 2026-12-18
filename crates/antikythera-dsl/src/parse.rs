@@ -23502,6 +23502,18 @@ impl P {
                 self.eat_words(&["the", "top", "card", "of", "your", "library"]);
                 Ok(Effect::Manifest)
             }
+            // `trickery target 1` (Tibalt's Trickery): of a spell target.
+            "trickery" => {
+                self.expect_word("target")?;
+                let n = self.number()?;
+                let Some(i) = usize::try_from(n).ok().and_then(|n| n.checked_sub(1)) else {
+                    return self.fail("`trickery target N`: N from 1");
+                };
+                if i >= self.targets.len() {
+                    return self.fail(format!("target {n} has not been declared"));
+                }
+                Ok(Effect::Trickery(u8::try_from(i).unwrap_or(0)))
+            }
             // `reshuffle permanents you own and reveal that many` (Glimpse
             // of Tomorrow).
             "reshuffle" => {

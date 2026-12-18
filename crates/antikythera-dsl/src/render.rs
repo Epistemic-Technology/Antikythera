@@ -16864,6 +16864,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // number of lands controlled by the player who controls the
         // fewest, then sacrifices the rest. Players sacrifice creatures and
         // discard cards the same way." (Restore Balance).
+        // Tibalt's Trickery, after "Counter target spell.".
+        Effect::Trickery(_) => Clause::imperative(
+            "choose 1, 2, or 3 at random. Its controller mills that many cards, then exiles cards from the top of their library until they exile a nonland card with a different name than that spell. They may cast that card without paying its mana cost. Then they put the exiled cards on the bottom of their library in a random order".to_string(),
+        ),
         // Glimpse of Tomorrow.
         Effect::ReshufflePermanents => Clause::imperative(
             "shuffle all permanents you own into your library, then reveal that many cards from the top of your library. Put all non-Aura permanent cards revealed this way onto the battlefield, then do the same for Aura cards, then put the rest on the bottom of your library in a random order".to_string(),

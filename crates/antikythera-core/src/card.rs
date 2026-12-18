@@ -10367,6 +10367,14 @@ pub enum Effect {
     /// in a random order." (Glimpse of Tomorrow): tokens count toward
     /// "that many" (the ruling).
     ReshufflePermanents,
+    /// "Choose 1, 2, or 3 at random. Its controller mills that many cards,
+    /// then exiles cards from the top of their library until they exile a
+    /// nonland card with a different name than that spell. They may cast
+    /// that card without paying its mana cost. Then they put the exiled
+    /// cards on the bottom of their library in a random order." (Tibalt's
+    /// Trickery, after "Counter target spell."): the `n`th target, as it
+    /// last existed, names the spell and its controller.
+    Trickery(u8),
     /// "Choose two target creatures controlled by the same player. That
     /// player sacrifices one of them of their choice." (Incriminate,
     /// Cannibalize, Trial of Agony): targets `first` and `first + 1`; the
@@ -10871,6 +10879,7 @@ impl Effect {
                 | Effect::SuspendTick
                 | Effect::Cascade
                 | Effect::Ripple
+                | Effect::Trickery(_)
                 | Effect::Counter {
                     dest: CounteredTo::LibraryTopOrBottom,
                     ..
@@ -20440,6 +20449,11 @@ impl CardPool {
             || def.abilities.iter().any(|a| {
                 matches!(a, AbilityDef::CostChange(cc)
                     if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)))
+                    // "Each nonland card in your graveyard has escape."
+                    // (Underworld Breach): escape's other cards are asked
+                    // as a spell is paid for.
+                    || matches!(a, AbilityDef::CardGrant(g)
+                        if matches!(g.grant, GrantedWay::Escape(_)))
             });
         def.mana_req = def.mana_cost.requirements(0);
         def.targeted_life = def

@@ -11999,6 +11999,13 @@ pub enum Effect {
     /// cards, then put the rest on the bottom of your library in a random
     /// order." (Glimpse of Tomorrow).
     ReshufflePermanents,
+    /// `trickery target 1` after `counter target spell`: "Choose 1, 2, or
+    /// 3 at random. Its controller mills that many cards, then exiles
+    /// cards from the top of their library until they exile a nonland card
+    /// with a different name than that spell. They may cast that card
+    /// without paying its mana cost. Then they put the exiled cards on the
+    /// bottom of their library in a random order." (Tibalt's Trickery).
+    Trickery(u8),
     /// `switch pt of target creature`: "Switch target creature's power
     /// and toughness until end of turn."
     SwitchPt {

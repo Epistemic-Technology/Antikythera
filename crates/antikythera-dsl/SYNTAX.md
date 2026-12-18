@@ -4906,6 +4906,14 @@ permanent matching, `your` the controller's; two players may choose the
 same one; `exile those permanents` exiles what anyone chose; no `the
 rest`); `choose up to 1 creature chosen`
 ("Choose up to one creature.", any player's) is remembered the same way.
+`counter target spell; trickery target 1` (Tibalt's Trickery): "Counter
+target spell. Choose 1, 2, or 3 at random. Its controller mills that many
+cards, then exiles cards from the top of their library until they exile a
+nonland card with a different name than that spell. They may cast that
+card without paying its mana cost. Then they put the exiled cards on the
+bottom of their library in a random order." The spell's name and
+controller are as it last existed; the rest happens even if it couldn't
+be countered (`decline "X"` in scenarios declines the cast).
 `reshuffle permanents you own and reveal that many` (Glimpse of
 Tomorrow): "Shuffle all permanents you own into your library, then reveal
 that many cards from the top of your library. Put all non-Aura permanent

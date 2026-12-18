@@ -318,3 +318,63 @@ scenario "glimpse of tomorrow: the opponent's permanents stay" {
   assert battlefield A count 3
 }
 
+
+scenario "tibalt's trickery on the opponent's creature: it's countered and they get the next nonland card with another name, free" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Tibalt's Trickery"
+  hand B: "Tarmogoyf"
+  library B: "Forest", "Forest", "Forest", "Tarmogoyf", "Dark Confidant", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Tibalt's Trickery" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert battlefield B contains "Dark Confidant"
+  assert battlefield B lacks "Tarmogoyf"
+  assert library B contains "Tarmogoyf"
+  assert exile B count 0
+}
+
+scenario "tibalt's trickery: the free card may be declined, and goes to the bottom with the rest" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Tibalt's Trickery"
+  hand B: "Tarmogoyf"
+  library B: "Forest", "Forest", "Forest", "Dark Confidant", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Tibalt's Trickery" targeting "Tarmogoyf" in response to "Tarmogoyf"
+  turn 2 B: decline "Dark Confidant"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Dark Confidant"
+  assert library B contains "Dark Confidant"
+  assert library B contains "Island"
+}
+
+scenario "tibalt's trickery on its caster's own spell: the combo casts a bolt for free" {
+  battlefield A: 3 "Mountain"
+  hand A: "Tibalt's Trickery", "Lightning Bolt"
+  library A: "Forest", "Forest", "Forest", "Lightning Bolt", "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Tibalt's Trickery" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Opt"
+  assert library A contains "Lightning Bolt"
+}
+
+scenario "tibalt's trickery: a spell that can't be countered still gives its controller the mill and the free card" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 6 "Forest"
+  hand A: "Tibalt's Trickery"
+  hand B: "Carnage Tyrant"
+  library B: "Forest", "Forest", "Forest", "Dark Confidant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Carnage Tyrant"
+  turn 2 A: cast "Tibalt's Trickery" targeting "Carnage Tyrant" in response to "Carnage Tyrant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Carnage Tyrant"
+  assert battlefield B contains "Dark Confidant"
+}

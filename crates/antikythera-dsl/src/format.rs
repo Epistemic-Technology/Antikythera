@@ -2892,6 +2892,7 @@ impl Fmt {
                 s
             }
             Effect::SwitchPt { to } => format!("switch pt of {}", self.recipient(*to, t)),
+            Effect::Trickery(n) => format!("trickery target {}", n + 1),
             Effect::ReshufflePermanents => {
                 "reshuffle permanents you own and reveal that many".to_string()
             }

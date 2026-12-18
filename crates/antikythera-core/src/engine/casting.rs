@@ -3626,6 +3626,56 @@ impl GameState {
         lib.splice(0..0, rest);
     }
 
+    /// `Effect::Trickery` (Tibalt's Trickery) for the countered `spell`:
+    /// its controller mills 1, 2, or 3 cards at random, then exiles cards
+    /// from the top of their library until a nonland card with a name
+    /// other than the spell's (as it last existed), which they may cast
+    /// without paying its mana cost; the rest of the exiled cards go on
+    /// the bottom of their library in a random order.
+    #[cold]
+    #[inline(never)]
+    fn trickery(&mut self, spell: ObjId) {
+        let obj = self
+            .objects
+            .get(spell)
+            .or_else(|| self.lki.get(&spell).map(|l| &l.object));
+        let Some(obj) = obj else {
+            return;
+        };
+        let (p, name) = (obj.controller, self.pool.get(obj.def).name.clone());
+        let n = rand::Rng::random_range(&mut self.rng, 1..=3u32);
+        self.mill(p, n);
+        let mut exiled: Vec<ObjId> = Vec::new();
+        let mut hit = None;
+        while let Some(top) = self.player(p).library.last().copied() {
+            let new = self.move_object(top, Zone::Exile, true);
+            let d = self.pool.get(self.objects[new].def);
+            if !d.is_land() && d.name != name {
+                hit = Some((new, top));
+                break;
+            }
+            exiled.push(new);
+        }
+        // The decision names the card as it was in the library, which
+        // existed before the resolution began (a split card or an
+        // Adventure asks for its face as `offer_exile_cast_by` does).
+        if let Some((h, shown)) = hit
+            && !(if self.effect_cast_faces(h).as_slice() == [self.objects[h].def] {
+                self.offer_exile_cast_shown(h, AltCast::Free, p, shown)
+            } else {
+                self.offer_exile_cast_by(h, AltCast::Free, p)
+            })
+        {
+            exiled.push(h);
+        }
+        rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
+        for id in exiled {
+            if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
+                self.move_object(id, Zone::Library, false);
+            }
+        }
+    }
+
     fn choose_for(&mut self, ctx: &mut EffectCtx, spec: &crate::card::ChooseFor) {
         let mut players: SmallVec<[Option<PlayerId>; 4]> = SmallVec::new();
         match spec.who {
@@ -24885,6 +24935,11 @@ impl GameState {
             Effect::ChooseFor(spec) => self.choose_for(ctx, spec),
             Effect::Balance(kinds) => self.balance(kinds),
             Effect::ReshufflePermanents => self.reshuffle_permanents(ctx.controller),
+            Effect::Trickery(n) => {
+                if let Some(Target::Object(id)) = ctx.targets.get(usize::from(*n)).copied() {
+                    self.trickery(id);
+                }
+            }
             Effect::PickTarget {
                 first,
                 by_controller,
