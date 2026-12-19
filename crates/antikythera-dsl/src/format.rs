@@ -2243,6 +2243,10 @@ impl Fmt {
                 the_player,
                 count,
             } => match who {
+                // Abundant Harvest.
+                _ if f.chosen == Some(crate::ast::OfChosen::ChosenKind) => {
+                    "reveal until card of selected kind".to_string()
+                }
                 // `reveal until nonland card with mana value 3 or less`.
                 None if f.mana_value.is_some()
                     && !f.status.mana_value_x
@@ -9945,6 +9949,7 @@ fn of_chosen(c: crate::ast::OfChosen) -> &'static str {
         OfChosen::ColorOfChoice => "of color of choice",
         OfChosen::CreatureTypeOfChoice => "of creature type of choice",
         OfChosen::ChosenQuality => "of chosen quality",
+        OfChosen::ChosenKind => "of selected kind",
         OfChosen::ThatName => "with that name",
         OfChosen::ChosenName => "with chosen name",
     }
@@ -11669,6 +11674,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             "whenever a player casts a spell they don't own".to_string()
         }
         Trigger::CastsNotOwned { .. } => "whenever you cast a spell you don't own".to_string(),
+        Trigger::EnchantedCastsLaterOrCopies => {
+            "whenever enchanted player casts later or copies spell".to_string()
+        }
         Trigger::UntapsDuringUntapStep => {
             "whenever you untap one or more permanents during your untap step".to_string()
         }
@@ -16456,6 +16464,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
             "nonbasic land card name".to_string()
         }
         ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::LandOrNonland => "land or nonland".to_string(),
         ChoiceKind::Number {
             min: 0,
             max: u8::MAX,

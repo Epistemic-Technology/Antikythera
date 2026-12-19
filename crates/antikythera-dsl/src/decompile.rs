@@ -4401,6 +4401,7 @@ impl Decompiler<'_> {
                 play_card: false,
             },
             TriggerSpec::CastsNotOwned { whose } => Trigger::CastsNotOwned { whose: *whose },
+            TriggerSpec::EnchantedCastsLaterOrCopies => Trigger::EnchantedCastsLaterOrCopies,
             TriggerSpec::UntapsDuringUntapStep => Trigger::UntapsDuringUntapStep,
             TriggerSpec::PlayerDealtDamage { enchanted, combat } => Trigger::PlayerDealtDamage {
                 enchanted: *enchanted,
@@ -5703,6 +5704,7 @@ impl Decompiler<'_> {
             CoreChoiceKind::CardName { nonland, look } => ChoiceKind::CardName { nonland, look },
             CoreChoiceKind::CardNameOf(k) => ChoiceKind::CardNameOf(k),
             CoreChoiceKind::Parity => ChoiceKind::Parity,
+            CoreChoiceKind::LandOrNonland => ChoiceKind::LandOrNonland,
             CoreChoiceKind::CreatureTypeIn { types, len } => ChoiceKind::CreatureTypeIn(
                 types[..usize::from(len)]
                     .iter()

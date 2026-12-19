@@ -5860,6 +5860,7 @@ impl Compiler<'_> {
             },
             ChoiceKind::CardNameOf(k) => CoreChoiceKind::CardNameOf(*k),
             ChoiceKind::Parity => CoreChoiceKind::Parity,
+            ChoiceKind::LandOrNonland => CoreChoiceKind::LandOrNonland,
             ChoiceKind::CreatureTypeIn(names) => {
                 let mut types = [antikythera_core::card::Subtype::default(); 8];
                 for (t, n) in types.iter_mut().zip(names) {
@@ -11336,6 +11337,7 @@ impl Compiler<'_> {
                 }
             }
             Trigger::CastsNotOwned { whose } => TriggerSpec::CastsNotOwned { whose: *whose },
+            Trigger::EnchantedCastsLaterOrCopies => TriggerSpec::EnchantedCastsLaterOrCopies,
             Trigger::UntapsDuringUntapStep => {
                 TriggerSpec::Batch(Box::new(TriggerSpec::UntapsDuringUntapStep))
             }

@@ -843,6 +843,7 @@ is paid; with {Q} in the same cost the source isn't one of them.
 | `whenever you discard one or more cards` | once for the cards you discard together (CR 603.2c), counted as `that much` ("put that many +1/+1 counters", "deals that much damage"); cards discarded before the next time a player gets priority count as together. Cycling a card discards it |
 | `whenever you sacrifice one or more Food` | once for the matching permanents you sacrifice together (CR 603.2c), counted as `that much` |
 | `they lose 2 life`, `deal 2 damage to they` | The triggering player written "they" ("Whenever a player casts a noncreature spell, they lose 2 life.") and "them" as an object ("... deals 2 damage to them"); the same player as `that player`. In a "when this enters" trigger with targets (whose triggering player is you) "they" is the first target's controller, or that player: `triggered whenever this enters: destroy target permanent an opponent controls; they create 1 "Treasure"` ("They create a Treasure token.", Vraska, the Cutting Glare) |
+| `whenever enchanted player casts later or copies spell` | "Whenever enchanted player casts a spell other than the first spell they cast each turn or copies a spell" (Curse of Shaken Faith): the player the Aura enchants; a spell they cast once they have cast another this turn (whether or not this was on the battlefield then), and each copy of a spell they put on the stack. `they` is that player. |
 | `destroy target artifact or enchantment or nonbasic land an opponent controls; that player may search land card with basic land type to battlefield` | Outside a trigger, `that player` after a target permanent an opponent controls is that permanent's controller: "Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, ..." (Boseiju, Who Endures). `that opponent` likewise, printed "that opponent", and after `gain control of` that target it is the player who controlled it as it was targeted: `gain control of target nonland permanent an opponent controls indefinitely; that opponent draws 3 cards` ("Gain control of target nonland permanent an opponent controls. That opponent draws three cards.", Rules of Acquisition). Three alternatives whose last is a "non"-qualified noun print as a list ("artifact, enchantment, or nonbasic land"). |
 | `target creature you control loses all abilities and becomes blue Dragon Illusion base 4/4 and gains flying` | With base power and toughness and `and gains`, the loss prints between them: "becomes a blue Dragon Illusion with base power and toughness 4/4, loses all abilities, and gains flying" (Dance of the Skywise). |
 | `you may it assigns no combat damage this turn` | "you may have it assign no combat damage this turn" (Cloak of Confusion). |
@@ -6939,6 +6940,10 @@ becomes a 0/0 Elemental creature with haste. It's still a land." (Cosmium
 Confluence: "It's still a land." when the filter is a land or a land
 type), `...; that token gains vigilance, trample until end of turn` "It
 gains vigilance and trample until end of turn." (Season of Gathering).
+`choose land or nonland; reveal until card of selected kind` ("Choose land or
+nonland. Reveal cards from the top of your library until you reveal a card
+of the chosen kind.", Abundant Harvest; scenarios: `choose "1"` land, `"2"`
+nonland), chosen as the effect resolves.
 `choose card type artifact or enchantment` ("Choose artifact or
 enchantment.", Season of Gathering) chooses one of those card types as the
 effect resolves (CR 608.2d; scenarios: `choose "1"` for the first), for

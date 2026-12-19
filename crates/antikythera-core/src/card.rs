@@ -2575,6 +2575,13 @@ impl ObjFilter {
             // "with mana value of the chosen quality" (odd or even).
             // "without mana value of the chosen quality" (Ashling's
             // Prerogative): the other parity (zero is even).
+            // "a card of the chosen kind" (Abundant Harvest).
+            crate::state::Chosen::LandOrNonland(true) => {
+                f.types = f.types.with(CardType::Land);
+            }
+            crate::state::Chosen::LandOrNonland(false) => {
+                f.not_types = f.not_types.with(CardType::Land);
+            }
             crate::state::Chosen::Parity(odd) => {
                 let odd = odd != f.status.not_chosen;
                 f.mana_value = Some((if odd { Cmp::Odd } else { Cmp::Even }, 0));
@@ -11532,6 +11539,9 @@ pub enum ChoiceKind {
     /// "choose odd or even" (Zero is even.): `Chosen::Parity`, for
     /// "with mana value of the chosen quality".
     Parity,
+    /// "Choose land or nonland." (Abundant Harvest):
+    /// `Chosen::LandOrNonland`, for "a card of the chosen kind".
+    LandOrNonland,
     /// "choose a card name", "choose a nonland card name" (CR 201.3):
     /// `Chosen::Card`. The names offered are those of the cards in the
     /// game (any zone, either player's), since naming another card has no
@@ -13528,6 +13538,13 @@ pub enum TriggerSpec {
     /// another player's, cast from exile or wherever a permission allows):
     /// the spell is the triggering object.
     CastsNotOwned { whose: Who },
+    /// "Whenever enchanted player casts a spell other than the first spell
+    /// they cast each turn or copies a spell" (Curse of Shaken Faith): a
+    /// spell cast by the player the source is attached to (CR 303.4),
+    /// once they've cast another this turn, or a copy of a spell they put
+    /// on the stack (CR 707.10). The spell is the triggering object, the
+    /// player the triggering player.
+    EnchantedCastsLaterOrCopies,
     /// "Whenever you're dealt combat damage" (`combat`), "Whenever
     /// enchanted player is dealt damage" (`enchanted`: the player the
     /// source, a Curse, is attached to; otherwise its controller): once
@@ -14677,6 +14694,7 @@ impl TriggerSpec {
             | TriggerSpec::CastThis
             | TriggerSpec::PlaysLand { .. }
             | TriggerSpec::CastsNotOwned { .. }
+            | TriggerSpec::EnchantedCastsLaterOrCopies
             | TriggerSpec::Expends(_) => WATCH_CAST,
             TriggerSpec::BecomesTarget(_)
             | TriggerSpec::TargetedBy { .. }

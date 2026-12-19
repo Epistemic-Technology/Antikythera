@@ -488,3 +488,85 @@ scenario "Echoes of Eternity: a colored spell isn't copied and its triggers happ
   assert battlefield A contains 1 "Elvish Visionary"
   assert hand A count 1
 }
+
+# ---- Curse of Shaken Faith ---------------------------------------------------
+
+scenario "Curse of Shaken Faith: the enchanted player's second spell of the turn costs them 2 life, the first doesn't" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Mountain", "Grizzly Bears"
+  hand A: "Curse of Shaken Faith"
+  hand B: "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Shaken Faith" targeting player B
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 16
+  assert life B 18
+}
+
+scenario "Curse of Shaken Faith: a spell cast before the Curse arrived still counts as the first" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Curse of Shaken Faith"
+  hand B: "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Shock" targeting player A
+  turn 1 B: wait
+  turn 1 A: cast "Curse of Shaken Faith" targeting player B
+  turn 1 A: wait
+  turn 1 precombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 16
+  assert life B 18
+}
+
+scenario "Curse of Shaken Faith: a copy of a spell counts too" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Mountain"
+  hand A: "Curse of Shaken Faith"
+  hand B: "Lightning Bolt", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Shaken Faith" targeting player B
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Reverberate" targeting "Lightning Bolt"
+  run_to turn 2 end
+  assert life B 16
+}
+
+# ---- Abundant Harvest --------------------------------------------------------
+# "Choose land or nonland. Reveal cards from the top of your library until
+# you reveal a card of the chosen kind." (`choose "1"` is land, `"2"`
+# nonland.)
+
+scenario "Abundant Harvest choosing nonland: the first nonland card to hand, the lands revealed to the bottom" {
+  battlefield A: "Forest"
+  hand A: "Abundant Harvest"
+  library A: "Island", "Swamp", "Grizzly Bears", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abundant Harvest"
+  turn 1 A: choose "2"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+  assert library A count 3
+  run_to turn 3 precombat_main
+  assert hand A contains "Mountain"
+}
+
+scenario "Abundant Harvest choosing land: the first land card to hand" {
+  battlefield A: "Forest"
+  hand A: "Abundant Harvest"
+  library A: "Grizzly Bears", "Shock", "Island", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abundant Harvest"
+  turn 1 A: choose "1"
+  run_to turn 1 end
+  assert hand A contains "Island"
+  assert hand A count 1
+  run_to turn 3 precombat_main
+  assert hand A contains "Mountain"
+}

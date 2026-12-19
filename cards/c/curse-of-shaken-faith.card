@@ -1,0 +1,7 @@
+card "Curse of Shaken Faith" {
+  oracle_id 297494f0-1f79-4f77-b68b-6ed858e21f4e
+  cost {1}{R}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered whenever enchanted player casts later or copies spell: this deals 2 damage to they
+}

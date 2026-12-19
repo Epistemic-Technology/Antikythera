@@ -24,18 +24,18 @@ open faults are in `KNOWN-ISSUES.md`.
 | Casting and costs | 36 | 217 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 157 |
-| Triggered abilities | 61 | 241 |
+| Triggered abilities | 61 | 240 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 75 | 287 |
+| Zones, digs and searches | 75 | 286 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 27 |
 | Players, life and multiplayer | 32 | 122 |
 | Keyword mechanics | 41 | 142 |
-| Choices and randomness | 34 | 116 |
+| Choices and randomness | 33 | 115 |
 | Counts, conditions and one-off effects | 25 | 138 |
 | Wording families and the rest | 21 | 169 |
 
@@ -556,7 +556,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Kaldra; Kitsune Mystic // Autumn-Tail, Kitsune Sage; Dancing Sword;
   Knowledge Pool; Inferno of the Star Mounts; Quicksilver Fountain; Multiple
   Choice; Firesong and Sunspeaker; Springheart Nantuko.
-- **Filtered cast triggers.** [12] The first {X} spell each turn; a spell cast
+- **Filtered cast triggers.** [11] The first {X} spell each turn; a spell cast
   from your graveyard, library or exile, or "from anywhere other than their
   hand"; a spell sharing a creature type; a spell "with one or more targets";
   "casts or copies"; a mana value bound. Cards: Zimone, Infinite Analyst;
@@ -564,9 +564,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Hero; Voracious Bibliophile; Rivaz of the Claw ("a Dragon creature spell
   from your graveyard"); Ghostly Pilferer ("cast from anywhere other than
   their hand", also entering); Rocco, Street Chef ("a player plays a land or
-  casts a spell from exile"); Curse of Shaken Faith ("enchanted player casts a
-  spell other than the first each turn or copies a spell"); Mage Hunter
-  ("casts or copies"); Imminent Doom (mana value equal to the source's
+  casts a spell from exile"); Mage Hunter ("casts or copies"); Imminent Doom (mana value equal to the source's
   counters, "deals that much damage").
 - **Phasing in or out as an event or an effect.** [8] Includes a trigger on a
   permanent that "phases in". Cards: Warping Wurm; Teferi's Imp; Shimmering
@@ -1154,7 +1152,7 @@ open faults are in `KNOWN-ISSUES.md`.
   exiled); Green Sun's Twilight; Eivor, Wolf-Kissed; Birthing Ritual;
   Stomping Slabs; Alrund, God of the Cosmos // Hakka, Whispering Raven.
 - **Reveal-until with a stopping condition taken from another object or a
-  choice.** [10] Reveal cards from a library until a card that matches a
+  choice.** [9] Reveal cards from a library until a card that matches a
   chosen name or kind, or a bound taken from another object, is reached.
   Cards: Jodah, the Unifier ("lesser mana value" than the cast spell); Plargg,
   Dean of Chaos // Augusta, Dean of Order (a mana-value bound, then cast
@@ -1162,8 +1160,8 @@ open faults are in `KNOWN-ISSUES.md`.
   creature); Reweave (shares a card type with the sacrificed permanent);
   Chaotic Transformation (shares a card type with each exiled permanent);
   Kethek, Crucible Goliath (compared against the sacrificed creature); Tunnel
-  Vision (the chosen name); Abundant Harvest (a chosen
-  kind); Invasion of Alara // Awaken the Maelstrom; Codie, Vociferous Codex.
+  Vision (the chosen name); Invasion of Alara // Awaken the Maelstrom; Codie,
+  Vociferous Codex.
 - **Returns from every graveyard, from another player's graveyard, or by each
   player.** [11] Each player returns cards from their graveyard, or cards
   return from all graveyards or from a graveyard that isn't yours. Cards:
@@ -2040,8 +2038,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"Choose two colors".** [1] A choice of two colors that later text reads.
   Cards: Tablet of the Guilds.
 - **A permanent sharing a card type with the entering permanent, chosen by its
-  controller.** [1] The entering permanent's controller chooses the permanent
-  that shares a type with it. Cards: Confusion in the Ranks.
+  controller.** [1] The entering permanent's controller chooses the trigger's
+  target (a permanent another player controls that shares a card type with
+  the entering one), and the two are exchanged: the engine has no target
+  chosen by a player other than the trigger's controller. Cards: Confusion in
+  the Ranks.
 - **A number chosen at random, with protection from mana values.** [1] The
   random number sets the mana value the protection reads; protection is from
   each of the other mana values. Cards: Haktos the Unscarred.
@@ -2054,8 +2055,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **You choosing the greatest-power creature a target opponent controls.** [1]
   The spell's controller, not the opponent, picks among the tied creatures.
   Cards: Fall of the Impostor.
-- **"Choose land or nonland".** [1] A two-way choice that a reveal-until then
-  reads to decide which card to keep. Cards: Abundant Harvest.
 - **"You choose for each player".** [1] A conditional change of who makes each
   player's choice. Cards: Mythos of Snapdax.
 - **An untargeted creature chosen on resolution as a recipient.** [1] A

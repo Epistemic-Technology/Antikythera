@@ -367,6 +367,9 @@ pub enum Chosen {
     Card([u8; 3]),
     /// Odd (`true`) or even, for "with mana value of the chosen quality".
     Parity(bool),
+    /// Land (`true`) or nonland, for "a card of the chosen kind"
+    /// (Abundant Harvest).
+    LandOrNonland(bool),
     /// A number ("Choose a number between 0 and 10.").
     Number(u8),
     /// A card type ("choose a card type other than creature").

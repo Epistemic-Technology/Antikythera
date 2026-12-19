@@ -2296,6 +2296,24 @@ impl GameState {
                     && self.objects.get(*obj)?.controller == w.controller)
                     .then_some((None, Some(w.controller)))
             }
+            // Curse of Shaken Faith: the enchanted player's second and later
+            // spells each turn, and their copies.
+            (
+                TriggerSpec::EnchantedCastsLaterOrCopies,
+                Event::Cast { player, spell, .. } | Event::SpellCopied { player, spell, .. },
+            ) => {
+                if self.attached_player_of(w.source)? != *player {
+                    return None;
+                }
+                let later = matches!(event, Event::SpellCopied { .. })
+                    || self
+                        .cast_this_turn
+                        .iter()
+                        .filter(|r| r.caster == *player)
+                        .count()
+                        >= 2;
+                later.then_some((Some(*spell), Some(*player)))
+            }
             // CR 108.3: the spell's owner isn't its caster.
             (TriggerSpec::CastsNotOwned { whose }, Event::Cast { player, spell, .. }) => {
                 let owner = self.objects.get(*spell)?.owner;

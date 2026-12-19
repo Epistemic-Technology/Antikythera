@@ -6420,6 +6420,7 @@ fn of_chosen(c: OfChosen) -> &'static str {
         OfChosen::ColorOfChoice => " of the color of your choice",
         OfChosen::CreatureTypeOfChoice => " of the creature type of your choice",
         OfChosen::ChosenQuality => " with mana value of the chosen quality",
+        OfChosen::ChosenKind => " of the chosen kind",
         OfChosen::ThatName => " with that name",
         OfChosen::ChosenName => " with the chosen name",
     }
@@ -7033,6 +7034,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::LandType(lands) if lands.len() == 5 => "a basic land type".to_string(),
         ChoiceKind::Named(names) => or_list(names),
         ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::LandOrNonland => "land or nonland".to_string(),
         // "As this creature enters, choose a number." (Sanctum Prelate).
         ChoiceKind::Number {
             min: 0,
@@ -24947,6 +24949,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 ChoiceKind::Named(names) => or_list(names),
                 ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::LandOrNonland => "land or nonland".to_string(),
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
                 ChoiceKind::CreatureTypeIn(types) => or_list(types),
                 ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
@@ -31503,6 +31506,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever a player casts a spell they don't own".to_string()
         }
         Trigger::CastsNotOwned { .. } => "whenever you cast a spell you don't own".to_string(),
+        Trigger::EnchantedCastsLaterOrCopies => "whenever enchanted player casts a spell other than the first spell they cast each turn or copies a spell".to_string(),
         Trigger::UntapsDuringUntapStep => {
             "whenever you untap one or more permanents during your untap step".to_string()
         }

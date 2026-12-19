@@ -1,0 +1,6 @@
+card "Abundant Harvest" {
+  oracle_id 34841228-31ac-48ac-b6d6-486b5e1e07dd
+  cost {G}
+  type Sorcery
+  spell: choose land or nonland; reveal until card of selected kind; put that card into hand and the rest on bottom of library random
+}

@@ -18501,6 +18501,13 @@ impl GameState {
                     self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
                 return Chosen::Parity(k == 0);
             }
+            ChoiceKind::LandOrNonland => {
+                let options = vec![Choice::Mode(0), Choice::Mode(1)];
+                let labels = vec!["land".to_string(), "nonland".to_string()];
+                let k =
+                    self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
+                return Chosen::LandOrNonland(k == 0);
+            }
             // "look at an opponent's hand, then choose a card type other
             // than creature": `choose "N"`, the card types in CR 205.2a's
             // order, the excepted one left out.
@@ -27049,6 +27056,7 @@ impl GameState {
                     | Chosen::Option(_)
                     | Chosen::Card(_)
                     | Chosen::Parity(_)
+                    | Chosen::LandOrNonland(_)
                     | Chosen::Number(_)
                     | Chosen::CardType(_)
                     | Chosen::Player(_) => return,
@@ -27192,6 +27200,7 @@ impl GameState {
                         | Chosen::Option(_)
                         | Chosen::Card(_)
                         | Chosen::Parity(_)
+                        | Chosen::LandOrNonland(_)
                         | Chosen::Number(_)
                         | Chosen::CardType(_)
                         | Chosen::Player(_),

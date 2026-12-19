@@ -1606,6 +1606,10 @@ impl P {
         if self.eat_words(&["odd", "or", "even"]) {
             return Ok(ChoiceKind::Parity);
         }
+        // "Choose land or nonland." (Abundant Harvest).
+        if self.eat_words(&["land", "or", "nonland"]) {
+            return Ok(ChoiceKind::LandOrNonland);
+        }
         // "choose a number between 0 and 10"; "choose a number." (any).
         if self.at_word("number") && !self.at_words(&["number", "between"]) {
             self.pos += 1;
@@ -16918,8 +16922,20 @@ impl P {
                 } else {
                     None
                 };
-                let filter = self.filter()?;
-                self.expect_word("card")?;
+                // `reveal until card of selected kind` (Abundant Harvest,
+                // after `choose land or nonland`; not "chosen", which reads
+                // as a chosen act).
+                let filter =
+                    if count.is_none() && self.eat_words(&["card", "of", "selected", "kind"]) {
+                        Filter {
+                            chosen: Some(OfChosen::ChosenKind),
+                            ..Filter::default()
+                        }
+                    } else {
+                        let f = self.filter()?;
+                        self.expect_word("card")?;
+                        f
+                    };
                 let passive = self.eat_words(&["is", "revealed"]);
                 let the_player = !passive && self.eat_words(&["worded", "the", "player"]);
                 Ok(Effect::RevealUntil {
@@ -23591,8 +23607,17 @@ impl P {
             "reveal" if self.at_word("until") => {
                 self.pos += 1;
                 self.revealed = true;
-                let mut filter = self.filter()?;
-                self.expect_word("card")?;
+                // `reveal until card of selected kind` (Abundant Harvest).
+                let mut filter = if self.eat_words(&["card", "of", "selected", "kind"]) {
+                    Filter {
+                        chosen: Some(OfChosen::ChosenKind),
+                        ..Filter::default()
+                    }
+                } else {
+                    let f = self.filter()?;
+                    self.expect_word("card")?;
+                    f
+                };
                 // `reveal until nonland card with mana value 3 or less`:
                 // "until you reveal a nonland card with mana value 3 or
                 // less" (Treasure Keeper): the mana value after the noun.
@@ -34050,6 +34075,18 @@ impl P {
         // Minister): that player is the caster.
         if self.eat_words(&["a", "player", "casts", "a", "spell", "they", "don't", "own"]) {
             return Ok(Trigger::CastsNotOwned { whose: Who::Any });
+        }
+        // Curse of Shaken Faith.
+        if self.eat_words(&[
+            "enchanted",
+            "player",
+            "casts",
+            "later",
+            "or",
+            "copies",
+            "spell",
+        ]) {
+            return Ok(Trigger::EnchantedCastsLaterOrCopies);
         }
         // "enchanted player is dealt damage", "you're dealt combat damage".
         if self.eat_words(&["enchanted", "player", "is", "dealt"]) {

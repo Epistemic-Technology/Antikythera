@@ -2905,6 +2905,9 @@ pub enum OfChosen {
     /// `of chosen quality`: "with mana value of the chosen quality" (odd
     /// or even, chosen earlier).
     ChosenQuality,
+    /// `reveal until card of selected kind`: "a card of the chosen kind"
+    /// (land or nonland, Abundant Harvest).
+    ChosenKind,
     /// `with that name`: "with that name" (after "Choose a card name.").
     ThatName,
     /// `with chosen name`: "with the chosen name".
@@ -3095,6 +3098,8 @@ pub enum ChoiceKind {
     /// `odd or even`: "odd or even" (Zero is even.), for `of chosen
     /// quality`.
     Parity,
+    /// `land or nonland`: "Choose land or nonland." (Abundant Harvest).
+    LandOrNonland,
     /// `creature type among Elemental, Elf, Faerie`: "Elemental, Elf, or
     /// Faerie" (at most eight).
     CreatureTypeIn(Vec<String>),
@@ -7644,6 +7649,9 @@ pub enum Trigger {
     CastsNotOwned {
         whose: Who,
     },
+    /// `whenever enchanted player casts later or copies spell`
+    /// (`TriggerSpec::EnchantedCastsLaterOrCopies`, Curse of Shaken Faith).
+    EnchantedCastsLaterOrCopies,
     /// `whenever enchanted player is dealt damage` (a Curse's player),
     /// `whenever you're dealt combat damage`, `whenever you're dealt
     /// damage`: that player is `that player` ("they").
