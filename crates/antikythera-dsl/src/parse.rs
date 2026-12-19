@@ -3672,6 +3672,32 @@ impl P {
                 Ok(Ability::HexproofFrom(filter))
             }
             // `opening hand reveal first upkeep: ...`.
+            "opening" if self.at_words(&["opening", "hand", "reveal", "when"]) => {
+                self.pos += 3;
+                self.in_trigger = true;
+                let trigger = self.trigger()?;
+                if !matches!(
+                    trigger,
+                    Trigger::CastsSpell { .. } | Trigger::CastsFiltered { .. }
+                ) {
+                    return self.fail("an opening hand reveal's trigger is a cast trigger");
+                }
+                self.cast_trigger = true;
+                self.self_trigger = true;
+                self.no_trigger_obj = no_trigger_object(&trigger);
+                self.no_trigger_amount = no_trigger_amount(&trigger);
+                let effects = self.effects_body()?;
+                if !self.targets.is_empty() {
+                    return self.fail("an opening hand reveal has no targets");
+                }
+                Ok(Ability::OpeningHandReveal {
+                    step: Step::Upkeep,
+                    whose: Who::Any,
+                    after: false,
+                    effects,
+                    on: Some(Box::new(trigger)),
+                })
+            }
             "opening" if self.at_words(&["opening", "hand", "reveal"]) => {
                 self.pos += 3;
                 let whose = if self.eat_word("your") {
@@ -3697,6 +3723,7 @@ impl P {
                     whose,
                     after,
                     effects,
+                    on: None,
                 })
             }
             "opening" if self.at_words(&["opening", "hand"]) => {
@@ -5539,6 +5566,11 @@ impl P {
                 let token = self.eat_word("token");
                 self.end_stmt()?;
                 Ok(Ability::CantBeSacrificed { token })
+            }
+            "mulligan" if self.at_words(&["mulligan", "exile", "hand"]) => {
+                self.pos += 3;
+                self.end_stmt()?;
+                Ok(Ability::MulliganExile)
             }
             "power-up" if self.word_at(1).as_deref() == Some("again") => {
                 self.pos += 2;

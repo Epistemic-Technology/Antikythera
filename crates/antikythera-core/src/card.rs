@@ -16582,6 +16582,12 @@ pub enum AbilityDef {
     /// "Each power-up ability of permanents you control can be activated
     /// an additional time." (Wonder Man, Hollywood Hero; CR 702.193a).
     PowerUpAgain,
+    /// "Any time you could mulligan and this card is in your hand, you may
+    /// exile all the cards from your hand, then draw that many cards."
+    /// (Serum Powder; CR 103.5): offered beside keeping and mulliganing,
+    /// as often as such a card is in the hand; the player then decides
+    /// again, with the mulligans taken so far.
+    MulliganExile,
     /// "During your turn, as long as you haven't activated an exhaust
     /// ability this turn, you may activate exhaust abilities as though they
     /// haven't been activated." (Elvish Refueler; CR 702.177a): the
@@ -16749,6 +16755,7 @@ impl AbilityDef {
             | AbilityDef::Landwalk(_)
             | AbilityDef::HandSize { .. }
             | AbilityDef::PowerUpAgain
+            | AbilityDef::MulliganExile
             | AbilityDef::ExhaustAgain
             | AbilityDef::CantBeSacrificed
             | AbilityDef::ExtraVote { .. }
@@ -16800,6 +16807,7 @@ impl AbilityDef {
             | AbilityDef::Landwalk(_)
             | AbilityDef::HandSize { .. }
             | AbilityDef::PowerUpAgain
+            | AbilityDef::MulliganExile
             | AbilityDef::ExhaustAgain
             | AbilityDef::CantBeSacrificed
             | AbilityDef::ExtraVote { .. }

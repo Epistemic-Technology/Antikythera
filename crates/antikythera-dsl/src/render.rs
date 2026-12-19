@@ -20561,7 +20561,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
                 _ => false,
             };
-            let who = if named { "they pay" } else { "its controller pays" };
+            // "Whenever an opponent casts a spell, counter it unless that
+            // player pays {1}." (Chancellor of the Annex): the caster
+            // named by the trigger.
+            let opponent_cast = |t: &Trigger| {
+                matches!(
+                    t,
+                    Trigger::CastsSpell {
+                        whose: Who::Opponents,
+                        noncreature: false,
+                        instant_or_sorcery: false,
+                        or_copy: false,
+                    }
+                )
+            };
+            let caster = matches!(ctx.current, Some(Ability::Triggered { trigger, .. }) if opponent_cast(trigger))
+                || matches!(ctx.current, Some(Ability::OpeningHandReveal { on: Some(t), .. }) if opponent_cast(t));
+            let who = if named {
+                "they pay"
+            } else if caster {
+                "that player pays"
+            } else {
+                "its controller pays"
+            };
             // "For each spell and ability your opponents control, counter
             // it unless its controller pays {4}." (Whirlwind Denial).
             if *to == Recipient::OpponentsStack {
@@ -40195,6 +40217,18 @@ fn conditional_static(
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "You choose an artifact or creature card from it, then choose an
+    // artifact or creature card from their graveyard. Exile the chosen
+    // cards." (Dreams of Steel and Oil): a card from the revealed hand and
+    // one of the same kind from that player's graveyard.
+    if let Some((head, rest)) = text.split_once(". You choose ")
+        && let Some((what, tail)) = rest.split_once(" from it and exile that card. Exile ")
+        && tail == format!("{} from that player's graveyard.", lowercase_first(what))
+    {
+        text = format!(
+            "{head}. You choose {what} from it, then choose {what} from their graveyard. Exile the chosen cards."
+        );
+    }
     // "Reveal cards ... until you reveal a card with that name, then put
     // that card into your hand. Exile all other cards revealed this way,
     // and you lose 1 life for each of the exiled cards." (Spoils of the
@@ -44194,6 +44228,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "Each power-up ability of permanents you control can be activated an additional time."
                 .to_string()
         }
+        Ability::MulliganExile => "Any time you could mulligan and this card is in your hand, you may exile all the cards from your hand, then draw that many cards.".to_string(),
         Ability::YouCantSacrifice(f) => {
             format!("You can't sacrifice {}.", filter_phrase(f, card, true))
         }
@@ -44264,10 +44299,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             whose,
             after,
             effects,
+            on,
         } => {
             let mut ctx = Ctx::new(card, lookup, &[]);
             ctx.current = Some(a);
+            ctx.trigger = on.as_deref();
             let when = match (step, whose) {
+                // "when each opponent casts their first spell of the game"
+                // (Chancellor of the Annex).
+                _ if on.is_some() => "when each opponent casts their first spell of the game",
                 (Step::Upkeep, Who::You) => "at the beginning of your first upkeep",
                 (Step::Upkeep, _) => "at the beginning of the first upkeep",
                 _ => "at the beginning of your first main phase of the game",

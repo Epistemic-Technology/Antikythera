@@ -1,0 +1,7 @@
+card "Serum Powder" {
+  oracle_id 4e734493-9cb8-4409-8a30-cc15d519a27e
+  cost {3}
+  type Artifact
+  mana {C}
+  mulligan exile hand
+}

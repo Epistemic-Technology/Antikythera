@@ -551,7 +551,14 @@ impl GameState {
             // "When you lose control of that Equipment, unattach it." (Ogre
             // Geargrabber): with no duration it waits until it triggers,
             // once (CR 603.7c).
-            if !dt.this_turn && !matches!(t.trigger, TriggerSpec::YouLoseControl(_)) {
+            // "If you do, when each opponent casts their first spell of
+            // the game" (Chancellor of the Annex): the next such event.
+            if !dt.this_turn
+                && !matches!(
+                    t.trigger,
+                    TriggerSpec::YouLoseControl(_) | TriggerSpec::Next(_)
+                )
+            {
                 continue;
             }
             let (spec, once) = match &t.trigger {

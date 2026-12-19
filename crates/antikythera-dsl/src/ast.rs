@@ -3704,11 +3704,19 @@ pub enum Ability {
     /// beginning of your first main phase of the game"); `after` puts the
     /// time last ("If you do, scry 3 at the beginning of your first
     /// upkeep.").
+    ///
+    /// `opening hand reveal when an opponent casts a spell: ...`: "If you
+    /// do, when each opponent casts their first spell of the game, ..."
+    /// (Chancellor of the Annex): the delayed trigger waits for the next
+    /// such event, once; created before the game begins, the first spell
+    /// an opponent casts is their first of the game. `step` and `whose`
+    /// are unused.
     OpeningHandReveal {
         step: Step,
         whose: Who,
         after: bool,
         effects: Vec<Sentence>,
+        on: Option<Box<Trigger>>,
     },
     /// `trigger again another Elemental you control`: "If a triggered
     /// ability of another Elemental you control triggers, it triggers an
@@ -3828,6 +3836,10 @@ pub enum Ability {
     /// `power-up again`: "Each power-up ability of permanents you control
     /// can be activated an additional time." (Wonder Man, Hollywood Hero).
     PowerUpAgain,
+    /// `mulligan exile hand`: "Any time you could mulligan and this card
+    /// is in your hand, you may exile all the cards from your hand, then
+    /// draw that many cards." (Serum Powder).
+    MulliganExile,
     /// `exhaust again`: "During your turn, as long as you haven't activated
     /// an exhaust ability this turn, you may activate exhaust abilities as
     /// though they haven't been activated." (Elvish Refueler).

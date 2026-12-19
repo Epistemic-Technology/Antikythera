@@ -4937,8 +4937,22 @@ impl Decompiler<'_> {
                     whose,
                     after: false,
                     effects,
+                    on: None,
                 },
-                _ => unreachable!("an opening hand reveal's delayed trigger is a step trigger"),
+                Ability::Triggered {
+                    trigger: crate::ast::Trigger::Next(t),
+                    effects,
+                    ..
+                } => Ability::OpeningHandReveal {
+                    step: antikythera_core::turn::Step::Upkeep,
+                    whose: antikythera_core::card::Who::Any,
+                    after: false,
+                    effects,
+                    on: Some(t),
+                },
+                _ => unreachable!(
+                    "an opening hand reveal's delayed trigger is a step or cast trigger"
+                ),
             },
             AbilityDef::TriggerAgain {
                 filter,
@@ -5117,6 +5131,7 @@ impl Decompiler<'_> {
                     .map(|c| self.static_cond(self.pool.condition(c))),
             },
             AbilityDef::PowerUpAgain => Ability::PowerUpAgain,
+            AbilityDef::MulliganExile => Ability::MulliganExile,
             AbilityDef::ExhaustAgain => Ability::ExhaustAgain,
             AbilityDef::CantBeSacrificed => Ability::CantBeSacrificed { token: false },
             AbilityDef::HandSize { whose, delta, set } => Ability::HandSize {

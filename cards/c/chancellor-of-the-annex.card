@@ -1,0 +1,9 @@
+card "Chancellor of the Annex" {
+  oracle_id 85c0a376-da6f-4f69-853c-a093708d0952
+  cost {4}{W}{W}{W}
+  type Creature — Phyrexian Angel
+  pt 5/6
+  opening hand reveal when an opponent casts a spell: counter that spell unless its controller pays {1}
+  keywords flying
+  triggered whenever an opponent casts a spell: counter it unless its controller pays {1}
+}

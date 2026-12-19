@@ -24,20 +24,20 @@ open faults are in `KNOWN-ISSUES.md`.
 | Casting and costs | 37 | 226 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 39 | 161 |
-| Triggered abilities | 62 | 247 |
+| Triggered abilities | 61 | 246 |
 | Replacement and prevention | 24 | 105 |
 | Continuous effects and characteristics | 49 | 125 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 77 | 294 |
+| Zones, digs and searches | 76 | 293 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 28 |
-| Players, life and multiplayer | 33 | 123 |
+| Players, life and multiplayer | 32 | 122 |
 | Keyword mechanics | 42 | 143 |
 | Choices and randomness | 34 | 116 |
 | Counts, conditions and one-off effects | 25 | 141 |
-| Wording families and the rest | 22 | 171 |
+| Wording families and the rest | 21 | 170 |
 
 ## The features with the most cards waiting
 
@@ -127,7 +127,9 @@ open faults are in `KNOWN-ISSUES.md`.
   the Revelation; Electrosiphon; Vault 112: Sadistic Simulation; Wheel of
   Potential; Amped Raptor; Blaster Hulk; Confiscation Coup ({E} equal to a
   count, as a payment); Jolted Awake; Die Young; Suppression Ray // Orderly
-  Plaza (any amount); Chthonian Nightmare (any amount); Primal Prayers;
+  Plaza (any amount, after tapping and stunning the creatures; then "up to
+  that many of the creatures tapped this way": no filter names creatures an
+  effect tapped); Chthonian Nightmare (any amount); Primal Prayers;
   Volatile Stormdrake.
 - **Casting or playing other players' cards.** [16] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. Cards:
@@ -712,10 +714,6 @@ open faults are in `KNOWN-ISSUES.md`.
   player". Cards: Elesh Norn // The Argent Etchings; Witch-king of Angmar.
 - **"For the first time each turn" on a trigger.** [2] *(wording)* Cards: Tale
   of Katara and Toph; Danny Pink.
-- **An opening-hand reveal with a delayed trigger on an opponent's first spell
-  of the game.** [1] "You may reveal this card from your opening hand. If you
-  do, when each opponent casts their first spell of the game". Cards:
-  Chancellor of the Annex.
 - **A delayed trigger at the declare attackers step of your next turn.** [1]
   Cards: Meandering Towershell.
 - **A trigger on a mana ability resolving, with the mana produced.** [1] "A
@@ -915,7 +913,9 @@ open faults are in `KNOWN-ISSUES.md`.
   creatures and creature cards in every zone that "are the chosen type",
   replacing their creature types. Cards: Alpine Moon (lands of the chosen name
   lose land types and abilities); Booby Trap; Gideon's Intervention; Runed
-  Halo; Serra's Emissary; Conspiracy ("are the chosen type" in every zone).
+  Halo; Serra's Emissary (you and creatures you control have protection
+  from the chosen card type: neither a player's protection from a quality
+  nor protection from a chosen card type has a form); Conspiracy ("are the chosen type" in every zone).
 - **Animated lands: "that's still a land" against "It's still a land." and
   plural lands.** [5] *(wording)* Cards: Nissa, Worldwaker; Living Lands;
   Nature's Revolt; Ambush Commander; Life // Death.
@@ -1336,9 +1336,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
   card comes back as an Aura enchantment with enchant and an ability it grants
   the enchanted permanent. Cards: Old-Growth Troll.
-- **One card each from a revealed hand and a graveyard.** [1] The effect picks
-  a card from the revealed hand and another from that player's graveyard.
-  Cards: Dreams of Steel and Oil.
 - **A reveal from the hand or the top of the library.** [1] The player reveals
   a card from either place. Cards: Eladamri, Korvecdal.
 - **One exile over the battlefield, graveyards and hands with one filter.**
@@ -1802,8 +1799,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Each player this creature attacked this turn.** [1] A per-turn record of
   the players a creature attacked; each of them loses the game. Cards: Angel
   of Destiny.
-- **A mulligan action.** [1] An action that may be taken any time you could
-  mulligan. Cards: Serum Powder.
 - **The starting player.** [1] Cards: Forsaken Crossroads.
 - **A chosen opponent and "the difference".** [1] Cards: Slithermuse.
 - **"Other than that player".** [1] Cards: Curse of Surveillance.
@@ -2363,7 +2358,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Restarting the game.** [1] Cards: Karn Liberated.
 - **Your commander.** [1] A reference to your commander as an object. Cards:
   Tome of Legends.
-- **A mulligan action.** [1] Cards: Serum Powder.
 - **Wording near-misses where the renderer is a few words off Oracle.**
   *(wording)* The card is expressed and the rendered text differs. Forms
   named: "your team controls", "defending player may pay", "that player or

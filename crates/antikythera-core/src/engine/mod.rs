@@ -976,14 +976,33 @@ impl GameState {
                 }
                 Flow::Mulligan { current, .. } => {
                     let mut options = vec![Choice::Keep];
+                    let mut labels = Vec::new();
                     if self.player(current).mulligans_taken < MAX_MULLIGANS {
                         options.push(Choice::Mulligan);
+                    }
+                    // Serum Powder (CR 103.5): `Accept` exiles the hand and
+                    // draws that many.
+                    if self.mulligan_exile_in_hand(current) {
+                        labels = options
+                            .iter()
+                            .map(|c| {
+                                if *c == Choice::Keep {
+                                    "keep".to_string()
+                                } else {
+                                    "mulligan".to_string()
+                                }
+                            })
+                            .collect();
+                        options.push(Choice::Accept);
+                        labels.push(
+                            "exile your hand, then draw that many cards (Serum Powder)".to_string(),
+                        );
                     }
                     return StepResult::Decision(Decision {
                         player: current,
                         kind: DecisionKind::Mulligan,
                         options,
-                        labels: Vec::new(),
+                        labels,
                     });
                 }
                 Flow::Bottoming { current, remaining } => {
@@ -2584,6 +2603,20 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one arm per (`Flow`, `Choice`) pair
     fn apply_choice(&mut self, player: PlayerId, choice: Choice) {
         match (self.flow_now(), choice) {
+            // "... you may exile all the cards from your hand, then draw
+            // that many cards." (Serum Powder): the same player decides
+            // again.
+            (Flow::Mulligan { current, .. }, Choice::Accept) => {
+                debug_assert_eq!(current, player);
+                let hand = self.player(current).hand.clone();
+                let n = hand.len();
+                for id in hand {
+                    self.move_object(id, Zone::Exile, false);
+                }
+                for _ in 0..n {
+                    self.draw(current);
+                }
+            }
             (
                 Flow::Mulligan {
                     mut kept,
@@ -3937,6 +3970,18 @@ impl GameState {
     /// The next card a player may begin the game with on the battlefield
     /// (CR 103.6a), in turn order from the starting player, skipping those
     /// already asked about.
+    /// Whether `p`'s hand holds a card with "Any time you could mulligan
+    /// and this card is in your hand, ..." (Serum Powder).
+    fn mulligan_exile_in_hand(&self, p: PlayerId) -> bool {
+        self.player(p).hand.iter().any(|id| {
+            self.pool
+                .get(self.objects[*id].def)
+                .abilities
+                .iter()
+                .any(|a| matches!(a, crate::card::AbilityDef::MulliganExile))
+        })
+    }
+
     fn next_opening_hand_card(&self, asked: &[ObjId]) -> Option<(PlayerId, ObjId)> {
         let mut p = self.starting_player;
         for _ in 0..self.num_players() {

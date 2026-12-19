@@ -13200,15 +13200,21 @@ impl Compiler<'_> {
                 step,
                 whose,
                 effects,
+                on,
                 ..
             } => {
                 let def = self.ability(&Ability::Triggered {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
-                    trigger: Trigger::BeginningOfStep {
-                        step: *step,
-                        whose: *whose,
+                    // "when each opponent casts their first spell of the
+                    // game": the next one, once.
+                    trigger: match on {
+                        Some(t) => Trigger::Next(t.clone()),
+                        None => Trigger::BeginningOfStep {
+                            step: *step,
+                            whose: *whose,
+                        },
                     },
                     condition: None,
                     targets: Vec::new(),
@@ -14175,6 +14181,7 @@ impl Compiler<'_> {
                 })
             }
             Ability::PowerUpAgain => AbilityDef::PowerUpAgain,
+            Ability::MulliganExile => AbilityDef::MulliganExile,
             Ability::ExhaustAgain => AbilityDef::ExhaustAgain,
             Ability::CantBeSacrificed { .. } => AbilityDef::CantBeSacrificed,
             // "You can't sacrifice Treasure tokens.": the permanents its

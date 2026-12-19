@@ -360,6 +360,47 @@ mod tests {
         assert!(by_name(&pool, "nope").is_none());
     }
 
+    /// "Any time you could mulligan and this card is in your hand, you may
+    /// exile all the cards from your hand, then draw that many cards."
+    /// (Serum Powder): offered with the mulligan decision; the same player
+    /// then decides again, having taken no mulligan.
+    #[test]
+    fn serum_powder_exiles_the_hand_and_draws_that_many() {
+        use antikythera_core::decision::{Choice, DecisionKind};
+        use antikythera_core::engine::{Engine, GameConfig};
+        use std::sync::Arc;
+        let pool = Arc::new(builtin_pool());
+        let deck = build(&pool, &[("Serum Powder", 40), ("Island", 20)]);
+        let config = GameConfig {
+            decks: vec![deck.clone(), deck],
+            starting_life: 20,
+            seed: 3,
+            logging: false,
+            sideboards: Vec::new(),
+        };
+        let mut engine = Engine::new(pool.clone(), &config);
+        let d = engine.current().decision().unwrap().clone();
+        assert_eq!(d.kind, DecisionKind::Mulligan);
+        let i = d.options.iter().position(|c| *c == Choice::Accept).unwrap();
+        assert!(d.labels[i].contains("Serum Powder"));
+        let p = d.player;
+        engine.step(u32::try_from(i).unwrap()).unwrap();
+        let st = engine.state();
+        assert_eq!(st.player(p).hand.len(), 7);
+        assert_eq!(st.player(p).library.len(), 46);
+        assert_eq!(st.player(p).mulligans_taken, 0);
+        let again = engine.current().decision().unwrap();
+        assert_eq!((again.kind, again.player), (DecisionKind::Mulligan, p));
+        // Kept, the player has drawn seven and bottoms none.
+        let keep = again
+            .options
+            .iter()
+            .position(|c| *c == Choice::Keep)
+            .unwrap();
+        engine.step(u32::try_from(keep).unwrap()).unwrap();
+        assert_eq!(engine.state().player(p).hand.len(), 7);
+    }
+
     /// A deck list file's sideboard reaches the game as the player's cards
     /// outside the game (CR 400.11a), and its record replays with it.
     #[test]

@@ -18,7 +18,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 180 |
 | 3. The engine chooses for the player | 49 |
-| 4. Multiplayer only | 13 |
+| 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 128 |
 | 7. Tools and performance | 50 |
@@ -1032,6 +1032,11 @@ Right with two players, wrong with three or more.
   joins all combat damage dealt at once as one batch (`join_batch`): with
   several opponents dealt damage in one step it triggers once, as written, but
   its triggering player is the first opponent only. Fblthp, Impossibly Lost.
+- **Chancellor of the Annex's revealed trigger meets only the first
+  opponent's first spell.** "When each opponent casts their first spell of
+  the game" is one delayed trigger that waits for the next spell an opponent
+  casts, once (`TriggerSpec::Next`); each opponent's first spell should be
+  met.
 
 ### Zones and hidden information
 

@@ -4505,7 +4505,12 @@ impl Fmt {
                 to, mana, x, dest, ..
             } => format!(
                 "counter {} unless its controller pays {mana}{}{}",
-                self.recipient(*to, t),
+                // A cast trigger's spell, as written (`that spell`,
+                // Chancellor of the Annex).
+                match to {
+                    Recipient::TriggeringObject => "that spell".to_string(),
+                    r => self.recipient(*r, t),
+                },
                 if *x == Num::X {
                     String::new()
                 } else {
@@ -15633,6 +15638,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::PowerUpAgain => {
             let _ = writeln!(out, "{indent}power-up again");
         }
+        Ability::MulliganExile => {
+            let _ = writeln!(out, "{indent}mulligan exile hand");
+        }
         Ability::YouCantSacrifice(f) => {
             let _ = writeln!(out, "{indent}you can't sacrifice {}", filter(f));
         }
@@ -15723,10 +15731,22 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             );
         }
         Ability::OpeningHandReveal {
+            effects,
+            on: Some(t),
+            ..
+        } => {
+            let head = format!(
+                "opening hand reveal {}",
+                trigger_text(t, false).replacen("whenever", "when", 1)
+            );
+            body(out, indent, &head, effects, &[], groups);
+        }
+        Ability::OpeningHandReveal {
             step,
             whose,
             after,
             effects,
+            on: None,
         } => {
             let head = format!(
                 "opening hand reveal {}first {}{}",

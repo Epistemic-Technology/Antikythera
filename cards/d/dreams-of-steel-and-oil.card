@@ -1,0 +1,6 @@
+card "Dreams of Steel and Oil" {
+  oracle_id 8c308ebf-df5e-4f47-9b97-5c31944fe91c
+  cost {B}
+  type Sorcery
+  spell: target opponent reveals hand exiling artifact or creature card; exile 1 artifact or creature card from that player's graveyard chosen
+}

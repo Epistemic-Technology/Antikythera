@@ -488,3 +488,97 @@ scenario "Nourishing Shoal cast for mana with X 3" {
   run_to turn 1 end
   assert life A 23
 }
+
+# Chancellor of the Annex revealed from the opening hand: the opponent's
+# first spell of the game is countered unless they pay {1}; only the first.
+scenario "Chancellor of the Annex revealed: the opponent's first spell is countered without {1} to spare" {
+  opening hand
+  hand A: "Chancellor of the Annex", "Plains"
+  hand B: "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Forest", "Forest"
+  turn 1 A: accept "Chancellor of the Annex"
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "Chancellor of the Annex revealed: only the first spell, the second resolves" {
+  opening hand
+  hand A: "Chancellor of the Annex", "Plains"
+  hand B: "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: accept "Chancellor of the Annex"
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  answer B: yes
+  run_to turn 2 begin_combat
+  turn 2 postcombat_main B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains 2 "Grizzly Bears"
+}
+
+scenario "Chancellor of the Annex not revealed: the opponent's first spell resolves" {
+  opening hand
+  hand A: "Chancellor of the Annex", "Plains"
+  hand B: "Grizzly Bears"
+  battlefield B: "Forest", "Forest"
+  turn 1 A: decline "Chancellor of the Annex"
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Chancellor of the Annex revealed: its controller's own spells aren't taxed" {
+  opening hand
+  hand A: "Chancellor of the Annex", "Grizzly Bears"
+  battlefield A: "Forest", "Forest"
+  turn 1 A: accept "Chancellor of the Annex"
+  run_to turn 1 precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Chancellor of the Annex on the battlefield taxes every opponent spell" {
+  battlefield A: "Chancellor of the Annex"
+  battlefield B: "Forest", "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Dreams of Steel and Oil exiles an artifact or creature card from the hand and one from the graveyard" {
+  battlefield A: "Swamp"
+  hand A: "Dreams of Steel and Oil"
+  hand B: "Grizzly Bears", "Wind Drake", "Lightning Bolt"
+  graveyard B: "Ornithopter", "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreams of Steel and Oil" targeting player B
+  turn 1 precombat_main A: discard "Wind Drake"
+  turn 1 precombat_main A: choose "Ornithopter"
+  run_to turn 1 end
+  assert exile B contains "Wind Drake"
+  assert exile B contains "Ornithopter"
+  assert hand B contains "Lightning Bolt"
+  assert hand B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Dreams of Steel and Oil with no such card in hand still exiles one from the graveyard" {
+  battlefield A: "Swamp"
+  hand A: "Dreams of Steel and Oil"
+  hand B: "Lightning Bolt"
+  graveyard B: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreams of Steel and Oil" targeting player B
+  run_to turn 1 end
+  assert exile B contains "Ornithopter"
+  assert hand B contains "Lightning Bolt"
+  assert known A "Lightning Bolt"
+}
