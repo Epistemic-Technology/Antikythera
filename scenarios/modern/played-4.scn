@@ -492,3 +492,244 @@ scenario "Volatile Stormdrake can't be targeted by an opponent's activated abili
   run_to turn 2 end
   assert graveyard A contains "Volatile Stormdrake"
 }
+
+# ---- Sovereigns of Lost Alara ------------------------------------------------
+# "Exalted. Whenever a creature you control attacks alone, you may search
+# your library for an Aura card that could enchant that creature, put it onto
+# the battlefield attached to that creature, then shuffle."
+
+scenario "Sovereigns of Lost Alara: a lone attacker gets an Aura from the library and exalted" {
+  battlefield A: "Sovereigns of Lost Alara", "Grizzly Bears"
+  library A: "Island", "Rancor", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 A: choose "Rancor"
+  run_to turn 3 end
+  assert attached "Rancor" to "Grizzly Bears"
+  assert life B 15
+  assert library A count 2
+}
+
+scenario "Sovereigns of Lost Alara: an Aura that couldn't enchant the attacker isn't found" {
+  battlefield A: "Sovereigns of Lost Alara", "Grizzly Bears"
+  library A: "Utopia Sprawl", "Daybreak Coronet", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 end
+  assert library A count 3
+  assert life B 17
+}
+
+scenario "Sovereigns of Lost Alara: Daybreak Coronet can be found for a creature that already has an Aura" {
+  battlefield A: "Sovereigns of Lost Alara", "Grizzly Bears", "Rancor" on "Grizzly Bears"
+  library A: "Daybreak Coronet", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 A: choose "Daybreak Coronet"
+  run_to turn 3 end
+  assert attached "Daybreak Coronet" to "Grizzly Bears"
+  assert life B 12
+}
+
+# ---- Aethermage's Touch ------------------------------------------------------
+# "Reveal the top four cards of your library. You may put a creature card
+# from among them onto the battlefield. It gains "At the beginning of your end
+# step, return this creature to its owner's hand." Then put the rest of the
+# cards revealed this way on the bottom of your library in any order."
+
+scenario "Aethermage's Touch on the opponent's turn: the creature stays until your own end step" {
+  battlefield A: 2 "Plains", 2 "Island"
+  library A: "Island", "Craw Wurm", "Forest", "Plains", "Mountain"
+  hand A: "Aethermage's Touch"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Aethermage's Touch"
+  turn 2 upkeep A: choose "Craw Wurm"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert hand A contains "Mountain"
+  run_to turn 3 cleanup
+  assert hand A contains "Craw Wurm"
+  assert battlefield A lacks "Craw Wurm"
+}
+
+scenario "Aethermage's Touch: declining puts all four on the bottom" {
+  battlefield A: 2 "Plains", 2 "Island"
+  library A: "Island", "Craw Wurm", "Forest", "Plains", "Mountain"
+  hand A: "Aethermage's Touch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aethermage's Touch"
+  turn 1 A: choose decline
+  run_to turn 1 end
+  assert library A count 5
+  assert battlefield A lacks "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert hand A contains "Mountain"
+}
+
+# ---- Wild Shape --------------------------------------------------------------
+# "Choose one. Until end of turn, target creature you control has that base
+# power and toughness, becomes that creature type, and gains that ability.
+# • 1/3 Turtle with hexproof. • 1/5 Spider with reach. • 3/3 Elephant with
+# trample." Ruling: it loses its other creature types; counters and pumps
+# still apply.
+
+scenario "Wild Shape: a Bear becomes a 3/3 Elephant with trample, keeping its counters" {
+  battlefield A: "Forest", "Grizzly Bears" with 1 +1/+1
+  hand A: "Wild Shape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wild Shape" mode 3 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert has "Grizzly Bears" trample
+  assert is "Grizzly Bears" Elephant
+  assert is not "Grizzly Bears" Bear
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 3 3
+  assert is "Grizzly Bears" Bear
+  assert has not "Grizzly Bears" trample
+}
+
+scenario "Wild Shape's Turtle mode in response to removal gives hexproof" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Wild Shape"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Wild Shape" mode 1 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 1 3
+  assert has "Grizzly Bears" hexproof
+}
+
+# ---- Harness the Storm -------------------------------------------------------
+# "Whenever you cast an instant or sorcery spell from your hand, you may cast
+# target card with the same name as that spell from your graveyard. (You
+# still pay its costs.)"
+
+scenario "Harness the Storm recasts the graveyard copy of the spell cast from hand, paying for it" {
+  battlefield A: "Harness the Storm", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: trigger "Harness the Storm" targeting auto
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A contains 2 "Lightning Bolt"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Harness the Storm: without the mana to pay, the card stays in the graveyard" {
+  battlefield A: "Harness the Storm", "Mountain"
+  hand A: "Lightning Bolt"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: trigger "Harness the Storm" targeting auto
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains 2 "Lightning Bolt"
+}
+
+scenario "Harness the Storm: no card of that name, no trigger" {
+  battlefield A: "Harness the Storm", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Shock"
+  assert untapped_count "Mountain" 1
+}
+
+# ---- Fraying Sanity ----------------------------------------------------------
+# "Enchant player. At the beginning of each end step, enchanted player mills
+# X cards, where X is the number of cards put into their graveyard from
+# anywhere this turn." Rulings: cards put there before it entered count; X
+# is counted as the trigger resolves, so a second copy doubles the first.
+
+scenario "Fraying Sanity mills as many cards as went to the graveyard this turn, earlier ones included" {
+  battlefield A: 3 "Island", "Mountain"
+  hand A: "Lightning Bolt", "Fraying Sanity"
+  battlefield B: "Grizzly Bears"
+  library B: "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Fraying Sanity" targeting player B
+  run_to turn 1 cleanup
+  assert library B count 5
+  assert graveyard B count 2
+  run_to turn 2 precombat_main
+  assert library B count 4
+}
+
+scenario "Fraying Sanity: with nothing put into the graveyard it mills nothing" {
+  battlefield A: 3 "Island"
+  hand A: "Fraying Sanity"
+  library B: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fraying Sanity" targeting player B
+  run_to turn 1 cleanup
+  assert library B count 3
+}
+
+scenario "Two Fraying Sanity: the second counts what the first milled" {
+  battlefield A: 6 "Island", "Mountain"
+  hand A: "Lightning Bolt", "Fraying Sanity", "Fraying Sanity"
+  battlefield B: "Grizzly Bears"
+  library B: 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fraying Sanity" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Fraying Sanity" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert library B count 5
+  assert graveyard B count 4
+}
+
+# ---- Invoke Calamity ---------------------------------------------------------
+# "You may cast up to two instant and/or sorcery spells with total mana value
+# 6 or less from your graveyard and/or hand without paying their mana costs.
+# If those spells would be put into your graveyard, exile them instead.
+# Exile Invoke Calamity."
+
+scenario "Invoke Calamity casts a graveyard sorcery and a hand instant for free, then exiles all three" {
+  battlefield A: 5 "Mountain"
+  hand A: "Invoke Calamity", "Lightning Bolt"
+  graveyard A: "Lava Axe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invoke Calamity"
+  turn 1 A: choose "Lava Axe"
+  turn 1 A: choose "Lightning Bolt"
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert exile A contains "Invoke Calamity"
+  assert exile A contains "Lava Axe"
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A count 0
+  assert untapped_count "Mountain" 0
+}
+
+scenario "Invoke Calamity: the total mana value caps the second spell" {
+  battlefield A: 5 "Mountain"
+  hand A: "Invoke Calamity", "Searing Spear"
+  graveyard A: "Lava Axe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invoke Calamity"
+  turn 1 A: choose "Lava Axe"
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A contains "Searing Spear"
+  assert exile A contains "Lava Axe"
+}

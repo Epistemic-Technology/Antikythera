@@ -21,23 +21,23 @@ open faults are in `KNOWN-ISSUES.md`.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 36 | 215 |
+| Casting and costs | 36 | 214 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 156 |
-| Triggered abilities | 61 | 237 |
+| Triggered abilities | 60 | 236 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 75 | 282 |
+| Zones, digs and searches | 73 | 277 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 27 |
 | Players, life and multiplayer | 32 | 120 |
 | Keyword mechanics | 41 | 141 |
-| Choices and randomness | 33 | 114 |
-| Counts, conditions and one-off effects | 25 | 138 |
-| Wording families and the rest | 21 | 169 |
+| Choices and randomness | 33 | 113 |
+| Counts, conditions and one-off effects | 25 | 136 |
+| Wording families and the rest | 21 | 168 |
 
 ## The features with the most cards waiting
 
@@ -108,10 +108,10 @@ open faults are in `KNOWN-ISSUES.md`.
   of Flesh (the first activated ability each turn); Kentaro, the Smiling Cat
   (by the spell's mana value); Thick-Skinned Goblin (echo costs replaced);
   Chorus of the Conclave; Ward of Bones; Damping Sphere.
-- **Free or {1} casts with filters.** [15] A cast without paying the mana
+- **Free or {1} casts with filters.** [14] A cast without paying the mana
   cost, or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
-  cap. Cards: Invoke Calamity; Finale of Promise; Kaya the Inexorable; Jadzi,
+  cap. Cards: Finale of Promise; Kaya the Inexorable; Jadzi,
   Oracle of Arcavios // Journey to the Oracle (a card revealed from the
   library cast for {1}); Ziatora's Envoy; Serra Paragon; Chandra, Pyromaster;
   Garth One-Eye; Master of Predicaments; Spark of Creativity; Panglacial Wurm;
@@ -550,7 +550,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **One-off trigger events and conditions.** [17] Each card needs its own
   trigger event or condition; the entry does not say which. Cards: Shuriken;
   Isildur's Fateful Strike; Evershrike; The Creation of Avacyn; Orvar, the
-  All-Form; Borborygmos and Fblthp; Heliod's Punishment; Dog Umbra; Helm of
+  All-Form ("if it targets one or more other permanents you control", then a
+  token copy of one of those targets, chosen as it resolves); Borborygmos and Fblthp; Heliod's Punishment; Dog Umbra; Helm of
   Kaldra; Kitsune Mystic // Autumn-Tail, Kitsune Sage; Dancing Sword;
   Knowledge Pool; Inferno of the Star Mounts; Quicksilver Fountain; Multiple
   Choice; Firesong and Sunspeaker; Springheart Nantuko.
@@ -714,8 +715,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"If this creature is on the battlefield" in a resolving ability.** [1] An
   effect conditional on the source still being on the battlefield. Cards:
   Durkwood Tracker.
-- **The triggering spell's name.** [1] A filter for cards with the same name
-  as the spell that caused the trigger. Cards: Harness the Storm.
 - **The triggering spell as a source.** [1] Cards: Sorcerer Class.
 - **Twice this turn with a choice among a damage batch.** [1] Cards: Kaito,
   Dancing Shadow.
@@ -1104,9 +1103,8 @@ open faults are in `KNOWN-ISSUES.md`.
   using another player's library); Knowledge Exploitation; Dead Man's Chest
   (impulse with a counted N); Mimeofacture; Denying Wind; Grinning Totem;
   Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [23] *(wording)* Cards whose dig, reveal or
-  impulse text renders differently from Oracle. Cards: Aethermage's Touch;
-  Animist's Awakening; Culmination of Studies; Dead Man's Chest; Mass
+- **Digs, reveals and impulses.** [22] *(wording)* Cards whose dig, reveal or
+  impulse text renders differently from Oracle. Cards: Animist's Awakening; Culmination of Studies; Dead Man's Chest; Mass
   Polymorph; Mirror-Mad Phantasm; Mnemonic Betrayal; Nashi, Moon Sage's Scion;
   Unlucky Witness; Spell Queller (its owner casting the exiled card);
   Quintorius, Loremaster; Skyclave Shade; Rashmi, Eternities Crafter; Plargg,
@@ -1208,11 +1206,11 @@ open faults are in `KNOWN-ISSUES.md`.
   cards exiled with this". Cards: Grimoire Thief; Jester's Scepter; Pyxis of
   Pandemonium; Uba Mask; Eye of the Storm; Panoptic Mirror; Wizard's
   Spellbook.
-- **Auras put onto the battlefield attached.** [6] A searched-for or returned
+- **Auras put onto the battlefield attached.** [5] A searched-for or returned
   Aura is put onto the battlefield attached to a given object, sometimes with
   a filter on the Aura. Cards: Storm Herald (from the graveyard); Academy
   Researchers (from the hand); Flickerform (exiled and returned with the
-  creature); Sovereigns of Lost Alara; Auratouched Mage; Curse of
+  creature); Auratouched Mage; Curse of
   Misfortunes.
 - **Graveyard order and the top card of a graveyard.** [7] Conditions and
   effects that read a card's position in the graveyard. Cards: Krovikan
@@ -1247,9 +1245,8 @@ open faults are in `KNOWN-ISSUES.md`.
   player may play cards exiled with this"); Magus of the Jar (each player
   returns the cards they exiled); Bottled Cloister ("you own" on an
   exiled-with choice).
-- **"From among them" and "the nonland card" in a dig.** [4] *(wording)*
-  Cards: Muxus, Goblin Grandee; Intuition; Duelist's Flame; Aethermage's
-  Touch.
+- **"From among them" and "the nonland card" in a dig.** [3] *(wording)*
+  Cards: Muxus, Goblin Grandee; Intuition; Duelist's Flame.
 - **A take or search filtered by a type shared with another object.** [3]
   Cards: Call to the Kindred (shares a creature type "with enchanted
   creature"); Tajuru Paragon ("with it"); Hiveheart Shaman ("doesn't share a
@@ -1303,9 +1300,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Cards: Fleshwrither.
 - **Casting this card from the library while searching.** [1] Cards:
   Panglacial Wurm.
-- **A graveyard card named as the triggering spell.** [1] A cast trigger that
-  picks a graveyard card with the same name as the spell cast. Cards: Harness
-  the Storm.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
   card comes back as an Aura enchantment with enchant and an ability it grants
   the enchanted permanent. Cards: Old-Growth Troll.
@@ -1340,8 +1334,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A graveyard activation ban.** [1] Cards: Ashes of the Abhorrent.
 - **Opening hand.** [1] An opening-hand action that puts the card onto the
   battlefield. Cards: Gemstone Caverns.
-- **The enchanted player and an owner's count.** [1] An Aura on a player that
-  counts cards by owner. Cards: Fraying Sanity.
 - **A reveal sized by the spell's mana value.** [1] Cards: Sunbird's
   Invocation.
 - **An ability usable from the battlefield or the graveyard.** [1] Cards:
@@ -2005,10 +1997,10 @@ open faults are in `KNOWN-ISSUES.md`.
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration; Scheming
   Fence.
-- **Modes as parameters of one sentence.** [2] Modes under a head that carries
+- **Modes as parameters of one sentence.** [1] Modes under a head that carries
   a sentence shared by all of them, each mode supplying only a parameter such
   as a token description. Cards: Genku, Future Shaper (each mode names a token
-  to create); Wild Shape.
+  to create).
 - **A choice between alternatives inside one effect.** [2] "Both gain your
   choice" of one keyword from a list for two creatures, "+X/+X or -X/-X" as a
   choice, and a choice among three keywords or counter kinds printed with
@@ -2082,22 +2074,20 @@ open faults are in `KNOWN-ISSUES.md`.
   convoked the spell); Din of the Fireherd (a sacrifice count taken from a
   counted value; the form doesn't parse); Soul Foundry; Unleash the Inferno;
   Reckless Crew; Righteous Authority.
-- **A filter that reads an earlier card's characteristics.** [15] Effects and
+- **A filter that reads an earlier card's characteristics.** [14] Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
   earlier in the effect or as a cost. Cards: Thought Prison; Mirror Golem;
-  Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal; Harness the
-  Storm; Fatal Grudge; Cloudstone Curio; Mirror Box; Chrome Replicator; Pyre
+  Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal; Fatal Grudge; Cloudstone Curio; Mirror Box; Chrome Replicator; Pyre
   of Heroes; Tajuru Paragon; Braids, Arisen Nightmare; Reweave;
   Spirit-Sister's Call.
-- **Counts of this turn's tallies.** [14] An amount counted over what has
+- **Counts of this turn's tallies.** [13] An amount counted over what has
   happened this turn that the engine does not track: damage dealt to
   opponents; opponents dealt damage; spells your opponents cast; tokens you
   created; cards put into graveyards; players who lost life; total mana value
   of spells you cast; cards an opponent drew; energy paid or lost; creatures
   that dealt combat damage; landfall-style counts. Cards: Gnoll War Band;
-  Estinien Varlineau; Delightful Discovery; Thalisse, Reverent Medium; Fraying
-  Sanity; Asmira, Holy Avenger; Reaper's Scythe; Call Forth the Tempest;
+  Estinien Varlineau; Delightful Discovery; Thalisse, Reverent Medium; Asmira, Holy Avenger; Reaper's Scythe; Call Forth the Tempest;
   Rootha, Mastering the Moment; Thought Sponge; Blaster Hulk; Indulge //
   Excess; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each
   opponent who was dealt damage"; also needs "each creature blocks this turn
@@ -2221,13 +2211,13 @@ open faults are in `KNOWN-ISSUES.md`.
   opponent); Sanctum of All; Sensei Golden-Tail; Tamiyo, Field Researcher (a
   delayed "whenever" over several targets); The Aesir Escape Valhalla; Urza,
   Lord Protector (meld); Vraska, Betrayal's Sting.
-- **Two statics, effects or durations in one sentence, or the reverse.** [19]
+- **Two statics, effects or durations in one sentence, or the reverse.** [18]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
   Legion Warboss; Doors of Durin; Lightning Runner ("If you pay"); Nahiri,
   Storm of Stone; Arlinn, the Pack's Hope // Arlinn, the Moon's Fury; Liliana
   of the Dark Realms; Life and Limb; Grand Master of Flowers; Glorfindel,
-  Dauntless Rescuer ("choose one and"); Wild Shape; Colfenor's Urn; Spectral
+  Dauntless Rescuer ("choose one and"); Colfenor's Urn; Spectral
   Shield; Tribal Golem; Tek; Vow of Flight; Varchild, Betrayer of Kjeldor;
   Tsagan, Raider Warlord; Persistent Constrictor; Ultimate Nullification.
 - **How a card refers to itself.** [16] *(wording)* The card's name where

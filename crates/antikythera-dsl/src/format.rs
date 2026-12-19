@@ -4785,6 +4785,9 @@ impl Fmt {
                         Some((spells, _)) => Some(spells),
                         None => f.as_ref(),
                     };
+                    if more.up_to > 0 {
+                        let _ = write!(s, "up to {} ", more.up_to);
+                    }
                     if let Some(f) = f {
                         s.push_str(&filter(f));
                         s.push(' ');
@@ -4793,6 +4796,9 @@ impl Fmt {
                         antikythera_core::card::CastFreeFrom::Exile => "spell from exile",
                         antikythera_core::card::CastFreeFrom::Hand => "spell from hand",
                         antikythera_core::card::CastFreeFrom::Graveyard => "spell from graveyard",
+                        antikythera_core::card::CastFreeFrom::HandOrGraveyard => {
+                            "spell from graveyard or hand"
+                        }
                         antikythera_core::card::CastFreeFrom::OpponentGraveyards => {
                             "spell from graveyard of each opponent"
                         }
@@ -4806,7 +4812,8 @@ impl Fmt {
                     if let Some(n) = max {
                         let _ = write!(
                             s,
-                            " with mana value {} {}",
+                            " with {}mana value {} {}",
+                            if more.total_mv { "total " } else { "" },
                             if more.exact_mv { "equal to" } else { "up to" },
                             num(*n)
                         );
@@ -5696,6 +5703,9 @@ impl Fmt {
                 }
                 if let Some(a) = &attach {
                     let _ = write!(t, " attached to {a}");
+                    if more.as_ref().is_some_and(|m| m.could_enchant) {
+                        t.push_str(" could enchant");
+                    }
                 }
                 if let Some((k, n, additional)) = more.as_ref().and_then(|m| m.counters) {
                     let _ = write!(
@@ -8580,6 +8590,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::TheyCast(f) => format!("they cast {} spell this turn", filter(f)),
         CountExpr::TargetMilled(_) => "library to graveyard of target player this turn".to_string(),
+        CountExpr::EnchantedCardsToGraveyard => {
+            "cards to graveyard of enchanted player this turn".to_string()
+        }
         CountExpr::SpellsCastButFirst => "spells cast this turn but first".to_string(),
         CountExpr::DiedStat(stat) => format!("{} of the creature that died", stat_word(*stat)),
         CountExpr::EnteredCount { filter: f, other } => format!(

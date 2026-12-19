@@ -1,0 +1,8 @@
+card "Sovereigns of Lost Alara" {
+  oracle_id 86e13e19-45df-4d73-8600-51b7caa3e6ab
+  cost {4}{W}{U}
+  type Creature — Spirit
+  pt 4/5
+  keywords exalted
+  triggered whenever creature you control attacks alone: you may search Aura card to battlefield attached to that creature could enchant
+}

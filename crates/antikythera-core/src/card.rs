@@ -526,6 +526,8 @@ pub enum CastFreeFrom {
     /// "from among cards you own in exile with dream counters on them"
     /// (Goliath Daydreamer): every exiled card, held to the filter.
     Exile,
+    /// "from your graveyard and/or hand" (Invoke Calamity).
+    HandOrGraveyard,
 }
 
 /// The rest of `Effect::CastFree`: "you may cast target instant card from
@@ -561,6 +563,14 @@ pub struct CastFreeMore {
     /// effect's controller.
     #[serde(default)]
     pub by_owner: bool,
+    /// "You may cast up to two ... spells": without a named card, as many
+    /// chosen one after another (0: one).
+    #[serde(default)]
+    pub up_to: u8,
+    /// "with total mana value 6 or less" (Invoke Calamity): `max_mv`
+    /// bounds the mana values of all the spells chosen together.
+    #[serde(default)]
+    pub total_mv: bool,
 }
 
 /// What `Effect::CastAmong` pays for the spell (CR 118.9).
@@ -3534,6 +3544,10 @@ pub enum CountExpr {
         count: TurnCount,
         target: Option<usize>,
     },
+    /// A turn count judged for the player the source Aura enchants ("the
+    /// number of cards put into their graveyard from anywhere this turn",
+    /// Fraying Sanity); 0 when it enchants no player.
+    HappenedToEnchanted(TurnCount),
     /// The count less `n`, at least 0 ("for each spell you've cast this
     /// turn other than the first").
     Less(u32, Box<CountExpr>),
@@ -3919,7 +3933,9 @@ impl CountExpr {
     /// using it must be recomputed as that changes (`history_static`).
     pub fn reads_history(&self) -> bool {
         match self {
-            CountExpr::Happened(_) | CountExpr::HappenedTo { .. } => true,
+            CountExpr::Happened(_)
+            | CountExpr::HappenedTo { .. }
+            | CountExpr::HappenedToEnchanted(_) => true,
             CountExpr::Times(_, c)
             | CountExpr::Plus(_, c)
             | CountExpr::Difference(_, c)
@@ -4095,6 +4111,7 @@ impl CountExpr {
             | CountExpr::CardTypesThisWay(_)
             | CountExpr::DifferentPowers(_)
             | CountExpr::HappenedTo { .. }
+            | CountExpr::HappenedToEnchanted(_)
             | CountExpr::DifferentManaValues { .. }
             | CountExpr::GreatestManaValueInExile
             | CountExpr::TriggerPtDifference
@@ -4650,6 +4667,11 @@ pub struct SearchMore {
     /// to it stays where it is (CR 303.4g).
     #[serde(default)]
     pub attach: Option<Recipient>,
+    /// "an Aura card that could enchant that creature" (Sovereigns of
+    /// Lost Alara): only cards that could legally be attached to the
+    /// `attach` host are found.
+    #[serde(default)]
+    pub could_enchant: bool,
     /// "Put that card into your hand if you control an Assassin.
     /// Otherwise, put that card on top of your library." (Loyal
     /// Inventor): while the pooled condition (`CardPool::condition`,

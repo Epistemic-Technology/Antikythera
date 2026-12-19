@@ -1,0 +1,6 @@
+card "Harness the Storm" {
+  oracle_id 38eaf0ea-8cdd-45f4-bfb9-0f8d0fcf863a
+  cost {2}{R}
+  type Enchantment
+  triggered whenever you cast instant or sorcery spell from your hand: cast now target with same name as that spell card from your graveyard
+}

@@ -1,0 +1,6 @@
+card "Invoke Calamity" {
+  oracle_id 5b3f041e-ad4a-47ea-bdc4-1be2353f2e18
+  cost {1}{R}{R}{R}{R}
+  type Instant
+  spell: cast free up to 2 instant or sorcery spell from graveyard or hand with total mana value up to 6 exile instead; exile this
+}

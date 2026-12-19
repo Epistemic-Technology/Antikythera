@@ -1450,6 +1450,10 @@ pub enum CountExpr {
     /// cards that were put into target player's graveyard from their
     /// library this turn", declaring the target (the `n`th).
     TargetMilled(usize),
+    /// `cards to graveyard of enchanted player this turn`: "the number of
+    /// cards put into their graveyard from anywhere this turn" (Fraying
+    /// Sanity), for the player this Aura enchants.
+    EnchantedCardsToGraveyard,
     /// `spells cast this turn but first`: "for each spell you've cast this
     /// turn other than the first".
     SpellsCastButFirst,
@@ -2661,6 +2665,11 @@ pub struct SearchMore {
     /// `to battlefield attached to this`: "put it onto the battlefield
     /// attached to this creature" (Boonweaver Giant, Bitterheart Witch).
     pub attach: Option<Recipient>,
+    /// `attached to that creature could enchant`: "search your library
+    /// for an Aura card that could enchant that creature, put it onto the
+    /// battlefield attached to that creature" (Sovereigns of Lost Alara):
+    /// only Auras that could be attached to the host are found.
+    pub could_enchant: bool,
     /// `to hand if you control Assassin else top`, `to hand if you
     /// control land named "Wastes" may battlefield tapped`: the found
     /// card goes to the first destination while the condition holds, the

@@ -1912,6 +1912,11 @@ impl GameState {
                 };
                 return p.map_or(0, |p| self.turn_count(count, p, ctx.source));
             }
+            CountExpr::HappenedToEnchanted(count) => {
+                return self
+                    .attached_player_of(ctx.source)
+                    .map_or(0, |p| self.turn_count(count, p, ctx.source));
+            }
             CountExpr::DifferentManaValues { filter, graveyard } => {
                 let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
                 let f = f.as_deref();
@@ -20661,7 +20666,9 @@ impl GameState {
             (false, true) => AltCast::FreeExile,
             (false, false) => AltCast::Free,
         };
-        let cap = max_mv.map(|n| self.eval_num(n, ctx));
+        // "with total mana value 6 or less" (`total_mv`): what is left of
+        // the total as each spell is chosen.
+        let cap = std::cell::Cell::new(max_mv.map(|n| self.eval_num(n, ctx)));
         // "an instant or sorcery spell with mana value equal to the number
         // of charge counters on this artifact" (Brain in a Jar): the
         // count as the effect happens.
@@ -20704,7 +20711,10 @@ impl GameState {
                 return false;
             }
             let mv = st.mana_value(o);
-            if cap.is_some_and(|c| if more.exact_mv { mv != c } else { mv > c }) {
+            if cap
+                .get()
+                .is_some_and(|c| if more.exact_mv { mv != c } else { mv > c })
+            {
                 return false;
             }
             if let Some(f) = filter {
@@ -20740,7 +20750,10 @@ impl GameState {
             }
             let fd = st.pool.get(face);
             let mv = fd.mana_cost.mana_value();
-            if cap.is_some_and(|c| if more.exact_mv { mv != c } else { mv > c }) {
+            if cap
+                .get()
+                .is_some_and(|c| if more.exact_mv { mv != c } else { mv > c })
+            {
                 return false;
             }
             if let Some(f) = filter {
@@ -20777,6 +20790,10 @@ impl GameState {
             None => match more.from {
                 CastFreeFrom::Hand => self.player(p).hand.clone(),
                 CastFreeFrom::Graveyard => self.player(p).graveyard.clone(),
+                CastFreeFrom::HandOrGraveyard => {
+                    let ps = self.player(p);
+                    ps.graveyard.iter().chain(ps.hand.iter()).copied().collect()
+                }
                 CastFreeFrom::OpponentGraveyards => Vec::new(),
                 // "from among cards you own in exile with dream counters
                 // on them": every exile, held to the filter.
@@ -20824,6 +20841,56 @@ impl GameState {
                 self.stack.push(t);
             }
             if castable.is_empty() {
+                continue;
+            }
+            // "up to two ... spells with total mana value 6 or less"
+            // (Invoke Calamity): one after another, each within what is
+            // left of the total.
+            if !named && more.up_to > 1 {
+                let mut left = castable;
+                for _ in 0..more.up_to {
+                    left.retain(|id| !chosen.contains(id) && any_face(self, *id));
+                    if left.is_empty() {
+                        break;
+                    }
+                    let mut options: Vec<Choice> = left
+                        .iter()
+                        .map(|id| match self.objects[*id].zone {
+                            Zone::Hand => Choice::Discard {
+                                card: *id,
+                                def: self.objects[*id].def,
+                            },
+                            _ => Choice::Target(Target::Object(*id)),
+                        })
+                        .collect();
+                    options.push(Choice::Done);
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                    let Some(&card) = left.get(k) else {
+                        break;
+                    };
+                    chosen.push(card);
+                    let mut faces = self.effect_cast_faces(card);
+                    faces.retain(|f| face_fits(self, card, *f));
+                    let face = self.choose_cast_face(p, card, &faces);
+                    // The spell's mana value: the face cast (a split
+                    // card's half, an MDFC's back; CR 709.3a, 712.8).
+                    if more.total_mv
+                        && let Some(c) = cap.get()
+                    {
+                        let o = &self.objects[card];
+                        let mv = if face == o.def && self.pool.get(face).layout != Layout::Split {
+                            self.mana_value(o)
+                        } else {
+                            self.pool.get(face).mana_cost.mana_value()
+                        };
+                        cap.set(Some(c.saturating_sub(mv)));
+                    }
+                }
+                // The first chosen is cast first: the last pending is.
+                let e = self.exile_casts.get_or_insert_with(Box::default);
+                for card in chosen.iter().rev() {
+                    e.pending.push((p, *card, alt));
+                }
                 continue;
             }
             // A target: "you may cast it" (each target in turn).
@@ -21463,6 +21530,24 @@ impl GameState {
         // "that player searches the top four cards of that library
         // instead" (Aven Mindcensor).
         let top_limit = self.search_limit(p);
+        // "an Aura card that could enchant that creature" (Sovereigns of
+        // Lost Alara): the host, if it is still on the battlefield.
+        let enchant_host: Option<Option<ObjId>> = match more.attach {
+            Some(r) if more.could_enchant => Some(
+                self.recipients(ctx, r)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Object(h) => Some(h),
+                        Target::Player(_) => None,
+                    })
+                    .filter(|h| {
+                        self.objects
+                            .get(*h)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    }),
+            ),
+            _ => None,
+        };
         let mut found: Vec<ObjId> = Vec::new();
         let mut declined = false;
         for (filter, name, n) in &slots {
@@ -21509,6 +21594,12 @@ impl GameState {
                                 .iter()
                                 .any(|f| &self.pool.get(self.objects[*f].def).name == card_name))
                         && !seen.contains(&(o.def, o.zone))
+                        && enchant_host.is_none_or(|h| {
+                            h.zip(self.pool.get(o.def).enchant())
+                                .is_some_and(|(h, s)| {
+                                    self.is_legal_attachment(s, h) && self.other_aura_ok(s, *id, h)
+                                })
+                        })
                     {
                         seen.push((o.def, o.zone));
                         options.push(Choice::Target(Target::Object(*id)));

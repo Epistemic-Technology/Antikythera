@@ -3501,10 +3501,13 @@ impl<'a> Ctx<'a> {
             }
             Recipient::AttachedController => {
                 self.attached_mentioned = true;
-                format!(
-                    "{}'s controller",
-                    filter_phrase(&Filter::enchanted(), self.card, false)
-                )
+                let host = filter_phrase(&Filter::enchanted(), self.card, false);
+                // A Curse's "enchanted player" is that player
+                // (`AttachedController` resolves to the enchanted player).
+                if host == "enchanted player" {
+                    return host;
+                }
+                format!("{host}'s controller")
             }
             Recipient::DamagedThisWay => "a creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
@@ -10859,6 +10862,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("{} they've cast this turn", spell_noun_plural(&noun)),
             )
         }
+        CountExpr::EnchantedCardsToGraveyard => (
+            "card put into their graveyard from anywhere this turn".to_string(),
+            "cards put into their graveyard from anywhere this turn".to_string(),
+        ),
         CountExpr::TargetMilled(_) => (
             "card that was put into target player's graveyard from their library this turn"
                 .to_string(),
@@ -21418,10 +21425,37 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 antikythera_core::card::CastFreeFrom::Exile => in_exile.as_str(),
                 antikythera_core::card::CastFreeFrom::Hand => "from your hand",
                 antikythera_core::card::CastFreeFrom::Graveyard => "from your graveyard",
+                antikythera_core::card::CastFreeFrom::HandOrGraveyard => {
+                    "from your graveyard and/or hand"
+                }
                 antikythera_core::card::CastFreeFrom::OpponentGraveyards => {
                     "from each opponent's graveyard"
                 }
             };
+            // "You may cast up to two instant and/or sorcery spells with
+            // total mana value 6 or less from your graveyard and/or hand
+            // without paying their mana costs. If those spells would be put
+            // into your graveyard, exile them instead." (Invoke Calamity).
+            if what.is_none() && more.up_to > 1 {
+                let kind = filter.as_ref().map_or(String::new(), |f| {
+                    format!("{} ", card_filter_phrase(f, ctx.card).trim().replace(" or ", " and/or "))
+                });
+                let mv = match max {
+                    Some(n) if more.total_mv => format!(" with total mana value {} or less", digits(*n)),
+                    Some(n) => format!(" with mana value {} or less", digits(*n)),
+                    None => String::new(),
+                };
+                let free = if more.paid { "" } else { " without paying their mana costs" };
+                let tail = if *exile {
+                    ". If those spells would be put into your graveyard, exile them instead"
+                } else {
+                    ""
+                };
+                return Clause::imperative(format!(
+                    "you may cast up to {} {kind}spells{mv} {from_words}{free}{tail}",
+                    count_words(Num::N(u32::from(more.up_to)), "one")
+                ));
+            }
             #[allow(clippy::single_match_else)] // the hand's long phrase
             let what = match what {
                 // "a card exiled with Krang & Shredder" (CR 607.2a).
@@ -23319,6 +23353,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if let Effect::Search { more: pm, .. } = &mut plain {
                     let mut m2 = (**m).clone();
                     m2.attach = None;
+                    m2.could_enchant = false;
                     *pm = (m2 != crate::ast::SearchMore::default()).then(|| Box::new(m2));
                 }
                 // "attached to this creature" / "this Equipment": the
@@ -23329,6 +23364,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.obj(a)
                 };
                 let mut c = clause(&plain, ctx);
+                // "for an Aura card that could enchant that creature, put
+                // it ..." (Sovereigns of Lost Alara).
+                if m.could_enchant {
+                    c.text = c.text.replacen(
+                        ", put ",
+                        &format!(" that could enchant {host}, put "),
+                        1,
+                    );
+                }
                 c.text = c.text.replacen(
                     "onto the battlefield",
                     &format!("onto the battlefield attached to {host}"),
@@ -30442,6 +30486,44 @@ fn its_controller_clause(inner: &[Sentence], ctx: &mut Ctx) -> (String, String) 
 
 /// Sentences as text: each capitalized and terminated, paragraphs on new
 /// lines.
+/// "Choose one. Until end of turn, target creature you control has that
+/// base power and toughness, becomes that creature type, and gains that
+/// ability. • 1/3 Turtle with hexproof. ..." (Wild Shape): modes that each
+/// make the same target one creature type with a base size and a keyword,
+/// the shared sentence in the head and each mode only its parameters.
+fn shape_modes(
+    a: &Ability,
+    modes: &[crate::ast::Mode],
+    card: &Card,
+    lookup: &dyn Lookup,
+) -> Option<String> {
+    const HEAD: &str = "Until end of turn, target creature you control becomes ";
+    if !matches!(a, Ability::Modal(_)) || modes.len() < 2 {
+        return None;
+    }
+    let mut out = "Choose one. Until end of turn, target creature you control has that base power and toughness, becomes that creature type, and gains that ability.".to_string();
+    for m in modes {
+        if m.name.is_some() {
+            return None;
+        }
+        let mut ctx = Ctx::new(card, lookup, &m.targets);
+        ctx.current = Some(a);
+        let text = sentences(&m.effects, &mut ctx);
+        let rest = text.strip_prefix(HEAD)?;
+        let rest = rest
+            .strip_prefix("an ")
+            .or_else(|| rest.strip_prefix("a "))?;
+        let (kind, rest) = rest.split_once(" with base power and toughness ")?;
+        let (size, kw) = rest.split_once(" and gains ")?;
+        let kw = kw.strip_suffix('.')?;
+        if kind.contains(' ') || size.contains(' ') || kw.contains([',', '.']) {
+            return None;
+        }
+        let _ = write!(out, "\n• {size} {kind} with {kw}.");
+    }
+    Some(out)
+}
+
 fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // "Search your library for any number of artifact cards, exile them,
     // then create that many 1/1 colorless Myr artifact creature tokens.
@@ -30454,7 +30536,22 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     const NEW_TARGETS_COPY: &str = ". You may choose new targets for the copy.";
     const NEW_TARGETS_THEN: &str = ". You may choose new targets for the copy, then ";
     const SHUFFLE_EXILE: &str = "Shuffle your library, then exile the top ";
+    const REST_ANY: &str = " onto the battlefield. Put the rest on the bottom of your library in any order. That creature gains \"";
     let out = sentences_inner(ss, ctx);
+    // "You may put a creature card from among them onto the battlefield.
+    // It gains "At the beginning of your end step, ..." Then put the
+    // rest of the cards revealed this way on the bottom of your library in
+    // any order." (Aethermage's Touch): the grant to the card put before
+    // the rest go to the bottom.
+    if let Some((head, gain)) = out.split_once(REST_ANY)
+        && head.starts_with("Reveal the top ")
+        && gain.ends_with('"')
+        && !gain[..gain.len() - 1].contains('"')
+    {
+        return format!(
+            "{head} onto the battlefield. It gains \"{gain} Then put the rest of the cards revealed this way on the bottom of your library in any order."
+        );
+    }
     // "Until end of turn, your life total can't change, and permanents you
     // control gain hexproof and indestructible." (Flare of Fortitude): one
     // duration for both.
@@ -41116,6 +41213,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         | Ability::ModalTwo(modes)
         | Ability::ModalOf(_, modes)
         | Ability::ModalIf { modes, .. } => {
+            if let Some(t) = shape_modes(a, modes, card, lookup) {
+                return t;
+            }
             let mut out = match a {
                 Ability::ModalBoth(_) => "Choose one or both —".to_string(),
                 Ability::ModalTwo(_) => "Choose two —".to_string(),

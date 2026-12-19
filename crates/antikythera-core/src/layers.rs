@@ -2612,6 +2612,7 @@ fn per_count(
         | CountExpr::CardTypesThisWay(_)
         | CountExpr::DifferentPowers(_)
         | CountExpr::HappenedTo { .. }
+        | CountExpr::HappenedToEnchanted(_)
         | CountExpr::DifferentManaValues { .. }
         | CountExpr::GreatestManaValueInExile
         | CountExpr::TriggerPtDifference

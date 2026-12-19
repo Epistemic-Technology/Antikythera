@@ -11850,6 +11850,12 @@ impl P {
             more.by_owner = self.eat_words(&["by", "owner"]);
             (Some(what), filter, max)
         } else {
+            // `cast free up to 2 instant or sorcery spell from graveyard or
+            // hand with total mana value up to 6` (Invoke Calamity).
+            if self.at_words(&["up", "to"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+                self.pos += 2;
+                more.up_to = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            }
             let filter = if self.at_word("spell") {
                 None
             } else {
@@ -11871,6 +11877,8 @@ impl P {
                 filter = Some(f);
             // `from graveyard` (Bilbo), `from graveyard of each opponent`
             // (Jetsam: one from each).
+            } else if self.eat_words(&["graveyard", "or", "hand"]) {
+                more.from = CastFreeFrom::HandOrGraveyard;
             } else if self.eat_word("graveyard") {
                 more.from = if self.eat_words(&["of", "each", "opponent"]) {
                     CastFreeFrom::OpponentGraveyards
@@ -11880,7 +11888,12 @@ impl P {
             } else {
                 self.expect_word("hand")?;
             }
-            let max = if self.eat_words(&["with", "mana", "value", "up", "to"]) {
+            let max = if more.up_to > 1
+                && self.eat_words(&["with", "total", "mana", "value", "up", "to"])
+            {
+                more.total_mv = true;
+                Some(self.num()?)
+            } else if self.eat_words(&["with", "mana", "value", "up", "to"]) {
                 Some(self.num()?)
             } else if self.eat_words(&["with", "mana", "value", "equal", "to"]) {
                 // "with mana value equal to 1 plus the greatest mana value
@@ -14680,7 +14693,14 @@ impl P {
         // free up to 2 spell from among exiled cards`.
         let among = self.word_at(2).as_deref() == Some("it")
             || self.word_pair_at(2) == ("that", "card")
+            // (`cast free up to 2 instant or sorcery spell from graveyard or
+            // hand` is `cast_free`'s, Invoke Calamity.)
             || self.word_pair_at(2) == ("up", "to")
+                && !(4..12).any(|k| {
+                    self.word_at(k).as_deref() == Some("spell")
+                        && self.word_at(k + 1).as_deref() == Some("from")
+                        && matches!(self.word_at(k + 2).as_deref(), Some("graveyard" | "hand"))
+                })
             || self.word_pair_at(2) == ("any", "number")
             // `cast free all instant or sorcery spell from among them`
             // (Epic Experiment).
@@ -24862,6 +24882,7 @@ impl P {
                     && self.eat_words(&["attached", "to"])
                 {
                     more.attach = Some(self.recipient()?);
+                    more.could_enchant = self.eat_words(&["could", "enchant"]);
                 }
                 // `to hand except 2 chosen by target opponent to
                 // graveyard`: another player chooses some of the cards.
@@ -27679,6 +27700,10 @@ impl P {
         }
         // `library to graveyard of target player this turn`: declares the
         // target.
+        if self.eat_words(&["cards", "to", "graveyard", "of", "enchanted", "player"]) {
+            self.expect_words(&["this", "turn"])?;
+            return Ok(CountExpr::EnchantedCardsToGraveyard);
+        }
         if self.eat_words(&["library", "to", "graveyard", "of", "target", "player"]) {
             self.expect_words(&["this", "turn"])?;
             self.targets.push(Target::Spec(TargetSpec::Player));

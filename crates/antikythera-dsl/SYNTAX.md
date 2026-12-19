@@ -1803,7 +1803,11 @@ planeswalker's controller", the player or the planeswalker's controller,
 Blightning; after the target is exiled, "that permanent's controller",
 its last controller, Structural Distortion); `controller of enchanted` ("enchanted creature's
 controller": `controller of enchanted sacrifices attached` prints
-"enchanted creature's controller sacrifices it"); and `each other player` ("each other player": the opponents).
+"enchanted creature's controller sacrifices it"; on a Curse, "enchanted
+player", Fraying Sanity's `controller of enchanted mills count where cards
+to graveyard of enchanted player this turn cards`: "enchanted player mills
+X cards, where X is the number of cards put into their graveyard from
+anywhere this turn", the count for the enchanted player); and `each other player` ("each other player": the opponents).
 
 Mass and per-player effects. `deal 1 damage to each opponent and each
 creature or planeswalker they control` ("... each opponent and each
@@ -4122,7 +4126,14 @@ hand", Kellan, the Kid: `cast free noninstant nonsorcery spell from hand
 with mana value up to count where mana value of that spell; if you dont,
 ...` "you may cast a permanent spell with equal or lesser mana value from
 your hand without paying its mana cost. If you don't, ...", the "if you
-don't" seeing whether one will be cast), `cast free artifact spell from hand with mana value up
+don't" seeing whether one will be cast), `cast free up to 2 instant or
+sorcery spell from graveyard or hand with total mana value up to 6 exile
+instead` ("You may cast up to two instant and/or sorcery spells with total
+mana value 6 or less from your graveyard and/or hand without paying their
+mana costs. If those spells would be put into your graveyard, exile them
+instead.", Invoke Calamity: chosen one after another, each within what is
+left of the total, by the mana value of the face cast; the first chosen is
+cast first), `cast free artifact spell from hand with mana value up
 to count where ...` ("... less than or equal to the number of ..."), and
 `cast free target instant or sorcery card from your graveyard` ("you may
 cast target instant or sorcery card from your graveyard without paying
@@ -8716,6 +8727,7 @@ player) pairs.
 | `dig 5 take any card rest graveyard`, `count each 3 returned this way` | "Look at the top five cards of your library. You may put any number of them into your hand and the rest into your graveyard. You lose 3 life for each card you put into your hand this way." (Search for Blex): an unfiltered `take any`; `returned this way` with no filter counts every card put into a hand by the resolution, printed "card you put into your hand this way". |
 | `target opponent reveals until 4 land card is revealed`, `that player reveals until 4 land card` | "Target opponent reveals cards from the top of their library until four land cards are revealed. That player puts ..." (Mind Funeral), "... until they reveal four land cards" (Mirko Vosk, Mind Drinker): a number before the filter reveals until that many matching cards are revealed (CR 701.20; the whole library with fewer); `all revealed` / `those revealed` after it are every card revealed, `that card` the last match. |
 | `search graveyard, hand, or library Aura card to battlefield attached to this`, `search Curse card to battlefield attached to target player` | "... put it onto the battlefield attached to this creature" (Boonweaver Giant), "... put it onto the battlefield attached to target player" (Bitterheart Witch): `attached to <what>` after `to battlefield` attaches the card found to that object or player instead of one chosen (CR 303.4f); an Aura that can't legally enchant it stays where it was (CR 303.4g), and an object that has left the battlefield is no host. |
+| `search Aura card to battlefield attached to that creature could enchant` | "search your library for an Aura card that could enchant that creature, put it onto the battlefield attached to that creature" (Sovereigns of Lost Alara): `could enchant` after the host offers only Auras whose enchant ability allows that host (and "with another Aura attached to it"); protection is not checked. |
 | `search Aura card with mana value at most count equal mana value of that Aura that doesn't have same name as Aura you control to battlefield attached to this that card` | "search your library for an Aura card with mana value less than or equal to that Aura and with a different name than each Aura you control, put that card onto the battlefield attached to Light-Paws" (Light-Paws, Emperor's Voice): in a trigger, `mana value of that Aura` is the triggering object's mana value printed "that Aura"; `that doesn't have same name as` after another quality prints "and with a different name than each ..." (CR 201.2; the Aura that triggered counts among those you control). |
 | `search graveyard or library ...`, `search library, hand, or graveyard ...` | "Search your graveyard and/or library ..." (Arachnus Spinner), "search your library, hand, and/or graveyard ..." (Runed Crown): as `library or graveyard` and `graveyard, hand, or library`, worded in this order. |
 | `put hand on bottom of library`, `that player puts hand on bottom of library then draws count that many shuffled this way cards` | "put the cards in your hand on the bottom of your library in any order, then draw that many cards" (Mindmoil, Teferi's Puzzle Box): every card in the hand, one at a time in the order its owner chooses (CR 401.4); `shuffled this way` counts them (`on top of library` likewise). |
@@ -8932,6 +8944,7 @@ player) pairs.
 | `return triggering card to your hand unless target opponent may this deals 3 damage to you` | "... unless target opponent has this enchantment deal 3 damage to them" (Pia's Revolution): `unless target opponent may` as `unless its controller may` (that player decides; the clause happens if they don't). |
 | `target nonsnow permanent becomes snow until end of turn`, `target snow permanent isnt snow until end of turn`, `until end of turn, target artifact creature becomes blue and target 1 isnt artifact` | "... becomes snow until end of turn", "... isn't snow until end of turn" (Thermal Flux), "Until end of turn, target artifact creature becomes blue and isn't an artifact." (Neurok Transmuter): the snow supertype added or removed, or a card type removed (with the subtypes that went with it, CR 205.1a), until end of turn (layer 4). |
 | `choose one { mode: <effects>; delayed this: draw 1 cards at beginning of the next turn's upkeep ... }` | A delayed trigger ending every mode of a `choose one` alike prints once after the modes ("Draw a card at the beginning of the next turn's upkeep.", Thermal Flux): it happens whatever the mode. |
+| `choose one { mode: until end of turn, target creature you control becomes Turtle base 1/3 and target 1 gains hexproof ... }` | When every mode is that one sentence with its own type, size and keyword, it prints "Choose one. Until end of turn, target creature you control has that base power and toughness, becomes that creature type, and gains that ability." and each mode as "• 1/3 Turtle with hexproof." (Wild Shape). |
 | `whenever you surveil first time each turn` | "Whenever you surveil for the first time each turn" (Whispering Snitch, CR 701.25c): the surveil instruction that starts its controller's surveils this turn. |
 | `any opponent may have you return that created card to hand; if no one does, draw 3 cards` | "Any opponent may have you put that card into your hand. If no player does, you draw three cards." (Distant Memories): `any opponent may have you <sentence>` is `any opponent may`, each opponent in turn deciding, but the effect's controller acts; the following `if no one does` prints "If no player does". |
 | `each permanent you control can't be targeted by blue or black spells your opponents control this turn` | "Permanents you control can't be the targets of blue or black spells your opponents control this turn." (Display of Dominance, CR 115.4): spells of one of those colors an opponent of the effect's controller controls. |

@@ -4849,6 +4849,9 @@ impl Compiler<'_> {
                 },
                 target: None,
             },
+            A::EnchantedCardsToGraveyard => {
+                C::HappenedToEnchanted(TurnCount::of(TurnEvent::CardToGraveyard, TurnWho::You))
+            }
             A::TargetMilled(n) => C::HappenedTo {
                 count: TurnCount::of(TurnEvent::LibraryToGraveyard, TurnWho::You),
                 target: Some(target_index(self.tmap, *n)),
@@ -8103,6 +8106,7 @@ impl Compiler<'_> {
                         counters: m.counters.map(|(k, n, _)| (k, n)),
                         library: m.library.map(r),
                         attach: m.attach.map(r),
+                        could_enchant: m.could_enchant,
                         split_cond: m.split_cond.as_ref().map(|(c, to, may)| {
                             let c = self.static_cond(c);
                             (self.pool.intern_condition(c), *to, *may)

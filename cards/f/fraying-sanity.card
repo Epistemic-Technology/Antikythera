@@ -1,0 +1,7 @@
+card "Fraying Sanity" {
+  oracle_id ab4e9284-7904-413e-97b0-69793be79cc5
+  cost {2}{U}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered at beginning of every end step: controller of enchanted mills count where cards to graveyard of enchanted player this turn cards
+}

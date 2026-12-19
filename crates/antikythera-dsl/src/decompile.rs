@@ -2660,6 +2660,7 @@ impl Decompiler<'_> {
                         and_or: false,
                         library: m.library.map(r),
                         attach: m.attach.map(r),
+                        could_enchant: m.could_enchant,
                         split_cond: m.split_cond.map(|(c, to, may)| {
                             (self.static_cond(self.pool.condition(c)), to, may)
                         }),

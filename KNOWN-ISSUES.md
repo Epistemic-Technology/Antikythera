@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 180 |
+| 2. Wrong in a specific interaction | 181 |
 | 3. The engine chooses for the player | 49 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
@@ -507,6 +507,11 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
+- **"An Aura card that could enchant that creature" ignores protection.**
+  Sovereigns of Lost Alara's search (`SearchMore::could_enchant`) checks the
+  Aura's enchant ability only, so a blue Aura can be found for a creature
+  with protection from blue; it should not be findable (CR 303.4a, 702.16c),
+  and the creature keeps the search's other legal choices.
 - **Aven Mindcensor limits only the searches known to the engine.**
   `Effect::Search`, Signal the Clans and the name searches see the top four,
   but Turtles Forever's search (`Effect::FromOutside`) sees the whole library.
