@@ -1,0 +1,7 @@
+card "Sickening Shoal" {
+  oracle_id 2da8e9d6-e8a8-46a5-a478-3e81098d2a08
+  cost {X}{B}{B}
+  type Instant — Arcane
+  alternative cost exile black card with mana value X from hand
+  spell: target creature gets -1/-1 X
+}

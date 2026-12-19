@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 49 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 128 |
+| 6. Card-language traps | 129 |
 | 7. Tools and performance | 50 |
 
 ## 1. Wrong in ordinary play
@@ -1177,6 +1177,12 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Targets
 
+- **`except for artifact, land, or Phyrexian` with commas excepts only the
+  first.** `destroy all other permanent except for artifact, land, or
+  Phyrexian` gates Match ("except for artifacts, lands, and Phyrexians") but
+  destroys lands: what follows the first comma isn't excepted. Write `except for artifact or land or
+  Phyrexian`, as The Argent Etchings is written. The compiler should refuse
+  the comma form.
 - **A target used only under `if beheld` is demanded at cast.** `if kicked`,
   gift and `if bargained` targets are optional at cast, but a target used
   only under an optional behold is not, so a spell with no legal choice for

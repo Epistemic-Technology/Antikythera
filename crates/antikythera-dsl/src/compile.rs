@@ -4794,6 +4794,9 @@ impl Compiler<'_> {
                 greatest: false,
                 total: true,
             },
+            A::TargetHandDeclared { n, exile: true, .. } | A::TargetExile(n) => {
+                C::TargetExile(target_index(self.tmap, *n))
+            }
             A::TargetHand(n) | A::TargetHandTheir(n) | A::TargetHandDeclared { n, .. } => {
                 C::TargetHand(target_index(self.tmap, *n))
             }
@@ -11456,10 +11459,12 @@ impl Compiler<'_> {
                 battlefield,
                 graveyard,
                 cards,
+                library,
             } => TriggerSpec::PutIntoExile {
                 battlefield: battlefield.as_ref().map(|f| self.filter(f)),
                 graveyard: graveyard.as_ref().map(|f| self.filter(f)),
                 cards: *cards,
+                library: library.as_ref().map(|f| self.filter(f)),
             },
             Trigger::ThisAttachment { attached } => TriggerSpec::ThisAttachment {
                 attached: *attached,
@@ -13328,6 +13333,7 @@ impl Compiler<'_> {
                 suppress,
                 condition,
                 emblems,
+                spells,
             } => {
                 let condition = condition.as_ref().map(|c| {
                     let c = self.static_cond(c);
@@ -13341,6 +13347,7 @@ impl Compiler<'_> {
                     suppress: *suppress,
                     condition,
                     emblems: *emblems,
+                    spells: spells.as_ref().map(|f| self.filter(f)),
                 }
             }
             Ability::Unpreventable { from, combat } => {
@@ -14382,11 +14389,13 @@ impl Compiler<'_> {
                 from_hand,
                 max,
                 limit,
+                from_top,
             } => AbilityDef::CastFree {
                 spells: self.filter(spells),
                 from_hand: *from_hand,
                 max: max.as_ref().map(|c| self.count_expr(c)),
                 limit: *limit,
+                from_top: *from_top,
             },
             Ability::CardGrant {
                 filter,

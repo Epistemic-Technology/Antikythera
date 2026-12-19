@@ -7845,6 +7845,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         }
         ThisWayWording::Was => format!("{what} was {verb} this way"),
         ThisWayWording::AtLeastOne => format!("at least one {what} was {verb} this way"),
+        ThisWayWording::AtLeastOneLate => {
+            format!("at least one {what} was {verb} this way late")
+        }
         ThisWayWording::AtLeastOneIs => format!("at least one {what} is {verb} this way"),
         ThisWayWording::Is => format!("{what} is {verb} this way"),
         ThisWayWording::IsPutIntoExile => format!("{what} is put into exile this way"),
@@ -8380,6 +8383,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             crate::ast::this_way_word(*verb)
         ),
         CountExpr::TargetHand(n) => format!("hand of target {}", n + 1),
+        CountExpr::TargetExile(n) => format!("exile of target {}", n + 1),
         CountExpr::TargetHandTheir(n) => format!("their hand of target {}", n + 1),
         CountExpr::GreatestToughness(f) => format!("greatest toughness {}", filter(f)),
         CountExpr::GreatestPowerOrToughness(f) => {
@@ -8521,8 +8525,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::CoinHeads => "coin heads".to_string(),
         CountExpr::LifeYouGained => "life you gained".to_string(),
         CountExpr::X => "x".to_string(),
-        CountExpr::TargetHandDeclared { opponent, .. } => format!(
-            "hand of target {}",
+        CountExpr::TargetHandDeclared {
+            opponent, exile, ..
+        } => format!(
+            "{} of target {}",
+            if *exile { "exile" } else { "hand" },
             if *opponent { "opponent" } else { "player" }
         ),
         CountExpr::DifferentManaValues {
@@ -9699,8 +9706,12 @@ fn filter_one(f: &Filter) -> String {
         words.push("that isnt legendary".to_string());
     }
     if f.except_for {
-        let mut names = f.not_subtypes.clone();
-        names.extend(f.not_types.iter().map(|t| format!("{t:?}").to_lowercase()));
+        let types = f.not_types.iter().map(|t| format!("{t:?}").to_lowercase());
+        let mut names: Vec<String> = if f.except_types_first {
+            types.chain(f.not_subtypes.iter().cloned()).collect()
+        } else {
+            f.not_subtypes.iter().cloned().chain(types).collect()
+        };
         if f.status.token == Some(false) {
             names.push("token".to_string());
         }
@@ -10830,6 +10841,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             battlefield: Some(b),
             graveyard: None,
             cards: false,
+            library: None,
         } => format!("whenever a {} is exiled from the battlefield", filter(b)),
         // Otherwise only batched (`Trigger::Batch`).
         Trigger::PutIntoExile { .. } => {
@@ -10871,9 +10883,17 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             }
             Trigger::YouTap(f) => format!("whenever you tap one or more {}", filter(f)),
             Trigger::PutIntoExile {
+                battlefield: None,
+                graveyard: Some(_),
+                cards: true,
+                library: Some(_),
+            } => "whenever one or more cards are put into exile from your library andor your graveyard"
+                .to_string(),
+            Trigger::PutIntoExile {
                 battlefield: Some(b),
                 graveyard: Some(g),
                 cards: true,
+                library: None,
             } if **b == Filter::default() && **g == Filter::default() => {
                 "whenever one or more cards are put into exile from graveyards andor the battlefield"
                     .to_string()
@@ -10882,6 +10902,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 battlefield: Some(b),
                 graveyard: Some(g),
                 cards: false,
+                library: None,
             } => {
                 let mut g = (**g).clone();
                 g.who = None;
@@ -15489,6 +15510,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             from_hand,
             max,
             limit,
+            from_top,
         } => {
             use antikythera_core::card::FreeCastLimit;
             let mut s = format!("{indent}cast free");
@@ -15499,6 +15521,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if *from_hand {
                 s.push_str(" from hand");
+            }
+            if *from_top {
+                s.push_str(" or top");
             }
             s.push_str(" spells");
             if *spells != Filter::default() {
@@ -15810,7 +15835,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             suppress,
             condition,
             emblems,
+            spells,
         } => {
+            let spells = spells.as_ref().map_or(String::new(), |s| {
+                let mut s = s.clone();
+                s.who = None;
+                format!("{} spell you control or ", filter(&s))
+            });
             let when = entering.as_ref().map_or(String::new(), |e| {
                 let verb = match cause {
                     antikythera_core::card::TriggerCause::Enters
@@ -15841,7 +15872,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 .map_or(String::new(), |c| format!(" as long as {}", static_cond(c)));
             let _ = writeln!(
                 out,
-                "{indent}trigger {} {}{when}{cond}",
+                "{indent}trigger {} {spells}{}{when}{cond}",
                 if *suppress { "never" } else { "again" },
                 filter(f)
             );

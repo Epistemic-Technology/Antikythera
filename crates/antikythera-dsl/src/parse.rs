@@ -1349,6 +1349,11 @@ impl P {
             } else if x == "token" && !other {
                 f.status.token = Some(false);
             } else if x.chars().next().is_some_and(char::is_uppercase) {
+                // "except for artifacts, lands, and Phyrexians": a subtype
+                // after the card types.
+                if f.not_subtypes.is_empty() && !f.not_types.is_empty() {
+                    f.except_types_first = true;
+                }
                 f.not_subtypes.push(x);
             } else {
                 return self.fail("expected a type after `except for` or `other than`");
@@ -3827,7 +3832,16 @@ impl P {
             {
                 let suppress = self.word_at(1).as_deref() == Some("never");
                 self.pos += 2;
-                let filter = self.filter()?;
+                let mut filter = self.filter()?;
+                // `trigger again colorless spell you control or other
+                // colorless permanent you control` (Echoes of Eternity).
+                let mut spells = None;
+                if !suppress && self.eat_words(&["spell", "you", "control", "or"]) {
+                    let mut s = filter;
+                    s.who = Some(Who::You);
+                    spells = Some(s);
+                    filter = self.filter()?;
+                }
                 let (mut entering, mut battlefield) = (None, false);
                 let mut emblems = false;
                 let mut cause = antikythera_core::card::TriggerCause::Enters;
@@ -3872,6 +3886,7 @@ impl P {
                     suppress,
                     condition,
                     emblems,
+                    spells,
                 })
             }
             // "Activated abilities of artifacts you control cost {1} less
@@ -5370,6 +5385,9 @@ impl P {
                     FreeCastLimit::Always
                 };
                 let from_hand = self.eat_words(&["from", "hand"]);
+                // `from hand or top`: "from your hand or the top of your
+                // library" (One with the Multiverse).
+                let from_top = from_hand && self.eat_words(&["or", "top"]);
                 self.expect_word("spells")?;
                 let spells = if self.at_stmt_end() || self.at_word("max") {
                     Filter::default()
@@ -5391,6 +5409,7 @@ impl P {
                     from_hand,
                     max,
                     limit,
+                    from_top,
                 })
             }
             "may" if self.at_words(&["may", "look", "exiled"]) => {
@@ -13898,6 +13917,8 @@ impl P {
         // Dummy).
         let wording = if wording == ThisWayWording::Is && self.eat_word("late") {
             ThisWayWording::IsLate
+        } else if wording == ThisWayWording::AtLeastOne && self.eat_word("late") {
+            ThisWayWording::AtLeastOneLate
         } else {
             wording
         };
@@ -27273,11 +27294,15 @@ impl P {
                 filter,
             });
         }
-        // `hand of target opponent`: declares the target.
+        // `hand of target opponent`: declares the target; `exile of target
+        // player`, the cards that player owns in exile.
         if self.at_words(&["hand", "of", "target", "opponent"])
             || self.at_words(&["hand", "of", "target", "player"])
+            || self.at_words(&["exile", "of", "target", "opponent"])
+            || self.at_words(&["exile", "of", "target", "player"])
         {
             let opponent = self.word_at(3).as_deref() == Some("opponent");
+            let exile = self.at_word("exile");
             self.pos += 4;
             self.targets.push(Target::Spec(if opponent {
                 TargetSpec::Opponent
@@ -27287,6 +27312,7 @@ impl P {
             return Ok(CountExpr::TargetHandDeclared {
                 n: self.targets.len() - 1,
                 opponent,
+                exile,
             });
         }
         if self.eat_words(&["hand", "of", "target"]) {
@@ -27295,6 +27321,13 @@ impl P {
                 return self.fail(format!("target {n} has not been declared"));
             }
             return Ok(CountExpr::TargetHand(n - 1));
+        }
+        if self.eat_words(&["exile", "of", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(CountExpr::TargetExile(n - 1));
         }
         if self.eat_words(&["colors", "of", "target"]) {
             let n = self.number()? as usize;
@@ -33480,6 +33513,7 @@ impl P {
                     battlefield: Some(Box::new(f)),
                     graveyard: None,
                     cards: false,
+                    library: None,
                 });
             }
             self.pos = at;
@@ -35087,6 +35121,36 @@ impl P {
                 battlefield: Some(Box::default()),
                 graveyard: Some(Box::default()),
                 cards: true,
+                library: None,
+            }))));
+        }
+        // "Whenever one or more cards are put into exile from your library
+        // and/or your graveyard" (Laelia, the Blade Reforged).
+        if self.eat_words(&[
+            "one",
+            "or",
+            "more",
+            "cards",
+            "are",
+            "put",
+            "into",
+            "exile",
+            "from",
+            "your",
+            "library",
+            "andor",
+            "your",
+            "graveyard",
+        ]) {
+            let yours = Filter {
+                who: Some(Who::You),
+                ..Filter::default()
+            };
+            return Ok(Some(Trigger::Batch(Box::new(Trigger::PutIntoExile {
+                battlefield: None,
+                graveyard: Some(Box::new(yours.clone())),
+                cards: true,
+                library: Some(Box::new(yours)),
             }))));
         }
         if !self.at_words(&["one", "or", "more"])
@@ -35118,6 +35182,7 @@ impl P {
             battlefield: Some(Box::new(battlefield)),
             graveyard: Some(Box::new(graveyard)),
             cards: false,
+            library: None,
         }))))
     }
 

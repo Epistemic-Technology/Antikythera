@@ -1,0 +1,9 @@
+card "Kaya, Orzhov Usurper" {
+  oracle_id 7dd4a1a1-d5f4-4ac7-a9f6-34af411f070b
+  cost {1}{W}{B}
+  type Legendary Planeswalker — Kaya
+  loyalty 3
+  loyalty +1: exile up to 2 target card from a graveyard; if at least one creature card was exiled this way late, you gain 2 life
+  loyalty -1: exile target nonland permanent with mana value 1 or less
+  loyalty -5: deal count equal exile of target player damage to target 1 and you gain count that many exile of target 1 life
+}

@@ -2593,6 +2593,7 @@ fn per_count(
         | CountExpr::MovedSymbols { .. }
         | CountExpr::RevealedSymbols(_)
         | CountExpr::TargetHand(_)
+        | CountExpr::TargetExile(_)
         | CountExpr::GreatestToughness(_)
         | CountExpr::GreatestPowerOrToughness(_)
         | CountExpr::TargetLibrary(_)

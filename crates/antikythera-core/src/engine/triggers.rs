@@ -1242,6 +1242,17 @@ impl GameState {
         if !d.may_watch(event) {
             return;
         }
+        // "If a triggered ability of a colorless spell you control ...
+        // triggers, that ability triggers an additional time." (Echoes of
+        // Eternity, CR 603.2d).
+        let again = if self.player_static_sources > 0
+            && d.ability_ids.iter().any(|&a| {
+                matches!(self.pool.ability(a), AbilityDef::Triggered(t) if t.trigger.casts_this())
+            }) {
+            self.spell_trigger_again(spell, player)
+        } else {
+            0
+        };
         for &ability in &d.ability_ids {
             if let AbilityDef::Triggered(t) = self.pool.ability(ability)
                 && t.trigger.casts_this()
@@ -1252,6 +1263,21 @@ impl GameState {
                     && !self.condition_for(self.pool.condition(i), player, spell, Some(spell))
                 {
                     continue;
+                }
+                for _ in 0..again {
+                    fired.push(PendingTrigger {
+                        trigger_other: None,
+                        controller: player,
+                        ability: StackAbility {
+                            ability,
+                            source: spell,
+                            def,
+                            trigger_obj: Some(spell),
+                            trigger_player: Some(player),
+                            trigger_amount: 0,
+                        },
+                        timestamp: 0,
+                    });
                 }
                 fired.push(PendingTrigger {
                     trigger_other: None,
@@ -1268,6 +1294,35 @@ impl GameState {
                 });
             }
         }
+    }
+
+    /// How many permanents on the battlefield make a triggered ability of
+    /// `spell`, cast by `player`, trigger an additional time (Echoes of
+    /// Eternity's `spells`).
+    fn spell_trigger_again(&self, spell: ObjId, player: PlayerId) -> usize {
+        let Some(c) = self.characteristics(spell) else {
+            return 0;
+        };
+        let mut n = 0;
+        for &id in &self.battlefield {
+            let o = &self.objects[id];
+            if !self.pool.get(o.def).flags().has_player_static() {
+                continue;
+            }
+            let Some(pc) = self.characteristics(id) else {
+                continue;
+            };
+            for &a in &pc.abilities {
+                if let AbilityDef::TriggerAgain {
+                    spells: Some(f), ..
+                } = self.pool.ability(a)
+                    && f.matches(spell, player, &c, Some(id), Some(o.controller))
+                {
+                    n += 1;
+                }
+            }
+        }
+        n
     }
 
     #[cold]
@@ -3331,6 +3386,7 @@ impl GameState {
                     battlefield,
                     graveyard,
                     cards,
+                    library,
                 },
                 Event::ZoneChange {
                     old,
@@ -3362,6 +3418,11 @@ impl GameState {
                             // The types it had there (Leyline of
                             // Transformation).
                             self.add_zone_types_for(owner, &mut c);
+                            f.matches(*new, owner, &c, Some(w.source), Some(w.controller))
+                        })
+                    }),
+                    Zone::Library => library.as_ref().is_some_and(|f| {
+                        self.pool.get(*def).printed.is_some_and(|c| {
                             f.matches(*new, owner, &c, Some(w.source), Some(w.controller))
                         })
                     }),

@@ -21,14 +21,14 @@ open faults are in `KNOWN-ISSUES.md`.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 36 | 220 |
+| Casting and costs | 36 | 217 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 157 |
-| Triggered abilities | 61 | 243 |
+| Triggered abilities | 61 | 241 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 75 | 288 |
+| Zones, digs and searches | 75 | 287 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
@@ -36,7 +36,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Players, life and multiplayer | 32 | 122 |
 | Keyword mechanics | 41 | 142 |
 | Choices and randomness | 34 | 116 |
-| Counts, conditions and one-off effects | 25 | 139 |
+| Counts, conditions and one-off effects | 25 | 138 |
 | Wording families and the rest | 21 | 169 |
 
 ## The features with the most cards waiting
@@ -108,14 +108,13 @@ open faults are in `KNOWN-ISSUES.md`.
   of Flesh (the first activated ability each turn); Kentaro, the Smiling Cat
   (by the spell's mana value); Thick-Skinned Goblin (echo costs replaced);
   Chorus of the Conclave; Ward of Bones; Damping Sphere.
-- **Free or {1} casts with filters.** [16] A cast without paying the mana
+- **Free or {1} casts with filters.** [15] A cast without paying the mana
   cost, or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
   cap. Cards: Invoke Calamity; Finale of Promise; Kaya the Inexorable; Jadzi,
   Oracle of Arcavios // Journey to the Oracle (a card revealed from the
-  library cast for {1}); Ziatora's Envoy; Serra Paragon; One with the
-  Multiverse (one free cast "once each turn"); Chandra, Pyromaster; Garth
-  One-Eye; Master of Predicaments; Spark of Creativity; Panglacial Wurm;
+  library cast for {1}); Ziatora's Envoy; Serra Paragon; Chandra, Pyromaster;
+  Garth One-Eye; Master of Predicaments; Spark of Creativity; Panglacial Wurm;
   Viral Spawning; Mavinda, Students' Advocate; Baral
   and Kari Zev (a card of lesser mana value that shares a card type with the
   triggering spell); Temporal Aperture (free casts for the rest of the turn).
@@ -150,12 +149,12 @@ open faults are in `KNOWN-ISSUES.md`.
   Ancient (cumulative upkeep); Karplusan Minotaur (cumulative upkeep, a coin
   flip); Psionic Ritual (replicate); Flowstone Flood (buyback); Garza's
   Assassin (recover); Heart of Bogardan.
-- **Alternative costs with no form.** [10] Including the Shoal cycle's "you
+- **Alternative costs with no form.** [8] Including the Shoal cycle's "you
   may exile a [color] card with mana value X from your hand rather than pay
   this spell's mana cost" (now `alternative cost exile green card with mana
-  value X from hand`; Disrupting and Nourishing Shoal have files, the
-  others' effects may need checking). Cards: Shining Shoal; Disrupting
-  Shoal; Sickening Shoal; Blazing Shoal; Bismuth Mindrender (life equal to
+  value X from hand`; Disrupting, Nourishing and Sickening Shoal have files,
+  the others' effects may need checking). Cards: Shining Shoal; Blazing
+  Shoal; Bismuth Mindrender (life equal to
   mana value); Marshland Bloodcaster (life equal to mana value); Abolish (a
   Plains); Amped Raptor (energy); Scourge of Nel Toth (mana and sacrifices,
   from the graveyard); Dream Halls (an alternative cost for every spell).
@@ -637,11 +636,10 @@ open faults are in `KNOWN-ISSUES.md`.
   occurrence of its event each turn, including a per-player batch form and a
   graveyard trigger. Cards: Erdwal Illuminator; Valiant Rescuer; Rielle, the
   Everwise (per-player batch); Crawling Sensation (graveyard trigger).
-- **Trigger doubling or countering by source or event.** [4] "Triggers an
+- **Trigger doubling or countering by source or event.** [3] "Triggers an
   additional time" in general and for other `TriggerCause`s ("if you gaining
   life (drawing a card, ...) causes a triggered ability to trigger"), and
-  countering a trigger by its cause. Cards: Echoes of Eternity (abilities that
-  trigger from casting a spell of a kind); Gandalf the White (entering and
+  countering a trigger by its cause. Cards: Gandalf the White (entering and
   leaving the battlefield, with an "or" filter); Hama Pashar, Ruin Seeker (a
   dungeon room ability); Strict Proctor.
 - **Reflexive triggers on a card handled "this way".** [3] A reflexive trigger
@@ -699,9 +697,8 @@ open faults are in `KNOWN-ISSUES.md`.
   reveal. Cards: Keranos, God of Storms; God-Eternal Kefnet.
 - **Paying "before that step".** [2] A delayed effect a player can stop by
   paying before the named step. Cards: Quenchable Fire; Glass Asp.
-- **Other effects after a damage-source trigger.** [2] Variants named: "unless
-  they pay {1}" for that source's controller, double damage, "to another
-  player". Cards: Elesh Norn // The Argent Etchings; Witch-king of Angmar.
+- **Other effects after a damage-source trigger.** [1] Variants named: double
+  damage, "to another player". Cards: Witch-king of Angmar.
 - **"For the first time each turn" on a trigger.** [2] *(wording)* Cards: Tale
   of Katara and Toph; Danny Pink.
 - **A delayed trigger at the declare attackers step of your next turn.** [1]
@@ -1232,10 +1229,9 @@ open faults are in `KNOWN-ISSUES.md`.
   libraries" for "each creature ... its owner's library". Cards: Mirror of
   Life Trapping; Petradon; Worldgorger Dragon; Planar Guide; Temporal
   Tribulation; Wormfang Behemoth (the reverse case); Harmonic Convergence.
-- **Counts over all players' or another player's zones.** [6] Cards in all
+- **Counts over all players' or another player's zones.** [5] Cards in all
   hands; a count taken per player. Cards: Realm Seekers; Multani,
-  Maro-Sorcerer; Nature's Resurgence; Corpse Augur; Kaya, Orzhov Usurper;
-  Collapsing Borders.
+  Maro-Sorcerer; Nature's Resurgence; Corpse Augur; Collapsing Borders.
 - **"Reveal them, put them" and the order of reveal, shuffle and discard in a
   search.** [6] *(wording)* Cards: Corpse Harvester; Krosan Verge; Scouting
   Trek; Wild Research; Gamble; Worldly Tutor.
@@ -2157,12 +2153,12 @@ open faults are in `KNOWN-ISSUES.md`.
   creatures); Nahiri's Wrath (the total mana value of the cards discarded this
   way); Command the Dreadhorde (a count over the spell's targets); Builder's
   Bane (each player's own artifacts destroyed this way).
-- **"That spell's controller" and other recipients.** [9] *(wording)* The
+- **"That spell's controller" and other recipients.** [8] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher
   Giant // Stomp; Diffusion Sliver; Swans of Bryn Argoll; Righteous Authority;
   Biomantic Mastery ("another target player"); Bottled Cloister (an owner
-  filter); Kaya, Orzhov Usurper (an exile count); Nissa, Worldwaker (searched
-  lands); Winds of Abandon (the overload batch).
+  filter); Nissa, Worldwaker (searched lands); Winds of Abandon (the overload
+  batch).
 - **A later reference to the group an effect just handled.** [5] A follow-up
   effect on, or damage dealt by, the objects an earlier part of the effect
   affected. Cards: Rise and Shine (the group that became creatures this way,

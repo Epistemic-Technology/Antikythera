@@ -1418,11 +1418,17 @@ pub enum CountExpr {
     /// up").
     X,
     /// `hand of target opponent`: "the number of cards in target
-    /// opponent's hand", declaring the target (the `n`th).
+    /// opponent's hand", declaring the target (the `n`th); `exile of
+    /// target player` (`exile`): "the number of cards target player owns
+    /// in exile" (Kaya, Orzhov Usurper).
     TargetHandDeclared {
         n: usize,
         opponent: bool,
+        exile: bool,
     },
+    /// `exile of target 1`: "the number of cards that player owns in
+    /// exile", the `n`th target player's.
+    TargetExile(usize),
     /// `different mana values among nonland permanent you control`: "for
     /// each different mana value among nonland permanents you control";
     /// `different mana values among graveyard [nonland card]`: "... among
@@ -2321,6 +2327,10 @@ pub struct Filter {
     /// Wording only.
     pub except_for: bool,
     pub other_than_list: bool,
+    /// `except for artifact or land or Phyrexian`: the card types printed
+    /// before the subtypes, as written ("except for artifacts, lands, and
+    /// Phyrexians", The Argent Etchings). Wording only.
+    pub except_types_first: bool,
     /// `of chosen color early`: the choice printed right after the noun
     /// and its controller, before "with"/"without" qualities ("Creatures
     /// of the chosen color without flying", Teferi's Moat). Wording only.
@@ -3777,6 +3787,10 @@ pub enum Ability {
         /// own to trigger, that ability triggers an additional time."'
         /// (The Masamune).
         emblems: bool,
+        /// `trigger again colorless spell you control or other colorless
+        /// permanent you control` (Echoes of Eternity): the spells whose
+        /// "when you cast this spell" abilities count too.
+        spells: Option<Filter>,
     },
     /// A keyword ability with a number or cost, printed as the keyword
     /// ("Bushido 2", "Echo {2}{R}") and compiled to what it stands for.
@@ -3942,6 +3956,9 @@ pub enum Ability {
         from_hand: bool,
         max: Option<CountExpr>,
         limit: antikythera_core::card::FreeCastLimit,
+        /// `from hand or top`: "from your hand or the top of your
+        /// library" (One with the Multiverse).
+        from_top: bool,
     },
     /// `static each instant or sorcery card in your graveyard: has
     /// flashback`, `static artifact card or red creature card in your hand:
@@ -7828,6 +7845,9 @@ pub enum Trigger {
         battlefield: Option<Box<Filter>>,
         graveyard: Option<Box<Filter>>,
         cards: bool,
+        /// `whenever one or more cards are put into exile from your library
+        /// andor your graveyard` (Laelia, the Blade Reforged).
+        library: Option<Box<Filter>>,
     },
     /// `whenever you or permanent you control becomes targeted by
     /// opponent`, `whenever you andor permanent you control ...`
@@ -12483,6 +12503,11 @@ pub enum ThisWayWording {
     /// `at least one creature card was exiled this way`: "If at least one
     /// creature card was exiled this way" (Soul-Shackled Zombie).
     AtLeastOne,
+    /// `at least one creature card was exiled this way late`: `AtLeastOne`
+    /// printed after the sentence it governs, "You gain 2 life if at
+    /// least one creature card was exiled this way." (Kaya, Orzhov
+    /// Usurper).
+    AtLeastOneLate,
     /// `at least one Angel card is milled this way`: "If at least one
     /// Angel card is milled this way" (Renegade Reaper), the present
     /// tense.

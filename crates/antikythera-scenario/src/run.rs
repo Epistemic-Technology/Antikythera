@@ -2087,7 +2087,16 @@ impl Runner {
                     } else if *permitted {
                         Choice::CastPermitted(self.in_graveyard(a.line, d.player, name)?)
                     } else if *free {
-                        Choice::CastFree(self.in_hand(a.line, d.player, name)?)
+                        // "... from your hand or the top of your library"
+                        // (One with the Multiverse).
+                        match self.in_hand(a.line, d.player, name) {
+                            Err(_) if self.top_of_library(d.player, name).is_some() => {
+                                Choice::CastFree(
+                                    self.top_of_library(d.player, name).expect("checked"),
+                                )
+                            }
+                            r => Choice::CastFree(r?),
+                        }
                     } else if *sneaked && *from_graveyard {
                         // "You may cast creature spells from your graveyard
                         // using their sneak abilities." (Ninja Teen).

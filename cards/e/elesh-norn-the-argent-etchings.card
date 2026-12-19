@@ -1,0 +1,17 @@
+card "Elesh Norn // The Argent Etchings" {
+  oracle_id 650ed75c-20b0-45b8-a4d4-813e0369aaf1
+  layout transform
+  cost {2}{W}{W}
+  type Legendary Creature — Phyrexian Praetor
+  pt 3/5
+  keywords vigilance
+  triggered whenever source an opponent controls deals damage to you or a permanent you control: controller of that source loses 2 life unless they pay {1}
+  activated {2}{W}, sacrifice 3 other creature, sorcery: exile this then return this to battlefield transformed under its owner's control
+  face "The Argent Etchings" {
+    type Enchantment — Saga
+    color white
+    triggered chapter 1: incubate 2; incubate 2; incubate 2; incubate 2; incubate 2; then transform all Incubator token you control
+    triggered chapter 2: each creature you control gets +1/+1 and gains double strike until end of turn
+    triggered chapter 3: destroy all other permanent except for artifact or land or Phyrexian; exile this then return this to battlefield front face up
+  }
+}

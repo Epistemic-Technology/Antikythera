@@ -204,3 +204,287 @@ scenario "Nephalia Academy: your own discards go to the graveyard" {
   assert graveyard A contains "Lightning Bolt"
   assert graveyard A contains "Grizzly Bears"
 }
+
+# ---- Kaya, Orzhov Usurper ----------------------------------------------------
+
+scenario "Kaya +1: two cards from one graveyard, 2 life for the creature card among them" {
+  battlefield A: "Kaya, Orzhov Usurper"
+  graveyard B: "Grizzly Bears", "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Orzhov Usurper" ability 1 targeting "Grizzly Bears", "Lightning Bolt"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B contains "Island"
+  assert life A 22
+  assert counters "Kaya, Orzhov Usurper" loyalty 4
+}
+
+scenario "Kaya +1: no creature card exiled, no life" {
+  battlefield A: "Kaya, Orzhov Usurper"
+  graveyard B: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Orzhov Usurper" ability 1 targeting "Lightning Bolt", "Island"
+  run_to turn 1 end
+  assert exile B count 2
+  assert life A 20
+}
+
+scenario "Kaya +1: the targets come from a single graveyard" {
+  battlefield A: "Kaya, Orzhov Usurper"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Kaya, Orzhov Usurper" ability 1 targeting A "Grizzly Bears", B "Lightning Bolt"
+  run_to turn 1 end
+}
+
+scenario "Kaya -1: exiles a nonland permanent with mana value 1 or less, not 2" {
+  battlefield A: "Kaya, Orzhov Usurper"
+  battlefield B: "Savannah Lions", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Kaya, Orzhov Usurper" ability 2 targeting "Grizzly Bears"
+  turn 1 A: activate "Kaya, Orzhov Usurper" ability 2 targeting "Savannah Lions"
+  run_to turn 1 end
+  assert exile B contains "Savannah Lions"
+  assert counters "Kaya, Orzhov Usurper" loyalty 2
+}
+
+scenario "Kaya -5: damage and life equal to the cards that player owns in exile" {
+  battlefield A: "Kaya, Orzhov Usurper" with 6 loyalty
+  exile A: "Island"
+  exile B: "Grizzly Bears", "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Orzhov Usurper" ability 3 targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 23
+  assert counters "Kaya, Orzhov Usurper" loyalty 1
+}
+
+# ---- One with the Multiverse -------------------------------------------------
+# "You may play lands and cast spells from the top of your library. Once
+# during each of your turns, you may cast a spell from your hand or the top of
+# your library without paying its mana cost." (`cast "X" free`.)
+
+scenario "One with the Multiverse: a free spell from the top of the library, then only paid casts that turn" {
+  battlefield A: "One with the Multiverse", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Serra Angel", "Llanowar Elves", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel" free
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears" free
+  illegal turn 1 A: cast "Llanowar Elves" free
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Island"
+  assert hand A contains "Grizzly Bears"
+  assert tapped_count "Forest" 1
+}
+
+scenario "One with the Multiverse: the free cast may come from the hand, and again next turn" {
+  battlefield A: "One with the Multiverse"
+  hand A: "Serra Angel", "Hill Giant"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel" free
+  turn 1 A: wait
+  illegal turn 1 A: cast "Hill Giant" free
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Hill Giant" free
+  run_to turn 3 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "One with the Multiverse: not during an opponent's turn" {
+  battlefield A: "One with the Multiverse", "Mountain"
+  battlefield B: "Grizzly Bears"
+  library A: "Lightning Bolt", "Island"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main A: cast "Lightning Bolt" free targeting "Grizzly Bears"
+  turn 2 precombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped "Mountain"
+}
+
+# ---- Elesh Norn // The Argent Etchings ---------------------------------------
+
+scenario "Elesh Norn: an opponent's source damaging you or your permanents costs its controller 2 life each time, unless they pay {1}" {
+  battlefield A: "Elesh Norn // The Argent Etchings", "Grizzly Bears", "Savannah Lions"
+  battlefield B: 2 "Mountain"
+  hand B: "Pyroclasm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Savannah Lions"
+  assert damage "Elesh Norn" 2
+  assert life B 14
+}
+
+scenario "Elesh Norn: the opponent may pay {1} instead of losing 2 life" {
+  battlefield A: "Elesh Norn // The Argent Etchings"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 18
+  assert life B 20
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Elesh Norn: your own sources don't trigger it" {
+  battlefield A: "Elesh Norn // The Argent Etchings", "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+}
+
+scenario "The Argent Etchings: transformed, five Phyrexian tokens; then double strike; then the board is cleared but artifacts, lands and Phyrexians" {
+  battlefield A: "Elesh Norn // The Argent Etchings", 3 "Plains", "Grizzly Bears", "Savannah Lions", "Llanowar Elves", "Ethereal Armor"
+  battlefield B: "Hill Giant", "Sol Ring", "Forest"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elesh Norn" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Savannah Lions"
+  assert graveyard A contains "Llanowar Elves"
+  assert battlefield A contains 5 "Phyrexian Token"
+  assert pt all "Phyrexian Token" 2 2
+  assert counters "The Argent Etchings" lore 1
+  run_to turn 3 begin_combat
+  assert pt all "Phyrexian Token" 3 3
+  assert has newest A "Phyrexian Token" double_strike
+  run_to turn 5 begin_combat
+  assert graveyard A contains "Ethereal Armor"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Sol Ring"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains 5 "Phyrexian Token"
+  assert battlefield A contains "Elesh Norn"
+}
+
+# ---- Sickening Shoal ---------------------------------------------------------
+
+scenario "Sickening Shoal for its alternative cost: -X/-X with X the exiled black card's mana value" {
+  battlefield B: "Serra Angel"
+  hand A: "Sickening Shoal", "Phyrexian Rager"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sickening Shoal" alternative discarding "Phyrexian Rager" targeting "Serra Angel"
+  run_to turn 1 end
+  assert pt "Serra Angel" 1 1
+  assert exile A contains "Phyrexian Rager"
+  assert graveyard A contains "Sickening Shoal"
+}
+
+scenario "Sickening Shoal cast for mana with X 4 kills a 4-toughness creature" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Sickening Shoal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sickening Shoal" x 4 targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Sickening Shoal can't exile a nonblack card for its alternative cost" {
+  battlefield B: "Serra Angel"
+  hand A: "Sickening Shoal", "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Sickening Shoal" alternative discarding "Hill Giant" targeting "Serra Angel"
+  run_to turn 1 end
+  assert hand A contains "Sickening Shoal"
+}
+
+# ---- Laelia, the Blade Reforged ----------------------------------------------
+
+scenario "Laelia attacks: the top card exiled grows her, and it can be played that turn" {
+  battlefield A: "Laelia, the Blade Reforged", "Mountain"
+  library A: "Shock", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Laelia, the Blade Reforged"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert counters "Laelia, the Blade Reforged" +1/+1 1
+}
+
+scenario "Laelia: a whole graveyard exiled at once is one counter; an opponent's graveyard none" {
+  battlefield A: "Laelia, the Blade Reforged", "Tormod's Crypt"
+  graveyard A: "Island", "Island", "Shock"
+  graveyard B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 end
+  assert counters "Laelia, the Blade Reforged" +1/+1 1
+  assert graveyard A count 0
+}
+
+scenario "Laelia: exiling an opponent's graveyard doesn't count" {
+  battlefield A: "Laelia, the Blade Reforged", "Tormod's Crypt"
+  graveyard B: "Island", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  run_to turn 1 end
+  assert counters "Laelia, the Blade Reforged" +1/+1 0
+}
+
+scenario "Laelia: the exiled card can't be played after that turn" {
+  battlefield A: "Laelia, the Blade Reforged", "Mountain"
+  library A: "Shock", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Laelia, the Blade Reforged"
+  run_to turn 3 precombat_main
+  assert exile A contains "Shock"
+  assert hand A contains "Island"
+  illegal turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert exile A contains "Shock"
+}
+
+# ---- Echoes of Eternity ------------------------------------------------------
+
+scenario "Echoes of Eternity: a colorless spell is copied, and each colorless permanent's trigger happens twice" {
+  battlefield A: "Echoes of Eternity", 2 "Wastes"
+  hand A: "Ichor Wellspring"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ichor Wellspring"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Ichor Wellspring"
+  assert hand A count 4
+}
+
+scenario "Echoes of Eternity: a colorless spell's own cast trigger happens twice, and Echoes copies it too" {
+  battlefield A: "Echoes of Eternity", 4 "Wastes"
+  hand A: "Brass Knuckles"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brass Knuckles"
+  run_to turn 1 end
+  assert battlefield A contains 4 "Brass Knuckles"
+}
+
+scenario "Echoes of Eternity: a colored spell isn't copied and its triggers happen once" {
+  battlefield A: "Echoes of Eternity", 2 "Forest"
+  hand A: "Elvish Visionary"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elvish Visionary"
+  assert hand A count 1
+}

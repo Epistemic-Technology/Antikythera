@@ -618,6 +618,7 @@ impl Decompiler<'_> {
             subtype_neg_first: false,
             isnt_subtypes: false,
             except_for: false,
+            except_types_first: false,
             other_than_list: false,
             chosen_early: false,
             control_early: false,
@@ -4537,10 +4538,12 @@ impl Decompiler<'_> {
                 battlefield,
                 graveyard,
                 cards,
+                library,
             } => Trigger::PutIntoExile {
                 battlefield: battlefield.as_ref().map(|f| Box::new(self.filter(f))),
                 graveyard: graveyard.as_ref().map(|f| Box::new(self.filter(f))),
                 cards: *cards,
+                library: library.as_ref().map(|f| Box::new(self.filter(f))),
             },
             TriggerSpec::ThisAttachment { attached } => Trigger::ThisAttachment {
                 attached: *attached,
@@ -4977,8 +4980,10 @@ impl Decompiler<'_> {
                 suppress,
                 condition,
                 emblems,
+                spells,
             } => Ability::TriggerAgain {
                 emblems: *emblems,
+                spells: spells.as_ref().map(|f| self.filter(f)),
                 filter: self.filter(filter),
                 entering: entering.as_ref().map(|f| self.filter(f)),
                 battlefield: *battlefield,
@@ -5213,11 +5218,13 @@ impl Decompiler<'_> {
                 from_hand,
                 max,
                 limit,
+                from_top,
             } => Ability::CastFree {
                 spells: self.filter(spells),
                 from_hand: *from_hand,
                 max: max.as_ref().map(|c| self.cda_count(c)),
                 limit: *limit,
+                from_top: *from_top,
             },
             AbilityDef::PlayFromTop {
                 lands,

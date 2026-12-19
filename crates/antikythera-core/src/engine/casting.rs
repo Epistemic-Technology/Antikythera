@@ -741,6 +741,21 @@ impl GameState {
                 }
             }
         }
+        // "Once during each of your turns, you may cast a spell from your
+        // hand or the top of your library without paying its mana cost."
+        // (One with the Multiverse), with the usual timing.
+        if free_from_hand
+            && let Some(&top) = ps.library.last()
+            && !self.pool.get(self.objects[top].def).is_land()
+            && (sorcery_timing || {
+                let def = self.pool.get(self.objects[top].def);
+                def.is_instant() || self.has_flash(p, def, top)
+            })
+            && self.free_cast_permission(p, top).is_some()
+            && self.exile_castable(p, top, AltCast::Free)
+        {
+            options.push(Choice::CastFree(top));
+        }
         // CR 702.34a: a card given flashback ("The flashback cost is
         // equal to its mana cost"), with its usual timing.
         for id in &self.granted_flashback {
@@ -2616,6 +2631,10 @@ impl GameState {
             }
             CountExpr::TargetHand(n) => match ctx.targets.get(*n) {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
+                _ => 0,
+            },
+            CountExpr::TargetExile(n) => match ctx.targets.get(*n) {
+                Some(Target::Player(p)) => self.owned_in_exile(*p, None, false, Some(ctx.source)),
                 _ => 0,
             },
             CountExpr::GreatestPowerOrToughness(f) => {
@@ -6666,13 +6685,17 @@ impl GameState {
     pub(super) fn free_cast_permission(&self, p: PlayerId, card: ObjId) -> Option<FreeUse> {
         use crate::card::FreeCastLimit;
         let o = self.objects.get(card)?;
-        if o.zone != Zone::Hand || o.owner != p {
+        // "from your hand or the top of your library" (One with the
+        // Multiverse): the top card only by such a permission.
+        let top = o.zone == Zone::Library && self.player(p).library.last() == Some(&card);
+        if !(o.zone == Zone::Hand || top) || o.owner != p {
             return None;
         }
         let chars = self.base_characteristics(o);
         let mv = self.mana_value(o);
         for (who, f, _) in &self.next_spell_free {
             if *who == p
+                && !top
                 && f.mana_value
                     .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
                 && f.matches(card, p, &chars, None, Some(p))
@@ -6690,11 +6713,18 @@ impl GameState {
             }
             for a in &self.pool.get(s.def).ability_ids {
                 let AbilityDef::CastFree {
-                    spells, max, limit, ..
+                    spells,
+                    max,
+                    limit,
+                    from_top,
+                    ..
                 } = self.pool.ability(*a)
                 else {
                     continue;
                 };
+                if top && !*from_top {
+                    continue;
+                }
                 let ok_player = match limit {
                     FreeCastLimit::Always => s.controller == p,
                     FreeCastLimit::OnceYourTurns => {

@@ -3347,6 +3347,9 @@ pub enum CountExpr {
     /// Cards in the hand of the `n`th target player ("the number of cards
     /// in that player's hand").
     TargetHand(usize),
+    /// Cards the `n`th target player owns in exile ("the number of cards
+    /// that player owns in exile", Kaya, Orzhov Usurper).
+    TargetExile(usize),
     /// The greatest toughness among battlefield permanents matching the
     /// filter; 0 with none.
     GreatestToughness(ObjFilter),
@@ -4066,6 +4069,7 @@ impl CountExpr {
             | CountExpr::MovedSymbols { .. }
             | CountExpr::RevealedSymbols(_)
             | CountExpr::TargetHand(_)
+            | CountExpr::TargetExile(_)
             | CountExpr::GreatestToughness(_)
             | CountExpr::GreatestPowerOrToughness(_)
             | CountExpr::TargetLibrary(_)
@@ -14158,6 +14162,11 @@ pub enum TriggerSpec {
         battlefield: Option<ObjFilter>,
         graveyard: Option<ObjFilter>,
         cards: bool,
+        /// "from your library and/or your graveyard" (Laelia, the Blade
+        /// Reforged): a card put into exile from a library matching this,
+        /// judged as it was there, its owner standing for its controller.
+        #[serde(default)]
+        library: Option<ObjFilter>,
     },
     /// "Whenever you or a permanent you control becomes the target of a
     /// spell or ability an opponent controls" (`and_or`, wording only: "you
@@ -16611,6 +16620,12 @@ pub enum AbilityDef {
         /// source's controller owns (CR 114.4) counts too.
         #[serde(default)]
         emblems: bool,
+        /// "a triggered ability of a colorless spell you control or
+        /// another colorless permanent you control" (Echoes of Eternity):
+        /// a spell's own "when you cast this spell" ability, the spell
+        /// matching this, counts too.
+        #[serde(default)]
+        spells: Option<ObjFilter>,
     },
     /// "If this card is in your opening hand, you may begin the game with
     /// it on the battlefield." (CR 103.6a; the Leylines).
@@ -16719,6 +16734,10 @@ pub enum AbilityDef {
         from_hand: bool,
         max: Option<CountExpr>,
         limit: FreeCastLimit,
+        /// "from your hand or the top of your library" (One with the
+        /// Multiverse): the top card of the library too.
+        #[serde(default)]
+        from_top: bool,
     },
     /// Cards in a hand or graveyard have a way to be cast or an ability
     /// (`CardGrant`). Counted with the player-level statics.

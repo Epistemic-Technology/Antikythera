@@ -1,0 +1,7 @@
+card "Echoes of Eternity" {
+  oracle_id 23a79523-4be0-4d17-80aa-5ea024cb3463
+  cost {3}{C}{C}{C}
+  type Kindred Enchantment — Eldrazi
+  trigger again colorless spell you control or other colorless permanent you control
+  triggered whenever you cast colorless spell: copy it new targets
+}

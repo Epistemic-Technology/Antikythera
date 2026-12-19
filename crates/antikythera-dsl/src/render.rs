@@ -6172,8 +6172,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "all permanents except for artifacts and lands" (Scourglass),
     // "creatures other than Werewolves and Wolves" (Moonmist).
     if f.except_for {
-        let mut names: Vec<String> = f.not_subtypes.iter().map(|x| pluralize(x)).collect();
-        names.extend(f.not_types.iter().map(|t| pluralize(type_noun(*t))));
+        let subs = f.not_subtypes.iter().map(|x| pluralize(x));
+        let types = f.not_types.iter().map(|t| pluralize(type_noun(*t)));
+        let mut names: Vec<String> = if f.except_types_first {
+            types.chain(subs).collect()
+        } else {
+            subs.chain(types).collect()
+        };
         if f.status.token == Some(false) {
             names.push("tokens".to_string());
         }
@@ -10805,11 +10810,26 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the number of coins that came up heads".to_string();
         }
         CountExpr::X => return "X".to_string(),
-        CountExpr::TargetHandDeclared { opponent, .. } => {
+        CountExpr::TargetHandDeclared {
+            opponent,
+            exile: false,
+            ..
+        } => {
             let who = if *opponent { "opponent" } else { "player" };
             (
                 format!("card in target {who}'s hand"),
                 format!("cards in target {who}'s hand"),
+            )
+        }
+        CountExpr::TargetExile(_) => (
+            "card that player owns in exile".to_string(),
+            "cards that player owns in exile".to_string(),
+        ),
+        CountExpr::TargetHandDeclared { opponent, .. } => {
+            let who = if *opponent { "opponent" } else { "player" };
+            (
+                format!("card target {who} owns in exile"),
+                format!("cards target {who} owns in exile"),
             )
         }
         // "for each different mana value among nonland permanents you
@@ -11746,6 +11766,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let who = if *opponent { "opponent" } else { "player" };
                     if c.text.contains(&format!("target {who}")) {
                         phrase = phrase.replacen(&format!("target {who}'s"), "that player's", 1);
+                        // "the number of cards that player owns in exile"
+                        // (Kaya, Orzhov Usurper).
+                        phrase =
+                            phrase.replacen(&format!("target {who} owns"), "that player owns", 1);
                     }
                 }
                 // "then its controller gains life equal to its mana value"
@@ -22233,6 +22257,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let late = matches!(
                 cond.wording,
                 crate::ast::ThisWayWording::IsLate
+                    | crate::ast::ThisWayWording::AtLeastOneLate
                     | crate::ast::ThisWayWording::TheLate(_)
                     | crate::ast::ThisWayWording::YouAtLeast { late: true, .. }
             );
@@ -28712,6 +28737,7 @@ fn keyword_alt_card(f: &Filter, card: &Card) -> Option<String> {
     ))
 }
 
+#[allow(clippy::too_many_lines)] // one arm per wording
 fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     use crate::ast::ThisWayWording;
     // Fold into Aether.
@@ -28808,16 +28834,18 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         }
         ThisWayWording::IsPutIntoExile => format!("{what} is put into exile this way"),
         // "If at least one creature card was exiled this way".
-        ThisWayWording::AtLeastOne | ThisWayWording::AtLeastOneIs => {
+        ThisWayWording::AtLeastOne
+        | ThisWayWording::AtLeastOneLate
+        | ThisWayWording::AtLeastOneIs => {
             let what = match (&c.filter, c.card) {
                 (None, _) => "card".to_string(),
                 (Some(f), true) => cards_phrase(f, card, false),
                 (Some(f), false) => filter_phrase(f, card, false),
             };
-            let tense = if c.wording == ThisWayWording::AtLeastOne {
-                "was"
-            } else {
+            let tense = if c.wording == ThisWayWording::AtLeastOneIs {
                 "is"
+            } else {
+                "was"
             };
             format!("at least one {what} {tense} {verb} this way")
         }
@@ -30624,7 +30652,13 @@ fn chosen_mv_after(what: String) -> (String, String) {
 fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
     let mut out = String::new();
     let mut skip = false;
+    // Sentences already printed with an earlier one, beyond `skip`.
+    let mut skip_more = 0usize;
     for (i, s) in ss.iter().enumerate() {
+        if skip_more > 0 {
+            skip_more -= 1;
+            continue;
+        }
         if std::mem::take(&mut skip) {
             continue;
         }
@@ -30684,6 +30718,47 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
                 skip = true;
                 continue;
             }
+        }
+        // "Incubate 2 five times, then transform all Incubator tokens you
+        // control." (Elesh Norn // The Argent Etchings): the same keyword
+        // action three or more times in a row, and a `then` sentence after
+        // joined to them.
+        if let [e @ Effect::Incubate { you: false, .. }] = s.effects.as_slice()
+            && s.label.is_none()
+            && let run = ss[i + 1..]
+                .iter()
+                .take_while(|n| {
+                    !n.para
+                        && n.label.is_none()
+                        && n.effects.as_slice() == [e.clone()]
+                        && n.joins.is_empty()
+                        && !n.then_first
+                })
+                .count()
+            && run >= 2
+        {
+            if i > 0 {
+                out.push(if s.para { '\n' } else { ' ' });
+            }
+            let one = sentence(&sentence_text(s, ctx));
+            let one = one.trim_end_matches('.');
+            let times = format!("{} times", number_word(u32::try_from(run + 1).unwrap_or(0)));
+            skip_more = run;
+            match ss
+                .get(i + run + 1)
+                .filter(|n| n.then_first && !n.para && n.label.is_none())
+            {
+                Some(n) => {
+                    let t = sentence(&sentence_text(n, ctx));
+                    let t = t.strip_prefix("Then ").unwrap_or(&t);
+                    let _ = write!(out, "{one} {times}, then {t}");
+                    skip_more += 1;
+                }
+                None => {
+                    let _ = write!(out, "{one} {times}.");
+                }
+            }
+            continue;
         }
         // "Incubate 2 twice." (Glissa, Herald of Predation): the same
         // keyword action twice in a row, one sentence each in the DSL.
@@ -30976,6 +31051,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             battlefield: Some(b),
             graveyard: None,
             cards: false,
+            library: None,
         } => format!(
             "whenever {} is exiled from the battlefield",
             filter_a(b, ctx.card)
@@ -31034,9 +31110,17 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 },
             ),
             Trigger::PutIntoExile {
+                battlefield: None,
+                graveyard: Some(_),
+                cards: true,
+                library: Some(_),
+            } => "whenever one or more cards are put into exile from your library and/or your graveyard"
+                .to_string(),
+            Trigger::PutIntoExile {
                 battlefield: Some(b),
                 graveyard: Some(g),
                 cards: true,
+                library: None,
             } if **b == Filter::default() && **g == Filter::default() => {
                 "whenever one or more cards are put into exile from graveyards and/or the battlefield"
                     .to_string()
@@ -31045,6 +31129,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 battlefield: Some(b),
                 graveyard: Some(g),
                 cards: false,
+                library: None,
             } => {
                 let mut g = (**g).clone();
                 g.who = None;
@@ -44011,9 +44096,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             from_hand,
             max,
             limit,
+            from_top,
         } => {
             use antikythera_core::card::FreeCastLimit;
-            let hand = if *from_hand { " from your hand" } else { "" };
+            let hand = if *from_top {
+                " from your hand or the top of your library"
+            } else if *from_hand {
+                " from your hand"
+            } else {
+                ""
+            };
             match limit {
                 FreeCastLimit::FirstEachPlayer => {
                     let what = if *spells == Filter::default() {
@@ -44030,7 +44122,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 FreeCastLimit::OnceYourTurns => format!(
                     "Once during each of your turns, you may cast {}{hand} without paying its mana cost.",
-                    a_spell(spells, card)
+                    if *spells == Filter::default() {
+                        "a spell".to_string()
+                    } else {
+                        a_spell(spells, card)
+                    }
                 ),
                 FreeCastLimit::Always => {
                     let what = top_spells(spells, card);
@@ -44663,6 +44759,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         // "it" after "another Elemental" (Twinflame Travelers), "that
         // ability" otherwise.
+        // "If a triggered ability of a colorless spell you control or
+        // another colorless permanent you control triggers, that ability
+        // triggers an additional time." (Echoes of Eternity).
+        Ability::TriggerAgain {
+            filter: f,
+            entering: None,
+            condition: None,
+            spells: Some(s),
+            ..
+        } => format!(
+            "If a triggered ability of {} or {} triggers, that ability triggers an additional time.",
+            with_article(&controller_first(s, filter_phrase(s, card, false)).replacen(
+                "permanent",
+                "spell",
+                1
+            )),
+            filter_a(f, card)
+        ),
         Ability::TriggerAgain {
             filter: f,
             entering: None,
