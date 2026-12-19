@@ -10890,6 +10890,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             t => unreachable!("no batched form of {t:?}"),
         },
         Trigger::OnNextTurn(inner) => format!("{} on your next turn", trigger_text(inner, next)),
+        Trigger::YourTurn(inner) => format!("{} during your turn", trigger_text(inner, next)),
         Trigger::Each(inner) => match &**inner {
             Trigger::LeavesGraveyard(f) => format!(
                 "whenever a {}card leaves your graveyard",
@@ -11551,6 +11552,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::DiscardedByOpponent => {
             "when a spell or ability an opponent controls causes you to discard this".to_string()
         }
+        Trigger::LandToGraveyardByOpponent => "whenever a spell or ability an opponent controls causes land to be put into your graveyard from battlefield".to_string(),
         Trigger::Discards { whose, filter: f } => format!(
             "whenever {} {}",
             discards_words(*whose),

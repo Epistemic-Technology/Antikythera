@@ -1,0 +1,6 @@
+card "Sacred Ground" {
+  oracle_id b18e773c-611b-4c18-8b2d-8d3a7e5ddc93
+  cost {1}{W}
+  type Enchantment
+  triggered whenever a spell or ability an opponent controls causes land to be put into your graveyard from battlefield: return triggering card to battlefield
+}

@@ -7387,6 +7387,9 @@ pub enum Trigger {
     /// this`: "When a spell or ability an opponent controls causes you to
     /// discard this card" (CR 701.9b).
     DiscardedByOpponent,
+    /// `whenever a spell or ability an opponent controls causes land to be
+    /// put into your graveyard from battlefield`: Sacred Ground.
+    LandToGraveyardByOpponent,
     /// `whenever this is dealt 3 or more damage`.
     DealtDamageAtLeast(TriggerObj, u32),
     /// `whenever this deals 4 or more damage`: one damage event of at
@@ -7492,6 +7495,10 @@ pub enum Trigger {
     /// `when this enters and whenever you cast ...`: one ability, two
     /// trigger events.
     Either(Box<Trigger>, Box<Trigger>),
+    /// `whenever an opponent casts spell during your turn and when this
+    /// dies`: the first event only during your turn (Voice of
+    /// Resurgence); only before `and when` / `or when`.
+    YourTurn(Box<Trigger>),
     /// `whenever you cast black spell or whenever Swamp you control
     /// enters`: one ability, two trigger events, printed joined with "or"
     /// ("Whenever you cast a black spell or a Swamp you control enters",

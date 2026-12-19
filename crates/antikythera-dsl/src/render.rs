@@ -14873,6 +14873,36 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             token,
             then,
         } => {
+            // "If you do, counter that spell if it has the same mana value
+            // as the revealed card." (Counterbalance): a revealed card with
+            // the triggering spell's mana value.
+            if *revealed
+                && !*negated
+                && !*after
+                && let Some(b) = filter.status.bound
+                && b.stat == antikythera_core::card::Stat::ManaValue
+                && b.cmp == antikythera_core::card::Cmp::Exactly
+                && !b.strict
+                && let Num::Count(i) = b.n
+                && matches!(
+                    ctx.card.counts.get(usize::from(i)).map(|c| &c.expr),
+                    Some(crate::ast::CountExpr::TriggerStat {
+                        stat: antikythera_core::card::Stat::ManaValue,
+                        spell: true,
+                        ..
+                    })
+                )
+                && (Filter {
+                    status: antikythera_core::card::StatusQuals::default(),
+                    ..filter.clone()
+                }) == Filter::default()
+            {
+                let body = lowercase_first(&sentences(then, ctx));
+                return Clause::imperative(format!(
+                    "if you do, {} if it has the same mana value as the revealed card",
+                    body.trim_end_matches('.')
+                ));
+            }
             // "If a land card is revealed this way, return Cerebral
             // Eruption to its owner's hand.": a spell names itself again
             // after the condition.
@@ -18052,7 +18082,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.current,
                     Some(Ability::Triggered {
                         trigger: Trigger::PutIntoGraveyardFromBattlefield(_)
-                            | Trigger::PutIntoGraveyard(_),
+                            | Trigger::PutIntoGraveyard(_)
+                            | Trigger::LandToGraveyardByOpponent,
                         ..
                     })
                 ),
@@ -18066,6 +18097,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ..
                     }) if matches!(&**t, Trigger::PutIntoGraveyardFrom { whose: Who::You, .. })
                 ),
+                // Sacred Ground: a land of yours.
+                _ if matches!(
+                    ctx.current,
+                    Some(Ability::Triggered {
+                        trigger: Trigger::LandToGraveyardByOpponent,
+                        ..
+                    })
+                ) =>
+                {
+                    true
+                }
                 // "When this card is put into your graveyard from your
                 // library, you may put it onto the battlefield." (Narcomoeba)
                 Recipient::TriggeringIt => matches!(
@@ -31003,6 +31045,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ),
             t => unreachable!("no batched form of {t:?}"),
         },
+        // "Whenever an opponent casts a spell during your turn".
+        Trigger::YourTurn(inner) => format!("{} during your turn", trigger_text(inner, ctx, next)),
         // "At the beginning of the end step on your next turn".
         Trigger::OnNextTurn(inner) => match &**inner {
             Trigger::BeginningOfStep { step, .. } => format!(
@@ -31231,6 +31275,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ctx.source_mentioned = true;
             "when you discard this card".to_string()
         }
+        Trigger::LandToGraveyardByOpponent => "whenever a spell or ability an opponent controls causes a land to be put into your graveyard from the battlefield".to_string(),
         // CR 701.9b.
         Trigger::DiscardedByOpponent => {
             ctx.source_mentioned = true;

@@ -7248,7 +7248,12 @@ reveal it. If you do, ..."; `reveal that card`: "You may reveal that
 card."), and `if revealed instant or sorcery card, <sentence>` is "If an
 instant or sorcery card is revealed this way, ...": only if the card is
 revealed to every player where it is, so declining "you may reveal that
-card" stops it (Delver of Secrets). `draw 1 card and reveal it` is "Draw a card
+card" stops it (Delver of Secrets); in a cast trigger, `you may reveal
+top card; if revealed with mana value equal to count where mana value of
+that spell card, counter that spell` prints "You may reveal the top card
+of your library. If you do, counter that spell if it has the same mana
+value as the revealed card." (Counterbalance; the spell's mana value with
+its X, CR 202.3e). `draw 1 card and reveal it` is "Draw a card
 and reveal it." with the drawn card `it` after (`draw another card` is
 "draw another card", one card, after an earlier draw: Hymn of the
 Faller), and `discard it` discards
@@ -8572,12 +8577,14 @@ Forms that change only how Oracle words what an existing form does:
 | DSL | Meaning |
 |---|---|
 | `when a spell or ability an opponent controls causes you to discard this` | "When a spell or ability an opponent controls causes you to discard this card" (CR 701.9b; Guerrilla Tactics, Quagnoth): as `when you discard this`, only for a discard made by the resolving spell or ability of another player (as `discarded by opponent enters`); not a discard as a cost, to hand size, or by your own spell. `return it to your hand` returns the discarded card. |
+| `whenever a spell or ability an opponent controls causes land to be put into your graveyard from battlefield` | "Whenever a spell or ability an opponent controls causes a land to be put into your graveyard from the battlefield" (Sacred Ground): a land card you own moved there by the resolving spell or ability (the top of the stack) of another player's, not by a cost you pay; `triggering card` is that land. |
 | `whenever creature is put into an opponent's graveyard from battlefield` | "Whenever a creature is put into an opponent's graveyard from the battlefield" (Magus of the Bridge, Viridian Revel): as `... into your graveyard from battlefield`, for a permanent owned by another player, judged as it last existed. |
 | `whenever a spell or ability you control counters a spell`, `... an opponent controls ...` | "Whenever a spell or ability you control counters a spell" (CR 701.5; Baral, Lullmage Mentor): a spell (not an ability) is countered by the resolving spell or ability (the top of the stack) of a player who matches. A spell countered on resolution for illegal targets isn't countered by anything (CR 608.2b). The countered spell is `that spell`. |
 | `whenever permanent you control transforms into non-Human creature`, `whenever permanent you control transforms into Phyrexian`, `when equipped creature transforms` | "Whenever a permanent you control transforms into a non-Human creature" (Cult of the Waxing Moon, Norn's Inquisitor), "When equipped creature transforms" (Neglected Heirloom; CR 701.27): a permanent matching the subject transforms; after `into`, only if it matches that filter on the face it transformed into. The permanent is `it`. (`whenever this transforms` keeps its own meaning: the face the ability is on.) |
 | `whenever you become targeted by spell`, `whenever you become targeted by opponent` | "Whenever you become the target of a spell" (Dormant Gomazoa), "Whenever you become the target of a spell or ability an opponent controls" (Amulet of Safekeeping; CR 115.10): the controller alone, not their permanents. The spell or ability is `that spell` ("counter that spell or ability"). |
 | `whenever permanent you control enters tapped` | "Whenever a permanent you control enters tapped" (Amulet of Vigor): the filter with `tapped`, judged as it enters, printed after the verb. |
 | `whenever you create a token or whenever you sacrifice token` | "Whenever you create or sacrifice a token" (Mirkwood Bats): the two events, printed once. |
+| `whenever an opponent casts spell during your turn and when this dies` | "Whenever an opponent casts a spell during your turn and when this creature dies" (Voice of Resurgence): `during your turn` before `and when` / `or when` is the first event's own condition (CR 603.2); the second triggers on any turn. |
 ### Other players acting, added in the twenty-eighth wave (feature-12b)
 
 | DSL | Meaning |

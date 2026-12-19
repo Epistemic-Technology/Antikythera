@@ -24,7 +24,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Casting and costs | 36 | 221 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 157 |
-| Triggered abilities | 61 | 245 |
+| Triggered abilities | 61 | 243 |
 | Replacement and prevention | 24 | 105 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
@@ -36,7 +36,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Players, life and multiplayer | 32 | 122 |
 | Keyword mechanics | 41 | 142 |
 | Choices and randomness | 34 | 116 |
-| Counts, conditions and one-off effects | 25 | 140 |
+| Counts, conditions and one-off effects | 25 | 139 |
 | Wording families and the rest | 21 | 169 |
 
 ## The features with the most cards waiting
@@ -580,11 +580,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Valgavoth, Harrower of Souls; Mishra, Excavation Prodigy ("you discard one
   or more artifact cards"); Ob Nixilis, Captive Kingpin ("one or more
   opponents each lose exactly 1 life").
-- **The triggering object compared with the source or a revealed card.** [7] A
+- **The triggering object compared with the source or a revealed card.** [6] A
   trigger condition comparing the triggering object's power or mana value with
   the source's or with a revealed card's, including "lesser mana value".
   Cards: Drizzt Do'Urden (power greater than the source's); Pelt Collector
-  (power comparison in the trigger event); Counterbalance; Powerbalance;
+  (power comparison in the trigger event); Powerbalance;
   Rashmi, Eternities Crafter; Saruman of Many Colors; Kiora, Sovereign of the
   Deep.
 - **State triggers.** [6] A trigger on a state being true rather than on an
@@ -600,14 +600,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Flamescroll Celebrant // Revel in Silence (an opponent activates an ability
   that isn't a mana ability); Chandra's Regulator ("a loyalty ability of a
   Chandra planeswalker", and copying that ability).
-- **Two events in one trigger.** [6] "Enters or attacks"; "enters or becomes
+- **Two events in one trigger.** [5] "Enters or attacks"; "enters or becomes
   monstrous"; "attacks or enters attacking"; "attacks or dies"; the source
   dying or another object's zone move. Cards: Kindred Discovery; Protector of
   the Wastes; Arni Metalbrow; Rhuk, Hexgold Nabber ("an equipped creature you
   control other than this attacks or dies"); Scrap Trawler (the source dies or
   another artifact is put into a graveyard, with a return keyed to that
-  artifact's mana value); Voice of Resurgence ("during your turn" on the first
-  of two events only).
+  artifact's mana value).
 - **Triggers on a land being played or put onto the battlefield, with a
   filter.** [5] Cards: Hidden Herd; Jokulmorder; Tourach's Chant; Nature's
   Wrath; The Lost and the Damned.
@@ -2140,11 +2139,10 @@ open faults are in `KNOWN-ISSUES.md`.
   moved to another with the same controller); Simic Guildmage; Nettlevine
   Blight; Umbra Mystic; Murderous Spoils; Halvar, God of Battle // Sword of
   the Realms; Miracle Worker (an Aura attached to a creature you control).
-- **Conditions the language lacks, one per card.** [9] Also named without a
+- **Conditions the language lacks, one per card.** [8] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Chrome Replicator (a
   same-name check among permanents you control); Monument to Perfection ("nine
-  or more lands with different names"); Counterbalance (a spell's mana value
-  compared with a revealed card's); Acererak the Archlich ("if you haven't
+  or more lands with different names"); Acererak the Archlich ("if you haven't
   completed Tomb of Annihilation"); Isildur's Fateful Strike ("if its
   controller has more than four cards in hand"); Happily Ever After (six card
   types among permanents and graveyard); Creeping Dread (whether cards

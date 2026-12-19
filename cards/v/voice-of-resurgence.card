@@ -1,0 +1,7 @@
+card "Voice of Resurgence" {
+  oracle_id 5cbbb3f3-63a4-4983-81ea-8c405b10e63f
+  cost {G}{W}
+  type Creature — Elemental
+  pt 2/2
+  triggered whenever an opponent casts spell during your turn and when this dies: create 1 "green and white Elemental creature with creatures cda"
+}

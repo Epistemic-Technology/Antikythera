@@ -4359,6 +4359,7 @@ impl Decompiler<'_> {
             },
             TriggerSpec::DiscardsThis => Trigger::DiscardsThis,
             TriggerSpec::DiscardedByOpponent => Trigger::DiscardedByOpponent,
+            TriggerSpec::LandToGraveyardByOpponent => Trigger::LandToGraveyardByOpponent,
             TriggerSpec::Discards { whose, filter } => Trigger::Discards {
                 whose: *whose,
                 filter: self.filter(filter),
@@ -4442,6 +4443,7 @@ impl Decompiler<'_> {
             TriggerSpec::Batch(inner) => Trigger::Batch(Box::new(self.trigger(inner))),
             TriggerSpec::Each(inner) => Trigger::Each(Box::new(self.trigger(inner))),
             TriggerSpec::OnNextTurn(inner) => Trigger::OnNextTurn(Box::new(self.trigger(inner))),
+            TriggerSpec::YourTurn(inner) => Trigger::YourTurn(Box::new(self.trigger(inner))),
             TriggerSpec::Sacrifices(f) => Trigger::Sacrifices(self.filter(f)),
             TriggerSpec::DiscardsBatch { whose } => Trigger::DiscardsBatch { whose: *whose },
             TriggerSpec::SacrificesBatch(f) => Trigger::SacrificesBatch(self.filter(f)),

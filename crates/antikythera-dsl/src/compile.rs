@@ -11234,6 +11234,7 @@ impl Compiler<'_> {
             Trigger::Batch(inner) => TriggerSpec::Batch(Box::new(self.trigger(inner))),
             Trigger::Each(inner) => TriggerSpec::Each(Box::new(self.trigger(inner))),
             Trigger::OnNextTurn(inner) => TriggerSpec::OnNextTurn(Box::new(self.trigger(inner))),
+            Trigger::YourTurn(inner) => TriggerSpec::YourTurn(Box::new(self.trigger(inner))),
             Trigger::Sacrifices(f) => TriggerSpec::Sacrifices(self.filter(f)),
             Trigger::CastThis { or_cycle: true } => TriggerSpec::Either(Box::new((
                 TriggerSpec::CastThis,
@@ -11270,6 +11271,7 @@ impl Compiler<'_> {
             },
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
             Trigger::DiscardedByOpponent => TriggerSpec::DiscardedByOpponent,
+            Trigger::LandToGraveyardByOpponent => TriggerSpec::LandToGraveyardByOpponent,
             Trigger::Discards { whose, filter } => TriggerSpec::Discards {
                 whose: *whose,
                 filter: self.filter(filter),

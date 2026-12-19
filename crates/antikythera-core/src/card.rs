@@ -13734,6 +13734,12 @@ pub enum TriggerSpec {
     /// made by the resolving spell or ability (the top of the stack) of
     /// another player's, as for `discarded by opponent enters`.
     DiscardedByOpponent,
+    /// "Whenever a spell or ability an opponent controls causes a land to
+    /// be put into your graveyard from the battlefield" (Sacred Ground):
+    /// a land card the controller owns, moved there by the resolving
+    /// spell or ability (the top of the stack) of another player's, as
+    /// for `DiscardedByOpponent`. The land is the triggering object.
+    LandToGraveyardByOpponent,
     /// "When you cast this spell" (CR 603.2, 601.2i): triggers from the
     /// spell itself as it becomes cast, so it goes on the stack above the
     /// spell and resolves first; countering the spell doesn't stop it.
@@ -13754,6 +13760,10 @@ pub enum TriggerSpec {
     /// cycle this card and when this creature dies": one ability with two
     /// trigger events.
     Either(Box<(TriggerSpec, TriggerSpec)>),
+    /// "Whenever an opponent casts a spell during your turn and when this
+    /// creature dies" (Voice of Resurgence): the inner event only during
+    /// its controller's turn, one event of an `Either` (CR 603.2).
+    YourTurn(Box<TriggerSpec>),
     /// "When you control no Islands" (a state trigger, CR 603.8): the
     /// pool's `n`th static condition, judged for the controller whenever a
     /// player would receive priority. It doesn't trigger again while the
@@ -14577,6 +14587,7 @@ impl TriggerSpec {
             | TriggerSpec::PutIntoGraveyardFrom { .. }
             | TriggerSpec::PutIntoExile { .. }
             | TriggerSpec::PutIntoGraveyardFromBattlefield(_)
+            | TriggerSpec::LandToGraveyardByOpponent
             | TriggerSpec::EntersFromGraveyard(_)
             | TriggerSpec::EntersFrom { .. } => WATCH_ZONE_CHANGE,
             TriggerSpec::AttacksOrBlocks(_) => WATCH_ATTACK | WATCH_BLOCK,
@@ -14679,7 +14690,8 @@ impl TriggerSpec {
             TriggerSpec::Next(inner)
             | TriggerSpec::Batch(inner)
             | TriggerSpec::Each(inner)
-            | TriggerSpec::OnNextTurn(inner) => inner.watch_mask(),
+            | TriggerSpec::OnNextTurn(inner)
+            | TriggerSpec::YourTurn(inner) => inner.watch_mask(),
             TriggerSpec::UnlocksDoor { .. }
             | TriggerSpec::BecomesStage(_)
             | TriggerSpec::FullyUnlocks { .. }

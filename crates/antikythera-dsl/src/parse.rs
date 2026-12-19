@@ -32793,7 +32793,17 @@ impl P {
     /// A trigger, or two joined by `and` ("When this creature enters and
     /// whenever you cast ...").
     fn trigger(&mut self) -> R<Trigger> {
-        let first = self.trigger_one()?;
+        let mut first = self.trigger_one()?;
+        // "Whenever an opponent casts a spell during your turn and when
+        // this creature dies" (Voice of Resurgence): the first event's own
+        // condition.
+        if self.at_words(&["during", "your", "turn"])
+            && matches!(self.word_at(3).as_deref(), Some("and" | "or"))
+            && matches!(self.word_at(4).as_deref(), Some("when" | "whenever"))
+        {
+            self.pos += 3;
+            first = Trigger::YourTurn(Box::new(first));
+        }
         // "When this enchantment enters and at the beginning of your
         // upkeep" (Obsessive Pursuit): `and at beginning ...`.
         if self.at_words(&["and", "when"])
@@ -33809,6 +33819,28 @@ impl P {
                 enchanted: true,
                 only_first: false,
             });
+        }
+        // Sacred Ground.
+        if self.eat_words(&[
+            "a",
+            "spell",
+            "or",
+            "ability",
+            "an",
+            "opponent",
+            "controls",
+            "causes",
+            "land",
+            "to",
+            "be",
+            "put",
+            "into",
+            "your",
+            "graveyard",
+            "from",
+            "battlefield",
+        ]) {
+            return Ok(Trigger::LandToGraveyardByOpponent);
         }
         // "When a spell or ability an opponent controls causes you to
         // discard this card" (CR 701.9b).
@@ -38167,7 +38199,11 @@ impl P {
 /// (`trigger_amount` is the damage, the counters, or a batch's size).
 fn no_trigger_amount(t: &Trigger) -> bool {
     match t {
-        Trigger::When(t) | Trigger::Next(t) | Trigger::Each(t) | Trigger::OnNextTurn(t) => {
+        Trigger::When(t)
+        | Trigger::Next(t)
+        | Trigger::Each(t)
+        | Trigger::OnNextTurn(t)
+        | Trigger::YourTurn(t) => {
             no_trigger_amount(t)
         }
         // "Whenever you gain life, target opponent loses that much life":
@@ -38218,7 +38254,8 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::Next(t)
         | Trigger::Batch(t)
         | Trigger::Each(t)
-        | Trigger::OnNextTurn(t) => no_trigger_object(t),
+        | Trigger::OnNextTurn(t)
+        | Trigger::YourTurn(t) => no_trigger_object(t),
         Trigger::Either(a, b) | Trigger::EitherOr(a, b) => {
             no_trigger_object(a) && no_trigger_object(b)
         }
