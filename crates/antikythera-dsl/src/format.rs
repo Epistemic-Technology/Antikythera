@@ -1632,6 +1632,12 @@ impl Fmt {
                 }
             }
             Effect::Harness => "harness this".to_string(),
+            Effect::RevealHandOrTopPut(f) => format!("reveal hand or top put {}", filter(f)),
+            Effect::TurnUpThenPutExiled { up, put } => format!(
+                "each player turns face up {} then puts {} onto battlefield",
+                self.recipient(*up, t),
+                self.recipient(*put, t)
+            ),
             Effect::TurnFaceUpExiled => {
                 "turn face up exiled card put creature onto battlefield".to_string()
             }
@@ -8357,6 +8363,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::Sum(a, b) => format!("{} plus {}", count_expr_text(a), count_expr_text(b)),
         CountExpr::LifeLostThisTurn => "life you lost this turn".to_string(),
+        CountExpr::LifeBelowStarting => "life below starting".to_string(),
         CountExpr::TheyLostThisTurn => "life they lost this turn".to_string(),
         CountExpr::SourceLoyalty => "loyalty of this".to_string(),
         CountExpr::TargetLoyalty(n) => format!("loyalty of target {}", n + 1),
@@ -16062,6 +16069,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::NoSelfSearch(players) => {
                     format!("{} can't search own library", cant_players_word(*players))
                 }
+                K::NoSearch { pay } => format!("players can't search libraries ignore pay {{{pay}}}"),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),

@@ -793,6 +793,7 @@ impl GameState {
             hand_only_casts: Vec::new(),
             attacked_this_turn: Vec::new(),
             attack_bans: Vec::new(),
+            search_ban_ignored: Vec::new(),
             untargetable: Vec::new(),
             player_grants: Vec::new(),
             loyalty_any_time: Vec::new(),
@@ -2868,6 +2869,22 @@ impl GameState {
                     let req = self.unlock_cost(player, &cost);
                     self.pay_from(player, &req, &sources, None);
                     self.unlock(obj, door);
+                }
+                self.give_priority(player);
+            }
+            (Flow::Priority, Choice::IgnoreSearchBan(src)) => {
+                // A special action (Leonin Arbiter's rulings); the player
+                // keeps priority.
+                if let Some((_, pay)) = self
+                    .search_bans_payable(player)
+                    .into_iter()
+                    .find(|(s, _)| *s == src)
+                {
+                    let cost = crate::mana::ManaCost::generic(pay);
+                    let sources = self.mana_sources(player);
+                    self.pay_from(player, &cost.requirements(0), &sources, None);
+                    self.search_ban_ignored.push((player, src));
+                    self.bump();
                 }
                 self.give_priority(player);
             }
@@ -5336,6 +5353,7 @@ impl GameState {
             self.turn_number += 1;
             self.attacked_this_turn.clear();
             self.attack_bans.clear();
+            self.search_ban_ignored.clear();
             self.resolutions_this_turn = 0;
             // "During turns other than yours, this Vehicle is an artifact
             // creature" (Midnight Mangler): a new turn can stop a

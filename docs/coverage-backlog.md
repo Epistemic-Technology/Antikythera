@@ -21,30 +21,30 @@ open faults are in `KNOWN-ISSUES.md`.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 37 | 226 |
+| Casting and costs | 37 | 225 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 39 | 161 |
 | Triggered abilities | 61 | 246 |
 | Replacement and prevention | 24 | 105 |
-| Continuous effects and characteristics | 49 | 125 |
+| Continuous effects and characteristics | 49 | 124 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 76 | 293 |
+| Zones, digs and searches | 75 | 290 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 28 |
 | Players, life and multiplayer | 32 | 122 |
-| Keyword mechanics | 42 | 143 |
+| Keyword mechanics | 41 | 142 |
 | Choices and randomness | 34 | 116 |
 | Counts, conditions and one-off effects | 25 | 141 |
-| Wording families and the rest | 21 | 170 |
+| Wording families and the rest | 21 | 169 |
 
 ## The features with the most cards waiting
 
 1. Digs, searches and reveals over another player's library, or performed by another player (33; zones, digs and searches)
 2. One-off cost parts, each needing a cost form of its own (30; casting and costs)
 3. Triggers on keyword actions and events that have no trigger (24; triggered abilities)
-4. Cost changes by a count, a target or a property the cost modifier can't take (24; casting and costs)
+4. Cost changes by a count, a target or a property the cost modifier can't take (23; casting and costs)
 5. Zone-move triggers with zones or filters the trigger can't name (20; triggered abilities)
 6. Counts and amounts the language lacks, one per card (20; counts, conditions and one-off effects)
 7. A trigger on a player attacking, or on a creature attacking one of your opponents (19; triggered abilities)
@@ -90,7 +90,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Hobbit; Remorseless Punishment; Killing Wave; Emrakul, the World Anew;
   Devouring Greed.
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [24] A reduction or increase whose amount or whose filter has no
+  take.** [23] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
@@ -101,8 +101,7 @@ open faults are in `KNOWN-ISSUES.md`.
   the Guildpact (per chosen color); Game Over (any player at half life);
   Fluctuator (cycling costs); Loreseeker's Stone (per card in hand, on an
   activation); Mistform Warchief (sharing a creature type); Locket of
-  Yesterdays (per same-name card in your graveyard); Shadow of Mortality (the
-  gap to the starting life total); Embalmer's Tools (activated abilities of
+  Yesterdays (per same-name card in your graveyard); Embalmer's Tools (activated abilities of
   graveyard cards); Kopala, Warden of Waves (spells and abilities that target
   a Merfolk you control cost more); Vine Gecko (kicked spells); Nahiri, Storm
   of Stone (an equip reduction joined to another static); Tezzeret, Betrayer
@@ -926,12 +925,10 @@ open faults are in `KNOWN-ISSUES.md`.
   and "isn't an Equipment"); Luxior, Giada's Gift ("equip legendary creature
   or planeswalker", the equipped permanent not a planeswalker and a creature);
   Mercurial Transformation ("becomes your choice of" two forms on a target).
-- **Player statics.** [3] Restrictions on what players may do: a graveyard
-  lock; "players can't search libraries" with a payment that exempts a player;
-  "can't pay life or sacrifice creatures to cast". Cards: Ashes of the
-  Abhorrent (graveyard lock); Leonin Arbiter (search lock with a paid
-  exemption); Angel of Jubilation (can't pay life or sacrifice creatures to
-  cast).
+- **Player statics.** [2] Restrictions on what players may do: a graveyard
+  lock; "can't pay life or sacrifice creatures to cast". Cards: Ashes of the
+  Abhorrent (graveyard lock); Angel of Jubilation (can't pay life or
+  sacrifice creatures to cast).
 - **"For as long as" durations tied to a counter, an attachment or another
   state.** [4] "For as long as it has a flood counter on it", "for as long as
   this Equipment remains attached to it", "for as long as this remains
@@ -1162,15 +1159,14 @@ open faults are in `KNOWN-ISSUES.md`.
   a creature card in your graveyard. If you do, return it"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [12] New shapes of what a dig takes from the cards
+- **Dig take shapes.** [11] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Animist's Awakening
   (all lands onto the battlefield); Kamahl's Druidic Vow (an "and/or" filter);
   Overgrown Pest (a double-faced filter); Petals of Insight (the looked-at
   cards to the bottom with "if you do"); Florian, Voldaren Scion (one exiled
   and played, from a counted dig); Eye of Yawgmoth (the remaining cards
   exiled); Green Sun's Twilight; Eivor, Wolf-Kissed; Birthing Ritual;
-  Eladamri, Korvecdal; Stomping Slabs; Alrund, God of the Cosmos // Hakka,
-  Whispering Raven.
+  Stomping Slabs; Alrund, God of the Cosmos // Hakka, Whispering Raven.
 - **Reveal-until with a stopping condition taken from another object or a
   choice.** [10] Reveal cards from a library until a card that matches a
   chosen name or kind, or a bound taken from another object, is reached.
@@ -1267,11 +1263,10 @@ open faults are in `KNOWN-ISSUES.md`.
   the game, sometimes with a filter. Cards: Spawnsire of Ulamog; Research //
   Development; Living Wish (with a filter); Burning Wish (with a filter).
 - **Each player using their own cards among those exiled with a permanent.**
-  [4] A permission, put or return that every player applies to the cards they
+  [3] A permission, put or return that every player applies to the cards they
   own in the linked pile. Cards: Uba Mask (a draw replaced by exile; "each
-  player may play cards exiled with this"); Pyxis of Pandemonium (each player
-  puts cards from their own pile onto the battlefield); Magus of the Jar (each
-  player returns the cards they exiled); Bottled Cloister ("you own" on an
+  player may play cards exiled with this"); Magus of the Jar (each player
+  returns the cards they exiled); Bottled Cloister ("you own" on an
   exiled-with choice).
 - **"From among them" and "the nonland card" in a dig.** [4] *(wording)*
   Cards: Muxus, Goblin Grandee; Intuition; Duelist's Flame; Aethermage's
@@ -1336,8 +1331,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
   card comes back as an Aura enchantment with enchant and an ability it grants
   the enchanted permanent. Cards: Old-Growth Troll.
-- **A reveal from the hand or the top of the library.** [1] The player reveals
-  a card from either place. Cards: Eladamri, Korvecdal.
 - **One exile over the battlefield, graveyards and hands with one filter.**
   [1] A single effect exiles permanents and cards in graveyards and hands that
   match the same filter. Cards: Sphere of Annihilation.
@@ -1921,8 +1914,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Sage.
 - **Time travel.** [1] The time-travel keyword action. Cards: Wibbly-wobbly,
   Timey-wimey.
-- **Entwine on "choose two".** [1] Entwine on a spell whose base mode count is
-  two. Cards: Kaya's Guile.
 - **Per-name cycles this game.** [1] A count of how many times cards of this
   name have been cycled this game. Cards: Yidaro, Wandering Monster.
 - **Echo paid.** [1] A trigger or condition on the echo cost being paid.
@@ -2316,12 +2307,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Earthbender ("cast her"); Kes, Evolving Telepath ("on her"); Fang, Roku's
   Companion; Aberrant Mind Sorcerer; Mishra, Claimed by Gix; Titania, Voice of
   Gaea; Loathsome Troll.
-- **"All" against "each" and plural groups.** [8] *(wording)* The renderer's
+- **"All" against "each" and plural groups.** [7] *(wording)* The renderer's
   quantifier or plural differs from Oracle. Cards: Bedlam ("All creatures" for
   "Creatures"); Song of Serenity (the same); Alms Beast; Galadriel's
   Dismissal; Vulture, Feathered Fiend ("on each of those creatures"); Jorn,
-  God of Winter; Kaya's Guile ("all opponents' graveyards"); Allosaurus
-  Shepherd.
+  God of Winter; Allosaurus Shepherd.
 - **Lists of types.** [8] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
   split, and "and/or" lists. Cards: Thurid, Mare of Destiny; Fíli and Kíli,
   Joyous; Gallifrey Council Chamber; Vision, Spectral Synthezoid; Swarmyard

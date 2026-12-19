@@ -1,0 +1,301 @@
+# played-2: Modern cards that see tournament play (2026-12-19).
+
+# ---- Kaya's Guile ------------------------------------------------------------
+# "Choose two" with entwine: mode N numbers the pairs (1 = first and second,
+# 2 = first and third, 3 = first and fourth, 4 = second and third, 5 = second
+# and fourth, 6 = third and fourth); mode 7 is every mode, entwined.
+
+scenario "Kaya's Guile entwined: the edict, the graveyard exile, the Spirit and 4 life, for {3} more" {
+  battlefield A: 3 "Plains", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard B: "Lightning Bolt", "Grizzly Bears"
+  hand A: "Kaya's Guile"
+  turn 1 A: cast "Kaya's Guile" mode 7
+  run_to turn 1 end
+  assert battlefield B count 0
+  assert graveyard B count 0
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Lightning Bolt"
+  assert battlefield A contains "Spirit"
+  assert life A 24
+}
+
+scenario "Kaya's Guile: the creature sacrificed by the first mode is exiled by the second" {
+  battlefield A: "Plains", "Swamp", "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard B: "Lightning Bolt"
+  hand A: "Kaya's Guile"
+  turn 1 A: cast "Kaya's Guile" mode 1
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B count 0
+  assert life A 20
+  assert battlefield A count 3
+}
+
+scenario "Kaya's Guile without entwine: two modes for three mana, the others don't happen" {
+  battlefield A: "Plains", "Swamp", "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard B: "Lightning Bolt"
+  hand A: "Kaya's Guile"
+  turn 1 A: cast "Kaya's Guile" mode 6
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains "Spirit"
+  assert life A 24
+}
+
+scenario "Kaya's Guile with five lands: two modes, the edict and the life" {
+  battlefield A: 2 "Plains", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Kaya's Guile"
+  turn 1 A: cast "Kaya's Guile" mode 3
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert life A 24
+  assert battlefield A count 5
+}
+
+# ---- Pyxis of Pandemonium ----------------------------------------------------
+
+scenario "Pyxis of Pandemonium: each player exiles their top card face down; sacrificed, the permanent cards enter under their owners' control" {
+  battlefield A: "Pyxis of Pandemonium", 7 "Wastes"
+  library A: "Hill Giant", "Island", "Grizzly Bears", "Island"
+  library B: "Lightning Bolt", "Island", "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyxis of Pandemonium" ability 1
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Hill Giant"
+  turn 1 A: check exile B contains "Lightning Bolt"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Pyxis of Pandemonium" ability 1
+  turn 3 A: wait
+  turn 3 A: check exile A contains "Grizzly Bears"
+  turn 3 A: check exile B contains "Serra Angel"
+  run_to turn 5 precombat_main
+  turn 5 A: activate "Pyxis of Pandemonium" ability 2
+  run_to turn 5 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Pyxis of Pandemonium"
+  assert exile B contains "Lightning Bolt"
+  assert face_up "Lightning Bolt"
+}
+
+scenario "Pyxis of Pandemonium: nobody may look at the exiled cards" {
+  battlefield A: "Pyxis of Pandemonium"
+  library A: "Hill Giant", "Island"
+  library B: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyxis of Pandemonium" ability 1
+  run_to turn 1 end
+  assert exile A contains "Hill Giant"
+  assert face_down "Hill Giant"
+  assert face_down "Lightning Bolt"
+  assert unknown A "Hill Giant"
+  assert unknown B "Lightning Bolt"
+}
+
+scenario "Pyxis of Pandemonium: a new Pyxis doesn't return what the first one exiled" {
+  battlefield A: "Pyxis of Pandemonium", 7 "Wastes"
+  hand A: "Pyxis of Pandemonium"
+  library A: "Hill Giant", "Island", "Island"
+  library B: "Grizzly Bears", "Island", "Island"
+  hand B: "Shatter"
+  battlefield B: 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyxis of Pandemonium" ability 1
+  turn 1 A: wait
+  turn 1 B: cast "Shatter" targeting "Pyxis of Pandemonium"
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Pyxis of Pandemonium"
+  turn 3 A: wait
+  run_to turn 5 precombat_main
+  turn 5 A: activate "Pyxis of Pandemonium" ability 2
+  run_to turn 5 end
+  assert exile A contains "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B count 2
+}
+
+# ---- Leonin Arbiter ----------------------------------------------------------
+
+scenario "Leonin Arbiter: a fetch finds nothing, and the library is still shuffled" {
+  battlefield A: "Evolving Wilds"
+  battlefield B: "Leonin Arbiter"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evolving Wilds"
+  run_to turn 1 end
+  assert graveyard A contains "Evolving Wilds"
+  assert battlefield A count 0
+  assert library A count 3
+}
+
+scenario "Leonin Arbiter: a player who pays {2} may search this turn" {
+  battlefield A: "Evolving Wilds", 2 "Wastes"
+  battlefield B: "Leonin Arbiter"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: ignore "Leonin Arbiter"
+  turn 1 A: activate "Evolving Wilds"
+  turn 1 A: choose "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert library A count 2
+}
+
+scenario "Leonin Arbiter: paying exempts only the player who paid" {
+  battlefield A: "Evolving Wilds", 2 "Wastes"
+  battlefield B: "Leonin Arbiter", "Evolving Wilds"
+  library A: "Island", "Forest", "Plains"
+  library B: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: ignore "Leonin Arbiter"
+  turn 1 A: wait
+  turn 1 B: activate "Evolving Wilds"
+  run_to turn 1 end
+  assert graveyard B contains "Evolving Wilds"
+  assert library B count 3
+  assert battlefield B count 1
+}
+
+scenario "Leonin Arbiter: the payment lasts until end of turn" {
+  battlefield A: "Evolving Wilds", 2 "Wastes"
+  battlefield B: "Leonin Arbiter"
+  library A: "Island", "Forest", "Plains", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: ignore "Leonin Arbiter"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Evolving Wilds"
+  run_to turn 3 end
+  assert graveyard A contains "Evolving Wilds"
+  assert library A count 4
+}
+
+scenario "Leonin Arbiter: with two Arbiters, a player must pay for each" {
+  battlefield A: "Evolving Wilds", 4 "Wastes"
+  battlefield B: 2 "Leonin Arbiter"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: ignore "Leonin Arbiter"
+  turn 1 A: activate "Evolving Wilds"
+  run_to turn 1 end
+  assert library A count 3
+}
+
+scenario "Leonin Arbiter: paid for both Arbiters, the search finds a land" {
+  battlefield A: "Evolving Wilds", 4 "Wastes"
+  battlefield B: 2 "Leonin Arbiter"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: ignore "Leonin Arbiter"
+  turn 1 A: ignore "Leonin Arbiter"
+  turn 1 A: activate "Evolving Wilds"
+  turn 1 A: choose "Plains"
+  run_to turn 1 end
+  assert battlefield A contains "Plains"
+}
+
+# ---- Eladamri, Korvecdal -----------------------------------------------------
+
+scenario "Eladamri, Korvecdal reveals a creature card from the hand and puts it onto the battlefield" {
+  battlefield A: "Eladamri, Korvecdal", 2 "Llanowar Elves", "Forest"
+  hand A: "Craterhoof Behemoth", "Island"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eladamri, Korvecdal"
+  turn 1 A: choose "Craterhoof Behemoth"
+  run_to turn 1 end
+  assert battlefield A contains "Craterhoof Behemoth"
+  assert hand A count 1
+}
+
+scenario "Eladamri, Korvecdal reveals the library's top card: a creature goes onto the battlefield" {
+  battlefield A: "Eladamri, Korvecdal", 2 "Llanowar Elves", "Forest"
+  hand A: "Island"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eladamri, Korvecdal"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert library A count 1
+}
+
+scenario "Eladamri, Korvecdal: a revealed noncreature card stays where it is" {
+  battlefield A: "Eladamri, Korvecdal", 2 "Llanowar Elves", "Forest"
+  hand A: "Island"
+  library A: "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eladamri, Korvecdal"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert library A count 2
+  assert hand A count 1
+  assert known B "Lightning Bolt"
+}
+
+scenario "Eladamri, Korvecdal's ability can't be activated during an opponent's turn" {
+  battlefield A: "Eladamri, Korvecdal", 2 "Llanowar Elves", "Forest"
+  hand A: "Hill Giant"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Eladamri, Korvecdal"
+  run_to turn 2 end
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Eladamri, Korvecdal: creature spells may be cast from the top of the library" {
+  battlefield A: "Eladamri, Korvecdal", 2 "Forest"
+  library A: "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert known A "Island"
+}
+
+# ---- Shadow of Mortality -----------------------------------------------------
+
+scenario "Shadow of Mortality at 10 life costs {3}{B}{B}" {
+  life A 10
+  battlefield A: 2 "Swamp", 3 "Wastes"
+  hand A: "Shadow of Mortality"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow of Mortality"
+  run_to turn 1 end
+  assert battlefield A contains "Shadow of Mortality"
+}
+
+scenario "Shadow of Mortality at 11 life can't be cast with five lands" {
+  life A 11
+  battlefield A: 2 "Swamp", 3 "Wastes"
+  hand A: "Shadow of Mortality"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shadow of Mortality"
+  run_to turn 1 end
+  assert hand A contains "Shadow of Mortality"
+}
+
+scenario "Shadow of Mortality at 1 life costs only {B}{B}" {
+  life A 1
+  battlefield A: 2 "Swamp"
+  hand A: "Shadow of Mortality"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow of Mortality"
+  run_to turn 1 end
+  assert battlefield A contains "Shadow of Mortality"
+}
+
+scenario "Shadow of Mortality above the starting life total costs its full {13}{B}{B}" {
+  life A 25
+  battlefield A: 2 "Swamp", 12 "Wastes"
+  hand A: "Shadow of Mortality"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shadow of Mortality"
+  run_to turn 1 end
+  assert hand A contains "Shadow of Mortality"
+}

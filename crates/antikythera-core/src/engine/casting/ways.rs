@@ -460,10 +460,7 @@ impl GameState {
             // CR 702.42a: every mode, for the entwine cost on top.
             if let Some(e) = &def.entwine
                 && b.stack
-                && self
-                    .modes_of(b.id)
-                    .and_then(|m| m.get(usize::from(mode)))
-                    .is_some_and(|m| m.split.is_some())
+                && self.is_entwined_mode(b.id, mode)
             {
                 req.add(&e.requirements(0));
             }

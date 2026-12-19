@@ -2498,6 +2498,9 @@ fn per_count(
                 .count()
         }
         CountExpr::Life => usize::try_from(state.player(you).life.max(0)).unwrap_or(0),
+        CountExpr::LifeBelowStarting => {
+            usize::try_from((state.starting_life - state.player(you).life).max(0)).unwrap_or(0)
+        }
         // CR 700.8: the largest set of creatures you control filling
         // distinct roles, by the creature types layer 4 left them (as
         // `GameState::count` does for a resolving effect).

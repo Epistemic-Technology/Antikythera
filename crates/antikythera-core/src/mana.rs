@@ -171,6 +171,14 @@ pub enum ManaCostParseError {
 
 impl ManaCost {
     /// No symbols at all (not even {0}).
+    /// `{N}`: generic mana alone.
+    #[must_use]
+    pub fn generic(n: u8) -> ManaCost {
+        ManaCost {
+            symbols: smallvec::smallvec![ManaSymbol::Generic(n)],
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.symbols.is_empty()
     }

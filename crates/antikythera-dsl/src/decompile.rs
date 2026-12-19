@@ -379,6 +379,7 @@ impl Decompiler<'_> {
         match c {
             C::Permanents(f) => A::Permanents(self.filter(f)),
             C::Life => A::Life,
+            C::LifeBelowStarting => A::LifeBelowStarting,
             C::Speed => A::Speed,
             C::ThoseStillExiled => A::ThoseStillExiled,
             C::CardsInHand => A::CardsInHand,
@@ -3984,6 +3985,9 @@ impl Decompiler<'_> {
                 to: Self::recipient(*to),
                 all: *all,
             },
+            CoreEffect::RevealHandOrTopPut { filter } => {
+                Effect::RevealHandOrTopPut(self.filter(filter))
+            }
             CoreEffect::PutFromHand { filter, tapped } => Effect::PutFromHand {
                 filter: self.filter(filter),
                 tapped: *tapped,

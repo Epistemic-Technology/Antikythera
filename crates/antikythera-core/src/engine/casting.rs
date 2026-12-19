@@ -261,6 +261,12 @@ impl GameState {
         if self.room_count > 0 && sorcery_timing {
             self.unlock_options(p, &sources, &mut options);
         }
+        // "Any player may pay {2} for that player to ignore this effect
+        // until end of turn." (Leonin Arbiter): any time they have
+        // priority.
+        if self.pool.search_bans && self.player_static_sources > 0 {
+            self.search_ban_options(p, &sources, &mut options);
+        }
         // "You may cast this card from exile." (Khan, Vengeful Heart; CR
         // 601.3): a face-up card its owner may cast, for its costs.
         if ps.exile_cast_cards > 0 {
@@ -1185,6 +1191,7 @@ impl GameState {
                     c,
                     Choice::TurnFaceUp(_)
                         | Choice::Unlock { .. }
+                        | Choice::IgnoreSearchBan(_)
                         | Choice::Suspend(_)
                         | Choice::Foretell(_)
                         | Choice::Plot(_)
@@ -1978,6 +1985,10 @@ impl GameState {
                 };
             }
             CountExpr::Life => return u32::try_from(self.player(you).life.max(0)).unwrap_or(0),
+            CountExpr::LifeBelowStarting => {
+                return u32::try_from((self.starting_life - self.player(you).life).max(0))
+                    .unwrap_or(0);
+            }
             CountExpr::Speed => return u32::from(self.desig.speed(you)),
             CountExpr::Votes(i) => {
                 return match ctx.chosen {
@@ -5718,6 +5729,18 @@ impl GameState {
 
     #[cold]
     #[inline(never)]
+    fn search_ban_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
+        for (src, pay) in self.search_bans_payable(p) {
+            let cost = crate::mana::ManaCost::generic(pay);
+            let ways = crate::card::SpendWays::of_cost(&cost);
+            if self.payable_for(p, sources, &cost.requirements(0), Spend::Special(ways)) {
+                options.push(Choice::IgnoreSearchBan(src));
+            }
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
     fn face_up_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
         for id in self.permanents_of(p) {
             if let Some(cost) = self.face_up_cost(id)
@@ -8730,9 +8753,7 @@ impl GameState {
             .as_deref()?;
         if mc.entwine {
             return self
-                .modes_of(spell)
-                .and_then(|m| m.get(usize::from(mode)))
-                .is_some_and(|m| m.split.is_some())
+                .is_entwined_mode(spell, mode)
                 .then(|| mc.costs.first())
                 .flatten();
         }
@@ -23327,10 +23348,17 @@ impl GameState {
                     // (Ashiok, Dream Render): "then shuffle" still
                     // shuffles; "you may search ... If you do" neither
                     // searches nor shuffles (its rulings).
-                    if p == ctx.controller
+                    // "Players can't search libraries." (Leonin Arbiter)
+                    // likewise, for any library: a search of a graveyard,
+                    // hand, and/or library still searches the rest (its
+                    // rulings).
+                    if (p == ctx.controller
                         && !*graveyard
                         && more.as_ref().is_none_or(|m| m.library.is_none())
-                        && self.self_search_banned(p)
+                        && self.self_search_banned(p))
+                        || (!*graveyard
+                            && more.as_ref().is_none_or(|m| !m.hand)
+                            && self.search_banned(p))
                     {
                         if *may {
                             ctx.did = false;
@@ -25266,6 +25294,40 @@ impl GameState {
                     ctx.created = Some(new);
                 } else {
                     ctx.did = false;
+                }
+            }
+            Effect::RevealHandOrTopPut { filter } => {
+                let p = ctx.controller;
+                let ps = self.player(p);
+                let options: Vec<Choice> = ps
+                    .hand
+                    .iter()
+                    .chain(ps.library.last())
+                    .map(|id| Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                ctx.did = false;
+                if options.is_empty() {
+                    return;
+                }
+                let k = self.choose_mid(p, DecisionKind::RevealHandOrTop, options.clone());
+                let Some(Choice::Discard { card, .. }) = options.get(k) else {
+                    return;
+                };
+                let card = *card;
+                if self.objects[card].zone == Zone::Hand {
+                    self.reveal_in_hand(card);
+                } else {
+                    self.reveal_in_library(card);
+                }
+                let o = &self.objects[card];
+                let c = self.base_characteristics(o);
+                if filter.matches(card, p, &c, None, Some(p)) {
+                    let new = self.put_onto_battlefield(card, p);
+                    ctx.created = Some(new);
+                    ctx.did = true;
                 }
             }
             Effect::PutFromHand { filter, tapped } => {

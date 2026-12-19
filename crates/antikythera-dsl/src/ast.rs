@@ -1113,6 +1113,9 @@ pub enum CountExpr {
     Sum(Box<CountExpr>, Box<CountExpr>),
     /// `life you lost this turn`: "the life you've lost this turn".
     LifeLostThisTurn,
+    /// `life below starting`: how much your life total is less than your
+    /// starting life total ("the difference", Shadow of Mortality).
+    LifeBelowStarting,
     /// `life they lost this turn`: `life that player lost this turn` (the
     /// acting player's) printed "the life they lost this turn" (Warlock
     /// Class).
@@ -11182,6 +11185,21 @@ pub enum Effect {
     /// battlefield under your control." (Clone Shell, Summoner's Egg; CR
     /// 406.3, 607.2a).
     TurnFaceUpExiled,
+    /// `each player turns face up all card exiled with this then puts all
+    /// permanent card exiled with this onto battlefield`: "Each player
+    /// turns face up all cards they own exiled with this artifact, then
+    /// puts all permanent cards among them onto the battlefield." (Pyxis
+    /// of Pandemonium; CR 406.3, 607.2a): the first group is turned face
+    /// up, then the second (a narrower filter over the same cards) is put
+    /// onto the battlefield under its owners' control.
+    TurnUpThenPutExiled {
+        up: Recipient,
+        put: Recipient,
+    },
+    /// `reveal hand or top put creature`: "Reveal a card from your hand or
+    /// the top card of your library. If you reveal a creature card this
+    /// way, put it onto the battlefield." (Eladamri, Korvecdal).
+    RevealHandOrTopPut(Filter),
     /// `turn face up 1 creature you control chosen`: "turn a creature you
     /// control face up" (Bustle): the controller chooses a permanent
     /// matching the filter as it resolves (not targeted) and turns it face

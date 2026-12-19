@@ -4326,6 +4326,20 @@ impl P {
                     players,
                 ))
             }
+            // "Players can't search libraries. Any player may pay {2} for
+            // that player to ignore this effect until end of turn."
+            // (Leonin Arbiter): `players can't search libraries ignore pay
+            // {2}`.
+            "players" if self.at_words(&["players", "can't", "search", "libraries", "ignore"]) => {
+                self.pos += 5;
+                self.expect_word("pay")?;
+                let cost = self.mana_cost()?;
+                let pay = match cost.symbols() {
+                    [antikythera_core::mana::ManaSymbol::Generic(n)] => *n,
+                    _ => return self.fail("`ignore pay` takes generic mana"),
+                };
+                self.player_static(antikythera_core::card::PlayerStaticKind::NoSearch { pay })
+            }
             "you" if self.at_words(&["you", "have", "shroud"]) => {
                 self.pos += 3;
                 self.player_static(antikythera_core::card::PlayerStaticKind::Shroud)
@@ -14241,6 +14255,24 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per clause form
     fn clause(&mut self) -> R<Effect> {
+        // `each player turns face up all card exiled with this then puts
+        // all permanent card exiled with this onto battlefield` (Pyxis of
+        // Pandemonium).
+        // `reveal hand or top put creature` (Eladamri, Korvecdal).
+        if self.eat_words(&["reveal", "hand", "or", "top", "put"]) {
+            let f = self.filter()?;
+            return Ok(Effect::RevealHandOrTopPut(f));
+        }
+        if self.eat_words(&["each", "player", "turns", "face", "up"]) {
+            let up = self.recipient()?;
+            self.expect_words(&["then", "puts"])?;
+            let put = self.recipient()?;
+            self.expect_words(&["onto", "battlefield"])?;
+            if !matches!(up, Recipient::ExiledWith(_)) || !matches!(put, Recipient::ExiledWith(_)) {
+                return self.fail("`each player turns face up` takes cards exiled with this");
+            }
+            return Ok(Effect::TurnUpThenPutExiled { up, put });
+        }
         // `put another counter of chosen kind on target enchantment you
         // control` (Dathon, His Heart Open).
         if self.eat_words(&["put", "another", "counter", "of", "chosen", "kind", "on"]) {
@@ -26501,6 +26533,9 @@ impl P {
         }
         if self.eat_words(&["life", "you", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostThisTurn);
+        }
+        if self.eat_words(&["life", "below", "starting"]) {
+            return Ok(CountExpr::LifeBelowStarting);
         }
         // "the life that player lost this turn": the acting player's.
         if self.eat_words(&["life", "they", "lost", "this", "turn"]) {

@@ -84,7 +84,7 @@ pub const fn decision_kind_index(k: DecisionKind) -> usize {
         DecisionKind::SearchLibrary => 23,
         DecisionKind::Edict => 24,
         DecisionKind::Buyback { .. } => 25,
-        DecisionKind::PutFromHand => 26,
+        DecisionKind::PutFromHand | DecisionKind::RevealHandOrTop => 26,
         DecisionKind::CastFromExile { .. } => 27,
         DecisionKind::ChooseType => 28,
         DecisionKind::Divide { .. } => 29,
@@ -212,7 +212,8 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         | Choice::CastMutate(_)
         | Choice::CastHarmonize { .. } => 38,
         Choice::CastBestow(_) => 39,
-        Choice::Unlock { .. } => 40,
+        // A special action paying mana for a permanent, as unlocking is.
+        Choice::Unlock { .. } | Choice::IgnoreSearchBan(_) => 40,
     }
 }
 
@@ -437,6 +438,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             | Choice::CastHarmonize { card: id, .. }
             | Choice::Suspend(id)
             | Choice::Unlock { obj: id, .. }
+            | Choice::IgnoreSearchBan(id)
             | Choice::Foretell(id)
             | Choice::Plot(id) => (card_id(state, *id), -1.0, 0.0, 0.0, 0.0),
             Choice::CastFaceDown(id) => (card_id(state, *id), -1.0, 0.0, 0.0, 3.0),

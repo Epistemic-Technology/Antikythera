@@ -1031,6 +1031,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         "foretell" => (Action::Foretell(line.string()?), None),
         "plot" => (Action::Plot(line.string()?), Some(Step::PrecombatMain)),
         "unlock" => (Action::Unlock(line.string()?), Some(Step::PrecombatMain)),
+        "ignore" => (Action::IgnoreSearchBan(line.string()?), None),
         "wait" => {
             if line.peek_ident("one") {
                 line.pos += 1;

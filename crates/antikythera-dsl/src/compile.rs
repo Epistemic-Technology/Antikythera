@@ -4521,6 +4521,7 @@ impl Compiler<'_> {
                 toughness: *toughness,
             },
             A::Life => C::Life,
+            A::LifeBelowStarting => C::LifeBelowStarting,
             A::Speed => C::Speed,
             A::ThoseStillExiled => {
                 // The delayed ability remembers the cards its resolution
@@ -9709,6 +9710,37 @@ impl Compiler<'_> {
                 out.push(CoreEffect::RepeatProcessAgain { once: *once });
             }
             Effect::Harness => out.push(CoreEffect::Harness),
+            // CR 406.3: the cards are turned face up, then those that are
+            // permanent cards put onto the battlefield, each under its
+            // owner's control ("each player ... puts").
+            Effect::RevealHandOrTopPut(f) => out.push(CoreEffect::RevealHandOrTopPut {
+                filter: self.filter(f),
+            }),
+            Effect::TurnUpThenPutExiled { up, put } => {
+                out.push(CoreEffect::TurnFaceUp { what: r(*up) });
+                let put = Effect::ReturnToBattlefield {
+                    what: *put,
+                    counters: None,
+                    tapped: false,
+                    under_you: false,
+                    under_opponent: false,
+                    attached: None,
+                    put: true,
+                    attacking: false,
+                    additional: false,
+                    more: None,
+                    if_creature: false,
+                    if_creature_late: false,
+                    if_creature_way: false,
+                    transformed: false,
+                    owners: false,
+                    front_up: false,
+                    first: false,
+                    enters_attacking: false,
+                    no_zone: false,
+                };
+                self.effect(&put, out)?;
+            }
             Effect::TurnFaceUpExiled => {
                 out.push(CoreEffect::TurnFaceUp {
                     what: CoreRecipient::ExiledCard,
@@ -12155,23 +12187,54 @@ impl Compiler<'_> {
             ),
             Ability::ModalBoth(modes) => AbilityDef::Modal(self.modes(modes, true, false)?),
             // CR 702.42a: entwining a "choose two" spell chooses every
-            // mode, which the pairs can't hold (Kaya's Guile).
-            Ability::ModalTwo(_)
-                if self
-                    .card
-                    .abilities
-                    .iter()
-                    .any(|a| {
-                            matches!(
-                                a,
-                                Ability::Mechanic(
-                                    Mechanic::Entwine(_)
-                                        | Mechanic::KeywordCost(crate::ast::CostKeyword::Entwine, _)
-                                )
-                            )
-                        }) =>
+            // mode: the pairs, then the set of all of them (Kaya's Guile;
+            // `GameState::is_entwined_mode`).
+            Ability::ModalTwo(modes)
+                if self.card.abilities.iter().any(|a| {
+                    matches!(
+                        a,
+                        Ability::Mechanic(
+                            Mechanic::Entwine(_)
+                                | Mechanic::KeywordCost(crate::ast::CostKeyword::Entwine, _)
+                        )
+                    )
+                }) =>
             {
-                return self.err("`choose two` with entwine: the entwined set of every mode isn't supported");
+                let mut out = self.modes(modes, false, true)?;
+                let singles = self.modes(modes, false, false)?;
+                let mut all = CoreMode {
+                    targets: Vec::new(),
+                    effects: Vec::new(),
+                    text: String::new(),
+                    split: None,
+                    split2: None,
+                    more: Vec::new(),
+                    once: antikythera_core::card::ModeOnce::Any,
+                    name: None,
+                    up_to: None,
+                    when: None,
+                };
+                for (k, p) in singles.iter().enumerate() {
+                    let at = (
+                        u16::try_from(all.effects.len()).unwrap_or(u16::MAX),
+                        u16::try_from(all.targets.len()).unwrap_or(u16::MAX),
+                    );
+                    match k {
+                        0 => {}
+                        1 => all.split = Some(at),
+                        2 => all.split2 = Some(at),
+                        _ => all.more.push(at),
+                    }
+                    all.targets.extend(p.targets.iter().copied());
+                    all.effects.extend(p.effects.iter().cloned());
+                }
+                all.text = singles
+                    .iter()
+                    .map(|m| m.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" + ");
+                out.push(all);
+                AbilityDef::Modal(out)
             }
             Ability::ModalTwo(modes) => AbilityDef::Modal(self.modes(modes, false, true)?),
             Ability::ModalOf(head, modes) => AbilityDef::Modal(self.head_modes(*head, modes)?),

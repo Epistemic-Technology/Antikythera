@@ -3204,6 +3204,10 @@ pub struct GameState {
     /// "They can't attack you or planeswalkers you control this turn.":
     /// (attacking player, protected player) pairs until end of turn.
     pub attack_bans: Vec<(PlayerId, PlayerId)>,
+    /// "Any player may pay {2} for that player to ignore this effect until
+    /// end of turn." (Leonin Arbiter, `PlayerStaticKind::NoSearch`): the
+    /// (player, source) pairs paid for this turn.
+    pub search_ban_ignored: Vec<(PlayerId, ObjId)>,
     /// "Target creature can't be the target of spells or abilities your
     /// opponents control this turn" (`Effect::CantBeTargeted`): the
     /// permanent, the effect's controller, and what can't target it;
@@ -4437,6 +4441,16 @@ impl GameState {
         self.pool.get(o.def).modes()
     }
 
+    /// Whether mode `mode` of `id` is the entwined set of every mode (CR
+    /// 702.42a): the last mode, a combined one. A "choose one" spell with
+    /// entwine has its two modes and then both; a "choose two" spell has
+    /// its pairs and then every mode (Kaya's Guile).
+    pub fn is_entwined_mode(&self, id: ObjId, mode: u8) -> bool {
+        self.modes_of(id).is_some_and(|m| {
+            usize::from(mode) + 1 == m.len() && m[usize::from(mode)].split.is_some()
+        })
+    }
+
     /// Whether mode `i` of `source`'s ability can't be chosen again: a
     /// "choose one that hasn't been chosen [this turn]" mode already
     /// chosen (`Mode::once`).
@@ -5636,8 +5650,14 @@ impl GameState {
     /// searches the top four cards of that library instead." (Aven
     /// Mindcensor). With several, the fewest.
     pub fn search_limit(&self, searcher: PlayerId) -> usize {
-        if self.player_static_sources == 0 {
+        if self.player_static_sources == 0 && self.rules.is_empty() {
             return usize::MAX;
+        }
+        // "Players can't search libraries." (Mindlock Orb, Shadow of
+        // Doubt; Leonin Arbiter unless paid for): nothing is found, by
+        // whatever effect searches.
+        if self.search_banned(searcher) || self.rule_in_force(RuleKind::NoSearch) {
+            return 0;
         }
         self.player_statics_of()
             .filter_map(|(who, kind, src)| match kind {
@@ -5650,6 +5670,36 @@ impl GameState {
             })
             .min()
             .unwrap_or(usize::MAX)
+    }
+
+    /// Whether `p` can't search libraries: a "Players can't search
+    /// libraries." source (Leonin Arbiter) they haven't paid to ignore
+    /// this turn.
+    pub fn search_banned(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.pool.search_bans
+            && self.player_statics_of().any(|(_, kind, src)| {
+                matches!(kind, crate::card::PlayerStaticKind::NoSearch { .. })
+                    && !self.search_ban_ignored.contains(&(p, src))
+            })
+    }
+
+    /// The search bans `p` may pay to ignore now (Leonin Arbiter): each
+    /// source with its cost, not yet paid for this turn.
+    pub fn search_bans_payable(&self, p: PlayerId) -> Vec<(ObjId, u8)> {
+        if self.player_static_sources == 0 || !self.pool.search_bans {
+            return Vec::new();
+        }
+        self.player_statics_of()
+            .filter_map(|(_, kind, src)| match kind {
+                crate::card::PlayerStaticKind::NoSearch { pay }
+                    if !self.search_ban_ignored.contains(&(p, src)) =>
+                {
+                    Some((src, pay))
+                }
+                _ => None,
+            })
+            .collect()
     }
 
     /// Whether a spell or ability `controller` controls can't have them

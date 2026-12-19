@@ -3162,6 +3162,11 @@ pub enum CountExpr {
     TargetCounters(usize),
     /// Your life total.
     Life,
+    /// How much your life total is less than your starting life total, 0
+    /// if it isn't (CR 103.4; Shadow of Mortality: "If your life total is
+    /// less than your starting life total, ... where X is the
+    /// difference.").
+    LifeBelowStarting,
     /// Your speed (CR 702.179: "where X is your speed"; 0 with none).
     Speed,
     /// N times another count ("2 life for each creature you control").
@@ -3838,7 +3843,10 @@ impl CountExpr {
     /// must be recomputed as life totals change (`DefFlags::LIFE_CDA`).
     pub fn reads_life(&self) -> bool {
         match self {
-            CountExpr::Life | CountExpr::HighestLife | CountExpr::HighestOpponentLife => true,
+            CountExpr::Life
+            | CountExpr::LifeBelowStarting
+            | CountExpr::HighestLife
+            | CountExpr::HighestOpponentLife => true,
             // Through a wrapper ("half the highest life total among your
             // opponents, rounded up", Malignus).
             CountExpr::Times(_, inner)
@@ -4005,7 +4013,8 @@ impl CountExpr {
             // "for each creature in your party" (Ravager's Mace): the
             // creature types as layer 4 left them.
             | CountExpr::Party(_)
-            | CountExpr::Life => true,
+            | CountExpr::Life
+            | CountExpr::LifeBelowStarting => true,
 
             // Total power and toughness would read the characteristics
             // being computed; total mana value does not.
@@ -10633,6 +10642,15 @@ pub enum Effect {
         filter: ObjFilter,
         tapped: bool,
     },
+    /// "Reveal a card from your hand or the top card of your library. If
+    /// you reveal a creature card this way, put it onto the battlefield."
+    /// (Eladamri, Korvecdal; CR 701.20): the controller reveals one of
+    /// their hand's cards or their library's top card (their choice; they
+    /// must reveal one if they can), and puts it onto the battlefield if it
+    /// matches `filter`.
+    RevealHandOrTopPut {
+        filter: ObjFilter,
+    },
     /// "If a creature card was exiled this way, [these]" (CR 608.2c).
     IfThisWay {
         cond: ThisWayCond,
@@ -10939,6 +10957,7 @@ impl Effect {
                 | Effect::Explore { .. }
                 | Effect::Endure { .. }
                 | Effect::PutFromHand { .. }
+                | Effect::RevealHandOrTopPut { .. }
                 | Effect::Dig { .. }
                 | Effect::DigSplit { .. }
                 | Effect::Piles { .. }
@@ -11952,6 +11971,14 @@ pub enum PlayerStaticKind {
     /// still shuffles, and "you may search ... If you do, shuffle" does
     /// neither (its rulings).
     NoSelfSearch(RulePlayers),
+    /// "Players can't search libraries. Any player may pay {2} for that
+    /// player to ignore this effect until end of turn." (Leonin Arbiter;
+    /// CR 701.23, 101.2): no player may search a library (a search finds
+    /// nothing; "then shuffle" still shuffles, "you may search ... If you
+    /// do" neither searches nor shuffles), except a player who has paid
+    /// `{pay}` this turn for this source, a special action
+    /// (`Choice::IgnoreSearchBan`; its rulings).
+    NoSearch { pay: u8 },
     /// "You can't play lands." (CR 305.1, 101.2): those players may not
     /// play lands.
     CantPlayLands(RulePlayers),
@@ -18881,6 +18908,10 @@ pub struct CardPool {
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
     pub card_grants: bool,
+    /// Whether some card says "Players can't search libraries."
+    /// (`PlayerStaticKind::NoSearch`, Leonin Arbiter): until one is added,
+    /// no player is offered the special action that ignores it.
+    pub search_bans: bool,
     /// Whether some card replaces a draw with effects that may ask
     /// (`Replacement::DrawEffects`): a draw may then ask mid-event
     /// (`GameState::may_need_mid_decision`).
@@ -19054,6 +19085,7 @@ impl CardPool {
             history: 0,
             equip_discounts: false,
             card_grants: false,
+            search_bans: false,
             draw_effects: false,
             may_replacements: false,
             static_player_grants: false,
@@ -20047,6 +20079,15 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CardGrant(_)));
+        self.search_bans |= def.abilities.iter().any(|a| {
+            matches!(
+                a,
+                AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::NoSearch { .. },
+                    ..
+                }
+            )
+        });
         self.may_replacements |= def
             .abilities
             .iter()

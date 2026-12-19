@@ -10114,6 +10114,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             );
         }
         CountExpr::LifeLostThisTurn => return "the life you've lost this turn".to_string(),
+        CountExpr::LifeBelowStarting => {
+            return "the amount your life total is less than your starting life total".to_string();
+        }
         CountExpr::TheyLostThisTurn => return "the life they lost this turn".to_string(),
         // CR 306.5b: "Nissa's loyalty".
         CountExpr::SourceLoyalty => return format!("{}'s loyalty", this_ref(card)),
@@ -13030,6 +13033,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count_words(*n, "one")
         )),
         Effect::Harness => Clause::imperative(format!("harness {}", this_ref(ctx.card))),
+        Effect::RevealHandOrTopPut(f) => Clause::imperative(format!(
+            "reveal a card from your hand or the top card of your library. If you reveal a {} this way, put it onto the battlefield",
+            cards_phrase(f, ctx.card, false)
+        )),
+        Effect::TurnUpThenPutExiled { up: _, put } => {
+            let Recipient::ExiledWith(i) = put else {
+                unreachable!("parse takes cards exiled with this")
+            };
+            let f = ctx.card.groups.get(usize::from(*i)).cloned().unwrap_or_default();
+            let g = Filter {
+                all: false,
+                all_word: false,
+                each: false,
+                exiled_it: false,
+                ..f
+            };
+            Clause::imperative(format!(
+                "each player turns face up all cards they own exiled with {}, then puts all {} among them onto the battlefield",
+                this_ref(ctx.card),
+                cards_phrase(&g, ctx.card, true)
+            ))
+        }
         Effect::TurnFaceUpExiled => Clause::imperative(
             "turn the exiled card face up. If it's a creature card, put it onto the battlefield under your control"
                 .to_string(),
@@ -43012,6 +43037,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => {
             // "This spell costs {X} less to cast, where X is the greatest
             // power among creatures you control."
+            // "If your life total is less than your starting life total,
+            // this spell costs {X} less to cast, where X is the
+            // difference." (Shadow of Mortality).
+            if let Num::Count(i) = times
+                && let Some(c) = card.counts.get(usize::from(*i))
+                && c.style == crate::ast::CountStyle::Where
+                && c.expr == crate::ast::CountExpr::LifeBelowStarting
+            {
+                return "If your life total is less than your starting life total, this spell costs {X} less to cast, where X is the difference.".to_string();
+            }
             if let Num::Count(i) = times
                 && let Some(c) = card.counts.get(usize::from(*i))
                 && c.style == crate::ast::CountStyle::Where
@@ -44948,6 +44983,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         antikythera_core::card::RulePlayers::You => "you control ",
                         _ => "",
                     }
+                ),
+                K::NoSearch { pay } => format!(
+                    "players can't search libraries. Any player may pay {{{pay}}} for that player to ignore this effect until end of turn"
                 ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
