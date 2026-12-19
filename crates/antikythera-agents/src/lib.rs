@@ -141,7 +141,8 @@ impl Agent for RandomAgent {
         {
             return u32::try_from(i).unwrap_or(0);
         }
-        let n = decision.options.len();
+        // Of every card name, one the player knows (`Decision::listed`).
+        let n = decision.listed();
         // The guard only ever excludes activations; most decisions have
         // none, and the uniform draw must stay allocation-free.
         if !decision

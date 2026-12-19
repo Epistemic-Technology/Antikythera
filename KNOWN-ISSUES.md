@@ -21,7 +21,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 4. Multiplayer only | 13 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 129 |
-| 7. Tools and performance | 49 |
+| 7. Tools and performance | 50 |
 
 ## 1. Wrong in ordinary play
 
@@ -1704,10 +1704,16 @@ wrong.
   `offer_exile_cast_by`): it looks the card up in the state before the
   action, where it doesn't exist yet. Tibalt's Trickery names the card as it
   was in the library; the others don't.
-- **A card name choice lists every card name in the pool**, some 27,000
-  options (CR 201.4: any name may be chosen). The MCP server's
-  `get_decision`, the bench's model prompts and `aky play` print each one,
-  where a typed name (the MCP `act` tool takes an option's text) would do.
+- **A model in the bench can name only a card it knows.** A card name
+  choice has every card name in the pool as options (CR 201.4); interfaces
+  list the first 60 (`Decision::listed`: the other players' cards the chooser
+  can see, then the chooser's own). The MCP `act` tool and `aky play` take
+  any other name as text; the bench's prompt takes a number, so its models
+  choose among the listed names. The Python env and the review UI get all
+  27,000 options.
+- **A search sees the opponent's real sideboard.** `determinize` resamples
+  hidden zones but leaves `PlayerState::sideboard` as it is, so a search
+  agent playing against Karn, the Great Creator knows what can be fetched.
 - **`illegal ... trigger "X" targeting player B` fails instead of passing**
   for a divided "any number of targets" ability (Fury) or when two triggers
   wait together (an evoked Subtlety).

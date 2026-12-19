@@ -70,7 +70,15 @@ pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
                 Ok(n) if n >= 1 && n <= decision.options.len() => {
                     break u32::try_from(n - 1).unwrap_or(0);
                 }
-                _ => println!("enter a number from 1 to {}, or q", decision.options.len()),
+                _ => {
+                    // A long list (every card name) also takes a name.
+                    if decision.listed() < decision.options.len()
+                        && let Some(i) = decision.option_by_text(line, engine.state())
+                    {
+                        break u32::try_from(i).unwrap_or(0);
+                    }
+                    println!("enter a number from 1 to {}, or q", decision.listed());
+                }
             }
         };
         engine.step(choice)?;
@@ -183,7 +191,11 @@ fn print_board(state: &GameState) {
 
 fn print_decision(state: &GameState, d: &Decision) {
     println!("{}", d.question(state));
-    for (i, text) in d.describe_options(state).iter().enumerate() {
+    for (i, text) in d.describe_listed(state).iter().enumerate() {
         println!("  {:>3}. {text}", i + 1);
+    }
+    let more = d.options.len() - d.listed();
+    if more > 0 {
+        println!("  ... and {more} more: type any other card name");
     }
 }

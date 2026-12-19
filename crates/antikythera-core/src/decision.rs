@@ -734,6 +734,42 @@ impl Decision {
             .and_then(|i| ChoiceId::try_from(i).ok())
     }
 
+    /// How many of the options an interface lists. All of them, except
+    /// for a choice among every card name (CR 201.4), whose first options
+    /// are the names the chooser knows; any other option is still legal
+    /// and can be given by its text.
+    pub fn listed(&self) -> usize {
+        if self.options.len() > Self::LONG {
+            Self::HEAD
+        } else {
+            self.options.len()
+        }
+    }
+
+    /// More options than this are not all listed.
+    pub const LONG: usize = 1000;
+    /// How many of a long list's options are listed.
+    pub const HEAD: usize = 60;
+
+    /// The listed options, as `describe_option`.
+    pub fn describe_listed(&self, state: &GameState) -> Vec<String> {
+        (0..self.listed())
+            .map(|i| self.describe_option(i, state))
+            .collect()
+    }
+
+    /// The option whose text is `text` (ignoring case), for an answer
+    /// given in words; a card name alone stands for "name <card>".
+    pub fn option_by_text(&self, text: &str, state: &GameState) -> Option<usize> {
+        let t = text.trim();
+        (0..self.options.len()).find(|i| {
+            let o = self.describe_option(*i, state);
+            o.eq_ignore_ascii_case(t)
+                || o.strip_prefix("name ")
+                    .is_some_and(|n| n.eq_ignore_ascii_case(t))
+        })
+    }
+
     /// Every option, as `describe_option`.
     pub fn describe_options(&self, state: &GameState) -> Vec<String> {
         (0..self.options.len())

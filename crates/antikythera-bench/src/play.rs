@@ -159,7 +159,9 @@ impl ModelSeat {
     fn shown(engine: &Engine, d: &Decision) -> Vec<(String, Shown)> {
         let state = engine.state();
         let mut out: Vec<(String, Shown)> = Vec::new();
-        for (i, text) in d.describe_options(state).into_iter().enumerate() {
+        // A choice among every card name shows the names the seat knows
+        // (`Decision::listed`); the model chooses among those.
+        for (i, text) in d.describe_listed(state).into_iter().enumerate() {
             if !out.iter().any(|(t, _)| *t == text) {
                 out.push((text, Shown::Option(u32::try_from(i).unwrap_or(0))));
             }

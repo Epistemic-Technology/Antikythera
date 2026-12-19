@@ -130,3 +130,20 @@ scenario "Meddling Mage: a name no card in the game has may be chosen" {
   run_to turn 1 postcombat_main
   assert life B 18
 }
+
+# Left unanswered, the choice takes its first option: the names the
+# chooser knows come first, another player's visible cards before the
+# chooser's own, so the Breeding Pool in B's hand (earlier in the
+# alphabet, but hidden) isn't named.
+scenario "Alpine Moon: unanswered, a visible card of the opponent is named" {
+  battlefield A: "Mountain", "Steam Vents"
+  battlefield B: "Polluted Delta", "Mountain"
+  hand A: "Alpine Moon"
+  hand B: "Breeding Pool"
+  library B: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 2 B: check cannot_activate "Polluted Delta"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Polluted Delta"
+}

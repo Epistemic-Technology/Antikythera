@@ -93,8 +93,11 @@ impl Game {
                     state.step,
                     d.question(state)
                 );
-                for (i, text) in d.describe_options(state).iter().enumerate() {
+                for (i, text) in d.describe_listed(state).iter().enumerate() {
                     let _ = writeln!(s, "  {}. {text}", i + 1);
+                }
+                if let Some(more) = more_options(d) {
+                    let _ = writeln!(s, "{more}");
                 }
                 s
             }
@@ -119,14 +122,18 @@ impl Game {
                 d.options.len()
             ));
         }
-        let descriptions = d.describe_options(state);
-        let lower = text.to_ascii_lowercase();
-        if let Some(i) = descriptions
-            .iter()
-            .position(|t| t.to_ascii_lowercase() == lower)
-        {
+        // The exact text, or a card name alone for "name <card>".
+        if let Some(i) = d.option_by_text(text, state) {
             return Ok(u32::try_from(i).unwrap_or(0));
         }
+        // A long list (every card name) is matched by its whole text only.
+        if d.listed() < d.options.len() {
+            return Err(format!(
+                "no option is {text:?}; give a listed option's number or \"name <exact card name>\""
+            ));
+        }
+        let descriptions = d.describe_options(state);
+        let lower = text.to_ascii_lowercase();
         // A label names an object: match options that mention the object.
         let needle = if let Some(id) = state.by_label(d.player, text) {
             state.name_of(id).to_ascii_lowercase()
@@ -379,6 +386,16 @@ struct OptionInfo {
     text: String,
 }
 
+/// The line that follows a list cut short (`Decision::listed`).
+fn more_options(d: &antikythera_core::decision::Decision) -> Option<String> {
+    let n = d.options.len() - d.listed();
+    (n > 0).then(|| {
+        format!(
+            "  ... and {n} more: any other card name is legal; give it as \"name <card name>\"."
+        )
+    })
+}
+
 #[derive(Serialize)]
 struct DecisionInfo {
     game_id: String,
@@ -430,7 +447,7 @@ impl MtgServer {
                 None,
                 Some(d.player.0),
                 Some(format!("{:?}", d.kind)),
-                d.describe_options(state)
+                d.describe_listed(state)
                     .into_iter()
                     .enumerate()
                     .map(|(i, text)| OptionInfo { index: i + 1, text })
@@ -618,7 +635,7 @@ impl MtgServer {
                 };
                 let state = g.engine.state();
                 let mut kinds: Vec<(&str, Vec<String>)> = Vec::new();
-                for (i, c) in d.options.iter().enumerate() {
+                for (i, c) in d.options.iter().enumerate().take(d.listed()) {
                     let kind = kind_of(c);
                     let text = d.describe_option(i, state);
                     match kinds.iter_mut().find(|(k, _)| *k == kind) {

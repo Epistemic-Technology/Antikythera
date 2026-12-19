@@ -18512,13 +18512,58 @@ impl GameState {
                             }
                         }
                     }
+                    seen.sort_by(|a, b| a.0.cmp(b.0));
                 } else {
                     // CR 201.4: any card name may be chosen, not only those
-                    // of cards in the game (which would show a player the
-                    // names of the cards in hidden zones): every card in the
-                    // pool, each face's name too, once.
+                    // of cards in the game: every card in the pool, each
+                    // face's name too, once. The names the chooser knows
+                    // come first (`Decision::listed` shows only these):
+                    // the other players' cards they can see, then their
+                    // own cards. A card in a zone hidden from them changes
+                    // nothing here.
                     let mut names: std::collections::HashSet<&str> =
                         std::collections::HashSet::new();
+                    let mut known: Vec<(bool, &str, crate::card::CardRef)> = Vec::new();
+                    let mut know = |own: bool, r: crate::card::CardRef| {
+                        let faces =
+                            std::iter::once(r).chain(self.pool.get(r).faces.iter().copied());
+                        for f in faces {
+                            let d = self.pool.get(f);
+                            if !d.token
+                                && !d.emblem
+                                && !d.name.is_empty()
+                                && !self.pool.is_face_down(f)
+                                && allowed(d)
+                                && names.insert(d.name.as_str())
+                            {
+                                known.push((own, d.name.as_str(), f));
+                            }
+                        }
+                    };
+                    // Public zones only, and a hand just looked at: what a
+                    // later part of this resolution reveals mustn't
+                    // reorder the options when the choice is replayed.
+                    let looked = matches!(kind, ChoiceKind::CardName { look: true, .. });
+                    for (_, o) in &self.objects {
+                        if o.kind == ObjKind::Card
+                            && o.owner != p
+                            && ((o.zone.is_public() && !o.exiled_face_down())
+                                || (looked && o.zone == Zone::Hand))
+                        {
+                            know(false, o.card);
+                        }
+                    }
+                    for (_, o) in &self.objects {
+                        if o.kind == ObjKind::Card && o.owner == p {
+                            know(true, o.card);
+                        }
+                    }
+                    for r in &self.player(p).sideboard {
+                        know(true, *r);
+                    }
+                    known.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
+                    seen.extend(known.iter().map(|(_, n, r)| (*n, ObjId::default(), *r)));
+                    let head = seen.len();
                     for (r, d) in self.pool.iter() {
                         if d.token
                             || d.emblem
@@ -18532,8 +18577,8 @@ impl GameState {
                             seen.push((d.name.as_str(), ObjId::default(), r));
                         }
                     }
+                    seen[head..].sort_by(|a, b| a.0.cmp(b.0));
                 }
-                seen.sort_by(|a, b| a.0.cmp(b.0));
                 (
                     DecisionKind::ChooseCard,
                     seen.into_iter()
