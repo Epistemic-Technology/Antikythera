@@ -1,0 +1,8 @@
+card "Kethis, the Hidden Hand" {
+  oracle_id 1bf08ba0-4235-4dea-9722-ed991a3b6044
+  cost {W}{B}{G}
+  type Legendary Creature — Elf Advisor
+  pt 3/4
+  spells legendary you cast cost {1} less
+  activated exile 2 legendary card from graveyard: grant graveyard play to legendary cards
+}

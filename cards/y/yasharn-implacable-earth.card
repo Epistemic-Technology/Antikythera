@@ -1,0 +1,8 @@
+card "Yasharn, Implacable Earth" {
+  oracle_id 6dc23410-4d8f-4c8a-92b4-a8b3fae1af4e
+  cost {2}{G}{W}
+  type Legendary Creature — Elemental Boar
+  pt 4/4
+  triggered when this enters: search basic Forest card and basic Plains card reveal to hand comma
+  players can't pay life or sacrifice nonland permanents for costs
+}

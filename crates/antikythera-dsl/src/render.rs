@@ -2890,6 +2890,10 @@ impl<'a> Ctx<'a> {
                 historic_permanent(f, controller_first(f, filter_phrase(f, self.card, false)))
             ),
             Target::Spell(f) => self.spell_target_phrase(f),
+            Target::SpellOrAbility(f) => {
+                self.spell_target_phrase(f)
+                    .replacen("target spell", "target spell or ability", 1)
+            }
             // `target spell or thatare red or green permanent`: "target
             // spell or permanent that's red or green" (Aether Gust): the
             // colors after the nouns, for both.
@@ -4353,6 +4357,7 @@ impl<'a> Ctx<'a> {
                 filter_phrase(f, self.card, false).replacen(" or ", " and/or ", 1)
             ),
             Target::Spell(f) => format!("{} spells", filter_phrase(f, self.card, false)),
+            Target::SpellOrAbility(_) => "spells and/or abilities".to_string(),
             Target::SpellOr(f) => format!("spells and/or {}", filter_phrase(f, self.card, true)),
             Target::OrSpell(f) => format!("{} and/or spells", filter_phrase(f, self.card, true)),
             Target::PermanentOrSuspended(f) => {
@@ -4527,6 +4532,7 @@ fn target_noun(t: &Target) -> String {
         Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
         Target::CreatureOfSubtype(_) => "creature".to_string(),
         Target::Spell(_) => "spell".to_string(),
+        Target::SpellOrAbility(_) => "spell or ability".to_string(),
         Target::SpellOr(f) if f.types == [CardType::Creature] => "spell or creature".to_string(),
         Target::SpellOr(_) => "spell or permanent".to_string(),
         Target::OrSpell(_) => "creature or spell".to_string(),
@@ -4623,6 +4629,7 @@ fn target_noun(t: &Target) -> String {
     }
 }
 
+#[allow(clippy::too_many_lines)] // one phrase per target kind
 pub fn target_phrase(s: TargetSpec) -> String {
     // "target spell or ability", "target activated or triggered ability",
     // "target activated ability from an artifact source".
@@ -4637,6 +4644,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         noncreature,
         listed,
         quals,
+        ..
     } = s
     {
         if quals & antikythera_core::card::STACK_LOYALTY != 0 {
@@ -10114,6 +10122,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             );
         }
         CountExpr::LifeLostThisTurn => return "the life you've lost this turn".to_string(),
+        CountExpr::LifeBelowStarting => {
+            return "the amount your life total is less than your starting life total".to_string();
+        }
         CountExpr::TheyLostThisTurn => return "the life they lost this turn".to_string(),
         // CR 306.5b: "Nissa's loyalty".
         CountExpr::SourceLoyalty => return format!("{}'s loyalty", this_ref(card)),
@@ -13030,6 +13041,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count_words(*n, "one")
         )),
         Effect::Harness => Clause::imperative(format!("harness {}", this_ref(ctx.card))),
+        Effect::RevealHandOrTopPut(f) => Clause::imperative(format!(
+            "reveal a card from your hand or the top card of your library. If you reveal a {} this way, put it onto the battlefield",
+            cards_phrase(f, ctx.card, false)
+        )),
+        Effect::TurnUpThenPutExiled { up: _, put } => {
+            let Recipient::ExiledWith(i) = put else {
+                unreachable!("parse takes cards exiled with this")
+            };
+            let f = ctx.card.groups.get(usize::from(*i)).cloned().unwrap_or_default();
+            let g = Filter {
+                all: false,
+                all_word: false,
+                each: false,
+                exiled_it: false,
+                ..f
+            };
+            Clause::imperative(format!(
+                "each player turns face up all cards they own exiled with {}, then puts all {} among them onto the battlefield",
+                this_ref(ctx.card),
+                cards_phrase(&g, ctx.card, true)
+            ))
+        }
         Effect::TurnFaceUpExiled => Clause::imperative(
             "turn the exiled card face up. If it's a creature card, put it onto the battlefield under your control"
                 .to_string(),
@@ -14840,6 +14873,36 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             token,
             then,
         } => {
+            // "If you do, counter that spell if it has the same mana value
+            // as the revealed card." (Counterbalance): a revealed card with
+            // the triggering spell's mana value.
+            if *revealed
+                && !*negated
+                && !*after
+                && let Some(b) = filter.status.bound
+                && b.stat == antikythera_core::card::Stat::ManaValue
+                && b.cmp == antikythera_core::card::Cmp::Exactly
+                && !b.strict
+                && let Num::Count(i) = b.n
+                && matches!(
+                    ctx.card.counts.get(usize::from(i)).map(|c| &c.expr),
+                    Some(crate::ast::CountExpr::TriggerStat {
+                        stat: antikythera_core::card::Stat::ManaValue,
+                        spell: true,
+                        ..
+                    })
+                )
+                && (Filter {
+                    status: antikythera_core::card::StatusQuals::default(),
+                    ..filter.clone()
+                }) == Filter::default()
+            {
+                let body = lowercase_first(&sentences(then, ctx));
+                return Clause::imperative(format!(
+                    "if you do, {} if it has the same mana value as the revealed card",
+                    body.trim_end_matches('.')
+                ));
+            }
             // "If a land card is revealed this way, return Cerebral
             // Eruption to its owner's hand.": a spell names itself again
             // after the condition.
@@ -16924,6 +16987,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "each {one} in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost"
             ))
         }
+        Effect::GrantGraveyardPlay(f) => Clause::imperative(format!(
+            "until end of turn, each {} in your graveyard gains \"You may play this card from your graveyard.\"",
+            cards_phrase(f, ctx.card, false)
+        )),
         Effect::GrantGraveyardCast(f) => Clause::imperative(format!(
             "{} in your graveyard gain \"You may cast this card from your graveyard\" until end of turn",
             cards_phrase(f, ctx.card, true)
@@ -17944,6 +18011,37 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "choose {o} and put it onto the battlefield{tapped}"
                 ));
             }
+            // "Return from your graveyard to the battlefield any number of
+            // target creature cards that each have a different mana value
+            // X or less." (Agadeem's Awakening).
+            if let Recipient::Target(i) = what
+                && let Some(Target::Many {
+                    target, max: None, ..
+                }) = ctx.targets.get(*i)
+                && let Target::GraveyardCard {
+                    filter: f,
+                    who: Who::You,
+                    ..
+                } = target.base()
+                && f.status.different_mana_values
+                && let Some((antikythera_core::card::Cmp::AtMost, n)) = f.mana_value
+                && c.is_none()
+                && !*tapped
+            {
+                let bound = if f.status.mana_value_x {
+                    "X".to_string()
+                } else {
+                    n.to_string()
+                };
+                let mut g = f.clone();
+                g.status.different_mana_values = false;
+                g.status.mana_value_x = false;
+                g.mana_value = None;
+                return Clause::imperative(format!(
+                    "return from your graveyard to the battlefield any number of target {} that each have a different mana value {bound} or less",
+                    cards_phrase(&g, ctx.card, true)
+                ));
+            }
             let what_ref = what;
             // `that card` prints "that card", `it` (inside a delayed
             // trigger) "it".
@@ -17984,7 +18082,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.current,
                     Some(Ability::Triggered {
                         trigger: Trigger::PutIntoGraveyardFromBattlefield(_)
-                            | Trigger::PutIntoGraveyard(_),
+                            | Trigger::PutIntoGraveyard(_)
+                            | Trigger::LandToGraveyardByOpponent,
                         ..
                     })
                 ),
@@ -17998,6 +18097,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ..
                     }) if matches!(&**t, Trigger::PutIntoGraveyardFrom { whose: Who::You, .. })
                 ),
+                // Sacred Ground: a land of yours.
+                _ if matches!(
+                    ctx.current,
+                    Some(Ability::Triggered {
+                        trigger: Trigger::LandToGraveyardByOpponent,
+                        ..
+                    })
+                ) =>
+                {
+                    true
+                }
                 // "When this card is put into your graveyard from your
                 // library, you may put it onto the battlefield." (Narcomoeba)
                 Recipient::TriggeringIt => matches!(
@@ -24982,6 +25092,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // this way, ...".
             let when = if let Some(c) = when {
                 let t = this_way_text(c, ctx.card);
+                // "When you reveal a nonland card this way" (Calibrated
+                // Blast): the present tense.
+                let t = if c.verb == antikythera_core::card::ThisWay::Revealed {
+                    t.replacen("you revealed ", "you reveal ", 1)
+                } else {
+                    t
+                };
                 // "When you put one or more Equipment onto the battlefield
                 // this way" (Gilgamesh).
                 let t = if *many {
@@ -30928,6 +31045,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ),
             t => unreachable!("no batched form of {t:?}"),
         },
+        // "Whenever an opponent casts a spell during your turn".
+        Trigger::YourTurn(inner) => format!("{} during your turn", trigger_text(inner, ctx, next)),
         // "At the beginning of the end step on your next turn".
         Trigger::OnNextTurn(inner) => match &**inner {
             Trigger::BeginningOfStep { step, .. } => format!(
@@ -31156,6 +31275,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ctx.source_mentioned = true;
             "when you discard this card".to_string()
         }
+        Trigger::LandToGraveyardByOpponent => "whenever a spell or ability an opponent controls causes a land to be put into your graveyard from the battlefield".to_string(),
         // CR 701.9b.
         Trigger::DiscardedByOpponent => {
             ctx.source_mentioned = true;
@@ -40572,6 +40692,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             Target::CreatureOfSubtype(sub) => format!("Enchant {sub} creature"),
             Target::Filter(f)
             | Target::Spell(f)
+            | Target::SpellOrAbility(f)
             | Target::SpellOr(f)
             | Target::OrSpell(f)
             | Target::PermanentOrSuspended(f)
@@ -43002,6 +43123,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 crate::ast::TargetNoun::Permanent => filter_a(filter, card),
                 crate::ast::TargetNoun::Spell => a_spell(filter, card),
                 crate::ast::TargetNoun::Card => card_filter_a(filter, card),
+                // "a spell or ability that targets a creature you control
+                // with power 7 or greater" (Not of This World).
+                crate::ast::TargetNoun::SpellOrAbility => format!(
+                    "a spell or ability{}",
+                    filter.targeting.as_ref().map_or_else(String::new, |t| {
+                        crate::format::targeting_suffix(t, |g| filter_phrase(g, card, false))
+                    })
+                ),
             }
         ),
         Ability::SelfCost {
@@ -43012,6 +43141,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => {
             // "This spell costs {X} less to cast, where X is the greatest
             // power among creatures you control."
+            // "If your life total is less than your starting life total,
+            // this spell costs {X} less to cast, where X is the
+            // difference." (Shadow of Mortality).
+            if let Num::Count(i) = times
+                && let Some(c) = card.counts.get(usize::from(*i))
+                && c.style == crate::ast::CountStyle::Where
+                && c.expr == crate::ast::CountExpr::LifeBelowStarting
+            {
+                return "If your life total is less than your starting life total, this spell costs {X} less to cast, where X is the difference.".to_string();
+            }
             if let Num::Count(i) = times
                 && let Some(c) = card.counts.get(usize::from(*i))
                 && c.style == crate::ast::CountStyle::Where
@@ -44949,6 +45088,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         _ => "",
                     }
                 ),
+                K::NoSearch { pay } => format!(
+                    "players can't search libraries. Any player may pay {{{pay}}} for that player to ignore this effect until end of turn"
+                ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::GetCountersPlusOne => "if you would get one or more counters, you get that many plus one of each of those kinds of counters instead".to_string(),
@@ -44998,6 +45140,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "players don't lose unspent mana as steps and phases end".to_string()
                 }
                 K::CantPayLifeForCosts => "players can't pay life to cast spells or to activate abilities that aren't mana abilities".to_string(),
+                K::CantPayLifeOrSacrifice { creatures } => format!(
+                    "players can't pay life or sacrifice {} to cast spells or activate abilities",
+                    if *creatures { "creatures" } else { "nonland permanents" }
+                ),
                 K::PayLifeExiles => "if you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead".to_string(),
                 K::LostManaBecomesRed => {
                     "if you would lose unspent mana, that mana becomes red instead".to_string()
@@ -45740,8 +45886,17 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             .is_some_and(|c| c.sacrifice_any > 0)
             && matches!(a, Ability::SelfCost { times: Num::X, .. })
     };
+    // "This spell costs {7} less to cast if it targets a spell or ability
+    // that targets ..." (Not of This World) follows the spell's text.
     let cost_line = |a: &Ability| {
-        matches!(a, Ability::TargetCost { .. } | Ability::CondCost { .. })
+        (matches!(a, Ability::TargetCost { .. } | Ability::CondCost { .. })
+            && !matches!(
+                a,
+                Ability::TargetCost {
+                    noun: crate::ast::TargetNoun::SpellOrAbility,
+                    ..
+                }
+            ))
             || bargain(a)
             || gift(a)
             || after_additional(a)
@@ -47126,6 +47281,12 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "{head}, reveal those cards, and put one onto the battlefield tapped and the rest into your hand. Then shuffle"
             ),
             SearchWording::OfThem | SearchWording::Rest => "(unsupported)".to_string(),
+            // "..., reveal those cards, put them into your hand, then
+            // shuffle." (Yasharn, Implacable Earth).
+            SearchWording::Comma if *reveal => format!(
+                "{head}, reveal {those}, put {pron} {}, then shuffle",
+                place(*to)
+            ),
             // "Reveal those cards, put them into your hand, then shuffle."
             _ if m.wording == SearchWording::Sentence
                 || (!m.slots.is_empty()

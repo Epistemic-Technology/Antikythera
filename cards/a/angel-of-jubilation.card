@@ -1,0 +1,9 @@
+card "Angel of Jubilation" {
+  oracle_id 36c2fc4c-7d8b-47c2-91c3-e356df60b219
+  cost {1}{W}{W}{W}
+  type Creature — Angel
+  pt 3/3
+  keywords flying
+  static other nonblack creature you control: +1/+1
+  players can't pay life or sacrifice creatures for costs
+}

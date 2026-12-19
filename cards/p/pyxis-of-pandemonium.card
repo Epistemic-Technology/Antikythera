@@ -1,0 +1,7 @@
+card "Pyxis of Pandemonium" {
+  oracle_id 4b746fe1-4c11-4dfd-bdc9-edd394478861
+  cost {1}
+  type Artifact
+  activated {T}: each player exiles top 1 card face down
+  activated {7}, {T}, sacrifice this: each player turns face up all card exiled with this then puts all permanent card exiled with this onto battlefield
+}

@@ -261,6 +261,12 @@ impl GameState {
         if self.room_count > 0 && sorcery_timing {
             self.unlock_options(p, &sources, &mut options);
         }
+        // "Any player may pay {2} for that player to ignore this effect
+        // until end of turn." (Leonin Arbiter): any time they have
+        // priority.
+        if self.pool.search_bans && self.player_static_sources > 0 {
+            self.search_ban_options(p, &sources, &mut options);
+        }
         // "You may cast this card from exile." (Khan, Vengeful Heart; CR
         // 601.3): a face-up card its owner may cast, for its costs.
         if ps.exile_cast_cards > 0 {
@@ -634,6 +640,23 @@ impl GameState {
         {
             for id in &ps.graveyard {
                 if self.pool.get(self.objects[*id].def).is_land()
+                    && !options.contains(&Choice::PlayLand(*id))
+                {
+                    options.push(Choice::PlayLand(*id));
+                }
+            }
+        }
+        // "You may play this card from your graveyard." on a land card
+        // (Kethis, the Hidden Hand): a land play, with its usual timing.
+        if !self.granted_graveyard_play.is_empty()
+            && sorcery_timing
+            && self.may_play_another_land(p)
+        {
+            for id in &self.granted_graveyard_play {
+                if self
+                    .objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Graveyard && o.owner == p)
                     && !options.contains(&Choice::PlayLand(*id))
                 {
                     options.push(Choice::PlayLand(*id));
@@ -1185,6 +1208,7 @@ impl GameState {
                     c,
                     Choice::TurnFaceUp(_)
                         | Choice::Unlock { .. }
+                        | Choice::IgnoreSearchBan(_)
                         | Choice::Suspend(_)
                         | Choice::Foretell(_)
                         | Choice::Plot(_)
@@ -1978,6 +2002,10 @@ impl GameState {
                 };
             }
             CountExpr::Life => return u32::try_from(self.player(you).life.max(0)).unwrap_or(0),
+            CountExpr::LifeBelowStarting => {
+                return u32::try_from((self.starting_life - self.player(you).life).max(0))
+                    .unwrap_or(0);
+            }
             CountExpr::Speed => return u32::from(self.desig.speed(you)),
             CountExpr::Votes(i) => {
                 return match ctx.chosen {
@@ -5718,6 +5746,18 @@ impl GameState {
 
     #[cold]
     #[inline(never)]
+    fn search_ban_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
+        for (src, pay) in self.search_bans_payable(p) {
+            let cost = crate::mana::ManaCost::generic(pay);
+            let ways = crate::card::SpendWays::of_cost(&cost);
+            if self.payable_for(p, sources, &cost.requirements(0), Spend::Special(ways)) {
+                options.push(Choice::IgnoreSearchBan(src));
+            }
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
     fn face_up_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
         for id in self.permanents_of(p) {
             if let Some(cost) = self.face_up_cost(id)
@@ -8730,9 +8770,7 @@ impl GameState {
             .as_deref()?;
         if mc.entwine {
             return self
-                .modes_of(spell)
-                .and_then(|m| m.get(usize::from(mode)))
-                .is_some_and(|m| m.split.is_some())
+                .is_entwined_mode(spell, mode)
                 .then(|| mc.costs.first())
                 .flatten();
         }
@@ -11311,6 +11349,7 @@ impl GameState {
                     .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
                     && self.status_ok(f, *s)
                     && self.can_be_sacrificed(*s)
+                    && !self.cost_sac_banned(*s)
                     && !beam.is_some_and(|granted| self.cant_be_beamed_up(*s, granted))
                     // "a permanent other than that creature or this
                     // Equipment" (Saw): not the source's host.
@@ -13043,6 +13082,14 @@ impl GameState {
         let Some(o) = self.objects.get(id) else {
             return false;
         };
+        // "if it targets a spell or ability that targets a creature you
+        // control with power 7 or greater" (Not of This World): a spell
+        // or ability on the stack, judged by its targets alone.
+        if let Some(t) = &f.targeting
+            && o.zone == crate::state::Zone::Stack
+        {
+            return self.spell_targets(o, t, p, Some(source));
+        }
         self.characteristics(id)
             .is_some_and(|c| f.matches(id, o.controller, &c, Some(source), Some(p)))
             && self.status_ok(f, id)
@@ -13330,6 +13377,9 @@ impl GameState {
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
+                    // "Players can't ... sacrifice nonland permanents to
+                    // ... activate abilities." (Yasharn).
+                    || self.cost_sac_banned(id)
                 {
                     continue;
                 }
@@ -23327,10 +23377,17 @@ impl GameState {
                     // (Ashiok, Dream Render): "then shuffle" still
                     // shuffles; "you may search ... If you do" neither
                     // searches nor shuffles (its rulings).
-                    if p == ctx.controller
+                    // "Players can't search libraries." (Leonin Arbiter)
+                    // likewise, for any library: a search of a graveyard,
+                    // hand, and/or library still searches the rest (its
+                    // rulings).
+                    if (p == ctx.controller
                         && !*graveyard
                         && more.as_ref().is_none_or(|m| m.library.is_none())
-                        && self.self_search_banned(p)
+                        && self.self_search_banned(p))
+                        || (!*graveyard
+                            && more.as_ref().is_none_or(|m| !m.hand)
+                            && self.search_banned(p))
                     {
                         if *may {
                             ctx.did = false;
@@ -25179,7 +25236,9 @@ impl GameState {
                 }
             }
             // CR 611.2c: the cards in the graveyard as it resolves.
-            Effect::GrantGraveyardCast(filter) | Effect::GrantFlashbackAll(filter) => {
+            Effect::GrantGraveyardCast(filter)
+            | Effect::GrantFlashbackAll(filter)
+            | Effect::GrantGraveyardPlay(filter) => {
                 let p = ctx.controller;
                 let cards: Vec<ObjId> = self
                     .player(p)
@@ -25199,6 +25258,13 @@ impl GameState {
                     .collect();
                 if matches!(effect, Effect::GrantFlashbackAll(_)) {
                     self.granted_flashback.extend(cards);
+                } else if matches!(effect, Effect::GrantGraveyardPlay(_)) {
+                    let (lands, spells): (Vec<ObjId>, Vec<ObjId>) = cards
+                        .into_iter()
+                        .partition(|id| self.pool.get(self.objects[*id].def).is_land());
+                    self.granted_graveyard_play.extend(lands);
+                    self.granted_graveyard_cast.extend(spells);
+                    self.bump();
                 } else {
                     self.granted_graveyard_cast.extend(cards);
                 }
@@ -25266,6 +25332,40 @@ impl GameState {
                     ctx.created = Some(new);
                 } else {
                     ctx.did = false;
+                }
+            }
+            Effect::RevealHandOrTopPut { filter } => {
+                let p = ctx.controller;
+                let ps = self.player(p);
+                let options: Vec<Choice> = ps
+                    .hand
+                    .iter()
+                    .chain(ps.library.last())
+                    .map(|id| Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                ctx.did = false;
+                if options.is_empty() {
+                    return;
+                }
+                let k = self.choose_mid(p, DecisionKind::RevealHandOrTop, options.clone());
+                let Some(Choice::Discard { card, .. }) = options.get(k) else {
+                    return;
+                };
+                let card = *card;
+                if self.objects[card].zone == Zone::Hand {
+                    self.reveal_in_hand(card);
+                } else {
+                    self.reveal_in_library(card);
+                }
+                let o = &self.objects[card];
+                let c = self.base_characteristics(o);
+                if filter.matches(card, p, &c, None, Some(p)) {
+                    let new = self.put_onto_battlefield(card, p);
+                    ctx.created = Some(new);
+                    ctx.did = true;
                 }
             }
             Effect::PutFromHand { filter, tapped } => {

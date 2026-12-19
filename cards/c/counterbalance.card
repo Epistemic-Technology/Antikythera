@@ -1,0 +1,6 @@
+card "Counterbalance" {
+  oracle_id 088dfd02-c0e0-41d1-9923-efe023fb2ad1
+  cost {U}{U}
+  type Enchantment
+  triggered whenever an opponent casts a spell: you may reveal top card; if revealed with mana value equal to count where mana value of that spell card, counter that spell
+}

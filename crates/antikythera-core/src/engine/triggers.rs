@@ -3272,6 +3272,31 @@ impl GameState {
                     // Nezumi).
                     .then_some((Some(*old), Some(owner)))
             }
+            // Sacred Ground: a land of yours an opponent's resolving spell
+            // or ability put there ("that card": the land, followed to the
+            // graveyard as for `PutIntoGraveyardFromBattlefield`).
+            (
+                TriggerSpec::LandToGraveyardByOpponent,
+                Event::ZoneChange {
+                    old,
+                    new,
+                    def,
+                    from: Zone::Battlefield,
+                    to: Zone::Graveyard,
+                    ..
+                },
+            ) => {
+                let owner = self.objects.get(*new)?.owner;
+                (owner == w.controller
+                    && self.this_way.is_some()
+                    && self
+                        .stack
+                        .last()
+                        .and_then(|s| self.objects.get(*s))
+                        .is_some_and(|o| o.controller != w.controller)
+                    && self.pool.get(*def).types.contains(crate::card::CardType::Land))
+                .then_some((Some(*old), Some(owner)))
+            }
             // "is put into your graveyard from anywhere": the card in the
             // graveyard, a new object (CR 400.7).
             (
@@ -3403,6 +3428,13 @@ impl GameState {
             (TriggerSpec::Either(pair), _) => self
                 .fires(&pair.0, event, w)
                 .or_else(|| self.fires(&pair.1, event, w)),
+            (TriggerSpec::YourTurn(inner), _) => {
+                if self.active_player == w.controller {
+                    self.fires(inner, event, w)
+                } else {
+                    None
+                }
+            }
             // CR 603.2c: batched by `detect_triggers`.
             (TriggerSpec::Batch(inner) | TriggerSpec::Each(inner), _) => self.fires(inner, event, w),
             // CR 701.27: judged as it is, on the face it transformed into.

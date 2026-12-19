@@ -475,6 +475,12 @@ impl Fmt {
                         }
                         Target::Filter(f) => format!("target {}", filter(f)),
                         Target::Spell(f) => spell_target(f),
+                        Target::SpellOrAbility(f) => format!(
+                            "target spell or ability{}",
+                            f.targeting
+                                .as_ref()
+                                .map_or_else(String::new, |t| targeting_suffix(t, filter))
+                        ),
                         Target::SpellOr(f) => format!("target spell or {}", filter(f)),
                         Target::OrSpell(f) if f.relation == Relation::Other => {
                             let mut g = f.clone();
@@ -1632,6 +1638,12 @@ impl Fmt {
                 }
             }
             Effect::Harness => "harness this".to_string(),
+            Effect::RevealHandOrTopPut(f) => format!("reveal hand or top put {}", filter(f)),
+            Effect::TurnUpThenPutExiled { up, put } => format!(
+                "each player turns face up {} then puts {} onto battlefield",
+                self.recipient(*up, t),
+                self.recipient(*put, t)
+            ),
             Effect::TurnFaceUpExiled => {
                 "turn face up exiled card put creature onto battlefield".to_string()
             }
@@ -2940,6 +2952,7 @@ impl Fmt {
                 if *that_card { " that card" } else { "" }
             ),
             Effect::GrantGraveyardCast(f) => format!("grant graveyard cast to {} cards", filter(f)),
+            Effect::GrantGraveyardPlay(f) => format!("grant graveyard play to {} cards", filter(f)),
             Effect::GrantFlashbackAll(f) => format!("grant flashback to {} cards", filter(f)),
             Effect::GraveCastTurn {
                 cards,
@@ -5672,6 +5685,7 @@ impl Fmt {
                 match more.as_ref().map(|m| m.wording) {
                     Some(crate::ast::SearchWording::Short) => t.push_str(" short"),
                     Some(crate::ast::SearchWording::Sentence) => t.push_str(" sentence"),
+                    Some(crate::ast::SearchWording::Comma) => t.push_str(" comma"),
                     Some(crate::ast::SearchWording::OfThem) => t.push_str(" of them"),
                     Some(crate::ast::SearchWording::Rest) => t.push_str(" rest"),
                     Some(crate::ast::SearchWording::InsteadOf(n)) => {
@@ -8357,6 +8371,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::Sum(a, b) => format!("{} plus {}", count_expr_text(a), count_expr_text(b)),
         CountExpr::LifeLostThisTurn => "life you lost this turn".to_string(),
+        CountExpr::LifeBelowStarting => "life below starting".to_string(),
         CountExpr::TheyLostThisTurn => "life they lost this turn".to_string(),
         CountExpr::SourceLoyalty => "loyalty of this".to_string(),
         CountExpr::TargetLoyalty(n) => format!("loyalty of target {}", n + 1),
@@ -9138,6 +9153,10 @@ fn filter_one(f: &Filter) -> String {
     if f.each {
         words.push("each".to_string());
     }
+    // Before the card types: `with different mana values creature card`.
+    if f.status.different_mana_values {
+        words.push("with different mana values".to_string());
+    }
     if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::Other {
         words.push("unchosen".to_string());
     }
@@ -9479,9 +9498,6 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.different_powers {
         words.push("with different powers".to_string());
-    }
-    if f.status.different_mana_values {
-        words.push("with different mana values".to_string());
     }
     if f.status.has_kicker {
         words.push("with kicker".to_string());
@@ -10874,6 +10890,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             t => unreachable!("no batched form of {t:?}"),
         },
         Trigger::OnNextTurn(inner) => format!("{} on your next turn", trigger_text(inner, next)),
+        Trigger::YourTurn(inner) => format!("{} during your turn", trigger_text(inner, next)),
         Trigger::Each(inner) => match &**inner {
             Trigger::LeavesGraveyard(f) => format!(
                 "whenever a {}card leaves your graveyard",
@@ -11535,6 +11552,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::DiscardedByOpponent => {
             "when a spell or ability an opponent controls causes you to discard this".to_string()
         }
+        Trigger::LandToGraveyardByOpponent => "whenever a spell or ability an opponent controls causes land to be put into your graveyard from battlefield".to_string(),
         Trigger::Discards { whose, filter: f } => format!(
             "whenever {} {}",
             discards_words(*whose),
@@ -13771,6 +13789,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 Target::CreatureOfSubtype(sub) => format!("{sub} creature"),
                 Target::Filter(f)
                 | Target::Spell(f)
+                | Target::SpellOrAbility(f)
                 | Target::SpellOr(f)
                 | Target::OrSpell(f)
                 | Target::PermanentOrSuspended(f)
@@ -14906,8 +14925,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::TargetNoun::Permanent => "",
                     crate::ast::TargetNoun::Spell => "spell ",
                     crate::ast::TargetNoun::Card => "card ",
+                    crate::ast::TargetNoun::SpellOrAbility => "spell or ability",
                 },
-                filter(f)
+                if *noun == crate::ast::TargetNoun::SpellOrAbility
+                    && let Some(t) = &f.targeting
+                {
+                    targeting_suffix(t, filter)
+                } else {
+                    filter(f)
+                }
             );
         }
         Ability::SelfCost {
@@ -16062,6 +16088,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::NoSelfSearch(players) => {
                     format!("{} can't search own library", cant_players_word(*players))
                 }
+                K::NoSearch { pay } => format!("players can't search libraries ignore pay {{{pay}}}"),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
@@ -16090,6 +16117,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::KeepGreenMana => "you don't lose unspent green mana".to_string(),
                 K::PlayersKeepMana => "players don't lose unspent mana".to_string(),
                 K::CantPayLifeForCosts => "players can't pay life for costs".to_string(),
+                K::CantPayLifeOrSacrifice { creatures } => format!(
+                    "players can't pay life or sacrifice {} for costs",
+                    if *creatures { "creatures" } else { "nonland permanents" }
+                ),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
                 K::DiceAdvantage => "dice advantage".to_string(),

@@ -359,6 +359,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: antikythera_core::card::STACK_OTHERS,
+            targeting: None,
         },
     ),
     // "counter target triggered ability or colorless spell" (Consign to
@@ -376,6 +377,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: antikythera_core::card::STACK_COLORLESS,
+            targeting: None,
         },
     ),
     // "counter target activated ability, triggered ability, or legendary
@@ -403,6 +405,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: antikythera_core::card::STACK_LEGENDARY,
+            targeting: None,
         },
     ),
     // "counter target instant spell, sorcery spell, or triggered ability"
@@ -430,6 +433,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: true,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -486,6 +490,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -512,6 +517,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     // "target activated or triggered ability you control from an
@@ -540,6 +546,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -555,6 +562,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -570,6 +578,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -598,6 +607,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: true,
             quals: 0,
+            targeting: None,
         },
     ),
     // "target activated ability, triggered ability, or noncreature
@@ -625,6 +635,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: true,
             listed: true,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -649,6 +660,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: true,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -664,6 +676,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -679,6 +692,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -694,6 +708,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -709,6 +724,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -724,6 +740,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     // "Counter target loyalty ability of a planeswalker." (Verdant
@@ -741,6 +758,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: antikythera_core::card::STACK_LOYALTY,
+            targeting: None,
         },
     ),
     (
@@ -756,6 +774,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -771,6 +790,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (
@@ -786,6 +806,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             noncreature: false,
             listed: false,
             quals: 0,
+            targeting: None,
         },
     ),
     (&["noncreature", "spell"], TargetSpec::NoncreatureSpell),
@@ -4154,6 +4175,24 @@ impl P {
             }
             // "Players can't pay life to cast spells or to activate
             // abilities that aren't mana abilities." (Karn's Sylex).
+            // "Players can't pay life or sacrifice nonland permanents to
+            // cast spells or activate abilities." (Yasharn), "... or
+            // sacrifice creatures ..." (Angel of Jubilation).
+            "players"
+                if self.at_words(&["players", "can't", "pay", "life", "or", "sacrifice"])
+                    && (self.word_at(6).as_deref() == Some("creatures")
+                        || self.word_at(6).as_deref() == Some("nonland")) =>
+            {
+                self.pos += 6;
+                let creatures = self.eat_word("creatures");
+                if !creatures {
+                    self.expect_words(&["nonland", "permanents"])?;
+                }
+                self.expect_words(&["for", "costs"])?;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::CantPayLifeOrSacrifice { creatures },
+                )
+            }
             "players" if self.at_words(&["players", "can't", "pay", "life", "for", "costs"]) => {
                 self.pos += 6;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantPayLifeForCosts)
@@ -4325,6 +4364,20 @@ impl P {
                 self.player_static(antikythera_core::card::PlayerStaticKind::NoSelfSearch(
                     players,
                 ))
+            }
+            // "Players can't search libraries. Any player may pay {2} for
+            // that player to ignore this effect until end of turn."
+            // (Leonin Arbiter): `players can't search libraries ignore pay
+            // {2}`.
+            "players" if self.at_words(&["players", "can't", "search", "libraries", "ignore"]) => {
+                self.pos += 5;
+                self.expect_word("pay")?;
+                let cost = self.mana_cost()?;
+                let pay = match cost.symbols() {
+                    [antikythera_core::mana::ManaSymbol::Generic(n)] => *n,
+                    _ => return self.fail("`ignore pay` takes generic mana"),
+                };
+                self.player_static(antikythera_core::card::PlayerStaticKind::NoSearch { pay })
             }
             "you" if self.at_words(&["you", "have", "shroud"]) => {
                 self.pos += 3;
@@ -5100,6 +5153,23 @@ impl P {
                 {
                     let less = self.at_word("less");
                     self.pos += 4;
+                    if self.eat_words(&["spell", "or", "ability"]) {
+                        let filter = Filter {
+                            targeting: self.spell_targeting()?,
+                            ..Filter::default()
+                        };
+                        if filter.targeting.is_none() {
+                            return self.unexpected("`that targets ...`");
+                        }
+                        self.end_stmt()?;
+                        let n = i32::try_from(per).unwrap_or(0);
+                        return Ok(Ability::TargetCost {
+                            delta: if less { -n } else { n },
+                            colors,
+                            filter,
+                            noun: crate::ast::TargetNoun::SpellOrAbility,
+                        });
+                    }
                     let noun = if self.eat_word("spell") {
                         crate::ast::TargetNoun::Spell
                     } else if self.eat_word("card") {
@@ -14241,6 +14311,24 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per clause form
     fn clause(&mut self) -> R<Effect> {
+        // `each player turns face up all card exiled with this then puts
+        // all permanent card exiled with this onto battlefield` (Pyxis of
+        // Pandemonium).
+        // `reveal hand or top put creature` (Eladamri, Korvecdal).
+        if self.eat_words(&["reveal", "hand", "or", "top", "put"]) {
+            let f = self.filter()?;
+            return Ok(Effect::RevealHandOrTopPut(f));
+        }
+        if self.eat_words(&["each", "player", "turns", "face", "up"]) {
+            let up = self.recipient()?;
+            self.expect_words(&["then", "puts"])?;
+            let put = self.recipient()?;
+            self.expect_words(&["onto", "battlefield"])?;
+            if !matches!(up, Recipient::ExiledWith(_)) || !matches!(put, Recipient::ExiledWith(_)) {
+                return self.fail("`each player turns face up` takes cards exiled with this");
+            }
+            return Ok(Effect::TurnUpThenPutExiled { up, put });
+        }
         // `put another counter of chosen kind on target enchantment you
         // control` (Dathon, His Heart Open).
         if self.eat_words(&["put", "another", "counter", "of", "chosen", "kind", "on"]) {
@@ -15008,6 +15096,9 @@ impl P {
                 && self.this_way_ahead())
             || (self.at_words(&["when", "you", "put"]) && self.this_way_ahead())
             || (self.at_words(&["when", "you", "exile"]) && self.this_way_ahead())
+            // "When you reveal a nonland card this way, ..." (Calibrated
+            // Blast).
+            || (self.at_words(&["when", "you", "revealed"]) && self.this_way_ahead())
             // "When a creature card is exiled this way, ..." (Agatha's Soul
             // Cauldron).
             || (self.at_word("when")
@@ -24266,6 +24357,12 @@ impl P {
                 self.expect_word("cards")?;
                 Ok(Effect::GrantFlashbackAll(f))
             }
+            "grant" if self.at_words(&["graveyard", "play", "to"]) => {
+                self.pos += 3;
+                let f = self.filter()?;
+                self.expect_word("cards")?;
+                Ok(Effect::GrantGraveyardPlay(f))
+            }
             "grant" if self.at_words(&["graveyard", "cast", "to"]) => {
                 self.pos += 3;
                 let f = self.filter()?;
@@ -24651,6 +24748,8 @@ impl P {
                     crate::ast::SearchWording::Short
                 } else if self.eat_word("sentence") {
                     crate::ast::SearchWording::Sentence
+                } else if self.eat_word("comma") {
+                    crate::ast::SearchWording::Comma
                 } else if self.eat_words(&["of", "them"]) {
                     crate::ast::SearchWording::OfThem
                 } else if self.eat_word("rest") {
@@ -26501,6 +26600,9 @@ impl P {
         }
         if self.eat_words(&["life", "you", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostThisTurn);
+        }
+        if self.eat_words(&["life", "below", "starting"]) {
+            return Ok(CountExpr::LifeBelowStarting);
         }
         // "the life that player lost this turn": the acting player's.
         if self.eat_words(&["life", "they", "lost", "this", "turn"]) {
@@ -29738,6 +29840,15 @@ impl P {
         if self.eat_words(&["battlefield", "or", "graveyard"]) {
             return Ok(Target::PermanentOrGraveyard(self.filter()?));
         }
+        // "target spell or ability that targets a permanent you control"
+        // (Not of This World).
+        if self.at_words(&["spell", "or", "ability", "that", "targets"]) {
+            self.pos += 3;
+            return Ok(Target::SpellOrAbility(Filter {
+                targeting: self.spell_targeting()?,
+                ..Default::default()
+            }));
+        }
         // "target spell or creature" (CR 115.1).
         if self.at_words(&["spell", "or"])
             && !matches!(
@@ -32682,7 +32793,17 @@ impl P {
     /// A trigger, or two joined by `and` ("When this creature enters and
     /// whenever you cast ...").
     fn trigger(&mut self) -> R<Trigger> {
-        let first = self.trigger_one()?;
+        let mut first = self.trigger_one()?;
+        // "Whenever an opponent casts a spell during your turn and when
+        // this creature dies" (Voice of Resurgence): the first event's own
+        // condition.
+        if self.at_words(&["during", "your", "turn"])
+            && matches!(self.word_at(3).as_deref(), Some("and" | "or"))
+            && matches!(self.word_at(4).as_deref(), Some("when" | "whenever"))
+        {
+            self.pos += 3;
+            first = Trigger::YourTurn(Box::new(first));
+        }
         // "When this enchantment enters and at the beginning of your
         // upkeep" (Obsessive Pursuit): `and at beginning ...`.
         if self.at_words(&["and", "when"])
@@ -33698,6 +33819,28 @@ impl P {
                 enchanted: true,
                 only_first: false,
             });
+        }
+        // Sacred Ground.
+        if self.eat_words(&[
+            "a",
+            "spell",
+            "or",
+            "ability",
+            "an",
+            "opponent",
+            "controls",
+            "causes",
+            "land",
+            "to",
+            "be",
+            "put",
+            "into",
+            "your",
+            "graveyard",
+            "from",
+            "battlefield",
+        ]) {
+            return Ok(Trigger::LandToGraveyardByOpponent);
         }
         // "When a spell or ability an opponent controls causes you to
         // discard this card" (CR 701.9b).
@@ -38056,7 +38199,11 @@ impl P {
 /// (`trigger_amount` is the damage, the counters, or a batch's size).
 fn no_trigger_amount(t: &Trigger) -> bool {
     match t {
-        Trigger::When(t) | Trigger::Next(t) | Trigger::Each(t) | Trigger::OnNextTurn(t) => {
+        Trigger::When(t)
+        | Trigger::Next(t)
+        | Trigger::Each(t)
+        | Trigger::OnNextTurn(t)
+        | Trigger::YourTurn(t) => {
             no_trigger_amount(t)
         }
         // "Whenever you gain life, target opponent loses that much life":
@@ -38107,7 +38254,8 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::Next(t)
         | Trigger::Batch(t)
         | Trigger::Each(t)
-        | Trigger::OnNextTurn(t) => no_trigger_object(t),
+        | Trigger::OnNextTurn(t)
+        | Trigger::YourTurn(t) => no_trigger_object(t),
         Trigger::Either(a, b) | Trigger::EitherOr(a, b) => {
             no_trigger_object(a) && no_trigger_object(b)
         }

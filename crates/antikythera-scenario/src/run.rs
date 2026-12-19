@@ -939,7 +939,12 @@ impl Runner {
             // "Hill Giant"`; unscripted, the first option.
             // "You may put a creature card from your hand onto the
             // battlefield": `choose "Hill Giant"`, `choose done`.
-            DecisionKind::Edict | DecisionKind::SearchLibrary | DecisionKind::PutFromHand => {
+            // "Reveal a card from your hand or the top card of your
+            // library": `choose "Hill Giant"`.
+            DecisionKind::Edict
+            | DecisionKind::SearchLibrary
+            | DecisionKind::PutFromHand
+            | DecisionKind::RevealHandOrTop => {
                 Ok(self.choose_offered(d, pos))
             }
             // `decline "Owlin Shieldmage"`: don't pay its ward cost.
@@ -1810,6 +1815,7 @@ impl Runner {
                     | Action::Foretell(_)
                     | Action::Plot(_)
                     | Action::Unlock(_)
+                    | Action::IgnoreSearchBan(_)
             )
         });
         for i in special {
@@ -1817,7 +1823,8 @@ impl Runner {
             | Action::Suspend(name, _)
             | Action::Foretell(name)
             | Action::Plot(name)
-            | Action::Unlock(name)) = &self.actions[i].action
+            | Action::Unlock(name)
+            | Action::IgnoreSearchBan(name)) = &self.actions[i].action
             else {
                 unreachable!()
             };
@@ -1826,7 +1833,8 @@ impl Runner {
                 (Choice::TurnFaceUp(id), Action::TurnFaceUp(..))
                 | (Choice::Suspend(id), Action::Suspend(..))
                 | (Choice::Foretell(id), Action::Foretell(_))
-                | (Choice::Plot(id), Action::Plot(_)) => {
+                | (Choice::Plot(id), Action::Plot(_))
+                | (Choice::IgnoreSearchBan(id), Action::IgnoreSearchBan(_)) => {
                     self.state().pool.get(self.state().objects[*id].card).name == *name
                 }
                 (Choice::Unlock { obj, door }, Action::Unlock(_)) => {
@@ -4219,7 +4227,7 @@ impl Runner {
                 format!("cast face {face} of {}", self.describe_ids(&[*card]))
             }
             Choice::CastFaceDown(id) => format!("cast {} face down", self.describe_ids(&[*id])),
-            Choice::Unlock { .. } => c.describe(self.state()),
+            Choice::Unlock { .. } | Choice::IgnoreSearchBan(_) => c.describe(self.state()),
             Choice::CastEvoke(id) => format!("cast {} evoked", self.describe_ids(&[*id])),
             Choice::CastDash(id) => format!("cast {} dashed", self.describe_ids(&[*id])),
             Choice::CastWarp(id) => format!("cast {} warped", self.describe_ids(&[*id])),

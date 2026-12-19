@@ -1,0 +1,6 @@
+token "green and white Elemental creature with creatures cda" {
+  name "Elemental"
+  type Creature — Elemental
+  color green white
+  static this: cda pt count creature you control
+}

@@ -3066,6 +3066,10 @@ pub struct GameState {
     /// until end of turn (`Effect::GrantGraveyardCast`), castable for their
     /// costs while they stay there and not exiled as they leave the stack.
     pub granted_graveyard_cast: Vec<ObjId>,
+    /// The land cards given "You may play this card from your graveyard"
+    /// until end of turn (`Effect::GrantGraveyardPlay`), playable while
+    /// they stay there.
+    pub granted_graveyard_play: Vec<ObjId>,
     /// Graveyard cards given harmonize until end of turn, castable for
     /// their mana cost (as their harmonize cost) while they stay there.
     pub granted_harmonize: Vec<ObjId>,
@@ -3204,6 +3208,10 @@ pub struct GameState {
     /// "They can't attack you or planeswalkers you control this turn.":
     /// (attacking player, protected player) pairs until end of turn.
     pub attack_bans: Vec<(PlayerId, PlayerId)>,
+    /// "Any player may pay {2} for that player to ignore this effect until
+    /// end of turn." (Leonin Arbiter, `PlayerStaticKind::NoSearch`): the
+    /// (player, source) pairs paid for this turn.
+    pub search_ban_ignored: Vec<(PlayerId, ObjId)>,
     /// "Target creature can't be the target of spells or abilities your
     /// opponents control this turn" (`Effect::CantBeTargeted`): the
     /// permanent, the effect's controller, and what can't target it;
@@ -4437,6 +4445,16 @@ impl GameState {
         self.pool.get(o.def).modes()
     }
 
+    /// Whether mode `mode` of `id` is the entwined set of every mode (CR
+    /// 702.42a): the last mode, a combined one. A "choose one" spell with
+    /// entwine has its two modes and then both; a "choose two" spell has
+    /// its pairs and then every mode (Kaya's Guile).
+    pub fn is_entwined_mode(&self, id: ObjId, mode: u8) -> bool {
+        self.modes_of(id).is_some_and(|m| {
+            usize::from(mode) + 1 == m.len() && m[usize::from(mode)].split.is_some()
+        })
+    }
+
     /// Whether mode `i` of `source`'s ability can't be chosen again: a
     /// "choose one that hasn't been chosen [this turn]" mode already
     /// chosen (`Mode::once`).
@@ -5461,9 +5479,46 @@ impl GameState {
     /// as a spell or ability resolves isn't affected).
     pub fn cost_life_banned(&self) -> bool {
         self.player_static_sources > 0
-            && self
-                .player_statics()
-                .any(|(_, k)| k == crate::card::PlayerStaticKind::CantPayLifeForCosts)
+            && self.player_statics().any(|(_, k)| {
+                matches!(
+                    k,
+                    crate::card::PlayerStaticKind::CantPayLifeForCosts
+                        | crate::card::PlayerStaticKind::CantPayLifeOrSacrifice { .. }
+                )
+            })
+    }
+
+    /// Whether no life can be paid for a mana ability's cost either
+    /// ("Players can't pay life ... to cast spells or activate
+    /// abilities.", Yasharn, Implacable Earth).
+    pub fn mana_cost_life_banned(&self) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(_, k)| {
+                matches!(
+                    k,
+                    crate::card::PlayerStaticKind::CantPayLifeOrSacrifice { .. }
+                )
+            })
+    }
+
+    /// Whether permanent `id` can't be sacrificed to pay a cost ("Players
+    /// can't ... sacrifice nonland permanents to cast spells or activate
+    /// abilities.", Yasharn; "... sacrifice creatures ...", Angel of
+    /// Jubilation).
+    pub fn cost_sac_banned(&self, id: ObjId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(_, k)| match k {
+                crate::card::PlayerStaticKind::CantPayLifeOrSacrifice { creatures } => {
+                    self.characteristics(id).is_some_and(|c| {
+                        if creatures {
+                            c.is_creature()
+                        } else {
+                            !c.types.contains(crate::card::CardType::Land)
+                        }
+                    })
+                }
+                _ => false,
+            })
     }
 
     /// The most life `p` can pay toward the cost of casting a spell
@@ -5482,7 +5537,11 @@ impl GameState {
     /// `payable_cost_life`.
     pub fn payable_ability_life(&self, p: PlayerId, ab: &crate::card::ActivatedAbility) -> i32 {
         if ab.is_mana_ability() {
-            self.payable_life(p)
+            if self.mana_cost_life_banned() {
+                self.player(p).life.min(0)
+            } else {
+                self.payable_life(p)
+            }
         } else {
             self.payable_cost_life(p)
         }
@@ -5636,8 +5695,14 @@ impl GameState {
     /// searches the top four cards of that library instead." (Aven
     /// Mindcensor). With several, the fewest.
     pub fn search_limit(&self, searcher: PlayerId) -> usize {
-        if self.player_static_sources == 0 {
+        if self.player_static_sources == 0 && self.rules.is_empty() {
             return usize::MAX;
+        }
+        // "Players can't search libraries." (Mindlock Orb, Shadow of
+        // Doubt; Leonin Arbiter unless paid for): nothing is found, by
+        // whatever effect searches.
+        if self.search_banned(searcher) || self.rule_in_force(RuleKind::NoSearch) {
+            return 0;
         }
         self.player_statics_of()
             .filter_map(|(who, kind, src)| match kind {
@@ -5650,6 +5715,36 @@ impl GameState {
             })
             .min()
             .unwrap_or(usize::MAX)
+    }
+
+    /// Whether `p` can't search libraries: a "Players can't search
+    /// libraries." source (Leonin Arbiter) they haven't paid to ignore
+    /// this turn.
+    pub fn search_banned(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.pool.search_bans
+            && self.player_statics_of().any(|(_, kind, src)| {
+                matches!(kind, crate::card::PlayerStaticKind::NoSearch { .. })
+                    && !self.search_ban_ignored.contains(&(p, src))
+            })
+    }
+
+    /// The search bans `p` may pay to ignore now (Leonin Arbiter): each
+    /// source with its cost, not yet paid for this turn.
+    pub fn search_bans_payable(&self, p: PlayerId) -> Vec<(ObjId, u8)> {
+        if self.player_static_sources == 0 || !self.pool.search_bans {
+            return Vec::new();
+        }
+        self.player_statics_of()
+            .filter_map(|(_, kind, src)| match kind {
+                crate::card::PlayerStaticKind::NoSearch { pay }
+                    if !self.search_ban_ignored.contains(&(p, src)) =>
+                {
+                    Some((src, pay))
+                }
+                _ => None,
+            })
+            .collect()
     }
 
     /// Whether a spell or ability `controller` controls can't have them
@@ -8225,6 +8320,11 @@ impl GameState {
     /// paid by `p` (blight: a creature; collect evidence: enough mana
     /// value in the graveyard).
     pub fn other_costs_payable(&self, p: PlayerId, c: &crate::card::Cost, except: ObjId) -> bool {
+        // "Players can't ... sacrifice nonland permanents to ... activate
+        // abilities." (Yasharn): not this one.
+        if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
+            return false;
+        }
         !(c.blight > 0 && self.creatures_of(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
@@ -10870,12 +10970,24 @@ impl GameState {
                     instant_sorcery,
                     noncreature,
                     quals,
+                    targeting,
                     ..
                 } = spec
                 {
                     if obj.zone != Zone::Stack
                         || (yours && obj.controller != caster)
                         || (quals & crate::card::STACK_OTHERS != 0 && obj.controller == caster)
+                    {
+                        return false;
+                    }
+                    // "that targets a permanent you control".
+                    if let Some(f) = targeting
+                        && !self
+                            .pool
+                            .filter(f)
+                            .targeting
+                            .as_ref()
+                            .is_some_and(|t| self.spell_targets(obj, t, caster, source))
                     {
                         return false;
                     }

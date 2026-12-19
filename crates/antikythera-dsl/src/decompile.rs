@@ -379,6 +379,7 @@ impl Decompiler<'_> {
         match c {
             C::Permanents(f) => A::Permanents(self.filter(f)),
             C::Life => A::Life,
+            C::LifeBelowStarting => A::LifeBelowStarting,
             C::Speed => A::Speed,
             C::ThoseStillExiled => A::ThoseStillExiled,
             C::CardsInHand => A::CardsInHand,
@@ -3940,6 +3941,7 @@ impl Decompiler<'_> {
                 embalm: *embalm,
             },
             CoreEffect::GrantGraveyardCast(f) => Effect::GrantGraveyardCast(self.filter(f)),
+            CoreEffect::GrantGraveyardPlay(f) => Effect::GrantGraveyardPlay(self.filter(f)),
             CoreEffect::GrantFlashbackAll(f) => Effect::GrantFlashbackAll(self.filter(f)),
             CoreEffect::GraveCastTurn { cards, rider } => Effect::GraveCastTurn {
                 cards: self.filter(cards),
@@ -3984,6 +3986,9 @@ impl Decompiler<'_> {
                 to: Self::recipient(*to),
                 all: *all,
             },
+            CoreEffect::RevealHandOrTopPut { filter } => {
+                Effect::RevealHandOrTopPut(self.filter(filter))
+            }
             CoreEffect::PutFromHand { filter, tapped } => Effect::PutFromHand {
                 filter: self.filter(filter),
                 tapped: *tapped,
@@ -4354,6 +4359,7 @@ impl Decompiler<'_> {
             },
             TriggerSpec::DiscardsThis => Trigger::DiscardsThis,
             TriggerSpec::DiscardedByOpponent => Trigger::DiscardedByOpponent,
+            TriggerSpec::LandToGraveyardByOpponent => Trigger::LandToGraveyardByOpponent,
             TriggerSpec::Discards { whose, filter } => Trigger::Discards {
                 whose: *whose,
                 filter: self.filter(filter),
@@ -4437,6 +4443,7 @@ impl Decompiler<'_> {
             TriggerSpec::Batch(inner) => Trigger::Batch(Box::new(self.trigger(inner))),
             TriggerSpec::Each(inner) => Trigger::Each(Box::new(self.trigger(inner))),
             TriggerSpec::OnNextTurn(inner) => Trigger::OnNextTurn(Box::new(self.trigger(inner))),
+            TriggerSpec::YourTurn(inner) => Trigger::YourTurn(Box::new(self.trigger(inner))),
             TriggerSpec::Sacrifices(f) => Trigger::Sacrifices(self.filter(f)),
             TriggerSpec::DiscardsBatch { whose } => Trigger::DiscardsBatch { whose: *whose },
             TriggerSpec::SacrificesBatch(f) => Trigger::SacrificesBatch(self.filter(f)),

@@ -113,6 +113,9 @@ pub enum DecisionKind {
     /// Which card from the hand to put onto the battlefield (offered as
     /// `Choice::Discard` options), or `Done` for none.
     PutFromHand,
+    /// Which card to reveal from the hand or the library's top (Eladamri,
+    /// Korvecdal).
+    RevealHandOrTop,
     /// Whether to cast an exiled card now (madness, suspend, rebound,
     /// cascade): `Accept` casts it.
     CastFromExile { card: ObjId },
@@ -305,6 +308,10 @@ pub enum Choice {
         obj: ObjId,
         door: u8,
     },
+    /// Pay a "Players can't search libraries." source's cost to ignore it
+    /// until end of turn (Leonin Arbiter: "Any player may pay {2} for that
+    /// player to ignore this effect until end of turn."), a special action.
+    IgnoreSearchBan(ObjId),
     /// A spell's division of damage or counters (CR 601.2d): the amount
     /// for each target of its variable group, in the order chosen; each at
     /// least 1.
@@ -471,6 +478,13 @@ impl Choice {
                     .and_then(|o| state.pool.get(o.def).doors.as_deref())
                     .map_or("?", |d| state.pool.get(d.half(*door)).name.as_str());
                 format!("unlock {half}")
+            }
+            Choice::IgnoreSearchBan(id) => {
+                let card = state
+                    .objects
+                    .get(*id)
+                    .map_or("?", |o| state.pool.get(o.card).name.as_str());
+                format!("pay to ignore {card}")
             }
             Choice::Color(c) => format!("{c:?}").to_lowercase(),
             Choice::Subtype(s) => state.pool.subtype_name(*s).to_string(),
@@ -670,6 +684,9 @@ impl Decision {
                 format!("Pay the optional additional cost of {}?", obj(spell))
             }
             K::PutFromHand => "Choose a card from your hand to put onto the battlefield.".into(),
+            K::RevealHandOrTop => {
+                "Choose a card to reveal from your hand or the top of your library.".into()
+            }
             K::CastFromExile { card } => format!("Cast {} now?", obj(card)),
             K::Divide { spell } => {
                 format!("Divide the amount of {} among its targets.", obj(spell))

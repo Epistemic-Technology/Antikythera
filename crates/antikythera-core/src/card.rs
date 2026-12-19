@@ -3162,6 +3162,11 @@ pub enum CountExpr {
     TargetCounters(usize),
     /// Your life total.
     Life,
+    /// How much your life total is less than your starting life total, 0
+    /// if it isn't (CR 103.4; Shadow of Mortality: "If your life total is
+    /// less than your starting life total, ... where X is the
+    /// difference.").
+    LifeBelowStarting,
     /// Your speed (CR 702.179: "where X is your speed"; 0 with none).
     Speed,
     /// N times another count ("2 life for each creature you control").
@@ -3838,7 +3843,10 @@ impl CountExpr {
     /// must be recomputed as life totals change (`DefFlags::LIFE_CDA`).
     pub fn reads_life(&self) -> bool {
         match self {
-            CountExpr::Life | CountExpr::HighestLife | CountExpr::HighestOpponentLife => true,
+            CountExpr::Life
+            | CountExpr::LifeBelowStarting
+            | CountExpr::HighestLife
+            | CountExpr::HighestOpponentLife => true,
             // Through a wrapper ("half the highest life total among your
             // opponents, rounded up", Malignus).
             CountExpr::Times(_, inner)
@@ -4005,7 +4013,8 @@ impl CountExpr {
             // "for each creature in your party" (Ravager's Mace): the
             // creature types as layer 4 left them.
             | CountExpr::Party(_)
-            | CountExpr::Life => true,
+            | CountExpr::Life
+            | CountExpr::LifeBelowStarting => true,
 
             // Total power and toughness would read the characteristics
             // being computed; total mana value does not.
@@ -6633,6 +6642,11 @@ pub enum TargetSpec {
         /// colorless or legendary spell.
         #[serde(default)]
         quals: u8,
+        /// "target spell or ability that targets a permanent you control"
+        /// (Not of This World): the pool's `n`th filter, whose
+        /// `ObjFilter::targeting` the object's targets must satisfy.
+        #[serde(default)]
+        targeting: Option<u16>,
     },
     /// "target opponent".
     Opponent,
@@ -10492,6 +10506,12 @@ pub enum Effect {
     /// their timing; they aren't exiled as they leave the stack. Like
     /// `GrantFlashback`, the grant ends if the card leaves the graveyard.
     GrantGraveyardCast(ObjFilter),
+    /// "Until end of turn, each legendary card in your graveyard gains
+    /// \"You may play this card from your graveyard.\"" (Kethis, the
+    /// Hidden Hand; CR 611.2c, 601.3, 305.1): `GrantGraveyardCast`, and a
+    /// land among them may be played from there (a land play, with its
+    /// usual timing).
+    GrantGraveyardPlay(ObjFilter),
     /// "Each instant and sorcery card in your graveyard gains flashback
     /// until end of turn. The flashback cost is equal to its mana cost."
     /// (Past in Flames; CR 702.34a, 611.2c): `GrantFlashback` for each of
@@ -10632,6 +10652,15 @@ pub enum Effect {
     PutFromHand {
         filter: ObjFilter,
         tapped: bool,
+    },
+    /// "Reveal a card from your hand or the top card of your library. If
+    /// you reveal a creature card this way, put it onto the battlefield."
+    /// (Eladamri, Korvecdal; CR 701.20): the controller reveals one of
+    /// their hand's cards or their library's top card (their choice; they
+    /// must reveal one if they can), and puts it onto the battlefield if it
+    /// matches `filter`.
+    RevealHandOrTopPut {
+        filter: ObjFilter,
     },
     /// "If a creature card was exiled this way, [these]" (CR 608.2c).
     IfThisWay {
@@ -10939,6 +10968,7 @@ impl Effect {
                 | Effect::Explore { .. }
                 | Effect::Endure { .. }
                 | Effect::PutFromHand { .. }
+                | Effect::RevealHandOrTopPut { .. }
                 | Effect::Dig { .. }
                 | Effect::DigSplit { .. }
                 | Effect::Piles { .. }
@@ -11710,6 +11740,13 @@ pub enum PlayerStaticKind {
     /// 602.2b): every player, while the source is on the battlefield; life
     /// paid as a spell or ability resolves, and 0 life, still can be.
     CantPayLifeForCosts,
+    /// "Players can't pay life or sacrifice nonland permanents to cast
+    /// spells or activate abilities." (Yasharn, Implacable Earth; CR
+    /// 119.4, 601.2h, 602.2b): as `CantPayLifeForCosts`, mana abilities
+    /// too, and no nonland permanent (`creatures`: no creature, Angel of
+    /// Jubilation) is sacrificed to pay a cost; a spell or ability whose
+    /// cost needs one can't be cast or activated (the card's rulings).
+    CantPayLifeOrSacrifice { creatures: bool },
     /// "If you would lose unspent mana, that mana becomes red instead."
     /// (Ozai, the Phoenix King; CR 500.4, 106.4): as each step and phase
     /// ends, the controller's mana stays in their pool as red mana, any
@@ -11952,6 +11989,14 @@ pub enum PlayerStaticKind {
     /// still shuffles, and "you may search ... If you do, shuffle" does
     /// neither (its rulings).
     NoSelfSearch(RulePlayers),
+    /// "Players can't search libraries. Any player may pay {2} for that
+    /// player to ignore this effect until end of turn." (Leonin Arbiter;
+    /// CR 701.23, 101.2): no player may search a library (a search finds
+    /// nothing; "then shuffle" still shuffles, "you may search ... If you
+    /// do" neither searches nor shuffles), except a player who has paid
+    /// `{pay}` this turn for this source, a special action
+    /// (`Choice::IgnoreSearchBan`; its rulings).
+    NoSearch { pay: u8 },
     /// "You can't play lands." (CR 305.1, 101.2): those players may not
     /// play lands.
     CantPlayLands(RulePlayers),
@@ -13689,6 +13734,12 @@ pub enum TriggerSpec {
     /// made by the resolving spell or ability (the top of the stack) of
     /// another player's, as for `discarded by opponent enters`.
     DiscardedByOpponent,
+    /// "Whenever a spell or ability an opponent controls causes a land to
+    /// be put into your graveyard from the battlefield" (Sacred Ground):
+    /// a land card the controller owns, moved there by the resolving
+    /// spell or ability (the top of the stack) of another player's, as
+    /// for `DiscardedByOpponent`. The land is the triggering object.
+    LandToGraveyardByOpponent,
     /// "When you cast this spell" (CR 603.2, 601.2i): triggers from the
     /// spell itself as it becomes cast, so it goes on the stack above the
     /// spell and resolves first; countering the spell doesn't stop it.
@@ -13709,6 +13760,10 @@ pub enum TriggerSpec {
     /// cycle this card and when this creature dies": one ability with two
     /// trigger events.
     Either(Box<(TriggerSpec, TriggerSpec)>),
+    /// "Whenever an opponent casts a spell during your turn and when this
+    /// creature dies" (Voice of Resurgence): the inner event only during
+    /// its controller's turn, one event of an `Either` (CR 603.2).
+    YourTurn(Box<TriggerSpec>),
     /// "When you control no Islands" (a state trigger, CR 603.8): the
     /// pool's `n`th static condition, judged for the controller whenever a
     /// player would receive priority. It doesn't trigger again while the
@@ -14532,6 +14587,7 @@ impl TriggerSpec {
             | TriggerSpec::PutIntoGraveyardFrom { .. }
             | TriggerSpec::PutIntoExile { .. }
             | TriggerSpec::PutIntoGraveyardFromBattlefield(_)
+            | TriggerSpec::LandToGraveyardByOpponent
             | TriggerSpec::EntersFromGraveyard(_)
             | TriggerSpec::EntersFrom { .. } => WATCH_ZONE_CHANGE,
             TriggerSpec::AttacksOrBlocks(_) => WATCH_ATTACK | WATCH_BLOCK,
@@ -14634,7 +14690,8 @@ impl TriggerSpec {
             TriggerSpec::Next(inner)
             | TriggerSpec::Batch(inner)
             | TriggerSpec::Each(inner)
-            | TriggerSpec::OnNextTurn(inner) => inner.watch_mask(),
+            | TriggerSpec::OnNextTurn(inner)
+            | TriggerSpec::YourTurn(inner) => inner.watch_mask(),
             TriggerSpec::UnlocksDoor { .. }
             | TriggerSpec::BecomesStage(_)
             | TriggerSpec::FullyUnlocks { .. }
@@ -18881,6 +18938,10 @@ pub struct CardPool {
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
     pub card_grants: bool,
+    /// Whether some card says "Players can't search libraries."
+    /// (`PlayerStaticKind::NoSearch`, Leonin Arbiter): until one is added,
+    /// no player is offered the special action that ignores it.
+    pub search_bans: bool,
     /// Whether some card replaces a draw with effects that may ask
     /// (`Replacement::DrawEffects`): a draw may then ask mid-event
     /// (`GameState::may_need_mid_decision`).
@@ -19054,6 +19115,7 @@ impl CardPool {
             history: 0,
             equip_discounts: false,
             card_grants: false,
+            search_bans: false,
             draw_effects: false,
             may_replacements: false,
             static_player_grants: false,
@@ -20047,6 +20109,15 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CardGrant(_)));
+        self.search_bans |= def.abilities.iter().any(|a| {
+            matches!(
+                a,
+                AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::NoSearch { .. },
+                    ..
+                }
+            )
+        });
         self.may_replacements |= def
             .abilities
             .iter()

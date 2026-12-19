@@ -1,0 +1,8 @@
+card "Siren Stormtamer" {
+  oracle_id 59c7496b-19a2-478b-b28f-6f153c2458ae
+  cost {U}
+  type Creature — Siren Pirate Wizard
+  pt 1/1
+  keywords flying
+  activated {U}, sacrifice this: counter target spell or ability that targets you or creature you control
+}

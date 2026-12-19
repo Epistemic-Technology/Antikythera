@@ -274,6 +274,10 @@ pub enum Action {
     /// `unlock "Door"`: unlock that locked door (half) of a Room the
     /// player controls (CR 709.5e, a special action).
     Unlock(String),
+    /// `ignore "Leonin Arbiter"`: pay that "Players can't search
+    /// libraries." permanent's cost to ignore it this turn (a special
+    /// action).
+    IgnoreSearchBan(String),
     /// `attack "X" [at <target>], ...`: attackers, each optionally with
     /// the player or planeswalker it attacks (CR 508.1a).
     Attack(Vec<(String, Option<TargetRef>)>),
@@ -388,6 +392,7 @@ impl Action {
             Action::Foretell(_) => "foretell",
             Action::Plot(_) => "plot",
             Action::Unlock(_) => "unlock",
+            Action::IgnoreSearchBan(_) => "ignore",
         }
     }
 }

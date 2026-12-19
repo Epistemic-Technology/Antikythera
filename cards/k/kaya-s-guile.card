@@ -1,0 +1,12 @@
+card "Kaya's Guile" {
+  oracle_id a6becd5f-d279-4df8-81d9-deeb1b513c95
+  cost {1}{W}{B}
+  type Instant
+  choose two {
+    mode: each opponent sacrifices 1 creature
+    mode: exile graveyards of all opponents
+    mode: create 1 "1/1 white and black Spirit creature with flying"
+    mode: you gain 4 life
+  }
+  entwine {3}
+}

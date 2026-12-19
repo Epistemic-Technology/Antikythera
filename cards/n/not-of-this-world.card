@@ -1,0 +1,7 @@
+card "Not of This World" {
+  oracle_id 5da5d8a3-009e-4d8a-977e-6ebc73ba2682
+  cost {7}
+  type Kindred Instant — Eldrazi
+  spell: counter target spell or ability that targets permanent you control
+  this spell costs {7} less if it targets spell or ability that targets creature you control with power 7 or greater
+}

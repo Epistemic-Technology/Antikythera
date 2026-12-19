@@ -1113,6 +1113,9 @@ pub enum CountExpr {
     Sum(Box<CountExpr>, Box<CountExpr>),
     /// `life you lost this turn`: "the life you've lost this turn".
     LifeLostThisTurn,
+    /// `life below starting`: how much your life total is less than your
+    /// starting life total ("the difference", Shadow of Mortality).
+    LifeBelowStarting,
     /// `life they lost this turn`: `life that player lost this turn` (the
     /// acting player's) printed "the life they lost this turn" (Warlock
     /// Class).
@@ -1560,6 +1563,10 @@ pub enum TargetNoun {
     Permanent,
     Spell,
     Card,
+    /// `spell or ability that targets ...`: "a spell or ability that
+    /// targets a creature you control with power 7 or greater" (Not of
+    /// This World); the filter has only its `targeting`.
+    SpellOrAbility,
 }
 
 /// A search's count meaning "any number of cards" (`search any number`).
@@ -2687,6 +2694,11 @@ pub enum SearchWording {
     /// search; a search for several differently-filtered cards always
     /// prints so).
     Sentence,
+    /// `comma`: a search for several differently-filtered cards with its
+    /// reveal in the same sentence, "Search your library for a basic
+    /// Forest card and a basic Plains card, reveal those cards, put them
+    /// into your hand, then shuffle." (Yasharn, Implacable Earth).
+    Comma,
     /// `of them`: "... and reveal them. Put one of them onto the
     /// battlefield tapped and the other into your hand, then shuffle."
     OfThem,
@@ -2920,6 +2932,10 @@ pub enum Target {
     Filter(Filter),
     /// `target instant spell`: a spell matching the filter.
     Spell(Filter),
+    /// `target spell or ability that targets permanent you control`: "target
+    /// spell or ability that targets a permanent you control" (Not of This
+    /// World); only the filter's `targeting` is set.
+    SpellOrAbility(Filter),
     /// `target spell or creature`, `target spell or permanent`: one target
     /// that is a spell or a permanent matching the filter (CR 115.1).
     SpellOr(Filter),
@@ -7371,6 +7387,9 @@ pub enum Trigger {
     /// this`: "When a spell or ability an opponent controls causes you to
     /// discard this card" (CR 701.9b).
     DiscardedByOpponent,
+    /// `whenever a spell or ability an opponent controls causes land to be
+    /// put into your graveyard from battlefield`: Sacred Ground.
+    LandToGraveyardByOpponent,
     /// `whenever this is dealt 3 or more damage`.
     DealtDamageAtLeast(TriggerObj, u32),
     /// `whenever this deals 4 or more damage`: one damage event of at
@@ -7476,6 +7495,10 @@ pub enum Trigger {
     /// `when this enters and whenever you cast ...`: one ability, two
     /// trigger events.
     Either(Box<Trigger>, Box<Trigger>),
+    /// `whenever an opponent casts spell during your turn and when this
+    /// dies`: the first event only during your turn (Voice of
+    /// Resurgence); only before `and when` / `or when`.
+    YourTurn(Box<Trigger>),
     /// `whenever you cast black spell or whenever Swamp you control
     /// enters`: one ability, two trigger events, printed joined with "or"
     /// ("Whenever you cast a black spell or a Swamp you control enters",
@@ -11182,6 +11205,21 @@ pub enum Effect {
     /// battlefield under your control." (Clone Shell, Summoner's Egg; CR
     /// 406.3, 607.2a).
     TurnFaceUpExiled,
+    /// `each player turns face up all card exiled with this then puts all
+    /// permanent card exiled with this onto battlefield`: "Each player
+    /// turns face up all cards they own exiled with this artifact, then
+    /// puts all permanent cards among them onto the battlefield." (Pyxis
+    /// of Pandemonium; CR 406.3, 607.2a): the first group is turned face
+    /// up, then the second (a narrower filter over the same cards) is put
+    /// onto the battlefield under its owners' control.
+    TurnUpThenPutExiled {
+        up: Recipient,
+        put: Recipient,
+    },
+    /// `reveal hand or top put creature`: "Reveal a card from your hand or
+    /// the top card of your library. If you reveal a creature card this
+    /// way, put it onto the battlefield." (Eladamri, Korvecdal).
+    RevealHandOrTopPut(Filter),
     /// `turn face up 1 creature you control chosen`: "turn a creature you
     /// control face up" (Bustle): the controller chooses a permanent
     /// matching the filter as it resolves (not targeted) and turns it face
@@ -12110,6 +12148,10 @@ pub enum Effect {
     /// graveyard gain \"You may cast this card from your graveyard\" until
     /// end of turn." (CR 611.2c: the cards there as it resolves).
     GrantGraveyardCast(Filter),
+    /// `grant graveyard play to legendary cards`: "Until end of turn, each
+    /// legendary card in your graveyard gains \"You may play this card
+    /// from your graveyard.\"" (Kethis, the Hidden Hand).
+    GrantGraveyardPlay(Filter),
     /// `grant flashback to instant or sorcery cards`: "Each instant and
     /// sorcery card in your graveyard gains flashback until end of turn.
     /// The flashback cost is equal to its mana cost." (Past in Flames).

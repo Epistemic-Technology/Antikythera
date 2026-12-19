@@ -1,0 +1,7 @@
+card "Leonin Arbiter" {
+  oracle_id a33f6070-590c-4be8-9180-b1ac2608cbc4
+  cost {1}{W}
+  type Creature — Cat Cleric
+  pt 2/2
+  players can't search libraries ignore pay {2}
+}

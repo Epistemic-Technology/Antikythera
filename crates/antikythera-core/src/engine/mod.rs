@@ -711,6 +711,7 @@ impl GameState {
             granted_flashback: Vec::new(),
             granted_flashback_free: Vec::new(),
             granted_graveyard_cast: Vec::new(),
+            granted_graveyard_play: Vec::new(),
             granted_harmonize: Vec::new(),
             granted_embalm: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
@@ -793,6 +794,7 @@ impl GameState {
             hand_only_casts: Vec::new(),
             attacked_this_turn: Vec::new(),
             attack_bans: Vec::new(),
+            search_ban_ignored: Vec::new(),
             untargetable: Vec::new(),
             player_grants: Vec::new(),
             loyalty_any_time: Vec::new(),
@@ -2030,6 +2032,33 @@ impl GameState {
                             _ => true,
                         });
                     }
+                    // "any number of target creature cards that each have a
+                    // different mana value X or less" (Agadeem's
+                    // Awakening): only a card whose mana value none of
+                    // those already chosen has.
+                    if let TargetSpec::Many(i) = spec
+                        && let TargetSpec::GraveyardCard { filter, .. } =
+                            self.pool.base_spec(self.pool.many(i).spec)
+                        && self.pool.filter(filter).status.different_mana_values
+                    {
+                        let mvs: Vec<u32> = self.objects[spell]
+                            .targets
+                            .iter()
+                            .skip(next_target)
+                            .filter_map(|t| match t {
+                                Target::Object(id) => self.objects.get(*id),
+                                Target::Player(_) => None,
+                            })
+                            .map(|o| self.mana_value(o))
+                            .collect();
+                        options.retain(|c| match c {
+                            Choice::Target(Target::Object(id)) => self
+                                .objects
+                                .get(*id)
+                                .is_none_or(|o| !mvs.contains(&self.mana_value(o))),
+                            _ => true,
+                        });
+                    }
                     // "up to three target creature cards with total mana
                     // value 3 or less" (CR 601.2c): only a card that keeps
                     // the group's total within the bound.
@@ -2868,6 +2897,22 @@ impl GameState {
                     let req = self.unlock_cost(player, &cost);
                     self.pay_from(player, &req, &sources, None);
                     self.unlock(obj, door);
+                }
+                self.give_priority(player);
+            }
+            (Flow::Priority, Choice::IgnoreSearchBan(src)) => {
+                // A special action (Leonin Arbiter's rulings); the player
+                // keeps priority.
+                if let Some((_, pay)) = self
+                    .search_bans_payable(player)
+                    .into_iter()
+                    .find(|(s, _)| *s == src)
+                {
+                    let cost = crate::mana::ManaCost::generic(pay);
+                    let sources = self.mana_sources(player);
+                    self.pay_from(player, &cost.requirements(0), &sources, None);
+                    self.search_ban_ignored.push((player, src));
+                    self.bump();
                 }
                 self.give_priority(player);
             }
@@ -4867,6 +4912,7 @@ impl GameState {
         self.granted_flashback.clear();
         self.granted_flashback_free.clear();
         self.granted_graveyard_cast.clear();
+        self.granted_graveyard_play.clear();
         self.top_grants.clear();
         self.loyalty_any_time.clear();
         self.loyalty_twice.clear();
@@ -5336,6 +5382,7 @@ impl GameState {
             self.turn_number += 1;
             self.attacked_this_turn.clear();
             self.attack_bans.clear();
+            self.search_ban_ignored.clear();
             self.resolutions_this_turn = 0;
             // "During turns other than yours, this Vehicle is an artifact
             // creature" (Midnight Mangler): a new turn can stop a

@@ -1,0 +1,7 @@
+card "Shadow of Mortality" {
+  oracle_id 45378874-aa51-4bb6-a161-be336c164778
+  cost {13}{B}{B}
+  type Creature — Avatar
+  pt 7/7
+  this spell costs {1} less count where life below starting
+}
