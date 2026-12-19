@@ -125,6 +125,7 @@ antikythera/
     antikythera-py/        PyO3 bindings, PettingZoo AEC env
     antikythera-mcp/       rmcp server (stdio and streamable HTTP)
     antikythera-review/    game record store and web playback server (§9.4)
+    antikythera-reconstruct/  observed games to game records (§9.7; planned)
     antikythera-cli/       human/debug CLI
   data/
     sources.lock   pinned Scryfall and MTGJSON snapshot (committed)
@@ -1021,6 +1022,10 @@ work.
    as a source of candidate bugs rather than as a gate.
 8. **Snapshot tests** (`insta`) of serialized states and event logs for
    regression on a fixed set of seeded games.
+9. **Real games** (planned, §9.7). 17lands publishes per-turn summaries
+   of human games on Arena. A turn for which the engine finds no line of
+   play matching the summary is a candidate bug, as with XMage in item 7:
+   a source of leads, not a gate.
 
 ## 8. Performance
 
@@ -1689,6 +1694,101 @@ declaring a companion, in the match layer).
    also needs a pick interface for agents, apart from the in-game
    `Agent::choose`.
 
+### 9.7 Reconstructing games from observed data (`antikythera-reconstruct`, planned)
+
+Intent recorded 2026-12-19; not scheduled (M9 in §11). Turn partial
+records of real games into engine game records. The first source is the
+17lands public replay data. There are two uses: real human games as an
+outside check on our rules (§7.2), and states from human games for
+mtgbench's winner prediction.
+
+**What 17lands publishes** (read 2026-12-19). Gzipped CSV, one file per
+set and event type, 38 Limited sets from Kaldheim (2021) on; no
+constructed. One row is one game, seen by one player (the user):
+
+- *Per game:* the user's deck and sideboard, each mulligan hand and the
+  kept hand, who was on the play, ranks, the number of turns, and who won.
+- *Per turn:* cards drawn (the user's by identity, the opponent's as a
+  count), lands played, spells cast, abilities used, attackers, blockers,
+  blocked and unblocked creatures, combat damage taken, creatures killed
+  in and out of combat, and mana spent.
+- *At each end of turn:* lands, creatures and other permanents on each
+  side, the user's hand, the opponent's hand size, and both life totals.
+- Cards are Arena ids, mapped to names by a published `cards.csv`.
+
+It does not give the order of actions in a turn, targets, modes, X
+values, which blocker blocked which attacker, tapped state, counters,
+attachments, graveyard, exile, library order, or the opponent's hand and
+deck. Whether tokens appear in the end-of-turn lists is not verified.
+Columns stop at 30 turns per player. These are not transcripts and cannot
+be replayed as they stand.
+
+17lands' per-game replay pages load Arena's own game-state messages,
+which have all of the above. They are not downloadable in bulk and
+17lands discourages scraping, so they would need permission. A player's
+own Arena `Player.log` has the same messages.
+
+**Observed game.** A source-neutral input format: the known decks, and
+for each turn what was seen to happen and a checkpoint of what was seen
+at its end. One adapter per source fills it. The 17lands adapter lives
+here, because the rules check needs it and the engine never depends on
+mtgbench. An Arena-log adapter could follow.
+
+**Reconstruction.** A search, in code, with no model in the loop:
+
+- *Setup.* The whole game is read first. The user's draws are forced to
+  the cards the data names. The opponent is given every card they are
+  later seen to play or discard, in hand by the turn it is needed; the
+  rest of their hand and library are inert placeholder cards. A turn in
+  which an effect looks at a placeholder (a reveal, a mill) is flagged.
+- *Per turn.* The actions are known; their order and the choices in them
+  are not. The search tries the legal orders and choices, runs each on
+  the engine, and keeps the lines whose results match the turn's figures
+  (damage, deaths, mana spent, life) and its end-of-turn checkpoint.
+  Tokens, counters and graveyards are not guessed: they follow from
+  running the cards.
+- *Across turns.* A choice that fits now may fail a later checkpoint (an
+  aura put on the wrong creature changes a later combat). The search then
+  backtracks to it, using the engine's state snapshot and restore.
+- *Order of guesses.* Fixed rules, likeliest first: removal at the
+  creature that died that turn, an aura on its caster's own creature.
+- *Budget.* A fixed number of branches per game, then the game is given
+  up and logged with the turn and the reason.
+
+**Uncertainty.** Some choices leave no trace, so more than one line can
+survive. Where it is affordable the surviving lines are compared: a fact
+they all share is certain, and a fact they differ on is marked uncertain
+in the output. What was cast and who attacked is what the human did;
+targets and order are inferred and are not human labels.
+
+**Output.** A game record for each reconstructed game, or for the turns
+reached before a failure, with the uncertain facts marked, and a failure
+log. A failed turn is either a gap in the data or an engine bug, so the
+log is a list of bug leads and of cards to author, worked the way
+coverage waves are (§6.4). Games that reconstruct will skew short and
+simple; any use of them as a sample has to say so.
+
+**What the engine needs.**
+
+- Forced draws: scry and shuffle results are not in the data, so a draw
+  is named, not read from a library order.
+- Placeholder cards for hidden information.
+- A game record that can carry both. Today a record is a seed, decks and
+  actions (§4.8).
+- A position as data (not only scenario text, §7.1), and a record that
+  starts from one. Puzzle records need the same.
+
+**Division with mtgbench.** The engine owns the observed-game format, the
+adapters, the search, and the records. mtgbench owns which reconstructed
+games and states it uses, its rule on uncertain facts, scoring,
+attribution on the site, and publishing. It reads reconstructed human
+games as it reads model games: records from a pinned engine revision.
+
+**Running it.** Each game is independent, so a run spreads over cores and
+costs only compute. Runs are bounded and kept clear of cargo builds, as
+the scenario suite is. The 17lands files are fetched on demand into a
+gitignored directory and are not committed (§10).
+
 ## 10. Data, licensing, and attribution
 
 - **Our code:** MIT (decided 2026-10-29), with an explicit statement in
@@ -1716,6 +1816,11 @@ declaring a companion, in the match layer).
   work product) is vendored and is what the engine actually ships.
 - **MTGJSON** data is MIT. **XMage** tests are MIT and may be ported with
   attribution. **Forge** is GPL-3.0 and is read for understanding only.
+- **17lands** public datasets (§9.7) are CC BY 4.0, which requires
+  attribution wherever results built on them are published. 17lands also
+  reserves the right to ask anyone to stop using its data. The files are
+  fetched on demand and not committed. Its per-game replay pages are not
+  under that licence and are not scraped. Read 2026-12-19.
 - The IP status of Oracle text itself is unaddressed by any source we
   found; we treat it as WotC copyright used under the Fan Content Policy.
 - **Benchmark site (§9.5).** The Fan Content Policy requires content to
@@ -2547,6 +2652,14 @@ panics, 0 unfinished; throughput 1% below slice 8.
   reproduces from its seed; the same event structure runs a draft stage
   when a fully implemented set (or cube) is available.
 
+**M9: Reconstruction from observed games (not scheduled)**
+- §9.7: the observed-game format, the 17lands adapter, forced draws and
+  placeholder cards, and the search.
+- Starts with a pilot: one fully implemented set, a few thousand games.
+- Accept: the pilot reports the share of turns and of whole games
+  reconstructed, the reasons for the rest by category, and games per
+  core-hour; a reconstructed record re-simulates to the same states.
+
 ## 12. Open questions
 
 1. **Flat clone vs. structural sharing.** Decided for flat clone and
@@ -2618,6 +2731,12 @@ panics, 0 unfinished; throughput 1% below slice 8.
      organisation's rate limits, which TypeSafe does not publish.
    The measure is a rated run against random, greedy, and IS-MCTS.
    Below greedy, a single question per decision is not worth fielding.
+15. **Reconstruction from 17lands data (§9.7).** (Raised 2026-12-19.) To
+    find out by the pilot: the share of games that reconstruct; whether
+    tokens appear in the end-of-turn lists; our card coverage of the 38
+    Limited sets; how often more than one line survives; and the cost
+    per game. Separately: whether to ask 17lands for the full replay
+    data.
 
 ## 13. Sources
 
