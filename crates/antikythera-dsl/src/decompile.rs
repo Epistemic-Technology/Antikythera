@@ -3148,6 +3148,7 @@ impl Decompiler<'_> {
                 who: Self::recipient(*who),
             },
             CoreEffect::PayEnergy(n) => Effect::PayEnergy(*n),
+            CoreEffect::PayAnyLife => Effect::PayAnyLife,
             CoreEffect::Proliferate { times } => Effect::Proliferate {
                 times: (*times != antikythera_core::card::Num::N(1)).then_some(*times),
                 again: false,

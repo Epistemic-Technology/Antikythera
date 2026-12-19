@@ -1,0 +1,8 @@
+card "Fblthp, the Lost" {
+  oracle_id ba5a7ac0-b625-42e9-af05-2680a01a95ed
+  cost {1}{U}
+  type Legendary Creature - Homunculus
+  pt 1/1
+  triggered when this enters: draw 1 card; if it entered from your library or was cast from your library, draw 2 cards instead
+  triggered when this becomes targeted by spell: shuffle this creature into library
+}

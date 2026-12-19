@@ -1,0 +1,7 @@
+card "Break the Ice" {
+  oracle_id 22ec98d2-0ac5-48a2-b48b-c6a98f35ecf0
+  cost {B}{B}
+  type Sorcery
+  spell: destroy target land could produce colorless or snow land
+  overload {4}{B}{B}
+}

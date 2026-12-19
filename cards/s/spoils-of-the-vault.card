@@ -1,0 +1,6 @@
+card "Spoils of the Vault" {
+  oracle_id ef86f861-1fdf-4be0-9497-8adc064af3de
+  cost {B}
+  type Instant
+  spell: choose card name; reveal until with that name card; put that card into hand; put all other revealed into exile, and you lose count each 1 exiled this way life
+}

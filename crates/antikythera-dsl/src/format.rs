@@ -2311,6 +2311,7 @@ impl Fmt {
                     antikythera_core::card::CardDest::Graveyard => "into graveyard",
                     antikythera_core::card::CardDest::Battlefield { .. } => "onto battlefield",
                     antikythera_core::card::CardDest::LibraryBottom => "on bottom of library",
+                    antikythera_core::card::CardDest::Exile => "into exile",
                 },
                 if *this_way { " this way" } else { "" },
                 self.line(then, t)
@@ -2456,12 +2457,14 @@ impl Fmt {
                         "on bottom of library of that player"
                     }
                     CardDest::LibraryBottom => "on bottom of library",
+                    CardDest::Exile => "into exile",
                 };
                 let dest = |to: &CardDest| match to {
                     CardDest::Hand => "into hand",
                     CardDest::Graveyard => "into graveyard",
                     CardDest::Battlefield { .. } => "onto battlefield",
                     CardDest::LibraryBottom => "on bottom of library",
+                    CardDest::Exile => "into exile",
                 };
                 let mut d = d.to_string();
                 if *attacking {
@@ -3193,6 +3196,7 @@ impl Fmt {
                 "pay any energy".to_string()
             }
             Effect::PayEnergy(n) => format!("pay {n} energy"),
+            Effect::PayAnyLife => "pay any life".to_string(),
             Effect::AddPoison { count, who } => {
                 let v = if *who == Recipient::You {
                     "get"
@@ -13094,6 +13098,7 @@ fn static_cond(c: &StaticCond) -> String {
                 3 => {
                     "it entered from your graveyard or you cast it from your graveyard".to_string()
                 }
+                4 => "it entered from your library or was cast from your library".to_string(),
                 _ => format!("one or more of them entered from {z} or was cast from {z}"),
             }
         }
@@ -15045,6 +15050,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Bestow(c) => format!("bestow {c}"),
                 crate::ast::Mechanic::Mutate(c) => format!("mutate {c}"),
                 crate::ast::Mechanic::MutateGraveyard => "mutate from graveyard".to_string(),
+                crate::ast::Mechanic::BestowEvidence(c, n) => {
+                    format!("bestow {c}, collect evidence {n}")
+                }
+                crate::ast::Mechanic::BestowGraveyard => "bestow from graveyard".to_string(),
+                crate::ast::Mechanic::CasualtyX => {
+                    "casualty x copy nonlegendary loyalty x".to_string()
+                }
                 crate::ast::Mechanic::Overload(c) => format!("overload {c}"),
                 crate::ast::Mechanic::Splice(c) => format!("splice {c}"),
                 crate::ast::Mechanic::SpliceInstantSorcery(c) => {
@@ -16026,6 +16038,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::Hexproof => "you have hexproof".to_string(),
                 K::SearchTop { players, n } => {
                     format!("{} search top {n} instead", cant_players_word(*players))
+                }
+                K::NoSelfSearch(players) => {
+                    format!("{} can't search own library", cant_players_word(*players))
                 }
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),

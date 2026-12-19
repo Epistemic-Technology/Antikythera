@@ -221,7 +221,8 @@ pub enum Action {
         /// offers (CR 118.9, "rather than pay this spell's mana cost").
         alternative: bool,
         /// `bestowed`: cast for the bestow cost, as an Aura spell (CR
-        /// 702.103a); its target is the creature it enchants.
+        /// 702.103a); its target is the creature it enchants. `from
+        /// graveyard bestowed` casts it from the graveyard.
         bestowed: bool,
         /// `mutated`: cast for the mutate cost, as a mutating creature
         /// spell (CR 702.140a); its target is the creature it merges

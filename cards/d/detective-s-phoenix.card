@@ -1,0 +1,10 @@
+card "Detective's Phoenix" {
+  oracle_id 52c3fe55-74ee-44cb-b62b-dc6c5dfdc33e
+  cost {2}{R}
+  type Enchantment Creature — Phoenix
+  pt 2/2
+  bestow {R}, collect evidence 6
+  keywords flying, haste
+  static enchanted: +2/+2, has flying, haste
+  bestow from graveyard
+}

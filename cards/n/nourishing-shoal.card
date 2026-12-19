@@ -1,0 +1,7 @@
+card "Nourishing Shoal" {
+  oracle_id 2aa0e0e5-cb6d-4518-8eff-d29f935486e0
+  cost {X}{G}{G}
+  type Instant — Arcane
+  alternative cost exile green card with mana value X from hand
+  spell: you gain X life
+}

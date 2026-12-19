@@ -4551,6 +4551,16 @@ pub enum Mechanic {
     /// `mutate from graveyard`: "You may cast this card from your
     /// graveyard using its mutate ability." (Brokkos, Apex of Forever).
     MutateGraveyard,
+    /// "Bestow—{R}, Collect evidence 6." (Detective's Phoenix): written
+    /// `bestow {R}, collect evidence 6`.
+    BestowEvidence(ManaCost, u32),
+    /// "You may cast this card from your graveyard using its bestow
+    /// ability." (Detective's Phoenix): `bestow from graveyard`.
+    BestowGraveyard,
+    /// "Casualty X. The copy isn't legendary and has starting loyalty X."
+    /// (Ob Nixilis, the Adversary): written `casualty x copy nonlegendary
+    /// loyalty x`.
+    CasualtyX,
     /// Overload (CR 702.96): `overload {1}{U}`.
     Overload(ManaCost),
     /// CR 702.47: `splice {1}{R}`: splice onto Arcane; revealed from hand
@@ -12184,6 +12194,8 @@ pub enum Effect {
     },
     /// `pay 2 energy`, inside `may`.
     PayEnergy(u32),
+    /// `pay any life`: "pay any amount of life" (Necrodominance).
+    PayAnyLife,
     /// `if creature card was exiled this way, <sentence>`, `if the
     /// sacrificed creature was Human, <sentence>`: what the resolution, or
     /// the costs paid for it, did (CR 608.2c).

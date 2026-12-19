@@ -4170,6 +4170,9 @@ pub enum CardDest {
     /// The bottom of its owner's library, in the order revealed ("in any
     /// order": the engine keeps it).
     LibraryBottom,
+    /// Exile ("Exile all other cards revealed this way", Spoils of the
+    /// Vault): counted by "exiled this way".
+    Exile,
 }
 
 /// `Effect::Dig::field`: when a card taken may be put onto the battlefield
@@ -5684,7 +5687,9 @@ pub enum StaticCondition {
     /// one that qualifies is enough. Wording 3, "if it entered from your
     /// graveyard or you cast it from your graveyard" (Prized Amalgam),
     /// also asks that the object's owner be you: a card in a graveyard is
-    /// in its owner's (CR 404.2).
+    /// in its owner's (CR 404.2). Wording 4, "if it entered from your
+    /// library or was cast from your library" (Fblthp, the Lost), the
+    /// same with a library.
     CameFrom {
         zone: crate::state::Zone,
         wording: u8,
@@ -9128,6 +9133,11 @@ pub enum Effect {
     /// may pay any amount of {E}", the amount chosen as it resolves; later
     /// "X" and "that much" in the resolution are the amount paid.
     PayEnergy(u32),
+    /// "You may pay any amount of life." (Necrodominance, Plunge into
+    /// Darkness; CR 119.4): the amount chosen as it resolves, 0 to the
+    /// life its controller has; later "X" and "that much"/"that many" in
+    /// the resolution are the amount paid.
+    PayAnyLife,
     /// "Level 2" (a Class's level ability, CR 716.2a: the stage is the
     /// level less one) or "it becomes solved" (a Case's to-solve ability,
     /// CR 719.3a: stage 1): the source becomes that stage of its card
@@ -11935,6 +11945,13 @@ pub enum PlayerStaticKind {
     /// only its top `n` cards (the same cards for the whole search); the
     /// whole library is still shuffled after.
     SearchTop { players: RulePlayers, n: u8 },
+    /// "Spells and abilities your opponents control can't cause their
+    /// controller to search their library." (Ashiok, Dream Render; CR
+    /// 701.19, 101.2): a spell or ability controlled by one of `players`
+    /// can't have its controller search their own library; "then shuffle"
+    /// still shuffles, and "you may search ... If you do, shuffle" does
+    /// neither (its rulings).
+    NoSelfSearch(RulePlayers),
     /// "You can't play lands." (CR 305.1, 101.2): those players may not
     /// play lands.
     CantPlayLands(RulePlayers),
@@ -16262,6 +16279,9 @@ pub enum ModeOnce {
     ThisTurn,
 }
 
+/// `CardDef::casualty` for "Casualty X".
+pub const CASUALTY_X: u8 = u8::MAX;
+
 /// Modifications a copy effect makes as part of copying (CR 707.9b):
 /// "except it's an Illusion and has ..." (Phantasmal Image), "except it has
 /// haste" (Kiki-Jiki), "except it isn't legendary", "except it's an
@@ -16308,6 +16328,11 @@ pub struct CopyExcept {
     /// and `subtypes` are added.
     #[serde(default)]
     pub colors_exactly: bool,
+    /// "The copy ... has starting loyalty X." (Ob Nixilis, the Adversary;
+    /// CR 306.5b): the copy of the spell enters with X loyalty counters,
+    /// X the spell's.
+    #[serde(default)]
+    pub loyalty_x: bool,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).
@@ -17240,6 +17265,14 @@ pub struct CardDef {
     /// ability." (Brokkos, Apex of Forever).
     #[serde(default)]
     pub mutate_graveyard: bool,
+    /// "Bestow—{R}, Collect evidence 6." (Detective's Phoenix; CR
+    /// 702.103a, 701.59a): evidence collected with the bestow cost's mana.
+    #[serde(default)]
+    pub bestow_evidence: u8,
+    /// "You may cast this card from your graveyard using its bestow
+    /// ability." (Detective's Phoenix; CR 601.3).
+    #[serde(default)]
+    pub bestow_graveyard: bool,
     /// Filled in by `CardPool::add` for a creature with mutate: the
     /// mutating creature spell it is when cast for its mutate cost (the
     /// card's characteristics, with the target of CR 702.140a).
@@ -17265,7 +17298,10 @@ pub struct CardDef {
     pub compleated: bool,
     /// Casualty N (CR 702.153): as it is cast, its caster may sacrifice a
     /// creature with power N or greater; when they do, the spell is
-    /// copied. 0: none.
+    /// copied. 0: none; `CASUALTY_X`: "Casualty X" (Ob Nixilis, the
+    /// Adversary), X the sacrificed creature's power, recorded as the
+    /// spell's X (`GameState::x_values`), and the copy has the card's
+    /// `copy_except`.
     #[serde(default)]
     pub casualty: u8,
     /// Storm (CR 702.40): "When you cast this spell, copy it for each spell
@@ -18570,6 +18606,7 @@ impl CardDef {
             || self.keywords.contains(Keyword::Aftermath)
             || self.harmonize.is_some()
             || self.mutate_graveyard
+            || self.bestow_graveyard
             || self.disturb.is_some()
             || self.escape.is_some()
             || self.mayhem.is_some()
@@ -21041,6 +21078,8 @@ impl Builder {
             bestow_face: None,
             mutate: None,
             mutate_graveyard: false,
+            bestow_evidence: 0,
+            bestow_graveyard: false,
             mutate_face: None,
             mutating: false,
             aura_face: None,
@@ -21598,6 +21637,22 @@ impl Builder {
     #[must_use]
     pub fn mutate_graveyard(mut self) -> Self {
         self.0.mutate_graveyard = true;
+        self
+    }
+
+    /// "Bestow—{R}, Collect evidence 6.": evidence collected with the
+    /// bestow cost.
+    #[must_use]
+    pub fn bestow_evidence(mut self, n: u8) -> Self {
+        self.0.bestow_evidence = n;
+        self
+    }
+
+    /// "You may cast this card from your graveyard using its bestow
+    /// ability."
+    #[must_use]
+    pub fn bestow_graveyard(mut self) -> Self {
+        self.0.bestow_graveyard = true;
         self
     }
 

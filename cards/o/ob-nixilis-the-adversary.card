@@ -1,0 +1,10 @@
+card "Ob Nixilis, the Adversary" {
+  oracle_id a6abb6af-7ea2-43f3-8718-2a077ad0c947
+  cost {1}{B}{R}
+  type Legendary Planeswalker — Nixilis
+  loyalty 3
+  casualty x copy nonlegendary loyalty x
+  loyalty +1: each opponent loses 2 life unless they discard 1 card; if you control Demon or Devil, you gain 2 life
+  loyalty -2: create 1 "1/1 red Devil creature that pings"
+  loyalty -7: target player draws 7 cards and loses 7 life
+}

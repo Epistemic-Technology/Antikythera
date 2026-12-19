@@ -3075,6 +3075,16 @@ impl GameState {
             // the others (kept with bargain's).
             (Flow::ChoosingCasualty { spell }, Choice::Sacrifice(s)) => {
                 self.objects[spell].cast.set_casualty(true);
+                // "Casualty X" (Ob Nixilis, the Adversary): X is the
+                // sacrificed creature's power, the greatest X it pays for
+                // (a smaller X is never better for its caster).
+                if self.spell_casualty(spell) == crate::card::CASUALTY_X {
+                    let x = self
+                        .characteristics(s)
+                        .map_or(0, |c| u32::try_from(c.power).unwrap_or(0));
+                    self.x_values.retain(|(id, _)| *id != spell);
+                    self.x_values.push((spell, x));
+                }
                 self.bargains.push((spell, s));
                 self.flow = self.after_casualty(spell);
             }

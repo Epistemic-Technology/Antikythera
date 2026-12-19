@@ -4880,6 +4880,29 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.chosen_linked {
         return "the chosen creature".to_string();
     }
+    // `land could produce colorless or snow land`: "land that is snow or
+    // could produce {C}" (Break the Ice).
+    if !plural_form
+        && let Some(alt) = &f.or
+        && *f
+            == (Filter {
+                types: vec![CardType::Land],
+                status: antikythera_core::card::StatusQuals {
+                    could_produce_c: true,
+                    ..antikythera_core::card::StatusQuals::default()
+                },
+                or: f.or.clone(),
+                ..Filter::default()
+            })
+        && **alt
+            == (Filter {
+                types: vec![CardType::Land],
+                supertypes: vec![Supertype::Snow],
+                ..Filter::default()
+            })
+    {
+        return "land that is snow or could produce {C}".to_string();
+    }
     // `thatare Barbarian or Warrior or Berserker creature`: "creature
     // that's a Barbarian, a Warrior, or a Berserker" (Lovisa Coldeyes),
     // "creature you control that's a Wolf or a Werewolf" (Moonlight
@@ -14786,6 +14809,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 antikythera_core::card::CardDest::Graveyard => "into your graveyard",
                 antikythera_core::card::CardDest::Battlefield { .. } => "onto the battlefield",
                 antikythera_core::card::CardDest::LibraryBottom => "on the bottom of your library",
+                antikythera_core::card::CardDest::Exile => "into exile",
             };
             // "If you didn't put a card onto the battlefield this way"
             // (Rulik Mons, Warren Chief).
@@ -15024,6 +15048,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "on the bottom of that player's library".to_string()
                 }
                 CardDest::LibraryBottom => format!("on the bottom of {whose} library"),
+                // "Exile all other cards revealed this way" (Spoils of the
+                // Vault).
+                CardDest::Exile if who.is_none() && rest.is_none() => {
+                    return Clause::imperative(format!("exile {words}"));
+                }
+                CardDest::Exile => "into exile".to_string(),
             };
             // "Put that card into your hand and the rest on the bottom of
             // your library in a random order."
@@ -15039,6 +15069,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         CardDest::LibraryBottom => {
                             format!("on the bottom of {whose} library in any order")
                         }
+                        CardDest::Exile => "into exile".to_string(),
                     };
                     format!("{dest} and the rest {r}")
                 }
@@ -16031,6 +16062,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "Put one into your hand and {}",
                     rest(if two { "the other" } else { "the rest" })
                 ),
+                // "Put one of those cards into your hand and exile the
+                // rest." (Plunge into Darkness).
+                (None, _, _) if *reword && *rest_exile && !two => {
+                    "Put one of those cards into your hand and exile the rest".to_string()
+                }
                 (None, _, _) => format!(
                     "Put one of {} into your hand and {}",
                     if *reword { "those cards" } else { "them" },
@@ -16159,7 +16195,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
         }
         Effect::GrantAbility { ability, to } => {
-            let s = ctx.subj(*to);
+            // "When you cast this spell, exile up to one target ... If you
+            // do, Thief of Existence gains \"...\"": the spell granting
+            // itself an ability names itself ("it" would be the exiled
+            // permanent).
+            let s = if *to == Recipient::Source && ctx.cast_this {
+                short_name(ctx.card).to_string()
+            } else {
+                ctx.subj(*to)
+            };
             // "It gains this card's other abilities." (Symbiote
             // Spider-Man): an ability of the card's graveyard ability
             // granting the card's one other ability.
@@ -17066,6 +17110,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("pay any amount of {E}".to_string())
         }
         Effect::PayEnergy(n) => Clause::imperative(format!("pay {}", energy(*n))),
+        Effect::PayAnyLife => Clause::imperative("pay any amount of life".to_string()),
         Effect::AddPoison { count, who } => {
             let s = ctx.subj(*who);
             // "Whenever a creature you control with toxic deals combat
@@ -38592,6 +38637,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 3 => {
                     "it entered from your graveyard or you cast it from your graveyard".to_string()
                 }
+                4 => "it entered from your library or was cast from your library".to_string(),
                 _ => format!("one or more of them entered from {z} or was cast from {z}"),
             }
         }
@@ -40149,6 +40195,21 @@ fn conditional_static(
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "Reveal cards ... until you reveal a card with that name, then put
+    // that card into your hand. Exile all other cards revealed this way,
+    // and you lose 1 life for each of the exiled cards." (Spoils of the
+    // Vault).
+    if text.contains(" with that name. Put that card into your hand. Exile all other cards revealed this way and you lose 1 life for each card exiled this way.") {
+        text = text
+            .replace(
+                " with that name. Put that card into your hand.",
+                " with that name, then put that card into your hand.",
+            )
+            .replace(
+                " revealed this way and you lose 1 life for each card exiled this way.",
+                " revealed this way, and you lose 1 life for each of the exiled cards.",
+            );
+    }
     // "For each color, return up to one target card of that color from
     // your graveyard to your hand." (All Suns' Dawn, Rogues' Gallery).
     if let Some(rest) = text.strip_prefix("Return up to one target ")
@@ -41498,7 +41559,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         // exile it." (Archfiend's Vessel): the source is
                         // what entered.
                         || (ctx.source_mentioned
-                            && matches!(c, StaticCond::CameFrom { wording: 3, .. })
+                            && matches!(c, StaticCond::CameFrom { wording: 3 | 4, .. })
                             && matches!(ctx.current, Some(Ability::Triggered { trigger, .. })
                                 if matches!(trigger, Trigger::Enters(TriggerObj::This))
                                     || matches!(trigger, Trigger::When(t)
@@ -43264,6 +43325,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::MutateGraveyard => {
                 "You may cast this card from your graveyard using its mutate ability.".to_string()
             }
+            // CR 702.103a, 701.59a: a cost with evidence prints after a dash.
+            crate::ast::Mechanic::BestowEvidence(c, n) => {
+                format!("Bestow\u{2014}{c}, Collect evidence {n}.")
+            }
+            crate::ast::Mechanic::CasualtyX => {
+                "Casualty X. The copy isn't legendary and has starting loyalty X.".to_string()
+            }
+            crate::ast::Mechanic::BestowGraveyard => {
+                "You may cast this card from your graveyard using its bestow ability.".to_string()
+            }
             crate::ast::Mechanic::Overload(c) => format!("Overload {c}"),
             crate::ast::Mechanic::Splice(c) => format!("Splice onto Arcane {c}"),
             crate::ast::Mechanic::SpliceInstantSorcery(c) => {
@@ -44828,6 +44899,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         _ => "a player",
                     },
                     number_word(u32::from(*n))
+                ),
+                // Ashiok, Dream Render.
+                K::NoSelfSearch(players) => format!(
+                    "spells and abilities {}can't cause their controller to search their library",
+                    match players {
+                        antikythera_core::card::RulePlayers::Opponents => "your opponents control ",
+                        antikythera_core::card::RulePlayers::You => "you control ",
+                        _ => "",
+                    }
                 ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),

@@ -1,0 +1,8 @@
+card "Thief of Existence" {
+  oracle_id 7abbd5af-a04b-476d-aee5-2b2f5114b019
+  cost {1}{C}{G}
+  type Creature — Eldrazi
+  pt 3/4
+  keywords devoid
+  triggered when you cast this: exile up to 1 target noncreature nonland with mana value 4 or less an opponent controls; if you do, this gains ability { triggered when this leaves the battlefield: target opponent draws 1 card } indefinitely
+}

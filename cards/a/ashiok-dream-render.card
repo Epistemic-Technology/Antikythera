@@ -1,0 +1,8 @@
+card "Ashiok, Dream Render" {
+  oracle_id 93723b12-db34-4047-885e-8606415b1553
+  cost {1}{U/B}{U/B}
+  type Legendary Planeswalker — Ashiok
+  loyalty 5
+  opponents can't search own library
+  loyalty -1: target player mills 4 cards; then exile graveyard of each opponent
+}

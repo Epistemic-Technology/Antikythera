@@ -1,0 +1,490 @@
+# played-1: Modern cards that see tournament play (2026-12-19).
+
+scenario "Thief of Existence exiles The One Ring as it's cast; when the Thief leaves later, target opponent draws" {
+  battlefield A: "Wastes", "Forest", "Forest", "Island"
+  battlefield B: "The One Ring"
+  hand A: "Thief of Existence", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thief of Existence"
+  turn 1 A: trigger "Thief of Existence" targeting "The One Ring"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "The One Ring"
+  turn 1 A: check battlefield A contains "Thief of Existence"
+  turn 1 A: check hand B count 0
+  turn 1 A: cast "Unsummon" targeting "Thief of Existence"
+  turn 1 A: trigger "Thief of Existence" targeting player B
+  run_to turn 1 end
+  assert hand A contains "Thief of Existence"
+  assert hand B count 1
+}
+
+scenario "Thief of Existence with no target chosen gains nothing: it leaves and no one draws" {
+  battlefield A: "Wastes", "Forest", "Forest", "Island"
+  battlefield B: "The One Ring"
+  hand A: "Thief of Existence", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thief of Existence"
+  turn 1 A: trigger "Thief of Existence" targeting none
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Thief of Existence"
+  run_to turn 1 end
+  assert battlefield B contains "The One Ring"
+  assert hand A contains "Thief of Existence"
+  assert hand B count 0
+}
+
+scenario "Thief of Existence can't exile a permanent of mana value 5 or more" {
+  battlefield A: "Wastes", "Forest", "Forest"
+  battlefield B: "Elspeth, Sun's Champion", "Darksteel Relic"
+  hand A: "Thief of Existence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thief of Existence"
+  illegal turn 1 A: trigger "Thief of Existence" targeting "Elspeth, Sun's Champion"
+  turn 1 A: trigger "Thief of Existence" targeting "Darksteel Relic"
+  run_to turn 1 end
+  assert exile B contains "Darksteel Relic"
+  assert battlefield B contains "Elspeth, Sun's Champion"
+}
+
+scenario "Thief of Existence can't exile a creature" {
+  battlefield A: "Wastes", "Forest", "Forest"
+  battlefield B: "Hill Giant", "Darksteel Relic"
+  hand A: "Thief of Existence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thief of Existence"
+  illegal turn 1 A: trigger "Thief of Existence" targeting "Hill Giant"
+  turn 1 A: trigger "Thief of Existence" targeting "Darksteel Relic"
+  run_to turn 1 end
+  assert exile B contains "Darksteel Relic"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Thief of Existence countered in response: its trigger still exiles, and nothing is gained" {
+  battlefield A: "Wastes", "Forest", "Forest"
+  battlefield B: "The One Ring", 2 "Island"
+  hand A: "Thief of Existence"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thief of Existence"
+  turn 1 A: trigger "Thief of Existence" targeting "The One Ring"
+  turn 1 B: cast "Counterspell" targeting "Thief of Existence" in response to trigger "Thief of Existence"
+  run_to turn 1 end
+  assert exile B contains "The One Ring"
+  assert graveyard A contains "Thief of Existence"
+  assert hand B count 0
+}
+
+scenario "Thief of Existence keeps the gained ability: destroyed on the opponent's turn, it makes them draw" {
+  battlefield A: "Wastes", "Forest", "Forest"
+  battlefield B: "Darksteel Relic", 2 "Swamp"
+  hand A: "Thief of Existence"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thief of Existence"
+  turn 1 A: trigger "Thief of Existence" targeting "Darksteel Relic"
+  turn 2 B: cast "Doom Blade" targeting "Thief of Existence"
+  turn 2 B: wait
+  turn 2 B: check graveyard A contains "Thief of Existence"
+  run_to turn 2 end
+  # B drew for the turn and once more from the Thief.
+  assert hand B count 2
+}
+
+scenario "Ashiok, Dream Render: an opponent's fetch land finds nothing but its controller still shuffles; Ashiok's controller still searches" {
+  battlefield A: "Ashiok, Dream Render", "Swamp", "Polluted Delta"
+  battlefield B: "Polluted Delta"
+  hand A: "Demonic Tutor"
+  library A: "Island", "Lightning Bolt"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Island"
+  turn 1 B: activate "Polluted Delta"
+  run_to turn 1 end
+  assert graveyard B contains "Polluted Delta"
+  assert battlefield B lacks "Island"
+  assert battlefield B lacks "Swamp"
+  assert life B 19
+  assert library B count 2
+}
+
+scenario "Ashiok, Dream Render's -1 mills the target opponent four and exiles their graveyard with those cards" {
+  battlefield A: "Ashiok, Dream Render"
+  graveyard B: "Lightning Bolt"
+  library B: "Island", "Island", "Swamp", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashiok, Dream Render" targeting player B
+  run_to turn 1 end
+  assert graveyard B count 0
+  assert exile B contains "Lightning Bolt"
+  assert exile B contains 2 "Island"
+  assert library B count 1
+  assert counters "Ashiok, Dream Render" loyalty 4
+}
+
+scenario "Ashiok, Dream Render doesn't stop its controller's spell from making an opponent search" {
+  battlefield A: "Ashiok, Dream Render", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Path to Exile"
+  library B: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Hill Giant"
+  turn 1 B: choose "Island"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Island"
+}
+
+scenario "Detective's Phoenix is cast bestowed from the graveyard for {R} and evidence 6, giving a creature +2/+2, flying and haste" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  graveyard A: "Detective's Phoenix", "Hill Giant", "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detective's Phoenix" from graveyard bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check attached "Detective's Phoenix" to "Grizzly Bears"
+  turn 1 A: check pt "Grizzly Bears" 4 4
+  turn 1 A: check has "Grizzly Bears" flying
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains "Hill Giant"
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+  assert graveyard A count 0
+}
+
+scenario "Detective's Phoenix can't be bestowed from the graveyard with less than 6 total mana value of other cards there" {
+  battlefield A: "Mountain", "Mountain", "Mountain", "Grizzly Bears"
+  graveyard A: "Detective's Phoenix", "Hill Giant", "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Detective's Phoenix" from graveyard bestowed targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Detective's Phoenix"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Detective's Phoenix bestowed stays as a flying, hasty creature when its host dies" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Mountain"
+  graveyard A: "Hill Giant", "Hill Giant"
+  hand A: "Detective's Phoenix"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detective's Phoenix" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 B: wait
+  turn 1 A: check graveyard A contains "Grizzly Bears"
+  turn 1 A: check is "Detective's Phoenix" creature
+  turn 1 A: attack "Detective's Phoenix"
+  run_to turn 1 end
+  assert pt "Detective's Phoenix" 2 2
+  assert life B 18
+  assert exile A contains 2 "Hill Giant"
+}
+
+scenario "Break the Ice destroys an Urza's Tower (it could produce {C}) but can't target a basic Forest" {
+  battlefield A: "Swamp", "Swamp"
+  battlefield B: "Urza's Tower", "Forest"
+  hand A: "Break the Ice"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Break the Ice" targeting "Forest"
+  turn 1 A: cast "Break the Ice" targeting "Urza's Tower"
+  run_to turn 1 end
+  assert graveyard B contains "Urza's Tower"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Break the Ice can target a tapped snow land" {
+  battlefield A: "Swamp", "Swamp"
+  battlefield B: "Snow-Covered Forest" tapped
+  hand A: "Break the Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Break the Ice" targeting "Snow-Covered Forest"
+  run_to turn 1 end
+  assert graveyard B contains "Snow-Covered Forest"
+}
+
+scenario "Break the Ice overloaded destroys each snow or colorless-producing land, its caster's too" {
+  battlefield A: 6 "Swamp", "Eldrazi Temple"
+  battlefield B: "Urza's Tower", "Snow-Covered Forest", "Forest", "Wastes"
+  hand A: "Break the Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Break the Ice" overloaded
+  run_to turn 1 end
+  assert graveyard A contains "Eldrazi Temple"
+  assert graveyard B contains "Urza's Tower"
+  assert graveyard B contains "Snow-Covered Forest"
+  assert graveyard B contains "Wastes"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains 6 "Swamp"
+}
+
+scenario "Ob Nixilis, the Adversary with casualty: sacrificing a 3-power creature makes a nonlegendary token copy with loyalty 3" {
+  battlefield A: "Swamp", "Mountain", "Mountain", "Hill Giant"
+  hand A: "Ob Nixilis, the Adversary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ob Nixilis, the Adversary" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 2 "Ob Nixilis, the Adversary"
+  # The copy resolved first, so it's the older one.
+  assert counters oldest A "Ob Nixilis, the Adversary" loyalty 3
+  assert counters newest A "Ob Nixilis, the Adversary" loyalty 3
+  assert is not oldest A "Ob Nixilis, the Adversary" legendary
+  assert is newest A "Ob Nixilis, the Adversary" legendary
+}
+
+scenario "Ob Nixilis, the Adversary's copy has starting loyalty equal to the sacrificed creature's power" {
+  battlefield A: "Swamp", "Mountain", "Mountain", "Grizzly Bears"
+  hand A: "Ob Nixilis, the Adversary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ob Nixilis, the Adversary" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ob Nixilis, the Adversary"
+  assert counters oldest A "Ob Nixilis, the Adversary" loyalty 2
+  assert counters newest A "Ob Nixilis, the Adversary" loyalty 3
+}
+
+scenario "Ob Nixilis, the Adversary: a 0-power casualty makes a copy with no loyalty, which dies" {
+  battlefield A: "Swamp", "Mountain", "Mountain", "Ornithopter"
+  hand A: "Ob Nixilis, the Adversary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ob Nixilis, the Adversary" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ob Nixilis, the Adversary"
+  assert counters "Ob Nixilis, the Adversary" loyalty 3
+}
+
+scenario "Ob Nixilis, the Adversary cast without casualty is one legendary planeswalker" {
+  battlefield A: "Swamp", "Mountain", "Mountain", "Grizzly Bears"
+  hand A: "Ob Nixilis, the Adversary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ob Nixilis, the Adversary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ob Nixilis, the Adversary"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Ob Nixilis, the Adversary's -2 makes a Devil that pings when it dies" {
+  battlefield A: "Ob Nixilis, the Adversary"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ob Nixilis, the Adversary" ability 2
+  turn 2 B: cast "Shock" targeting "Devil"
+  turn 2 A: trigger "Devil" targeting player B
+  run_to turn 2 end
+  assert battlefield A lacks "Devil"
+  assert life B 19
+  assert counters "Ob Nixilis, the Adversary" loyalty 1
+}
+
+scenario "Ob Nixilis, the Adversary's +1 drains an empty-handed opponent, and gains 2 with a Devil" {
+  battlefield A: "Ob Nixilis, the Adversary", "Devil"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ob Nixilis, the Adversary" ability 1
+  run_to turn 1 end
+  assert life B 18
+  assert life A 22
+  assert counters "Ob Nixilis, the Adversary" loyalty 4
+}
+
+scenario "Ob Nixilis, the Adversary's +1: an opponent who discards doesn't lose life" {
+  battlefield A: "Ob Nixilis, the Adversary"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ob Nixilis, the Adversary" ability 1
+  answer B: yes
+  run_to turn 1 end
+  assert graveyard B contains "Lightning Bolt"
+  assert life B 20
+  assert life A 20
+}
+
+scenario "Necrodominance: at the end step pay 3 life to draw 3; no draw step the next turn" {
+  battlefield A: "Necrodominance"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "3"
+  run_to turn 3 precombat_main
+  assert life A 17
+  assert hand A count 3
+}
+
+scenario "Necrodominance: paying 0 life draws nothing" {
+  battlefield A: "Necrodominance"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "0"
+  run_to turn 2 upkeep
+  assert life A 20
+  assert hand A count 0
+}
+
+scenario "Necrodominance exiles its controller's cards instead of putting them into the graveyard, and caps the hand at five" {
+  battlefield A: "Necrodominance", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 end A: choose "1"
+  run_to turn 2 upkeep
+  assert exile A contains "Lightning Bolt"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A count 0
+  assert hand A count 5
+  assert exile A contains 2 "Plains"
+}
+
+scenario "Plunge into Darkness sacrifices two creatures for 6 life" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  hand A: "Plunge into Darkness"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plunge into Darkness" mode 1
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 end
+  assert life A 26
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Plunge into Darkness pays 3 life, takes one of the top three and exiles the rest" {
+  battlefield A: "Swamp", "Swamp"
+  hand A: "Plunge into Darkness"
+  library A: "Island", "Lightning Bolt", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plunge into Darkness" mode 2
+  turn 1 A: choose "3"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert life A 17
+  assert hand A contains "Lightning Bolt"
+  assert exile A contains "Island"
+  assert exile A contains "Forest"
+  assert library A count 1
+}
+
+scenario "Plunge into Darkness entwined: sacrifice first, then pay life and dig" {
+  battlefield A: "Swamp", "Swamp", "Swamp", "Grizzly Bears"
+  hand A: "Plunge into Darkness"
+  library A: "Island", "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plunge into Darkness" mode 3
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert life A 21
+  assert hand A contains "Lightning Bolt"
+  assert exile A contains "Island"
+  assert library A count 1
+}
+
+scenario "Fblthp, the Lost cast from hand draws one card" {
+  battlefield A: "Island", "Island"
+  hand A: "Fblthp, the Lost"
+  library A: "Plains", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fblthp, the Lost"
+  run_to turn 1 end
+  assert hand A count 1
+  assert library A count 2
+}
+
+# Future Sight: cast from the top of the library, it draws two.
+scenario "Fblthp, the Lost cast from the library draws two cards" {
+  battlefield A: "Future Sight", "Island", "Island"
+  library A: "Fblthp, the Lost", "Plains", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fblthp, the Lost"
+  run_to turn 1 end
+  assert battlefield A contains "Fblthp, the Lost"
+  assert hand A count 2
+  assert library A count 1
+}
+
+scenario "Fblthp, the Lost put onto the battlefield from the library draws two cards" {
+  battlefield A: "Forest", "Forest", "Forest", "Forest"
+  hand A: "Collected Company"
+  library A: "Fblthp, the Lost", "Plains", "Swamp", "Mountain", "Forest", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 1 end
+  assert battlefield A contains "Fblthp, the Lost"
+  assert hand A count 2
+}
+
+scenario "Fblthp, the Lost targeted by a spell shuffles into its owner's library; the spell does nothing" {
+  battlefield A: "Fblthp, the Lost"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Fblthp, the Lost"
+  run_to turn 2 end
+  assert library A contains "Fblthp, the Lost"
+  assert library A count 3
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A count 0
+}
+
+scenario "Fblthp, the Lost targeted by an ability stays" {
+  battlefield A: "Fblthp, the Lost"
+  battlefield B: "Prodigal Pyromancer"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Pyromancer" targeting "Fblthp, the Lost"
+  run_to turn 2 end
+  assert graveyard A contains "Fblthp, the Lost"
+}
+
+scenario "Spoils of the Vault finds the named card, exiles the rest revealed, one life each" {
+  battlefield A: "Swamp"
+  hand A: "Spoils of the Vault"
+  library A: "Island", "Forest", "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spoils of the Vault"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert hand A contains "Lightning Bolt"
+  assert exile A contains "Island"
+  assert exile A contains "Forest"
+  assert library A count 1
+  assert life A 18
+}
+
+scenario "Spoils of the Vault naming a card not in the library exiles the library" {
+  battlefield A: "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Spoils of the Vault"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spoils of the Vault"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert library A count 0
+  assert exile A count 3
+  assert life A 17
+  assert hand A count 0
+}
+
+scenario "Nourishing Shoal for its alternative cost: X is the exiled card's mana value" {
+  hand A: "Nourishing Shoal", "Craterhoof Behemoth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nourishing Shoal" alternative discarding "Craterhoof Behemoth"
+  run_to turn 1 end
+  assert life A 28
+  assert exile A contains "Craterhoof Behemoth"
+}
+
+scenario "Nourishing Shoal cast for mana with X 3" {
+  battlefield A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  hand A: "Nourishing Shoal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nourishing Shoal" x 3
+  run_to turn 1 end
+  assert life A 23
+}

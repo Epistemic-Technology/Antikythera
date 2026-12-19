@@ -1349,6 +1349,24 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::MutateGraveyard) => {
                     b = b.mutate_graveyard();
                 }
+                Ability::Mechanic(Mechanic::BestowEvidence(cost, n)) => {
+                    b = b
+                        .bestow(cost.clone())
+                        .bestow_evidence(u8::try_from(*n).unwrap_or(u8::MAX));
+                }
+                Ability::Mechanic(Mechanic::BestowGraveyard) => {
+                    b = b.bestow_graveyard();
+                }
+                // CR 702.153a, 707.9b: the copy's exceptions are the card's.
+                Ability::Mechanic(Mechanic::CasualtyX) => {
+                    b = b
+                        .casualty(antikythera_core::card::CASUALTY_X)
+                        .copy_except(CopyExcept {
+                            not_legendary: true,
+                            loyalty_x: true,
+                            ..CopyExcept::default()
+                        });
+                }
                 Ability::Mechanic(Mechanic::Splice(cost)) => {
                     b = b.splice(antikythera_core::card::Cost {
                         mana: cost.clone(),
@@ -2441,6 +2459,9 @@ impl Compiler<'_> {
                             | Mechanic::Bestow(_)
                             | Mechanic::Mutate(_)
                             | Mechanic::MutateGraveyard
+                            | Mechanic::BestowEvidence(..)
+                            | Mechanic::BestowGraveyard
+                            | Mechanic::CasualtyX
                             | Mechanic::Overload(_)
                             | Mechanic::Splice(_)
                             | Mechanic::SpliceCost(_)
@@ -2740,6 +2761,7 @@ impl Compiler<'_> {
                 own_name: x.own_name,
                 no_mana_cost: false,
                 colors_exactly: false,
+                loyalty_x: false,
             });
         }
         if haunted.is_some() || haunt_spell.is_some() {
@@ -10840,6 +10862,7 @@ impl Compiler<'_> {
                 who: r(*who),
             }),
             Effect::PayEnergy(n) => out.push(CoreEffect::PayEnergy(*n)),
+            Effect::PayAnyLife => out.push(CoreEffect::PayAnyLife),
         }
         Ok(())
     }
@@ -13487,6 +13510,9 @@ impl Compiler<'_> {
                 | Mechanic::Bestow(_)
                 | Mechanic::Mutate(_)
                 | Mechanic::MutateGraveyard
+ | Mechanic::BestowEvidence(..)
+ | Mechanic::BestowGraveyard
+ | Mechanic::CasualtyX
                 | Mechanic::Overload(_)
                 | Mechanic::Splice(_)
                 | Mechanic::SpliceCost(_)
@@ -15563,6 +15589,9 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Bestow(_)
         | Mechanic::Mutate(_)
         | Mechanic::MutateGraveyard
+        | Mechanic::BestowEvidence(..)
+        | Mechanic::BestowGraveyard
+        | Mechanic::CasualtyX
         | Mechanic::Overload(_)
         | Mechanic::Splice(_)
         | Mechanic::SpliceCost(_)

@@ -881,6 +881,15 @@ impl GameState {
                     options.push(Choice::CastMutate(*id));
                 }
                 // "You may cast this card from your graveyard using its
+                // bestow ability." (Detective's Phoenix; CR 702.103a,
+                // 601.3).
+                if def.bestow_graveyard
+                    && let Some(face) = def.bestow_face
+                    && self.bestow_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
+                {
+                    options.push(Choice::CastBestow(*id));
+                }
+                // "You may cast this card from your graveyard using its
                 // blitz ability." (CR 702.152a, 601.3).
                 if def.blitz_graveyard
                     && def.blitz
@@ -5271,7 +5280,9 @@ impl GameState {
         {
             return false;
         }
-        self.alt_payable(p, id, face, AltCast::Bestow, sources, changers)
+        // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix).
+        (def.bestow_evidence == 0 || self.evidence_payable(p, u32::from(def.bestow_evidence), id))
+            && self.alt_payable(p, id, face, AltCast::Bestow, sources, changers)
             && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
     }
 
@@ -16161,6 +16172,11 @@ impl GameState {
             };
             self.pay_other_costs(caster, &c, spell, pick, None);
         }
+        // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix; CR
+        // 701.59a): the cards exiled as the cost is paid.
+        if self.objects[spell].alt == AltCast::Bestow && def.bestow_evidence > 0 {
+            self.collect_evidence(caster, u32::from(def.bestow_evidence), spell);
+        }
         // CR 702.33a: a kicker cost other than mana, its permanent chosen
         // after targets (`additional_of`).
         if let (Some(k), true) = (&def.kicker_cost, self.objects[spell].cast.kicked()) {
@@ -17617,7 +17633,15 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn copy_spell(&mut self, ctx: &EffectCtx) {
-        self.copy_spell_object(ctx.source, ctx.controller, true, None);
+        // "Casualty X. The copy isn't legendary and has starting loyalty
+        // X." (Ob Nixilis, the Adversary): the card's exceptions.
+        let except = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def)
+            .filter(|d| self.pool.get(*d).casualty == crate::card::CASUALTY_X);
+        self.copy_spell_object(ctx.source, ctx.controller, true, except);
     }
 
     /// `Effect::CopySpells`: `times` copies of each recipient spell. "Copy
@@ -22021,7 +22045,7 @@ impl GameState {
     fn apply_spell_grants(&mut self, spell: ObjId, new: ObjId) {
         let mut i = 0;
         while i < self.spell_grants.len() {
-            let (s, keywords, source, controller, forever) = self.spell_grants[i];
+            let (s, keywords, source, controller, forever, ability) = self.spell_grants[i];
             if s != spell {
                 i += 1;
                 continue;
@@ -22034,7 +22058,18 @@ impl GameState {
             {
                 continue;
             }
-            if keywords.intersects(KeywordSet::TRIGGERED) && !forever {
+            let duration = if forever {
+                Duration::Permanent
+            } else {
+                Duration::UntilEndOfTurn
+            };
+            let parts: SmallVec<[Modification; 2]> = smallvec::smallvec![ability.map_or(
+                Modification::AddKeywords(keywords),
+                Modification::AddAbility
+            )];
+            if ability.is_some() {
+                self.note_grants(&parts, duration);
+            } else if keywords.intersects(KeywordSet::TRIGGERED) && !forever {
                 self.eot_grants += 1;
             }
             let timestamp = self.tick();
@@ -22042,13 +22077,9 @@ impl GameState {
                 source: Some(source),
                 controller,
                 timestamp,
-                duration: if forever {
-                    Duration::Permanent
-                } else {
-                    Duration::UntilEndOfTurn
-                },
+                duration,
                 affected: Affected::Objects(smallvec::smallvec![new]),
-                parts: smallvec::smallvec![Modification::AddKeywords(keywords)],
+                parts,
             });
             self.cbump();
         }
@@ -22118,6 +22149,23 @@ impl GameState {
         duration: Duration,
     ) {
         let duration = self.lasting_or(duration, ctx, id);
+        self.note_grants(&parts, duration);
+        let timestamp = self.tick();
+        self.effects.push(ContinuousEffect {
+            source: Some(ctx.source),
+            controller: ctx.controller,
+            timestamp,
+            duration,
+            affected: Affected::Objects(smallvec::smallvec![id]),
+            parts,
+        });
+        self.cbump();
+    }
+
+    /// The counts that gate the slow paths for what a granted ability or
+    /// keyword can do from now on (trigger detection, attack rules, player
+    /// statics, counter bans, state triggers).
+    fn note_grants(&mut self, parts: &[Modification], duration: Duration) {
         // An ability gained this way ("gains undying until end of turn",
         // a granted triggered ability) can trigger: trigger detection
         // looks past definitions while grants exist (`grants_exist`).
@@ -22167,16 +22215,6 @@ impl GameState {
             self.granted_state_triggers += 1;
             self.state_trigger_sources += 1;
         }
-        let timestamp = self.tick();
-        self.effects.push(ContinuousEffect {
-            source: Some(ctx.source),
-            controller: ctx.controller,
-            timestamp,
-            duration,
-            affected: Affected::Objects(smallvec::smallvec![id]),
-            parts,
-        });
-        self.cbump();
     }
 
     #[allow(clippy::too_many_lines)] // one arm per effect kind
@@ -23284,6 +23322,23 @@ impl GameState {
                     return;
                 }
                 for p in searchers {
+                    // "Spells and abilities your opponents control can't
+                    // cause their controller to search their library."
+                    // (Ashiok, Dream Render): "then shuffle" still
+                    // shuffles; "you may search ... If you do" neither
+                    // searches nor shuffles (its rulings).
+                    if p == ctx.controller
+                        && !*graveyard
+                        && more.as_ref().is_none_or(|m| m.library.is_none())
+                        && self.self_search_banned(p)
+                    {
+                        if *may {
+                            ctx.did = false;
+                        } else {
+                            self.shuffle_library(p);
+                        }
+                        continue;
+                    }
                     self.search_library(
                         ctx,
                         p,
@@ -24366,7 +24421,7 @@ impl GameState {
                     && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
                 {
                     self.spell_grants
-                        .push((id, *keywords, ctx.source, ctx.controller, true));
+                        .push((id, *keywords, ctx.source, ctx.controller, true, None));
                 }
             }
             Effect::SpellUncounterable => {
@@ -24717,8 +24772,14 @@ impl GameState {
                         // "If that mana is spent on a creature spell, it
                         // gains haste until end of turn." (Generator
                         // Servant): the permanent the spell becomes has it.
-                        self.spell_grants
-                            .push((id, *keywords, ctx.source, ctx.controller, false));
+                        self.spell_grants.push((
+                            id,
+                            *keywords,
+                            ctx.source,
+                            ctx.controller,
+                            false,
+                            None,
+                        ));
                     }
                 }
             }
@@ -24875,6 +24936,22 @@ impl GameState {
                             id,
                             smallvec::smallvec![Modification::AddAbility(*ability)],
                         );
+                    } else if let Target::Object(id) = t
+                        && self.lasting == Some(crate::card::Lasting::Forever)
+                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
+                    {
+                        // "When you cast this spell, ... Thief of Existence
+                        // gains '...'": the permanent the spell becomes has
+                        // it from the moment it enters, as for Hall of the
+                        // Bandit Lord's haste (`apply_spell_grants`).
+                        self.spell_grants.push((
+                            id,
+                            KeywordSet::NONE,
+                            ctx.source,
+                            ctx.controller,
+                            true,
+                            Some(*ability),
+                        ));
                     } else if let Target::Object(id) = t
                         && self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile)
                         && matches!(self.pool.ability(*ability), AbilityDef::Activated(_))
@@ -28459,6 +28536,11 @@ impl GameState {
                     return;
                 }
                 let ts = self.recipients(ctx, *what);
+                // "Exile up to one target ... If you do, ..." (Thief of
+                // Existence) with no target chosen: nothing was exiled.
+                if ts.is_empty() && matches!(what, Recipient::Target(_) | Recipient::Targets(..)) {
+                    ctx.did = false;
+                }
                 let together = self.begin_together(ts.len());
                 for t in ts {
                     // A permanent, or a card in a graveyard ("exile target
@@ -28922,6 +29004,19 @@ impl GameState {
                 let k = self.choose_mid(p, DecisionKind::ChooseX { spell: ctx.source }, options);
                 let paid = have.min(99).saturating_sub(u32::try_from(k).unwrap_or(0));
                 self.player_mut(p).energy -= paid;
+                ctx.x = paid;
+                ctx.trigger_amount = paid;
+                self.bump();
+            }
+            Effect::PayAnyLife => {
+                let p = ctx.controller;
+                let have = u32::try_from(self.payable_life(p).max(0))
+                    .unwrap_or(0)
+                    .min(99);
+                let options: Vec<Choice> = (0..=have).rev().map(Choice::X).collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseX { spell: ctx.source }, options);
+                let paid = have.saturating_sub(u32::try_from(k).unwrap_or(0));
+                self.pay_life(p, i32::try_from(paid).unwrap_or(0));
                 ctx.x = paid;
                 ctx.trigger_amount = paid;
                 self.bump();
@@ -29710,6 +29805,10 @@ impl GameState {
                 // "until they reveal four land cards": the `want`th match
                 // ends it.
                 let want = count.map_or(1, |n| self.eval_num(n, ctx));
+                // "until you reveal a card with that name" (Spoils of the
+                // Vault): the name chosen earlier in the resolution.
+                let filter = self.chosen_filter(filter, ctx);
+                let filter = &*filter;
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
                         continue;
@@ -33667,6 +33766,12 @@ impl GameState {
                     }
                     self.move_object(id, Zone::Library, false)
                 }
+                CardDest::Exile => {
+                    if from == Zone::Exile {
+                        continue;
+                    }
+                    self.move_object(id, Zone::Exile, false)
+                }
                 CardDest::LibraryBottom => {
                     if from != Zone::Library {
                         continue;
@@ -33966,6 +34071,11 @@ impl GameState {
                     ctx.revealed = second.revealed;
                     ctx.did = second.did;
                     ctx.chosen = second.chosen;
+                    // "Pay any amount of life, then look at that many
+                    // cards" in an entwined Plunge into Darkness: the
+                    // amount paid reaches the mode's next instruction.
+                    ctx.trigger_amount = second.trigger_amount;
+                    ctx.x = second.x;
                 }
                 _ => self.apply_effect(ctx, effect),
             }

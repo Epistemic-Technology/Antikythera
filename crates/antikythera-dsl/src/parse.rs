@@ -1150,7 +1150,8 @@ struct P {
     in_activated: bool,
     /// A `that spell spent N mana` condition has been read in this
     /// ability: after it, `that much` in a cast trigger is the mana spent
-    /// to cast that spell (Tellah, Great Sage).
+    /// to cast that spell (Tellah, Great Sage). Also set by `pay any life`
+    /// and `pay any energy`, after which `that much` is the amount paid.
     that_spell_spent: bool,
     /// A group (`each <filter>`, `creatures you control`) has been named
     /// in this ability, for `them` and `those creatures` after it.
@@ -4278,6 +4279,26 @@ impl P {
                     n,
                 })
             }
+            // "Spells and abilities your opponents control can't cause
+            // their controller to search their library." (Ashiok, Dream
+            // Render).
+            "you" | "opponents" | "players"
+                if self.word_at(1).as_deref() == Some("can't")
+                    && self.word_at(2).as_deref() == Some("search")
+                    && self.word_at(3).as_deref() == Some("own")
+                    && self.word_at(4).as_deref() == Some("library") =>
+            {
+                use antikythera_core::card::RulePlayers;
+                let players = match w.as_str() {
+                    "you" => RulePlayers::You,
+                    "opponents" => RulePlayers::Opponents,
+                    _ => RulePlayers::Each,
+                };
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::NoSelfSearch(
+                    players,
+                ))
+            }
             "you" if self.at_words(&["you", "have", "shroud"]) => {
                 self.pos += 3;
                 self.player_static(antikythera_core::card::PlayerStaticKind::Shroud)
@@ -5970,6 +5991,15 @@ impl P {
                     _ => Mechanic::Unleash,
                 }))
             }
+            // "Casualty X. The copy isn't legendary and has starting
+            // loyalty X." (Ob Nixilis, the Adversary).
+            "casualty"
+                if self.at_words(&["casualty", "x", "copy", "nonlegendary", "loyalty", "x"]) =>
+            {
+                self.pos += 6;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::CasualtyX))
+            }
             "bushido" | "soulshift" | "afflict" | "toxic" | "crew" | "bloodthirst" | "backup"
             | "saddle" | "poisonous" | "frenzy" | "absorb" | "fabricate" | "renown"
             | "afterlife" | "casualty" | "teamwork" | "ripple" | "dredge" | "devour"
@@ -6089,6 +6119,16 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::MutateGraveyard))
             }
+            // "You may cast this card from your graveyard using its bestow
+            // ability." (Detective's Phoenix).
+            "bestow"
+                if self.word_at(1).as_deref() == Some("from")
+                    && self.word_at(2).as_deref() == Some("graveyard") =>
+            {
+                self.pos += 3;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::BestowGraveyard))
+            }
             // "You may cast this card from your graveyard using its blitz
             // ability." (Tenacious Underdog).
             "blitz"
@@ -6165,6 +6205,18 @@ impl P {
                     self.expect_word("life")?;
                     self.end_stmt()?;
                     return Ok(Ability::Mechanic(Mechanic::WarpLife(c, n)));
+                }
+                // `bestow {R}, collect evidence 6`: "Bestow—{R}, Collect
+                // evidence 6." (Detective's Phoenix).
+                if w == "bestow"
+                    && self.peek() == Some(&Tok::Comma)
+                    && self.word_at(1).as_deref() == Some("collect")
+                {
+                    self.pos += 2;
+                    self.expect_word("evidence")?;
+                    let n = self.number()?;
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::BestowEvidence(c, n)));
                 }
                 if w == "strive" && self.eat_word("unlabeled") {
                     self.end_stmt()?;
@@ -9395,6 +9447,17 @@ impl P {
             return Ok(StaticCond::CameFrom {
                 zone: antikythera_core::state::Zone::Graveyard,
                 wording: 3,
+            });
+        }
+        // "if it entered from your library or was cast from your library"
+        // (Fblthp, the Lost).
+        if self.eat_words(&[
+            "it", "entered", "from", "your", "library", "or", "was", "cast", "from", "your",
+            "library",
+        ]) {
+            return Ok(StaticCond::CameFrom {
+                zone: antikythera_core::state::Zone::Library,
+                wording: 4,
             });
         }
         if let Some(wording) = if self.eat_words(&["that", "creature", "entered", "from"]) {
@@ -12670,6 +12733,10 @@ impl P {
                 their = !that_player && self.eat_words(&["of", "their"]);
             }
             CardDest::Graveyard
+        } else if self.eat_words(&["into", "exile"]) {
+            // `put all other revealed into exile`: "Exile all other cards
+            // revealed this way" (Spoils of the Vault).
+            CardDest::Exile
         } else if self.eat_words(&["onto", "battlefield"]) {
             let tapped = self.eat_word("tapped");
             attacking = tapped && self.eat_words(&["and", "attacking"]);
@@ -22651,9 +22718,17 @@ impl P {
                 }
                 Ok(Effect::Exile { what })
             }
+            // "you may pay any amount of life" (Necrodominance).
+            // After it, `that much` is the amount paid, in a trigger too.
+            "pay" if self.at_words(&["any", "life"]) => {
+                self.pos += 2;
+                self.that_spell_spent = true;
+                Ok(Effect::PayAnyLife)
+            }
             // "you may pay any amount of {E}".
             "pay" if self.at_words(&["any", "energy"]) => {
                 self.pos += 2;
+                self.that_spell_spent = true;
                 Ok(Effect::PayEnergy(antikythera_core::card::PAY_ANY_ENERGY))
             }
             "pay"

@@ -704,7 +704,25 @@ impl GameState {
         } else {
             0
         };
-        let counters = self.entering_counters(def, to, enter, life_symbols);
+        let mut counters = self.entering_counters(def, to, enter, life_symbols);
+        // "The copy ... has starting loyalty X." (Ob Nixilis, the
+        // Adversary; CR 306.5b): the spell's X in place of the printed
+        // loyalty.
+        if to == Zone::Battlefield
+            && old.zone == Zone::Stack
+            && let Some(e) = except
+            && self
+                .pool
+                .get(e)
+                .copy_except
+                .as_ref()
+                .is_some_and(|x| x.loyalty_x)
+            && let Some((_, n)) = counters
+                .iter_mut()
+                .find(|(k, _)| *k == CounterKind::Loyalty)
+        {
+            *n = self.x_of(id);
+        }
         self.shield_counters |= counters.iter().any(|(k, _)| *k == CounterKind::Shield);
         self.trigger_counters |= counters.iter().any(|(k, _)| k.triggers());
         // CR 614.12: "As this enters, choose ..." is chosen before it
@@ -804,8 +822,11 @@ impl GameState {
             // permanent was kicked.
             cast: if old.zone == Zone::Stack && to == Zone::Battlefield {
                 old.cast.kept_by_permanent()
-            } else if to == Zone::Battlefield && matches!(old.zone, Zone::Graveyard | Zone::Exile) {
-                // "if it entered from a graveyard" (Breathless Knight).
+            } else if to == Zone::Battlefield
+                && matches!(old.zone, Zone::Graveyard | Zone::Exile | Zone::Library)
+            {
+                // "if it entered from a graveyard" (Breathless Knight), "if
+                // it entered from your library" (Fblthp, the Lost).
                 let mut c = CastInfo::default();
                 c.set_entered_from(old.zone);
                 c

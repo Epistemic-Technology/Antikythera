@@ -836,6 +836,11 @@ impl CastInfo {
     /// there from the battlefield this turn"), the last unused
     /// combination: what the card in the graveyard remembers (CR 400.7).
     const FROM_BATTLEFIELD: u32 = Self::CAST_MASK;
+    /// Not cast: a permanent put onto the battlefield from a library ("if
+    /// it entered from your library", Fblthp, the Lost). The same bits as
+    /// `FROM_BATTLEFIELD`, which only a card in a graveyard is asked about;
+    /// a permanent's are set as it enters.
+    const ENTERED_LIBRARY: u32 = Self::FROM_BATTLEFIELD;
 
     /// The zone the spell was cast from, `None` if it wasn't cast (a copy,
     /// a permanent put onto the battlefield); zones other than the hand,
@@ -851,12 +856,15 @@ impl CastInfo {
     }
 
     /// The zone a permanent was put onto the battlefield from without
-    /// being cast: a graveyard or exile (`None` otherwise, and for one
-    /// that was cast; CR 400.7, a new object remembers only this).
+    /// being cast: a graveyard, exile or a library (`None` otherwise, and
+    /// for one that was cast; CR 400.7, a new object remembers only this).
+    /// Asked of a permanent only: a card in a graveyard put there from the
+    /// battlefield reads as from a library.
     pub const fn entered_from(self) -> Option<Zone> {
         match self.0 & Self::CAST_MASK {
             Self::ENTERED_GRAVEYARD => Some(Zone::Graveyard),
             Self::ENTERED_EXILE => Some(Zone::Exile),
+            Self::ENTERED_LIBRARY => Some(Zone::Library),
             _ => None,
         }
     }
@@ -866,13 +874,14 @@ impl CastInfo {
         self.0 & Self::CAST_MASK == Self::FROM_BATTLEFIELD
     }
 
-    /// A permanent entering from `zone` without being cast: graveyard and
-    /// exile are remembered, other zones nothing; a card put into a
-    /// graveyard from the battlefield remembers that.
+    /// A permanent entering from `zone` without being cast: graveyard,
+    /// exile and a library are remembered, other zones nothing; a card put
+    /// into a graveyard from the battlefield remembers that.
     pub fn set_entered_from(&mut self, zone: Zone) {
         let bits = match zone {
             Zone::Graveyard => Self::ENTERED_GRAVEYARD,
             Zone::Exile => Self::ENTERED_EXILE,
+            Zone::Library => Self::ENTERED_LIBRARY,
             Zone::Battlefield => Self::FROM_BATTLEFIELD,
             _ => 0,
         };
@@ -3389,9 +3398,20 @@ pub struct GameState {
     /// mana is spent on a creature spell, it gains haste until end of
     /// turn."), with each effect's source and controller: the permanent
     /// the spell becomes gets them as it enters. Cleared as the turn ends.
-    /// The last field: for as long as the permanent is that object ("it
-    /// gains haste", Hall of the Bandit Lord), not until end of turn.
-    pub spell_grants: Vec<(ObjId, crate::card::KeywordSet, ObjId, PlayerId, bool)>,
+    /// The fifth field: for as long as the permanent is that object ("it
+    /// gains haste", Hall of the Bandit Lord), not until end of turn. The
+    /// last: an ability granted the same way (Thief of Existence's cast
+    /// trigger: "If you do, Thief of Existence gains \"When this creature
+    /// leaves the battlefield, ...\"").
+    #[allow(clippy::type_complexity)]
+    pub spell_grants: Vec<(
+        ObjId,
+        crate::card::KeywordSet,
+        ObjId,
+        PlayerId,
+        bool,
+        Option<crate::card::AbilityId>,
+    )>,
     /// Sagas with chapter abilities on the battlefield (CR 714): the
     /// precombat main phase and state-based actions look for them only
     /// when there are any.
@@ -5630,6 +5650,16 @@ impl GameState {
             })
             .min()
             .unwrap_or(usize::MAX)
+    }
+
+    /// Whether a spell or ability `controller` controls can't have them
+    /// search their own library (Ashiok, Dream Render).
+    pub fn self_search_banned(&self, controller: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics_of().any(|(who, kind, src)| {
+                matches!(kind, crate::card::PlayerStaticKind::NoSelfSearch(players)
+                    if self.rule_players_include(players, who, src, controller))
+            })
     }
 
     /// The number of lands `p` controls (Lavinia, Azorius Renegade).
@@ -8005,7 +8035,9 @@ impl GameState {
             .filter(|id| {
                 self.objects[*id].controller == p
                     && self.characteristics(*id).is_some_and(|c| {
-                        c.types.contains(crate::card::CardType::Creature) && c.power >= i16::from(n)
+                        c.types.contains(crate::card::CardType::Creature)
+                            && (n == crate::card::CASUALTY_X && c.power >= 0
+                                || c.power >= i16::from(n))
                     })
             })
             .collect()
@@ -9655,7 +9687,7 @@ impl GameState {
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
                 .is_some_and(|o| {
                     (o.cast.cast_from() == Some(*zone) || o.cast.entered_from() == Some(*zone))
-                        && (*wording != 3 || o.owner == you)
+                        && (*wording < 3 || o.owner == you)
                 }),
             C::NotCastFrom(zone) => self
                 .objects

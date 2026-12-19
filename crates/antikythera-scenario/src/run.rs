@@ -2090,6 +2090,8 @@ impl Runner {
                         Choice::CastImpending(self.in_hand(a.line, d.player, name)?)
                     } else if *webslung {
                         Choice::CastWebSlinging(self.in_hand(a.line, d.player, name)?)
+                    } else if *bestowed && *from_graveyard {
+                        Choice::CastBestow(self.in_graveyard(a.line, d.player, name)?)
                     } else if *bestowed {
                         Choice::CastBestow(self.in_hand(a.line, d.player, name)?)
                     } else if *mutated && *from_graveyard {

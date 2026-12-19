@@ -1,0 +1,10 @@
+card "Plunge into Darkness" {
+  oracle_id 07a39452-f9d5-41ba-acbc-fc5e7f698f64
+  cost {1}{B}
+  type Instant
+  spell: choose one {
+    mode: sacrifice any number creature chosen; you gain count each 3 creature sacrificed this way life
+    mode: pay any life then dig that much take card rest exile reword
+  }
+  entwine {B}
+}
