@@ -21,20 +21,20 @@ open faults are in `KNOWN-ISSUES.md`.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 36 | 217 |
+| Casting and costs | 36 | 215 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 156 |
-| Triggered abilities | 61 | 238 |
+| Triggered abilities | 61 | 237 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 75 | 284 |
+| Zones, digs and searches | 75 | 282 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 27 |
 | Players, life and multiplayer | 32 | 120 |
-| Keyword mechanics | 41 | 142 |
+| Keyword mechanics | 41 | 141 |
 | Choices and randomness | 33 | 114 |
 | Counts, conditions and one-off effects | 25 | 138 |
 | Wording families and the rest | 21 | 169 |
@@ -118,7 +118,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Viral Spawning; Mavinda, Students' Advocate; Baral
   and Kari Zev (a card of lesser mana value that shares a card type with the
   triggering spell); Temporal Aperture (free casts for the rest of the turn).
-- **Energy as a variable payment or gain.** [17] Paying or getting an amount
+- **Energy as a variable payment or gain.** [16] Paying or getting an amount
   of {E} that is X, a count or another computed number, including "pay any
   amount of {E}" with the amount used by the effect. Cards: Pia Nalaar, Chief
   Mechanic; Satya, Aetherflux Genius; HELIOS One; Aurora Shifter; Sphinx of
@@ -127,8 +127,7 @@ open faults are in `KNOWN-ISSUES.md`.
   count, as a payment); Jolted Awake; Die Young; Suppression Ray // Orderly
   Plaza (any amount, after tapping and stunning the creatures; then "up to
   that many of the creatures tapped this way": no filter names creatures an
-  effect tapped); Chthonian Nightmare (any amount); Primal Prayers;
-  Volatile Stormdrake.
+  effect tapped); Chthonian Nightmare (any amount); Primal Prayers.
 - **Casting or playing other players' cards.** [16] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. Cards:
   Ian Malcolm, Chaotician; Share the Spoils; Whispersteel Dagger; Mindleech
@@ -175,14 +174,13 @@ open faults are in `KNOWN-ISSUES.md`.
   sacrifice filters); Baba Lysaga, Night Witch ("up to three"); Kaervek's
   Spite ("all permanents you control"); Tectonic Split (half your lands);
   Soulblast (sacrifice all); Tomb of Urami (sacrifice all).
-- **Cast bans and limits.** [8] A "can't cast" or a limit on casting in a form
+- **Cast bans and limits.** [7] A "can't cast" or a limit on casting in a form
   the ban lacks. "Cast only during the declare blockers step" is also missing,
   with no card named. Cards: Innocuous Researcher (until your next turn); Hand
   to Hand (filtered, this turn); Fires of Invention (two spells a turn, and
   only on your turn); Mana Maze (sharing a color with the last spell); Brand
   of Ill Omen (on the enchanted creature's controller); Lavinia, Azorius
-  Renegade (a ban comparing the spell with a counted number); Conduit of
-  Worlds ("you can't cast additional spells this turn"); Haakon, Stromgald
+  Renegade (a ban comparing the spell with a counted number); Haakon, Stromgald
   Scourge (cast only from the graveyard).
 - **A play permission over exiled cards with a limit or rider.** [8] The
   permission to play or cast exiled cards carries a condition the permission
@@ -485,12 +483,12 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Triggered abilities
 
-- **Triggers on keyword actions and events that have no trigger.** [24] Each
+- **Triggers on keyword actions and events that have no trigger.** [23] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
   Ollenbock (a creature trains); Renegade Krasis (evolves); Essence Symbiote
   (mutates); Grudge Keeper (players finish voting); Captain's Hook (becomes
-  unattached); Mistbind Clique (championed); Neyith of the Dire Hunt (a
+  unattached); Neyith of the Dire Hunt (a
   creature fights); Marvo, Deep Operative (clash); Rohirrim Chargers (exerting
   a creature); Aegis of the Legion (mentor); Lo and Li, Royal Advisors
   (milling); Psychic Surgery (a player shuffles); The Temporal Anchor (scrying
@@ -1141,13 +1139,13 @@ open faults are in `KNOWN-ISSUES.md`.
   a creature card in your graveyard. If you do, return it"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [11] New shapes of what a dig takes from the cards
+- **Dig take shapes.** [10] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Animist's Awakening
   (all lands onto the battlefield); Kamahl's Druidic Vow (an "and/or" filter);
   Overgrown Pest (a double-faced filter); Petals of Insight (the looked-at
   cards to the bottom with "if you do"); Florian, Voldaren Scion (one exiled
   and played, from a counted dig); Eye of Yawgmoth (the remaining cards
-  exiled); Green Sun's Twilight; Eivor, Wolf-Kissed; Birthing Ritual;
+  exiled); Eivor, Wolf-Kissed; Birthing Ritual;
   Stomping Slabs; Alrund, God of the Cosmos // Hakka, Whispering Raven.
 - **Reveal-until with a stopping condition taken from another object or a
   choice.** [9] Reveal cards from a library until a card that matches a
@@ -1257,7 +1255,7 @@ open faults are in `KNOWN-ISSUES.md`.
   creature"); Tajuru Paragon ("with it"); Hiveheart Shaman ("doesn't share a
   land type with a land you control").
 - **A card from a dig or search put onto the battlefield tapped and
-  attacking.** [3] Cards: Winota, Joiner of Forces; Jet, Rebel Leader; Arthur,
+  attacking.** [2] Cards: Jet, Rebel Leader; Arthur,
   Marigold Knight.
 - **Counters and granted abilities on exiled cards.** [3] Cards: Cosima, God
   of the Voyage // The Omenkeel (a granted land-drop trigger with voyage
@@ -1822,14 +1820,13 @@ open faults are in `KNOWN-ISSUES.md`.
   the Seer; Ertai's Meddling (delay counters); Jhoira of the Ghitu (a card a
   cost exiled); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
   Cosima, God of the Voyage // The Omenkeel.
-- **Protection or hexproof from new qualities.** [8] "Protection from each
+- **Protection or hexproof from new qualities.** [7] "Protection from each
   color"; a chosen type; "this effect doesn't remove Auras" on a protection
-  grant; "activated and triggered abilities"; corruption counters; hexproof
+  grant; corruption counters; hexproof
   from a chosen color granted by an ability; hexproof from colors granted to
   the player and their permanents; protection from spells and permanents cast
   this turn. Cards: Spectra Ward ("from each color", "doesn't remove Auras");
-  Favor of the Mighty ("from each color"); Riders of Gavony (a chosen type);
-  Volatile Stormdrake ("activated and triggered abilities"); Geyadrone Dihada
+  Favor of the Mighty ("from each color"); Riders of Gavony (a chosen type); Geyadrone Dihada
   (corruption counters); Skrelv, Defector Mite ("hexproof from that color");
   Veil of Summer ("hexproof from blue and from black" for you); Emrakul, the
   World Anew (cast this turn).

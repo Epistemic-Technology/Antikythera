@@ -13484,6 +13484,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::with_subject(*to, s, format!("{v} control of {o}{tail}"))
         }
+        // "exchange control of this creature and target creature an
+        // opponent controls" (Volatile Stormdrake): the source named in
+        // full even after the trigger named it.
+        Effect::ExchangeControl { what }
+            if what.len() == 2 && what[0] == Recipient::Source && ctx.source_mentioned =>
+        {
+            let me = ctx.source_name();
+            let other = ctx.obj_all(what[1]);
+            Clause::imperative(format!("exchange control of {me} and {other}"))
+        }
         Effect::ExchangeControl { what } => {
             let o = if what.len() == 1 {
                 ctx.obj_all(what[0])
@@ -15482,6 +15492,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             joined,
             per,
             sac_first,
+            choose_first,
+            attacking,
+            gains,
         } => {
             // "look at the top seven cards of your library. Then you may
             // sacrifice a creature. If you do, you may put a creature card
@@ -15858,6 +15871,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "it"
             };
+            // "Choose a creature card and/or a land card from among them.
+            // Put those cards into your hand and the rest ..." (Green Sun's
+            // Twilight).
+            if *choose_first && let Some(w) = what.as_ref() {
+                return Clause::imperative(format!(
+                    "{head}. Choose {w} from among them. Put those cards into your hand and {}",
+                    rest("the rest")
+                ));
+            }
             // "You may reveal a creature card ... from among them. You may
             // put it onto the battlefield if it's your turn. If you don't put
             // it onto the battlefield, put it into your hand." (Whiskervale
@@ -15945,6 +15967,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // random order."; "Put up to two land cards from among them
             // onto the battlefield tapped. ..."; `reword` prints "You may
             // put up to two ...".
+            // "You may put a Human creature card from among them onto the
+            // battlefield tapped and attacking. It gains indestructible
+            // until end of turn. Put the rest of the cards on the bottom of
+            // your library in a random order." (Winota, Joiner of Forces).
+            if *attacking && let Some(w) = what.as_deref() {
+                let put = if *optional { "You may put" } else { "Put" };
+                let gain = gains.map_or(String::new(), |k| {
+                    format!(" It gains {} until end of turn.", keyword_name(k))
+                });
+                return Clause::imperative(format!(
+                    "{head}. {put} {w} from among them onto the battlefield tapped and attacking.{gain} Put {}",
+                    rest("the rest of the cards")
+                ));
+            }
             if let Some(tapped) = onto {
                 let field = if *tapped {
                     "onto the battlefield tapped"
@@ -25452,7 +25488,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let _ = write!(c.tail, " unless {who} {what}{random}");
                 return c;
             }
-            let amount = if *energy_n > 0 {
+            let amount = if *energy_n == crate::ast::UNLESS_ENERGY_X {
+                // "an amount of {E} equal to its mana value": the count's
+                // "equal to ..." follows.
+                "an amount of {E}".to_string()
+            } else if *energy_n > 0 {
                 energy(*energy_n)
             } else if *life > 0 && *mana != antikythera_core::mana::ManaCost::default() {
                 format!("{mana} or {life} life")
@@ -28340,6 +28380,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // that player's next turn." (Sphinx's Decree), "Players can't cast
         // creature or planeswalker spells until the end of your next turn."
         // (Single Combat).
+        Effect::NoAdditionalSpells => {
+            Clause::imperative("you can't cast additional spells this turn".to_string())
+        }
         Effect::OneMoreSpell => {
             Clause::imperative("you can cast only one more spell this turn".to_string())
         }
@@ -28570,6 +28613,16 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
     }
     let base = clause_inner(&plain, ctx).text;
     let cond = instead_cond_phrase(&a.cond, ctx);
+    // "If X is 5 or more, instead put the chosen cards onto the
+    // battlefield or into your hand and the rest on the bottom of your
+    // library in a random order." (Green Sun's Twilight).
+    if a.onto_or_hand
+        && let Some((_, rest)) = base.rsplit_once("Put those cards into your hand and ")
+    {
+        return Clause::imperative(format!(
+            "{base}. If {cond}, instead put the chosen cards onto the battlefield or into your hand and {rest}"
+        ));
+    }
     // "You may reveal up to two creature cards from among them. If this
     // spell was bargained, put the revealed cards onto the battlefield.
     // Otherwise, put the revealed cards into your hand."
@@ -32921,6 +32974,22 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!("whenever {} is turned face up", trigger_subject(o, ctx))
         }
         Trigger::Exploits => format!("when {} exploits a creature", this(ctx)),
+        // "When a Faerie is championed with this creature" (Mistbind
+        // Clique): the card's champion filter.
+        Trigger::Championed => {
+            let what = ctx
+                .card
+                .abilities
+                .iter()
+                .find_map(|a| match a {
+                    crate::ast::Ability::Mechanic(crate::ast::Mechanic::Champion(f)) => {
+                        Some(filter_a(f, ctx.card))
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| "a creature".to_string());
+            format!("when {what} is championed with {}", this(ctx))
+        }
         // CR 702.55b.
         Trigger::HauntedDies => "when the creature this card haunts dies".to_string(),
         // It is a card in exile, not yet a creature (CR 702.170).
@@ -44600,6 +44669,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 &protection_text(f, card)["Protection".len()..]
             )
         }
+        Ability::HexproofFromAbilities => "Hexproof from activated and triggered abilities".to_string(),
         Ability::Untargetable {
             from,
             spells,

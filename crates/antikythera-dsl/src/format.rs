@@ -2689,6 +2689,9 @@ impl Fmt {
                 joined,
                 per,
                 sac_first,
+                choose_first,
+                attacking,
+                gains,
             } => {
                 let mut s = format!("dig {}", num(*count));
                 if *until {
@@ -2789,6 +2792,12 @@ impl Fmt {
                     if *tapped {
                         s.push_str(" tapped");
                     }
+                    if *attacking {
+                        s.push_str(" and attacking");
+                    }
+                    if let Some(k) = gains {
+                        let _ = write!(s, " gains {}", keyword_name(*k));
+                    }
                     if *transform {
                         s.push_str(" transform");
                     }
@@ -2821,6 +2830,9 @@ impl Fmt {
                 });
                 if *random {
                     s.push_str(" random");
+                }
+                if *choose_first {
+                    s.push_str(" choosing");
                 }
                 if *reword {
                     s.push_str(" reword");
@@ -2871,6 +2883,9 @@ impl Fmt {
                         if tapped {
                             s.push_str(" tapped");
                         }
+                    }
+                    if a.onto_or_hand {
+                        s.push_str(" onto or hand");
                     }
                     let _ = write!(s, " if {}", instead_cond_text(&a.cond));
                 }
@@ -7192,7 +7207,9 @@ impl Fmt {
                 } else {
                     format!("{} pays", self.recipient(*payer, t))
                 };
-                let amount = if *energy > 0 {
+                let amount = if *energy == crate::ast::UNLESS_ENERGY_X {
+                    "energy".to_string()
+                } else if *energy > 0 {
                     format!("{energy} energy")
                 } else if *life > 0 && *mana != antikythera_core::mana::ManaCost::default() {
                     format!("{mana} or {life} life")
@@ -7497,6 +7514,7 @@ impl Fmt {
                 player_rule_words(*kind)
             ),
             Effect::OneMoreSpell => "you can cast only one more spell this turn".to_string(),
+            Effect::NoAdditionalSpells => "you can't cast additional spell this turn".to_string(),
             Effect::CastBan {
                 who,
                 filter: f,
@@ -10481,6 +10499,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             }
             | Trigger::TurnedFaceUp(TriggerObj::This)
             | Trigger::Exploits
+            | Trigger::Championed
             | Trigger::Acts {
                 action: antikythera_core::card::KeywordAction::Monstrous
                     | antikythera_core::card::KeywordAction::RenownedThis,
@@ -11287,6 +11306,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         }
         Trigger::TurnedFaceUp(o) => format!("whenever {} is turned face up", trigger_obj(o)),
         Trigger::Exploits => "when this exploits a creature".to_string(),
+        Trigger::Championed => "when this championed".to_string(),
         Trigger::HauntedDies => "when haunted dies".to_string(),
         Trigger::BecomesPlotted => "when this becomes plotted".to_string(),
         Trigger::Foretells => "whenever you foretell a card".to_string(),
@@ -15753,6 +15773,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::HexproofFrom(f) => {
             let _ = writeln!(out, "{indent}hexproof from {}", card_filter(f));
+        }
+        Ability::HexproofFromAbilities => {
+            let _ = writeln!(
+                out,
+                "{indent}hexproof from activated and triggered abilities"
+            );
         }
         Ability::Untargetable {
             from,

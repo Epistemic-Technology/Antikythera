@@ -1,0 +1,7 @@
+card "Winota, Joiner of Forces" {
+  oracle_id 02598a35-1b11-4abe-89cd-fc44c8c36c15
+  cost {2}{R}{W}
+  type Legendary Creature — Human Warrior
+  pt 4/4
+  triggered whenever non-Human creature you control attacks: dig 6 take Human creature card may onto battlefield tapped and attacking gains indestructible rest bottom random
+}

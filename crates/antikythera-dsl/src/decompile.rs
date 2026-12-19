@@ -1616,6 +1616,7 @@ impl Decompiler<'_> {
                             take,
                             all,
                             onto,
+                            onto_or_hand,
                             ..
                         },
                     ],
@@ -1639,11 +1640,16 @@ impl Decompiler<'_> {
                             count: (count != bc).then_some(*count),
                             take: (take != bt).then_some(*take),
                             all: *all && !*ba,
-                            onto: if onto == bo { None } else { *onto },
+                            onto: if onto == bo || *onto_or_hand {
+                                None
+                            } else {
+                                *onto
+                            },
                             end: false,
                             rest: false,
                             label: None,
                             otherwise: false,
+                            onto_or_hand: *onto_or_hand,
                         }));
                     }
                     out.push(Sentence::new(vec![d]));
@@ -3817,9 +3823,13 @@ impl Decompiler<'_> {
                 graveyard,
                 per,
                 sac_first,
+                onto_or_hand: _,
             } => Effect::Dig {
                 per: *per,
                 sac_first: *sac_first,
+                choose_first: false,
+                attacking: false,
+                gains: None,
                 exile_plot: *exile_plot,
                 rest_hand: *rest_hand,
                 rest_exile: *rest_exile,
@@ -4258,6 +4268,7 @@ impl Decompiler<'_> {
             TriggerSpec::TargetedByYouFirstTime => Trigger::TargetedByYouFirstTime,
             TriggerSpec::TurnedFaceUp(o) => Trigger::TurnedFaceUp(self.trigger_obj(o)),
             TriggerSpec::Exploits => Trigger::Exploits,
+            TriggerSpec::Championed => Trigger::Championed,
             TriggerSpec::BecomesPlotted => Trigger::BecomesPlotted,
             TriggerSpec::Foretells => Trigger::Foretells,
             TriggerSpec::Reflexive => {

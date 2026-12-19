@@ -1,0 +1,7 @@
+card "Conduit of Worlds" {
+  oracle_id ed14be15-8f8d-4fe3-a147-f5da8ed873bf
+  cost {2}{G}{G}
+  type Artifact
+  you may play lands from your graveyard
+  activated {T}, sorcery: choose target nonland permanent card in your graveyard; if not cast this turn, cast now that target 1; if you do, you can't cast additional spell this turn
+}

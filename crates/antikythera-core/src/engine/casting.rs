@@ -4620,6 +4620,12 @@ impl GameState {
         let life_of = |s: &Self, a: &crate::card::UnlessCost| {
             a.cost.life + a.life_count.map_or(0, |n| s.eval_num(n, ctx))
         };
+        // "an amount of {E} equal to its mana value" (CR 107.14).
+        let energy_of = |s: &Self, a: &crate::card::UnlessCost| {
+            a.cost
+                .energy
+                .saturating_add(a.energy_count.map_or(0, |n| s.eval_num(n, ctx)))
+        };
         let sources_of = |s: &Self, a: &crate::card::UnlessCost| {
             let mut sources = s.mana_sources(p);
             if a.cost.waterbend {
@@ -4636,7 +4642,7 @@ impl GameState {
                 let ps = self.player(p);
                 let req = a.cost.mana.requirements(0);
                 (life == 0 || i64::from(ps.life) >= i64::from(life))
-                    && ps.energy >= a.cost.energy
+                    && ps.energy >= energy_of(self, a)
                     && self.additional_payable(p, &a.cost, src)
                     && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
             })
@@ -4671,6 +4677,7 @@ impl GameState {
         let a = &alts[i];
         let c = &a.cost;
         let life = life_of(self, a);
+        let energy = energy_of(self, a);
         let sources = sources_of(self, a);
         self.pay_from(p, &c.mana.requirements(0), &sources, None);
         // CR 701.67c: paying a waterbend cost ("Ward—Waterbend {4}").
@@ -4733,6 +4740,7 @@ impl GameState {
             discard: 0,
             discard_random: false,
             sacrifice: None,
+            energy,
             ..c.clone()
         };
         self.pay_other_costs(p, &rest, src, None, None);
@@ -28481,6 +28489,17 @@ impl GameState {
                     let new = self.move_object(id, Zone::Exile, true);
                     if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                         self.link_exile(me, new, false);
+                        // "When a Faerie is championed with this creature,
+                        // ..." (Mistbind Clique).
+                        let def = self.objects[me].def;
+                        let pool = std::sync::Arc::clone(&self.pool);
+                        for a in &pool.get(def).ability_ids {
+                            if let AbilityDef::Triggered(t) = pool.ability(*a)
+                                && t.trigger == crate::card::TriggerSpec::Championed
+                            {
+                                self.queue_builtin(p, *a, me, def);
+                            }
+                        }
                     }
                 } else {
                     self.sacrifice(me);
@@ -30289,6 +30308,7 @@ impl GameState {
                 let alts = [crate::card::UnlessCost {
                     cost: c,
                     life_count: None,
+                    energy_count: None,
                     poison: 0,
                     text: String::new(),
                 }];
@@ -30353,22 +30373,28 @@ impl GameState {
                 let mut objs: SmallVec<[ObjId; 2]> = SmallVec::new();
                 for r in std::iter::once(*a).chain(*b) {
                     for t in self.recipients(ctx, r) {
-                        match on_battlefield(self, t) {
-                            Some(id) => objs.push(id),
-                            // CR 701.12a: if the whole exchange can't be
-                            // completed, none of it happens.
-                            None => return,
-                        }
+                        // CR 701.12a: if the whole exchange can't be
+                        // completed, none of it happens.
+                        let Some(id) = on_battlefield(self, t) else {
+                            ctx.did = false;
+                            return;
+                        };
+                        objs.push(id);
                     }
                 }
                 let [x, y] = objs[..] else {
+                    ctx.did = false;
                     return;
                 };
                 let (cx, cy) = (self.objects[x].controller, self.objects[y].controller);
                 // CR 701.12b: the same controller: nothing happens.
                 if cx == cy {
+                    ctx.did = false;
                     return;
                 }
+                // "If you do, ..." (Volatile Stormdrake): the exchange
+                // happened.
+                ctx.did = true;
                 for (id, to) in [(x, cy), (y, cx)] {
                     let timestamp = self.tick();
                     self.effects.push(ContinuousEffect {
@@ -31714,6 +31740,7 @@ impl GameState {
                 graveyard,
                 per,
                 sac_first,
+                onto_or_hand,
             } => {
                 let p = ctx.controller;
                 let n = self.eval_num(*count, ctx) as usize;
@@ -31848,9 +31875,17 @@ impl GameState {
                     let any = take_num.is_none() && *take == u32::MAX;
                     let take = take_num.map_or(*take as usize, |k| self.eval_num(k, ctx) as usize);
                     // "Put any number of ...": none is a number too.
+                    // "Choose a creature card and/or a land card from among
+                    // them." (Green Sun's Twilight, not "you may"): at
+                    // least one if there is one; the first may be passed
+                    // over only for an `also` card, which may be passed
+                    // over only once one is taken.
+                    let either = !*optional && also.is_some() && also2.is_none();
+                    let also_there =
+                        either && top.iter().any(|id| matches(self, also.as_ref(), *id));
                     let picks: Vec<(Option<&crate::card::ObjFilter>, bool)> =
                         std::iter::repeat_n(filter.as_ref(), take.min(top.len()))
-                            .map(|f| (f, *optional || any))
+                            .map(|f| (f, *optional || any || also_there))
                             .chain(also.as_ref().map(|f| (Some(f), true)))
                             .chain(also2.as_ref().map(|f| (Some(f), true)))
                             .collect();
@@ -31869,7 +31904,8 @@ impl GameState {
                         any
                     });
                     let power = |s: &Self, id: ObjId| s.base_characteristics(&s.objects[id]).power;
-                    for (f, may) in picks {
+                    for (i, (f, may)) in picks.into_iter().enumerate() {
+                        let may = may && !(either && i > 0 && taken.is_empty());
                         let used: u32 = taken.iter().map(|id| mv(self, *id)).sum();
                         let powers: SmallVec<[i16; 8]> = if distinct {
                             taken.iter().map(|id| power(self, *id)).collect()
@@ -31936,7 +31972,19 @@ impl GameState {
                     for id in hand {
                         self.move_object(id, Zone::Hand, false);
                     }
-                } else if let Some(tapped) = *onto {
+                } else if let Some(tapped) = *onto
+                    // "put the chosen cards onto the battlefield or into
+                    // your hand" (Green Sun's Twilight): one place for all.
+                    && !(*onto_or_hand
+                        && !taken.is_empty()
+                        && self.choose_mid(
+                            p,
+                            DecisionKind::ChooseOption {
+                                def: self.source_def(ctx),
+                            },
+                            vec![Choice::Mode(0), Choice::Mode(1)],
+                        ) == 1)
+                {
                     // CR 110.2a: under the controller's control.
                     for id in &taken {
                         // "If that card has mana value 3 or less, it enters

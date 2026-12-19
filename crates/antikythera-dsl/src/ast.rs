@@ -392,6 +392,10 @@ pub enum LibraryWording {
     /// place is `Shuffle`; what is `SourceAnd`).
     TopThenShuffle,
 }
+/// `Effect::UnlessPays::energy` for "unless you pay an amount of {E}
+/// equal to ...": as much energy as the effect's `x`.
+pub const UNLESS_ENERGY_X: u32 = u32::MAX;
+
 use antikythera_core::mana::{Color, Mana, ManaCost};
 use antikythera_core::turn::Step;
 
@@ -3572,6 +3576,11 @@ pub enum Ability {
     /// `hexproof from black`, `hexproof from multicolored`, `hexproof from
     /// instant`: "Hexproof from black" (CR 702.11d).
     HexproofFrom(Filter),
+    /// `hexproof from activated and triggered abilities`: "Hexproof from
+    /// activated and triggered abilities" (Volatile Stormdrake; CR
+    /// 702.11d): abilities its controller's opponents control can't
+    /// target it (`AbilityDef::Untargetable`, abilities only).
+    HexproofFromAbilities,
     /// `untargetable by blue or black spells`, `untargetable by black or
     /// red spells your opponents control`, `untargetable by nongreen
     /// spells or abilities from nongreen sources`, `untargetable by
@@ -6570,6 +6579,11 @@ pub struct DigAlt {
     /// cards into your hand. Otherwise, put one of them into your hand.
     /// Then put the rest ..." (Advice from the Fae). Wording only.
     pub otherwise: bool,
+    /// `instead lead onto or hand if <cond>`: "If X is 5 or more, instead
+    /// put the chosen cards onto the battlefield or into your hand and the
+    /// rest ..." (Green Sun's Twilight): one place for all of them, the
+    /// controller's choice (`CoreEffect::Dig::onto_or_hand`).
+    pub onto_or_hand: bool,
 }
 
 /// A dig's `field ...` after `revealing`: the card revealed may go onto
@@ -7475,6 +7489,9 @@ pub enum Trigger {
     },
     /// `when this exploits a creature` (CR 702.110).
     Exploits,
+    /// `when this championed`: "When a Faerie is championed with this
+    /// creature" (Mistbind Clique; CR 702.72a), the card's champion filter.
+    Championed,
     /// `when this becomes plotted` (CR 702.170): "When this card becomes
     /// plotted".
     BecomesPlotted,
@@ -10710,7 +10727,9 @@ pub enum Effect {
         /// mana with life is "{1} or 1 life", either).
         both: bool,
         /// `unless you pay 2 energy`: "unless you pay {E}{E}" (CR 107.14),
-        /// compiled to `Effect::UnlessPaysCost`.
+        /// compiled to `Effect::UnlessPaysCost`. `UNLESS_ENERGY_X`:
+        /// `unless you pay energy <amount>`, as much energy as `x` ("an
+        /// amount of {E} equal to its mana value", Volatile Stormdrake).
         energy: u32,
         /// `unless you pay {X} count each other creature you control`:
         /// "unless you pay {1} for each other creature you control"
@@ -10879,6 +10898,11 @@ pub enum Effect {
     },
     /// `you can cast only one more spell this turn` (Irencrag Feat).
     OneMoreSpell,
+    /// `you can't cast additional spell this turn`: "you can't cast
+    /// additional spells this turn" after "you may cast that card. If you
+    /// do, ..." (Conduit of Worlds): the spell the effect casts as it
+    /// finishes is the last (`CoreEffect::OneMoreSpell`, wording only).
+    NoAdditionalSpells,
     /// `proliferate` (CR 701.27); `proliferate X times`: "Proliferate X
     /// times." (`count where ...` for X).
     Proliferate {
@@ -11546,6 +11570,19 @@ pub enum Effect {
         /// where X is 1 plus the sacrificed creature's mana value. Put the
         /// rest ..." (Birthing Ritual).
         sac_first: bool,
+        /// `choosing`, wording only: "Choose a creature card and/or a land
+        /// card from among them. Put those cards into your hand and the
+        /// rest ..." (Green Sun's Twilight).
+        choose_first: bool,
+        /// `onto battlefield tapped and attacking [gains indestructible]`:
+        /// "You may put a Human creature card from among them onto the
+        /// battlefield tapped and attacking. It gains indestructible until
+        /// end of turn. Put the rest of the cards ..." (Winota, Joiner of
+        /// Forces; CR 508.4): the card attacks what the source attacks,
+        /// else an opponent (`CoreEffect::EnteredAttack`), and gains the
+        /// keyword until end of turn.
+        attacking: bool,
+        gains: Option<antikythera_core::card::Keyword>,
     },
     /// `look at top 3`: "look at the top three cards of your library, then
     /// put them back in any order"; `look at top 3 of target player`:

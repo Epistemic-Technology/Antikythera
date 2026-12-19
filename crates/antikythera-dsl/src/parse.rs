@@ -3719,6 +3719,20 @@ impl P {
                 self.end_stmt()?;
                 Ok(ability)
             }
+            "hexproof"
+                if self.at_words(&[
+                    "hexproof",
+                    "from",
+                    "activated",
+                    "and",
+                    "triggered",
+                    "abilities",
+                ]) =>
+            {
+                self.pos += 6;
+                self.end_stmt()?;
+                Ok(Ability::HexproofFromAbilities)
+            }
             "hexproof" if self.word_at(1).as_deref() == Some("from") => {
                 self.pos += 2;
                 let filter = self.hexproof_filter()?;
@@ -11804,7 +11818,13 @@ impl P {
                 message: "too many groups".to_string(),
             })?;
             (Some(Recipient::ExiledWith(i)), None, None)
-        } else if self.at_word("target") || self.at_words(&["exiled", "card"]) {
+        } else if self.at_word("target")
+            || self.at_words(&["exiled", "card"])
+            // `cast now that target 1`: "you may cast that card" after
+            // "Choose target ... card in your graveyard." (Conduit of
+            // Worlds).
+            || self.at_words(&["that", "target"])
+        {
             let what = self.recipient()?;
             // `cast free exiled card that is instant spell with mana value
             // up to 2`: "if it's an instant spell with mana value 2 or
@@ -12545,6 +12565,24 @@ impl P {
             self.expect_word("pays")?;
             r
         };
+        // `unless you pay energy count equal mana value of target 1`: "unless
+        // you pay an amount of {E} equal to its mana value" (Volatile
+        // Stormdrake).
+        if self.eat_word("energy") {
+            let x = self.num()?;
+            return Ok(Effect::UnlessPays {
+                payer,
+                mana: ManaCost::default(),
+                life: 0,
+                discard: 0,
+                waterbend: false,
+                discard_random: false,
+                both: false,
+                energy: crate::ast::UNLESS_ENERGY_X,
+                x,
+                effect: Box::new(e),
+            });
+        }
         // `unless you pay 2 energy`: "unless you pay {E}{E}" (CR 107.14).
         if matches!(self.peek(), Some(Tok::Num(_))) && self.word_at(1).as_deref() == Some("energy")
         {
@@ -18349,6 +18387,15 @@ impl P {
                 self.pos += 2;
                 Ok(Effect::TargetUncounterable(subject))
             }
+            // "If you do, you can't cast additional spells this turn."
+            // (Conduit of Worlds).
+            "can't"
+                if subject == Recipient::You
+                    && self.at_words(&["cast", "additional", "spell", "this", "turn"]) =>
+            {
+                self.pos += 5;
+                Ok(Effect::NoAdditionalSpells)
+            }
             // "Players can't cast noncreature spells this turn.", "Each
             // opponent can't cast instant or sorcery spells during that
             // player's next turn." (`Effect::CastBan`).
@@ -23411,6 +23458,17 @@ impl P {
                 } else {
                     None
                 };
+                // `... tapped and attacking [gains indestructible]`
+                // (Winota, Joiner of Forces; CR 508.4).
+                let attacking = onto == Some(true) && self.eat_words(&["and", "attacking"]);
+                let gains = if attacking && self.eat_word("gains") {
+                    match self.keyword() {
+                        Some(k) => Some(k),
+                        None => return self.fail("`gains` takes a keyword"),
+                    }
+                } else {
+                    None
+                };
                 // `transform`: "If it's a double-faced card, you may
                 // transform it." (Nick Fury).
                 let transform = onto.is_some() && self.eat_word("transform");
@@ -23475,6 +23533,7 @@ impl P {
                     false
                 };
                 let random = !rest_graveyard && !shuffle && self.eat_word("random");
+                let choose_first = self.eat_word("choosing");
                 let reword = self.eat_word("reword");
                 let short = self.eat_word("short");
                 let joined = self.eat_word("joined");
@@ -23522,7 +23581,9 @@ impl P {
                     } else {
                         None
                     };
-                    if count.is_none() && take.is_none() && !all && onto.is_none() {
+                    let onto_or_hand = onto.is_none() && self.eat_words(&["onto", "or", "hand"]);
+                    if count.is_none() && take.is_none() && !all && onto.is_none() && !onto_or_hand
+                    {
                         return self.fail("a dig's `instead` changes `count`, `take`, or `onto`");
                     }
                     self.expect_word("if")?;
@@ -23538,6 +23599,7 @@ impl P {
                         rest,
                         label,
                         otherwise,
+                        onto_or_hand,
                     }))
                 } else {
                     None
@@ -23584,6 +23646,9 @@ impl P {
                     joined,
                     per,
                     sac_first,
+                    choose_first,
+                    attacking,
+                    gains,
                 })
             }
             "look" if self.at_words(&["at", "top", "card"]) => {
@@ -30382,6 +30447,9 @@ impl P {
             || self.at_words(&["cards", "from"])
             || self.at_words(&["card", "in", "a", "graveyard"])
             || self.at_words(&["card", "in", "graveyards"])
+            // "target nonland permanent card in your graveyard" (Conduit
+            // of Worlds; wording).
+            || self.at_words(&["card", "in", "your", "graveyard"])
         {
             // "target nonland card in a graveyard" (wording).
             f.in_zone = !named && !mv_after && !kw_after && self.at_words(&["card", "in"]);
@@ -35414,6 +35482,7 @@ impl P {
                 self.pos += 5;
                 Ok(Trigger::BecomesSaddled(obj))
             }
+            "championed" if obj == TriggerObj::This => Ok(Trigger::Championed),
             "exploits" if self.at_words(&["a", "creature"]) => {
                 self.pos += 2;
                 if obj != TriggerObj::This {

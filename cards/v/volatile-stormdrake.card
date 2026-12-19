@@ -1,0 +1,9 @@
+card "Volatile Stormdrake" {
+  oracle_id 08d64b16-9221-4532-890c-d5cdbf181e28
+  cost {1}{U}
+  type Creature — Drake
+  pt 3/2
+  keywords flying
+  hexproof from activated and triggered abilities
+  triggered when this enters: exchange control of this and target creature an opponent controls; if you do, you get 4 energy, then sacrifice that creature unless you pay energy count equal mana value of target 1
+}

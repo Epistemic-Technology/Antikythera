@@ -1,0 +1,9 @@
+card "Mistbind Clique" {
+  oracle_id d1946f91-0653-4647-b3de-95d78b9597c4
+  cost {3}{U}
+  type Creature — Faerie Wizard
+  pt 4/4
+  keywords flash, flying
+  champion Faerie
+  triggered when this championed: tap all land target player controls
+}

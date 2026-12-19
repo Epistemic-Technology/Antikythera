@@ -864,7 +864,14 @@ impl Compiler<'_> {
         let hexproof_from = card
             .abilities
             .iter()
-            .any(|a| matches!(a, Ability::HexproofFrom(_) | Ability::Untargetable { .. }))
+            .any(|a| {
+                matches!(
+                    a,
+                    Ability::HexproofFrom(_)
+                        | Ability::HexproofFromAbilities
+                        | Ability::Untargetable { .. }
+                )
+            })
             .then_some(antikythera_core::card::Keyword::HexproofFromFilter);
         let landwalk = card
             .abilities
@@ -9139,6 +9146,7 @@ impl Compiler<'_> {
                     .map(|a| antikythera_core::card::UnlessCost {
                         cost: self.cost(&a.cost),
                         life_count: a.life,
+                        energy_count: None,
                         poison: a.poison,
                         // Life counted as it resolves and poison are not
                         // part of the cost as written here.
@@ -9160,20 +9168,23 @@ impl Compiler<'_> {
                 payer,
                 mana,
                 energy,
+                x,
                 effect,
                 ..
             } if *energy > 0 => {
                 let mut effects = Vec::new();
                 self.effect(effect, &mut effects)?;
+                let x_energy = *energy == crate::ast::UNLESS_ENERGY_X;
                 out.push(CoreEffect::UnlessPaysCost {
                     payer: r(*payer),
                     alts: vec![antikythera_core::card::UnlessCost {
                         cost: CoreCost {
                             mana: mana.clone(),
-                            energy: *energy,
+                            energy: if x_energy { 0 } else { *energy },
                             ..CoreCost::default()
                         },
                         life_count: None,
+                        energy_count: x_energy.then_some(*x),
                         poison: 0,
                         text: String::new(),
                     }],
@@ -9573,7 +9584,9 @@ impl Compiler<'_> {
                 who: r(*who),
                 kind: *kind,
             }),
-            Effect::OneMoreSpell => out.push(CoreEffect::OneMoreSpell),
+            Effect::OneMoreSpell | Effect::NoAdditionalSpells => {
+                out.push(CoreEffect::OneMoreSpell);
+            }
             Effect::CastBan { who, filter, until } => {
                 let spells = self.filter(filter);
                 out.push(CoreEffect::CastBan {
@@ -10337,8 +10350,28 @@ impl Compiler<'_> {
                 transform,
                 per,
                 sac_first,
+                attacking,
+                gains,
                 ..
             } => {
+                // "... onto the battlefield tapped and attacking. It gains
+                // indestructible until end of turn." (Winota): the card
+                // the dig put onto the battlefield (CR 508.4).
+                if (*attacking || gains.is_some()) && alt.is_some() {
+                    return self.err("`and attacking` with `instead`");
+                }
+                let after: Vec<CoreEffect> = if *attacking {
+                    let mut v = vec![CoreEffect::EnteredAttack];
+                    if let Some(k) = gains {
+                        v.push(CoreEffect::Grant {
+                            keywords: KeywordSet::of([*k]),
+                            to: CoreRecipient::CreatedObject,
+                        });
+                    }
+                    v
+                } else {
+                    Vec::new()
+                };
                 let field = field.as_ref().map(|fd| antikythera_core::card::DigField {
                     cond: fd.cond.as_ref().map(|c| {
                         let c = self.static_cond(c);
@@ -10350,6 +10383,7 @@ impl Compiler<'_> {
                 let base = CoreEffect::Dig {
                     per: *per,
                     sac_first: *sac_first,
+                    onto_or_hand: false,
                     exile_plot: *exile_plot,
                     rest_hand: *rest_hand,
                     rest_exile: *rest_exile,
@@ -10388,9 +10422,16 @@ impl Compiler<'_> {
                         take,
                         all,
                         onto,
+                        onto_or_hand,
                         ..
                     } = &mut changed
                     {
+                        // "put the chosen cards onto the battlefield or
+                        // into your hand" (Green Sun's Twilight).
+                        if a.onto_or_hand {
+                            *onto = Some(false);
+                            *onto_or_hand = true;
+                        }
                         if let Some(c) = a.count {
                             *count = c;
                         }
@@ -10430,6 +10471,7 @@ impl Compiler<'_> {
                         what: CoreRecipient::CreatedObject,
                     }]));
                 }
+                out.extend(after);
             }
             Effect::Modes(modes) => {
                 let modes = self.nested(|c| c.modes(modes, false, false))?;
@@ -11162,6 +11204,7 @@ impl Compiler<'_> {
             Trigger::TargetedByYouFirstTime => TriggerSpec::TargetedByYouFirstTime,
             Trigger::TurnedFaceUp(o) => TriggerSpec::TurnedFaceUp(self.trigger_obj(o)),
             Trigger::Exploits => TriggerSpec::Exploits,
+            Trigger::Championed => TriggerSpec::Championed,
             // Compiled by the card (`haunted`), as a dies trigger.
             Trigger::HauntedDies => TriggerSpec::Dies(CoreTriggerObj::This),
             Trigger::BecomesPlotted => TriggerSpec::BecomesPlotted,
@@ -13298,6 +13341,14 @@ impl Compiler<'_> {
             }
             Ability::Landwalk(f) => AbilityDef::Landwalk(self.filter(f)),
             Ability::HexproofFrom(f) => AbilityDef::HexproofFrom(self.filter(f)),
+            Ability::HexproofFromAbilities => {
+                AbilityDef::Untargetable(Box::new(antikythera_core::card::Untargetable {
+                    from: antikythera_core::card::ObjFilter::default(),
+                    spells: false,
+                    abilities: true,
+                    opponents: true,
+                }))
+            }
             Ability::Untargetable {
                 from,
                 spells,

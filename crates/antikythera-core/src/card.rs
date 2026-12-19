@@ -9594,6 +9594,11 @@ pub enum Effect {
         /// as it last existed, and with none sacrificed nothing is taken.
         #[serde(default)]
         sac_first: bool,
+        /// With `onto`: "put the chosen cards onto the battlefield or into
+        /// your hand" (Green Sun's Twilight): the controller chooses one
+        /// place for all the cards taken (its ruling).
+        #[serde(default)]
+        onto_or_hand: bool,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of
@@ -13741,6 +13746,10 @@ pub enum TriggerSpec {
     /// "When this creature exploits a creature" (CR 702.110): queued by
     /// the exploit trigger itself, never by an event.
     Exploits,
+    /// "When a Faerie is championed with this creature" (CR 702.72a):
+    /// queued by the champion trigger itself as it exiles the card, never
+    /// by an event.
+    Championed,
     /// "When this card becomes plotted" (CR 702.170): queued as the card
     /// is plotted, from exile, never by an event.
     BecomesPlotted,
@@ -14683,6 +14692,7 @@ impl TriggerSpec {
             TriggerSpec::TurnedFaceUp(_) => WATCH_FACE_UP,
             TriggerSpec::DrawsNth { .. } | TriggerSpec::Draws { .. } => WATCH_DRAW,
             TriggerSpec::Exploits
+            | TriggerSpec::Championed
             | TriggerSpec::BecomesPlotted
             | TriggerSpec::Foretells
             | TriggerSpec::Reflexive
@@ -15292,6 +15302,10 @@ pub struct Cost {
 pub struct UnlessCost {
     pub cost: Cost,
     pub life_count: Option<Num>,
+    /// "unless you pay an amount of {E} equal to its mana value"
+    /// (Volatile Stormdrake): energy beyond `cost.energy`, as it resolves.
+    #[serde(default)]
+    pub energy_count: Option<Num>,
     pub poison: u32,
     /// The cost as printed ("{2}", "sacrifice a creature"), to name the
     /// choice among several.

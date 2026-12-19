@@ -1,0 +1,6 @@
+card "Green Sun's Twilight" {
+  oracle_id 0221330a-3e7a-40aa-9c78-85c88a4c1a53
+  cost {X}{G}
+  type Sorcery
+  spell: dig X plus 1 reveal take creature card and land card rest bottom random choosing instead lead onto or hand if x 5 or more
+}
