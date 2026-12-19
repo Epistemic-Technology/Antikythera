@@ -6909,6 +6909,18 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             with_article(&filter_phrase(&u, card, false))
         );
     }
+    // "an Aura card with mana value less than or equal to that Aura and
+    // with a different name than each Aura you control" (Light-Paws,
+    // Emperor's Voice): after another quality.
+    if g.or.is_none()
+        && !mv.is_empty()
+        && let Some(u) = g.name_unlike.take()
+    {
+        mv = format!(
+            "{mv} and with a different name than each {}",
+            filter_phrase(&u, card, false)
+        );
+    }
     let p = if g == Filter::default() {
         String::new()
     } else {
@@ -7389,6 +7401,13 @@ fn alt_cost_line(card: &Card, a: &crate::ast::AltCost) -> String {
     }
     // "If you've cast another white spell this turn, you may cast this
     // spell without paying its mana cost."
+    if parts.is_empty() && a.flash {
+        // Qasali Ambusher.
+        return format!(
+            "{you_may} cast this {} without paying its mana cost and as though it had flash.",
+            self_noun(card)
+        );
+    }
     if parts.is_empty() {
         return format!("{you_may} cast this spell without paying its mana cost.");
     }
@@ -9979,6 +9998,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return p.replacen(sep, " and/or ", 1);
         }
         CountExpr::TheSpellStat(stat) => return format!("the spell's {}", stat_word(*stat)),
+        CountExpr::ThatAuraManaValue => return "that Aura".to_string(),
         CountExpr::TriggerStat { stat, that, spell } => {
             if *spell && !*that {
                 return format!("the {} of that spell", stat_word(*stat));
@@ -11185,6 +11205,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
         who: Recipient::You,
         n: Num::Count(i),
         no_powerup: false,
+        unpreventable: false,
     } = e
         && matches!(
             ctx.card.counts.get(usize::from(*i)).map(|c| &c.expr),
@@ -16578,6 +16599,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             who: Recipient::You,
             n: Num::Count(i),
             no_powerup: false,
+            unpreventable: false,
         } if matches!(
             ctx.card.counts.get(usize::from(*i)).map(|c| &c.expr),
             Some(crate::ast::CountExpr::Divided { up: false, inner, .. })
@@ -16593,7 +16615,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 count_words(Num::N(by), "one")
             ))
         }
-        Effect::ExtraTurns { who, n, no_powerup } => {
+        Effect::ExtraTurns {
+            who,
+            n,
+            no_powerup,
+            unpreventable,
+        } => {
             // "Take an extra turn after this one for each coin that comes
             // up heads." (Ral Zarek): the count follows.
             let turns = if matches!(n, Num::N(1) | Num::Count(_)) {
@@ -16605,6 +16632,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // Kang the Conqueror.
                 Clause::imperative(format!(
                     "take {turns} after this one. During that turn, power-up abilities can't be activated"
+                ))
+            } else if *who == Recipient::You && *unpreventable {
+                // Alchemist's Gambit.
+                Clause::imperative(format!(
+                    "take {turns} after this one. During that turn, damage can't be prevented"
                 ))
             } else if *who == Recipient::You {
                 Clause::imperative(format!("take {turns} after this one"))
@@ -38267,6 +38299,24 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             };
             format!("{} creatures are {verb}", or_more(*at_least))
         }
+        // "If a creature is attacking you" (Qasali Ambusher).
+        StaticCond::OnBattlefield {
+            filter,
+            at_least: 1,
+        } if filter.types == [CardType::Creature]
+            && filter.status.attacking_you_player
+            && (Filter {
+                types: Vec::new(),
+                status: antikythera_core::card::StatusQuals::default(),
+                ..filter.clone()
+            }) == Filter::default()
+            && (antikythera_core::card::StatusQuals {
+                attacking_you_player: false,
+                ..filter.status
+            }) == antikythera_core::card::StatusQuals::default() =>
+        {
+            "a creature is attacking you".to_string()
+        }
         // "If a white creature is attacking" (Nemesis Trap), "If a black
         // creature with flying is attacking" (Slingbow Trap).
         StaticCond::OnBattlefield {
@@ -46069,7 +46119,8 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     // An alternative cost prints before keywords ("You may pay {1}{W} and
     // exile a creature card from your graveyard rather than pay this
     // spell's mana cost.\nFlying").
-    if let Some(a) = &card.alt_cost {
+    // Qasali Ambusher's free flash cast prints after its keywords.
+    if let Some(a) = card.alt_cost.as_ref().filter(|a| !a.flash) {
         // "Raid — If you attacked this turn, you may pay {U} rather than
         // pay this spell's mana cost." (Admiral's Order).
         lines.push(match &a.label {
@@ -46123,6 +46174,9 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         }
         lines.push(keyword_line(card, *k));
     }
+    if let Some(a) = card.alt_cost.as_ref().filter(|a| a.flash) {
+        lines.push(alt_cost_line(card, a));
+    }
     // "If this spell was kicked, it has split second." (Molten
     // Disaster), "Delirium — This spell has cascade as long as ..."
     // (Bloodbraid Marauder).
@@ -46142,6 +46196,15 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             )
         };
         lines.push(label + &text);
+    }
+    // Nephalia Academy: before its mana ability.
+    if card.opponent_discard_top {
+        lines.push(
+            "If a spell or ability an opponent controls causes you to discard a card, you may \
+             reveal that card and put it on top of your library instead of putting it anywhere \
+             else."
+                .to_string(),
+        );
     }
     // "You may cast this card from exile." printed first (Eternal
     // Scourge).

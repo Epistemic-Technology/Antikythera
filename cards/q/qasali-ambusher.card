@@ -1,0 +1,8 @@
+card "Qasali Ambusher" {
+  oracle_id cbd106fb-c9c5-4c5e-8801-619b7c8ff5a6
+  cost {1}{G}{W}
+  type Creature — Cat Warrior
+  pt 2/3
+  keywords reach
+  alternative cost flash if on battlefield 1 creature that's attacking you and you control Forest and you control Plains
+}

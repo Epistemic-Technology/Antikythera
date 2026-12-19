@@ -21,18 +21,18 @@ open faults are in `KNOWN-ISSUES.md`.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 36 | 221 |
+| Casting and costs | 36 | 220 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 157 |
 | Triggered abilities | 61 | 243 |
-| Replacement and prevention | 24 | 105 |
+| Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 75 | 289 |
+| Zones, digs and searches | 75 | 288 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
-| Turn structure | 15 | 28 |
+| Turn structure | 15 | 27 |
 | Players, life and multiplayer | 32 | 122 |
 | Keyword mechanics | 41 | 142 |
 | Choices and randomness | 34 | 116 |
@@ -44,7 +44,7 @@ open faults are in `KNOWN-ISSUES.md`.
 1. Digs, searches and reveals over another player's library, or performed by another player (33; zones, digs and searches)
 2. One-off cost parts, each needing a cost form of its own (30; casting and costs)
 3. Triggers on keyword actions and events that have no trigger (24; triggered abilities)
-4. Cost changes by a count, a target or a property the cost modifier can't take (23; casting and costs)
+4. Cost changes by a count, a target or a property the cost modifier can't take (22; casting and costs)
 5. Zone-move triggers with zones or filters the trigger can't name (20; triggered abilities)
 6. Counts and amounts the language lacks, one per card (20; counts, conditions and one-off effects)
 7. A trigger on a player attacking, or on a creature attacking one of your opponents (19; triggered abilities)
@@ -90,7 +90,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Hobbit; Remorseless Punishment; Killing Wave; Emrakul, the World Anew;
   Devouring Greed.
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [23] A reduction or increase whose amount or whose filter has no
+  take.** [22] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
@@ -107,7 +107,7 @@ open faults are in `KNOWN-ISSUES.md`.
   of Stone (an equip reduction joined to another static); Tezzeret, Betrayer
   of Flesh (the first activated ability each turn); Kentaro, the Smiling Cat
   (by the spell's mana value); Thick-Skinned Goblin (echo costs replaced);
-  Chorus of the Conclave; Qasali Ambusher; Ward of Bones; Damping Sphere.
+  Chorus of the Conclave; Ward of Bones; Damping Sphere.
 - **Free or {1} casts with filters.** [16] A cast without paying the mana
   cost, or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
@@ -767,15 +767,15 @@ open faults are in `KNOWN-ISSUES.md`.
   Reverberation (redirected to the source's controller); Cover of Winter (age
   counters); Hyperion, Supreme Hero (half or all but 1); Dark Sphere (half or
   all but 1).
-- **Replacements on events the engine does not replace yet.** [10] Each card
+- **Replacements on events the engine does not replace yet.** [9] Each card
   replaces one event of its own. About 30 further replacement cards, not
   named, also each need a replaced event or an outcome of their own. Cards:
   Izzet Generatorium (getting energy, "that many plus one"); Enhanced
   Surveillance ("surveil an additional two"); Melira, the Living Cure (getting
   poison counters); Retriever Phoenix (learn, from the graveyard); Aven
   Mindcensor (searches); Lich's Mirror (losing the game, replaced by shuffling
-  hand, graveyard and permanents into the library); Nephalia Academy (a
-  discard caused by an opponent's effect); Bewitching Leechcraft (untapping);
+  hand, graveyard and permanents into the library); Bewitching Leechcraft
+  (untapping);
   Biomancer's Familiar ("the next time target creature adapts"); Plague Drone
   (life gained becomes life lost).
 - **A prevention with a follow-up that reads the prevented damage or its
@@ -1217,12 +1217,12 @@ open faults are in `KNOWN-ISSUES.md`.
   cards exiled with this". Cards: Grimoire Thief; Jester's Scepter; Pyxis of
   Pandemonium; Uba Mask; Eye of the Storm; Panoptic Mirror; Wizard's
   Spellbook.
-- **Auras put onto the battlefield attached.** [7] A searched-for or returned
+- **Auras put onto the battlefield attached.** [6] A searched-for or returned
   Aura is put onto the battlefield attached to a given object, sometimes with
   a filter on the Aura. Cards: Storm Herald (from the graveyard); Academy
   Researchers (from the hand); Flickerform (exiled and returned with the
-  creature); Sovereigns of Lost Alara; Auratouched Mage; Light-Paws, Emperor's
-  Voice; Curse of Misfortunes.
+  creature); Sovereigns of Lost Alara; Auratouched Mage; Curse of
+  Misfortunes.
 - **Graveyard order and the top card of a graveyard.** [7] Conditions and
   effects that read a card's position in the graveyard. Cards: Krovikan
   Horror; Nether Shadow; Shallow Grave; Corpse Dance; Bone Dancer; Guiding
@@ -1646,11 +1646,10 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Turn structure
 
-- **An extra turn with riders tied to that turn.** [4] A delayed trigger at
+- **An extra turn with riders tied to that turn.** [3] A delayed trigger at
   "that turn's end step" of the extra turn ("At the beginning of that turn's
   end step, you lose the game."), and "during that turn" effects carried by
-  the extra turn. Cards: Alchemist's Gambit (loss at that turn's end step and
-  "during that turn" effects); Warrior's Oath; Final Fortune; Last Chance.
+  the extra turn. Cards: Warrior's Oath; Final Fortune; Last Chance.
 - **"Skip your draw step".** [3] Cards: Infernal Sovereign; Damia, Sage of
   Stone; Island Sanctuary.
 - **A payment window before a future step.** [3] A player may pay before a

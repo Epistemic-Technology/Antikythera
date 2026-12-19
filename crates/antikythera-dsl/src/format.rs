@@ -134,7 +134,8 @@ fn format_inner(card: &Card) -> String {
             .as_ref()
             .map(|l| format!("label {l:?} "))
             .unwrap_or_default();
-        let _ = writeln!(out, "  {label}alternative cost {text}{late}");
+        let flash = if a.flash { "flash " } else { "" };
+        let _ = writeln!(out, "  {label}alternative cost {flash}{text}{late}");
     }
     if let Some(c) = &card.flash_if {
         let how = if card.flash_if_may && card.flash_if_named && card.flash_if_long {
@@ -169,6 +170,9 @@ fn format_inner(card: &Card) -> String {
     }
     if card.flash_cleanup {
         let _ = writeln!(out, "  flash with cleanup sacrifice");
+    }
+    if card.opponent_discard_top {
+        let _ = writeln!(out, "  discarded by opponent may reveal to top");
     }
     if card.opponent_discard_enters {
         let _ = writeln!(
@@ -3108,13 +3112,24 @@ impl Fmt {
                     self.recipient(*to, t)
                 )
             }
-            Effect::ExtraTurns { who, n, no_powerup } => {
+            Effect::ExtraTurns {
+                who,
+                n,
+                no_powerup,
+                unpreventable,
+            } => {
                 let v = if *who == Recipient::You {
                     "take"
                 } else {
                     "takes"
                 };
-                let rider = if *no_powerup { " without power-up" } else { "" };
+                let rider = if *no_powerup {
+                    " without power-up"
+                } else if *unpreventable {
+                    " with damage unpreventable"
+                } else {
+                    ""
+                };
                 if *n == Num::N(1) {
                     format!("{} {v} extra turn{rider}", self.recipient(*who, t))
                 } else {
@@ -8314,6 +8329,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::AttachedStat(stat) => format!("{} of attached", stat_word(*stat)),
         CountExpr::TheSpellStat(stat) => format!("{} of the spell", stat_word(*stat)),
+        CountExpr::ThatAuraManaValue => "mana value of that Aura".to_string(),
         CountExpr::TriggerStat { stat, that, spell } => format!(
             "{} of {}",
             stat_word(*stat),

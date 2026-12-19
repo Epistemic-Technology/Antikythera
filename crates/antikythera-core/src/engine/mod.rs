@@ -728,6 +728,7 @@ impl GameState {
             pick_cost_cards: 0,
             enters_choice_cards: 0,
             own_graveyard_replacers: 0,
+            discard_top_cards: 0,
             off_battlefield_cards: 0,
             shield_counters: false,
             trigger_counters: false,
@@ -912,6 +913,8 @@ impl GameState {
             extra_turns: Vec::new(),
             no_powerup_extra: Vec::new(),
             no_powerup_turn: false,
+            unpreventable_extra: Vec::new(),
+            unpreventable_turn: false,
             extra_turn_now: false,
             effect_controller: None,
             modular_putting: false,
@@ -5033,6 +5036,7 @@ impl GameState {
     /// The player whose extra turn comes next, if one is in the game.
     fn next_extra_turn(&mut self) -> Option<PlayerId> {
         self.no_powerup_turn = false;
+        self.unpreventable_turn = false;
         self.extra_turn_now = false;
         while let Some(p) = self.extra_turns.pop() {
             // Kang the Conqueror: "During that turn, power-up abilities
@@ -5041,6 +5045,12 @@ impl GameState {
             let banned = self.no_powerup_extra.iter().position(|i| *i == at);
             if let Some(i) = banned {
                 self.no_powerup_extra.swap_remove(i);
+            }
+            // Alchemist's Gambit: "During that turn, damage can't be
+            // prevented."
+            let unpreventable = self.unpreventable_extra.iter().position(|i| *i == at);
+            if let Some(i) = unpreventable {
+                self.unpreventable_extra.swap_remove(i);
             }
             // "At the beginning of that turn's end step" (Chance for
             // Glory): bound to this turn's number.
@@ -5061,6 +5071,7 @@ impl GameState {
             // that turn instead." (Ugin's Nexus, CR 614.10).
             if self.player(p).lost.is_none() && !self.extra_turns_skipped() {
                 self.no_powerup_turn = banned.is_some();
+                self.unpreventable_turn = unpreventable.is_some();
                 self.player_mut(p).began_extra_turn = true;
                 self.extra_turn_now = true;
                 return Some(p);

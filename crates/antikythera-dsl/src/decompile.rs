@@ -248,6 +248,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
                 others_gain: a.others_gain,
                 cond_late: false,
                 label: None,
+                flash: a.flash,
             }
         }),
         flash_if: def.flash_if.map(|c| d.static_cond(pool.condition(c))),
@@ -263,6 +264,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
         flash_cleanup: def.flash_cleanup,
         opponent_discard_enters: def.opponent_discard_enters,
         opponent_discard_counters: def.opponent_discard_counters,
+        opponent_discard_top: def.opponent_discard_top,
         pronoun: None,
         self_noun: None,
         short_name: None,
@@ -3890,10 +3892,16 @@ impl Decompiler<'_> {
             CoreEffect::AssignsNoCombatDamage { to } => Effect::AssignsNoCombatDamage {
                 to: Self::recipient(*to),
             },
-            CoreEffect::ExtraTurns { who, n, no_powerup } => Effect::ExtraTurns {
+            CoreEffect::ExtraTurns {
+                who,
+                n,
+                no_powerup,
+                unpreventable,
+            } => Effect::ExtraTurns {
                 who: r(*who),
                 n: *n,
                 no_powerup: *no_powerup,
+                unpreventable: *unpreventable,
             },
             CoreEffect::AddedCombatAttackers(f) => Effect::AddedCombatAttackers(self.filter(f)),
             CoreEffect::ExtraSteps {

@@ -10589,6 +10589,10 @@ pub enum Effect {
         /// (Kang the Conqueror).
         #[serde(default)]
         no_powerup: bool,
+        /// "During that turn, damage can't be prevented." (Alchemist's
+        /// Gambit, CR 615.12).
+        #[serde(default)]
+        unpreventable: bool,
     },
     /// "After this phase, there is an additional combat phase", "After
     /// this main phase, there is an additional combat phase followed by an
@@ -15406,6 +15410,11 @@ pub struct AltCost {
     /// evoked (`CastInfo::evoked`).
     #[serde(default)]
     pub evoke: bool,
+    /// "you may cast this creature without paying its mana cost and as
+    /// though it had flash" (Qasali Ambusher): cast for this cost, any
+    /// time its caster could cast an instant (CR 702.8a).
+    #[serde(default)]
+    pub flash: bool,
 }
 
 /// Beam me up's cost besides its mana: "return a creature you control to
@@ -17558,6 +17567,13 @@ pub struct CardDef {
     /// instead ..." (Dodecapod): the +1/+1 counters it enters with.
     #[serde(default)]
     pub opponent_discard_counters: u8,
+    /// "If a spell or ability an opponent controls causes you to discard a
+    /// card, you may reveal that card and put it on top of your library
+    /// instead of putting it anywhere else." (Nephalia Academy, CR 614.1,
+    /// 701.9b): a permanent's replacement of its controller's discards
+    /// made by another player's resolving spell or ability.
+    #[serde(default)]
+    pub opponent_discard_top: bool,
     /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
     /// `Effect::ChooseKept` keeps on the permanent are hidden from the
     /// other players (`OBJ_SECRET_CHOICE`).
@@ -20241,6 +20257,7 @@ impl CardPool {
                 condition: None,
                 others_gain: 0,
                 evoke: false,
+                flash: false,
             }));
         }
         // CR 702.148a: cast for its cleave cost, the spell is its text with
@@ -21206,6 +21223,7 @@ impl Builder {
             flash_cleanup: false,
             opponent_discard_enters: false,
             opponent_discard_counters: 0,
+            opponent_discard_top: false,
             secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
@@ -21448,6 +21466,15 @@ impl Builder {
         self
     }
 
+    /// "If a spell or ability an opponent controls causes you to discard a
+    /// card, you may reveal that card and put it on top of your library
+    /// instead ..." (Nephalia Academy).
+    #[must_use]
+    pub fn opponent_discard_top(mut self) -> Self {
+        self.0.opponent_discard_top = true;
+        self
+    }
+
     /// "... onto the battlefield with two +1/+1 counters on it instead
     /// ..." (Dodecapod).
     #[must_use]
@@ -21561,6 +21588,7 @@ impl Builder {
             condition: Some(condition),
             others_gain: 0,
             evoke: false,
+            flash: false,
         }));
         self.0.prowl = true;
         self
@@ -21581,6 +21609,7 @@ impl Builder {
             condition: None,
             others_gain: 0,
             evoke: false,
+            flash: false,
         }));
         self.0.emerge = true;
         self
@@ -21604,6 +21633,7 @@ impl Builder {
             condition: None,
             others_gain: 0,
             evoke: false,
+            flash: false,
         }));
         self.0.offering = true;
         self
@@ -21622,6 +21652,7 @@ impl Builder {
             condition: None,
             others_gain: 0,
             evoke: false,
+            flash: false,
         }));
         self.0.cleaved = Some(Box::new(cleaved));
         self
@@ -21677,6 +21708,7 @@ impl Builder {
             condition: None,
             others_gain: 0,
             evoke: false,
+            flash: false,
         }));
         self.0.blitz = true;
         self

@@ -7906,7 +7906,9 @@ impl GameState {
             return false;
         };
         // CR 702.48a: cast with its offering, any time an instant could be.
-        let instant_speed = def.is_instant() || def.offering || self.has_flash(p, def, id);
+        // Qasali Ambusher: "... and as though it had flash" (CR 702.8a).
+        let instant_speed =
+            def.is_instant() || def.offering || alt.flash || self.has_flash(p, def, id);
         if !(instant_speed || sorcery_timing)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
@@ -25107,13 +25109,21 @@ impl GameState {
             }
             // CR 500.7: the most recently created extra turn comes first,
             // so each goes on top of the stack of turns to come.
-            Effect::ExtraTurns { who, n, no_powerup } => {
+            Effect::ExtraTurns {
+                who,
+                n,
+                no_powerup,
+                unpreventable,
+            } => {
                 let n = self.eval_num(*n, ctx);
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         for _ in 0..n {
                             if *no_powerup {
                                 self.no_powerup_extra.push(self.extra_turns.len());
+                            }
+                            if *unpreventable {
+                                self.unpreventable_extra.push(self.extra_turns.len());
                             }
                             self.extra_turns.push(p);
                         }

@@ -1105,6 +1105,7 @@ impl Compiler<'_> {
                                 condition,
                                 others_gain: 0,
                                 evoke: *k == K::Evoke,
+                                flash: false,
                             });
                         }
                         // An activated ability (`ability`).
@@ -1586,6 +1587,7 @@ impl Compiler<'_> {
                         condition,
                         others_gain: 0,
                         evoke: false,
+                        flash: false,
                     });
                 }
                 Ability::Mechanic(Mechanic::Extort) => {
@@ -1712,6 +1714,7 @@ impl Compiler<'_> {
                 condition,
                 others_gain: a.others_gain,
                 evoke: false,
+                flash: a.flash,
             });
         }
         // "... as though it had flash if you pay {2} more to cast it": the
@@ -1756,6 +1759,9 @@ impl Compiler<'_> {
         }
         if card.opponent_discard_enters {
             b = b.opponent_discard_enters();
+        }
+        if card.opponent_discard_top {
+            b = b.opponent_discard_top();
         }
         if card.opponent_discard_counters > 0 {
             b = b.opponent_discard_counters(card.opponent_discard_counters);
@@ -4749,6 +4755,7 @@ impl Compiler<'_> {
             A::TriggerStat { stat, .. } | A::DiedStat(stat) | A::TheSpellStat(stat) => {
                 C::TriggerStat(*stat)
             }
+            A::ThatAuraManaValue => C::TriggerStat(antikythera_core::card::Stat::ManaValue),
             A::AttachedStat(stat) => C::AttachedStat(*stat),
             A::MovedStat {
                 effect: true, stat, ..
@@ -10633,10 +10640,16 @@ impl Compiler<'_> {
                 }
             }
             Effect::SkipNextUntap { to, .. } => out.push(CoreEffect::SkipNextUntap { to: r(*to) }),
-            Effect::ExtraTurns { who, n, no_powerup } => out.push(CoreEffect::ExtraTurns {
+            Effect::ExtraTurns {
+                who,
+                n,
+                no_powerup,
+                unpreventable,
+            } => out.push(CoreEffect::ExtraTurns {
                 who: r(*who),
                 n: *n,
                 no_powerup: *no_powerup,
+                unpreventable: *unpreventable,
             }),
             Effect::AdditionalPhases { combats, main, .. } => {
                 out.push(CoreEffect::AdditionalPhases {

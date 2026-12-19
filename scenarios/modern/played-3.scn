@@ -1,0 +1,206 @@
+# played-3: Modern cards that see tournament play (2026-12-19).
+
+# ---- Alchemist's Gambit ------------------------------------------------------
+# "Take an extra turn after this one. During that turn, damage can't be
+# prevented. [At the beginning of that turn's end step, you lose the game.]"
+
+scenario "Alchemist's Gambit cleaved: an extra turn in which a Fog prevents nothing, and no loss" {
+  battlefield A: 3 "Island", 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand A: "Alchemist's Gambit"
+  hand B: "Fog", "Fog"
+  turn 1 A: cast "Alchemist's Gambit" alternative
+  run_to turn 1 end
+  assert exile A contains "Alchemist's Gambit"
+  run_to turn 2 precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 declare_blockers B: cast "Fog"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  run_to turn 4 precombat_main
+  assert not game_over
+  turn 4 A: attack "Grizzly Bears"
+  turn 4 declare_blockers B: cast "Fog"
+  run_to turn 4 postcombat_main
+  assert life B 18
+}
+
+scenario "Alchemist's Gambit for its mana cost: you lose at the extra turn's end step" {
+  battlefield A: 3 "Mountain"
+  hand A: "Alchemist's Gambit"
+  turn 1 A: cast "Alchemist's Gambit"
+  run_to turn 2 precombat_main
+  assert not game_over
+  assert exile A contains "Alchemist's Gambit"
+  run_to turn 3 upkeep
+  assert winner B
+}
+
+# ---- Light-Paws, Emperor's Voice ---------------------------------------------
+
+scenario "Light-Paws: a cast Aura fetches a cheaper differently named Aura onto Light-Paws; that one doesn't trigger" {
+  battlefield A: 2 "Plains", "Light-Paws, Emperor's Voice"
+  hand A: "Ethereal Armor"
+  library A: "Ethereal Armor", "Shield of the Oversoul", "Holy Strength", "Unholy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: choose "Holy Strength"
+  run_to turn 1 end
+  assert attached "Holy Strength" to "Light-Paws, Emperor's Voice"
+  assert attached "Ethereal Armor" to "Light-Paws, Emperor's Voice"
+  assert library A contains "Unholy Strength"
+  assert library A contains "Ethereal Armor"
+  assert library A count 3
+}
+
+scenario "Light-Paws: an Aura on another creature still fetches onto Light-Paws" {
+  battlefield A: 2 "Plains", "Light-Paws, Emperor's Voice", "Grizzly Bears"
+  hand A: "Ethereal Armor"
+  library A: "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Ethereal Armor" to "Grizzly Bears"
+  assert attached "Holy Strength" to "Light-Paws, Emperor's Voice"
+}
+
+scenario "Light-Paws: only Auras with a name you don't control and no greater mana value are found" {
+  battlefield A: 2 "Plains", "Light-Paws, Emperor's Voice"
+  hand A: "Ethereal Armor"
+  library A: "Ethereal Armor", "Shield of the Oversoul"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 end
+  assert library A count 2
+  assert battlefield A contains 1 "Ethereal Armor"
+}
+
+# ---- Qasali Ambusher ---------------------------------------------------------
+# "If a creature is attacking you and you control a Forest and a Plains, you
+# may cast this creature without paying its mana cost and as though it had
+# flash." (`alternative` in scenarios).
+
+scenario "Qasali Ambusher: cast free during an opponent's attack, then blocks" {
+  battlefield A: "Forest", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Qasali Ambusher"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Qasali Ambusher" alternative
+  turn 2 A: block "Hill Giant" with "Qasali Ambusher"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert untapped all "Forest"
+  assert untapped all "Plains"
+  assert graveyard A contains "Qasali Ambusher"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Qasali Ambusher: a dual land is both a Forest and a Plains" {
+  battlefield A: "Savannah"
+  battlefield B: "Hill Giant"
+  hand A: "Qasali Ambusher"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Qasali Ambusher" alternative
+  run_to turn 2 end
+  assert battlefield A contains "Qasali Ambusher"
+}
+
+scenario "Qasali Ambusher: not without a creature attacking you; cast for its mana cost on your own turn" {
+  battlefield A: 3 "Forest", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Qasali Ambusher"
+  start turn 2 B
+  illegal turn 2 precombat_main A: cast "Qasali Ambusher" alternative
+  illegal turn 2 precombat_main A: cast "Qasali Ambusher"
+  run_to turn 3 precombat_main
+  illegal turn 3 A: cast "Qasali Ambusher" alternative
+  turn 3 A: cast "Qasali Ambusher"
+  run_to turn 3 end
+  assert battlefield A contains "Qasali Ambusher"
+}
+
+scenario "Qasali Ambusher: not with only a Forest" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Qasali Ambusher"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 declare_attackers A: cast "Qasali Ambusher" alternative
+  run_to turn 2 end
+  assert life A 17
+}
+
+scenario "Qasali Ambusher: a creature attacking only your planeswalker isn't attacking you" {
+  battlefield A: "Forest", "Plains", "Jace Beleren"
+  battlefield B: "Hill Giant"
+  hand A: "Qasali Ambusher"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  illegal turn 2 declare_attackers A: cast "Qasali Ambusher" alternative
+  run_to turn 2 end
+  assert hand A contains "Qasali Ambusher"
+}
+
+# ---- Nephalia Academy --------------------------------------------------------
+# "If a spell or ability an opponent controls causes you to discard a card,
+# you may reveal that card and put it on top of your library instead of
+# putting it anywhere else."
+
+scenario "Nephalia Academy: the card Thoughtseize takes goes on top of the library, revealed" {
+  battlefield A: "Nephalia Academy"
+  battlefield B: "Swamp"
+  hand A: "Lightning Bolt", "Grizzly Bears"
+  library A: "Island", "Island"
+  hand B: "Thoughtseize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thoughtseize" targeting player A
+  turn 2 precombat_main B: discard "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard A lacks "Lightning Bolt"
+  assert library A contains "Lightning Bolt"
+  assert library A count 3
+  assert known B "Lightning Bolt"
+  run_to turn 3 precombat_main
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Nephalia Academy: declined, the card goes to the graveyard" {
+  battlefield A: "Nephalia Academy"
+  battlefield B: "Swamp"
+  hand A: "Lightning Bolt", "Grizzly Bears"
+  hand B: "Thoughtseize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thoughtseize" targeting player A
+  turn 2 precombat_main B: discard "Lightning Bolt"
+  turn 2 A: decline "Nephalia Academy"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Nephalia Academy: the cards are still discarded, so Megrim triggers" {
+  battlefield A: "Nephalia Academy"
+  battlefield B: 3 "Swamp", "Megrim"
+  hand A: "Lightning Bolt", "Grizzly Bears"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 0
+  assert library A contains "Lightning Bolt"
+  assert library A contains "Grizzly Bears"
+  assert life A 16
+}
+
+scenario "Nephalia Academy: your own discards go to the graveyard" {
+  battlefield A: "Nephalia Academy", "Mountain"
+  hand A: "Faithless Looting", "Lightning Bolt", "Grizzly Bears"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithless Looting"
+  run_to turn 1 end
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Grizzly Bears"
+}

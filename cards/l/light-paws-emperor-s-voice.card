@@ -1,0 +1,7 @@
+card "Light-Paws, Emperor's Voice" {
+  oracle_id 1718a442-b878-4690-b608-a013de3d79fc
+  cost {1}{W}
+  type Legendary Creature — Fox Advisor
+  pt 2/2
+  triggered whenever Aura you control enters if you cast it: you may search Aura card with mana value at most count equal mana value of that Aura that doesn't have same name as Aura you control to battlefield attached to this that card
+}

@@ -157,6 +157,9 @@ impl GameState {
         }) {
             self.own_graveyard_replacers += 1;
         }
+        if self.pool.get(def).opponent_discard_top {
+            self.discard_top_cards += 1;
+        }
         // Grist, the Hunger Tide: a creature card off the battlefield.
         if self.pool.get(def).off_battlefield.is_some() {
             self.off_battlefield_cards += 1;
@@ -3299,6 +3302,12 @@ impl GameState {
         {
             self.discard_this_triggers(p, card, def);
         }
+        // Nephalia Academy, asked first: declining it leaves the other
+        // ways the card may go (CR 616.1, the affected player's choice).
+        if self.discard_top_cards > 0 && self.discard_by_opponent(p) && self.discard_to_top(p, card)
+        {
+            return;
+        }
         // "If a spell or ability an opponent controls causes you to
         // discard this card, put it onto the battlefield instead of putting
         // it into your graveyard." (Wilt-Leaf Liege, CR 701.9b, 614.1): the
@@ -3396,6 +3405,44 @@ impl GameState {
     /// player controls (CR 701.9b): it is made as the top of the stack
     /// resolves, and that object is another player's. A discard as a cost,
     /// to hand size, or by `p`'s own spell or ability isn't.
+    /// "If a spell or ability an opponent controls causes you to discard a
+    /// card, you may reveal that card and put it on top of your library
+    /// instead of putting it anywhere else." (Nephalia Academy, CR 614.1):
+    /// `p` may, while controlling such a permanent. The card is still
+    /// discarded. Whether it was put there.
+    #[cold]
+    #[inline(never)]
+    fn discard_to_top(&mut self, p: PlayerId, card: ObjId) -> bool {
+        use crate::decision::{Choice, DecisionKind};
+        let Some(def) = self
+            .battlefield
+            .iter()
+            .map(|id| &self.objects[*id])
+            .find(|o| o.controller == p && self.pool.get(o.def).opponent_discard_top)
+            .map(|o| o.def)
+        else {
+            return false;
+        };
+        if self.choose_mid(
+            p,
+            DecisionKind::YouMay { def },
+            vec![Choice::Accept, Choice::Decline],
+        ) != 0
+        {
+            return false;
+        }
+        self.reveal_in_hand(card);
+        let new = self.move_object(card, Zone::Library, true);
+        if self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Library)
+        {
+            self.reveal_in_library(new);
+        }
+        true
+    }
+
     fn discard_by_opponent(&self, p: PlayerId) -> bool {
         self.this_way.is_some()
             && self

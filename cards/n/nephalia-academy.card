@@ -1,0 +1,6 @@
+card "Nephalia Academy" {
+  oracle_id 3b7e7a11-bf59-413d-8796-640d17c2c1c6
+  type Land
+  discarded by opponent may reveal to top
+  activated {T}: add {C}
+}

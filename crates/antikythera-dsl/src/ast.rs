@@ -527,6 +527,12 @@ pub struct Card {
     pub opponent_discard_enters: bool,
     /// `discarded by opponent enters with 2 +1/+1 counters` (Dodecapod).
     pub opponent_discard_counters: u8,
+    /// `discarded by opponent may reveal to top`: "If a spell or ability
+    /// an opponent controls causes you to discard a card, you may reveal
+    /// that card and put it on top of your library instead of putting it
+    /// anywhere else." (Nephalia Academy), while this is on the
+    /// battlefield.
+    pub opponent_discard_top: bool,
     /// `pronoun he`: how the text refers to the card after naming it.
     pub pronoun: Option<Pronoun>,
     /// `noun permanent`: the noun the card's text calls itself by ("When
@@ -637,6 +643,7 @@ impl Card {
             flash_cleanup: false,
             opponent_discard_enters: false,
             opponent_discard_counters: 0,
+            opponent_discard_top: false,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -1052,6 +1059,10 @@ pub enum CountExpr {
     /// `mana value of the spell`: "the spell's mana value", the triggering
     /// spell's as `TriggerStat` with `spell` (Dovescape).
     TheSpellStat(antikythera_core::card::Stat),
+    /// `mana value of that Aura`: the triggering Aura's mana value, as
+    /// `TriggerStat`, printed "that Aura" ("an Aura card with mana value
+    /// less than or equal to that Aura", Light-Paws, Emperor's Voice).
+    ThatAuraManaValue,
     /// `power of attached`: what the source enchants or equips, "its
     /// power".
     AttachedStat(antikythera_core::card::Stat),
@@ -1703,6 +1714,10 @@ pub struct AltCost {
     /// If you attacked this turn, you may pay {U} rather than pay this
     /// spell's mana cost." (Admiral's Order); wording only.
     pub label: Option<String>,
+    /// `alternative cost flash if ...`: "... you may cast this creature
+    /// without paying its mana cost and as though it had flash." (Qasali
+    /// Ambusher): cast for this cost, any time an instant could be.
+    pub flash: bool,
 }
 
 /// `cast from graveyard [while <cond> | if <cond> | at max speed] [for
@@ -12002,6 +12017,9 @@ pub enum Effect {
         /// `... without power-up`: "During that turn, power-up abilities
         /// can't be activated." (Kang the Conqueror).
         no_powerup: bool,
+        /// `... with damage unpreventable`: "During that turn, damage
+        /// can't be prevented." (Alchemist's Gambit).
+        unpreventable: bool,
     },
     /// `after this phase, additional combat phase`: "After this phase,
     /// there is an additional combat phase."; `after this main phase,

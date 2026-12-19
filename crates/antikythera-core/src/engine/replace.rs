@@ -1845,6 +1845,7 @@ impl GameState {
     pub(super) fn damage_unpreventable(&self, combat: bool, source: ObjId) -> bool {
         self.this_way.as_ref().is_some_and(|l| l.unpreventable)
             || self.rule_in_force(RuleKind::DamageCantBePrevented)
+            || self.unpreventable_turn
             || (combat && self.rule_in_force(RuleKind::CombatDamageCantBePrevented))
             || self.player_static_sources > 0 && self.source_unpreventable(combat, source)
     }

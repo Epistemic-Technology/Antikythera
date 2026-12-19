@@ -3132,6 +3132,10 @@ pub struct GameState {
     /// their move to a graveyard asks which applies first, wherever the
     /// card is.
     pub own_graveyard_replacers: u32,
+    /// Cards in the game with "If a spell or ability an opponent controls
+    /// causes you to discard a card, you may reveal that card and put it
+    /// on top of your library" (Nephalia Academy): a discard may ask.
+    pub discard_top_cards: u32,
     /// Cards in the game that are something more anywhere but on the
     /// battlefield (`CardDef::off_battlefield`, Grist, the Hunger Tide): 0
     /// in almost every game, keeping `base_characteristics` a plain copy.
@@ -3672,6 +3676,12 @@ pub struct GameState {
     /// "During that turn, power-up abilities can't be activated": this
     /// turn is such an extra turn.
     pub no_powerup_turn: bool,
+    /// The extra turns (by their place in `extra_turns`) during which
+    /// damage can't be prevented (Alchemist's Gambit).
+    pub unpreventable_extra: Vec<usize>,
+    /// "During that turn, damage can't be prevented": this turn is such
+    /// an extra turn (CR 615.12).
+    pub unpreventable_turn: bool,
     /// This turn is an extra turn (CR 500.7): "Medomai can't attack
     /// during extra turns." (`StaticCondition::ExtraTurn`).
     pub extra_turn_now: bool,
@@ -6261,6 +6271,8 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.dredge_cards > 0
+            // Nephalia Academy asks as a discard happens.
+            || self.discard_top_cards > 0
             // A cost of several permanents of the player's choice asks
             // for each as it is paid (CR 601.2h): a spell's, at whichever
             // action finishes casting it, or an ability's being activated

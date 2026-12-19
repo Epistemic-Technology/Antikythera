@@ -1759,6 +1759,7 @@ impl P {
             flash_cleanup: false,
             opponent_discard_enters: false,
             opponent_discard_counters: 0,
+            opponent_discard_top: false,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -1997,6 +1998,9 @@ impl P {
             "alternative" => {
                 self.pos += 1;
                 self.expect_word("cost")?;
+                // `alternative cost flash if ...`: "... without paying its
+                // mana cost and as though it had flash" (Qasali Ambusher).
+                let flash = self.eat_word("flash");
                 // `sacrifice 2 Mountain`: the count, then a cost of one.
                 let mut count = 1;
                 // `each other player gains 6 life`: a cost part of its own,
@@ -2014,6 +2018,7 @@ impl P {
                             others_gain,
                             cond_late: false,
                             label: None,
+                            flash,
                         });
                         return self.end_stmt();
                     }
@@ -2049,12 +2054,16 @@ impl P {
                     return self.fail("a count needs a permanent to sacrifice");
                 }
                 let cond_late = !cost.conditions.is_empty() && self.eat_word("late");
+                if flash && !(cost.mana.is_empty() && cost.sacrifice.is_none()) {
+                    return self.fail("`alternative cost flash` takes no cost, only a condition");
+                }
                 card.alt_cost = Some(crate::ast::AltCost {
                     cost,
                     count,
                     others_gain,
                     cond_late,
                     label: None,
+                    flash,
                 });
                 self.end_stmt()
             }
@@ -2151,6 +2160,21 @@ impl P {
                 self.pos += 1;
                 card.cast_only_label = Some(self.string()?);
                 self.card_statement(card)
+            }
+            "discarded"
+                if self.at_words(&[
+                    "discarded",
+                    "by",
+                    "opponent",
+                    "may",
+                    "reveal",
+                    "to",
+                    "top",
+                ]) =>
+            {
+                self.pos += 7;
+                card.opponent_discard_top = true;
+                self.end_stmt()
             }
             "discarded" if self.at_words(&["discarded", "by", "opponent", "enters"]) => {
                 self.pos += 4;
@@ -18544,10 +18568,13 @@ impl P {
                     self.expect_word("turns")?;
                 }
                 let no_powerup = self.eat_words(&["without", "power-up"]);
+                let unpreventable =
+                    !no_powerup && self.eat_words(&["with", "damage", "unpreventable"]);
                 Ok(Effect::ExtraTurns {
                     who: subject,
                     n,
                     no_powerup,
+                    unpreventable,
                 })
             }
             "doesn't" => {
@@ -24593,6 +24620,11 @@ impl P {
                     if g.same == Some(SameRef::ManaValueAtMostPower) {
                         filter.same = g.same;
                     }
+                    // "... and with a different name than each Aura you
+                    // control" (Light-Paws, Emperor's Voice).
+                    if filter.name_unlike.is_none() {
+                        filter.name_unlike = g.name_unlike;
+                    }
                 }
                 // "a basic land card or a Gate card": the alternative as its
                 // own noun.
@@ -26464,6 +26496,16 @@ impl P {
         }
         // `mana value of the spell`: "the spell's mana value", the
         // triggering spell's (Dovescape).
+        // `mana value of that Aura` (Light-Paws, Emperor's Voice).
+        if self.in_trigger
+            && stat == Stat::ManaValue
+            && at(0).as_deref() == Some("that")
+            && at(1).as_deref() == Some("aura")
+            && !self.no_trigger_obj
+        {
+            self.pos += len + 2;
+            return Some(CountExpr::ThatAuraManaValue);
+        }
         if self.in_trigger
             && at(0).as_deref() == Some("the")
             && at(1).as_deref() == Some("spell")
