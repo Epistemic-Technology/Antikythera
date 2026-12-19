@@ -8,7 +8,7 @@ use smallvec::SmallVec;
 
 use super::replace::{Enter, Proposed};
 use crate::card::CounterKind;
-use crate::card::{CardRef, DefFlags, Keyword, TurnEvent};
+use crate::card::{AbilityId, CardRef, DefFlags, Keyword, TurnEvent};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{
@@ -1433,6 +1433,7 @@ impl GameState {
                 to_hand: false,
                 chosen: false,
                 turn: self.turn_number,
+                on_return: None,
             });
         }
         // "You may play that card until you exile another card with this
@@ -1632,15 +1633,16 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn return_exiled_until(&mut self, left: ObjId) {
-        let mut back: SmallVec<[(ObjId, bool); 2]> = SmallVec::new();
+        type Back = (ObjId, bool, Option<(AbilityId, PlayerId, CardRef)>);
+        let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
             let mine = l.until && l.source == left;
             if mine {
-                back.push((l.card, l.to_hand));
+                back.push((l.card, l.to_hand, l.on_return));
             }
             !mine
         });
-        for (card, to_hand) in back {
+        for (card, to_hand, on_return) in back {
             if let Some(o) = self.objects.get(card)
                 && o.zone == Zone::Exile
             {
@@ -1649,7 +1651,31 @@ impl GameState {
                     // CR 610.3: to its owner's hand, where it was.
                     self.move_object(card, Zone::Hand, false);
                 } else {
-                    self.put_onto_battlefield_with(card, owner, Enter::default());
+                    let new = self.put_onto_battlefield_with(card, owner, Enter::default());
+                    // "When an exiled card enters under your control this
+                    // way, ..." (Lagrella, the Magpie): a delayed ability
+                    // (CR 603.7) about the card that came back, if it came
+                    // back under that player's control.
+                    if let Some((ability, controller, def)) = on_return
+                        && self.objects.get(new).is_some_and(|o| {
+                            o.zone == Zone::Battlefield && o.controller == controller
+                        })
+                    {
+                        let timestamp = self.tick();
+                        self.pending_triggers.push(crate::state::PendingTrigger {
+                            controller,
+                            ability: crate::state::StackAbility {
+                                ability,
+                                source: left,
+                                def,
+                                trigger_obj: Some(new),
+                                trigger_player: None,
+                                trigger_amount: 0,
+                            },
+                            timestamp,
+                            trigger_other: None,
+                        });
+                    }
                 }
             }
         }

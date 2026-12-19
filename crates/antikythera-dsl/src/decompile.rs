@@ -2953,6 +2953,9 @@ impl Decompiler<'_> {
                 self.sentences(inner),
             ),
             CoreEffect::Otherwise(inner) => Effect::Otherwise(self.sentences(inner)),
+            CoreEffect::OnExiledReturn(ability) => Effect::WhenExiledReturns(Box::new(
+                self.effect(&CoreEffect::Reflexive(*ability)),
+            )),
             CoreEffect::Reflexive(ability) => {
                 let AbilityDef::Triggered(t) = self.pool.ability(*ability) else {
                     panic!("reflexive ability is not triggered");

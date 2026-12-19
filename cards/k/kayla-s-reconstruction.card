@@ -1,0 +1,6 @@
+card "Kayla's Reconstruction" {
+  oracle_id 43bae4b3-57e8-4d9a-9d1b-9805b0e0fff5
+  cost {X}{W}{W}{W}
+  type Sorcery
+  spell: dig 7 take x andor artifact or creature with mana value 3 or less card may onto battlefield rest bottom random
+}

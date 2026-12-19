@@ -5880,6 +5880,10 @@ pub enum StaticCond {
     /// triggering creature's power now against the source's
     /// (`StaticCondition::TriggerIs` with `SameWhat::GreaterPower`).
     TriggerPowerGreater,
+    /// `that creature power greater than this short`: "that creature's
+    /// power is greater than this creature's" (Pelt Collector; wording
+    /// only, the same condition).
+    TriggerPowerGreaterShort,
     /// `this isnt token`: "it isn't a token" (Sphinx of False
     /// Conclusions); `this is nontoken` prints "it's not a token".
     IsntToken,
@@ -9844,6 +9848,13 @@ pub enum Effect {
         won: bool,
         reflexive: Box<Effect>,
     },
+    /// `when exiled card enters under your control this way, <sentences>`
+    /// after `exile ... until this leaves`: "When an exiled card enters
+    /// under your control this way, ..." (Lagrella, the Magpie): a delayed
+    /// ability (CR 603.7) triggering as each card exiled that way returns
+    /// under your control, that card its "it"; `reflexive` is its
+    /// `WhenYouDo` (`CoreEffect::OnExiledReturn` once compiled).
+    WhenExiledReturns(Box<Effect>),
     /// `clash`: "clash with an opponent" (CR 701.23); what happens if the
     /// clash is won is the next sentence, `if you win, <sentence>`.
     Clash,

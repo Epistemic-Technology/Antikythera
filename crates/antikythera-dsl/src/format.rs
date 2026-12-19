@@ -1822,6 +1822,7 @@ impl Fmt {
                 }
                 match separator {
                     Some(Recipient::EachOpponent) => s.push_str(" separated by opponent"),
+                    Some(Recipient::AnOpponent) => s.push_str(" separated by chosen opponent"),
                     Some(o) => {
                         let _ = write!(s, " separated by {}", self.recipient(*o, t));
                     }
@@ -4890,6 +4891,11 @@ impl Fmt {
             Effect::IfFlipTails(inner) => format!("if tails, {}", self.line(inner, t)),
             Effect::IfLostFlip(inner) => {
                 format!("if you lose the flip, {}", self.line(inner, t))
+            }
+            Effect::WhenExiledReturns(reflexive) => {
+                let body = self.effect(reflexive, t);
+                let body = body.strip_prefix("when you do").unwrap_or(&body);
+                format!("when exiled card enters under your control this way{body}")
             }
             Effect::WhenFlip { won, reflexive } => {
                 let body = self.effect(reflexive, t);
@@ -13354,6 +13360,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::EnteredUnderYourControl => "it entered under your control".to_string(),
         StaticCond::CardIs(fl) => format!("card is {}", filter(fl)),
         StaticCond::TriggerPowerGreater => "that creature power greater than this".to_string(),
+        StaticCond::TriggerPowerGreaterShort => {
+            "that creature power greater than this short".to_string()
+        }
         StaticCond::IsNoun(n, fl) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],

@@ -8868,6 +8868,13 @@ pub enum Effect {
     /// `TriggerSpec::Reflexive`), that triggers if the optional action
     /// before happened; its targets are chosen as it is put on the stack.
     Reflexive(AbilityId),
+    /// "When an exiled card enters under your control this way, put two
+    /// +1/+1 counters on it." (Lagrella, the Magpie; CR 603.7): after an
+    /// exile "until this leaves the battlefield", a delayed ability
+    /// (registered like a reflexive one, `TriggerSpec::Reflexive`) that
+    /// triggers as each card the source exiled that way returns under the
+    /// effect's controller's control; the card is its triggering object.
+    OnExiledReturn(AbilityId),
     /// "[these] unless [payer] pays {2}": the payer may pay; if they
     /// don't, the effects happen. `discard` cards of the payer's choice
     /// are part of the payment ("unless that player discards a card",

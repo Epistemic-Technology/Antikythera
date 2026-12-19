@@ -1,0 +1,221 @@
+# played-4: Modern cards that see tournament play (2026-12-19).
+
+# ---- Sauron's Ransom ---------------------------------------------------------
+# "Choose an opponent. They look at the top four cards of your library and
+# separate them into a face-down pile and a face-up pile. Put one pile into
+# your hand and the other into your graveyard. The Ring tempts you."
+
+scenario "Sauron's Ransom: the opponent separates, you take a pile, the Ring tempts you" {
+  battlefield A: 2 "Island", "Swamp", "Grizzly Bears"
+  hand A: "Sauron's Ransom"
+  library A: "Shock", "Lightning Bolt", "Giant Growth", "Murder", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sauron's Ransom"
+  turn 1 B: choose "Murder"
+  turn 1 B: choose done
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Shock"
+  assert graveyard A contains "Murder"
+  assert library A count 1
+  assert tempted A 1
+  assert ring_bearer A "Grizzly Bears"
+}
+
+scenario "Sauron's Ransom: the opponent may put all four in one pile" {
+  battlefield A: 2 "Island", "Swamp"
+  hand A: "Sauron's Ransom"
+  library A: "Shock", "Lightning Bolt", "Giant Growth", "Murder", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sauron's Ransom"
+  turn 1 B: choose "Shock"
+  turn 1 B: choose "Lightning Bolt"
+  turn 1 B: choose "Giant Growth"
+  turn 1 B: choose "Murder"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 5
+  assert tempted A 1
+}
+
+# ---- Mindslaver --------------------------------------------------------------
+# "{4}, {T}, Sacrifice Mindslaver: You control target player during that
+# player's next turn."
+
+scenario "Mindslaver: sacrificed, you make the target player's decisions during their next turn" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Mindslaver"
+  # B's turn: A makes B's decisions and attacks A with B's creature.
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 18
+}
+
+scenario "Mindslaver: only that player's next turn; the turn after is theirs again" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 5 precombat_main
+  assert life A 20
+  turn 6 B: attack "Grizzly Bears"
+  run_to turn 6 end
+  assert life A 18
+}
+
+# ---- Lagrella, the Magpie ----------------------------------------------------
+# "When Lagrella enters, exile any number of other target creatures
+# controlled by different players until Lagrella leaves the battlefield.
+# When an exiled card enters under your control this way, put two +1/+1
+# counters on it."
+
+scenario "Lagrella: exiles one of yours and one of theirs; when it dies, yours returns with two counters, theirs without" {
+  battlefield A: "Forest", "Plains", "Island", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Lagrella, the Magpie"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lagrella, the Magpie"
+  turn 1 A: trigger "Lagrella, the Magpie" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Lagrella, the Magpie"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Lagrella: two targets controlled by the same player are refused" {
+  battlefield A: "Forest", "Plains", "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Lagrella, the Magpie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lagrella, the Magpie"
+  illegal turn 1 A: trigger "Lagrella, the Magpie" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Lagrella: one target is enough" {
+  battlefield A: "Forest", "Plains", "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Lagrella, the Magpie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lagrella, the Magpie"
+  turn 1 A: trigger "Lagrella, the Magpie" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Lagrella: a creature you control but don't own returns to its owner, with no counters" {
+  battlefield A: 3 "Forest", 2 "Plains", 2 "Island", 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lagrella, the Magpie", "Act of Treason", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lagrella, the Magpie"
+  turn 1 A: trigger "Lagrella, the Magpie" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Lagrella, the Magpie"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# ---- Kayla's Reconstruction --------------------------------------------------
+# "Look at the top seven cards of your library. Put up to X artifact and/or
+# creature cards with mana value 3 or less from among them onto the
+# battlefield. Put the rest on the bottom of your library in a random order."
+
+scenario "Kayla's Reconstruction X=2: two cheap artifact or creature cards onto the battlefield, not a third" {
+  battlefield A: 5 "Plains"
+  hand A: "Kayla's Reconstruction"
+  library A: "Hill Giant", "Ornithopter", "Sol Ring", "Grizzly Bears", "Forest", "Forest", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kayla's Reconstruction" x 2
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Grizzly Bears"
+  assert library A contains "Sol Ring"
+  assert library A contains "Hill Giant"
+  assert library A count 6
+  assert graveyard A count 1
+}
+
+scenario "Kayla's Reconstruction: up to X, so fewer may be taken" {
+  battlefield A: 6 "Plains"
+  hand A: "Kayla's Reconstruction"
+  library A: "Ornithopter", "Sol Ring", "Grizzly Bears", "Forest", "Forest", "Forest", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kayla's Reconstruction" x 3
+  turn 1 A: choose "Sol Ring"
+  turn 1 A: choose decline
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+  assert library A count 7
+}
+
+# ---- Pelt Collector ----------------------------------------------------------
+# "Whenever another creature you control enters or dies, if that creature's
+# power is greater than this creature's, put a +1/+1 counter on this
+# creature. As long as this creature has three or more +1/+1 counters on
+# it, it has trample."
+
+scenario "Pelt Collector: a bigger creature entering gives a counter, an equal one doesn't" {
+  battlefield A: "Pelt Collector", 4 "Forest"
+  hand A: "Grizzly Bears", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Pelt Collector" +1/+1 1
+  assert power "Pelt Collector" 2
+}
+
+scenario "Pelt Collector: a bigger creature you control dying gives a counter" {
+  battlefield A: "Pelt Collector", "Grizzly Bears"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Pelt Collector" +1/+1 1
+}
+
+scenario "Pelt Collector: two creatures entering at once; the second trigger finds it too big (ruling)" {
+  battlefield A: "Pelt Collector", 5 "Plains"
+  hand A: "Kayla's Reconstruction"
+  library A: "Grizzly Bears", "Grizzly Bears", "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kayla's Reconstruction" x 2
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Pelt Collector" +1/+1 1
+}
+
+scenario "Pelt Collector: trample with three counters, not with two" {
+  battlefield A: "Pelt Collector" with 2 +1/+1, 6 "Forest"
+  hand A: "Craw Wurm"
+  start turn 1 A precombat_main
+  assert has not "Pelt Collector" trample
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 end
+  assert counters "Pelt Collector" +1/+1 3
+  assert has "Pelt Collector" trample
+}

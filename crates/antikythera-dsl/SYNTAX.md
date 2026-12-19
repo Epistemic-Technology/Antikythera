@@ -4544,7 +4544,12 @@ other card exiled with this Vehicle ...", Mysterious Limousine).
 `exile <what> until this leaves` ("exile target creature an opponent
 controls until this enchantment leaves the battlefield", CR 610.3: nothing
 is exiled if the source has already left, and the card returns under its
-owner's control as soon as it leaves), `return exiled card to battlefield`
+owner's control as soon as it leaves; a following `when exiled card
+enters under your control this way, put 2 +1/+1 counters on it` prints
+"When an exiled card enters under your control this way, put two +1/+1
+counters on it." (Lagrella, the Magpie): a delayed ability, CR 603.7,
+triggering for each of those cards that returns under the ability's
+controller's control, the card its "it"), `return exiled card to battlefield`
 ("return the exiled card to the battlefield under its owner's control":
 what this permanent's own exiling triggered ability exiled, CR 607.2a, as
 in Journey to Nowhere; a flickered permanent is a new object and links
@@ -5586,7 +5591,11 @@ your hand" (with one card left over, `dig 3 take 2 card rest graveyard`,
 (a number expression, X the spell's), "Put X cards from among them into
 your hand", and a count `2 times X` prints "Look at twice X cards from the
 top of your library" (Stargaze: `dig 2 times X take X card rest
-graveyard`); `take any creature card may revealing`: "You may reveal any
+graveyard`); with a filter and `may`, up to X: `dig 7 take x andor
+artifact or creature with mana value 3 or less card may onto battlefield
+rest bottom random` ("Put up to X artifact and/or creature cards with
+mana value 3 or less from among them onto the battlefield. Put the rest
+...", Kayla's Reconstruction, each card asked in turn); `take any creature card may revealing`: "You may reveal any
 number of creature cards from among them and put the revealed cards into
 your hand"; `take creature card and land card may`: "a creature card
 and/or a land card" (one of each); `rest bottom random`: "in a random
@@ -5797,7 +5806,11 @@ library. An opponent separates those cards into two piles. Put one pile
 into your hand and the other into your graveyard."; `piles look 4
 face-down separated by target opponent`: "Target opponent looks at the
 top four cards of your library and separates them into a face-down pile
-and a face-up pile. Put one pile ..."; `X plus 1` prints "X plus one"):
+and a face-up pile. Put one pile ..."; `piles look 4 face-down separated
+by chosen opponent`: "Choose an opponent. They look at the top four cards
+of your library and separate them into a face-down pile and a face-up
+pile. Put one pile ..." (Sauron's Ransom; with two players, the
+opponent); `X plus 1` prints "X plus one"):
 the separator puts cards into the first (face-down) pile one at a time
 (`choose "X"`, then `choose done` in scenarios; unscripted, all of them),
 the rest making the second, which is revealed to every player when face
@@ -8934,7 +8947,7 @@ player) pairs.
 |---|---|
 | `triggered whenever you scry: tap up to that much target nonland permanent` | "Whenever you scry, tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way." (Elvish Mariner, Elrond, Master of Healing; CR 701.22a): the scry trigger's amount bounds the group, printed as X. |
 | `up to count where times kicked target creature card from your graveyard` | "up to X target creature cards from your graveyard, where X is the number of times this enchantment was kicked" (Marshal's Anthem): a "where X is" count as a group's maximum, known as the targets are chosen. |
-| `then if that creature power greater than this, put 1 +1/+1 counter on this` | "Then if that creature's power is greater than Yorvo's power, put another +1/+1 counter on Yorvo." (Yorvo, Lord of Garenbrig): the triggering creature's power now against the source's (as it last existed); the source is named again and the counter is "another". |
+| `then if that creature power greater than this, put 1 +1/+1 counter on this` | "Then if that creature's power is greater than Yorvo's power, put another +1/+1 counter on Yorvo." (Yorvo, Lord of Garenbrig): the triggering creature's power now against the source's (as it last existed); the source is named again and the counter is "another". As a trigger's condition, `whenever other creature you control enters or dies if that creature power greater than this short: ...` prints "Whenever another creature you control enters or dies, if that creature's power is greater than this creature's, ..." (Pelt Collector; `short` drops the second "power"): checked as it triggers and as it resolves (CR 603.4), a creature that died or left by its last known power. |
 | `if count below 2 discarded this way, you draw count equal difference 2 discarded this way cards` | "If fewer than two cards were discarded this way, you draw cards equal to the difference." (Skull Raid): `count below N <count>` after `if` with a "this way" count (no longer read as a "this way" check), and `difference N <this-way count>`. |
 | `remove all flood counters from this; if count below 1 counters removed this way, put 1 flood counter on this and draw 1 card; otherwise, ...` | "If no counters were removed this way, put a flood counter on this enchantment and draw a card. Otherwise, ..." (Bounty of the Luxa): the number removed is the resolution's X; the source is named again. |
 | `if count 4 nontoken permanent you control returned this way, ...` | "If you return four or more nontoken permanents you control this way, ..." (Flood of Tears): returned to hand by the resolution, judged as they last existed. |

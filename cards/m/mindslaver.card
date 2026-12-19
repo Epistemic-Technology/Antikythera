@@ -1,0 +1,6 @@
+card "Mindslaver" {
+  oracle_id a806f4ee-f48a-46c3-8772-5aaabebe4c7e
+  cost {6}
+  type Legendary Artifact
+  activated {4}, {T}, sacrifice this: you control target player during their next turn
+}

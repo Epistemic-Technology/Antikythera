@@ -2276,6 +2276,12 @@ pub struct LinkedExile {
     /// The turn it was exiled with the source ("cards exiled with Maralen
     /// this turn", `PlayExiledMore::this_turn`).
     pub turn: u32,
+    /// "When an exiled card enters under your control this way, put two
+    /// +1/+1 counters on it." (Lagrella, the Magpie;
+    /// `Effect::OnExiledReturn`): the delayed ability, its controller
+    /// and the source's definition, triggering as the card returns
+    /// under that player's control.
+    pub on_return: Option<(AbilityId, PlayerId, CardRef)>,
 }
 
 impl Moved {

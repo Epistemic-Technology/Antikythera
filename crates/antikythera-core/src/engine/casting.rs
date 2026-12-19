@@ -8317,6 +8317,7 @@ impl GameState {
                         to_hand: false,
                         chosen: false,
                         turn: self.turn_number,
+                        on_return: None,
                     });
                 }
             }
@@ -15350,6 +15351,7 @@ impl GameState {
                     to_hand: false,
                     chosen: false,
                     turn: self.turn_number,
+                    on_return: None,
                 });
             }
         }
@@ -28072,6 +28074,22 @@ impl GameState {
             }
             // CR 603.12: the reflexive ability triggers now and goes on the
             // stack the next time a player would receive priority.
+            // CR 603.7: the cards the source exiled "until" carry the
+            // delayed ability back with them (`return_exiled_until`).
+            Effect::OnExiledReturn(ability) => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .expect("a resolving ability or its last known information exists");
+                let source = ctx.source;
+                for l in &mut self.linked_exiles {
+                    if l.source == source && l.until && l.on_return.is_none() {
+                        l.on_return = Some((*ability, ctx.controller, def));
+                    }
+                }
+            }
             Effect::Reflexive(ability) => {
                 if ctx.did {
                     let def = self

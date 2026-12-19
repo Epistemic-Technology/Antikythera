@@ -15258,6 +15258,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Some(Recipient::EachOpponent) if *reveal => format!(
                     "reveal the top {n} cards of your library. An opponent separates those cards into {into}. {put}"
                 ),
+                // Sauron's Ransom: the controller chooses the opponent
+                // (the first opponent: two players, KNOWN-ISSUES section 4).
+                Some(Recipient::AnOpponent) => format!(
+                    "choose an opponent. They {} the top {n} cards of your library and separate them into {into}. {put}",
+                    if *reveal { "reveal" } else { "look at" },
+                ),
                 Some(o) => {
                     let who = ctx.subj(*o);
                     let verb = if *reveal { "reveals" } else { "looks at" };
@@ -15771,14 +15777,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "Put X cards from among them into your hand and the rest into
             // your graveyard." (Stargaze).
-            if let Some(k) = take_num {
+            if let (Some(k), None) = (take_num, filter) {
                 return Clause::imperative(format!(
                     "{head}. Put {} cards from among them into your hand and {}",
                     count_words(*k, "one"),
                     rest("the rest")
                 ));
             }
-            let several = *take != 1 || also.is_some();
+            let several = *take != 1 || also.is_some() || take_num.is_some();
             // "a creature card and/or a land card", "up to two instant
             // and/or sorcery cards", "any number of creature cards".
             let what = filter.as_ref().map(|f| {
@@ -15795,6 +15801,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "{} and/or {}",
                         card_filter_a(f, ctx.card),
                         card_filter_a(a, ctx.card)
+                    )
+                } else if let Some(k) = take_num {
+                    // "up to X artifact and/or creature cards with mana
+                    // value 3 or less" (Kayla's Reconstruction).
+                    let plural = cards_phrase(f, ctx.card, true);
+                    let kind = match plural.split_once(" cards") {
+                        Some((a, b)) => format!("{} cards{b}", a.replace(" or ", " and/or ")),
+                        None => plural,
+                    };
+                    format!(
+                        "{}{} {kind}",
+                        if *optional { "up to " } else { "" },
+                        count_words(*k, "one")
                     )
                 } else if *take == 1 && *at_random {
                     // "a random creature card".
@@ -15990,7 +16009,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "Put"
                     }
                 } else if *optional
-                    && (*take == 1 || *take == crate::ast::ANY_NUMBER || *reword)
+                    && ((*take == 1 && take_num.is_none())
+                        || *take == crate::ast::ANY_NUMBER
+                        || *reword)
                     // "Put any number of nonland permanent cards with total
                     // mana value 4 or less ..." (Ao, the Dawn Sky).
                     && !(total_mv.is_some() && *take == crate::ast::ANY_NUMBER && !*reword)
@@ -20062,6 +20083,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         // "When you win the flip, copy that spell. ... When you lose the
         // flip, Breeches deals ..." (CR 603.12).
+        Effect::WhenExiledReturns(reflexive) => {
+            let mut c = clause(reflexive, ctx);
+            if let Some(rest) = c.text.strip_prefix("when you do") {
+                c.text = format!("when an exiled card enters under your control this way{rest}");
+            }
+            c
+        }
         Effect::WhenFlip { won, reflexive } => {
             let mut c = clause(reflexive, ctx);
             let head = if *won {
@@ -39541,6 +39569,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "that creature's power is greater than {}'s power",
             this_ref(card)
         ),
+        StaticCond::TriggerPowerGreaterShort => {
+            format!("that creature's power is greater than {}'s", this_ref(card))
+        }
         StaticCond::IsNoun(n, f) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],

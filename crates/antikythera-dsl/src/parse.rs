@@ -9028,6 +9028,10 @@ impl P {
         if self.in_trigger
             && self.eat_words(&["that", "creature", "power", "greater", "than", "this"])
         {
+            // "... than this creature's" (Pelt Collector).
+            if self.eat_word("short") {
+                return Ok(StaticCond::TriggerPowerGreaterShort);
+            }
             return Ok(StaticCond::TriggerPowerGreater);
         }
         if self.eat_words(&[
@@ -13043,6 +13047,9 @@ impl P {
         let separator = if self.eat_words(&["separated", "by"]) {
             if self.eat_word("opponent") {
                 Some(Recipient::EachOpponent)
+            } else if self.eat_words(&["chosen", "opponent"]) {
+                // "Choose an opponent. They look at ..." (Sauron's Ransom).
+                Some(Recipient::AnOpponent)
             } else {
                 Some(self.recipient()?)
             }
@@ -15068,6 +15075,16 @@ impl P {
                 won,
                 reflexive: Box::new(e?),
             });
+        }
+        // "When an exiled card enters under your control this way, ..."
+        // (Lagrella, the Magpie): a delayed ability on the cards exiled
+        // "until this leaves" just before.
+        if self.at_words(&[
+            "when", "exiled", "card", "enters", "under", "your", "control", "this", "way",
+        ]) {
+            self.pos += 9;
+            let e = self.reflexive_body()?;
+            return Ok(Effect::WhenExiledReturns(Box::new(e)));
         }
         // "when you do, ...": a reflexive trigger (CR 603.12) after an
         // optional action, with targets of its own.
@@ -23277,15 +23294,15 @@ impl P {
                     None
                 };
                 let all = self.eat_word("all");
-                // `take X card`: "Put X cards from among them" (Stargaze).
-                let take_num = if !all
-                    && self.word_at(0).is_some_and(|w| w.eq_ignore_ascii_case("x"))
-                    && self.word_at(1).as_deref() == Some("card")
-                {
-                    Some(self.num()?)
-                } else {
-                    None
-                };
+                // `take X card`: "Put X cards from among them" (Stargaze);
+                // `take X creature card may ...`: "Put up to X creature
+                // cards ..." (Kayla's Reconstruction).
+                let take_num =
+                    if !all && self.word_at(0).is_some_and(|w| w.eq_ignore_ascii_case("x")) {
+                        Some(self.num()?)
+                    } else {
+                        None
+                    };
                 let take = if matches!(self.peek(), Some(Tok::Num(_))) {
                     self.number()?
                 } else if self.eat_word("any") {

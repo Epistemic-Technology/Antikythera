@@ -1,0 +1,7 @@
+card "Lagrella, the Magpie" {
+  oracle_id 6a98b586-5187-48a1-bde3-f6141f3e9cb1
+  cost {G}{W}{U}
+  type Legendary Creature — Human Soldier
+  pt 2/3
+  triggered when this enters: exile any number of another target creature controlled by different players until this leaves; when exiled card enters under your control this way, put 2 +1/+1 counters on it
+}

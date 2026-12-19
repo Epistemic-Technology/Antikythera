@@ -23,19 +23,19 @@ open faults are in `KNOWN-ISSUES.md`.
 |---|---|---|
 | Casting and costs | 36 | 217 |
 | Mana and payment | 18 | 40 |
-| Targets and filters | 38 | 157 |
-| Triggered abilities | 61 | 240 |
+| Targets and filters | 38 | 156 |
+| Triggered abilities | 61 | 238 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 75 | 286 |
+| Zones, digs and searches | 75 | 284 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 27 |
-| Players, life and multiplayer | 32 | 122 |
+| Players, life and multiplayer | 32 | 120 |
 | Keyword mechanics | 41 | 142 |
-| Choices and randomness | 33 | 115 |
+| Choices and randomness | 33 | 114 |
 | Counts, conditions and one-off effects | 25 | 138 |
 | Wording families and the rest | 21 | 169 |
 
@@ -432,9 +432,9 @@ open faults are in `KNOWN-ISSUES.md`.
   each. Cards: Martial Impetus ("attacking one of your opponents"); Coils of
   the Medusa ("blocking enchanted creature"); Lullmage's Domination (a "whose"
   clause).
-- **One target per opponent or per player.** [3] "For each opponent, ...
+- **One target per opponent or per player.** [2] "For each opponent, ...
   target ... that player controls"; exactly one target for each player. Cards:
-  Diluvian Primordial; Vaevictis Asmadi, the Dire; Lagrella, the Magpie.
+  Diluvian Primordial; Vaevictis Asmadi, the Dire.
 - **Comparisons between two targets.** [3] A second target restricted by the
   first. Cards: Daring Thief ("shares a card type with it"); Puca's Mischief
   ("mana value equal or lesser"); Rivals' Duel ("share no creature types").
@@ -577,11 +577,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Valgavoth, Harrower of Souls; Mishra, Excavation Prodigy ("you discard one
   or more artifact cards"); Ob Nixilis, Captive Kingpin ("one or more
   opponents each lose exactly 1 life").
-- **The triggering object compared with the source or a revealed card.** [6] A
+- **The triggering object compared with the source or a revealed card.** [5] A
   trigger condition comparing the triggering object's power or mana value with
   the source's or with a revealed card's, including "lesser mana value".
-  Cards: Drizzt Do'Urden (power greater than the source's); Pelt Collector
-  (power comparison in the trigger event); Powerbalance;
+  Cards: Drizzt Do'Urden (power greater than the source's); Powerbalance;
   Rashmi, Eternities Crafter; Saruman of Many Colors; Kiora, Sovereign of the
   Deep.
 - **State triggers.** [6] A trigger on a state being true rather than on an
@@ -640,12 +639,11 @@ open faults are in `KNOWN-ISSUES.md`.
   countering a trigger by its cause. Cards: Gandalf the White (entering and
   leaving the battlefield, with an "or" filter); Hama Pashar, Ruin Seeker (a
   dungeon room ability); Strict Proctor.
-- **Reflexive triggers on a card handled "this way".** [3] A reflexive trigger
+- **Reflexive triggers on a card handled "this way".** [2] A reflexive trigger
   on a card put, exiled, revealed or played by the same effect, sometimes with
   that card as the source. Cards: Vivien's Invocation (the creature just put
   onto the battlefield as the source); Fires of Mount Doom
-  ("when you play a card this way"); Lagrella, the Magpie ("when an exiled
-  card enters this way").
+  ("when you play a card this way").
 - **Excess-damage triggers.** [3] A trigger on a creature or planeswalker
   being dealt excess damage, reading the excess amount. Cards: Aegar, the
   Freezing Flame (an opponent's creature); Fall of Cair Andros; Toralf, God of
@@ -1108,16 +1106,16 @@ open faults are in `KNOWN-ISSUES.md`.
   using another player's library); Knowledge Exploitation; Dead Man's Chest
   (impulse with a counted N); Mimeofacture; Denying Wind; Grinning Totem;
   Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [25] *(wording)* Cards whose dig, reveal or
+- **Digs, reveals and impulses.** [23] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Aethermage's Touch;
   Animist's Awakening; Culmination of Studies; Dead Man's Chest; Mass
   Polymorph; Mirror-Mad Phantasm; Mnemonic Betrayal; Nashi, Moon Sage's Scion;
   Unlucky Witness; Spell Queller (its owner casting the exiled card);
   Quintorius, Loremaster; Skyclave Shade; Rashmi, Eternities Crafter; Plargg,
   Dean of Chaos // Augusta, Dean of Order; Proteus Staff; Runo Stromkirk //
-  Krothuss, Lord of the Deep; Kamahl's Druidic Vow; Kayla's Reconstruction;
+  Krothuss, Lord of the Deep; Kamahl's Druidic Vow;
   Kiora, Sovereign of the Deep; Search for Glory; Elspeth Resplendent;
-  Emergent Sequence; Invasive Surgery; Sauron's Ransom; Goblin Charbelcher.
+  Emergent Sequence; Invasive Surgery; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [17] One card of each
   kind found, several differently-filtered cards (including cards "with
@@ -1713,8 +1711,8 @@ open faults are in `KNOWN-ISSUES.md`.
   Arterial Alchemy; Heidegger, Shinra Executive; Wolfcaller's Howl;
   Rejuvenating Springs (two or more); Spire Garden (two or more); Bountiful
   Promenade (two or more); Luxury Suite (two or more).
-- **Controlling another player or the turn order.** [6] "You control target
-  player during that player's next turn." Cards: Mindslaver; Emrakul, the
+- **Controlling another player or the turn order.** [5] "You control target
+  player during that player's next turn." Cards: Emrakul, the
   Promised End; Opposition Agent; Word of Command; Cruel Entertainment; Aeon
   Engine.
 - **Life-total rules.** [5] Life total "can't change"; a floor of 1; "would
@@ -1764,9 +1762,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Brothers (added); The Abyss (missing).
 - **"Your opponents control" counted in total.** [2] *(wording)* Cards:
   Turbulent Crater; Call the Coppercoats.
-- **"During that player's next turn" for controlling a player.** [2]
+- **"During that player's next turn" for controlling a player.** [1]
   *(wording)* The renderer's wording for a control-of-player effect differs
-  from Oracle's "during that player's next turn". Cards: Mindslaver; Emrakul,
+  from Oracle's "during that player's next turn". Cards: Emrakul,
   the Promised End.
 - **Setting a life total.** [1] "Your life total becomes N". Cards: Enduring
   Angel.
@@ -1948,14 +1946,13 @@ open faults are in `KNOWN-ISSUES.md`.
   graveyard); The Kami War (a card from a graveyard); Devastating Mastery (a
   permanent); Teferi, Temporal Pilgrim (a permanent); Torment of Venom (a
   permanent); Choice of Damnations (a number, then "all but that many").
-- **A chosen or secretly chosen player.** [10] An untargeted "choose an
+- **A chosen or secretly chosen player.** [9] An untargeted "choose an
   opponent" or "choose a player", openly or in secret, that later text reads,
   including "choose an opponent. You and that player each create" and a chosen
   opponent who then makes a decision. Cards: Stalking Leonin; Emissary of
   Grudges; Guardian Archon; Sewer Nemesis; Lost Order of Jarkeld; Triarch
   Stalker; Gluntch, the Bestower; Sylvan Offering (you and that player each
-  create); Benevolent Offering (you and that player each create); Sauron's
-  Ransom (the chosen opponent then decides).
+  create); Benevolent Offering (you and that player each create).
 - **Each player choosing in secret or for themselves.** [10] A number; a card;
   a creature type; a color; war or peace; fame or fortune; friend or foe.
   Cards: Wheel of Misfortune; Menacing Ogre; Stronghold Gambit; Patriarch's

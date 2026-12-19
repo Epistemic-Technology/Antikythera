@@ -1082,8 +1082,8 @@ Right with two players, wrong with three or more.
   `Recipient::AnotherPlayer` ("Choose another player. That player gains
   control of ...") compiles to the opponent; with more than two players the
   effect's controller should choose. Discerning Financier.
-- **"Then choose an opponent" takes the one opponent.** Memories Returning: no
-  choice is offered, which assumes two players.
+- **"Then choose an opponent" takes the one opponent.** Memories Returning and
+  Sauron's Ransom: no choice is offered, which assumes two players.
 
 ## 5. Unconfirmed
 

@@ -1,0 +1,8 @@
+card "Pelt Collector" {
+  oracle_id 2348f3d4-02cc-4611-a7e0-b77604d5f2e8
+  cost {G}
+  type Creature — Elf Warrior
+  pt 1/1
+  triggered whenever other creature you control enters or dies if that creature power greater than this short: put 1 +1/+1 counter on this
+  static as long as this has 3 or more +1/+1 counters, this: has trample
+}

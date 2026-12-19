@@ -4207,7 +4207,7 @@ impl Compiler<'_> {
             StaticCond::StillOnBattlefield => StaticCondition::SourceOnBattlefield,
             StaticCond::EnteredUnderYourControl => StaticCondition::ItEnteredUnderYourControl,
             StaticCond::CardIs(f) => StaticCondition::TriggerIs(self.filter(f)),
-            StaticCond::TriggerPowerGreater => {
+            StaticCond::TriggerPowerGreater | StaticCond::TriggerPowerGreaterShort => {
                 StaticCondition::TriggerIs(antikythera_core::card::ObjFilter {
                     same: Some(antikythera_core::card::Same {
                         of: antikythera_core::card::SameOf::Source,
@@ -7691,6 +7691,21 @@ impl Compiler<'_> {
             // the reflexive ability goes in the flip's branch (CR 603.12),
             // the flip being the last effect so far or the last of an "if
             // you do" just before.
+            Effect::WhenExiledReturns(reflexive) => {
+                let mut tmp = Vec::new();
+                self.effect(reflexive, &mut tmp)?;
+                let until =
+                    |e: &CoreEffect| matches!(e, CoreEffect::ExileLinked { until: true, .. });
+                if !out.iter().any(until) {
+                    return self.err(
+                        "`when exiled card enters under your control this way` needs an `exile ... until this leaves` before it",
+                    );
+                }
+                match tmp.as_slice() {
+                    [CoreEffect::Reflexive(id)] => out.push(CoreEffect::OnExiledReturn(*id)),
+                    _ => return self.err("`when exiled card enters ...`: one plain ability"),
+                }
+            }
             Effect::WhenFlip { won, reflexive } => {
                 let mut tmp = Vec::new();
                 self.effect(reflexive, &mut tmp)?;
