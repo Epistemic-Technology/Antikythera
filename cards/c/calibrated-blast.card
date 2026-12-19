@@ -1,0 +1,7 @@
+card "Calibrated Blast" {
+  oracle_id d9f5fc77-40df-4872-b633-6bf5a22a8831
+  cost {2}{R}
+  type Instant
+  spell: reveal until nonland card; put the revealed on bottom of library random; when you revealed nonland card this way, this deals damage equal mana value of that card to any target
+  flashback {3}{R}{R}
+}

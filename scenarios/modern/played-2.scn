@@ -299,3 +299,329 @@ scenario "Shadow of Mortality above the starting life total costs its full {13}{
   run_to turn 1 end
   assert hand A contains "Shadow of Mortality"
 }
+
+# ---- Kethis, the Hidden Hand -------------------------------------------------
+
+scenario "Kethis, the Hidden Hand: legendary cards in the graveyard may be cast and played this turn" {
+  battlefield A: "Kethis, the Hidden Hand", 2 "Plains"
+  graveyard A: "Isamaru, Hound of Konda", "Isamaru, Hound of Konda", "Thalia, Guardian of Thraben", "Urborg, Tomb of Yawgmoth", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kethis, the Hidden Hand"
+  turn 1 A: wait
+  turn 1 A: check graveyard A count 3
+  turn 1 A: play "Urborg, Tomb of Yawgmoth"
+  turn 1 A: cast "Thalia, Guardian of Thraben" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+  assert battlefield A contains "Urborg, Tomb of Yawgmoth"
+  assert exile A count 2
+}
+
+scenario "Kethis, the Hidden Hand: legendary spells cost {1} less" {
+  battlefield A: "Kethis, the Hidden Hand", "Plains"
+  hand A: "Thalia, Guardian of Thraben"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thalia, Guardian of Thraben"
+  run_to turn 1 end
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+}
+
+scenario "Kethis, the Hidden Hand: a legendary card put into the graveyard later doesn't gain the ability" {
+  battlefield A: "Kethis, the Hidden Hand", "Thalia, Guardian of Thraben", 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  graveyard A: "Isamaru, Hound of Konda", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kethis, the Hidden Hand"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Thalia, Guardian of Thraben"
+  illegal turn 1 postcombat_main A: cast "Thalia, Guardian of Thraben" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Thalia, Guardian of Thraben"
+}
+
+scenario "Kethis, the Hidden Hand: the permission ends with the turn" {
+  battlefield A: "Kethis, the Hidden Hand", 2 "Plains"
+  graveyard A: "Isamaru, Hound of Konda", "Isamaru, Hound of Konda", "Thalia, Guardian of Thraben"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kethis, the Hidden Hand"
+  run_to turn 3 precombat_main
+  illegal turn 3 A: cast "Thalia, Guardian of Thraben" from graveyard
+  run_to turn 3 end
+  assert graveyard A contains "Thalia, Guardian of Thraben"
+}
+
+# ---- Calibrated Blast --------------------------------------------------------
+
+scenario "Calibrated Blast: the revealed nonland card's mana value is the damage, to a target chosen as it's revealed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Calibrated Blast"
+  library A: "Island", "Forest", "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Calibrated Blast"
+  turn 1 A: trigger "Calibrated Blast" targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+  assert library A count 4
+  assert graveyard A contains "Calibrated Blast"
+}
+
+scenario "Calibrated Blast to a player's face" {
+  battlefield A: 3 "Mountain"
+  hand A: "Calibrated Blast"
+  library A: "Island", "Forest", "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Calibrated Blast"
+  turn 1 A: trigger "Calibrated Blast" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "Calibrated Blast with only lands in the library: no reflexive trigger" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Calibrated Blast"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Calibrated Blast"
+  run_to turn 1 end
+  assert life B 20
+  assert stack count 0
+  assert battlefield B contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "Calibrated Blast flashed back from the graveyard, then exiled" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Calibrated Blast"
+  library A: "Island", "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Calibrated Blast" from graveyard
+  turn 1 A: trigger "Calibrated Blast" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains "Calibrated Blast"
+}
+
+# ---- Agadeem's Awakening // Agadeem, the Undercrypt --------------------------
+
+scenario "Agadeem's Awakening with X 3 returns one creature card of each mana value 0 to 3" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Ornithopter", "Llanowar Elves", "Grizzly Bears", "Centaur Courser", "Hill Giant"
+  hand A: "Agadeem's Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Agadeem's Awakening" x 3 targeting "Ornithopter", "Llanowar Elves", "Grizzly Bears", "Centaur Courser"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Centaur Courser"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Agadeem's Awakening can't target two creature cards with the same mana value" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Grizzly Bears", "Grizzly Bears", "Llanowar Elves"
+  hand A: "Agadeem's Awakening"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Agadeem's Awakening" x 2 targeting oldest A "Grizzly Bears", newest A "Grizzly Bears"
+  turn 1 A: cast "Agadeem's Awakening" x 2 targeting oldest A "Grizzly Bears", "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A count 2
+}
+
+scenario "Agadeem's Awakening can't target a creature card above X" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Centaur Courser", "Grizzly Bears"
+  hand A: "Agadeem's Awakening"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Agadeem's Awakening" x 2 targeting "Centaur Courser"
+  turn 1 A: cast "Agadeem's Awakening" x 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Centaur Courser"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Agadeem, the Undercrypt: played paying 3 life, it enters untapped" {
+  hand A: "Agadeem's Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: play "Agadeem, the Undercrypt"
+  turn 1 A: accept "Agadeem, the Undercrypt"
+  run_to turn 1 end
+  assert life A 17
+  assert untapped "Agadeem, the Undercrypt"
+}
+
+# ---- Not of This World -------------------------------------------------------
+
+scenario "Not of This World counters a spell that targets a permanent you control" {
+  battlefield A: 7 "Wastes", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Not of This World"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Not of This World" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Not of This World"
+}
+
+scenario "Not of This World can't target a spell that targets only you" {
+  battlefield A: 7 "Wastes", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Not of This World"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 A: cast "Not of This World" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Not of This World counters an activated ability that targets your creature" {
+  battlefield A: 7 "Wastes", "Llanowar Elves"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Not of This World"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting "Llanowar Elves"
+  turn 2 A: cast "Not of This World" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard A contains "Not of This World"
+}
+
+scenario "Not of This World is free when the spell targets your creature with power 7 or greater" {
+  battlefield A: "Ulamog's Crusher"
+  battlefield B: 2 "Swamp"
+  hand A: "Not of This World"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Ulamog's Crusher"
+  turn 2 A: cast "Not of This World" targeting "Doom Blade" in response to "Doom Blade"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ulamog's Crusher"
+  assert graveyard B contains "Doom Blade"
+}
+
+scenario "Not of This World costs full price when the targeted creature's power is below 7" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand A: "Not of This World"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  illegal turn 2 A: cast "Not of This World" targeting "Doom Blade" in response to "Doom Blade"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# ---- Siren Stormtamer --------------------------------------------------------
+
+scenario "Siren Stormtamer counters a burn spell aimed at you" {
+  battlefield A: "Island", "Siren Stormtamer"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Siren Stormtamer" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Siren Stormtamer"
+}
+
+scenario "Siren Stormtamer can't counter a spell aimed at your opponent's creature" {
+  battlefield A: "Island", "Siren Stormtamer"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 2 A: activate "Siren Stormtamer" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# ---- Yasharn, Implacable Earth -----------------------------------------------
+
+scenario "Yasharn finds a basic Forest and a basic Plains as it enters" {
+  battlefield A: 4 "Savannah"
+  hand A: "Yasharn, Implacable Earth"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yasharn, Implacable Earth"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  assert hand A contains "Plains"
+  assert library A count 2
+}
+
+scenario "Yasharn: no fetchland (life) and no Lotus Petal or Viscera Seer (a nonland sacrifice)" {
+  battlefield A: "Yasharn, Implacable Earth", "Lotus Petal", "Polluted Delta"
+  battlefield B: "Viscera Seer", "Grizzly Bears"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Polluted Delta"
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: check cannot_activate "Lotus Petal"
+  turn 1 end B: check cannot_activate "Viscera Seer"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Lotus Petal"
+  assert battlefield A contains "Polluted Delta"
+}
+
+scenario "Yasharn: a land can still be sacrificed for a cost" {
+  battlefield A: "Yasharn, Implacable Earth", "Zuran Orb", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zuran Orb" sacrificing "Forest"
+  run_to turn 1 end
+  assert life A 22
+}
+
+scenario "Yasharn: a spell with a sacrifice additional cost can't be cast" {
+  battlefield A: "Yasharn, Implacable Earth", "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Bone Splinters"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Yasharn: a resolving edict still makes a player sacrifice" {
+  battlefield A: "Yasharn, Implacable Earth", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Diabolic Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Diabolic Edict" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Yasharn: Phyrexian mana can't be paid with life" {
+  battlefield A: "Yasharn, Implacable Earth", 3 "Swamp"
+  hand A: "Spined Thopter"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Spined Thopter"
+  run_to turn 1 end
+  assert life A 20
+}
+
+# ---- Angel of Jubilation -----------------------------------------------------
+
+scenario "Angel of Jubilation: no creature sacrificed for a cost, but a noncreature artifact may be" {
+  battlefield A: "Angel of Jubilation", "Viscera Seer", "Lotus Petal", "Grizzly Bears"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Viscera Seer"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard A contains "Lotus Petal"
+  assert power "Grizzly Bears" 3
+}

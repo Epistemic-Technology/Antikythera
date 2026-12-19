@@ -646,6 +646,23 @@ impl GameState {
                 }
             }
         }
+        // "You may play this card from your graveyard." on a land card
+        // (Kethis, the Hidden Hand): a land play, with its usual timing.
+        if !self.granted_graveyard_play.is_empty()
+            && sorcery_timing
+            && self.may_play_another_land(p)
+        {
+            for id in &self.granted_graveyard_play {
+                if self
+                    .objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Graveyard && o.owner == p)
+                    && !options.contains(&Choice::PlayLand(*id))
+                {
+                    options.push(Choice::PlayLand(*id));
+                }
+            }
+        }
         // CR 702.170a: "You may plot nonland cards from the top of your
         // library." (Fblthp), as a sorcery.
         if self.player_static_sources > 0
@@ -11332,6 +11349,7 @@ impl GameState {
                     .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
                     && self.status_ok(f, *s)
                     && self.can_be_sacrificed(*s)
+                    && !self.cost_sac_banned(*s)
                     && !beam.is_some_and(|granted| self.cant_be_beamed_up(*s, granted))
                     // "a permanent other than that creature or this
                     // Equipment" (Saw): not the source's host.
@@ -13064,6 +13082,14 @@ impl GameState {
         let Some(o) = self.objects.get(id) else {
             return false;
         };
+        // "if it targets a spell or ability that targets a creature you
+        // control with power 7 or greater" (Not of This World): a spell
+        // or ability on the stack, judged by its targets alone.
+        if let Some(t) = &f.targeting
+            && o.zone == crate::state::Zone::Stack
+        {
+            return self.spell_targets(o, t, p, Some(source));
+        }
         self.characteristics(id)
             .is_some_and(|c| f.matches(id, o.controller, &c, Some(source), Some(p)))
             && self.status_ok(f, id)
@@ -13351,6 +13377,9 @@ impl GameState {
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
+                    // "Players can't ... sacrifice nonland permanents to
+                    // ... activate abilities." (Yasharn).
+                    || self.cost_sac_banned(id)
                 {
                     continue;
                 }
@@ -25207,7 +25236,9 @@ impl GameState {
                 }
             }
             // CR 611.2c: the cards in the graveyard as it resolves.
-            Effect::GrantGraveyardCast(filter) | Effect::GrantFlashbackAll(filter) => {
+            Effect::GrantGraveyardCast(filter)
+            | Effect::GrantFlashbackAll(filter)
+            | Effect::GrantGraveyardPlay(filter) => {
                 let p = ctx.controller;
                 let cards: Vec<ObjId> = self
                     .player(p)
@@ -25227,6 +25258,13 @@ impl GameState {
                     .collect();
                 if matches!(effect, Effect::GrantFlashbackAll(_)) {
                     self.granted_flashback.extend(cards);
+                } else if matches!(effect, Effect::GrantGraveyardPlay(_)) {
+                    let (lands, spells): (Vec<ObjId>, Vec<ObjId>) = cards
+                        .into_iter()
+                        .partition(|id| self.pool.get(self.objects[*id].def).is_land());
+                    self.granted_graveyard_play.extend(lands);
+                    self.granted_graveyard_cast.extend(spells);
+                    self.bump();
                 } else {
                     self.granted_graveyard_cast.extend(cards);
                 }

@@ -3066,6 +3066,10 @@ pub struct GameState {
     /// until end of turn (`Effect::GrantGraveyardCast`), castable for their
     /// costs while they stay there and not exiled as they leave the stack.
     pub granted_graveyard_cast: Vec<ObjId>,
+    /// The land cards given "You may play this card from your graveyard"
+    /// until end of turn (`Effect::GrantGraveyardPlay`), playable while
+    /// they stay there.
+    pub granted_graveyard_play: Vec<ObjId>,
     /// Graveyard cards given harmonize until end of turn, castable for
     /// their mana cost (as their harmonize cost) while they stay there.
     pub granted_harmonize: Vec<ObjId>,
@@ -5475,9 +5479,46 @@ impl GameState {
     /// as a spell or ability resolves isn't affected).
     pub fn cost_life_banned(&self) -> bool {
         self.player_static_sources > 0
-            && self
-                .player_statics()
-                .any(|(_, k)| k == crate::card::PlayerStaticKind::CantPayLifeForCosts)
+            && self.player_statics().any(|(_, k)| {
+                matches!(
+                    k,
+                    crate::card::PlayerStaticKind::CantPayLifeForCosts
+                        | crate::card::PlayerStaticKind::CantPayLifeOrSacrifice { .. }
+                )
+            })
+    }
+
+    /// Whether no life can be paid for a mana ability's cost either
+    /// ("Players can't pay life ... to cast spells or activate
+    /// abilities.", Yasharn, Implacable Earth).
+    pub fn mana_cost_life_banned(&self) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(_, k)| {
+                matches!(
+                    k,
+                    crate::card::PlayerStaticKind::CantPayLifeOrSacrifice { .. }
+                )
+            })
+    }
+
+    /// Whether permanent `id` can't be sacrificed to pay a cost ("Players
+    /// can't ... sacrifice nonland permanents to cast spells or activate
+    /// abilities.", Yasharn; "... sacrifice creatures ...", Angel of
+    /// Jubilation).
+    pub fn cost_sac_banned(&self, id: ObjId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(_, k)| match k {
+                crate::card::PlayerStaticKind::CantPayLifeOrSacrifice { creatures } => {
+                    self.characteristics(id).is_some_and(|c| {
+                        if creatures {
+                            c.is_creature()
+                        } else {
+                            !c.types.contains(crate::card::CardType::Land)
+                        }
+                    })
+                }
+                _ => false,
+            })
     }
 
     /// The most life `p` can pay toward the cost of casting a spell
@@ -5496,7 +5537,11 @@ impl GameState {
     /// `payable_cost_life`.
     pub fn payable_ability_life(&self, p: PlayerId, ab: &crate::card::ActivatedAbility) -> i32 {
         if ab.is_mana_ability() {
-            self.payable_life(p)
+            if self.mana_cost_life_banned() {
+                self.player(p).life.min(0)
+            } else {
+                self.payable_life(p)
+            }
         } else {
             self.payable_cost_life(p)
         }
@@ -8275,6 +8320,11 @@ impl GameState {
     /// paid by `p` (blight: a creature; collect evidence: enough mana
     /// value in the graveyard).
     pub fn other_costs_payable(&self, p: PlayerId, c: &crate::card::Cost, except: ObjId) -> bool {
+        // "Players can't ... sacrifice nonland permanents to ... activate
+        // abilities." (Yasharn): not this one.
+        if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
+            return false;
+        }
         !(c.blight > 0 && self.creatures_of(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
@@ -10920,12 +10970,24 @@ impl GameState {
                     instant_sorcery,
                     noncreature,
                     quals,
+                    targeting,
                     ..
                 } = spec
                 {
                     if obj.zone != Zone::Stack
                         || (yours && obj.controller != caster)
                         || (quals & crate::card::STACK_OTHERS != 0 && obj.controller == caster)
+                    {
+                        return false;
+                    }
+                    // "that targets a permanent you control".
+                    if let Some(f) = targeting
+                        && !self
+                            .pool
+                            .filter(f)
+                            .targeting
+                            .as_ref()
+                            .is_some_and(|t| self.spell_targets(obj, t, caster, source))
                     {
                         return false;
                     }

@@ -3941,6 +3941,7 @@ impl Decompiler<'_> {
                 embalm: *embalm,
             },
             CoreEffect::GrantGraveyardCast(f) => Effect::GrantGraveyardCast(self.filter(f)),
+            CoreEffect::GrantGraveyardPlay(f) => Effect::GrantGraveyardPlay(self.filter(f)),
             CoreEffect::GrantFlashbackAll(f) => Effect::GrantFlashbackAll(self.filter(f)),
             CoreEffect::GraveCastTurn { cards, rider } => Effect::GraveCastTurn {
                 cards: self.filter(cards),

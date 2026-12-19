@@ -4938,6 +4938,22 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 TargetSpec::SpellFiltered(self.pool.intern_filter(f))
             }
+            Target::SpellOrAbility(f) => {
+                let f = self.filter(f);
+                TargetSpec::OnStack {
+                    spells: true,
+                    activated: true,
+                    triggered: true,
+                    source: None,
+                    yours: false,
+                    single: false,
+                    instant_sorcery: false,
+                    noncreature: false,
+                    listed: false,
+                    quals: 0,
+                    targeting: Some(self.pool.intern_filter(f)),
+                }
+            }
             Target::SpellOr(f) | Target::OrSpell(f) => {
                 let f = self.filter(f);
                 TargetSpec::SpellOr(self.pool.intern_filter(f))
@@ -10508,6 +10524,10 @@ impl Compiler<'_> {
             Effect::GrantGraveyardCast(f) => {
                 let f = self.filter(f);
                 out.push(CoreEffect::GrantGraveyardCast(f));
+            }
+            Effect::GrantGraveyardPlay(f) => {
+                let f = self.filter(f);
+                out.push(CoreEffect::GrantGraveyardPlay(f));
             }
             // One or the other, chosen as it resolves (CR 608.2d).
             Effect::ProtectionOr { to, filter } => {

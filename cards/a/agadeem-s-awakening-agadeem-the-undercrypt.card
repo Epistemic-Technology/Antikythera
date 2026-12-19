@@ -1,0 +1,12 @@
+card "Agadeem's Awakening // Agadeem, the Undercrypt" {
+  oracle_id 562d71b9-1646-474e-9293-55da6947a758
+  layout modal_dfc
+  cost {X}{B}{B}{B}
+  type Sorcery
+  spell: return any number of target with different mana values creature card with mana value x or less from your graveyard to battlefield
+  face "Agadeem, the Undercrypt" {
+    type Land
+    enters tapped unless pay 3 life
+    mana {B}
+  }
+}

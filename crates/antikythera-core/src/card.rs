@@ -6642,6 +6642,11 @@ pub enum TargetSpec {
         /// colorless or legendary spell.
         #[serde(default)]
         quals: u8,
+        /// "target spell or ability that targets a permanent you control"
+        /// (Not of This World): the pool's `n`th filter, whose
+        /// `ObjFilter::targeting` the object's targets must satisfy.
+        #[serde(default)]
+        targeting: Option<u16>,
     },
     /// "target opponent".
     Opponent,
@@ -10501,6 +10506,12 @@ pub enum Effect {
     /// their timing; they aren't exiled as they leave the stack. Like
     /// `GrantFlashback`, the grant ends if the card leaves the graveyard.
     GrantGraveyardCast(ObjFilter),
+    /// "Until end of turn, each legendary card in your graveyard gains
+    /// \"You may play this card from your graveyard.\"" (Kethis, the
+    /// Hidden Hand; CR 611.2c, 601.3, 305.1): `GrantGraveyardCast`, and a
+    /// land among them may be played from there (a land play, with its
+    /// usual timing).
+    GrantGraveyardPlay(ObjFilter),
     /// "Each instant and sorcery card in your graveyard gains flashback
     /// until end of turn. The flashback cost is equal to its mana cost."
     /// (Past in Flames; CR 702.34a, 611.2c): `GrantFlashback` for each of
@@ -11729,6 +11740,13 @@ pub enum PlayerStaticKind {
     /// 602.2b): every player, while the source is on the battlefield; life
     /// paid as a spell or ability resolves, and 0 life, still can be.
     CantPayLifeForCosts,
+    /// "Players can't pay life or sacrifice nonland permanents to cast
+    /// spells or activate abilities." (Yasharn, Implacable Earth; CR
+    /// 119.4, 601.2h, 602.2b): as `CantPayLifeForCosts`, mana abilities
+    /// too, and no nonland permanent (`creatures`: no creature, Angel of
+    /// Jubilation) is sacrificed to pay a cost; a spell or ability whose
+    /// cost needs one can't be cast or activated (the card's rulings).
+    CantPayLifeOrSacrifice { creatures: bool },
     /// "If you would lose unspent mana, that mana becomes red instead."
     /// (Ozai, the Phoenix King; CR 500.4, 106.4): as each step and phase
     /// ends, the controller's mana stays in their pool as red mana, any

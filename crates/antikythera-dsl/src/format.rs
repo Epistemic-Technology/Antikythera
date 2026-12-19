@@ -475,6 +475,12 @@ impl Fmt {
                         }
                         Target::Filter(f) => format!("target {}", filter(f)),
                         Target::Spell(f) => spell_target(f),
+                        Target::SpellOrAbility(f) => format!(
+                            "target spell or ability{}",
+                            f.targeting
+                                .as_ref()
+                                .map_or_else(String::new, |t| targeting_suffix(t, filter))
+                        ),
                         Target::SpellOr(f) => format!("target spell or {}", filter(f)),
                         Target::OrSpell(f) if f.relation == Relation::Other => {
                             let mut g = f.clone();
@@ -2946,6 +2952,7 @@ impl Fmt {
                 if *that_card { " that card" } else { "" }
             ),
             Effect::GrantGraveyardCast(f) => format!("grant graveyard cast to {} cards", filter(f)),
+            Effect::GrantGraveyardPlay(f) => format!("grant graveyard play to {} cards", filter(f)),
             Effect::GrantFlashbackAll(f) => format!("grant flashback to {} cards", filter(f)),
             Effect::GraveCastTurn {
                 cards,
@@ -5678,6 +5685,7 @@ impl Fmt {
                 match more.as_ref().map(|m| m.wording) {
                     Some(crate::ast::SearchWording::Short) => t.push_str(" short"),
                     Some(crate::ast::SearchWording::Sentence) => t.push_str(" sentence"),
+                    Some(crate::ast::SearchWording::Comma) => t.push_str(" comma"),
                     Some(crate::ast::SearchWording::OfThem) => t.push_str(" of them"),
                     Some(crate::ast::SearchWording::Rest) => t.push_str(" rest"),
                     Some(crate::ast::SearchWording::InsteadOf(n)) => {
@@ -9145,6 +9153,10 @@ fn filter_one(f: &Filter) -> String {
     if f.each {
         words.push("each".to_string());
     }
+    // Before the card types: `with different mana values creature card`.
+    if f.status.different_mana_values {
+        words.push("with different mana values".to_string());
+    }
     if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::Other {
         words.push("unchosen".to_string());
     }
@@ -9486,9 +9498,6 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.different_powers {
         words.push("with different powers".to_string());
-    }
-    if f.status.different_mana_values {
-        words.push("with different mana values".to_string());
     }
     if f.status.has_kicker {
         words.push("with kicker".to_string());
@@ -13778,6 +13787,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 Target::CreatureOfSubtype(sub) => format!("{sub} creature"),
                 Target::Filter(f)
                 | Target::Spell(f)
+                | Target::SpellOrAbility(f)
                 | Target::SpellOr(f)
                 | Target::OrSpell(f)
                 | Target::PermanentOrSuspended(f)
@@ -14913,8 +14923,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::TargetNoun::Permanent => "",
                     crate::ast::TargetNoun::Spell => "spell ",
                     crate::ast::TargetNoun::Card => "card ",
+                    crate::ast::TargetNoun::SpellOrAbility => "spell or ability",
                 },
-                filter(f)
+                if *noun == crate::ast::TargetNoun::SpellOrAbility
+                    && let Some(t) = &f.targeting
+                {
+                    targeting_suffix(t, filter)
+                } else {
+                    filter(f)
+                }
             );
         }
         Ability::SelfCost {
@@ -16098,6 +16115,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::KeepGreenMana => "you don't lose unspent green mana".to_string(),
                 K::PlayersKeepMana => "players don't lose unspent mana".to_string(),
                 K::CantPayLifeForCosts => "players can't pay life for costs".to_string(),
+                K::CantPayLifeOrSacrifice { creatures } => format!(
+                    "players can't pay life or sacrifice {} for costs",
+                    if *creatures { "creatures" } else { "nonland permanents" }
+                ),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
                 K::DiceAdvantage => "dice advantage".to_string(),

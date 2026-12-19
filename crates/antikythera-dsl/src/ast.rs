@@ -1563,6 +1563,10 @@ pub enum TargetNoun {
     Permanent,
     Spell,
     Card,
+    /// `spell or ability that targets ...`: "a spell or ability that
+    /// targets a creature you control with power 7 or greater" (Not of
+    /// This World); the filter has only its `targeting`.
+    SpellOrAbility,
 }
 
 /// A search's count meaning "any number of cards" (`search any number`).
@@ -2690,6 +2694,11 @@ pub enum SearchWording {
     /// search; a search for several differently-filtered cards always
     /// prints so).
     Sentence,
+    /// `comma`: a search for several differently-filtered cards with its
+    /// reveal in the same sentence, "Search your library for a basic
+    /// Forest card and a basic Plains card, reveal those cards, put them
+    /// into your hand, then shuffle." (Yasharn, Implacable Earth).
+    Comma,
     /// `of them`: "... and reveal them. Put one of them onto the
     /// battlefield tapped and the other into your hand, then shuffle."
     OfThem,
@@ -2923,6 +2932,10 @@ pub enum Target {
     Filter(Filter),
     /// `target instant spell`: a spell matching the filter.
     Spell(Filter),
+    /// `target spell or ability that targets permanent you control`: "target
+    /// spell or ability that targets a permanent you control" (Not of This
+    /// World); only the filter's `targeting` is set.
+    SpellOrAbility(Filter),
     /// `target spell or creature`, `target spell or permanent`: one target
     /// that is a spell or a permanent matching the filter (CR 115.1).
     SpellOr(Filter),
@@ -12128,6 +12141,10 @@ pub enum Effect {
     /// graveyard gain \"You may cast this card from your graveyard\" until
     /// end of turn." (CR 611.2c: the cards there as it resolves).
     GrantGraveyardCast(Filter),
+    /// `grant graveyard play to legendary cards`: "Until end of turn, each
+    /// legendary card in your graveyard gains \"You may play this card
+    /// from your graveyard.\"" (Kethis, the Hidden Hand).
+    GrantGraveyardPlay(Filter),
     /// `grant flashback to instant or sorcery cards`: "Each instant and
     /// sorcery card in your graveyard gains flashback until end of turn.
     /// The flashback cost is equal to its mana cost." (Past in Flames).

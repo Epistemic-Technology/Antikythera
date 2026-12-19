@@ -861,6 +861,10 @@ impl GameState {
             || cost.reveal_hand
             || !matches!(cost.sacrifice, None | Some(SacCost::This))
             || cost.mana.has_x()
+            // Yasharn, Implacable Earth: no life paid nor nonland
+            // permanent sacrificed for a mana ability either.
+            || (cost.sacrifice == Some(SacCost::This) && self.cost_sac_banned(id))
+            || (cost.life > 0 && self.mana_cost_life_banned())
         {
             return None;
         }

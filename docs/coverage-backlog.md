@@ -21,14 +21,14 @@ open faults are in `KNOWN-ISSUES.md`.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 37 | 225 |
+| Casting and costs | 36 | 221 |
 | Mana and payment | 18 | 40 |
-| Targets and filters | 39 | 161 |
-| Triggered abilities | 61 | 246 |
+| Targets and filters | 38 | 157 |
+| Triggered abilities | 61 | 245 |
 | Replacement and prevention | 24 | 105 |
-| Continuous effects and characteristics | 49 | 124 |
+| Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 75 | 290 |
+| Zones, digs and searches | 75 | 289 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
@@ -36,7 +36,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Players, life and multiplayer | 32 | 122 |
 | Keyword mechanics | 41 | 142 |
 | Choices and randomness | 34 | 116 |
-| Counts, conditions and one-off effects | 25 | 141 |
+| Counts, conditions and one-off effects | 25 | 140 |
 | Wording families and the rest | 21 | 169 |
 
 ## The features with the most cards waiting
@@ -53,12 +53,12 @@ open faults are in `KNOWN-ISSUES.md`.
 10. Sharing a creature type, color, card type or permanent type with a non-target object (18; targets and filters)
 11. Damage triggers with a filter on the source, the recipient or the batch (17; triggered abilities)
 12. One-off trigger events and conditions (17; triggered abilities)
-13. Free or {1} casts with filters (17; casting and costs)
-14. Energy as a variable payment or gain (17; casting and costs)
-15. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (17; zones, digs and searches)
-16. Counter kinds the card language lacks (17; counters and tokens)
-17. Counters of any kind moved, chosen, copied or counted by kind (17; counters and tokens)
-18. Keywords granted to spells as they are cast or to the next spell (17; keyword mechanics)
+13. Energy as a variable payment or gain (17; casting and costs)
+14. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (17; zones, digs and searches)
+15. Counter kinds the card language lacks (17; counters and tokens)
+16. Counters of any kind moved, chosen, copied or counted by kind (17; counters and tokens)
+17. Keywords granted to spells as they are cast or to the next spell (17; keyword mechanics)
+18. Free or {1} casts with filters (16; casting and costs)
 19. Casting or playing other players' cards (16; casting and costs)
 20. A filter that reads an earlier card's characteristics (15; counts, conditions and one-off effects)
 21. Keyword costs that are not mana (15; casting and costs)
@@ -108,7 +108,7 @@ open faults are in `KNOWN-ISSUES.md`.
   of Flesh (the first activated ability each turn); Kentaro, the Smiling Cat
   (by the spell's mana value); Thick-Skinned Goblin (echo costs replaced);
   Chorus of the Conclave; Qasali Ambusher; Ward of Bones; Damping Sphere.
-- **Free or {1} casts with filters.** [17] A cast without paying the mana
+- **Free or {1} casts with filters.** [16] A cast without paying the mana
   cost, or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
   cap. Cards: Invoke Calamity; Finale of Promise; Kaya the Inexorable; Jadzi,
@@ -116,7 +116,7 @@ open faults are in `KNOWN-ISSUES.md`.
   library cast for {1}); Ziatora's Envoy; Serra Paragon; One with the
   Multiverse (one free cast "once each turn"); Chandra, Pyromaster; Garth
   One-Eye; Master of Predicaments; Spark of Creativity; Panglacial Wurm;
-  Kethis, the Hidden Hand; Viral Spawning; Mavinda, Students' Advocate; Baral
+  Viral Spawning; Mavinda, Students' Advocate; Baral
   and Kari Zev (a card of lesser mana value that shares a card type with the
   triggering spell); Temporal Aperture (free casts for the rest of the turn).
 - **Energy as a variable payment or gain.** [17] Paying or getting an amount
@@ -225,10 +225,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Nyota Uhura; Epistolary Librarian.
 - **Colored cost increases.** [4] "A cost increase may not have colored mana".
   Cards: Andradite Leech; Alabaster Leech; Jade Leech; Derelor.
-- **Bans on paying life or sacrificing as a cost.** [3] A static under which
-  players can't pay life or sacrifice permanents to cast spells or activate
-  abilities. Cards: Karn's Sylex; Angel of Jubilation; Yasharn, Implacable
-  Earth.
 - **Permission to play every card in your graveyard.** [3] A standing
   permission over the whole graveyard. Cards: Yawgmoth's Agenda; Magus of the
   Will; Bösium Strip.
@@ -414,9 +410,9 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Targeting bans on groups.** [5] A group of objects can't be targeted.
   Cards: Dense Foliage; Spellbane Centaur; Bartel Runeaxe; Lurker; Autumn
   Willow.
-- **Counter-target filters by the spell's or ability's source.** [5] Also
+- **Counter-target filters by the spell's or ability's source.** [4] Also
   copying an ability by its source. Cards: Emerald Dragon // Dissonant Wave;
-  Interdict; Siren Stormtamer; Abstruse Archaic (copying an ability); The
+  Interdict; Abstruse Archaic (copying an ability); The
   Peregrine Dynamo (copying an ability).
 - **Suspended cards as targets and objects of effects.** [4] "Target suspended
   card" and "target permanent or suspended card" for adding or removing time
@@ -446,13 +442,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A bound in a reflexive or cost-X target.** [3] *(fault)* The form is
   accepted but carries the wrong meaning. Cards: Argentum Masticore;
   Grishnákh, Brash Instigator; Scrap Welder.
-- **A stack target filtered by what it targets.** [2] "Target spell or ability
-  that targets you or a creature you control"; the relative clause doesn't
-  parse. Also wanted as an event filter. Cards: Siren Stormtamer ("that
-  targets you"); Not of This World.
-- **Targets that must have different mana values.** [2] Any number of target
-  cards, each with a different mana value. Cards: Long Rest; Agadeem's
-  Awakening // Agadeem, the Undercrypt.
+- **Targets that must have different mana values.** [1] Any number of target
+  cards, each with a different mana value (the engine has it for a group of
+  graveyard targets, `any number of target with different mana values ...`;
+  Long Rest's wording isn't rendered). Cards: Long Rest.
 - **A count over a target named inside the count.** [2] The amount is counted
   over something belonging to a target that is declared inside the count
   expression itself. Cards: Fateful Handoff; Cerebral Eruption.
@@ -652,11 +645,10 @@ open faults are in `KNOWN-ISSUES.md`.
   trigger from casting a spell of a kind); Gandalf the White (entering and
   leaving the battlefield, with an "or" filter); Hama Pashar, Ruin Seeker (a
   dungeon room ability); Strict Proctor.
-- **Reflexive triggers on a card handled "this way".** [4] A reflexive trigger
+- **Reflexive triggers on a card handled "this way".** [3] A reflexive trigger
   on a card put, exiled, revealed or played by the same effect, sometimes with
   that card as the source. Cards: Vivien's Invocation (the creature just put
-  onto the battlefield as the source); Calibrated Blast ("when you reveal a
-  nonland card this way", amount read from that card); Fires of Mount Doom
+  onto the battlefield as the source); Fires of Mount Doom
   ("when you play a card this way"); Lagrella, the Magpie ("when an exiled
   card enters this way").
 - **Excess-damage triggers.** [3] A trigger on a creature or planeswalker
@@ -925,10 +917,8 @@ open faults are in `KNOWN-ISSUES.md`.
   and "isn't an Equipment"); Luxior, Giada's Gift ("equip legendary creature
   or planeswalker", the equipped permanent not a planeswalker and a creature);
   Mercurial Transformation ("becomes your choice of" two forms on a target).
-- **Player statics.** [2] Restrictions on what players may do: a graveyard
-  lock; "can't pay life or sacrifice creatures to cast". Cards: Ashes of the
-  Abhorrent (graveyard lock); Angel of Jubilation (can't pay life or
-  sacrifice creatures to cast).
+- **Player statics.** [1] Restrictions on what players may do: a graveyard
+  lock. Cards: Ashes of the Abhorrent (graveyard lock).
 - **"For as long as" durations tied to a counter, an attachment or another
   state.** [4] "For as long as it has a flood counter on it", "for as long as
   this Equipment remains attached to it", "for as long as this remains
@@ -1298,9 +1288,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Exile all cards from a player's hand or graveyard, and count them.** [2]
   "Exile all cards from" a target player's hand and graveyard, with a count of
   the cards exiled. Cards: Ashiok, Nightmare Weaver; Bottled Cloister.
-- **A turn-long permission for every graveyard card of a kind.** [2] Cards:
-  Urabrask // The Great Work (cast from any graveyard); Kethis, the Hidden
-  Hand (play).
+- **A turn-long permission for every graveyard card of a kind.** [1] Cards:
+  Urabrask // The Great Work (cast from any graveyard).
 - **Mill, then choose from the milled cards.** [2] Putting a card from among
   the milled cards onto the battlefield: "Up to one ... card milled this way".
   Cards: Saruman of Many Colors; Gyruda, Doom of Depths (even mana value).
@@ -2137,9 +2126,9 @@ open faults are in `KNOWN-ISSUES.md`.
   turn"); Invasion of Pyrulea // Gargantuan Slabhorn (a double-faced card);
   Colfenor's Urn (three or more cards exiled with this); Bortuk Bonerattle
   ("Otherwise, put it into your hand" for a graveyard target).
-- **Reflexive and "this way" references.** [12] *(wording)* The card is
+- **Reflexive and "this way" references.** [11] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
-  Oracle prints it. Cards: Calibrated Blast; Serum-Core Chimera; Invasion of
+  Oracle prints it. Cards: Serum-Core Chimera; Invasion of
   Tarkir // Defiant Thundermaw; Cemetery Desecrator; Cerebral Eruption;
   Unleash the Inferno; Rally the Horde; Plumb the Forbidden; Pharika's Spawn;
   Dragon's Fire; Shilgengar, Sire of Famine; Profaner of the Dead (the

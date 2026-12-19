@@ -711,6 +711,7 @@ impl GameState {
             granted_flashback: Vec::new(),
             granted_flashback_free: Vec::new(),
             granted_graveyard_cast: Vec::new(),
+            granted_graveyard_play: Vec::new(),
             granted_harmonize: Vec::new(),
             granted_embalm: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
@@ -2028,6 +2029,33 @@ impl GameState {
                                 sets.pop();
                                 ok
                             }
+                            _ => true,
+                        });
+                    }
+                    // "any number of target creature cards that each have a
+                    // different mana value X or less" (Agadeem's
+                    // Awakening): only a card whose mana value none of
+                    // those already chosen has.
+                    if let TargetSpec::Many(i) = spec
+                        && let TargetSpec::GraveyardCard { filter, .. } =
+                            self.pool.base_spec(self.pool.many(i).spec)
+                        && self.pool.filter(filter).status.different_mana_values
+                    {
+                        let mvs: Vec<u32> = self.objects[spell]
+                            .targets
+                            .iter()
+                            .skip(next_target)
+                            .filter_map(|t| match t {
+                                Target::Object(id) => self.objects.get(*id),
+                                Target::Player(_) => None,
+                            })
+                            .map(|o| self.mana_value(o))
+                            .collect();
+                        options.retain(|c| match c {
+                            Choice::Target(Target::Object(id)) => self
+                                .objects
+                                .get(*id)
+                                .is_none_or(|o| !mvs.contains(&self.mana_value(o))),
                             _ => true,
                         });
                     }
@@ -4884,6 +4912,7 @@ impl GameState {
         self.granted_flashback.clear();
         self.granted_flashback_free.clear();
         self.granted_graveyard_cast.clear();
+        self.granted_graveyard_play.clear();
         self.top_grants.clear();
         self.loyalty_any_time.clear();
         self.loyalty_twice.clear();

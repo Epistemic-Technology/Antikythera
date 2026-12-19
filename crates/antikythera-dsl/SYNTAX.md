@@ -373,6 +373,7 @@ like the card; either half may still be cast alone.
 | `you don't lose unspent green mana`, `players don't lose unspent mana` | "You don't lose unspent green mana as steps and phases end." (Omnath, Locus of Mana), the same rule for green; "Players don't lose unspent mana as steps and phases end." (Upwelling; CR 500.4): no player's mana empties from their pool, of any kind, restricted mana included, while the source is on the battlefield. |
 | `this is every nonbasic land type` | "This land is every nonbasic land type. (Nonbasic land types include Cave, Desert, Gate, Lair, Locus, Mine, Power-Plant, Sphere, Tower, and Urza's.)" (Planar Nexus; CR 205.3i, 604.3): a characteristic-defining ability, in every zone, that gives the card each nonbasic land type (`Subtype::ALL_NONBASIC_LAND_TYPES`; Urza's Tower sees an Urza's Mine and an Urza's Power-Plant). An effect that removes land types (Blood Moon) removes it. |
 | `players can't pay life for costs` | "Players can't pay life to cast spells or to activate abilities that aren't mana abilities." (Karn's Sylex; CR 119.4, 601.2h, 602.2b): while the source is on the battlefield no player may pay more than 0 life toward a spell's costs (alternative and additional costs, Phyrexian symbols, "pay X life") or a non-mana activated ability's (a fetch land's); a mana ability's life cost and life paid as a spell or ability resolves are unaffected. |
+| `players can't pay life or sacrifice nonland permanents for costs`, `players can't pay life or sacrifice creatures for costs` | "Players can't pay life or sacrifice nonland permanents to cast spells or activate abilities." (Yasharn, Implacable Earth; "... sacrifice creatures ...", Angel of Jubilation; CR 119.4, 601.2h, 602.2b): no life paid for a cost, a mana ability's too, and no such permanent sacrificed for one (sacrificing itself for mana, Lotus Petal and Treasure, included); a spell or ability whose cost needs either can't be cast or activated. A resolving spell's sacrifice (an edict) still happens. |
 | `lost mana becomes red` | "If you would lose unspent mana, that mana becomes red instead." (Ozai, the Phoenix King; CR 500.4): as each step and phase ends, all of its controller's unspent mana stays in their pool as red mana (restricted mana keeping its restriction and rider, the card's ruling), while the source is on the battlefield. |
 | `paid life exiles from library` | "If you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead." (Ashiok, Wicked Manipulator; CR 119.4, 614.1a): every payment of life by its controller (a cost, Phyrexian mana, an "unless" or "you may pay N life" payment), not life lost; whether they can pay is still judged by their life total (the card's rulings), and with too few cards in the library life is paid as normal. |
 | `you may play lands from your graveyard` | "You may play lands from your graveyard." (CR 305.1): its controller may play land cards from their graveyard, with their usual land plays. |
@@ -1566,7 +1567,11 @@ targets are then held to ones the caster can pay for. `if it targets
 spell creature` is "a creature spell", `if it targets card creature with
 mana value 3 or less` "a creature card with mana value 3 or less", and
 `if it targets attacking or tapped creature` "an attacking or tapped
-creature". `this spell costs {1}{U} less if it targets spell instant or
+creature". `this spell costs {7} less if it targets spell or ability that
+targets creature you control with power 7 or greater` ("This spell costs
+{7} less to cast if it targets a spell or ability that targets a creature
+you control with power 7 or greater.", Not of This World, printed after
+the spell's text) judges the targeted spell or ability's own targets. `this spell costs {1}{U} less if it targets spell instant or
 sorcery` ("This spell costs {1}{U} less to cast if it targets an instant
 or sorcery spell.") also takes one mana of each colored symbol off (CR
 118.7b: generic mana where the cost has none of that color). Any
@@ -2995,7 +3000,11 @@ cards"). `nontoken green creature` and `nonlegendary green creature card`
 print in that order ("a nontoken green creature", Flare of Cultivation);
 `green nontoken creature` prints "a green nontoken creature" (wording
 only). A spell target may say what the spell targets:
-`target spell that targets you or a permanent you control`. One target
+`target spell that targets you or a permanent you control`; `target
+spell or ability that targets permanent you control` is any spell,
+activated or triggered ability on the stack with such a target (Not of
+This World; `... that targets you or creature you control`, Siren
+Stormtamer), judged on its targets as they are now. One target
 may be a spell or a permanent (CR 115.1): `target spell or creature`,
 `target spell or permanent with mana value 1 or greater` (the filter's
 other qualities apply to the spell too; `target spell or thatare red or
@@ -5218,7 +5227,10 @@ characteristics; `search up to 2 basic land card reveal to hand and
 graveyard` ("Search your library for up to two basic land cards and
 reveal them. Put one into your hand and the other into your graveyard.
 Then shuffle.": the searcher chooses the one for the hand). Older
-wordings, after the destination: `of them` ("... for up to two Forest
+wordings, after the destination: `comma` (`search basic Forest card and
+basic Plains card reveal to hand comma`: "Search your library for a basic
+Forest card and a basic Plains card, reveal those cards, put them into
+your hand, then shuffle.", Yasharn, Implacable Earth), `of them` ("... for up to two Forest
 cards and reveal them. Put one of them onto the battlefield tapped and
 the other into your hand, then shuffle."), `rest` ("..., reveal those
 cards, and put one onto the battlefield tapped and the rest into your
@@ -5832,7 +5844,7 @@ The embalm cost is equal to its mana cost.", Cursecloth Wrappings: this
 turn its owner may exile it from the graveyard and pay its mana cost, as
 a sorcery, to create a token that's a copy of it, except it's a white
 Zombie in addition to its other types and has no mana cost, so its mana
-value is 0, CR 702.128a), `grant graveyard cast to creature cards` ("Creature cards in your graveyard gain "You may cast this card from your graveyard" until end of turn.": the controller's graveyard cards matching the filter as it resolves, CR 611.2c, may be cast from there this turn for their costs with their usual timing, and aren't exiled; a card that leaves the graveyard loses it), `graveyard cast this turn creature cards by forage finality` (Osteomancer Adept: "Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs. If you cast a spell this way, that creature enters with a finality counter on it.": the controller's permission for the rest of the turn, cards put into the graveyard later included, with the rider words of a card grant's `cast`; with no filter, `graveyard cast this turn cards`, any spells; `after` last prints "you may cast spells from your graveyard this turn" (Forgotten Cellar's `graveyard cast this turn cards after and this turn, replace card put into your graveyard: exile`, "..., and if a card would be put into your graveyard from anywhere this turn, exile it instead."; `one` last allows one spell, the permission ending as it is cast, and `is Vampire` after it adds the subtype to the permanent the spell becomes: `graveyard cast this turn creature cards finality one is Vampire` "You may cast a creature spell from your graveyard this turn. If you do, it enters with a finality counter on it and is a Vampire in addition to its other types.", The Tomb of Aclazotz)), `put land card from hand onto battlefield [tapped]` ("put a land
+value is 0, CR 702.128a), `grant graveyard cast to creature cards` ("Creature cards in your graveyard gain "You may cast this card from your graveyard" until end of turn.": the controller's graveyard cards matching the filter as it resolves, CR 611.2c, may be cast from there this turn for their costs with their usual timing, and aren't exiled; a card that leaves the graveyard loses it), `grant graveyard play to legendary cards` ("Until end of turn, each legendary card in your graveyard gains "You may play this card from your graveyard."", Kethis, the Hidden Hand: the same, and a land card among them may be played from there as the turn's land play), `graveyard cast this turn creature cards by forage finality` (Osteomancer Adept: "Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs. If you cast a spell this way, that creature enters with a finality counter on it.": the controller's permission for the rest of the turn, cards put into the graveyard later included, with the rider words of a card grant's `cast`; with no filter, `graveyard cast this turn cards`, any spells; `after` last prints "you may cast spells from your graveyard this turn" (Forgotten Cellar's `graveyard cast this turn cards after and this turn, replace card put into your graveyard: exile`, "..., and if a card would be put into your graveyard from anywhere this turn, exile it instead."; `one` last allows one spell, the permission ending as it is cast, and `is Vampire` after it adds the subtype to the permanent the spell becomes: `graveyard cast this turn creature cards finality one is Vampire` "You may cast a creature spell from your graveyard this turn. If you do, it enters with a finality counter on it and is a Vampire in addition to its other types.", The Tomb of Aclazotz)), `put land card from hand onto battlefield [tapped]` ("put a land
 card from your hand onto the battlefield"; qualities after the noun print
 there, `put Hero creature card with mana value 3 or less from hand onto
 battlefield`, `with mana value X or less` (X of the spell), `with mana
@@ -6849,7 +6861,7 @@ less", Soul Search: the card the resolution moved so; `or greater`, or
 neither for exactly). The same checks start a reflexive ability (CR
 603.12): `when you search library this way, put 1 +1/+1 counter on target
 creature you control` ("When you search your library this way, ...",
-Prishe's Wanderings), `when creature card is exiled this way, ...` ("When a creature card is exiled this way, ...", Agatha's Soul Cauldron: a card the resolution exiled matches; `when you exile nonland card this way, ...` "When you exile a nonland card this way, ...", Hidetsugu, Devouring Chaos), `when you put Equipment onto battlefield this way,
+Prishe's Wanderings), `when you revealed nonland card this way, ...` ("When you reveal a nonland card this way, ...", Calibrated Blast after `reveal until nonland card`: only if a card the resolution revealed matches; `that card` in it is the card the reveal stopped at), `when creature card is exiled this way, ...` ("When a creature card is exiled this way, ...", Agatha's Soul Cauldron: a card the resolution exiled matches; `when you exile nonland card this way, ...` "When you exile a nonland card this way, ...", Hidetsugu, Devouring Chaos), `when you put Equipment onto battlefield this way,
 ...`, and `when excess damage dealt to creature an opponent controls this
 way, destroy up to 1 target ...` ("When excess damage is dealt to the
 creature an opponent controls this way, ...", Rhino's Rampage: a
@@ -8678,6 +8690,7 @@ player) pairs.
 | `return all andlist artifact or enchantment card from all graveyards to battlefield under owners control` | "Return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control." (Open the Vaults): every player's matching cards, each under its owner's control (an Aura with nothing to enchant stays, CR 303.4g); `tapped` after `battlefield`. |
 | `each player puts 1 creature with mana value 3 or less card from graveyard onto battlefield` | "each player puts a creature card with mana value 3 or less from their graveyard onto the battlefield" (Crypt Champion): Exhume's form with a filter's qualities. |
 | `return any number with different mana values card from your graveyard to hand chosen` | "Return any number of cards with different mana values from your graveyard to your hand." (Seasons Past): `with different mana values` in a chosen return's filter keeps any two cards taken from sharing a mana value. |
+| `return any number of target with different mana values creature card with mana value x or less from your graveyard to battlefield` | "Return from your graveyard to the battlefield any number of target creature cards that each have a different mana value X or less." (Agadeem's Awakening): each target after the first must have a mana value none chosen before it has (CR 601.2c) |
 | `target creature card with power at most this power` | "target creature card with equal or lesser power" (Body Launderer): at most the source's power (as it last existed, after it died). |
 | `each player returns 2 land card from their graveyard to battlefield` | "Each player returns two land cards from their graveyard to the battlefield." (Fall of the Thran): each player chooses that many matching cards of their own (as many as they have), then all are put onto the battlefield together under their owners' control. |
 | `each player returns each creature card from their graveyard to battlefield with additional 1 -1/-1 counter` | "Each player returns each creature card from their graveyard to the battlefield with an additional -1/-1 counter on it." (Pyrrhic Revival): every matching card of every graveyard enters under its owner's control with the counters (CR 614.1c). |
