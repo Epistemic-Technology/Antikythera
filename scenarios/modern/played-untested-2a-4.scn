@@ -1,0 +1,363 @@
+# played-untested-2a-4: Modern cards in 20 to 99 of 12,463 recent tournament
+# decks that no scenario tested yet (2026-12-20), most played first.
+
+# ---- Origin of Metalbending --------------------------------------------------
+# "Choose one — • Destroy target artifact or enchantment. • Put a +1/+1
+# counter on target creature you control. It gains indestructible until end
+# of turn."
+
+scenario "Origin of Metalbending: destroys an artifact" {
+  battlefield A: 2 "Forest"
+  hand A: "Origin of Metalbending"
+  battlefield B: "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Origin of Metalbending" mode 1 targeting "Chalice of the Void"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Chalice of the Void"
+}
+
+scenario "Origin of Metalbending: a counter and indestructible save a creature from Fatal Push" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  hand A: "Origin of Metalbending"
+  battlefield B: "Swamp"
+  hand B: "Fatal Push"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatal Push" targeting "Grizzly Bears"
+  turn 2 A: cast "Origin of Metalbending" mode 2 targeting "Grizzly Bears" in response to "Fatal Push"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" indestructible
+}
+
+scenario "Origin of Metalbending: the second mode can't target an opponent's creature" {
+  battlefield A: 2 "Forest"
+  hand A: "Origin of Metalbending"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Origin of Metalbending" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Origin of Metalbending"
+}
+
+scenario "Origin of Metalbending: indestructible ends with the turn; the counter stays" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  hand A: "Origin of Metalbending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Origin of Metalbending" mode 2 targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" indestructible
+  assert pt "Grizzly Bears" 3 3
+}
+
+# ---- Urza's Cave -------------------------------------------------------------
+# "{T}: Add {C}. / {3}, {T}, Sacrifice this land: Search your library for a
+# land card, put it onto the battlefield tapped, then shuffle."
+
+scenario "Urza's Cave: sacrificed for {3}, it finds a land tapped" {
+  battlefield A: "Urza's Cave", 3 "Island"
+  library A: "Urza's Saga", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza's Cave"
+  turn 1 A: choose "Urza's Saga"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza's Saga"
+  assert tapped "Urza's Saga"
+  assert graveyard A contains "Urza's Cave"
+}
+
+scenario "Urza's Cave: taps for {C}" {
+  battlefield A: "Urza's Cave"
+  hand A: "Relic of Progenitus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Relic of Progenitus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Relic of Progenitus"
+}
+
+scenario "Urza's Cave: with two other lands the search can't be paid" {
+  battlefield A: "Urza's Cave", 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Urza's Cave"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza's Cave"
+}
+
+# ---- Illness in the Ranks ----------------------------------------------------
+# "Creature tokens get -1/-1."
+
+# Ruling: a 1-toughness token dies as it enters; its enters and dies
+# abilities still trigger.
+scenario "Illness in the Ranks: opposing 1/1 tokens die at once" {
+  battlefield A: "Illness in the Ranks", "Blood Artist"
+  battlefield B: 2 "Plains"
+  hand B: "Raise the Alarm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Raise the Alarm"
+  target A: player B
+  target A: player B
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Soldier"
+  assert life A 22
+  assert life B 18
+}
+
+scenario "Illness in the Ranks: a nontoken creature is unaffected" {
+  battlefield A: "Illness in the Ranks", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Illness in the Ranks: its controller's own tokens get -1/-1 too" {
+  battlefield A: "Illness in the Ranks", "Virulent Emissary", 2 "Forest"
+  hand A: "Malevolent Rumble"
+  library A: 5 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Rumble"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert life A 21
+}
+
+# ---- Eyetwitch ---------------------------------------------------------------
+# "Flying / When this creature dies, learn."
+
+scenario "Eyetwitch: dying, it learns a Lesson from outside the game" {
+  battlefield A: "Eyetwitch"
+  sideboard A: "Firebending Lesson"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Eyetwitch"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Eyetwitch"
+  assert hand A contains "Firebending Lesson"
+}
+
+scenario "Eyetwitch: with no Lesson, it may discard a card to draw a card" {
+  battlefield A: "Eyetwitch"
+  hand A: "Forest"
+  library A: "Counterspell", "Island"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Eyetwitch"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Counterspell"
+  assert graveyard A contains "Forest"
+}
+
+# Ruling: learning is optional.
+scenario "Eyetwitch: learning may be declined" {
+  battlefield A: "Eyetwitch"
+  hand A: "Forest"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Eyetwitch"
+  turn 2 A: decline "Eyetwitch"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+
+# ---- Redirect Lightning ------------------------------------------------------
+# "As an additional cost to cast this spell, pay 5 life or pay {2}. / Change
+# the target of target spell or ability with a single target."
+
+scenario "Redirect Lightning: paying 5 life, it moves a Bolt from its controller to the opponent" {
+  battlefield A: "Mountain"
+  hand A: "Redirect Lightning"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  # Player B is the only other legal target, so it isn't asked.
+  turn 2 A: cast "Redirect Lightning" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert life B 17
+}
+
+scenario "Redirect Lightning: paying {2} instead, it moves a removal spell to the opponent's creature" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Redirect Lightning"
+  battlefield B: "Swamp", "Tarmogoyf", "Ragavan, Nimble Pilferer"
+  hand B: "Fatal Push"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatal Push" targeting "Grizzly Bears"
+  turn 2 A: cast "Redirect Lightning" other_cost targeting "Fatal Push" in response to "Fatal Push"
+  turn 2 A: choose "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Tarmogoyf"
+}
+
+# Ruling: a spell with more than one target can't be the target.
+scenario "Redirect Lightning: a spell with two targets can't be its target" {
+  battlefield A: "Mountain", "Noble Hierarch", "Eyetwitch"
+  hand A: "Redirect Lightning"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Twin Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Twin Bolt" targeting "Noble Hierarch", "Eyetwitch" dividing 1, 1
+  illegal turn 2 A: cast "Redirect Lightning" targeting "Twin Bolt" in response to "Twin Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Noble Hierarch"
+  assert graveyard A contains "Eyetwitch"
+}
+
+# The new target must be legal: Thrun's hexproof keeps the Bolt off it.
+scenario "Redirect Lightning: the new target must be legal for the spell" {
+  battlefield A: "Mountain", "Thrun, the Last Troll"
+  hand A: "Redirect Lightning"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Redirect Lightning" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  # Thrun is not offered; the default then takes the first legal choice.
+  illegal turn 2 A: choose "Thrun, the Last Troll"
+  run_to turn 2 postcombat_main
+  assert damage "Thrun, the Last Troll" 0
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# ---- Firebending Lesson ------------------------------------------------------
+# "Kicker {4} / Firebending Lesson deals 2 damage to target creature. If this
+# spell was kicked, it deals 5 damage to that creature instead."
+
+scenario "Firebending Lesson: 2 damage unkicked" {
+  battlefield A: "Mountain"
+  hand A: "Firebending Lesson"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebending Lesson" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Firebending Lesson: kicked, 5 damage instead" {
+  battlefield A: 5 "Mountain"
+  hand A: "Firebending Lesson"
+  battlefield B: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebending Lesson" kicked targeting "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Murktide Regent"
+}
+
+scenario "Firebending Lesson: it can't target a player" {
+  battlefield A: "Mountain"
+  hand A: "Firebending Lesson"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Firebending Lesson" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# ---- Murderous Cut -----------------------------------------------------------
+# "Delve / Destroy target creature."
+
+scenario "Murderous Cut: four cards delved, it costs {B}" {
+  battlefield A: "Swamp"
+  graveyard A: "Lightning Bolt", "Shock", "Forest", "Grizzly Bears"
+  hand A: "Murderous Cut"
+  battlefield B: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murderous Cut" targeting "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Murktide Regent"
+  assert exile A count 4
+  assert graveyard A count 1
+}
+
+# Ruling: delve pays only generic mana; three cards and one Swamp leave {1}.
+scenario "Murderous Cut: three cards and one land can't pay for it" {
+  battlefield A: "Swamp"
+  graveyard A: "Lightning Bolt", "Shock", "Forest"
+  hand A: "Murderous Cut"
+  battlefield B: "Murktide Regent"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Murderous Cut" targeting "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Murktide Regent"
+}
+
+scenario "Murderous Cut: cast at instant speed in combat" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Lightning Bolt", "Shock", "Forest"
+  hand A: "Murderous Cut"
+  battlefield B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Tarmogoyf"
+  turn 2 declare_attackers A: cast "Murderous Cut" targeting "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert life A 20
+}
+
+# ---- Vandalblast -------------------------------------------------------------
+# "Destroy target artifact you don't control. / Overload {4}{R}"
+
+scenario "Vandalblast: destroys an opponent's artifact" {
+  battlefield A: "Mountain"
+  hand A: "Vandalblast"
+  battlefield B: "Chalice of the Void" with 0 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vandalblast" targeting "Chalice of the Void"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Chalice of the Void"
+}
+
+scenario "Vandalblast: its controller's own artifact can't be the target" {
+  battlefield A: "Mountain", "Relic of Progenitus"
+  hand A: "Vandalblast"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Vandalblast" targeting "Relic of Progenitus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Relic of Progenitus"
+}
+
+# Overloaded: each artifact its controller doesn't control, and its own
+# stay; the indestructible Darksteel Citadel survives (CR 702.12b).
+scenario "Vandalblast: overloaded, it destroys each artifact the opponent controls, and only those" {
+  battlefield A: 5 "Mountain", "Relic of Progenitus"
+  hand A: "Vandalblast"
+  battlefield B: "Walking Ballista" with 2 +1/+1, "Darksteel Citadel", "Bone Saw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vandalblast" overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+  assert battlefield B contains "Darksteel Citadel"
+  assert graveyard B contains "Bone Saw"
+  assert battlefield A contains "Relic of Progenitus"
+}
+
+# ---- Blightstep Pathway // Searstep Pathway ---------------------------------
+# "{T}: Add {B}." // "{T}: Add {R}."
+
+scenario "Blightstep Pathway: played as its front face, taps for {B}" {
+  hand A: "Blightstep Pathway", "Fatal Push"
+  battlefield B: "Monastery Swiftspear"
+  start turn 1 A precombat_main
+  turn 1 A: play "Blightstep Pathway"
+  turn 1 A: cast "Fatal Push" targeting "Monastery Swiftspear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Monastery Swiftspear"
+}
+
+scenario "Searstep Pathway: played as its back face, taps for {R} and not {B}" {
+  hand A: "Blightstep Pathway", "Lightning Bolt", "Fatal Push"
+  battlefield B: "Monastery Swiftspear"
+  start turn 1 A precombat_main
+  turn 1 A: play "Searstep Pathway"
+  illegal turn 1 A: cast "Fatal Push" targeting "Monastery Swiftspear"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Searstep Pathway"
+}

@@ -8172,9 +8172,19 @@ impl Compiler<'_> {
             Effect::Surveil(n) | Effect::SurveilYou(n) => {
                 out.push(CoreEffect::Surveil { count: *n });
             }
-            // CR 701.48a: with no Lesson outside the game, "discard a card
-            // to draw a card", which the player may do.
+            // CR 701.48a: "you may reveal a Lesson card you own from
+            // outside the game and put it into your hand, or discard a
+            // card to draw a card": the Lesson (a sideboard card, asked
+            // only when there is one), otherwise the discard and draw,
+            // which the player may also decline.
             Effect::Learn => {
+                let lesson = CoreEffect::WishCard {
+                    filter: Some(Box::new(
+                        ObjFilter::default().subtype(self.pool.subtype("Lesson")),
+                    )),
+                    exile: false,
+                    top: false,
+                };
                 let discard = Sentence::new(vec![Effect::Discard {
                     count: Num::N(1),
                     who: None,
@@ -8183,8 +8193,11 @@ impl Compiler<'_> {
                     count: Num::N(1),
                     who: None,
                 }]);
-                out.push(CoreEffect::YouMay(self.sentences(&[discard])?));
-                out.push(CoreEffect::IfYouDo(self.sentences(&[draw])?));
+                out.push(CoreEffect::YouMay(vec![lesson]));
+                out.push(CoreEffect::Otherwise(vec![
+                    CoreEffect::YouMay(self.sentences(&[discard])?),
+                    CoreEffect::IfYouDo(self.sentences(&[draw])?),
+                ]));
             }
             Effect::DoublePt {
                 to,

@@ -27793,6 +27793,32 @@ impl GameState {
                     ctx.did = false;
                     return;
                 }
+                // Learn's "you may reveal a Lesson card you own from outside
+                // the game" (CR 701.48a): with no such card it isn't asked,
+                // and its "or discard a card" follows (`Otherwise`).
+                if let [
+                    Effect::WishCard {
+                        filter: Some(f),
+                        exile: false,
+                        ..
+                    },
+                ] = inner.as_slice()
+                {
+                    let p = ctx.controller;
+                    let f = self.chosen_filter_chain(f, ctx);
+                    if !self.player(p).sideboard.iter().any(|d| {
+                        f.matches(
+                            ObjId::default(),
+                            p,
+                            &self.printed(*d),
+                            Some(ctx.source),
+                            Some(p),
+                        )
+                    }) {
+                        ctx.did = false;
+                        return;
+                    }
+                }
                 // "You may tap two untapped creatures you control": with
                 // fewer than two it can't be done, so it isn't offered and
                 // "if you do" fails (CR 608.2c), where a required "tap two"
