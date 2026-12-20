@@ -1,0 +1,778 @@
+# played-untested-3: Modern cards in 100+ recent tournament decks that no
+# scenario tested yet (2026-12-20), most played first (continued).
+
+# ---- Bridgeworks Battle // Tanglespan Bridgeworks ---------------------------
+# "Target creature you control gets +2/+2 until end of turn. It fights up to
+# one target creature you don't control."
+
+scenario "Bridgeworks Battle: +2/+2, then the fight kills the opposing creature" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Bridgeworks Battle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bridgeworks Battle" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Grizzly Bears" 4 4
+  assert damage "Grizzly Bears" 3
+}
+
+scenario "Bridgeworks Battle: cast with only its first target, a plain pump" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Bridgeworks Battle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bridgeworks Battle" targeting "Grizzly Bears", none
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert damage "Hill Giant" 0
+  assert damage "Grizzly Bears" 0
+}
+
+# Ruling: the second target illegal, the creature you control still gets
+# +2/+2; no creature deals or is dealt damage.
+scenario "Bridgeworks Battle: the opposing creature gone, yours still gets +2/+2" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Claws of Gix", "Swamp"
+  hand A: "Bridgeworks Battle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bridgeworks Battle" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: activate "Claws of Gix" sacrificing "Hill Giant" in response to "Bridgeworks Battle"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert damage "Grizzly Bears" 0
+}
+
+# Ruling: the creature you control illegal, nothing gets +2/+2 and there is
+# no fight.
+scenario "Bridgeworks Battle: your creature killed in response, the opposing one takes no damage" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Bridgeworks Battle"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bridgeworks Battle" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears" in response to "Bridgeworks Battle"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}
+
+scenario "Tanglespan Bridgeworks: 3 life for untapped" {
+  hand A: "Bridgeworks Battle"
+  start turn 1 A precombat_main
+  turn 1 A: play "Tanglespan Bridgeworks"
+  turn 1 A: accept "Tanglespan Bridgeworks"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert untapped "Tanglespan Bridgeworks"
+}
+
+# ---- Icetill Explorer --------------------------------------------------------
+# "You may play an additional land on each of your turns. / You may play
+# lands from your graveyard. / Landfall — Whenever a land you control enters,
+# mill a card."
+
+scenario "Icetill Explorer: two lands a turn, one from the graveyard, each milling a card" {
+  battlefield A: "Icetill Explorer"
+  hand A: "Forest", "Mountain"
+  graveyard A: "Island"
+  library A: "Lightning Bolt", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  turn 1 A: wait
+  illegal turn 1 A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Island"
+  assert hand A contains "Mountain"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Shock"
+  assert library A count 1
+}
+
+# Ruling: playing lands from the graveyard follows the normal timing rules.
+scenario "Icetill Explorer: a land in the graveyard can't be played on the opponent's turn" {
+  battlefield A: "Icetill Explorer"
+  graveyard A: "Island"
+  start turn 2 B precombat_main
+  illegal turn 2 A: play "Island"
+  run_to turn 2 end
+  assert graveyard A contains "Island"
+}
+
+# ---- Cleansing Wildfire ------------------------------------------------------
+# "Destroy target land. Its controller may search their library for a basic
+# land card, put it onto the battlefield tapped, then shuffle. / Draw a card."
+
+scenario "Cleansing Wildfire: destroys a land; its controller fetches a basic; you draw" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Urza's Saga"
+  hand A: "Cleansing Wildfire"
+  library A: "Lightning Bolt"
+  library B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cleansing Wildfire" targeting "Urza's Saga"
+  turn 1 B: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Urza's Saga"
+  assert tapped "Island"
+  assert hand A contains "Lightning Bolt"
+}
+
+# Ruling: an indestructible land isn't destroyed, but its controller still
+# searches and you still draw.
+scenario "Cleansing Wildfire: an indestructible land survives; the search and the draw still happen" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Darksteel Citadel"
+  hand A: "Cleansing Wildfire"
+  library A: "Lightning Bolt"
+  library B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cleansing Wildfire" targeting "Darksteel Citadel"
+  turn 1 B: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B contains "Forest"
+  assert hand A contains "Lightning Bolt"
+}
+
+# Ruling: the target illegal, no search and no draw.
+scenario "Cleansing Wildfire: the land sacrificed in response, no search and no draw" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Darkslick Shores", "Claws of Gix", "Swamp"
+  hand A: "Cleansing Wildfire"
+  library A: "Lightning Bolt"
+  library B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cleansing Wildfire" targeting "Darkslick Shores"
+  turn 1 B: activate "Claws of Gix" sacrificing "Darkslick Shores" in response to "Cleansing Wildfire"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library B count 2
+}
+
+scenario "Cleansing Wildfire: on your own land it ramps into a basic and draws" {
+  battlefield A: 2 "Mountain", "Darkslick Shores"
+  hand A: "Cleansing Wildfire"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cleansing Wildfire" targeting "Darkslick Shores"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert hand A contains "Forest"
+  assert library A count 0
+}
+
+# ---- Avengers Disassembled ---------------------------------------------------
+# "Choose one or both — • 3 damage to each creature. • Destroy target land.
+# Its controller may search ... basic land card ... tapped."
+
+scenario "Avengers Disassembled: both modes" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Darkslick Shores"
+  hand A: "Avengers Disassembled"
+  library B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avengers Disassembled" mode 3 targeting "Darkslick Shores"
+  turn 1 B: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Darkslick Shores"
+  assert battlefield B contains "Island"
+}
+
+scenario "Avengers Disassembled: only the land mode spares the creatures" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Darkslick Shores"
+  hand A: "Avengers Disassembled"
+  library B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avengers Disassembled" mode 2 targeting "Darkslick Shores"
+  turn 1 B: choose "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+  assert graveyard B contains "Darkslick Shores"
+}
+
+# Planeswalkers are not creatures: the first mode doesn't hurt them.
+scenario "Avengers Disassembled: only the damage mode, planeswalkers untouched" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Teferi, Hero of Dominaria"
+  hand A: "Avengers Disassembled"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avengers Disassembled" mode 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Teferi, Hero of Dominaria" loyalty 4
+}
+
+# ---- Xenagos, God of Revels --------------------------------------------------
+
+scenario "Xenagos: not a creature below seven devotion; its combat trigger doubles a creature's power" {
+  battlefield A: "Xenagos, God of Revels", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert is not "Xenagos, God of Revels" creature
+  assert is "Xenagos, God of Revels" enchantment
+  assert pt "Grizzly Bears" 4 4
+  assert has "Grizzly Bears" haste
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Xenagos: the trigger gives haste to a creature cast this turn" {
+  battlefield A: "Xenagos, God of Revels", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# Devotion counts the mana symbols in mana costs (CR 700.5); a hybrid symbol
+# of both colors counts once (CR 700.5a).
+scenario "Xenagos: with seven devotion to red and green it is a 6/5 indestructible creature" {
+  battlefield A: "Xenagos, God of Revels", "Burning-Tree Emissary", "Bloodbraid Elf", "Tarmogoyf"
+  assert is "Xenagos, God of Revels" creature
+  assert pt "Xenagos, God of Revels" 6 5
+  assert has "Xenagos, God of Revels" indestructible
+}
+
+scenario "Xenagos: six devotion is not enough" {
+  battlefield A: "Xenagos, God of Revels", "Burning-Tree Emissary", "Bloodbraid Elf"
+  assert is not "Xenagos, God of Revels" creature
+}
+
+# ---- Hooting Mandrills -------------------------------------------------------
+# Delve (CR 702.66a): each card exiled from the graveyard pays for {1}.
+
+scenario "Hooting Mandrills: delving five cards it costs {G}" {
+  battlefield A: "Forest"
+  hand A: "Hooting Mandrills"
+  graveyard A: "Lightning Bolt", "Shock", "Island", "Thoughtseize", "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hooting Mandrills"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hooting Mandrills"
+  assert exile A count 5
+  assert graveyard A count 0
+}
+
+scenario "Hooting Mandrills: too few cards to delve and too little mana, it can't be cast" {
+  battlefield A: "Forest"
+  hand A: "Hooting Mandrills"
+  graveyard A: "Lightning Bolt", "Shock", "Island", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Hooting Mandrills"
+  run_to turn 1 end
+  assert hand A contains "Hooting Mandrills"
+}
+
+scenario "Hooting Mandrills: trample over a chump blocker" {
+  battlefield A: "Hooting Mandrills"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hooting Mandrills"
+  turn 1 B: block "Hooting Mandrills" with "Grizzly Bears"
+  turn 1 A: assign "Hooting Mandrills" to "Grizzly Bears" 2, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# ---- Oliphaunt ---------------------------------------------------------------
+
+scenario "Oliphaunt: its attack gives another attacker +2/+0 and trample" {
+  battlefield A: "Oliphaunt", "Grizzly Bears"
+  battlefield B: "Wall of Omens"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Oliphaunt", "Grizzly Bears"
+  turn 1 A: trigger "Oliphaunt" targeting "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Omens"
+  turn 1 A: assign "Grizzly Bears" to "Wall of Omens" 4
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert pt "Grizzly Bears" 4 2
+}
+
+scenario "Oliphaunt: the trigger can't target Oliphaunt itself" {
+  battlefield A: "Oliphaunt", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Oliphaunt"
+  illegal turn 1 A: trigger "Oliphaunt" targeting "Oliphaunt"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Oliphaunt: mountaincycling {1} finds a Mountain card" {
+  battlefield A: "Island"
+  hand A: "Oliphaunt"
+  library A: "Lightning Bolt", "Raucous Theater", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oliphaunt"
+  turn 1 A: choose "Raucous Theater"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Raucous Theater"
+  assert graveyard A contains "Oliphaunt"
+}
+
+# ---- Pest Control ------------------------------------------------------------
+
+scenario "Pest Control: destroys each nonland permanent with mana value 1 or less" {
+  battlefield A: "Plains", "Swamp", "Memnite", "Grizzly Bears"
+  battlefield B: "Ragavan, Nimble Pilferer", "Ornithopter", "Springleaf Drum", "Eldrazi Spawn", "Wall of Omens", "Walking Ballista" with 3 +1/+1, "Darkslick Shores"
+  hand A: "Pest Control"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pest Control"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Memnite"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Springleaf Drum"
+  assert graveyard B contains "Walking Ballista"
+  assert battlefield B lacks "Eldrazi Spawn"
+  assert battlefield B contains "Wall of Omens"
+  assert battlefield B contains "Darkslick Shores"
+}
+
+scenario "Pest Control: cycling {2} draws a card" {
+  battlefield A: 2 "Island"
+  hand A: "Pest Control"
+  library A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pest Control"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert graveyard A contains "Pest Control"
+}
+
+# ---- Horizon Canopy ----------------------------------------------------------
+
+scenario "Horizon Canopy: {T}, pay 1 life for {W}" {
+  battlefield A: "Horizon Canopy"
+  hand A: "Savannah Lions"
+  library A: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert battlefield A contains "Savannah Lions"
+}
+
+scenario "Horizon Canopy: sacrificed to draw a card" {
+  battlefield A: "Horizon Canopy", "Plains"
+  library A: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Horizon Canopy"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert graveyard A contains "Horizon Canopy"
+  assert life A 20
+}
+
+# ---- Glistening Deluge -------------------------------------------------------
+# "All creatures get -1/-1 until end of turn. Creatures that are green
+# and/or white get an additional -2/-2 until end of turn."
+
+scenario "Glistening Deluge: -1/-1 to all, -3/-3 to green and white creatures" {
+  battlefield A: 3 "Swamp", "Hill Giant"
+  battlefield B: "Tarmogoyf", "Savannah Lions", "Ornithopter", "Wall of Omens", "Ragavan, Nimble Pilferer"
+  hand A: "Glistening Deluge"
+  graveyard B: "Forest", "Lightning Bolt", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glistening Deluge"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 2 2
+  assert graveyard B contains "Savannah Lions"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert pt "Ornithopter" -1 1
+  assert pt "Wall of Omens" -3 1
+  assert battlefield B contains "Tarmogoyf"
+}
+
+# Ruling: creatures that enter later in the turn aren't affected; Kitchen
+# Finks persists back as a new object, so it is only 2/1 (its -1/-1 counter).
+scenario "Glistening Deluge: Kitchen Finks dies and persists back unaffected" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Kitchen Finks"
+  hand A: "Glistening Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glistening Deluge"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Kitchen Finks"
+  assert pt "Kitchen Finks" 2 1
+  assert life B 22
+}
+
+# ---- Assault Strobe ----------------------------------------------------------
+
+scenario "Assault Strobe: double strike doubles an unblocked attacker's damage" {
+  battlefield A: "Mountain", "Hill Giant"
+  hand A: "Assault Strobe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Assault Strobe" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Assault Strobe: double strike kills a blocker before it strikes back" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Savannah Lions"
+  hand A: "Assault Strobe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Assault Strobe" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Savannah Lions"
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+# ---- Boromir, Warden of the Tower --------------------------------------------
+# "Whenever an opponent casts a spell, if no mana was spent to cast it,
+# counter that spell."
+
+scenario "Boromir: counters an opponent's Ornithopter" {
+  battlefield A: "Boromir, Warden of the Tower"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "Boromir: counters an evoked Solitude, so its enters trigger never happens" {
+  battlefield A: "Boromir, Warden of the Tower", "Grizzly Bears"
+  hand B: "Solitude", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" alternative
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Solitude"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Boromir: a spell with mana spent resolves, and its controller's own free spells too" {
+  battlefield A: "Boromir, Warden of the Tower"
+  battlefield B: "Mountain"
+  hand A: "Ornithopter"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert life A 17
+}
+
+scenario "Boromir: sacrificed, its controller's creatures gain indestructible and the Ring tempts" {
+  battlefield A: "Boromir, Warden of the Tower", "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Brotherhood's End"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Brotherhood's End" mode 1
+  turn 2 A: activate "Boromir, Warden of the Tower" in response to "Brotherhood's End"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 3
+  assert graveyard A contains "Boromir, Warden of the Tower"
+  assert tempted A 1
+  assert ring_bearer A "Grizzly Bears"
+}
+
+# ---- Ba Sing Se --------------------------------------------------------------
+
+scenario "Ba Sing Se: tapped without a basic land, untapped with one" {
+  battlefield B: "Forest"
+  hand A: "Ba Sing Se"
+  hand B: "Ba Sing Se"
+  start turn 1 A precombat_main
+  turn 1 A: play "Ba Sing Se"
+  turn 2 B: play "Ba Sing Se"
+  run_to turn 2 postcombat_main
+  assert tapped A "Ba Sing Se"
+  assert untapped B "Ba Sing Se"
+}
+
+scenario "Ba Sing Se: earthbend 2 makes a 2/2 haste land creature, only as a sorcery" {
+  battlefield A: "Ba Sing Se", 3 "Forest", "Darkslick Shores"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ba Sing Se" targeting "Darkslick Shores"
+  turn 1 A: attack "Darkslick Shores"
+  run_to turn 1 postcombat_main
+  assert pt "Darkslick Shores" 2 2
+  assert life B 18
+}
+
+scenario "Ba Sing Se: earthbend can't be activated on the opponent's turn" {
+  battlefield A: "Ba Sing Se", 3 "Forest"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Ba Sing Se" targeting "Ba Sing Se"
+  run_to turn 2 end
+  assert is not "Ba Sing Se" creature
+}
+
+# ---- Force of Despair --------------------------------------------------------
+# "If it's not your turn, you may exile a black card from your hand rather
+# than pay this spell's mana cost. / Destroy all creatures that entered this
+# turn."
+
+scenario "Force of Despair: for free on the opponent's turn, it kills what entered this turn" {
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Force of Despair", "Thoughtseize"
+  hand B: "Ragavan, Nimble Pilferer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ragavan, Nimble Pilferer"
+  turn 2 A: wait
+  turn 2 A: cast "Force of Despair" alternative
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert battlefield B contains "Grizzly Bears"
+  assert exile A contains "Thoughtseize"
+}
+
+scenario "Force of Despair: the alternative cost can't be used on its controller's own turn" {
+  hand A: "Force of Despair", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Force of Despair"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+# Ruling: it destroys permanents that entered this turn and are creatures
+# now, whether or not they were creatures as they entered.
+scenario "Force of Despair: a land played this turn and animated is destroyed" {
+  battlefield B: "Mountain", "Malevolent Rumble"
+  hand A: "Force of Despair", "Thoughtseize"
+  hand B: "Mishra's Factory"
+  start turn 2 B precombat_main
+  turn 2 B: play "Mishra's Factory"
+  turn 2 B: activate "Mishra's Factory"
+  turn 2 A: wait
+  turn 2 A: cast "Force of Despair" alternative
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Mishra's Factory"
+}
+
+# ---- Ingot Chewer ------------------------------------------------------------
+
+scenario "Ingot Chewer: evoked for {R}, it destroys an artifact and is sacrificed" {
+  battlefield A: "Mountain"
+  battlefield B: "Springleaf Drum"
+  hand A: "Ingot Chewer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ingot Chewer" evoked
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Springleaf Drum"
+  assert graveyard A contains "Ingot Chewer"
+}
+
+scenario "Ingot Chewer: hard-cast, it stays" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Sojourner's Companion"
+  hand A: "Ingot Chewer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ingot Chewer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sojourner's Companion"
+  assert battlefield A contains "Ingot Chewer"
+}
+
+# ---- Flare of Denial ---------------------------------------------------------
+
+scenario "Flare of Denial: sacrificing a nontoken blue creature, it counters for free" {
+  battlefield A: "Snapcaster Mage"
+  battlefield B: 2 "Forest"
+  hand A: "Flare of Denial"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Flare of Denial" alternative sacrificing "Snapcaster Mage" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Snapcaster Mage"
+}
+
+scenario "Flare of Denial: a nonblue creature can't pay the alternative cost" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  hand A: "Flare of Denial"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 2 A: cast "Flare of Denial" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# ---- Flare of Malice ---------------------------------------------------------
+# "Each opponent sacrifices a creature or planeswalker with the greatest mana
+# value among creatures and planeswalkers they control."
+
+scenario "Flare of Malice: sacrificing a black creature, the opponent sacrifices their biggest" {
+  battlefield A: "Bloodghast"
+  battlefield B: "Griselbrand", "Grizzly Bears"
+  hand A: "Flare of Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flare of Malice" alternative sacrificing "Bloodghast"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Griselbrand"
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Bloodghast"
+}
+
+scenario "Flare of Malice: a planeswalker with the greatest mana value is the one" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Teferi, Hero of Dominaria", "Grizzly Bears"
+  hand A: "Flare of Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flare of Malice"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Teferi, Hero of Dominaria"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Ruling: with a tie, that player chooses.
+scenario "Flare of Malice: tied for the greatest, the opponent chooses" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Ragavan, Nimble Pilferer", "Tarmogoyf"
+  hand A: "Flare of Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flare of Malice"
+  turn 1 B: choose "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# ---- Chomping Changeling -----------------------------------------------------
+
+scenario "Chomping Changeling: destroys an enchantment as it enters" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Blood Moon"
+  hand A: "Chomping Changeling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chomping Changeling"
+  turn 1 A: trigger "Chomping Changeling" targeting "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Blood Moon"
+}
+
+scenario "Chomping Changeling: every creature type; its trigger may have no target" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Springleaf Drum"
+  hand A: "Chomping Changeling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chomping Changeling"
+  turn 1 A: trigger "Chomping Changeling" targeting none
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Springleaf Drum"
+  assert is "Chomping Changeling" goblin
+  assert is "Chomping Changeling" elf
+}
+
+# ---- Untimely Malfunction ----------------------------------------------------
+
+scenario "Untimely Malfunction: destroys an artifact" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Sojourner's Companion"
+  hand A: "Untimely Malfunction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Untimely Malfunction" mode 1 targeting "Sojourner's Companion"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sojourner's Companion"
+}
+
+scenario "Untimely Malfunction: redirects a Lightning Bolt" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Mountain", "Ragavan, Nimble Pilferer"
+  hand A: "Untimely Malfunction"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Untimely Malfunction" mode 2 targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 2 A: choose "Ragavan, Nimble Pilferer"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+}
+
+scenario "Untimely Malfunction: two creatures can't block" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Wall of Omens"
+  hand A: "Untimely Malfunction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Untimely Malfunction" mode 3 targeting "Grizzly Bears", "Wall of Omens"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# ---- Spymaster's Vault -------------------------------------------------------
+# "{B}, {T}: Target creature you control connives X, where X is the number of
+# creatures that died this turn."
+
+scenario "Spymaster's Vault: tapped without a Swamp, untapped with one" {
+  battlefield B: "Swamp"
+  hand A: "Spymaster's Vault"
+  hand B: "Spymaster's Vault"
+  start turn 1 A precombat_main
+  turn 1 A: play "Spymaster's Vault"
+  turn 2 B: play "Spymaster's Vault"
+  run_to turn 2 postcombat_main
+  assert tapped A "Spymaster's Vault"
+  assert untapped B "Spymaster's Vault"
+}
+
+scenario "Spymaster's Vault: one creature died, connive 1 with a nonland discard puts a counter on" {
+  battlefield A: "Spymaster's Vault", "Swamp", "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  library A: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Spymaster's Vault" targeting "Hill Giant"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert counters "Hill Giant" +1/+1 1
+  assert hand A count 0
+}
+
+scenario "Spymaster's Vault: discarding a land gives no counter" {
+  battlefield A: "Spymaster's Vault", "Swamp", "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Spymaster's Vault" targeting "Hill Giant"
+  turn 1 precombat_main A: discard "Island"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 0
+  assert graveyard A contains "Island"
+}
+
+scenario "Spymaster's Vault: no creature died, connive 0 does nothing" {
+  battlefield A: "Spymaster's Vault", "Swamp", "Hill Giant"
+  library A: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spymaster's Vault" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 2
+  assert counters "Hill Giant" +1/+1 0
+}

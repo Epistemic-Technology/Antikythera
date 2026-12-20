@@ -1,0 +1,538 @@
+# played-untested-4: Modern cards in 100+ recent tournament decks that no
+# scenario tested yet (2026-12-20), most played first (continued).
+
+# ---- Otherworldly Gaze -------------------------------------------------------
+
+scenario "Otherworldly Gaze: surveil 3, then flashback from the graveyard and exile" {
+  battlefield A: 3 "Island"
+  hand A: "Otherworldly Gaze"
+  library A: "Lightning Bolt", "Island", "Hooting Mandrills", "Shock", "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Otherworldly Gaze"
+  turn 1 A: surveil "Lightning Bolt", "Hooting Mandrills"
+  turn 1 A: wait
+  turn 1 A: cast "Otherworldly Gaze" from graveyard
+  turn 1 A: surveil "Island", "Shock", "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Hooting Mandrills"
+  assert graveyard A contains "Opt"
+  assert graveyard A count 5
+  assert exile A contains "Otherworldly Gaze"
+  assert library A count 1
+}
+
+# CR 702.34a: flashback follows the card type's timing; an instant may be
+# cast this way on the opponent's turn.
+scenario "Otherworldly Gaze: flashback at instant speed on the opponent's turn" {
+  battlefield A: 2 "Island"
+  graveyard A: "Otherworldly Gaze"
+  library A: "Lightning Bolt", "Shock", "Opt", "Forest"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Otherworldly Gaze" from graveyard
+  turn 2 end A: surveil "Lightning Bolt", "Shock", "Opt"
+  run_to turn 3 upkeep
+  assert graveyard A count 3
+  assert exile A contains "Otherworldly Gaze"
+}
+
+# ---- Witherbloom Charm -------------------------------------------------------
+
+scenario "Witherbloom Charm: sacrifice a permanent to draw two" {
+  battlefield A: "Swamp", "Forest", "Eldrazi Spawn"
+  hand A: "Witherbloom Charm"
+  library A: "Lightning Bolt", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witherbloom Charm" mode 1
+  turn 1 A: choose "Eldrazi Spawn"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert hand A count 2
+  assert library A count 1
+}
+
+scenario "Witherbloom Charm: declining the sacrifice, no cards" {
+  battlefield A: "Swamp", "Forest", "Eldrazi Spawn"
+  hand A: "Witherbloom Charm"
+  library A: "Lightning Bolt", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witherbloom Charm" mode 1
+  turn 1 A: decline "Witherbloom Charm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eldrazi Spawn"
+  assert hand A count 0
+}
+
+scenario "Witherbloom Charm: gain 5 life" {
+  battlefield A: "Swamp", "Forest"
+  hand A: "Witherbloom Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witherbloom Charm" mode 2
+  run_to turn 1 postcombat_main
+  assert life A 25
+}
+
+scenario "Witherbloom Charm: destroys a nonland permanent with mana value 2 or less, not 3" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Springleaf Drum", "Centaur Courser"
+  hand A: "Witherbloom Charm"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Witherbloom Charm" mode 3 targeting "Centaur Courser"
+  turn 1 A: cast "Witherbloom Charm" mode 3 targeting "Springleaf Drum"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Springleaf Drum"
+  assert battlefield B contains "Centaur Courser"
+}
+
+# ---- Flashback (the card) ----------------------------------------------------
+# "Target instant or sorcery card in your graveyard gains flashback until end
+# of turn. The flashback cost is equal to its mana cost."
+
+scenario "Flashback: a Lightning Bolt in the graveyard is cast again for {R} and exiled" {
+  battlefield A: 2 "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flashback" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Flashback"
+}
+
+scenario "Flashback: a creature card can't be the target" {
+  battlefield A: 2 "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Grizzly Bears", "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Flashback" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# Ruling: a card with no mana cost gets no flashback cost and can't be cast
+# this way.
+scenario "Flashback: Ancestral Vision has no mana cost, so it can't be cast" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  hand A: "Flashback"
+  graveyard A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flashback" targeting "Ancestral Vision"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Ancestral Vision" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Ancestral Vision"
+}
+
+scenario "Flashback: the permission ends at end of turn" {
+  battlefield A: 2 "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flashback" targeting "Lightning Bolt"
+  illegal turn 3 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 3 end
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# ---- Rough // Tumble ---------------------------------------------------------
+
+scenario "Rough: 2 damage to each creature without flying" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Ragavan, Nimble Pilferer", "Ornithopter", "Hill Giant"
+  hand A: "Rough // Tumble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rough"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert damage "Ornithopter" 0
+  assert damage "Hill Giant" 2
+  assert graveyard A contains "Rough // Tumble"
+}
+
+scenario "Tumble: 6 damage to each creature with flying" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  battlefield B: "Ornithopter", "Clarion Conqueror", "Hill Giant"
+  hand A: "Rough // Tumble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tumble"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Clarion Conqueror"
+  assert damage "Hill Giant" 0
+  assert damage "Grizzly Bears" 0
+}
+
+# ---- Jwari Disruption // Jwari Ruins ----------------------------------------
+
+scenario "Jwari Disruption: counters a spell whose caster can't pay {1}" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Jwari Disruption"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Jwari Disruption" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Jwari Disruption: the caster pays {1}" {
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Forest"
+  hand A: "Jwari Disruption"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Jwari Disruption" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped_count "Forest" 3
+}
+
+scenario "Jwari Ruins: enters tapped" {
+  hand A: "Jwari Disruption"
+  start turn 1 A precombat_main
+  turn 1 A: play "Jwari Ruins"
+  run_to turn 1 postcombat_main
+  assert tapped "Jwari Ruins"
+  assert is "Jwari Ruins" land
+}
+
+# ---- End of the Hunt ---------------------------------------------------------
+# "Target opponent exiles a creature or planeswalker they control with the
+# greatest mana value among creatures and planeswalkers they control."
+
+scenario "End of the Hunt: the opponent exiles their biggest" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Griselbrand", "Grizzly Bears"
+  hand A: "End of the Hunt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End of the Hunt" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Griselbrand"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "End of the Hunt: with a tie the opponent chooses" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Tarmogoyf"
+  hand A: "End of the Hunt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End of the Hunt" targeting player B
+  turn 1 B: choose "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Tarmogoyf"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Exiled, the persist creature doesn't return (it never dies).
+scenario "End of the Hunt: exiles a persist creature for good" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Kitchen Finks", "Ragavan, Nimble Pilferer"
+  hand A: "End of the Hunt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End of the Hunt" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Kitchen Finks"
+  assert battlefield B lacks "Kitchen Finks"
+}
+
+# ---- No More Lies ------------------------------------------------------------
+
+scenario "No More Lies: counters and exiles a spell whose caster can't pay {3}" {
+  battlefield A: "Plains", "Island"
+  battlefield B: 2 "Forest"
+  hand A: "No More Lies"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "No More Lies" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}
+
+scenario "No More Lies: the caster pays {3} and the spell resolves" {
+  battlefield A: "Plains", "Island"
+  battlefield B: 5 "Forest"
+  hand A: "No More Lies"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "No More Lies" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# A flashback spell countered by it is exiled either way; a card exiled from
+# the stack can't be flashed back again.
+scenario "No More Lies: exiles a countered Otherworldly Gaze cast from the hand" {
+  battlefield A: "Plains", "Island"
+  battlefield B: "Island"
+  hand A: "No More Lies"
+  hand B: "Otherworldly Gaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Otherworldly Gaze"
+  turn 2 A: cast "No More Lies" targeting "Otherworldly Gaze" in response to "Otherworldly Gaze"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Otherworldly Gaze"
+}
+
+# ---- Thundertrap Trainer -----------------------------------------------------
+
+scenario "Thundertrap Trainer: finds a noncreature, nonland card among the top four" {
+  battlefield A: 2 "Island"
+  hand A: "Thundertrap Trainer"
+  library A: "Grizzly Bears", "Island", "Counterspell", "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thundertrap Trainer"
+  turn 1 A: choose "Counterspell"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Counterspell"
+  assert hand A count 1
+  assert library A count 4
+}
+
+scenario "Thundertrap Trainer: with only creatures and lands, nothing is taken" {
+  battlefield A: 2 "Island"
+  hand A: "Thundertrap Trainer"
+  library A: "Grizzly Bears", "Island", "Hill Giant", "Forest", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thundertrap Trainer"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 5
+}
+
+scenario "Thundertrap Trainer: offspring makes a 1/1 copy, which digs again" {
+  battlefield A: 6 "Island"
+  hand A: "Thundertrap Trainer"
+  library A: "Counterspell", "Opt", "Shock", "Lightning Bolt", "Counterspell", "Opt", "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thundertrap Trainer" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Thundertrap Trainer"
+  assert pt newest "Thundertrap Trainer" 1 1
+  assert hand A count 2
+}
+
+# ---- Minamo, School at Water's Edge ------------------------------------------
+
+scenario "Minamo: untaps a legendary permanent" {
+  battlefield A: "Minamo, School at Water's Edge", "Island", "Yavimaya, Cradle of Growth" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Minamo, School at Water's Edge" targeting "Yavimaya, Cradle of Growth"
+  run_to turn 1 postcombat_main
+  assert untapped "Yavimaya, Cradle of Growth"
+  assert tapped "Minamo, School at Water's Edge"
+}
+
+scenario "Minamo: a nonlegendary permanent can't be the target" {
+  battlefield A: "Minamo, School at Water's Edge", "Island", "Forest" tapped, "Ragavan, Nimble Pilferer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Minamo, School at Water's Edge" targeting "Forest"
+  run_to turn 1 end
+  assert tapped "Forest"
+}
+
+# ---- Beastrider Vanguard -----------------------------------------------------
+
+scenario "Beastrider Vanguard: finds a permanent card among the top three" {
+  battlefield A: "Beastrider Vanguard", 5 "Forest"
+  library A: "Lightning Bolt", "Blood Moon", "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Beastrider Vanguard"
+  turn 1 A: choose "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blood Moon"
+  assert library A count 3
+}
+
+scenario "Beastrider Vanguard: a land card is a permanent card too" {
+  battlefield A: "Beastrider Vanguard", 5 "Forest"
+  library A: "Lightning Bolt", "Counterspell", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Beastrider Vanguard"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+}
+
+# ---- Corners met in play -----------------------------------------------------
+
+# Clarion Conqueror: an animated Mishra's Factory is a creature, so its
+# abilities stop; as a plain land it may still animate.
+scenario "Clarion Conqueror: Mishra's Factory animates, but then its pump can't be activated" {
+  battlefield A: "Mishra's Factory", "Mountain"
+  battlefield B: "Clarion Conqueror"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mishra's Factory"
+  turn 3 A: wait
+  turn 3 A: check cannot_activate "Mishra's Factory"
+  run_to turn 3 postcombat_main
+  assert is "Mishra's Factory" creature
+}
+
+# Ward triggers on abilities too (CR 702.21a).
+scenario "Sire of Seven Deaths: Walking Ballista's ping is countered unless 7 life is paid" {
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: "Walking Ballista" with 2 +1/+1
+  start turn 2 B precombat_main
+  turn 2 B: activate "Walking Ballista" targeting "Sire of Seven Deaths"
+  turn 2 B: decline "Sire of Seven Deaths"
+  run_to turn 2 postcombat_main
+  assert damage "Sire of Seven Deaths" 0
+  assert counters "Walking Ballista" +1/+1 1
+  assert life B 20
+}
+
+# Malevolent Rumble: in the library a modal double-faced card has only its
+# front face's characteristics (CR 712.8a): Jwari Disruption is an instant
+# card there, Boggart Trawler a creature card.
+scenario "Malevolent Rumble: a spell // land card is not a permanent card in the library" {
+  battlefield A: 2 "Forest"
+  hand A: "Malevolent Rumble"
+  library A: "Jwari Disruption", "Lightning Bolt", "Shock", "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Rumble"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Jwari Disruption"
+}
+
+scenario "Malevolent Rumble: Boggart Trawler is a permanent card" {
+  battlefield A: 2 "Forest"
+  hand A: "Malevolent Rumble"
+  library A: "Jwari Disruption", "Boggart Trawler", "Lightning Bolt", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Rumble"
+  turn 1 A: choose "Boggart Trawler"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Boggart Trawler"
+}
+
+# Boromir: a spell whose total cost was reduced to nothing had no mana spent
+# on it (Frogmite's affinity), and a cascaded spell is cast without paying.
+scenario "Boromir: counters a Frogmite cast for nothing with affinity" {
+  battlefield A: "Boromir, Warden of the Tower"
+  battlefield B: 4 "Ornithopter"
+  hand B: "Frogmite"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Frogmite"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Frogmite"
+}
+
+scenario "Boromir: counters the Living End cascaded into by Violent Outburst" {
+  battlefield A: "Boromir, Warden of the Tower"
+  battlefield B: 2 "Mountain", "Forest"
+  hand B: "Violent Outburst"
+  graveyard B: "Griselbrand"
+  library B: "Living End", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Violent Outburst"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Living End"
+  assert graveyard B contains "Griselbrand"
+  assert battlefield A contains "Boromir, Warden of the Tower"
+}
+
+scenario "Boromir: an evoked Ingot Chewer had {R} spent, so it isn't countered" {
+  battlefield A: "Boromir, Warden of the Tower", "Springleaf Drum"
+  battlefield B: "Mountain"
+  hand B: "Ingot Chewer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ingot Chewer" evoked
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Springleaf Drum"
+}
+
+# Basking Broodscale with Blade of the Bloodchief: each Spawn that dies puts
+# a +1/+1 counter on the Broodscale, which makes another Spawn.
+scenario "Basking Broodscale: with Blade of the Bloodchief, a sacrificed Spawn comes back" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Claws of Gix", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Claws of Gix" sacrificing "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Claws of Gix" sacrificing "Eldrazi Spawn"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert counters "Basking Broodscale" +1/+1 2
+  assert life A 22
+}
+
+# Badgermole Cub and Leyline of Abundance each add {G}: Llanowar Elves
+# taps for {G}{G}{G}.
+scenario "Badgermole Cub and Leyline of Abundance: Llanowar Elves taps for three" {
+  battlefield A: "Badgermole Cub", "Leyline of Abundance", "Llanowar Elves"
+  hand A: "Centaur Courser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+}
+
+# Icetill Explorer: a fetch land sacrificed goes to the graveyard and may be
+# played again from there.
+scenario "Icetill Explorer: Marsh Flats is played again from the graveyard" {
+  battlefield A: "Icetill Explorer"
+  hand A: "Marsh Flats"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Marsh Flats"
+  turn 1 A: wait
+  turn 1 A: activate "Marsh Flats"
+  turn 1 A: wait
+  turn 1 A: play "Marsh Flats"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Marsh Flats"
+  assert battlefield A contains "Swamp"
+  assert life A 19
+}
+
+# Spymaster's Vault counts every creature that died this turn, either
+# player's, tokens included.
+scenario "Spymaster's Vault: tokens and the opponent's creatures count" {
+  battlefield A: "Spymaster's Vault", "Swamp", "Sire of Seven Deaths"
+  battlefield B: "Grizzly Bears", "Eldrazi Spawn"
+  library A: "Shock", "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sire of Seven Deaths"
+  turn 1 B: block "Sire of Seven Deaths" with "Grizzly Bears"
+  turn 1 B: block "Sire of Seven Deaths" with "Eldrazi Spawn"
+  turn 1 A: assign "Sire of Seven Deaths" to "Grizzly Bears" 2, "Eldrazi Spawn" 1, player B 4
+  turn 1 postcombat_main A: activate "Spymaster's Vault" targeting "Sire of Seven Deaths"
+  turn 1 postcombat_main A: discard "Shock"
+  turn 1 postcombat_main A: discard "Lightning Bolt"
+  run_to turn 1 end
+  assert counters "Sire of Seven Deaths" +1/+1 2
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+
+# Weapons Manufacturing: an artifact land is a nontoken artifact; Munitions
+# bounced deals its damage too (it leaves the battlefield).
+scenario "Weapons Manufacturing: an artifact land makes Munitions" {
+  battlefield A: "Weapons Manufacturing"
+  hand A: "Darksteel Citadel"
+  start turn 1 A precombat_main
+  turn 1 A: play "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Munitions"
+}
+
+scenario "Weapons Manufacturing: Munitions destroyed by the opponent still deals 2 damage" {
+  battlefield A: "Weapons Manufacturing", "Munitions"
+  battlefield B: 3 "Mountain"
+  hand B: "Brotherhood's End"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Brotherhood's End" mode 2
+  turn 2 A: trigger "Munitions" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
