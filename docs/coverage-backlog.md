@@ -328,26 +328,26 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Targets and filters
 
 - **Sharing a creature type, color, card type or permanent type with a
-  non-target object.** [18] Variants: the sacrificed permanent (Endemic
+  non-target object.** [17] Variants: the sacrificed permanent (Endemic
   Plague, Fatal Grudge, Spirit-Sister's Call); the dying creature (Heirloom
   Blade, Faces of the Past); the entering one (Spreading Plague, Cloudstone
   Curio); the attacker (Conjurer's Mantle); this; tapped creatures; a creature
   you control; a cost-exiled card; the countered spell; two milled cards.
-  Cards: Endemic Plague; Fatal Grudge; Spirit-Sister's Call; Heirloom Blade;
-  Faces of the Past; Spreading Plague; Cloudstone Curio ("shares a permanent
-  type"); Conjurer's Mantle; Haunted One; Folk Hero; Mistform Warchief;
-  Cryptic Gateway; Descendants' Path; Radagast the Brown; Jaded Response ("if
-  it shares a color with a creature you control"); Holistic Wisdom;
-  Counterlash; Grindstone.
-- **Targets and groups.** [16] *(wording)* The card can be written but the
+  Cards: Endemic Plague; Spirit-Sister's Call; Heirloom Blade; Faces of the
+  Past; Spreading Plague; Cloudstone Curio ("shares a permanent type");
+  Conjurer's Mantle; Haunted One; Folk Hero; Mistform Warchief; Cryptic
+  Gateway; Descendants' Path; Radagast the Brown; Jaded Response ("if it
+  shares a color with a creature you control"); Holistic Wisdom; Counterlash;
+  Grindstone.
+- **Targets and groups.** [15] *(wording)* The card can be written but the
   rendered text of its target or group differs from Oracle. Cards: Nicol
   Bolas, God-Pharaoh (a player-or-permanent target); Thraben Exorcism; Path of
   Mettle // Metzali, Tower of Triumph; Living Inferno (a divided bite);
-  Fulgent Distraction; Declaration in Stone; Dance of the Manse; Invasion of
-  New Capenna // Holy Frazzle-Cannon; Fateful Handoff; Devastating Mastery;
-  Fall of the Impostor; Depala, Pilot Exemplar; Face of Divinity; Animation
-  Module (player counters); The Animus (memory counters); Kozilek, the Great
-  Distortion (a discard with mana value X).
+  Fulgent Distraction; Dance of the Manse; Invasion of New Capenna // Holy
+  Frazzle-Cannon; Fateful Handoff; Devastating Mastery; Fall of the Impostor;
+  Depala, Pilot Exemplar; Face of Divinity; Animation Module (player
+  counters); The Animus (memory counters); Kozilek, the Great Distortion (a
+  discard with mana value X).
 - **"The same name as" an object that isn't the source.** [14] Variants: in a
   search, in a count, in a return, in a filter; three cards unplaced. Cards:
   Pack Hunt (search); Verdant Succession (search); Infernal Tutor (search);
@@ -1571,8 +1571,6 @@ open faults are in `KNOWN-ISSUES.md`.
   of Kaldra.
 - **A token with the exiled artifacts' triggered abilities.** [1] Cards: The
   Book of Vile Darkness.
-- **Another player investigating for each card.** [1] The affected permanents'
-  controller investigates once for each. Cards: Declaration in Stone.
 - **Legendary named tokens.** "Create Mowu, a legendary ... token". Cards:
   none named.
 - **The Everywhere land token.** Cards: none named.
@@ -2074,13 +2072,13 @@ open faults are in `KNOWN-ISSUES.md`.
   convoked the spell); Din of the Fireherd (a sacrifice count taken from a
   counted value; the form doesn't parse); Soul Foundry; Unleash the Inferno;
   Reckless Crew; Righteous Authority.
-- **A filter that reads an earlier card's characteristics.** [14] Effects and
+- **A filter that reads an earlier card's characteristics.** [13] Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
   earlier in the effect or as a cost. Cards: Thought Prison; Mirror Golem;
-  Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal; Fatal Grudge; Cloudstone Curio; Mirror Box; Chrome Replicator; Pyre
-  of Heroes; Tajuru Paragon; Braids, Arisen Nightmare; Reweave;
-  Spirit-Sister's Call.
+  Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal; Cloudstone
+  Curio; Mirror Box; Chrome Replicator; Pyre of Heroes; Tajuru Paragon;
+  Braids, Arisen Nightmare; Reweave; Spirit-Sister's Call.
 - **Counts of this turn's tallies.** [13] An amount counted over what has
   happened this turn that the engine does not track: damage dealt to
   opponents; opponents dealt damage; spells your opponents cast; tokens you

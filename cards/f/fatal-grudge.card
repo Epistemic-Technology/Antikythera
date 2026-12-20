@@ -1,0 +1,10 @@
+card "Fatal Grudge" {
+  oracle_id 37114872-9804-4ee8-a443-21ea6eaddb0c
+  cost {B}{R}
+  type Sorcery
+  additional cost sacrifice nonland permanent
+  spell {
+    each opponent chooses 1 permanent they control that shares card type with the sacrificed permanent and sacrifices it
+    draw 1 card
+  }
+}

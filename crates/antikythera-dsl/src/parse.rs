@@ -16973,6 +16973,36 @@ impl P {
                 self.pos += 2;
                 self.look_at_top(Some(subject))
             }
+            // "Each opponent chooses a permanent they control that ... and
+            // sacrifices it." (Fatal Grudge).
+            "chooses"
+                if matches!(self.peek(), Some(Tok::Num(1)))
+                    && (1..40)
+                        .take_while(|&k| {
+                            !matches!(
+                                self.peek_at(k),
+                                None | Some(Tok::Semi | Tok::Colon | Tok::Newline)
+                            )
+                        })
+                        .any(|k| {
+                            self.word_at(k).as_deref() == Some("and")
+                                && self.word_at(k + 1).as_deref() == Some("sacrifices")
+                                && self.word_at(k + 2).as_deref() == Some("it")
+                        }) =>
+            {
+                self.pos += 1;
+                let mut filter = self.filter()?;
+                self.expect_words(&["and", "sacrifices", "it"])?;
+                // "a permanent they control": the choosing player's, which
+                // a sacrifice takes anyway (wording only).
+                if filter.they_control && filter.who == Some(Who::Opponents) {
+                    filter.who = None;
+                }
+                Ok(Effect::ChoosesAndSacrifices {
+                    who: subject,
+                    filter,
+                })
+            }
             // "Target player chooses a card name" (Vexing Arcanix).
             "chooses"
                 if self.at_words(&["card", "name"])
@@ -17670,6 +17700,10 @@ impl P {
                     who: (explicit || subject != Recipient::You).then_some(subject),
                 })
             }
+            "investigates" if self.at_words(&["count", "each"]) => Ok(Effect::InvestigatesCount {
+                who: subject,
+                count: self.num()?,
+            }),
             "investigates" => Ok(Effect::Investigates(subject)),
             // "Each player returns a creature they control to its owner's
             // hand": each chooses one of their own.
@@ -31141,6 +31175,12 @@ impl P {
                     f.that_player = Some(antikythera_core::card::ThatPlayer::ControllerOf(
                         u8::try_from(n).unwrap_or(u8::MAX),
                     ));
+                    f.its_controller = self.eat_words(&["as", "its", "controller"]);
+                    // "That player investigates ..." (Declaration in
+                    // Stone): that controller.
+                    if f.its_controller {
+                        self.controller_named = Some(n);
+                    }
                 }
                 "this" if !matches!(self.word_at(1).as_deref(), Some("turn" | "way")) => {
                     f.relation = Relation::This;
@@ -32479,6 +32519,21 @@ impl P {
                     self.pos += 5;
                     let n = self.declared_target()?;
                     f.same = Some(SameRef::SharesColorWith(n));
+                }
+                "that"
+                    if self.at_words(&[
+                        "that",
+                        "shares",
+                        "card",
+                        "type",
+                        "with",
+                        "the",
+                        "sacrificed",
+                        "permanent",
+                    ]) && f.same.is_none() =>
+                {
+                    self.pos += 8;
+                    f.same = Some(SameRef::SacrificedType);
                 }
                 "that" if self.at_words(&["that", "share", "card", "type"]) && f.same.is_none() => {
                     self.pos += 4;

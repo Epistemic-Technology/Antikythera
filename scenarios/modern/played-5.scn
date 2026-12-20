@@ -328,3 +328,108 @@ scenario "Master of Cruelties: a player at 4 life loses 3" {
   run_to turn 1 end
   assert life B 1
 }
+
+# ---- Declaration in Stone ---------------------------------------------------
+# "Exile target creature and all other creatures its controller controls
+# with the same name as that creature. That player investigates for each
+# nontoken creature exiled this way."
+
+scenario "Declaration in Stone: every same-named creature of that player is exiled; a Clue each" {
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Declaration in Stone" targeting B "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains 2 "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains 2 "Clue"
+  assert battlefield A lacks "Clue"
+}
+
+scenario "Declaration in Stone: tokens exiled give no Clue" {
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Soldier", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Declaration in Stone" targeting oldest "Soldier"
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert battlefield B lacks "Clue"
+}
+
+# Ruling: the target gone, nothing is exiled, same-named ones included.
+scenario "Declaration in Stone: the target gone, the others stay" {
+  hand A: "Declaration in Stone", "Lightning Bolt"
+  battlefield A: 2 "Plains", "Mountain"
+  battlefield B: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Declaration in Stone" targeting oldest B "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting oldest B "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B lacks "Clue"
+}
+
+# ---- Fatal Grudge -----------------------------------------------------------
+# "As an additional cost to cast this spell, sacrifice a nonland permanent.
+# Each opponent chooses a permanent they control that shares a card type
+# with the sacrificed permanent and sacrifices it. Draw a card."
+
+scenario "Fatal Grudge: sacrificing a creature, the opponent sacrifices a creature; draw" {
+  hand A: "Fatal Grudge"
+  library A: "Island"
+  battlefield A: "Swamp", "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Sol Ring", "Pacifism" on "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Grudge" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Sol Ring"
+  assert hand A contains "Island"
+}
+
+scenario "Fatal Grudge: an artifact creature sacrificed, the opponent may give up an artifact" {
+  hand A: "Fatal Grudge"
+  library A: "Island"
+  battlefield A: "Swamp", "Mountain", "Ornithopter"
+  battlefield B: "Hill Giant", "Sol Ring", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Grudge" sacrificing "Ornithopter"
+  turn 1 B: choose "Sol Ring"
+  run_to turn 1 end
+  assert graveyard B contains "Sol Ring"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Island"
+}
+
+scenario "Fatal Grudge: no permanent sharing a type, nothing is sacrificed" {
+  hand A: "Fatal Grudge"
+  library A: "Island"
+  battlefield A: "Swamp", "Mountain", "Sol Ring"
+  battlefield B: "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Grudge" sacrificing "Sol Ring"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Island"
+  assert hand A contains "Island"
+}
+
+# Ruling: a copy uses the permanent sacrificed for the original.
+scenario "Fatal Grudge: a copy uses the original's sacrificed permanent" {
+  hand A: "Fatal Grudge", "Twincast"
+  library A: "Island", "Plains"
+  battlefield A: "Swamp", "Mountain", "Island", "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Llanowar Elves", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Grudge" sacrificing "Grizzly Bears"
+  turn 1 A: cast "Twincast" targeting "Fatal Grudge"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield B contains "Sol Ring"
+}

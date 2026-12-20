@@ -2968,6 +2968,7 @@ impl Compiler<'_> {
                     | SameRef::TriggeringTotalPt
                     | SameRef::ExiledType(_)
                     | SameRef::ExiledColor(_)
+                    | SameRef::SacrificedType
                     | SameRef::ShareCardType
                     | SameRef::SharePermanentType
                     | SameRef::ShareCreatureType
@@ -3063,6 +3064,10 @@ impl Compiler<'_> {
                     SameRef::ExiledColor(a) => Same {
                         of: SameOf::Exiled(a),
                         what: SameWhat::Color,
+                    },
+                    SameRef::SacrificedType => Same {
+                        of: SameOf::Sacrificed,
+                        what: SameWhat::SharesType,
                     },
                 }
             }),
@@ -7490,6 +7495,14 @@ impl Compiler<'_> {
                 what: r(*what),
                 place: *place,
             }),
+            Effect::ChoosesAndSacrifices { who, filter } => {
+                let filter = self.filter(filter);
+                out.push(CoreEffect::SacrificeChosen {
+                    who: r(*who),
+                    filter,
+                    count: Num::N(1),
+                });
+            }
             Effect::SacrificeChosen {
                 who,
                 count,
@@ -8134,12 +8147,16 @@ impl Compiler<'_> {
                     more: more.filter(|m| **m != antikythera_core::card::SearchMore::default()),
                 });
             }
-            Effect::Investigate(_) | Effect::Investigates(_) | Effect::InvestigateCount { .. } => {
+            Effect::Investigate(_)
+            | Effect::Investigates(_)
+            | Effect::InvestigatesCount { .. }
+            | Effect::InvestigateCount { .. } => {
                 let Some(token) = self.pool.lookup("Clue") else {
                     return self.err("unknown token \"Clue\" (cards/tokens/clue.card)");
                 };
                 let (n, who) = match e {
                     Effect::Investigates(w) => (Num::N(1), r(*w)),
+                    Effect::InvestigatesCount { who, count } => (*count, r(*who)),
                     Effect::Investigate(n) => (Num::N(*n), CoreRecipient::You),
                     Effect::InvestigateCount { count, .. } => (*count, CoreRecipient::You),
                     _ => unreachable!(),

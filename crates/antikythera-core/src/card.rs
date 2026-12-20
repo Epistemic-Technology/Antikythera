@@ -2384,6 +2384,11 @@ pub enum SameOf {
     /// Filled in by `GameState::with_same_of` with the source; none
     /// exiled, nothing matches.
     Exiled(bool),
+    /// The permanent the resolving spell's cost sacrificed ("that shares a
+    /// card type with the sacrificed permanent", Fatal Grudge), as it last
+    /// existed on the battlefield (CR 608.2h); the first one sacrificed in
+    /// the resolution's log.
+    Sacrificed,
 }
 
 /// What a `Same` relation compares.

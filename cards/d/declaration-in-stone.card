@@ -1,0 +1,6 @@
+card "Declaration in Stone" {
+  oracle_id 49554441-bb48-4829-b8d6-55e687a6c2e2
+  cost {1}{W}
+  type Sorcery
+  spell: exile target creature and all other creature controller of target 1 controls as its controller with same name as target 1; that player investigates count each nontoken creature exiled this way
+}

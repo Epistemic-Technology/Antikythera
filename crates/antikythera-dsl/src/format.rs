@@ -4596,6 +4596,9 @@ impl Fmt {
             ),
             Effect::Investigate(1) => "investigate".to_string(),
             Effect::Investigates(w) => format!("{} investigates", self.recipient(*w, t)),
+            Effect::InvestigatesCount { who, count } => {
+                format!("{} investigates {}", self.recipient(*who, t), num(*count))
+            }
             Effect::Investigate(2) => "investigate twice".to_string(),
             Effect::Investigate(n) => format!("investigate {n} times"),
             Effect::InvestigateCount { count, once } => format!(
@@ -4660,6 +4663,11 @@ impl Fmt {
                     }
                 }
             }
+            Effect::ChoosesAndSacrifices { who, filter: f } => format!(
+                "{} chooses 1 {} and sacrifices it",
+                self.recipient(*who, t),
+                filter(f)
+            ),
             Effect::SacrificeChosen {
                 who,
                 count,
@@ -8980,6 +8988,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::ExiledName(_)
                 | crate::ast::SameRef::ExiledType(_)
                 | crate::ast::SameRef::ExiledColor(_)
+                | crate::ast::SameRef::SacrificedType
                 | crate::ast::SameRef::TriggeringName
                 | crate::ast::SameRef::TriggeringTotalPt
         )
@@ -9700,7 +9709,15 @@ fn filter_one(f: &Filter) -> String {
             words.push("controller of target creature controls".to_string());
         }
         Some(antikythera_core::card::ThatPlayer::ControllerOf(n)) => {
-            words.push(format!("controller of target {} controls", n + 1));
+            words.push(format!(
+                "controller of target {} controls{}",
+                n + 1,
+                if f.its_controller {
+                    " as its controller"
+                } else {
+                    ""
+                }
+            ));
         }
         Some(antikythera_core::card::ThatPlayer::Targets) => {
             words.push("those players control".to_string());
@@ -9985,6 +10002,9 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::ExiledName(a) => format!("with same name as {}", exiled_card(a)),
         SameRef::ExiledType(a) => format!("that shares card type with {}", exiled_card(a)),
         SameRef::ExiledColor(a) => format!("that shares color with {}", exiled_card(a)),
+        SameRef::SacrificedType => {
+            "that shares card type with the sacrificed permanent".to_string()
+        }
         SameRef::TriggeringName => "with same name as that spell".to_string(),
         SameRef::TriggeringTotalPt => "with same total power and toughness".to_string(),
     }

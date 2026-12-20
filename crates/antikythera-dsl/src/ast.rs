@@ -2436,6 +2436,11 @@ pub struct Filter {
     /// creature target, printed "that creature's controller controls"
     /// (Weight of Spires).
     pub creature_controller: bool,
+    /// `controller of target 1 controls as its controller`: printed "its
+    /// controller controls" ("all other creatures its controller controls
+    /// with the same name as that creature", Declaration in Stone).
+    /// Wording only.
+    pub its_controller: bool,
 
     /// `that doesn't have same name as token you control`: "that doesn't
     /// have the same name as a token you control" (`ObjFilter::name_unlike`).
@@ -2893,6 +2898,10 @@ pub enum SameRef {
     /// `that shares color with exiled card`: "that shares a color with the
     /// exiled card".
     ExiledColor(bool),
+    /// `that shares card type with the sacrificed permanent`: "that shares
+    /// a card type with the sacrificed permanent" (Fatal Grudge: the
+    /// permanent the cost sacrificed).
+    SacrificedType,
     /// `with same name as that spell`: "with the same name as that spell"
     /// (the object that triggered the ability, as it is or last existed).
     TriggeringName,
@@ -9658,6 +9667,13 @@ pub enum Effect {
     /// `target player investigates`: another player creates the Clue
     /// ("Target player investigates.").
     Investigates(Recipient),
+    /// `that player investigates count each nontoken creature exiled this
+    /// way` ("That player investigates for each ...", Declaration in
+    /// Stone).
+    InvestigatesCount {
+        who: Recipient,
+        count: Num,
+    },
     /// `put target creature on top of library`, `on bottom of library`,
     /// `into library 2 from top`; `owner puts target creature on top or
     /// bottom of library` ("Target creature's owner puts it on their
@@ -9676,6 +9692,14 @@ pub enum Effect {
     PutInGraveyard(Recipient, bool),
     /// `each opponent sacrifices 1 creature`: "Each opponent sacrifices a
     /// creature of their choice."
+    /// `each opponent chooses 1 permanent they control ... and sacrifices
+    /// it`: "Each opponent chooses a permanent they control that ... and
+    /// sacrifices it." (Fatal Grudge): `SacrificeChosen` of one, worded
+    /// as a choice.
+    ChoosesAndSacrifices {
+        who: Recipient,
+        filter: Filter,
+    },
     SacrificeChosen {
         who: Recipient,
         count: Num,

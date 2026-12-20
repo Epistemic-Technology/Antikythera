@@ -524,6 +524,7 @@ impl Decompiler<'_> {
                     (SameOf::Exiled(a), SameWhat::Name) => SameRef::ExiledName(a),
                     (SameOf::Exiled(a), SameWhat::Color) => SameRef::ExiledColor(a),
                     (SameOf::Exiled(a), _) => SameRef::ExiledType(a),
+                    (SameOf::Sacrificed, _) => SameRef::SacrificedType,
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
                     (SameOf::Triggering, SameWhat::Name) => SameRef::TriggeringName,
                     (SameOf::Triggering, SameWhat::TotalPowerToughness) => {
@@ -602,6 +603,7 @@ impl Decompiler<'_> {
             greatest_per_player: false,
             greatest_on_battlefield: false,
             creature_controller: false,
+            its_controller: false,
             unchosen_wording: crate::ast::UnchosenWording::Other,
             and_you: false,
             and_this: false,

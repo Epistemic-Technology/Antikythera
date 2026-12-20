@@ -18219,6 +18219,15 @@ impl GameState {
             let d = d.1.clone();
             self.divisions.push((copy, d));
         }
+        // CR 707.10: what the original's costs sacrificed or moved ("the
+        // sacrificed permanent", Fatal Grudge; Fling's "the sacrificed
+        // creature's power") is the copy's too.
+        if !self.paid_costs.is_empty()
+            && let Some((_, moved)) = self.paid_costs.iter().find(|(o, _)| *o == of)
+        {
+            let moved = moved.clone();
+            self.paid_costs.push((copy, moved));
+        }
         // CR 702.47c: text spliced onto the spell is copied with it.
         if let Some(sp) = self.splices.iter().find(|s| s.spell == of) {
             let sp = crate::state::Spliced {
@@ -20552,6 +20561,11 @@ impl GameState {
             let of = match same.of {
                 // The cards exiled with the source (`with_same_exiled`).
                 crate::card::SameOf::Source | crate::card::SameOf::Exiled(_) => Some(ctx.source),
+                crate::card::SameOf::Sacrificed => self
+                    .this_way
+                    .as_ref()
+                    .and_then(|log| log.moved.iter().find(|m| m.sacrificed))
+                    .map(|m| m.old),
                 crate::card::SameOf::Target(n) => match ctx.targets.get(usize::from(n)) {
                     Some(Target::Object(id)) => Some(*id),
                     _ => None,

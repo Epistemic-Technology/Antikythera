@@ -5998,6 +5998,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(antikythera_core::card::ThatPlayer::ControllerOf(_)) if f.creature_controller => {
             s.push_str(" that creature's controller controls");
         }
+        Some(antikythera_core::card::ThatPlayer::ControllerOf(_)) if f.its_controller => {
+            s.push_str(" its controller controls");
+        }
         Some(_) => s.push_str(" that player controls"),
         None => {}
     }
@@ -6676,6 +6679,10 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         ),
         Some(SameRef::ShareCardType) => format!(
             " that {} a card type",
+            if plural_form { "share" } else { "shares" }
+        ),
+        Some(SameRef::SacrificedType) => format!(
+            " that {} a card type with the sacrificed permanent",
             if plural_form { "share" } else { "shares" }
         ),
         Some(SameRef::SharePermanentType) => format!(
@@ -9047,6 +9054,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Earthbend { count, .. }
         | Effect::Search { count, .. }
         | Effect::InvestigateCount { count, .. }
+        | Effect::InvestigatesCount { count, .. }
         | Effect::AddEnergy { count, .. }
         // "For each flip you won, create a token that's a copy of that
         // creature." (Mirror March).
@@ -20893,7 +20901,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::with_subject(*who, s, format!("{verb} {}", digits(*count)))
         }
-        Effect::Investigates(w) => {
+        // The count's "for each ..." follows (`clause`).
+        Effect::Investigates(w) | Effect::InvestigatesCount { who: w, .. } => {
             let s = ctx.subj(*w);
             Clause::with_subject(
                 *w,
@@ -21204,6 +21213,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 return Clause::imperative(format!("for each attacking {each}, its owner {rest}"));
             }
             Clause::imperative(format!("{owner} {rest}"))
+        }
+        Effect::ChoosesAndSacrifices { who, filter } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "{} {} and sacrifices it",
+                    ctx.verb(*who, "chooses", "choose"),
+                    with_article(&filter_phrase(filter, ctx.card, false))
+                ),
+            )
         }
         Effect::SacrificeChosen {
             who,
