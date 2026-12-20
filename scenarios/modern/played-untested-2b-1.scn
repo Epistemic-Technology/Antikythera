@@ -1,0 +1,747 @@
+# played-untested-2b-1: Modern cards in 20 to 99 recent tournament decks
+# that fewer than three scenarios mentioned (2026-12-20), most played first.
+
+# ---- Beyeen Veil // Beyeen Coast ---------------------------------------------
+# "Creatures your opponents control get -2/-0 until end of turn." // "This
+# land enters tapped. {T}: Add {U}."
+
+scenario "Beyeen Veil: cast after attacks, the opponent's attackers deal 2 less" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  hand A: "Beyeen Veil // Beyeen Coast"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Beyeen Veil"
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert power B "Hill Giant" 1
+  assert power B "Grizzly Bears" 0
+  assert power A "Grizzly Bears" 2
+  assert graveyard A contains "Beyeen Veil"
+}
+
+# CR 611.2c: a continuous effect from a resolving spell that changes
+# characteristics affects only the objects there as it resolved.
+scenario "Beyeen Veil: a creature the opponent casts afterwards is not shrunk" {
+  battlefield A: 2 "Island"
+  hand A: "Beyeen Veil // Beyeen Coast"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Beyeen Veil" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert power B "Hill Giant" 1
+  assert power B "Grizzly Bears" 2
+}
+
+scenario "Beyeen Coast: played as a land, it enters tapped and taps for {U}" {
+  hand A: "Beyeen Veil // Beyeen Coast"
+  start turn 1 A precombat_main
+  turn 1 A: play "Beyeen Coast"
+  run_to turn 1 postcombat_main
+  assert tapped "Beyeen Coast"
+  assert is "Beyeen Coast" land
+  assert is not "Beyeen Coast" instant
+}
+
+# ---- Stormscale Scion --------------------------------------------------------
+# "Flying / Other Dragons you control get +1/+1. / Storm"
+
+scenario "Stormscale Scion: two spells first, three Scions that pump each other" {
+  battlefield A: 8 "Mountain"
+  hand A: 2 "Lightning Bolt", "Stormscale Scion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stormscale Scion"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 3 "Stormscale Scion"
+  assert pt all "Stormscale Scion" 6 6
+  assert has all "Stormscale Scion" flying
+}
+
+scenario "Stormscale Scion: cast first in the turn, no copies" {
+  battlefield A: 6 "Mountain"
+  hand A: "Stormscale Scion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stormscale Scion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Stormscale Scion"
+  assert pt "Stormscale Scion" 4 4
+}
+
+# Storm copies are tokens (CR 702.40a, 111.1 via 707.10f); they cease to
+# exist when they leave the battlefield, and the copy trigger resolves even
+# if the spell is countered.
+scenario "Stormscale Scion: the copies resolve though the spell is countered" {
+  battlefield A: 7 "Mountain"
+  hand A: "Lightning Bolt", "Stormscale Scion"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stormscale Scion"
+  turn 1 B: cast "Counterspell" targeting "Stormscale Scion" in response to "Stormscale Scion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Stormscale Scion"
+  assert battlefield A contains 1 "Stormscale Scion"
+  assert pt "Stormscale Scion" 4 4
+}
+
+# ---- Omnath, Locus of Creation -----------------------------------------------
+# "When Omnath enters, draw a card. / Landfall — Whenever a land you control
+# enters, you gain 4 life if this is the first time this ability has
+# resolved this turn. If it's the second time, add {R}{G}{W}{U}. If it's the
+# third time, Omnath deals 4 damage to each opponent and each planeswalker
+# you don't control."
+
+scenario "Omnath: three landfalls in a turn: 4 life, then {R}{G}{W}{U}, then 4 damage" {
+  battlefield A: "Omnath, Locus of Creation"
+  hand A: "Prismatic Vista", "Growth Spiral", "Forest"
+  library A: "Plains", "Island", "Island"
+  battlefield B: "Chandra, Torch of Defiance"
+  start turn 1 A precombat_main
+  turn 1 A: play "Prismatic Vista"
+  turn 1 A: wait
+  turn 1 A: activate "Prismatic Vista"
+  turn 1 A: choose "Plains"
+  turn 1 A: wait
+  # The second landfall's mana pays for Growth Spiral, which puts the third land.
+  turn 1 A: cast "Growth Spiral"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 16
+  assert battlefield A contains "Forest"
+  assert graveyard B contains "Chandra, Torch of Defiance"
+}
+
+# Ruling: beyond the third time the ability does nothing.
+scenario "Omnath: a fourth landfall in the turn does nothing" {
+  battlefield A: "Omnath, Locus of Creation", 2 "Forest", 2 "Island"
+  hand A: "Prismatic Vista", "Growth Spiral", "Explore", "Forest", "Forest"
+  library A: "Plains", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Prismatic Vista"
+  turn 1 A: wait
+  turn 1 A: activate "Prismatic Vista"
+  turn 1 A: choose "Plains"
+  turn 1 A: wait
+  turn 1 A: cast "Growth Spiral"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Explore"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 16
+  assert battlefield A contains 4 "Forest"
+}
+
+scenario "Omnath: entering, it draws a card" {
+  battlefield A: 2 "Plateau", 2 "Tropical Island"
+  hand A: "Omnath, Locus of Creation"
+  library A: "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Omnath, Locus of Creation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Omnath, Locus of Creation"
+  assert hand A contains "Counterspell"
+}
+
+# ---- Shattering Spree --------------------------------------------------------
+# "Replicate {R} / Destroy target artifact."
+
+scenario "Shattering Spree: replicated once, it destroys two artifacts" {
+  battlefield A: 2 "Mountain"
+  hand A: "Shattering Spree"
+  battlefield B: "Ornithopter", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shattering Spree" replicated 1 targeting "Ornithopter"
+  turn 1 A: choose "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Memnite"
+}
+
+# Ruling: the copies are made even if the original spell is countered.
+scenario "Shattering Spree: the copy still resolves when the original is countered" {
+  battlefield A: 2 "Mountain"
+  hand A: "Shattering Spree"
+  battlefield B: "Ornithopter", "Memnite", 2 "Island"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shattering Spree" replicated 1 targeting "Ornithopter"
+  turn 1 B: cast "Counterspell" targeting "Shattering Spree" in response to "Shattering Spree"
+  turn 1 A: choose "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Memnite"
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "Shattering Spree: an indestructible artifact survives" {
+  battlefield A: "Mountain"
+  hand A: "Shattering Spree"
+  battlefield B: "Darksteel Citadel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shattering Spree" targeting "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Citadel"
+}
+
+# ---- Logic Knot --------------------------------------------------------------
+# "Delve / Counter target spell unless its controller pays {X}."
+
+scenario "Logic Knot: delving three for X=3, it counters a Bolt the opponent can't pay for" {
+  battlefield A: 2 "Island"
+  graveyard A: "Opt", "Consider", "Forest"
+  hand A: "Logic Knot"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Logic Knot" x 3 targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+  assert exile A count 3
+  assert graveyard A contains "Logic Knot"
+}
+
+scenario "Logic Knot: the opponent who can pay {X} keeps the spell" {
+  battlefield A: 2 "Island"
+  graveyard A: "Opt", "Consider"
+  hand A: "Logic Knot"
+  battlefield B: 3 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Logic Knot" x 2 targeting "Lightning Bolt"
+  turn 2 B: accept "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert tapped_count "Mountain" 3
+}
+
+# Ruling: delve pays only generic mana; {U}{U} must still be paid in mana.
+scenario "Logic Knot: a full graveyard can't pay its blue" {
+  battlefield A: "Island"
+  graveyard A: "Opt", "Consider", "Forest", "Island"
+  hand A: "Logic Knot"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 A: cast "Logic Knot" x 1 targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# ---- Grinding Station --------------------------------------------------------
+# "{T}, Sacrifice an artifact: Target player mills three cards. / Whenever an
+# artifact enters, you may untap this artifact."
+
+scenario "Grinding Station: an artifact entering untaps it for a second activation" {
+  battlefield A: "Grinding Station", "Ornithopter"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: accept "Grinding Station"
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 34
+  assert graveyard B count 6
+  assert graveyard A count 2
+}
+
+scenario "Grinding Station: it may sacrifice itself" {
+  battlefield A: "Grinding Station"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Grinding Station" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 3
+  assert graveyard A contains "Grinding Station"
+}
+
+# "Whenever an artifact enters" counts any player's artifact.
+scenario "Grinding Station: the opponent's artifact untaps it too" {
+  battlefield A: "Grinding Station", "Ornithopter"
+  hand B: "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player A
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Memnite"
+  turn 2 A: accept "Grinding Station"
+  run_to turn 2 postcombat_main
+  assert untapped "Grinding Station"
+}
+
+# ---- Run Afoul ---------------------------------------------------------------
+# "Target opponent sacrifices a creature of their choice with flying."
+
+scenario "Run Afoul: the opponent sacrifices the flyer of their choice" {
+  battlefield A: "Forest"
+  hand A: "Run Afoul"
+  battlefield B: "Serra Angel", "Ornithopter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Afoul" targeting player B
+  turn 1 B: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# It targets the player, so a hexproof flyer is still sacrificed.
+scenario "Run Afoul: a hexproof flyer is sacrificed; ground creatures are safe" {
+  battlefield A: "Forest"
+  hand A: "Run Afoul"
+  battlefield B: "Dragonlord Ojutai", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Afoul" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dragonlord Ojutai"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# ---- Serum Powder ------------------------------------------------------------
+# "{T}: Add {C}." (The mulligan ability can't be scripted: KNOWN-ISSUES.md
+# section 7.)
+
+scenario "Serum Powder: its {C} casts a one-mana artifact" {
+  battlefield A: "Serum Powder"
+  hand A: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert tapped "Serum Powder"
+}
+
+# ---- Natural State -----------------------------------------------------------
+# "Destroy target artifact or enchantment with mana value 3 or less."
+
+# Ruling: X is 0 on the battlefield, so Chalice of the Void on 2 has mana value 0.
+scenario "Natural State: destroys a Chalice of the Void on two" {
+  battlefield A: "Forest"
+  hand A: "Natural State"
+  battlefield B: "Chalice of the Void" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Natural State" targeting "Chalice of the Void"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Chalice of the Void"
+}
+
+scenario "Natural State: can't target a mana value 4 artifact" {
+  battlefield A: "Forest"
+  hand A: "Natural State"
+  battlefield B: "The One Ring", "Ensnaring Bridge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Natural State" targeting "The One Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "The One Ring"
+}
+
+# Urza's Saga is an enchantment land with mana value 0.
+scenario "Natural State: destroys Urza's Saga" {
+  battlefield A: "Forest"
+  hand A: "Natural State"
+  battlefield B: "Urza's Saga" with 1 lore
+  start turn 2 A precombat_main
+  turn 2 A: cast "Natural State" targeting "Urza's Saga"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Urza's Saga"
+}
+
+# ---- Seachrome Coast and Copperline Gorge ------------------------------------
+# "This land enters tapped unless you control two or fewer other lands."
+
+scenario "Seachrome Coast: with two other lands it enters untapped" {
+  battlefield A: 2 "Plains"
+  hand A: "Seachrome Coast"
+  start turn 1 A precombat_main
+  turn 1 A: play "Seachrome Coast"
+  run_to turn 1 postcombat_main
+  assert untapped "Seachrome Coast"
+}
+
+scenario "Seachrome Coast: with three other lands it enters tapped" {
+  battlefield A: 3 "Plains"
+  hand A: "Seachrome Coast"
+  start turn 1 A precombat_main
+  turn 1 A: play "Seachrome Coast"
+  run_to turn 1 postcombat_main
+  assert tapped "Seachrome Coast"
+}
+
+scenario "Copperline Gorge: untapped early, its red casts a Bolt" {
+  hand A: "Copperline Gorge", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Copperline Gorge"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Copperline Gorge: with three other lands it enters tapped" {
+  battlefield A: 3 "Forest"
+  hand A: "Copperline Gorge"
+  start turn 1 A precombat_main
+  turn 1 A: play "Copperline Gorge"
+  run_to turn 1 postcombat_main
+  assert tapped "Copperline Gorge"
+}
+
+# ---- Hardened Academic -------------------------------------------------------
+# "Flying, haste / Discard a card: This creature gains lifelink until end of
+# turn. / Whenever one or more cards leave your graveyard, put a +1/+1
+# counter on target creature you control."
+
+# Ruling: several cards leaving at once trigger it once.
+scenario "Hardened Academic: Life from the Loam returning three lands gives one counter" {
+  battlefield A: "Hardened Academic", 2 "Forest"
+  hand A: "Life from the Loam"
+  graveyard A: "Mountain", "Plains", "Arid Mesa"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Life from the Loam" targeting "Mountain", "Plains", "Arid Mesa"
+  turn 1 A: trigger "Hardened Academic" targeting "Hardened Academic"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert counters "Hardened Academic" +1/+1 1
+  assert pt "Hardened Academic" 3 2
+}
+
+scenario "Hardened Academic: discarding gives lifelink for the attack" {
+  battlefield A: "Hardened Academic"
+  hand A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hardened Academic" discarding "Mountain"
+  turn 1 A: attack "Hardened Academic"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+  assert graveyard A contains "Mountain"
+}
+
+# A card cast from the graveyard leaves it too (Winternight Stories' harmonize).
+scenario "Hardened Academic: casting a card from the graveyard triggers it" {
+  battlefield A: "Hardened Academic", 5 "Island"
+  graveyard A: "Winternight Stories"
+  library A: "Island", "Island", "Grizzly Bears", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Winternight Stories" from graveyard harmonized tapping "Hardened Academic"
+  turn 2 A: trigger "Hardened Academic" targeting "Hardened Academic"
+  turn 2 precombat_main A: discard "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Hardened Academic" +1/+1 1
+  assert exile A contains "Winternight Stories"
+}
+
+# ---- Outland Liberator // Frenzied Trapbreaker -------------------------------
+# "{1}, Sacrifice this creature: Destroy target artifact or enchantment. /
+# Daybound" // "... Whenever this creature attacks, destroy target artifact
+# or enchantment defending player controls. / Nightbound"
+
+scenario "Outland Liberator: sacrificed, it destroys an enchantment" {
+  battlefield A: "Outland Liberator // Frenzied Trapbreaker", "Forest"
+  battlefield B: "Blood Moon"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Outland Liberator" targeting "Blood Moon"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Blood Moon"
+  assert graveyard A contains "Outland Liberator"
+}
+
+# CR 702.145d: a daybound permanent with neither day nor night makes it day;
+# CR 726.3a: a turn with no spells cast by its active player makes it night.
+scenario "Outland Liberator: night falls, and the Trapbreaker's attack destroys an artifact" {
+  battlefield A: 2 "Forest"
+  hand A: "Outland Liberator // Frenzied Trapbreaker"
+  battlefield B: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Outland Liberator"
+  run_to turn 1 postcombat_main
+  assert daynight day
+  run_to turn 3 precombat_main
+  assert daynight night
+  assert battlefield A contains "Frenzied Trapbreaker"
+  assert pt "Frenzied Trapbreaker" 3 3
+  turn 3 A: attack "Frenzied Trapbreaker"
+  turn 3 declare_attackers A: trigger "Frenzied Trapbreaker" targeting "Ornithopter"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Ornithopter"
+}
+
+# ---- Professor Dellian Fel ---------------------------------------------------
+# "+2: You gain 3 life. / 0: You draw a card and lose 1 life. / −3: Destroy
+# target creature. / −6: emblem"
+
+scenario "Professor Dellian Fel: -3 destroys a creature" {
+  battlefield A: "Professor Dellian Fel"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Professor Dellian Fel" ability 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Professor Dellian Fel" loyalty 2
+}
+
+scenario "Professor Dellian Fel: +2 gains 3 life" {
+  battlefield A: "Professor Dellian Fel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Professor Dellian Fel" ability 1
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert counters "Professor Dellian Fel" loyalty 7
+}
+
+scenario "Professor Dellian Fel: 0 draws a card and loses 1 life" {
+  battlefield A: "Professor Dellian Fel"
+  library A: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Professor Dellian Fel" ability 2
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert hand A contains "Counterspell"
+  assert counters "Professor Dellian Fel" loyalty 5
+}
+
+# ---- Thud --------------------------------------------------------------------
+# "As an additional cost to cast this spell, sacrifice a creature. / Thud
+# deals damage equal to the sacrificed creature's power to any target."
+
+# Ruling: the creature's last known power counts, counters and all.
+scenario "Thud: the sacrificed creature's power with its counters" {
+  battlefield A: "Mountain", "Hill Giant" with 2 +1/+1
+  hand A: "Thud"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thud" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Thud: can't be cast without a creature to sacrifice" {
+  battlefield A: "Mountain"
+  hand A: "Thud"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Thud" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thud"
+}
+
+# Ruling: once cast, killing the target doesn't get the creature back, and
+# the sacrifice stands when Thud is countered.
+scenario "Thud: countered, the creature stays sacrificed" {
+  battlefield A: "Mountain", "Hill Giant"
+  hand A: "Thud"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thud" sacrificing "Hill Giant" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Thud"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Thud"
+}
+
+# ---- Razorgrass Ambush // Razorgrass Field -----------------------------------
+# "Razorgrass Ambush deals 3 damage to target attacking or blocking
+# creature." // "As this land enters, you may pay 3 life. If you don't, it
+# enters tapped."
+
+scenario "Razorgrass Ambush: kills an attacker" {
+  battlefield A: 2 "Plains"
+  hand A: "Razorgrass Ambush // Razorgrass Field"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Razorgrass Ambush" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "Razorgrass Ambush: can't target a creature that isn't in combat" {
+  battlefield A: 2 "Plains"
+  hand A: "Razorgrass Ambush // Razorgrass Field"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Razorgrass Ambush" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Razorgrass Field: paying 3 life, it enters untapped" {
+  hand A: "Razorgrass Ambush // Razorgrass Field"
+  start turn 1 A precombat_main
+  turn 1 A: play "Razorgrass Field"
+  turn 1 A: accept "Razorgrass Field"
+  run_to turn 1 postcombat_main
+  assert untapped "Razorgrass Field"
+  assert life A 17
+}
+
+scenario "Razorgrass Field: not paying, it enters tapped" {
+  hand A: "Razorgrass Ambush // Razorgrass Field"
+  start turn 1 A precombat_main
+  turn 1 A: play "Razorgrass Field"
+  turn 1 A: decline "Razorgrass Field"
+  run_to turn 1 postcombat_main
+  assert tapped "Razorgrass Field"
+  assert life A 20
+}
+
+# ---- Winternight Stories -----------------------------------------------------
+# "Draw three cards. Then discard two cards unless you discard a creature
+# card. / Harmonize {4}{U}"
+
+scenario "Winternight Stories: discarding one creature card instead of two cards" {
+  battlefield A: 3 "Island"
+  hand A: "Winternight Stories"
+  library A: "Grizzly Bears", "Island", "Counterspell", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Winternight Stories"
+  turn 1 precombat_main A: discard "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Counterspell"
+}
+
+scenario "Winternight Stories: with no creature card, two cards are discarded" {
+  battlefield A: 3 "Island"
+  hand A: "Winternight Stories"
+  library A: "Island", "Counterspell", "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Winternight Stories"
+  turn 1 precombat_main A: discard "Island"
+  turn 1 precombat_main A: discard "Opt"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Counterspell"
+}
+
+# Harmonize: tapping a 3-power creature makes it {1}{U}, and the card is exiled.
+scenario "Winternight Stories: harmonized from the graveyard tapping a creature, then exiled" {
+  battlefield A: 2 "Island", "Hill Giant"
+  graveyard A: "Winternight Stories"
+  library A: "Grizzly Bears", "Island", "Opt", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Winternight Stories" from graveyard harmonized tapping "Hill Giant"
+  turn 2 precombat_main A: discard "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert exile A contains "Winternight Stories"
+  assert hand A count 2
+}
+
+# ---- Magebane Lizard ---------------------------------------------------------
+# "Whenever a player casts a noncreature spell, this creature deals damage
+# to that player equal to the number of noncreature spells they've cast
+# this turn."
+
+# Ruling: spells cast before the Lizard entered count.
+scenario "Magebane Lizard: a spell cast before it entered counts" {
+  battlefield A: 4 "Mountain"
+  hand A: "Lightning Bolt", "Magebane Lizard", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Magebane Lizard"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 18
+}
+
+# Ruling: the trigger resolves even when the spell is countered.
+scenario "Magebane Lizard: the opponent's countered spell still costs them" {
+  battlefield A: "Magebane Lizard", 2 "Island"
+  hand A: "Counterspell"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert life A 19
+}
+
+# ---- Life from the Loam ------------------------------------------------------
+# "Return up to three target land cards from your graveyard to your hand. /
+# Dredge 3"
+
+scenario "Life from the Loam: dredged instead of the draw, then cast for three lands" {
+  battlefield A: 2 "Forest"
+  graveyard A: "Life from the Loam", "Arid Mesa", "Mountain"
+  library A: "Lightning Bolt", "Thud", "Grizzly Bears", "Island"
+  start turn 3 A upkeep
+  turn 3 upkeep A: choose "Life from the Loam"
+  turn 3 A: cast "Life from the Loam" targeting "Arid Mesa", "Mountain"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Arid Mesa"
+  assert hand A contains "Mountain"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Thud"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Life from the Loam"
+  assert library A count 1
+}
+
+# Ruling: dredge can't be used with fewer cards in the library than its number.
+scenario "Life from the Loam: no dredge with only two cards in the library" {
+  graveyard A: "Life from the Loam"
+  library A: "Island", "Island"
+  start turn 3 A upkeep
+  illegal turn 3 upkeep A: choose "Life from the Loam"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Life from the Loam"
+  assert hand A count 1
+}
+
+# "Up to three": with no land cards, it may be cast with no targets.
+scenario "Life from the Loam: cast with no targets" {
+  battlefield A: 2 "Forest"
+  hand A: "Life from the Loam"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Life from the Loam"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Life from the Loam"
+}
+
+# ---- Chancellor of the Dross -------------------------------------------------
+# "You may reveal this card from your opening hand. If you do, at the
+# beginning of the first upkeep, each opponent loses 3 life, then you gain
+# life equal to the life lost this way. / Flying, lifelink"
+
+scenario "Chancellor of the Dross: two revealed drain 6 at the first upkeep" {
+  opening hand
+  hand A: 2 "Chancellor of the Dross"
+  turn 1 A: accept "Chancellor of the Dross"
+  turn 1 A: accept "Chancellor of the Dross"
+  run_to turn 1 precombat_main
+  assert life B 14
+  assert life A 26
+  assert hand A contains 2 "Chancellor of the Dross"
+}
+
+scenario "Chancellor of the Dross: a 6/6 flying lifelinker in combat" {
+  battlefield A: "Chancellor of the Dross"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Chancellor of the Dross"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert life A 26
+}

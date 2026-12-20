@@ -1,0 +1,248 @@
+# played-untested-2b-5: zone changes and keyword actions of the 2b cards:
+# where a card goes when it is countered or dies under another player's
+# control, last known information, and reveals that find nothing.
+
+# ---- Winternight Stories: harmonize exiles it whatever happens ---------------
+
+# Ruling: a spell cast using harmonize is exiled whether it resolves, is
+# countered, or leaves the stack another way.
+scenario "Winternight Stories: harmonized and countered, it is exiled" {
+  battlefield A: 2 "Island", "Hill Giant"
+  graveyard A: "Winternight Stories"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Winternight Stories" from graveyard harmonized tapping "Hill Giant"
+  turn 2 B: cast "Counterspell" targeting "Winternight Stories"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Winternight Stories"
+  assert graveyard A lacks "Winternight Stories"
+}
+
+scenario "Winternight Stories: harmonized and Remanded, it is exiled, not returned to hand" {
+  battlefield A: 2 "Island", "Hill Giant"
+  graveyard A: "Winternight Stories"
+  battlefield B: 2 "Island"
+  hand B: "Remand"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Winternight Stories" from graveyard harmonized tapping "Hill Giant"
+  turn 2 B: cast "Remand" targeting "Winternight Stories"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Winternight Stories"
+  assert hand A lacks "Winternight Stories"
+}
+
+# Cast from the hand, it goes to the graveyard as usual and can be harmonized later.
+scenario "Winternight Stories: cast from hand, it goes to the graveyard" {
+  battlefield A: 3 "Island"
+  hand A: "Winternight Stories"
+  library A: "Grizzly Bears", "Island", "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Winternight Stories"
+  turn 1 precombat_main A: discard "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Winternight Stories"
+}
+
+# ---- Archmage's Charm: a stolen permanent's owner -----------------------------
+
+# CR 404.2 / 400.3: a card goes to its owner's graveyard.
+scenario "Archmage's Charm: the stolen creature dies into its owner's graveyard" {
+  battlefield A: 4 "Island", "Mountain"
+  hand A: "Archmage's Charm", "Lightning Bolt"
+  battlefield B: "Ignoble Hierarch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archmage's Charm" mode 3 targeting "Ignoble Hierarch"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Ignoble Hierarch"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ignoble Hierarch"
+  assert graveyard A lacks "Ignoble Hierarch"
+}
+
+# Get Lost's Maps go to the destroyed permanent's controller, not its owner.
+scenario "Get Lost: a stolen creature's Maps go to its controller" {
+  battlefield A: 3 "Island"
+  hand A: "Archmage's Charm"
+  battlefield B: "Ignoble Hierarch", 2 "Plains"
+  hand B: "Get Lost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archmage's Charm" mode 3 targeting "Ignoble Hierarch"
+  turn 2 B: cast "Get Lost" targeting "Ignoble Hierarch"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ignoble Hierarch"
+  assert battlefield A contains 2 "Map"
+  assert battlefield B lacks "Map"
+}
+
+# A Bolt-ed stolen creature under Meathook: "a creature you control dies"
+# looks at its controller as it died.
+scenario "The Meathook Massacre: a stolen creature dying counts as yours" {
+  battlefield A: "The Meathook Massacre", 3 "Island"
+  hand A: "Archmage's Charm"
+  battlefield B: "Ignoble Hierarch", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archmage's Charm" mode 3 targeting "Ignoble Hierarch"
+  turn 2 B: cast "Lightning Bolt" targeting "Ignoble Hierarch"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ignoble Hierarch"
+  assert life B 19
+  assert life A 20
+}
+
+# ---- Rite of Consumption: the damage dealt, not the loyalty lost -------------
+
+# CR 120.3c and 120.4: damage dealt to a planeswalker is all of it, even
+# beyond its loyalty.
+scenario "Rite of Consumption: at a two-loyalty planeswalker, life for all 3 damage" {
+  battlefield A: 2 "Swamp", "Hill Giant"
+  hand A: "Rite of Consumption"
+  battlefield B: "Chandra, Torch of Defiance" with 2 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rite of Consumption" sacrificing "Hill Giant" targeting "Chandra, Torch of Defiance"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Chandra, Torch of Defiance"
+  assert life A 23
+}
+
+# CR 608.2b: with its target gone the spell doesn't resolve: no damage, no life.
+scenario "Rite of Consumption: the planeswalker gone, nothing happens" {
+  battlefield A: 2 "Swamp", "Hill Giant", "Mountain"
+  hand A: "Rite of Consumption", "Lightning Bolt"
+  battlefield B: "Chandra, Torch of Defiance" with 2 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rite of Consumption" sacrificing "Hill Giant" targeting "Chandra, Torch of Defiance"
+  turn 1 A: cast "Lightning Bolt" targeting "Chandra, Torch of Defiance" in response to "Rite of Consumption"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Hill Giant"
+}
+
+# ---- Thud: last known power, pumped ------------------------------------------
+
+scenario "Thud: a creature pumped this turn flings for its pumped power" {
+  battlefield A: "Mountain", "Forest", "Grizzly Bears"
+  hand A: "Thud", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Thud" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# ---- Raph & Mikey and Nissa: reveals that find nothing ------------------------
+
+# Rulings: with no card of the kind, everything revealed goes to the bottom.
+scenario "Raph & Mikey: with no creature in the library, nothing enters" {
+  battlefield A: "Raph & Mikey, Troublemakers"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Raph & Mikey, Troublemakers"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert library A count 2
+}
+
+scenario "Nissa: with no Elf or Elemental, the revealed cards stay in the library" {
+  battlefield A: "Nissa, Resurgent Animist"
+  hand A: "Prismatic Vista"
+  library A: "Forest", "Island", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: play "Prismatic Vista"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: activate "Prismatic Vista"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 2
+}
+
+# ---- Outland Liberator: day again, and cast at night --------------------------
+
+# CR 726.3a: two spells by the active player make it day; the Trapbreaker
+# transforms back.
+scenario "Frenzied Trapbreaker: two spells in a turn make it day again" {
+  battlefield A: "Outland Liberator // Frenzied Trapbreaker", 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  start turn 2 B precombat_main
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Frenzied Trapbreaker"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 4 precombat_main
+  assert daynight day
+  assert battlefield A contains "Outland Liberator"
+}
+
+# Ruling: cast at night, it enters with its nightbound face up.
+scenario "Outland Liberator: cast at night, it enters as Frenzied Trapbreaker" {
+  battlefield A: "Outland Liberator // Frenzied Trapbreaker", 2 "Forest"
+  hand A: "Outland Liberator // Frenzied Trapbreaker"
+  start turn 2 B precombat_main
+  turn 3 A: cast "Outland Liberator"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Frenzied Trapbreaker"
+}
+
+# ---- Life from the Loam: dredging a draw from an effect ------------------------
+
+# Ruling: dredge replaces any draw, not only the draw step's.
+scenario "Life from the Loam: dredged instead of Pyrite Spellbomb's draw" {
+  battlefield A: "Pyrite Spellbomb", "Island"
+  graveyard A: "Life from the Loam"
+  library A: "Opt", "Consider", "Thud", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyrite Spellbomb" ability 2
+  turn 1 A: choose "Life from the Loam"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Life from the Loam"
+  assert hand A count 1
+  assert library A count 1
+}
+
+# ---- Hall of Heliod's Generosity: a Saga, an enchantment card ------------------
+
+scenario "Hall of Heliod's Generosity: an Urza's Saga goes back on top" {
+  battlefield A: "Hall of Heliod's Generosity", 2 "Plains"
+  graveyard A: "Urza's Saga"
+  start turn 2 B end
+  turn 2 end A: activate "Hall of Heliod's Generosity" targeting "Urza's Saga"
+  run_to turn 3 precombat_main
+  assert hand A contains "Urza's Saga"
+}
+
+# ---- Pawpatch Formation: the Food is usable --------------------------------------
+
+scenario "Pawpatch Formation: the Food gains 3 life" {
+  battlefield A: 4 "Forest"
+  hand A: "Pawpatch Formation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pawpatch Formation" mode 3
+  turn 1 A: wait
+  turn 1 A: activate "Food"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert battlefield A lacks "Food"
+}
+
+# ---- Stormscale Scion: copies are tokens ---------------------------------------
+
+scenario "Stormscale Scion: a bounced storm copy ceases to exist" {
+  battlefield A: 7 "Mountain"
+  hand A: "Lightning Bolt", "Stormscale Scion"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stormscale Scion"
+  turn 1 A: wait
+  turn 1 end B: cast "Unsummon" targeting oldest A "Stormscale Scion"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Stormscale Scion"
+  assert hand A count 0
+}
