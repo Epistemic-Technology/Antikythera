@@ -3250,10 +3250,15 @@ impl Runner {
                 }
                 TargetRef::Player(p) => Target::Player(*p),
                 TargetRef::Object(r) => {
+                    // A name written twice is two creatures of that name
+                    // (a double block by two "Grizzly Bears"), in order.
                     let id = blockers
                         .iter()
                         .copied()
-                        .find(|b| self.state().name_of(*b) == r.name)
+                        .find(|b| {
+                            self.state().name_of(*b) == r.name
+                                && !division.iter().any(|(t, _)| *t == Target::Object(*b))
+                        })
                         .ok_or_else(|| Failure {
                             line: a.line,
                             message: format!("\"{}\" is not in combat with \"{name}\"", r.name),

@@ -1,0 +1,756 @@
+# played-untested-1: Modern cards in 100+ recent tournament decks that no
+# scenario tested yet (2026-12-20), most played first.
+
+# ---- Marsh Flats -------------------------------------------------------------
+# "{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or
+# Swamp card, put it onto the battlefield, then shuffle."
+
+scenario "Marsh Flats: fetches a basic Swamp untapped for 1 life" {
+  battlefield A: "Marsh Flats"
+  library A: "Mountain", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marsh Flats"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Swamp"
+  assert untapped "Swamp"
+  assert graveyard A contains "Marsh Flats"
+  assert library A count 2
+  assert life A 19
+}
+
+# A Plains or Swamp card need not be basic: Shadowy Backstreet is a Plains
+# Swamp, and it enters tapped and surveils (CR 701.25a). The library is
+# shuffled before the surveil, so the other cards are all the same.
+scenario "Marsh Flats: fetches Shadowy Backstreet, which enters tapped and surveils" {
+  battlefield A: "Marsh Flats"
+  library A: "Lightning Bolt", "Shadowy Backstreet", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marsh Flats"
+  turn 1 A: choose "Shadowy Backstreet"
+  turn 1 A: surveil "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shadowy Backstreet"
+  assert tapped "Shadowy Backstreet"
+  assert graveyard A contains "Lightning Bolt"
+  assert library A count 1
+  assert life A 19
+}
+
+# ---- Meticulous Archive (and the other surveil lands) ---------------------
+# "This land enters tapped. When this land enters, surveil 1."
+
+scenario "Meticulous Archive: enters tapped and surveils a card into the graveyard" {
+  hand A: "Meticulous Archive"
+  library A: "Thoughtseize", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Meticulous Archive"
+  turn 1 A: surveil "Thoughtseize"
+  run_to turn 1 postcombat_main
+  assert tapped "Meticulous Archive"
+  assert graveyard A contains "Thoughtseize"
+  assert library A count 1
+  assert is "Meticulous Archive" plains
+  assert is "Meticulous Archive" island
+}
+
+scenario "Meticulous Archive: a card kept on top is drawn next turn" {
+  hand A: "Meticulous Archive"
+  library A: "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Meticulous Archive"
+  turn 1 A: surveil none
+  run_to turn 3 precombat_main
+  assert hand A contains "Counterspell"
+  assert untapped "Meticulous Archive"
+}
+
+scenario "Shadowy Backstreet: played from hand, enters tapped and surveils" {
+  hand A: "Shadowy Backstreet"
+  library A: "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shadowy Backstreet"
+  turn 1 A: surveil "Plains"
+  run_to turn 1 postcombat_main
+  assert tapped "Shadowy Backstreet"
+  assert graveyard A contains "Plains"
+}
+
+scenario "Hedge Maze: Misty Rainforest finds it as a Forest Island; it enters tapped and surveils" {
+  battlefield A: "Misty Rainforest"
+  library A: "Grizzly Bears", "Hedge Maze", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Misty Rainforest"
+  turn 1 A: choose "Hedge Maze"
+  turn 1 A: surveil "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert tapped "Hedge Maze"
+  assert is "Hedge Maze" forest
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Underground Mortuary: enters tapped and surveils" {
+  hand A: "Underground Mortuary"
+  library A: "Grizzly Bears", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Underground Mortuary"
+  turn 1 A: surveil "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Underground Mortuary"
+  assert graveyard A contains "Grizzly Bears"
+  assert is "Underground Mortuary" swamp
+}
+
+scenario "Raucous Theater: enters tapped and surveils" {
+  hand A: "Raucous Theater"
+  library A: "Lightning Bolt", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Raucous Theater"
+  turn 1 A: surveil none
+  run_to turn 1 postcombat_main
+  assert tapped "Raucous Theater"
+  assert graveyard A count 0
+  assert library A count 2
+}
+
+scenario "Commercial District: enters tapped and surveils" {
+  hand A: "Commercial District"
+  library A: "Forest", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Commercial District"
+  turn 1 A: surveil "Forest"
+  run_to turn 1 postcombat_main
+  assert tapped "Commercial District"
+  assert graveyard A contains "Forest"
+  assert is "Commercial District" mountain
+}
+
+scenario "Lush Portico: enters tapped and surveils" {
+  hand A: "Lush Portico"
+  library A: "Plains", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lush Portico"
+  turn 1 A: surveil "Plains"
+  run_to turn 1 postcombat_main
+  assert tapped "Lush Portico"
+  assert graveyard A contains "Plains"
+}
+
+# ---- Malevolent Rumble -------------------------------------------------------
+# "Reveal the top four cards of your library. You may put a permanent card
+# from among them into your hand. Put the rest into your graveyard. Create a
+# 0/1 colorless Eldrazi Spawn creature token..."
+
+scenario "Malevolent Rumble: takes a creature, the other three go to the graveyard, and makes a Spawn" {
+  battlefield A: 2 "Forest"
+  hand A: "Malevolent Rumble"
+  library A: "Lightning Bolt", "Grizzly Bears", "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Rumble"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+  assert graveyard A count 4
+  assert library A count 1
+  assert battlefield A contains "Eldrazi Spawn"
+  assert pt "Eldrazi Spawn" 0 1
+}
+
+# A land card is a permanent card (CR 110.4a).
+scenario "Malevolent Rumble: a land card may be the one taken" {
+  battlefield A: 2 "Forest"
+  hand A: "Malevolent Rumble"
+  library A: "Lightning Bolt", "Shock", "Island", "Counterspell", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Rumble"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert graveyard A contains "Counterspell"
+  assert graveyard A count 4
+}
+
+scenario "Malevolent Rumble: with no permanent card all four go to the graveyard; the Spawn is still made" {
+  battlefield A: 2 "Forest"
+  hand A: "Malevolent Rumble"
+  library A: "Lightning Bolt", "Shock", "Counterspell", "Giant Growth", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Rumble"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 5
+  assert library A count 1
+  assert battlefield A contains "Eldrazi Spawn"
+}
+
+scenario "Malevolent Rumble: the Spawn sacrifices for {C} to cast a one-mana spell" {
+  battlefield A: 2 "Forest"
+  hand A: "Malevolent Rumble", "Soul-Guide Lantern"
+  library A: "Lightning Bolt", "Shock", "Counterspell", "Giant Growth", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Rumble"
+  turn 1 A: wait
+  turn 1 A: cast "Soul-Guide Lantern"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Soul-Guide Lantern"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+# ---- Sire of Seven Deaths ----------------------------------------------------
+# "Reach, first strike / Vigilance, menace / Trample, lifelink / Ward—Pay 7
+# life." (CR 702.21a: counter it unless that player pays the cost.)
+
+scenario "Sire of Seven Deaths: a Bolt is countered when its caster won't pay 7 life" {
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Sire of Seven Deaths"
+  turn 2 B: decline "Sire of Seven Deaths"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert damage "Sire of Seven Deaths" 0
+  assert life B 20
+}
+
+scenario "Sire of Seven Deaths: paying 7 life lets the Bolt resolve" {
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Sire of Seven Deaths"
+  turn 2 B: accept "Sire of Seven Deaths"
+  run_to turn 2 postcombat_main
+  assert life B 13
+  assert damage "Sire of Seven Deaths" 3
+}
+
+# CR 119.4: a player can pay life only if their life total is at least the
+# payment.
+scenario "Sire of Seven Deaths: a player at 6 life can't pay the ward and the spell is countered" {
+  life B 6
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Sire of Seven Deaths"
+  run_to turn 2 postcombat_main
+  assert life B 6
+  assert damage "Sire of Seven Deaths" 0
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# Two blockers (menace); first strike kills both before they deal damage;
+# trample sends the rest through; lifelink gains all 7; vigilance keeps it
+# untapped.
+scenario "Sire of Seven Deaths: double-blocked, it kills both first, tramples over and gains 7" {
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sire of Seven Deaths"
+  turn 1 B: block "Sire of Seven Deaths" with "Grizzly Bears"
+  turn 1 B: block "Sire of Seven Deaths" with "Grizzly Bears"
+  turn 1 A: assign "Sire of Seven Deaths" to "Grizzly Bears" 2, "Grizzly Bears" 2, player B 3
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert life B 17
+  assert life A 27
+  assert damage "Sire of Seven Deaths" 0
+  assert untapped "Sire of Seven Deaths"
+}
+
+scenario "Sire of Seven Deaths: menace, one creature can't block it alone" {
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sire of Seven Deaths"
+  illegal turn 1 B: block "Sire of Seven Deaths" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert life A 27
+}
+
+# ---- Clarion Conqueror -------------------------------------------------------
+# "Activated abilities of artifacts, creatures, and planeswalkers can't be
+# activated." Mana abilities are activated abilities (CR 605.1a), so mana
+# creatures and mana rocks stop too; lands' abilities don't.
+
+scenario "Clarion Conqueror: Llanowar Elves can't tap for mana" {
+  battlefield A: "Llanowar Elves"
+  battlefield B: "Clarion Conqueror"
+  hand A: "Giant Growth"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_cast "Giant Growth"
+  run_to turn 3 end
+  assert untapped "Llanowar Elves"
+}
+
+scenario "Clarion Conqueror: a planeswalker's loyalty abilities and an equip can't be activated" {
+  battlefield A: "Jace, the Mind Sculptor", "Skateboard", "Grizzly Bears", "Island"
+  battlefield B: "Clarion Conqueror"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_activate "Jace, the Mind Sculptor"
+  turn 3 A: check cannot_activate "Skateboard"
+  run_to turn 3 end
+  assert counters "Jace, the Mind Sculptor" loyalty 3
+}
+
+scenario "Clarion Conqueror: a land's abilities still work, including a fetch land" {
+  battlefield A: "Marsh Flats"
+  battlefield B: "Clarion Conqueror"
+  library A: "Swamp", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Marsh Flats"
+  turn 3 A: choose "Swamp"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Swamp"
+}
+
+scenario "Clarion Conqueror: its own controller's artifacts are stopped too" {
+  battlefield A: "Clarion Conqueror", "Soul-Guide Lantern"
+  graveyard B: "Griselbrand"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_activate "Soul-Guide Lantern"
+  run_to turn 3 end
+  assert graveyard B contains "Griselbrand"
+}
+
+scenario "Clarion Conqueror: once it is gone, abilities can be activated again" {
+  battlefield A: "Llanowar Elves", "Mountain"
+  battlefield B: "Clarion Conqueror"
+  hand A: "Lightning Bolt", "Giant Growth"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting "Clarion Conqueror"
+  turn 3 A: wait
+  turn 3 A: cast "Giant Growth" targeting "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Clarion Conqueror"
+  assert pt "Llanowar Elves" 4 4
+}
+
+# ---- Soul-Guide Lantern ------------------------------------------------------
+
+scenario "Soul-Guide Lantern: its enters trigger exiles a card from a graveyard" {
+  battlefield A: "Mountain"
+  hand A: "Soul-Guide Lantern"
+  graveyard B: "Griselbrand", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul-Guide Lantern"
+  turn 1 A: trigger "Soul-Guide Lantern" targeting "Griselbrand"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Griselbrand"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# In response to a reanimation spell, exiling the target makes it fizzle
+# (CR 608.2b).
+scenario "Soul-Guide Lantern: sacrificed in response to Unearth, it exiles only the opponent's graveyard" {
+  battlefield A: "Soul-Guide Lantern"
+  battlefield B: "Swamp"
+  hand B: "Unearth"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Grizzly Bears", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Unearth" targeting "Grizzly Bears"
+  turn 2 A: activate "Soul-Guide Lantern" in response to "Unearth"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Shock"
+  assert battlefield B lacks "Grizzly Bears"
+  assert graveyard B contains "Unearth"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Soul-Guide Lantern"
+}
+
+scenario "Soul-Guide Lantern: {1}, {T}, sacrifice: draw a card" {
+  battlefield A: "Soul-Guide Lantern", "Mountain"
+  library A: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul-Guide Lantern" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert graveyard A contains "Soul-Guide Lantern"
+}
+
+# ---- Basking Broodscale ------------------------------------------------------
+# "{1}{G}: Adapt 1. / Whenever one or more +1/+1 counters are put on this
+# creature, you may create a 0/1 colorless Eldrazi Spawn creature token..."
+
+scenario "Basking Broodscale: adapting makes a Spawn; a second adapt does nothing" {
+  battlefield A: "Basking Broodscale", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Basking Broodscale"
+  turn 1 A: wait
+  turn 1 A: activate "Basking Broodscale"
+  run_to turn 1 postcombat_main
+  assert counters "Basking Broodscale" +1/+1 1
+  assert pt "Basking Broodscale" 3 3
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert tapped_count "Forest" 4
+}
+
+scenario "Basking Broodscale: the Spawn is optional" {
+  battlefield A: "Basking Broodscale", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Basking Broodscale"
+  turn 1 A: decline "Basking Broodscale"
+  run_to turn 1 postcombat_main
+  assert counters "Basking Broodscale" +1/+1 1
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+# With a -1/-1 counter, the +1/+1 counter from adapt annihilates with it
+# (CR 704.5q), so the Broodscale can adapt again: each adapt makes a Spawn.
+scenario "Basking Broodscale: with a -1/-1 counter it adapts again and again" {
+  battlefield A: "Basking Broodscale" with 1 -1/-1, 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Basking Broodscale"
+  turn 1 A: wait
+  turn 1 A: activate "Basking Broodscale"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Eldrazi Spawn"
+  assert counters "Basking Broodscale" +1/+1 1
+  assert pt "Basking Broodscale" 3 3
+}
+
+scenario "Basking Broodscale: devoid, it is colorless" {
+  battlefield A: "Basking Broodscale"
+  assert is not "Basking Broodscale" green
+  assert is "Basking Broodscale" colorless
+}
+
+# ---- Yavimaya, Cradle of Growth ---------------------------------------------
+# "Each land is a Forest in addition to its other land types."
+
+scenario "Yavimaya: an opponent's Island is a Forest too and taps for {G}" {
+  battlefield A: "Yavimaya, Cradle of Growth"
+  battlefield B: "Island", "Grizzly Bears"
+  hand B: "Giant Growth"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert is B "Island" forest
+  assert is B "Island" island
+  assert is "Yavimaya, Cradle of Growth" forest
+  assert pt "Grizzly Bears" 5 5
+}
+
+# Blood Moon makes Yavimaya a Mountain with no abilities. Both are layer 4,
+# and Yavimaya's effect depends on Blood Moon's (CR 613.8a), so Blood Moon
+# applies first and Yavimaya then has no ability: basics stay as they are.
+scenario "Yavimaya: under Blood Moon it is a Mountain and makes nothing a Forest" {
+  battlefield A: "Yavimaya, Cradle of Growth", "Blood Moon"
+  battlefield B: "Island"
+  assert is "Yavimaya, Cradle of Growth" mountain
+  assert is not "Yavimaya, Cradle of Growth" forest
+  assert is not "Island" forest
+}
+
+# ---- Talisman of Resilience --------------------------------------------------
+
+scenario "Talisman of Resilience: colored mana deals 1 damage to its controller" {
+  battlefield A: "Talisman of Resilience", "Grizzly Bears"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert tapped "Talisman of Resilience"
+  assert pt "Grizzly Bears" 5 5
+}
+
+# ---- Brotherhood's End -------------------------------------------------------
+
+# Tarmogoyf is 2/3 as the spell deals damage, but state-based actions are
+# checked after Brotherhood's End is in the graveyard (CR 608.2n, 704.3):
+# a sorcery there makes it 3/4, and it survives 3 damage.
+scenario "Brotherhood's End: 3 damage to each creature and each planeswalker" {
+  battlefield A: 3 "Mountain", "Tarmogoyf"
+  battlefield B: "Grizzly Bears", "Teferi, Hero of Dominaria", "Sire of Seven Deaths"
+  hand A: "Brotherhood's End"
+  graveyard A: "Forest", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brotherhood's End" mode 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Teferi, Hero of Dominaria" loyalty 1
+  assert damage "Sire of Seven Deaths" 3
+  assert battlefield A contains "Tarmogoyf"
+  assert damage "Tarmogoyf" 3
+}
+
+# Mana value (CR 202.3): a token that copies nothing has mana value 0.
+scenario "Brotherhood's End: destroys each artifact with mana value 3 or less" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Memnite", "Ornithopter", "Springleaf Drum", "Frogmite", "Sojourner's Companion", "Darksteel Citadel", "Construct"
+  hand A: "Brotherhood's End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brotherhood's End" mode 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Memnite"
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Springleaf Drum"
+  assert battlefield B contains "Frogmite"
+  assert battlefield B contains "Sojourner's Companion"
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B lacks "Construct"
+}
+
+# ---- Metallic Rebuke ---------------------------------------------------------
+# Improvise (CR 702.126a): each artifact tapped pays for {1}, not for {U}.
+
+scenario "Metallic Rebuke: improvised with two artifacts, it counters a spell whose caster can't pay" {
+  battlefield A: "Island", 2 "Ornithopter"
+  battlefield B: 2 "Forest"
+  hand A: "Metallic Rebuke"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Metallic Rebuke" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped all "Ornithopter"
+  assert tapped "Island"
+}
+
+scenario "Metallic Rebuke: the caster pays {3} and the spell resolves" {
+  battlefield A: "Island", 2 "Ornithopter"
+  battlefield B: 5 "Forest"
+  hand A: "Metallic Rebuke"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Metallic Rebuke" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped_count "Forest" 5
+}
+
+scenario "Metallic Rebuke: artifacts can't pay its {U}" {
+  battlefield A: 3 "Ornithopter"
+  battlefield B: 2 "Forest"
+  hand A: "Metallic Rebuke"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 2 A: cast "Metallic Rebuke" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# ---- Skateboard --------------------------------------------------------------
+# "When this Equipment enters, tap target permanent. / Equipped creature gets
+# +1/+0 and has haste. / Equip {1}"
+
+scenario "Skateboard: taps the blocker, and the equipped creature attacks the turn it is cast" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Wall of Omens"
+  hand A: "Skateboard", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skateboard"
+  turn 1 A: trigger "Skateboard" targeting "Wall of Omens"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Skateboard" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Wall of Omens"
+  assert attached "Skateboard" to "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+  assert life B 17
+}
+
+scenario "Skateboard: equipped creature gets +1/+0 and haste; unequipped it loses them" {
+  battlefield A: "Skateboard", "Grizzly Bears", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skateboard" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 3 2
+  assert has "Grizzly Bears" haste
+}
+
+# ---- Boggart Trawler // Boggart Bog -----------------------------------------
+
+scenario "Boggart Trawler: exiles the target player's graveyard, not its controller's" {
+  battlefield A: 3 "Swamp"
+  hand A: "Boggart Trawler"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Griselbrand", "Living End", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boggart Trawler"
+  turn 1 A: trigger "Boggart Trawler" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 0
+  assert exile B contains "Griselbrand"
+  assert exile B count 3
+  assert graveyard A contains "Lightning Bolt"
+  assert battlefield A contains "Boggart Trawler"
+}
+
+scenario "Boggart Bog: paying 3 life it enters untapped" {
+  hand A: "Boggart Trawler"
+  start turn 1 A precombat_main
+  turn 1 A: play "Boggart Bog"
+  turn 1 A: accept "Boggart Bog"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert untapped "Boggart Bog"
+  assert is "Boggart Bog" land
+}
+
+scenario "Boggart Bog: not paying, it enters tapped" {
+  hand A: "Boggart Trawler"
+  start turn 1 A precombat_main
+  turn 1 A: play "Boggart Bog"
+  turn 1 A: decline "Boggart Bog"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert tapped "Boggart Bog"
+}
+
+# ---- Erode -------------------------------------------------------------------
+# "Destroy target creature or planeswalker. Its controller may search their
+# library for a basic land card, put it onto the battlefield tapped, then
+# shuffle."
+
+scenario "Erode: destroys a creature and its controller fetches a basic land tapped" {
+  battlefield A: "Plains"
+  battlefield B: "Ragavan, Nimble Pilferer"
+  hand A: "Erode"
+  library B: "Mountain", "Island", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Erode" targeting "Ragavan, Nimble Pilferer"
+  turn 1 B: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert battlefield B contains "Mountain"
+  assert tapped "Mountain"
+  assert library B count 2
+}
+
+scenario "Erode: destroys a planeswalker" {
+  battlefield A: "Plains"
+  battlefield B: "Teferi, Hero of Dominaria"
+  hand A: "Erode"
+  library B: "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Erode" targeting "Teferi, Hero of Dominaria"
+  turn 1 B: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Teferi, Hero of Dominaria"
+  assert battlefield B contains "Island"
+}
+
+scenario "Erode: the controller may decline to search" {
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Erode"
+  library B: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Erode" targeting "Grizzly Bears"
+  turn 1 B: choose decline
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B count 0
+  assert library B count 2
+}
+
+# Ruling: if the target is illegal as Erode resolves, no player searches.
+scenario "Erode: the creature sacrificed in response, Erode doesn't resolve and no land is fetched" {
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears", "Claws of Gix", "Swamp"
+  hand A: "Erode"
+  library B: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Erode" targeting "Grizzly Bears"
+  turn 1 B: activate "Claws of Gix" sacrificing "Grizzly Bears" in response to "Erode"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 21
+  assert library B count 2
+  assert battlefield B lacks "Forest"
+  assert battlefield B lacks "Island"
+  assert graveyard A contains "Erode"
+}
+
+# ---- Whipflare ---------------------------------------------------------------
+
+scenario "Whipflare: 2 damage to each nonartifact creature, artifact creatures untouched" {
+  battlefield A: 2 "Mountain", "Frogmite"
+  battlefield B: "Grizzly Bears", "Ornithopter", "Tarmogoyf", "Ragavan, Nimble Pilferer"
+  hand A: "Whipflare"
+  graveyard A: "Forest", "Lightning Bolt", "Frogmite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whipflare"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert damage "Tarmogoyf" 2
+  assert damage "Ornithopter" 0
+  assert damage "Frogmite" 0
+}
+
+# ---- Claws of Gix ------------------------------------------------------------
+
+scenario "Claws of Gix: sacrifice a land for 1 life" {
+  battlefield A: "Claws of Gix", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Claws of Gix" sacrificing "Plains"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert graveyard A contains "Plains"
+  assert tapped "Mountain"
+}
+
+scenario "Claws of Gix: it may sacrifice itself" {
+  battlefield A: "Claws of Gix", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Claws of Gix" sacrificing "Claws of Gix"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert graveyard A contains "Claws of Gix"
+}
+
+# ---- Weapons Manufacturing ---------------------------------------------------
+# "Whenever a nontoken artifact you control enters, create a colorless
+# artifact token named Munitions with 'When this token leaves the
+# battlefield, it deals 2 damage to any target.'"
+
+scenario "Weapons Manufacturing: a nontoken artifact makes Munitions; the token itself makes none" {
+  battlefield A: "Weapons Manufacturing", "Mountain"
+  hand A: "Ornithopter", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Munitions"
+}
+
+scenario "Weapons Manufacturing: Munitions sacrificed to Claws of Gix deals 2 damage" {
+  battlefield A: "Weapons Manufacturing", "Claws of Gix", "Mountain"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: activate "Claws of Gix" sacrificing "Munitions"
+  turn 1 A: trigger "Munitions" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 21
+  assert battlefield A lacks "Munitions"
+}
+
+scenario "Weapons Manufacturing: an opponent's artifact makes nothing" {
+  battlefield A: "Weapons Manufacturing"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Munitions"
+  assert battlefield B lacks "Munitions"
+}
