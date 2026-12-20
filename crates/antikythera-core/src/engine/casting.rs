@@ -3784,6 +3784,11 @@ impl GameState {
                 }
             }
             self.end_together(together);
+            // "then do the same for Aura cards": the others have entered,
+            // and an Aura may enchant one of them (`entered_together`).
+            if !self.held_keep {
+                self.release_enters();
+            }
         }
         let mut rest: Vec<ObjId> = revealed
             .into_iter()
@@ -18892,12 +18897,7 @@ impl GameState {
                 }
             })
             // Not what is entering at the same time (Show and Tell).
-            .filter(|id| {
-                self.held_enters.as_ref().is_none_or(|h| {
-                    !h.iter()
-                        .any(|e| matches!(e, Event::ZoneChange { new, .. } if new == id))
-                })
-            })
+            .filter(|id| !self.entered_together(*id))
             .collect();
         if candidates.is_empty() {
             return false;
@@ -26701,35 +26701,7 @@ impl GameState {
                 }
             }
             Effect::Sacrifice { what } => {
-                let mut ts = self.recipients(ctx, *what);
-                // CR 701.21a: a player can sacrifice only a permanent they
-                // control ("you may sacrifice Sunfire Torch").
-                // (Kiki-Jiki's token under another player's control at
-                // the end step stays.)
-                // ("Sacrifice target creature" and the like are written
-                // for its controller and stay.)
-                if matches!(
-                    what,
-                    Recipient::Granter
-                        | Recipient::SameObject
-                        | Recipient::CreatedObject
-                        | Recipient::CreatedTokens
-                )
-                    // The Ring's "its controller sacrifices it" (CR
-                    // 701.54c) is written the same way.
-                    && self
-                        .objects
-                        .get(ctx.source)
-                        .is_none_or(|o| o.def != self.pool.desig().ring)
-                {
-                    ts.retain(|t| match t {
-                        Target::Object(id) => self
-                            .objects
-                            .get(*id)
-                            .is_none_or(|o| o.controller == ctx.controller),
-                        Target::Player(_) => true,
-                    });
-                }
+                let ts = self.sacrificed_by(ctx, *what);
                 let together = self.begin_together(ts.len());
                 for t in ts {
                     if let Some(id) = on_battlefield(self, t) {
@@ -33181,11 +33153,15 @@ impl GameState {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return Ok(None);
         };
+        // Not a permanent entering at the same time (CR 303.4f: one on
+        // the battlefield; Living End returning an Aura with creatures).
+        let together = self.entering_together();
         let options: Vec<Choice> = self
             .battlefield
             .iter()
             .copied()
             .filter(|h| self.is_legal_attachment(spec, *h))
+            .filter(|h| !together || !self.entered_together(*h))
             .map(|h| Choice::Target(Target::Object(h)))
             .collect();
         if options.is_empty() {
@@ -34498,11 +34474,51 @@ impl GameState {
         })
     }
 
+    /// What `Effect::Sacrifice` of `what` sacrifices, for `ctx.controller`.
+    fn sacrificed_by(&mut self, ctx: &EffectCtx, what: Recipient) -> SmallVec<[Target; 2]> {
+        let mut ts = self.recipients(ctx, what);
+        // CR 701.21a: a player can sacrifice only a permanent they
+        // control ("you may sacrifice Sunfire Torch").
+        // (Kiki-Jiki's token under another player's control at
+        // the end step stays.)
+        // ("Sacrifice target creature" and the like are written
+        // for its controller and stay.)
+        if matches!(
+            what,
+            Recipient::Granter
+                | Recipient::SameObject
+                | Recipient::CreatedObject
+                | Recipient::CreatedTokens
+        )
+            // The Ring's "its controller sacrifices it" (CR
+            // 701.54c) is written the same way.
+            && self
+                .objects
+                .get(ctx.source)
+                .is_none_or(|o| o.def != self.pool.desig().ring)
+        {
+            ts.retain(|t| match t {
+                Target::Object(id) => self
+                    .objects
+                    .get(*id)
+                    .is_none_or(|o| o.controller == ctx.controller),
+                Target::Player(_) => true,
+            });
+        }
+        ts
+    }
+
     /// "Each player exiles all creature cards from their graveyard, then
     /// sacrifices all creatures they control, then puts all cards they
     /// exiled this way onto the battlefield." (Living End): every player
     /// takes each step, in turn order, before any player takes the next
-    /// (CR 101.4); what each moved "this way" stays their own.
+    /// (CR 101.4); what each moved "this way" stays their own. The players
+    /// take a step at once (CR 101.4): what they put onto the battlefield
+    /// enters as one event (`GameState::held_enters`, CR 603.6a, 614.12),
+    /// and what they sacrifice is chosen first and then leaves as one
+    /// event (CR 603.10a: Blood Artist sees it all die, and a Kalitas
+    /// sacrificed with them still exiles an opponent's creatures; its
+    /// Zombies, made as they die, aren't sacrificed).
     #[cold]
     #[inline(never)]
     fn each_player_steps(&mut self, ctx: &mut EffectCtx, players: &[PlayerId], effects: &[Effect]) {
@@ -34539,13 +34555,51 @@ impl GameState {
             std::mem::swap(&mut ctx.created_tokens, &mut t.created_tokens);
             std::mem::swap(&mut ctx.did, &mut t.did);
         };
+        let keep = self.held_keep;
         for e in effects {
-            for (i, p) in players.iter().enumerate() {
-                ctx.controller = *p;
-                swap(self, ctx, &mut theirs[i]);
-                self.apply_effect(ctx, e);
-                swap(self, ctx, &mut theirs[i]);
+            // The step before has happened.
+            if !keep {
+                self.release_enters();
             }
+            self.held_keep = true;
+            if let Effect::Sacrifice { what } = e {
+                let mut chosen: SmallVec<[SmallVec<[Target; 2]>; 4]> = SmallVec::new();
+                for (i, p) in players.iter().enumerate() {
+                    ctx.controller = *p;
+                    swap(self, ctx, &mut theirs[i]);
+                    chosen.push(self.sacrificed_by(ctx, *what));
+                    swap(self, ctx, &mut theirs[i]);
+                }
+                self.batch_from = self.next_timestamp;
+                let together = self.begin_together(chosen.iter().map(SmallVec::len).sum());
+                for (i, p) in players.iter().enumerate() {
+                    ctx.controller = *p;
+                    swap(self, ctx, &mut theirs[i]);
+                    for t in &chosen[i] {
+                        if let Target::Object(id) = *t
+                            && self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                        {
+                            self.sacrifice(id);
+                        }
+                    }
+                    swap(self, ctx, &mut theirs[i]);
+                }
+                self.end_together(together);
+            } else {
+                for (i, p) in players.iter().enumerate() {
+                    ctx.controller = *p;
+                    swap(self, ctx, &mut theirs[i]);
+                    self.apply_effect(ctx, e);
+                    swap(self, ctx, &mut theirs[i]);
+                }
+            }
+            self.held_keep = keep;
+        }
+        if !keep {
+            self.release_enters();
         }
         if let Some(last) = theirs.last_mut() {
             ctx.revealed = std::mem::take(&mut last.revealed);

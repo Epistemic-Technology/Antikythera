@@ -17865,7 +17865,10 @@ impl P {
                 let counts = self.counts.len();
                 let outer_does = std::mem::replace(
                     &mut self.does_other,
-                    matches!(subject, Recipient::Target(_)),
+                    // `each player does exile ... then sacrifice all
+                    // creature they control`: each player's own (Living
+                    // End), not their opponents'.
+                    matches!(subject, Recipient::Target(_) | Recipient::EachPlayer),
                 );
                 let s = self.sentence();
                 self.does_other = outer_does;

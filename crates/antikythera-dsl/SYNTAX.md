@@ -5497,8 +5497,11 @@ cards, then draws that many cards."), `each player does exile all
 creature card from graveyard of you then sacrifice all creature they
 control then put all exiled this way onto battlefield` (Living End: with
 several players and steps, every player takes each step before any takes
-the next, each keeping their own "this way" cards; printed "puts all cards
-they exiled this way onto the battlefield"), `if they do, they does add {C}
+the next, each keeping their own "this way" cards, and the players take a
+step at once, CR 101.4: what they sacrifice is chosen first and leaves as
+one event, what they put onto the battlefield enters as one; `they control`
+after `each player does` is each player's own, as after a target player;
+printed "puts all cards they exiled this way onto the battlefield"), `if they do, they does add {C}
 count where counters on this` ("If they do, they add {C} for each counter
 on it.", Cheering Crowd: the mana is that player's), `any player may <clause>` / `any opponent
 may <clause>` ("Any player may pay 5 life", CR 608.2d: starting with the

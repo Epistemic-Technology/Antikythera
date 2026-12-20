@@ -950,3 +950,167 @@ scenario "Crashing Footfalls comes off suspend on the fourth upkeep and the Rhin
   assert battlefield A contains 2 "Rhino"
   assert graveyard A contains "Crashing Footfalls"
 }
+
+# Living End's steps are each taken by every player at once (CR 101.4): what
+# they sacrifice leaves as one event (CR 603.10a), and what they return enters
+# as one, none of it on the battlefield yet for the others (CR 614.12).
+
+scenario "Living End: every player's creatures die at once, so Blood Artist sees the opponent's die too" {
+  battlefield A: "As Foretold", "Blood Artist", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Wind Drake"
+  hand A: "Living End"
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert life B 16
+}
+
+scenario "Living End: Kalitas sacrificed with the opponent's creatures still exiles them" {
+  battlefield A: "As Foretold", "Kalitas, Traitor of Ghet"
+  battlefield B: "Hill Giant"
+  hand A: "Living End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Zombie"
+}
+
+scenario "Living End: Hushbringer sacrificed with the opponent's creatures stops their dies triggers" {
+  battlefield A: "As Foretold", "Hushbringer"
+  battlefield B: "Blood Artist", "Grizzly Bears"
+  hand A: "Living End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Living End: Hushbringer returned with the others stops all their enters triggers" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Soul Warden", "Hushbringer"
+  graveyard B: "Soul Warden", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Living End: Hushbringer returned first stops the later enters triggers too" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Hushbringer", "Soul Warden"
+  graveyard B: "Soul Warden", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Living End: Thalia, Heretic Cathar returned with an opponent's creatures doesn't tap them" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Thalia, Heretic Cathar"
+  graveyard B: "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Wind Drake"
+  assert untapped "Wind Drake"
+}
+
+scenario "Living End: an opponent's Thalia, Heretic Cathar returned with your creatures doesn't tap them" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Wind Drake"
+  graveyard B: "Thalia, Heretic Cathar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert untapped "Wind Drake"
+}
+
+scenario "Living End: Grumgully gives no counter to a creature returned with it (listed first)" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Grumgully, the Generous", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Living End: Grumgully gives no counter to a creature returned with it (listed last)" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Grizzly Bears", "Grumgully, the Generous"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Living End: Essence of the Wild doesn't make a creature returned with it a copy" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Essence of the Wild", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Essence of the Wild"
+}
+
+scenario "Living End: Essence of the Wild listed last doesn't make a creature returned with it a copy" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Grizzly Bears", "Essence of the Wild"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Essence of the Wild"
+}
+
+scenario "Living End: a Clone can't copy an opponent's creature entering with it" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Clone"
+  graveyard B: "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Clone"
+}
+
+scenario "Living End: a Clone of the second player can't copy the first player's creature" {
+  battlefield A: "As Foretold"
+  hand A: "Living End"
+  graveyard A: "Wind Drake"
+  graveyard B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Clone"
+}
+
+scenario "Living End: the opponent's Kalitas exiles your creatures sacrificed with it, and its Zombie stays" {
+  battlefield A: "As Foretold", "Grizzly Bears"
+  battlefield B: "Kalitas, Traitor of Ghet"
+  hand A: "Living End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 begin_combat
+  assert exile A contains "Grizzly Bears"
+  assert battlefield B contains "Zombie"
+  assert graveyard B contains "Kalitas, Traitor of Ghet"
+}

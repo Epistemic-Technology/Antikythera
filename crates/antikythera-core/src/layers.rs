@@ -510,7 +510,7 @@ fn pass(
         // CR 614.12: only effects that already exist; a permanent put
         // onto the battlefield by the same instruction, before this one,
         // isn't there yet.
-        if state.this_way.is_some() {
+        if state.entering_together() {
             ids.retain(|id| !state.entered_together(*id));
         }
         ids.push(e);

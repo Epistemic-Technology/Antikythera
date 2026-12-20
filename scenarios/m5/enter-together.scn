@@ -1,0 +1,108 @@
+# Several permanents put onto the battlefield by one instruction enter at
+# once (CR 603.6a, 614.12): none of them is on the battlefield yet for the
+# others, so its replacement effects don't change how they enter, a Clone
+# can't copy one, and an Aura can't enchant one (CR 303.4f).
+
+scenario "Genesis Wave: Grumgully gives no counter to a creature put onto the battlefield with it" {
+  battlefield A: 6 "Forest"
+  hand A: "Genesis Wave"
+  library A: "Grumgully, the Generous", "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 3
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grumgully, the Generous"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Genesis Wave: an Aura can't enchant a creature put onto the battlefield with it" {
+  battlefield A: 5 "Forest"
+  hand A: "Genesis Wave"
+  library A: "Pacifism", "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Pacifism"
+}
+
+scenario "Collected Company: Grumgully gives no counter to the other creature" {
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Grumgully, the Generous", "Grizzly Bears", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grumgully, the Generous"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Collected Company: Grumgully found second gives no counter either" {
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Grizzly Bears", "Grumgully, the Generous", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grumgully, the Generous"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Rally the Ancestors: Grumgully gives no counter to a creature returned with it" {
+  battlefield A: 5 "Plains"
+  hand A: "Rally the Ancestors"
+  graveyard A: "Grumgully, the Generous", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rally the Ancestors" x 3
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grumgully, the Generous"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Branching Timeline: Grumgully gives no counter to a creature put onto the battlefield with it" {
+  battlefield A: 4 "Forest", "Plains", "Island", "Swamp", "Mountain"
+  hand A: "Branching Timeline"
+  library A: "Grumgully, the Generous", "Grizzly Bears", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Branching Timeline"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grumgully, the Generous"
+  assert tapped "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Show and Tell: Thalia, Heretic Cathar put onto the battlefield doesn't tap the opponent's creature put there with it" {
+  battlefield A: 3 "Island"
+  hand A: "Show and Tell", "Thalia, Heretic Cathar"
+  hand B: "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Show and Tell"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Thalia, Heretic Cathar"
+  assert battlefield B contains "Wind Drake"
+  assert untapped "Wind Drake"
+}
+
+scenario "Karn's restart: Grumgully gives no counter to a creature put onto the battlefield with it" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Grumgully, the Generous", "Grizzly Bears"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Grumgully, the Generous"
+  turn 5 A: activate "Karn Liberated" ability 2 targeting "Grizzly Bears"
+  turn 7 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Grumgully, the Generous"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Genesis Wave: an Aura found after the creature can't enchant it either" {
+  battlefield A: 5 "Forest"
+  hand A: "Genesis Wave"
+  library A: "Grizzly Bears", "Pacifism", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Pacifism"
+}

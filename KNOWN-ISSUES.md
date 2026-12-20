@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 183 |
+| 2. Wrong in a specific interaction | 182 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
@@ -538,13 +538,6 @@ touch the most played cards come first.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).
-- **Several cards put onto the battlefield by one instruction enter one after
-  another.** They trigger as one event (CR 603.6a), but a static ability or
-  "enters with" effect of an earlier one applies to the later ones, and a
-  wrapper with several steps for each player is one event for each step. A
-  dig's `take all ... onto battlefield` does the same (Branching Timeline;
-  Will Riker, First in the Field). They should enter together.
-  Karn Liberated's restart puts its kept cards in the same way.
 - **An `unshuffled` search still shuffles, so the library is shuffled twice.**
   `unshuffled` changes the wording only; the `shuffle` after it shuffles again
   (Peregrination, Stonehewer Giant, Verdant Crescendo), and shuffle triggers

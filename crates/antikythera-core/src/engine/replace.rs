@@ -830,9 +830,23 @@ impl GameState {
             // A permanent may have a replacement ability granted to it
             // (absorb from Lymph Sliver).
             let granted = self.grant_sources > 0;
+            // CR 614.12: a permanent entering at the same time isn't on
+            // the battlefield yet for this one (Grumgully, Essence of the
+            // Wild, Thalia, Heretic Cathar returned by Living End with
+            // the others).
+            let together = matches!(
+                ev,
+                Proposed::ZoneChange {
+                    to: Zone::Battlefield,
+                    ..
+                }
+            ) && self.entering_together();
             for id in &self.battlefield {
                 let o = &self.objects[*id];
                 if !granted && !self.flags_of(o).has_replacements() {
+                    continue;
+                }
+                if together && self.entered_together(*id) {
                     continue;
                 }
                 let Some(c) = self.characteristics(*id) else {
@@ -4037,9 +4051,11 @@ impl GameState {
         }
         // The land it would be (CR 614.12), worked out once, if asked.
         let chars = std::cell::OnceCell::new();
+        let together = self.entering_together();
         !self
             .event_replacements(|_, r, src, ctl| {
                 r.replacement == Replacement::EnterUntapped
+                    && !(together && self.entered_together(src))
                     && matches!(&r.replaces, Replaces::OthersEnter { what }
                     if self.with_source_chosen(what, src).matches(
                         obj,

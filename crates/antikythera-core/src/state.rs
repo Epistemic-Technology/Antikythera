@@ -6983,20 +6983,28 @@ impl GameState {
         self.add_zone_types_for(who, c);
     }
 
-    /// Whether battlefield permanent `id` was put there by the instruction
-    /// now being carried out ("Return all creature cards from your
-    /// graveyard to the battlefield"), with the permanents that are
-    /// entering with it: its effects don't exist yet for them (CR
-    /// 614.12, 603.2c).
+    /// Whether battlefield permanent `id` was put there by the event now
+    /// being carried out ("Return all creature cards from your graveyard
+    /// to the battlefield"; each player's part of Living End or Show and
+    /// Tell, CR 101.4), with the permanents that are entering with it:
+    /// it isn't on the battlefield yet for them, so its replacement
+    /// effects and other static abilities don't apply to how they enter,
+    /// a Clone among them can't copy it, and an Aura among them can't
+    /// enchant it (CR 614.12, 303.4f, 706.2). Its enters event is held
+    /// (`GameState::held_enters`) until the event is done.
     pub fn entered_together(&self, id: ObjId) -> bool {
-        self.objects
-            .get(id)
-            .is_some_and(|o| o.timestamp >= self.batch_from)
-            && self.this_way.as_ref().is_some_and(|log| {
-                log.moved
-                    .iter()
-                    .any(|m| m.new == id && m.to == Zone::Battlefield)
-            })
+        self.held_enters.as_ref().is_some_and(|h| {
+            h.iter().any(
+                |e| matches!(e, Event::ZoneChange { new, to: Zone::Battlefield, .. } if *new == id),
+            )
+        })
+    }
+
+    /// Whether some permanent has entered in the event now being carried
+    /// out (`entered_together`): the cheap test before asking of each.
+    #[inline]
+    pub fn entering_together(&self) -> bool {
+        self.held_enters.as_ref().is_some_and(|h| !h.is_empty())
     }
 
     /// `add_zone_types` for a spell or card of `who`'s with
