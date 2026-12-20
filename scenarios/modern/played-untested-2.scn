@@ -1,0 +1,810 @@
+# played-untested-2: Modern cards in 100+ recent tournament decks that no
+# scenario tested yet (2026-12-20), most played first (continued).
+
+# ---- Badgermole Cub ----------------------------------------------------------
+# "When this creature enters, earthbend 1. / Whenever you tap a creature for
+# mana, add an additional {G}." (CR 106.12: a mana ability with {T} in its
+# cost.)
+
+scenario "Badgermole Cub: earthbend 1 makes a land a 1/1 haste creature that is still a land" {
+  battlefield A: "Forest", "Gloomlake Verge"
+  hand A: "Badgermole Cub"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Gloomlake Verge"
+  run_to turn 1 postcombat_main
+  assert is "Gloomlake Verge" creature
+  assert is "Gloomlake Verge" land
+  assert pt "Gloomlake Verge" 1 1
+  assert counters "Gloomlake Verge" +1/+1 1
+  assert has "Gloomlake Verge" haste
+}
+
+scenario "Badgermole Cub: the earthbent land dies and returns to the battlefield tapped, no longer a creature" {
+  battlefield A: "Forest", "Gloomlake Verge"
+  battlefield B: "Mountain"
+  hand A: "Badgermole Cub"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Gloomlake Verge"
+  turn 2 B: cast "Lightning Bolt" targeting "Gloomlake Verge"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Gloomlake Verge"
+  assert tapped "Gloomlake Verge"
+  assert is not "Gloomlake Verge" creature
+  assert counters "Gloomlake Verge" +1/+1 0
+}
+
+scenario "Badgermole Cub: Llanowar Elves taps for {G}{G}" {
+  battlefield A: "Badgermole Cub", "Llanowar Elves", "Forest"
+  hand A: "Centaur Courser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+  assert tapped "Llanowar Elves"
+}
+
+# ---- Formidable Speaker ------------------------------------------------------
+# "When this creature enters, you may discard a card. If you do, search your
+# library for a creature card, reveal it, put it into your hand, then
+# shuffle. / {1}, {T}: Untap another target permanent."
+
+scenario "Formidable Speaker: discarding a card finds a creature" {
+  battlefield A: 3 "Forest"
+  hand A: "Formidable Speaker", "Island"
+  library A: "Lightning Bolt", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Formidable Speaker"
+  turn 1 A: accept "Formidable Speaker"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "Formidable Speaker: declining the discard, there is no search" {
+  battlefield A: 3 "Forest"
+  hand A: "Formidable Speaker", "Island"
+  library A: "Lightning Bolt", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Formidable Speaker"
+  turn 1 A: decline "Formidable Speaker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A count 1
+  assert library A count 3
+  assert graveyard A count 0
+}
+
+# With an empty hand no card can be discarded, so "if you do" fails.
+scenario "Formidable Speaker: with no card to discard, there is no search" {
+  battlefield A: 3 "Forest"
+  hand A: "Formidable Speaker"
+  library A: "Lightning Bolt", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Formidable Speaker"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 3
+}
+
+scenario "Formidable Speaker: untaps another permanent, but not itself, and not the turn it arrives" {
+  battlefield A: "Formidable Speaker", "Forest", "Mountain" tapped
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Formidable Speaker" targeting "Formidable Speaker"
+  turn 1 A: activate "Formidable Speaker" targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert untapped "Mountain"
+  assert tapped "Formidable Speaker"
+  assert tapped "Forest"
+}
+
+scenario "Formidable Speaker: summoning sick, its {T} ability can't be activated" {
+  battlefield A: 4 "Forest", "Mountain" tapped
+  hand A: "Formidable Speaker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Formidable Speaker"
+  turn 1 A: decline "Formidable Speaker"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Formidable Speaker"
+  run_to turn 1 postcombat_main
+  assert tapped "Mountain"
+}
+
+# ---- White Orchid Phantom ----------------------------------------------------
+# "When this creature enters, destroy up to one target nonbasic land. Its
+# controller may search their library for a basic land card, put it onto
+# the battlefield tapped, then shuffle."
+
+scenario "White Orchid Phantom: destroys a nonbasic land; its controller fetches a basic tapped" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Darkslick Shores"
+  hand A: "White Orchid Phantom"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Orchid Phantom"
+  turn 1 A: trigger "White Orchid Phantom" targeting "Darkslick Shores"
+  turn 1 B: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Darkslick Shores"
+  assert battlefield B contains "Island"
+  assert tapped "Island"
+}
+
+scenario "White Orchid Phantom: a basic land can't be the target" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Island", "Darkslick Shores"
+  hand A: "White Orchid Phantom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Orchid Phantom"
+  illegal turn 1 A: trigger "White Orchid Phantom" targeting B "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Island"
+}
+
+# Ruling: if the land isn't destroyed (indestructible), its controller still
+# searches.
+scenario "White Orchid Phantom: an indestructible land survives and its controller still searches" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Darksteel Citadel"
+  hand A: "White Orchid Phantom"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Orchid Phantom"
+  turn 1 A: trigger "White Orchid Phantom" targeting "Darksteel Citadel"
+  turn 1 B: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B contains "Swamp"
+}
+
+scenario "White Orchid Phantom: flying and first strike" {
+  battlefield A: "White Orchid Phantom"
+  assert has "White Orchid Phantom" flying
+  assert has "White Orchid Phantom" first_strike
+}
+
+# ---- Abrupt Decay ------------------------------------------------------------
+
+scenario "Abrupt Decay: Counterspell can't counter it" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Ragavan, Nimble Pilferer", 2 "Island"
+  hand A: "Abrupt Decay"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abrupt Decay" targeting "Ragavan, Nimble Pilferer"
+  turn 1 B: cast "Counterspell" targeting "Abrupt Decay" in response to "Abrupt Decay"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert graveyard B contains "Counterspell"
+  assert graveyard A contains "Abrupt Decay"
+}
+
+scenario "Abrupt Decay: a permanent with mana value 4 or a land can't be the target" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Hill Giant", "Darkslick Shores", "Tarmogoyf"
+  hand A: "Abrupt Decay"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Abrupt Decay" targeting "Hill Giant"
+  illegal turn 1 A: cast "Abrupt Decay" targeting "Darkslick Shores"
+  turn 1 A: cast "Abrupt Decay" targeting "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert battlefield B contains "Hill Giant"
+}
+
+# CR 202.3e: X is 0 on the battlefield, so Walking Ballista's mana value is 0.
+scenario "Abrupt Decay: destroys Walking Ballista whatever X was" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Walking Ballista" with 4 +1/+1
+  hand A: "Abrupt Decay"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abrupt Decay" targeting "Walking Ballista"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+}
+
+# ---- Monumental Henge --------------------------------------------------------
+
+scenario "Monumental Henge: untapped with a Plains, tapped without" {
+  battlefield A: "Plains"
+  hand A: "Monumental Henge"
+  hand B: "Monumental Henge"
+  start turn 1 A precombat_main
+  turn 1 A: play "Monumental Henge"
+  turn 2 B: play "Monumental Henge"
+  run_to turn 2 postcombat_main
+  assert untapped A "Monumental Henge"
+  assert tapped B "Monumental Henge"
+}
+
+scenario "Monumental Henge: finds a historic card among the top five, the rest to the bottom" {
+  battlefield A: "Monumental Henge", 4 "Plains"
+  library A: "Lightning Bolt", "Jace, the Mind Sculptor", "Grizzly Bears", "Ornithopter", "Island", "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Monumental Henge"
+  turn 1 A: choose "Jace, the Mind Sculptor"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Jace, the Mind Sculptor"
+  assert hand A count 1
+  assert library A count 5
+  assert tapped "Monumental Henge"
+}
+
+scenario "Monumental Henge: an artifact is historic too" {
+  battlefield A: "Monumental Henge", 4 "Plains"
+  library A: "Lightning Bolt", "Grizzly Bears", "Ornithopter", "Island", "Counterspell", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Monumental Henge"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+}
+
+# ---- Mystic Gate -------------------------------------------------------------
+# "{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}."
+
+scenario "Mystic Gate: filters an Island's mana into {W}{W} for White Orchid Phantom" {
+  battlefield A: "Mystic Gate", "Island"
+  hand A: "White Orchid Phantom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Orchid Phantom"
+  turn 1 A: trigger "White Orchid Phantom" targeting none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "White Orchid Phantom"
+  assert tapped "Mystic Gate"
+  assert tapped "Island"
+}
+
+scenario "Mystic Gate: filters a Plains into {U}{U} for Counterspell" {
+  battlefield A: "Mystic Gate", "Plains"
+  battlefield B: 2 "Forest"
+  hand A: "Counterspell"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Mystic Gate: alone it makes only {C}" {
+  battlefield A: "Mystic Gate"
+  hand A: "Lightning Bolt", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+# ---- Inquisition of Kozilek --------------------------------------------------
+
+scenario "Inquisition of Kozilek: takes a nonland card with mana value 3 or less" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Griselbrand", "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  illegal turn 1 precombat_main A: discard "Griselbrand"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B contains "Griselbrand"
+  assert hand B contains "Forest"
+}
+
+# CR 709.4b: in the hand a split card's mana value is that of both halves
+# combined, so Rough // Tumble is 8.
+scenario "Inquisition of Kozilek: a split card in hand has its combined mana value" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Rough // Tumble", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+}
+
+# CR 202.3e: X is 0 outside the stack.
+scenario "Inquisition of Kozilek: Walking Ballista in hand has mana value 0" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Walking Ballista", "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  turn 1 precombat_main A: discard "Walking Ballista"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+  assert hand B count 1
+}
+
+# ---- Leyline of Abundance ----------------------------------------------------
+
+scenario "Leyline of Abundance: begins on the battlefield and makes Elves tap for {G}{G}" {
+  opening hand
+  battlefield A: "Llanowar Elves", "Forest"
+  hand A: "Leyline of Abundance", "Centaur Courser"
+  turn 1 A: accept "Leyline of Abundance"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Leyline of Abundance"
+  assert battlefield A contains "Centaur Courser"
+}
+
+scenario "Leyline of Abundance: a land's mana gets no extra {G}" {
+  battlefield A: "Leyline of Abundance", 2 "Forest"
+  hand A: "Centaur Courser"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Centaur Courser"
+  run_to turn 1 end
+  assert hand A contains "Centaur Courser"
+}
+
+scenario "Leyline of Abundance: {6}{G}{G} puts a +1/+1 counter on each creature you control" {
+  battlefield A: "Leyline of Abundance", 8 "Forest", "Grizzly Bears", "Ornithopter"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Leyline of Abundance"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Ornithopter" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+# ---- Nurturing Peatland ------------------------------------------------------
+
+scenario "Nurturing Peatland: {T}, pay 1 life for {G}" {
+  battlefield A: "Nurturing Peatland", "Grizzly Bears"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert pt "Grizzly Bears" 5 5
+}
+
+scenario "Nurturing Peatland: {1}, {T}, sacrifice: draw a card" {
+  battlefield A: "Nurturing Peatland", "Swamp"
+  library A: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nurturing Peatland"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert graveyard A contains "Nurturing Peatland"
+  assert life A 20
+}
+
+# ---- Duskwatch Recruiter // Krallenhorde Howler -----------------------------
+
+scenario "Duskwatch Recruiter: finds a creature among the top three, the rest to the bottom" {
+  battlefield A: "Duskwatch Recruiter", 3 "Forest"
+  library A: "Lightning Bolt", "Grizzly Bears", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Duskwatch Recruiter"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert library A count 3
+}
+
+scenario "Duskwatch Recruiter: may activate repeatedly, finding nothing among non-creatures" {
+  battlefield A: "Duskwatch Recruiter", 3 "Forest"
+  library A: "Lightning Bolt", "Shock", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Duskwatch Recruiter"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 4
+}
+
+# No spells cast on turn 1: it transforms in turn 2's upkeep. As Krallenhorde
+# Howler, creature spells cost {1} less. A player casting two spells in turn
+# 3 transforms it back in turn 4's upkeep.
+scenario "Duskwatch Recruiter: transforms after a turn without spells, and back after two spells" {
+  battlefield A: "Duskwatch Recruiter", "Forest"
+  hand A: "Grizzly Bears", "Ornithopter"
+  start turn 1 A precombat_main
+  run_to turn 2 draw
+  assert battlefield A contains "Krallenhorde Howler"
+  assert pt "Krallenhorde Howler" 3 3
+  turn 3 A: cast "Grizzly Bears"
+  turn 3 A: wait
+  turn 3 A: cast "Ornithopter"
+  run_to turn 4 draw
+  assert battlefield A contains "Duskwatch Recruiter"
+}
+
+# Ruling: a single player must have cast two or more spells.
+scenario "Krallenhorde Howler: one spell from each player doesn't transform it back" {
+  battlefield A: "Duskwatch Recruiter", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 3 A: cast "Grizzly Bears"
+  turn 3 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 4 draw
+  assert battlefield A contains "Krallenhorde Howler"
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 17
+}
+
+# ---- Grove of the Burnwillows ------------------------------------------------
+
+scenario "Grove of the Burnwillows: red mana gives each opponent 1 life" {
+  battlefield A: "Grove of the Burnwillows"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# ---- Darkslick Shores --------------------------------------------------------
+
+scenario "Darkslick Shores: untapped with two other lands" {
+  battlefield A: "Island", "Swamp"
+  hand A: "Darkslick Shores"
+  start turn 1 A precombat_main
+  turn 1 A: play "Darkslick Shores"
+  run_to turn 1 postcombat_main
+  assert untapped "Darkslick Shores"
+}
+
+scenario "Darkslick Shores: tapped with three other lands" {
+  battlefield A: "Island", "Swamp", "Mountain"
+  hand A: "Darkslick Shores"
+  start turn 1 A precombat_main
+  turn 1 A: play "Darkslick Shores"
+  run_to turn 1 postcombat_main
+  assert tapped "Darkslick Shores"
+}
+
+# ---- Mirrorpool --------------------------------------------------------------
+
+scenario "Mirrorpool: enters tapped" {
+  hand A: "Mirrorpool"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mirrorpool"
+  run_to turn 1 postcombat_main
+  assert tapped "Mirrorpool"
+}
+
+scenario "Mirrorpool: copies a Lightning Bolt" {
+  battlefield A: "Mirrorpool", "Mountain", 3 "Wastes"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: activate "Mirrorpool" ability 2 targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A contains "Mirrorpool"
+}
+
+# Ruling: the token copies only the copiable values: no counters.
+scenario "Mirrorpool: a token copy of a creature, without its counters, with its enters trigger" {
+  battlefield A: "Mirrorpool", 5 "Wastes", "Wall of Omens" with 2 +1/+1
+  library A: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirrorpool" ability 3 targeting "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Wall of Omens"
+  assert pt newest A "Wall of Omens" 0 4
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Mirrorpool: can't copy an opponent's spell" {
+  battlefield A: "Mirrorpool", 3 "Wastes"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 A: activate "Mirrorpool" ability 2 targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert battlefield A contains "Mirrorpool"
+}
+
+# ---- Requiting Hex -----------------------------------------------------------
+# "As an additional cost to cast this spell, you may blight 1. / Destroy
+# target creature with mana value 2 or less. If this spell's additional cost
+# was paid, you gain 2 life."
+
+scenario "Requiting Hex: blighted, it destroys and gains 2 life" {
+  battlefield A: "Swamp", "Hill Giant"
+  battlefield B: "Ragavan, Nimble Pilferer"
+  hand A: "Requiting Hex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Requiting Hex" kicked targeting "Ragavan, Nimble Pilferer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert life A 22
+  assert counters "Hill Giant" -1/-1 1
+  assert pt "Hill Giant" 2 2
+}
+
+scenario "Requiting Hex: not blighted, no life" {
+  battlefield A: "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Requiting Hex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Requiting Hex" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+  assert counters "Hill Giant" -1/-1 0
+}
+
+scenario "Requiting Hex: a creature with mana value 3 can't be the target" {
+  battlefield A: "Swamp"
+  battlefield B: "Centaur Courser"
+  hand A: "Requiting Hex"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Requiting Hex" targeting "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Centaur Courser"
+}
+
+# Ruling: if the target is illegal as it resolves, no life is gained even
+# though the blight was paid.
+scenario "Requiting Hex: the target sacrificed in response, no life though the blight was paid" {
+  battlefield A: "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Claws of Gix", "Mountain"
+  hand A: "Requiting Hex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Requiting Hex" kicked targeting "Grizzly Bears"
+  turn 1 B: activate "Claws of Gix" sacrificing "Grizzly Bears" in response to "Requiting Hex"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert counters "Hill Giant" -1/-1 1
+}
+
+# ---- Fanatic of Rhonas -------------------------------------------------------
+# "Ferocious — {T}: Add {G}{G}{G}{G}. Activate only if you control a creature
+# with power 4 or greater."
+
+scenario "Fanatic of Rhonas: with a 4-power creature it taps for four" {
+  battlefield A: "Fanatic of Rhonas", "Hooting Mandrills"
+  hand A: "Leyline of Abundance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline of Abundance"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Leyline of Abundance"
+}
+
+scenario "Fanatic of Rhonas: without a 4-power creature it taps for one" {
+  battlefield A: "Fanatic of Rhonas", "Hill Giant"
+  hand A: "Leyline of Abundance"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Leyline of Abundance"
+  run_to turn 1 end
+  assert hand A contains "Leyline of Abundance"
+}
+
+# The eternalized token is a 4/4, so it turns on its own ferocious ability.
+scenario "Fanatic of Rhonas: eternalized, a 4/4 black Zombie that enables itself" {
+  battlefield A: 4 "Forest"
+  graveyard A: "Fanatic of Rhonas"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fanatic of Rhonas"
+  run_to turn 1 postcombat_main
+  assert pt "Fanatic of Rhonas" 4 4
+  assert is "Fanatic of Rhonas" black
+  assert is "Fanatic of Rhonas" zombie
+  assert is not "Fanatic of Rhonas" green
+  assert exile A contains "Fanatic of Rhonas"
+}
+
+# ---- Price of Freedom --------------------------------------------------------
+
+scenario "Price of Freedom: destroys an opponent's land; they fetch a basic tapped; you draw" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Darkslick Shores"
+  hand A: "Price of Freedom"
+  library A: "Lightning Bolt"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Price of Freedom" targeting "Darkslick Shores"
+  turn 1 B: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Darkslick Shores"
+  assert tapped "Island"
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Price of Freedom: destroys an artifact; its own controller's permanents can't be the target" {
+  battlefield A: 2 "Mountain", "Ornithopter"
+  battlefield B: "Springleaf Drum"
+  hand A: "Price of Freedom"
+  library B: "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Price of Freedom" targeting "Ornithopter"
+  illegal turn 1 A: cast "Price of Freedom" targeting A "Mountain"
+  turn 1 A: cast "Price of Freedom" targeting "Springleaf Drum"
+  turn 1 B: choose decline
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Springleaf Drum"
+  assert battlefield B lacks "Island"
+}
+
+# ---- Giant's Boulder ---------------------------------------------------------
+
+scenario "Giant's Boulder: scry 2 as it enters" {
+  battlefield A: "Mountain"
+  hand A: "Giant's Boulder"
+  library A: "Island", "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant's Boulder"
+  turn 1 A: scry "Island"
+  run_to turn 3 precombat_main
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Giant's Boulder: {1}, {T} filters into any color" {
+  battlefield A: "Giant's Boulder", "Forest"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Giant's Boulder: {7}, {T}, sacrifice: destroy target permanent" {
+  battlefield A: "Giant's Boulder", 7 "Mountain"
+  battlefield B: "Jace, the Mind Sculptor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Giant's Boulder" ability 2 targeting "Jace, the Mind Sculptor"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace, the Mind Sculptor"
+  assert graveyard A contains "Giant's Boulder"
+}
+
+# ---- Gloomlake Verge ---------------------------------------------------------
+
+scenario "Gloomlake Verge: taps for {B} while you control an Island" {
+  battlefield A: "Gloomlake Verge", "Island"
+  hand A: "Thoughtseize"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert untapped "Island"
+}
+
+scenario "Gloomlake Verge: a Watery Grave counts as an Island or a Swamp" {
+  battlefield A: "Gloomlake Verge", "Watery Grave" tapped
+  hand A: "Thoughtseize"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Gloomlake Verge: without an Island or a Swamp it taps only for {U}" {
+  battlefield A: "Gloomlake Verge", "Mountain" tapped
+  hand A: "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Thoughtseize"
+  run_to turn 1 end
+  assert hand A contains "Thoughtseize"
+}
+
+# ---- Cori Mountain Monastery -------------------------------------------------
+# "{3}{R}, {T}: Exile the top card of your library. Until the end of your
+# next turn, you may play that card."
+
+scenario "Cori Mountain Monastery: tapped without a Plains or an Island, untapped with one" {
+  battlefield B: "Island"
+  hand A: "Cori Mountain Monastery"
+  hand B: "Cori Mountain Monastery"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cori Mountain Monastery"
+  turn 2 B: play "Cori Mountain Monastery"
+  run_to turn 2 postcombat_main
+  assert tapped A "Cori Mountain Monastery"
+  assert untapped B "Cori Mountain Monastery"
+}
+
+# "You control a Plains or an Island": the controller restricts both
+# alternatives, so the opponent's Island doesn't count. (This was wrong for
+# every land worded "unless you control an X or a Y", the check lands
+# included: the second land type was counted under any controller.)
+scenario "Cori Mountain Monastery: the opponent's Island doesn't let it enter untapped" {
+  battlefield B: "Island"
+  hand A: "Cori Mountain Monastery"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cori Mountain Monastery"
+  run_to turn 1 postcombat_main
+  assert tapped "Cori Mountain Monastery"
+}
+
+scenario "Glacial Fortress: only its controller's Plains or Island lets it enter untapped" {
+  battlefield A: "Mountain"
+  battlefield B: "Island", "Plains"
+  hand A: "Glacial Fortress", "Glacial Fortress"
+  hand B: "Glacial Fortress"
+  start turn 1 A precombat_main
+  turn 1 A: play "Glacial Fortress"
+  turn 2 B: play "Glacial Fortress"
+  run_to turn 2 postcombat_main
+  assert tapped A "Glacial Fortress"
+  assert untapped B "Glacial Fortress"
+}
+
+scenario "Cori Mountain Monastery: the card exiled at the opponent's end step is played on your next turn" {
+  battlefield A: "Cori Mountain Monastery", 4 "Mountain"
+  library A: "Lightning Bolt", "Island", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 end A: activate "Cori Mountain Monastery"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "Cori Mountain Monastery: a land exiled with it is played as the land drop" {
+  battlefield A: "Cori Mountain Monastery", 4 "Mountain"
+  library A: "Island", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cori Mountain Monastery"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+}
+
+scenario "Cori Mountain Monastery: the permission ends after your next turn" {
+  battlefield A: "Cori Mountain Monastery", 4 "Mountain"
+  library A: "Lightning Bolt", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cori Mountain Monastery"
+  turn 5 A: check cannot_cast "Lightning Bolt"
+  run_to turn 5 end
+  assert exile A contains "Lightning Bolt"
+}
+
+# ---- Neoform -----------------------------------------------------------------
+# "As an additional cost to cast this spell, sacrifice a creature. / Search
+# your library for a creature card with mana value equal to 1 plus the
+# sacrificed creature's mana value, put that card onto the battlefield with
+# an additional +1/+1 counter on it, then shuffle."
+
+scenario "Neoform: sacrifices a two-drop for a three-drop with a +1/+1 counter" {
+  battlefield A: "Forest", "Island", "Grizzly Bears"
+  hand A: "Neoform"
+  library A: "Hill Giant", "Centaur Courser", "Ragavan, Nimble Pilferer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Neoform" sacrificing "Grizzly Bears"
+  turn 1 A: choose "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Centaur Courser"
+  assert counters "Centaur Courser" +1/+1 1
+  assert pt "Centaur Courser" 4 4
+  assert library A count 2
+}
+
+scenario "Neoform: a token has mana value 0, so it finds a one-drop" {
+  battlefield A: "Forest", "Island", "Eldrazi Spawn"
+  hand A: "Neoform"
+  library A: "Grizzly Bears", "Ragavan, Nimble Pilferer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Neoform" sacrificing "Eldrazi Spawn"
+  turn 1 A: choose "Ragavan, Nimble Pilferer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ragavan, Nimble Pilferer"
+  assert counters "Ragavan, Nimble Pilferer" +1/+1 1
+}
+
+scenario "Neoform: no creature to sacrifice, it can't be cast" {
+  battlefield A: "Forest", "Island"
+  hand A: "Neoform"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Neoform"
+  run_to turn 1 end
+  assert hand A contains "Neoform"
+}

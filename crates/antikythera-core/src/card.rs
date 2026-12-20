@@ -2535,6 +2535,12 @@ impl ObjFilter {
     #[must_use]
     pub fn who(mut self, w: Who) -> Self {
         self.who = Some(w);
+        // "you control a Plains or an Island": the controller restricts
+        // each alternative, not only the first (a side that names its own
+        // controller keeps it).
+        if let Some(alt) = self.or.take() {
+            self.or = Some(Box::new(if alt.who.is_none() { alt.who(w) } else { *alt }));
+        }
         self
     }
 
