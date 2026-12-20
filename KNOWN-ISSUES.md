@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 181 |
+| 2. Wrong in a specific interaction | 182 |
 | 3. The engine chooses for the player | 49 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
@@ -145,6 +145,12 @@ touch the most played cards come first.
 - **"Scotty can't be beamed up" excludes every permanent that grants beam me
   up.** It should exclude only the one that gave the spell its way of being
   cast.
+- **Fires of Invention's free casts are offered only from the hand.** "You
+  may cast spells with mana value less than or equal to the number of lands
+  you control without paying their mana costs" names no zone, so a card
+  another effect lets you cast from exile or a graveyard (without an
+  alternative cost of its own) could also be cast free; the engine offers
+  the free cast only for cards in the hand.
 
 ### Mana and payment
 

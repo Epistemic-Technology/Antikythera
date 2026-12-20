@@ -1,0 +1,7 @@
+card "Bottled Cloister" {
+  oracle_id 1fd5e5e7-f23d-4891-86c4-268195ea09fc
+  cost {4}
+  type Artifact
+  triggered at beginning of each opponent's upkeep step: exile hand face down
+  triggered at beginning of your upkeep step: return all card you own exiled with this to hand, then draw 1 card
+}

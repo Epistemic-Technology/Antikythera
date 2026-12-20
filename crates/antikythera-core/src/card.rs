@@ -11980,6 +11980,11 @@ pub enum PlayerStaticKind {
     /// Distinguished Advokist; CR 115.4): judged against this source's
     /// controller.
     LandsUntargetableByOpponents,
+    /// "You can cast spells only during your turn and you can cast no more
+    /// than two spells each turn." (Fires of Invention; CR 101.2): the
+    /// controller casts nothing during another player's turn, nor a third
+    /// spell in a turn.
+    OwnTurnTwoSpells,
     /// "Your opponents can't play land cards from graveyards." (Tomik):
     /// no permission lets them play a land from any graveyard (CR 305.1).
     OpponentsNoGraveyardLands,
@@ -13931,6 +13936,10 @@ pub enum TriggerSpec {
     /// once per matching card its controller owns going to a graveyard,
     /// the card (as it was) the triggering object.
     PutIntoGraveyard(ObjFilter),
+    /// "Whenever one or more creature cards are put into graveyards from
+    /// anywhere" (Dennick, Pious Apparition; batched): into any player's
+    /// graveyard.
+    PutIntoAnyGraveyard(ObjFilter),
     /// "When Purity is put into a graveyard from anywhere" (CR 603.6a): the
     /// card itself goes to a graveyard from any zone; it triggers from the
     /// graveyard, controlled by the card's owner.
@@ -14688,6 +14697,7 @@ impl TriggerSpec {
             | TriggerSpec::LeavesBatch { .. }
             | TriggerSpec::LeavesGraveyard(_)
             | TriggerSpec::PutIntoGraveyard(_)
+            | TriggerSpec::PutIntoAnyGraveyard(_)
             | TriggerSpec::ThisToGraveyard
             | TriggerSpec::ThisToGraveyardFrom { .. }
             | TriggerSpec::ThisToHandFromGraveyard

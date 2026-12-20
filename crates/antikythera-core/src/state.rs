@@ -4706,7 +4706,15 @@ impl GameState {
                         && self.player_statics_of().any(|(who, kind, src)| {
                             matches!(kind, crate::card::PlayerStaticKind::CastLimit(ps)
                             if self.rule_players_include(ps, who, src, p))
-                        }))
+                        })
+                    // Fires of Invention: on its controller's own turn, two
+                    // spells at most.
+                    || self.player_statics_of().any(|(who, kind, _)| {
+                        who == p
+                            && kind == crate::card::PlayerStaticKind::OwnTurnTwoSpells
+                            && (self.active_player != p
+                                || self.tallied(crate::card::TurnEvent::Cast, p) >= 2)
+                    }))
     }
 
     /// Whether the legend rule (CR 704.5j) doesn't apply to `p`'s

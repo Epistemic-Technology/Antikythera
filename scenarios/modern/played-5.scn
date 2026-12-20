@@ -433,3 +433,183 @@ scenario "Fatal Grudge: a copy uses the original's sacrificed permanent" {
   assert graveyard B contains "Llanowar Elves"
   assert battlefield B contains "Sol Ring"
 }
+
+# ---- Bottled Cloister -------------------------------------------------------
+# "At the beginning of each opponent's upkeep, exile all cards from your
+# hand face down. At the beginning of your upkeep, return all cards you own
+# exiled with this artifact to your hand, then draw a card."
+
+scenario "Bottled Cloister: the hand is exiled on the opponent's upkeep and comes back with a card" {
+  battlefield A: "Bottled Cloister"
+  hand A: "Grizzly Bears", "Lightning Bolt"
+  library A: "Island", "Plains"
+  library B: "Swamp"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert hand A count 0
+  assert exile A contains "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Lightning Bolt"
+  # The Cloister's card, then the draw step's.
+  assert hand A count 4
+}
+
+scenario "Bottled Cloister: cards don't come back if it has left" {
+  battlefield A: "Bottled Cloister"
+  hand A: "Grizzly Bears"
+  hand B: "Shatter"
+  battlefield B: 2 "Mountain"
+  library A: "Island", "Plains"
+  library B: "Swamp"
+  start turn 2 B upkeep
+  turn 2 B: cast "Shatter" targeting "Bottled Cloister"
+  run_to turn 3 precombat_main
+  assert exile A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+# ---- Avacyn's Judgment ------------------------------------------------------
+# "Madness {X}{R}. Avacyn's Judgment deals 2 damage divided as you choose
+# among any number of targets. If this spell's madness cost was paid, it
+# deals X damage divided as you choose among those permanents and/or
+# players instead."
+
+scenario "Avacyn's Judgment: 2 damage divided between two creatures" {
+  hand A: "Avacyn's Judgment"
+  battlefield A: 2 "Mountain"
+  battlefield B: "Llanowar Elves", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avacyn's Judgment" targeting "Llanowar Elves", "Grizzly Bears" dividing 1, 1
+  run_to turn 1 end
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "Avacyn's Judgment: cast for madness X 3, 3 damage divided" {
+  battlefield A: 6 "Mountain"
+  hand A: "Faithless Salvaging", "Avacyn's Judgment"
+  battlefield B: "Hill Giant"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithless Salvaging"
+  turn 1 precombat_main A: discard "Avacyn's Judgment"
+  turn 1 precombat_main A: cast "Avacyn's Judgment" x 3 targeting "Hill Giant", player B dividing 2, 1
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+  assert life B 19
+}
+
+# ---- Dennick, Pious Apprentice // Dennick, Pious Apparition -----------------
+# "Lifelink. Cards in graveyards can't be the targets of spells or
+# abilities. Disturb {2}{W}{U}" // "Flying. Whenever one or more creature
+# cards are put into graveyards from anywhere, investigate. This ability
+# triggers only once each turn. If Dennick would be put into a graveyard
+# from anywhere, exile it instead."
+
+scenario "Dennick, Pious Apprentice: a card in a graveyard can't be targeted" {
+  battlefield A: "Dennick, Pious Apprentice", "Swamp"
+  hand A: "Disentomb", "Swamp"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Disentomb" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Dennick, Pious Apparition: cast disturbed; it dies with the others into exile; one Clue" {
+  graveyard A: "Dennick, Pious Apprentice"
+  hand A: "Pyroclasm"
+  battlefield A: "Plains", "Island", 4 "Mountain", "Llanowar Elves"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dennick, Pious Apprentice" disturbed
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert exile A contains "Dennick, Pious Apprentice"
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "Dennick, Pious Apparition: it triggers only once each turn" {
+  graveyard A: "Dennick, Pious Apprentice"
+  hand A: "Shock", "Lightning Bolt"
+  battlefield A: "Plains", "Island", 4 "Mountain"
+  battlefield B: "Grizzly Bears", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dennick, Pious Apprentice" disturbed
+  turn 1 postcombat_main A: cast "Shock" targeting "Llanowar Elves"
+  turn 1 end A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Clue"
+}
+
+# "From anywhere", into any graveyard: an opponent's discarded creature card.
+scenario "Dennick, Pious Apparition: an opponent's discarded creature card makes a Clue" {
+  graveyard A: "Dennick, Pious Apprentice"
+  hand A: "Mind Rot"
+  battlefield A: "Plains", "Island", 2 "Mountain", 3 "Swamp"
+  hand B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dennick, Pious Apprentice" disturbed
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains 1 "Clue"
+}
+
+# ---- Fires of Invention -----------------------------------------------------
+# "You can cast spells only during your turn and you can cast no more than
+# two spells each turn. You may cast spells with mana value less than or
+# equal to the number of lands you control without paying their mana
+# costs."
+
+scenario "Fires of Invention: two spells free, and no third" {
+  battlefield A: "Fires of Invention", 4 "Mountain"
+  hand A: "Hill Giant", "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant" free
+  turn 1 A: cast "Grizzly Bears" free
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped all "Mountain"
+  assert hand A contains "Shock"
+}
+
+scenario "Fires of Invention: a spell with greater mana value is paid for" {
+  battlefield A: "Fires of Invention", 2 "Mountain", 2 "Forest"
+  hand A: "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Craw Wurm" free
+  run_to turn 1 end
+  assert hand A contains "Craw Wurm"
+}
+
+scenario "Fires of Invention: no spells during an opponent's turn" {
+  battlefield A: "Fires of Invention", 3 "Mountain"
+  hand A: "Shock"
+  battlefield B: "Grizzly Bears"
+  library B: "Swamp"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Ruling: the spells cast before it count; Fires as the second spell leaves
+# no more.
+scenario "Fires of Invention: cast as the second spell, nothing more that turn" {
+  battlefield A: 6 "Mountain"
+  hand A: "Shock", "Fires of Invention", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Fires of Invention"
+  illegal turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert hand A contains "Lightning Bolt"
+}

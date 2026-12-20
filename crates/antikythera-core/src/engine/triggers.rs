@@ -3476,6 +3476,23 @@ impl GameState {
                     .then_some((Some(*new), Some(o.owner)))
             }
             (
+                TriggerSpec::PutIntoAnyGraveyard(filter),
+                Event::ZoneChange {
+                    new,
+                    to: Zone::Graveyard,
+                    ..
+                },
+            ) => {
+                let o = self.objects.get(*new)?;
+                if o.zone != Zone::Graveyard {
+                    return None;
+                }
+                let c = self.base_characteristics(o);
+                filter
+                    .matches(*new, o.owner, &c, Some(w.source), Some(w.controller))
+                    .then_some((Some(*new), Some(o.owner)))
+            }
+            (
                 TriggerSpec::EntersFromGraveyard(filter),
                 Event::ZoneChange {
                     new,

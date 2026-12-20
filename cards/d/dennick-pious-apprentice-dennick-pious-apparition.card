@@ -1,0 +1,18 @@
+card "Dennick, Pious Apprentice // Dennick, Pious Apparition" {
+  oracle_id 45802eb2-6848-416c-95e0-c1c1ea0620d0
+  layout transform
+  cost {W}{U}
+  type Legendary Creature — Human Soldier
+  pt 2/3
+  keywords lifelink
+  graveyard cards can't be targeted
+  disturb {2}{W}{U}
+  face "Dennick, Pious Apparition" {
+    type Legendary Creature — Spirit Soldier
+    pt 3/2
+    color blue white
+    keywords flying
+    triggered once each turn whenever one or more creature card put into graveyards from anywhere: investigate
+    exiled instead of graveyard
+  }
+}

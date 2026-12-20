@@ -17681,7 +17681,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // CR 601.2d.
         Effect::DealDamageDivided { amount, to } => {
             let s = ctx.source_subj();
-            let objs = ctx.obj(*to);
+            // "... among those permanents and/or players instead" (Avacyn's
+            // Judgment): any targets again.
+            let objs = match to {
+                Recipient::Target(i)
+                    if ctx.target_mentioned.get(*i).copied().unwrap_or(false)
+                        && ctx.is_many(*to)
+                        && ctx.target_noun[*i] == "permanent or player" =>
+                {
+                    "those permanents and/or players".to_string()
+                }
+                _ => ctx.obj(*to),
+            };
             Clause::with_subject(
                 Recipient::Source,
                 s,
@@ -17954,6 +17965,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // hand." (Bag of Holding).
             let exiled_all = matches!(what.as_slice(), [Recipient::ExiledWith(i)]
                 if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all));
+            // "return all cards you own exiled with this artifact to your
+            // hand" (Bottled Cloister).
+            let exiled_own = exiled_all
+                && matches!(what.as_slice(), [Recipient::ExiledWith(i)]
+                    if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.status.you_own));
             // "target nonland permanent and all other permanents with the
             // same name as that permanent ... to their owners' hands".
             let target_and = matches!(what.as_slice(), [Recipient::TargetAnd(..)]);
@@ -18076,7 +18092,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // (Hurkyl's Recall): one owner.
             let one_owner = matches!(what.as_slice(), [Recipient::Group(g)]
                 if ctx.card.groups.get(usize::from(*g)).is_some_and(|f| f.status.that_owns));
-            let hand = match (yours, plural) {
+            let o = if exiled_own {
+                o.replace(" you own cards exiled with ", " cards you own exiled with ")
+                    .replace("all  you own cards exiled with ", "all cards you own exiled with ")
+            } else {
+                o
+            };
+            let hand = match (yours || exiled_own, plural) {
                 (true, _) => "your hand",
                 // "Return it to your hand" (Anzrag's Rampage).
                 _ if *your_hand => "your hand",
@@ -26732,7 +26754,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .optional_cost
                     .as_ref()
                     .is_none_or(|c| c.sacrifice.is_none()),
-                InsteadCond::Static(StaticCond::Teamwork | StaticCond::EvidenceCollected) => true,
+                // "If this spell's madness cost was paid, it deals X damage
+                // divided ... instead." (Avacyn's Judgment).
+                InsteadCond::Static(
+                    StaticCond::Teamwork
+                    | StaticCond::EvidenceCollected
+                    | StaticCond::AltPaid {
+                        kind: antikythera_core::card::PaidCost::Madness,
+                        ..
+                    },
+                ) => true,
                 _ => false,
             };
             // "If the discarded card was multicolored, this creature deals
@@ -31292,7 +31323,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter_a(b, ctx.card)
         ),
         // Otherwise only batched (`Trigger::Batch`).
-        Trigger::PutIntoExile { .. } => {
+        Trigger::PutIntoExile { .. } | Trigger::PutIntoGraveyards(_) => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), ctx, next)
         }
         // "When you next cast an instant or sorcery spell" (the delayed
@@ -31327,6 +31358,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ),
             Trigger::PutIntoGraveyard(f) => format!(
                 "whenever one or more {} cards are put into your graveyard from anywhere",
+                card_filter_phrase(f, ctx.card)
+            ),
+            Trigger::PutIntoGraveyards(f) => format!(
+                "whenever one or more {} cards are put into graveyards from anywhere",
                 card_filter_phrase(f, ctx.card)
             ),
             Trigger::PutIntoGraveyardFrom {
@@ -43978,7 +44013,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Disturb(c) => format!("Disturb {c}"),
             crate::ast::Mechanic::GraveyardExile => format!(
                 "If {} would be put into a graveyard from anywhere, exile it instead.",
-                card.name
+                // "If Dennick would be ..." (a legendary face).
+                short_name(card)
             ),
             crate::ast::Mechanic::Teamwork(n) => format!("Teamwork {n}"),
             crate::ast::Mechanic::Ripple(n) => format!("Ripple {n}"),
@@ -45542,6 +45578,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::LandsUntargetableByOpponents => "lands on the battlefield and land cards in graveyards can't be the targets of spells or abilities your opponents control".to_string(),
                 K::OpponentsNoGraveyardLands => "your opponents can't play land cards from graveyards".to_string(),
+                K::OwnTurnTwoSpells => "you can cast spells only during your turn and you can cast no more than two spells each turn".to_string(),
                 K::ActivateAsHaste => "you may activate abilities of creatures you control as though those creatures had haste".to_string(),
                 K::Flagbearer => "while an opponent is choosing targets as part of casting a spell they control or activating an ability they control, that player must choose at least one Flagbearer on the battlefield if able".to_string(),
                 K::FirstEquipFree { your_turns } => format!(

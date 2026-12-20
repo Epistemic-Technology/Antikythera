@@ -10962,6 +10962,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more {} card put into your graveyard from anywhere",
                 card_filter_words(f)
             ),
+            Trigger::PutIntoGraveyards(f) => format!(
+                "whenever one or more {} card put into graveyards from anywhere",
+                card_filter_words(f)
+            ),
             Trigger::BecomesTapped(TriggerObj::Filter(f)) => {
                 format!("whenever one or more {} become tapped", filter(f))
             }
@@ -11710,6 +11714,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             "whenever {} card is put into your graveyard from anywhere",
             card_filter_words(f)
         ),
+        // Only batched.
+        Trigger::PutIntoGraveyards(_) => trigger_text(&Trigger::Batch(Box::new(t.clone())), next),
         Trigger::EntersFromGraveyard(f) => {
             format!("whenever {} enters from your graveyard", filter(f))
         }
@@ -16263,6 +16269,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::OpponentsNoGraveyardLands => {
                     "opponents can't play land cards from graveyards".to_string()
+                }
+                K::OwnTurnTwoSpells => {
+                    "you cast spells only your turn and at most two each turn".to_string()
                 }
                 K::FirstEquipFree { your_turns: false } => "first equip free".to_string(),
                 K::FirstEquipFree { your_turns: true } => {

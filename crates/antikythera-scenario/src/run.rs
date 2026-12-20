@@ -2810,6 +2810,16 @@ impl Runner {
             if matches!(&self.actions[i].action, Action::Cast { kicked: true, .. }) {
                 self.pending_kicked = true;
             }
+            // `cast "Avacyn's Judgment" x 3 targeting ... dividing 2, 1`:
+            // the X and division of a card a madness trigger casts.
+            if let Action::Cast { x, divide, .. } = &self.actions[i].action {
+                if x.is_some() {
+                    self.pending_x = *x;
+                }
+                if !divide.is_empty() {
+                    self.pending_division.clone_from(divide);
+                }
+            }
             if let Action::Cast { targets, .. } = &self.actions[i].action
                 && !targets.is_empty()
             {

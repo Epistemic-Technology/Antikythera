@@ -4001,6 +4001,17 @@ impl P {
                     antikythera_core::card::PlayerStaticKind::EnchantedUntargetable(ban),
                 )
             }
+            // "You can cast spells only during your turn and you can cast
+            // no more than two spells each turn." (Fires of Invention).
+            "you"
+                if self.at_words(&[
+                    "you", "cast", "spells", "only", "your", "turn", "and", "at", "most", "two",
+                    "each", "turn",
+                ]) =>
+            {
+                self.pos += 12;
+                self.player_static(antikythera_core::card::PlayerStaticKind::OwnTurnTwoSpells)
+            }
             // Tomik, Distinguished Advokist (CR 115.4, 305.1).
             "lands"
                 if self.at_words(&[
@@ -29966,6 +29977,13 @@ impl P {
             let mut f = if card_exiled(self) {
                 self.pos += 1;
                 Filter::default()
+            } else if self.at_words(&["card", "you", "own", "exiled", "with"]) {
+                // `all card you own exiled with this`: "all cards you own
+                // exiled with this artifact" (Bottled Cloister).
+                self.pos += 3;
+                let mut f = Filter::default();
+                f.status.you_own = true;
+                f
             } else {
                 let mut f = self.filter()?;
                 if card_exiled(self) {
@@ -34851,6 +34869,9 @@ impl P {
                 "anywhere",
             ]) {
                 return Ok(Trigger::Batch(Box::new(Trigger::PutIntoGraveyard(f))));
+            }
+            if self.eat_words(&["card", "put", "into", "graveyards", "from", "anywhere"]) {
+                return Ok(Trigger::Batch(Box::new(Trigger::PutIntoGraveyards(f))));
             }
             if self.eat_words(&["become", "tapped"]) {
                 return Ok(Trigger::Batch(Box::new(Trigger::BecomesTapped(

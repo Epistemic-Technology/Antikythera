@@ -1,0 +1,7 @@
+card "Fires of Invention" {
+  oracle_id 27e27681-9221-4e64-8c78-e153a86bc6e0
+  cost {3}{R}
+  type Enchantment
+  you cast spells only your turn and at most two each turn
+  cast free spells max count land you control
+}

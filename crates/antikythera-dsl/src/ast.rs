@@ -7638,6 +7638,10 @@ pub enum Trigger {
     LeavesGraveyard(Filter),
     /// `whenever land card is put into your graveyard from anywhere`.
     PutIntoGraveyard(Filter),
+    /// `whenever one or more creature card put into graveyards from
+    /// anywhere` (batched): into any graveyard (Dennick, Pious
+    /// Apparition).
+    PutIntoGraveyards(Filter),
     /// `whenever creature is put into your graveyard from battlefield`:
     /// "Whenever a creature is put into your graveyard from the
     /// battlefield" (a permanent you own; recover, CR 702.59a).

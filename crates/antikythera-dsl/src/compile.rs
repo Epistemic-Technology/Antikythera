@@ -11402,6 +11402,7 @@ impl Compiler<'_> {
             },
             Trigger::LeavesGraveyard(f) => TriggerSpec::LeavesGraveyard(self.filter(f)),
             Trigger::PutIntoGraveyard(f) => TriggerSpec::PutIntoGraveyard(self.filter(f)),
+            Trigger::PutIntoGraveyards(f) => TriggerSpec::PutIntoAnyGraveyard(self.filter(f)),
             Trigger::PutIntoGraveyardFromBattlefield(f) => {
                 TriggerSpec::PutIntoGraveyardFromBattlefield(self.filter(f))
             }

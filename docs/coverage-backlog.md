@@ -174,14 +174,13 @@ open faults are in `KNOWN-ISSUES.md`.
   sacrifice filters); Baba Lysaga, Night Witch ("up to three"); Kaervek's
   Spite ("all permanents you control"); Tectonic Split (half your lands);
   Soulblast (sacrifice all); Tomb of Urami (sacrifice all).
-- **Cast bans and limits.** [7] A "can't cast" or a limit on casting in a form
+- **Cast bans and limits.** [6] A "can't cast" or a limit on casting in a form
   the ban lacks. "Cast only during the declare blockers step" is also missing,
   with no card named. Cards: Innocuous Researcher (until your next turn); Hand
-  to Hand (filtered, this turn); Fires of Invention (two spells a turn, and
-  only on your turn); Mana Maze (sharing a color with the last spell); Brand
-  of Ill Omen (on the enchanted creature's controller); Lavinia, Azorius
-  Renegade (a ban comparing the spell with a counted number); Haakon, Stromgald
-  Scourge (cast only from the graveyard).
+  to Hand (filtered, this turn); Mana Maze (sharing a color with the last
+  spell); Brand of Ill Omen (on the enchanted creature's controller); Lavinia,
+  Azorius Renegade (a ban comparing the spell with a counted number); Haakon,
+  Stromgald Scourge (cast only from the graveyard).
 - **A play permission over exiled cards with a limit or rider.** [8] The
   permission to play or cast exiled cards carries a condition the permission
   can't hold. Cards: Robber of the Rich (only on "a turn you attacked with a
@@ -502,21 +501,21 @@ open faults are in `KNOWN-ISSUES.md`.
   embalm ability activated); Tom Bombadil (a final chapter ability resolves);
   Corruption of Towashi (another permanent transforms "or enters
   transformed").
-- **Zone-move triggers with zones or filters the trigger can't name.** [20]
+- **Zone-move triggers with zones or filters the trigger can't name.** [19]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
   graveyard from a library"; "exiled from the battlefield" or from a graveyard
   or library, also batched; "put into a library from anywhere"; a filter on
   the permanent's owner. Cards: Bridge from Below; Ultron's Auxiliary; Ultron
-  the Annihilator; Disa the Restless; Desert Warfare; Planar Void; Dennick,
-  Pious Apprentice; Captain Marvel, Shooting Star; The War Doctor; Wan Shi
-  Tong, All-Knowing; Dutiful Knowledge Seeker; Grolnok, the Omnivore ("into
-  your graveyard from your library", also croak counters on exiled cards);
-  Lazav, Dimir Mastermind ("into an opponent's graveyard from anywhere");
-  Dreadhound ("into a graveyard from a library", joined with dies); Rakshasa
-  Vizier ("put into exile from your graveyard"); Urza's Sylex ("put into exile
-  from the battlefield"); Stonebinder's Familiar (exile batches from libraries
-  and graveyards); Kothophed, Soul Hoarder ("a permanent owned by another
+  the Annihilator; Disa the Restless; Desert Warfare; Planar Void; Captain
+  Marvel, Shooting Star; The War Doctor; Wan Shi Tong, All-Knowing; Dutiful
+  Knowledge Seeker; Grolnok, the Omnivore ("into your graveyard from your
+  library", also croak counters on exiled cards); Lazav, Dimir Mastermind
+  ("into an opponent's graveyard from anywhere"); Dreadhound ("into a
+  graveyard from a library", joined with dies); Rakshasa Vizier ("put into
+  exile from your graveyard"); Urza's Sylex ("put into exile from the
+  battlefield"); Stonebinder's Familiar (exile batches from libraries and
+  graveyards); Kothophed, Soul Hoarder ("a permanent owned by another
   player"); Enigma Sphinx (the source put into your graveyard, owner's
   graveyard only); Ashnod's Intervention (granted by a spell: "into a
   graveyard or exile from the battlefield", the exile half is missing).
@@ -1240,11 +1239,10 @@ open faults are in `KNOWN-ISSUES.md`.
   the game, sometimes with a filter. Cards: Spawnsire of Ulamog; Research //
   Development; Living Wish (with a filter); Burning Wish (with a filter).
 - **Each player using their own cards among those exiled with a permanent.**
-  [3] A permission, put or return that every player applies to the cards they
+  [2] A permission, put or return that every player applies to the cards they
   own in the linked pile. Cards: Uba Mask (a draw replaced by exile; "each
   player may play cards exiled with this"); Magus of the Jar (each player
-  returns the cards they exiled); Bottled Cloister ("you own" on an
-  exiled-with choice).
+  returns the cards they exiled).
 - **"From among them" and "the nonland card" in a dig.** [3] *(wording)*
   Cards: Muxus, Goblin Grandee; Intuition; Duelist's Flame.
 - **A take or search filtered by a type shared with another object.** [3]
@@ -1271,9 +1269,9 @@ open faults are in `KNOWN-ISSUES.md`.
   *(wording)* Cards: Neera, Wild Mage; Knickknack Ouphe; Chaos Warp.
 - **"Then each player who searched" shuffles.** [3] *(wording)* Cards: From
   the Ashes; Hired Giant; Noble Benefactor.
-- **Exile all cards from a player's hand or graveyard, and count them.** [2]
+- **Exile all cards from a player's hand or graveyard, and count them.** [1]
   "Exile all cards from" a target player's hand and graveyard, with a count of
-  the cards exiled. Cards: Ashiok, Nightmare Weaver; Bottled Cloister.
+  the cards exiled. Cards: Ashiok, Nightmare Weaver.
 - **A turn-long permission for every graveyard card of a kind.** [1] Cards:
   Urabrask // The Great Work (cast from any graveyard).
 - **Mill, then choose from the milled cards.** [2] Putting a card from among
@@ -1888,7 +1886,6 @@ open faults are in `KNOWN-ISSUES.md`.
   is paired with. Cards: Joint Assault.
 - **Foretold counts and "card with foretell".** [1] Cards: Niko Defies
   Destiny.
-- **Madness-paid damage over the same targets.** [1] Cards: Avacyn's Judgment.
 - **Emerge from an artifact.** [1] Cards: Crabomination.
 - **Offering.** [1] Cards: Patron of the Orochi.
 - **Aura swap.** [1] Cards: Arcanum Wings.
@@ -2134,12 +2131,11 @@ open faults are in `KNOWN-ISSUES.md`.
   creatures); Nahiri's Wrath (the total mana value of the cards discarded this
   way); Command the Dreadhorde (a count over the spell's targets); Builder's
   Bane (each player's own artifacts destroyed this way).
-- **"That spell's controller" and other recipients.** [8] *(wording)* The
+- **"That spell's controller" and other recipients.** [7] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher
   Giant // Stomp; Diffusion Sliver; Swans of Bryn Argoll; Righteous Authority;
-  Biomantic Mastery ("another target player"); Bottled Cloister (an owner
-  filter); Nissa, Worldwaker (searched lands); Winds of Abandon (the overload
-  batch).
+  Biomantic Mastery ("another target player"); Nissa, Worldwaker (searched
+  lands); Winds of Abandon (the overload batch).
 - **A later reference to the group an effect just handled.** [4] A follow-up
   effect on, or damage dealt by, the objects an earlier part of the effect
   affected. Cards: Fangs of Kalonia (the group affected this way under
