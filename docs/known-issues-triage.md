@@ -1243,3 +1243,27 @@ lists Ragavan, Phlage, Grief, Fury and Basking Broodscale as banned in Modern.
 YES titles, most frequent first:
 1. Cards outside the game exist only in scenarios. (Karn, the Great Creator -2 and Coax in matches with sideboards)
 
+
+# Section 3 (the engine chooses for the player)
+
+Made on 2026-12-19 at commit 7799ad980. Each of the 48 entries then in
+section 3 was judged against the same question, with play judged from
+`data/formats/modern-play.tsv` (12,463 decks, 2026-09-02 to 2026-12-13) and
+not from memory. None is YES and none is MAYBE: in every entry the result
+is legal, and where a played card is involved the engine's pick is the one a
+player makes, or the player can get the other result by acting by hand
+first.
+
+Entries that touch a card in 100 or more decks:
+
+| Entry | Played cards (decks) | Why NO |
+|---|---|---|
+| Payment always spends mana that makes the spell uncounterable | Cavern of Souls (2003), Delighted Halfling (759) | The pick favours the caster; keeping the Cavern untapped while casting a creature of its type is rare, and tapping other sources by hand first does it. |
+| Payment never activates most restricted or rider mana abilities | Eldrazi Temple (2435), Cavern of Souls, Delighted Halfling | These three are written in the forms payment does use. The forms it doesn't use belong to cards in at most five decks (Heritage Druid). |
+| A bare `pay {..}` outside `you may` is paid automatically | Summoner's Pact (670), Pact of Negation (312) | A player who can pay always pays; the lands used can be chosen by tapping them with the trigger on the stack. |
+| "Casualty X" sets X to the sacrificed creature's power | Ob Nixilis, the Adversary (130) | The greatest X is the usual choice. |
+| The controller of a hideaway permanent can't decline to play the exiled card | Mosswort Bridge (248) | Declining a free spell is not a line players take. |
+| Of several ways or permissions to cast one card from a graveyard, the engine picks one; the cheapest of several granted flashback costs is used | Past in Flames (338), Snapcaster Mage (227) | The played cards grant one way each; two grants on one card with the dearer one wanted doesn't come up. |
+
+The other 41 entries name no card in 100 or more decks. Underworld Breach
+and Simian Spirit Guide, named in two of them, are banned in Modern.
