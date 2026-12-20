@@ -22856,7 +22856,24 @@ impl GameState {
                                 && o.kind != ObjKind::Ability)
                     });
                     if in_zone {
-                        self.move_object(id, Zone::Hand, false);
+                        // "Return target spell to its owner's hand."
+                        // (Reprieve): a copy ceases to exist (CR 707.10a),
+                        // and a spell cast with flashback is exiled instead
+                        // (CR 702.34a), as `leave_stack` does.
+                        let o = &self.objects[id];
+                        if o.zone == Zone::Stack && o.cast.copy() {
+                            self.remove_from_game(id);
+                            continue;
+                        }
+                        let to = if o.zone == Zone::Stack
+                            && o.cast.flashback()
+                            && !self.pool.get(o.def).retrace
+                        {
+                            Zone::Exile
+                        } else {
+                            Zone::Hand
+                        };
+                        self.move_object(id, to, false);
                         returned += 1;
                     }
                 }

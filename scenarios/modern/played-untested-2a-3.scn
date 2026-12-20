@@ -1,0 +1,521 @@
+# played-untested-2a-3: Modern cards in 20 to 99 of 12,463 recent tournament
+# decks that no scenario tested yet (2026-12-20), most played first.
+
+# ---- Feed the Swarm ----------------------------------------------------------
+# "Destroy target creature or enchantment an opponent controls. You lose
+# life equal to that permanent's mana value."
+
+scenario "Feed the Swarm: destroys a creature and its controller's opponent loses its mana value" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Murktide Regent"
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Swarm" targeting "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Murktide Regent"
+  assert life A 13
+}
+
+scenario "Feed the Swarm: destroys an enchantment such as Blood Moon" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Blood Moon"
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Swarm" targeting "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Blood Moon"
+  assert life A 17
+}
+
+# Ruling: a legal target that isn't destroyed still costs the life.
+scenario "Feed the Swarm: an indestructible creature survives, but the life is lost" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Darksteel Myr"
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Swarm" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert life A 17
+}
+
+# Ruling: X is 0 on the battlefield.
+scenario "Feed the Swarm: Walking Ballista's mana value is 0, so no life is lost" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Walking Ballista" with 3 +1/+1
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Swarm" targeting "Walking Ballista"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+  assert life A 20
+}
+
+# Ruling: an illegal target as it resolves, no life lost.
+scenario "Feed the Swarm: the target sacrificed in response, no life is lost" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Fulminator Mage", "Barbarian Ring"
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Swarm" targeting "Fulminator Mage"
+  turn 1 B: activate "Fulminator Mage" targeting "Barbarian Ring" in response to "Feed the Swarm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Fulminator Mage"
+  assert life A 20
+}
+
+scenario "Feed the Swarm: its controller's own creature can't be the target" {
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Feed the Swarm" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# "An opponent controls" applies to the enchantment alternative as well.
+scenario "Feed the Swarm: its controller's own enchantment can't be the target" {
+  battlefield A: 2 "Swamp", "Illness in the Ranks"
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Feed the Swarm" targeting "Illness in the Ranks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Illness in the Ranks"
+}
+
+# ---- Belladonna Took ---------------------------------------------------------
+# "Whenever a token you control enters, you gain 1 life if this is the
+# first time this ability has resolved this turn. If it's the second time,
+# draw a card. If it's the third time, put a +1/+1 counter on each creature
+# you control."
+
+scenario "Belladonna Took: two tokens: 1 life, then a card" {
+  battlefield A: "Belladonna Took", 2 "Plains"
+  hand A: "Raise the Alarm"
+  library A: "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert hand A contains "Counterspell"
+  assert counters "Belladonna Took" +1/+1 0
+}
+
+# Ruling: the fourth resolution does nothing.
+scenario "Belladonna Took: four tokens: life, a card, counters on each creature, then nothing" {
+  battlefield A: "Belladonna Took", 4 "Plains"
+  hand A: "Raise the Alarm", "Raise the Alarm"
+  library A: "Counterspell", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm" in response to "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert hand A count 1
+  assert counters "Belladonna Took" +1/+1 1
+  assert pt all "Soldier" 2 2
+}
+
+scenario "Belladonna Took: an opponent's tokens don't trigger it" {
+  battlefield A: "Belladonna Took"
+  battlefield B: 2 "Plains"
+  hand B: "Raise the Alarm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Raise the Alarm"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A count 0
+}
+
+# "This turn": the count starts again next turn.
+scenario "Belladonna Took: the count starts over the next turn" {
+  battlefield A: "Belladonna Took", 2 "Plains"
+  hand A: "Raise the Alarm", "Raise the Alarm"
+  library A: "Counterspell", "Island", "Forest"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Raise the Alarm"
+  turn 3 A: cast "Raise the Alarm"
+  run_to turn 3 postcombat_main
+  assert life A 22
+  assert hand A count 3
+}
+
+# ---- Elvish Reclaimer --------------------------------------------------------
+# "This creature gets +2/+2 as long as there are three or more land cards
+# in your graveyard. / {2}, {T}, Sacrifice a land: Search your library for a
+# land card, put it onto the battlefield tapped, then shuffle."
+
+scenario "Elvish Reclaimer: sacrificing a land finds any land tapped, and the third land makes it 3/4" {
+  battlefield A: "Elvish Reclaimer", 3 "Forest"
+  graveyard A: "Mountain", "Island"
+  library A: "Urza's Saga", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elvish Reclaimer" sacrificing "Forest"
+  turn 1 A: choose "Urza's Saga"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza's Saga"
+  assert tapped "Urza's Saga"
+  assert pt "Elvish Reclaimer" 3 4
+}
+
+scenario "Elvish Reclaimer: two land cards are not enough; nonland cards don't count" {
+  battlefield A: "Elvish Reclaimer"
+  graveyard A: "Mountain", "Island", "Lightning Bolt", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Elvish Reclaimer" 1 2
+}
+
+# A modal double-faced card is only its front face in the graveyard (CR
+# 712.8a): Fell the Profane there is an instant card, not a land card.
+scenario "Elvish Reclaimer: a land-backed MDFC in the graveyard isn't a land card" {
+  battlefield A: "Elvish Reclaimer"
+  graveyard A: "Mountain", "Island", "Fell the Profane"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Elvish Reclaimer" 1 2
+}
+
+# ---- Reprieve ----------------------------------------------------------------
+# "Return target spell to its owner's hand. / Draw a card."
+
+scenario "Reprieve: returns a creature spell to its owner's hand and draws" {
+  battlefield A: 2 "Plains"
+  hand A: "Reprieve"
+  library A: "Counterspell", "Island"
+  battlefield B: 4 "Forest"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Reprieve" targeting "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Tarmogoyf"
+  assert battlefield B lacks "Tarmogoyf"
+  assert hand A contains "Counterspell"
+}
+
+# Ruling: it works against a spell that can't be countered.
+scenario "Reprieve: returns Thrun, the Last Troll, which can't be countered" {
+  battlefield A: 2 "Plains"
+  hand A: "Reprieve"
+  battlefield B: 4 "Forest"
+  hand B: "Thrun, the Last Troll"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thrun, the Last Troll"
+  turn 2 A: cast "Reprieve" targeting "Thrun, the Last Troll"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Thrun, the Last Troll"
+  assert untapped_count "Forest" 0
+}
+
+# CR 702.34a: a spell cast with flashback is exiled "instead of putting it
+# anywhere else any time it would leave the stack", the hand included.
+scenario "Reprieve: a flashed-back spell is exiled instead of returning to hand" {
+  battlefield A: 2 "Plains"
+  hand A: "Reprieve"
+  battlefield B: 3 "Mountain"
+  graveyard B: "Faithless Looting"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Faithless Looting" from graveyard
+  turn 2 A: cast "Reprieve" targeting "Faithless Looting"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Faithless Looting"
+  assert hand B count 0
+}
+
+# ---- Brainsurge --------------------------------------------------------------
+# "Draw four cards, then put two cards from your hand on top of your library
+# in any order."
+
+# Ruling: the two cards may be ones that were in the hand already.
+scenario "Brainsurge: draws four and puts back two, one of them from the hand before" {
+  battlefield A: 3 "Island"
+  hand A: "Brainsurge", "Forest"
+  library A: "Counterspell", "Lightning Bolt", "Island", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brainsurge"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Counterspell"
+  assert hand A lacks "Forest"
+  assert library A count 3
+}
+
+scenario "Brainsurge: the cards put back are drawn next turn" {
+  battlefield A: 3 "Island"
+  hand A: "Brainsurge"
+  library A: "Counterspell", "Lightning Bolt", "Island", "Shock", "Plains"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Brainsurge"
+  turn 2 end A: choose "Island"
+  turn 2 end A: choose "Shock"
+  run_to turn 3 precombat_main
+  assert hand A count 3
+}
+
+# ---- Heritage Reclamation ----------------------------------------------------
+# "Choose one — • Destroy target artifact. • Destroy target enchantment.
+# • Exile up to one target card from a graveyard. Draw a card."
+
+scenario "Heritage Reclamation: destroys an artifact" {
+  battlefield A: 2 "Forest"
+  hand A: "Heritage Reclamation"
+  battlefield B: "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heritage Reclamation" mode 1 targeting "Chalice of the Void"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Chalice of the Void"
+}
+
+scenario "Heritage Reclamation: destroys an enchantment" {
+  battlefield A: 2 "Forest"
+  hand A: "Heritage Reclamation"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heritage Reclamation" mode 2 targeting "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Blood Moon"
+}
+
+scenario "Heritage Reclamation: exiles a card from a graveyard and draws" {
+  battlefield A: 2 "Forest"
+  hand A: "Heritage Reclamation"
+  library A: "Counterspell", "Island"
+  graveyard B: "Bloodghast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heritage Reclamation" mode 3 targeting "Bloodghast"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Bloodghast"
+  assert hand A contains "Counterspell"
+}
+
+# Ruling: with no target chosen it just draws.
+scenario "Heritage Reclamation: with no target chosen, the third mode still draws" {
+  battlefield A: 2 "Forest"
+  hand A: "Heritage Reclamation"
+  library A: "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heritage Reclamation" mode 3 targeting none
+  run_to turn 1 postcombat_main
+  assert hand A contains "Counterspell"
+}
+
+# Ruling: a chosen target gone as it resolves, no card is drawn.
+scenario "Heritage Reclamation: the target card gone, it doesn't resolve and draws nothing" {
+  battlefield A: 2 "Forest"
+  hand A: "Heritage Reclamation"
+  library A: "Counterspell", "Island"
+  battlefield B: "Relic of Progenitus", "Mountain"
+  graveyard B: "Bloodghast"
+  library B: "Lightning Bolt", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heritage Reclamation" mode 3 targeting "Bloodghast"
+  turn 1 B: activate "Relic of Progenitus" ability 2 in response to "Heritage Reclamation"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert exile B contains "Bloodghast"
+}
+
+# ---- Noble Hierarch ----------------------------------------------------------
+# "Exalted / {T}: Add {G}, {W}, or {U}."
+
+scenario "Noble Hierarch: exalted gives a lone attacker +1/+1" {
+  battlefield A: "Noble Hierarch", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# Ruling: exactly one attacker; two attack, no exalted.
+scenario "Noble Hierarch: two attackers get no exalted bonus" {
+  battlefield A: "Noble Hierarch", "Grizzly Bears", "Monastery Swiftspear"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Monastery Swiftspear"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Noble Hierarch: taps for {U} to cast a blue spell" {
+  battlefield A: "Noble Hierarch", "Island"
+  hand A: "Counterspell"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert tapped "Noble Hierarch"
+}
+
+# ---- Temporary Lockdown ------------------------------------------------------
+# "When this enchantment enters, exile each nonland permanent with mana
+# value 2 or less until this enchantment leaves the battlefield."
+
+# Its controller's own cheap permanents go too.
+scenario "Temporary Lockdown: exiles each nonland permanent with mana value 2 or less, on both sides" {
+  battlefield A: 3 "Plains", "Noble Hierarch"
+  hand A: "Temporary Lockdown"
+  battlefield B: "Ragavan, Nimble Pilferer", "Tarmogoyf", "Murktide Regent", "Darkbore Pathway"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Temporary Lockdown"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Ragavan, Nimble Pilferer"
+  assert exile B contains "Tarmogoyf"
+  assert exile A contains "Noble Hierarch"
+  assert battlefield B contains "Murktide Regent"
+  assert battlefield B contains "Darkbore Pathway"
+  assert battlefield A contains "Temporary Lockdown"
+}
+
+scenario "Temporary Lockdown: when it leaves the battlefield, the exiled cards return" {
+  battlefield A: 3 "Plains"
+  hand A: "Temporary Lockdown"
+  battlefield B: "Ragavan, Nimble Pilferer", 2 "Forest"
+  hand B: "Heritage Reclamation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Temporary Lockdown"
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Heritage Reclamation" mode 2 targeting "Temporary Lockdown"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Ragavan, Nimble Pilferer"
+  assert graveyard A contains "Temporary Lockdown"
+}
+
+# Ruling: a token exiled ceases to exist and doesn't come back; a token's
+# mana value is 0. Walking Ballista's is 0 on the battlefield too; it
+# returns as a new object with no counters (CR 400.7) and dies as a 0/0.
+scenario "Temporary Lockdown: tokens and X-cost creatures go, and tokens never return" {
+  battlefield A: 3 "Plains"
+  hand A: "Temporary Lockdown"
+  battlefield B: "Eldrazi Spawn", "Walking Ballista" with 4 +1/+1, 2 "Forest"
+  hand B: "Heritage Reclamation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Temporary Lockdown"
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Eldrazi Spawn"
+  assert exile B contains "Walking Ballista"
+  turn 2 B: cast "Heritage Reclamation" mode 2 targeting "Temporary Lockdown"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Eldrazi Spawn"
+  assert graveyard B contains "Walking Ballista"
+}
+
+# Ruling: removed before its trigger resolves, nothing is exiled.
+scenario "Temporary Lockdown: destroyed with its trigger on the stack, nothing is exiled" {
+  battlefield A: 3 "Plains"
+  hand A: "Temporary Lockdown"
+  battlefield B: "Ragavan, Nimble Pilferer", 2 "Forest"
+  hand B: "Heritage Reclamation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Temporary Lockdown"
+  turn 1 B: cast "Heritage Reclamation" mode 2 targeting "Temporary Lockdown" in response to trigger "Temporary Lockdown"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Ragavan, Nimble Pilferer"
+  assert graveyard A contains "Temporary Lockdown"
+}
+
+# ---- Bone Shards -------------------------------------------------------------
+# "As an additional cost to cast this spell, sacrifice a creature or discard
+# a card. / Destroy target creature or planeswalker."
+
+scenario "Bone Shards: sacrificing a creature, it destroys a creature" {
+  battlefield A: "Swamp", "Eldrazi Spawn"
+  hand A: "Bone Shards"
+  battlefield B: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Shards" sacrificing "Eldrazi Spawn" targeting "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Murktide Regent"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+scenario "Bone Shards: discarding a card instead, it destroys a planeswalker" {
+  battlefield A: "Swamp"
+  hand A: "Bone Shards", "Bloodghast"
+  battlefield B: "Teferi, Time Raveler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Shards" other_cost discarding "Bloodghast" targeting "Teferi, Time Raveler"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Teferi, Time Raveler"
+  assert graveyard A contains "Bloodghast"
+}
+
+# Ruling: one of the two must be paid.
+scenario "Bone Shards: with no creature and no other card, it can't be cast" {
+  battlefield A: "Swamp"
+  hand A: "Bone Shards"
+  battlefield B: "Murktide Regent"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Bone Shards" targeting "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bone Shards"
+}
+
+# ---- Fulminator Mage ---------------------------------------------------------
+# "Sacrifice this creature: Destroy target nonbasic land."
+
+scenario "Fulminator Mage: sacrificed to destroy a nonbasic land" {
+  battlefield A: "Fulminator Mage"
+  battlefield B: "Urza's Saga"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fulminator Mage" targeting "Urza's Saga"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Urza's Saga"
+  assert graveyard A contains "Fulminator Mage"
+}
+
+scenario "Fulminator Mage: a basic land can't be the target" {
+  battlefield A: "Fulminator Mage"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Fulminator Mage" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Fulminator Mage"
+}
+
+# Activated at instant speed in the upkeep; the land is gone before it can
+# be tapped in the main phase.
+scenario "Fulminator Mage: activated in the opponent's upkeep" {
+  battlefield A: "Fulminator Mage"
+  battlefield B: "Breeding Pool"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Fulminator Mage" targeting "Breeding Pool"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Breeding Pool"
+}
+
+# ---- Super-Soldier Serum -----------------------------------------------------
+# "Enchant creature / Enchanted creature gets +2/+2, has first strike and
+# vigilance, and is a legendary Soldier in addition to its other types. /
+# Whenever enchanted creature attacks or blocks, attach any number of target
+# Equipment you control to it."
+
+scenario "Super-Soldier Serum: +2/+2, first strike, vigilance, a legendary Soldier" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  hand A: "Super-Soldier Serum"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Super-Soldier Serum" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert has "Grizzly Bears" first_strike
+  assert is "Grizzly Bears" legendary
+  assert is "Grizzly Bears" soldier
+  assert is "Grizzly Bears" bear
+  assert untapped "Grizzly Bears"
+  assert life B 16
+}
+
+scenario "Super-Soldier Serum: attacking attaches an Equipment for free" {
+  battlefield A: "Grizzly Bears", "Super-Soldier Serum" on "Grizzly Bears", "Bone Saw"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Super-Soldier Serum" targeting "Bone Saw"
+  run_to turn 1 postcombat_main
+  assert attached "Bone Saw" to "Grizzly Bears"
+  assert life B 15
+}
