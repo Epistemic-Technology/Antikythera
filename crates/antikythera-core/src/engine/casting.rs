@@ -1230,6 +1230,22 @@ impl GameState {
                 )
             });
         }
+        // "Your opponents can't play land cards from graveyards." (Tomik,
+        // Distinguished Advokist).
+        if self.player_static_sources > 0
+            && options.iter().any(|c| {
+                matches!(c, Choice::PlayLand(id)
+                    if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Graveyard))
+            })
+            && self.player_statics().any(|(who, k)| {
+                who != p && k == crate::card::PlayerStaticKind::OpponentsNoGraveyardLands
+            })
+        {
+            options.retain(|c| {
+                !matches!(c, Choice::PlayLand(id)
+                    if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Graveyard))
+            });
+        }
         options.push(Choice::Pass);
         options
     }
@@ -25195,10 +25211,10 @@ impl GameState {
                     log.excess_to_controller = true;
                 }
             }
-            Effect::AssignsNoCombatDamage { to } => {
+            Effect::AssignsNoCombatDamage { to, combat } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
-                        self.no_combat_damage.push(id);
+                        self.no_combat_damage.push((id, *combat));
                     }
                 }
             }
@@ -25995,6 +26011,21 @@ impl GameState {
                         let hand = self.player(p).hand.clone();
                         ctx.revealed.extend(hand);
                     }
+                }
+            }
+            Effect::ExileRandomFromHand { who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let n = self.player(p).hand.len();
+                    ctx.created = None;
+                    if n == 0 {
+                        continue;
+                    }
+                    let i = rand::Rng::random_range(&mut self.rng, 0..n);
+                    let card = self.player(p).hand[i];
+                    ctx.created = Some(self.move_object(card, Zone::Exile, false));
                 }
             }
             Effect::RevealRandom { who } => {
@@ -27044,6 +27075,21 @@ impl GameState {
             Effect::Choose(kind) => {
                 let def = self.source_def(ctx);
                 ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
+            }
+            // "Target player chooses a card name" (CR 608.2d): that player
+            // makes the choice; none if they're no longer a legal target.
+            Effect::ChooseBy { who, kind } => {
+                let def = self.source_def(ctx);
+                let chooser = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    });
+                if let Some(p) = chooser {
+                    ctx.chosen = self.choose_kind(p, *kind, def);
+                }
             }
             Effect::FromOutside {
                 reveal,

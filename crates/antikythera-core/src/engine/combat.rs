@@ -638,6 +638,14 @@ impl GameState {
         matches!(set, [only] if self
             .characteristics(*only)
             .is_some_and(|c| c.has(Keyword::CantAttackAlone)))
+            // "This creature can only attack alone." (Master of Cruelties).
+            || (set.len() > 1 && set.iter().any(|id| self.attacks_only_alone(*id)))
+    }
+
+    /// "This creature can only attack alone." (CR 506.5).
+    pub(super) fn attacks_only_alone(&self, id: ObjId) -> bool {
+        self.characteristics(id)
+            .is_some_and(|c| c.has(Keyword::AttacksOnlyAlone))
     }
 
     /// Whether `p` controls a land with the basic land type of `c`.
@@ -780,6 +788,11 @@ impl GameState {
                 .is_some_and(|c| c.has(Keyword::CantAttackAlone))
         {
             set.clear();
+        }
+        // "This creature can only attack alone.": declared with others,
+        // it stays home.
+        if set.len() > 1 && set.iter().any(|id| self.attacks_only_alone(*id)) {
+            set.retain(|id| !self.attacks_only_alone(*id));
         }
         // "Can't attack unless at least two other creatures attack": a
         // creature whose condition fails stays home.
@@ -1153,7 +1166,8 @@ impl GameState {
     /// Whether `id` assigns combat damage in the current damage step (CR 510.4).
     pub(super) fn deals_damage_this_step(&self, id: ObjId, first_strike_step: bool) -> bool {
         // "This creature assigns no combat damage this turn" (CR 510.1a).
-        if !self.no_combat_damage.is_empty() && self.no_combat_damage.contains(&id) {
+        if !self.no_combat_damage.is_empty() && self.no_combat_damage.iter().any(|(o, _)| *o == id)
+        {
             return false;
         }
         let Some(c) = self.characteristics(id) else {

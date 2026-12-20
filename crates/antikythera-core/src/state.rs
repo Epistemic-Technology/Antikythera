@@ -3040,7 +3040,9 @@ pub struct GameState {
     /// Permanents that can't be regenerated this turn (CR 701.15).
     pub no_regen: Vec<ObjId>,
     /// Creatures that assign no combat damage this turn (CR 510.1a).
-    pub no_combat_damage: Vec<ObjId>,
+    /// With `true`, only for this combat ("assigns no combat damage this
+    /// combat").
+    pub no_combat_damage: Vec<(ObjId, bool)>,
     /// Those creatures as they last existed (CR 700.4): the object they
     /// were, their controller, and their characteristics, for "for each
     /// Zubera that died this turn". Empty, unallocated, on most turns.
@@ -10836,6 +10838,24 @@ impl GameState {
                 if targeting
                     && obj.zone == Zone::Graveyard
                     && self.rule_in_force(crate::card::RuleKind::GraveyardUntargetable)
+                {
+                    return false;
+                }
+                // "Lands on the battlefield and land cards in graveyards
+                // can't be the targets of spells or abilities your opponents
+                // control." (Tomik, Distinguished Advokist).
+                if targeting
+                    && self.player_static_sources > 0
+                    && matches!(obj.zone, Zone::Graveyard | Zone::Battlefield)
+                    && self.player_statics().any(|(who, k)| {
+                        who != caster
+                            && k == crate::card::PlayerStaticKind::LandsUntargetableByOpponents
+                    })
+                    && if obj.zone == Zone::Battlefield {
+                        self.characteristics(id).is_some_and(|c| c.is_land())
+                    } else {
+                        self.card_types(obj).contains(crate::card::CardType::Land)
+                    }
                 {
                     return false;
                 }

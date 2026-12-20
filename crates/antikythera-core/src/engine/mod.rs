@@ -2284,6 +2284,12 @@ impl GameState {
                         } else if must.is_empty() {
                             eligible
                                 .into_iter()
+                                // "can only attack alone": not with others.
+                                .filter(|id| {
+                                    chosen.is_empty()
+                                        || !(self.attacks_only_alone(*id)
+                                            || chosen.iter().any(|c| self.attacks_only_alone(*c)))
+                                })
                                 .filter(|id| {
                                     self.attack_rule_sources == 0 || {
                                         let mut with = chosen.clone();
@@ -5248,6 +5254,10 @@ impl GameState {
             self.uncounterable_spells.clear();
         }
         if self.step == Step::EndOfCombat {
+            // "assigns no combat damage this combat" ends.
+            if !self.no_combat_damage.is_empty() {
+                self.no_combat_damage.retain(|(_, combat)| !combat);
+            }
             if self.combat.take().is_some() {
                 // Filters on attacking and blocking creatures see the change.
                 self.combat_bump();

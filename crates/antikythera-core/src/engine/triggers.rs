@@ -1890,6 +1890,16 @@ impl GameState {
                 let p = on_battlefield(what, *attacker)?;
                 Some((Some(*attacker), Some(p)))
             }
+            // "Whenever this creature attacks a player and isn't blocked":
+            // "that player" is the one it attacks.
+            (TriggerSpec::AttacksPlayerUnblocked(what), Event::Unblocked { attacker }) => {
+                on_battlefield(what, *attacker)?;
+                let Target::Player(defender) = self.combat.as_ref()?.attacker(*attacker)?.attacking
+                else {
+                    return None;
+                };
+                Some((Some(*attacker), Some(defender)))
+            }
             // CR 508.1: an attacker at the controller or (with
             // `planeswalkers`) a planeswalker they control.
             (

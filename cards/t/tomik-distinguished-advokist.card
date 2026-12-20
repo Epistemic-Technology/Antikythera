@@ -1,0 +1,9 @@
+card "Tomik, Distinguished Advokist" {
+  oracle_id 9895a33f-9bbd-4440-8c1a-0d401431b77f
+  cost {W}{W}
+  type Legendary Creature — Human Advisor
+  pt 2/3
+  keywords flying
+  lands and graveyard land cards can't be targeted by opponents
+  opponents can't play land cards from graveyards
+}

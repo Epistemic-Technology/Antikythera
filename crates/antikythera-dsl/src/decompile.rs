@@ -2403,6 +2403,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::RevealHand { who } => Effect::RevealHand { who: r(*who) },
             CoreEffect::RevealRandom { who } => Effect::RevealRandom { who: r(*who) },
+            CoreEffect::ExileRandomFromHand { who } => Effect::ExileRandomFromHand { who: r(*who) },
             CoreEffect::DiscardRandom { count, who } => Effect::DiscardRandom {
                 count: *count,
                 who: Some(r(*who)),
@@ -2812,6 +2813,10 @@ impl Decompiler<'_> {
                 indefinite: *indefinite,
             },
             CoreEffect::Choose(kind) => Effect::Choose(self.choice_kind(*kind)),
+            CoreEffect::ChooseBy { who, kind } => Effect::ChooseBy {
+                who: r(*who),
+                kind: self.choice_kind(*kind),
+            },
             CoreEffect::ChooseKept(kind) => Effect::ChooseKept(self.choice_kind(*kind)),
             CoreEffect::WishCard { filter, exile, top } => Effect::WishCard {
                 filter: filter.as_deref().map(|f| self.filter(f)),
@@ -3904,8 +3909,9 @@ impl Decompiler<'_> {
                 what: *what,
                 bare: false,
             },
-            CoreEffect::AssignsNoCombatDamage { to } => Effect::AssignsNoCombatDamage {
+            CoreEffect::AssignsNoCombatDamage { to, combat } => Effect::AssignsNoCombatDamage {
                 to: Self::recipient(*to),
+                combat: *combat,
             },
             CoreEffect::ExtraTurns {
                 who,
@@ -4196,6 +4202,9 @@ impl Decompiler<'_> {
                 min: *min,
             },
             TriggerSpec::AttacksUnblocked(o) => Trigger::AttacksUnblocked(self.trigger_obj(o)),
+            TriggerSpec::AttacksPlayerUnblocked(o) => {
+                Trigger::AttacksPlayerUnblocked(self.trigger_obj(o))
+            }
             TriggerSpec::BecomesBlocked(o) => Trigger::BecomesBlocked(self.trigger_obj(o)),
             TriggerSpec::BlocksOrBlocked(o) => Trigger::BlocksOrBlocked(self.trigger_obj(o)),
             TriggerSpec::AttacksOrBlocks(o) => Trigger::AttacksOrBlocks(self.trigger_obj(o)),

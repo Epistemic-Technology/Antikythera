@@ -1,0 +1,8 @@
+card "Master of Cruelties" {
+  oracle_id d135c457-9be5-4a6e-a6fb-5b35cfb70cb0
+  cost {3}{B}{R}
+  type Creature — Demon
+  pt 1/4
+  keywords first strike, deathtouch, can only attack alone
+  triggered whenever this attacks a player and isn't blocked: that player life total becomes 1; this creature assigns no combat damage this combat
+}

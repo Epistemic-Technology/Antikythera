@@ -155,6 +155,10 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
     (&["can't", "be", "blocked"], Keyword::Unblockable),
     (&["can't", "attack", "alone"], Keyword::CantAttackAlone),
     (&["can't", "block", "alone"], Keyword::CantBlockAlone),
+    (
+        &["can", "only", "attack", "alone"],
+        Keyword::AttacksOnlyAlone,
+    ),
     (&["can't", "attack"], Keyword::CantAttack),
     (&["can't", "block"], Keyword::CantBlock),
     (&["can't", "transform"], Keyword::CantTransform),
@@ -3995,6 +3999,42 @@ impl P {
                 };
                 self.player_static(
                     antikythera_core::card::PlayerStaticKind::EnchantedUntargetable(ban),
+                )
+            }
+            // Tomik, Distinguished Advokist (CR 115.4, 305.1).
+            "lands"
+                if self.at_words(&[
+                    "lands",
+                    "and",
+                    "graveyard",
+                    "land",
+                    "cards",
+                    "can't",
+                    "be",
+                    "targeted",
+                    "by",
+                    "opponents",
+                ]) =>
+            {
+                self.pos += 10;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::LandsUntargetableByOpponents,
+                )
+            }
+            "opponents"
+                if self.at_words(&[
+                    "opponents",
+                    "can't",
+                    "play",
+                    "land",
+                    "cards",
+                    "from",
+                    "graveyards",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::OpponentsNoGraveyardLands,
                 )
             }
             // The Flagbearer rule (Coalition Honor Guard).
@@ -16933,6 +16973,14 @@ impl P {
                 self.pos += 2;
                 self.look_at_top(Some(subject))
             }
+            // "Target player chooses a card name" (Vexing Arcanix).
+            "chooses"
+                if self.at_words(&["card", "name"])
+                    || self.at_words(&["nonland", "card", "name"]) =>
+            {
+                let kind = self.choice_kind(false)?;
+                Ok(Effect::ChooseBy { who: subject, kind })
+            }
             "reveal" | "reveals" if self.at_words(&["top", "card"]) => {
                 self.pos += 2;
                 self.revealed = true;
@@ -17060,6 +17108,20 @@ impl P {
                     "free",
                 ])?;
                 Ok(Effect::RevealRandomLandOrCast(subject))
+            }
+            // "exiles a card from their hand at random" (Rona, Tolarian
+            // Obliterator).
+            "exiles"
+                if matches!(self.peek(), Some(Tok::Num(1)))
+                    && (1..6).all(|i| {
+                        self.word_at(i).as_deref()
+                            == Some(["card", "from", "hand", "at", "random"][i - 1])
+                    }) =>
+            {
+                self.pos += 6;
+                // `if it is land card, ...` after it: the exiled card.
+                self.revealed = true;
+                Ok(Effect::ExileRandomFromHand { who: subject })
             }
             // "reveals a card at random from their hand".
             "reveal" | "reveals"
@@ -18448,7 +18510,19 @@ impl P {
             // 510.1a).
             "assigns" if self.at_words(&["no", "combat", "damage", "this", "turn"]) => {
                 self.pos += 5;
-                Ok(Effect::AssignsNoCombatDamage { to: subject })
+                Ok(Effect::AssignsNoCombatDamage {
+                    to: subject,
+                    combat: false,
+                })
+            }
+            // "This creature assigns no combat damage this combat." (Master
+            // of Cruelties).
+            "assigns" if self.at_words(&["no", "combat", "damage", "this", "combat"]) => {
+                self.pos += 5;
+                Ok(Effect::AssignsNoCombatDamage {
+                    to: subject,
+                    combat: true,
+                })
             }
             // "can't be the target of spells or abilities your opponents
             // control this turn" (Vines of Vastwood).
@@ -24784,9 +24858,22 @@ impl P {
                     } else {
                         crate::ast::OrCard::Bare
                     };
-                    let alt = self.filter()?;
+                    let mut alt = self.filter()?;
                     if !(self.eat_word("card") || self.eat_word("cards")) {
                         return self.unexpected("`card`");
+                    }
+                    // `or a legendary card or a Saga card`: a third.
+                    if or_card == crate::ast::OrCard::Article
+                        && alt.or.is_none()
+                        && self.at_words(&["or", "a"])
+                    {
+                        self.pos += 2;
+                        let third = self.filter()?;
+                        if !self.eat_word("card") {
+                            return self.unexpected("`card`");
+                        }
+                        alt.or = Some(Box::new(third));
+                        or_card = crate::ast::OrCard::Three;
                     }
                     filter.or = Some(Box::new(alt));
                 }
@@ -29441,6 +29528,23 @@ impl P {
                 return self.fail(format!("target {n} has not been declared"));
             }
             return Ok(Recipient::OtherTarget(n - 1));
+        }
+        // `each target 1 became creature this way` (Rise and Shine).
+        if self.at_words(&["each", "target"])
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && (3..7).all(|i| {
+                self.word_at(i).as_deref() == Some(["became", "creature", "this", "way"][i - 3])
+            })
+        {
+            let Some(Tok::Num(n)) = self.peek_at(2).cloned() else {
+                return self.fail("expected a target number");
+            };
+            self.pos += 7;
+            let n = n as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(Recipient::BecameCreature(n - 1));
         }
         if self.at_words(&["the", "target"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
             self.pos += 2;
@@ -35643,6 +35747,9 @@ impl P {
                 }
                 if self.eat_words(&["and", "isn't", "blocked"]) {
                     return Ok(Trigger::AttacksUnblocked(obj));
+                }
+                if self.eat_words(&["a", "player", "and", "isn't", "blocked"]) {
+                    return Ok(Trigger::AttacksPlayerUnblocked(obj));
                 }
                 if self.eat_words(&["a", "battle"]) {
                     return Ok(Trigger::AttacksBattle(obj));

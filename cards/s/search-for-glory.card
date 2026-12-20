@@ -1,0 +1,6 @@
+card "Search for Glory" {
+  oracle_id fab29bc7-1f0a-4df4-b8f1-c008ce5583d2
+  cost {2}{W}
+  type Snow Sorcery
+  spell: search snow noninstant nonsorcery permanent card or a legendary card or a Saga card reveal to hand; you gain count each snow spent life
+}

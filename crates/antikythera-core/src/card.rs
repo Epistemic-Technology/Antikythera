@@ -276,6 +276,9 @@ pub enum Keyword {
     CantAttackAlone,
     /// "This creature can't block alone."
     CantBlockAlone,
+    /// "This creature can only attack alone." (Master of Cruelties; CR
+    /// 506.5): no other creature attacks in a combat it attacks in.
+    AttacksOnlyAlone,
     /// CR 702.25: a triggered ability; see `CardPool::keyword_trigger`.
     Flanking,
     /// "Doesn't untap during its controller's untap step" (CR 502.3): a
@@ -769,7 +772,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 90] = [
+    pub const ALL: [Keyword; 91] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -815,6 +818,7 @@ impl Keyword {
         Keyword::ProtectionFromFilter,
         Keyword::CantAttackAlone,
         Keyword::CantBlockAlone,
+        Keyword::AttacksOnlyAlone,
         Keyword::Flanking,
         Keyword::DoesntUntap,
         Keyword::Convoke,
@@ -912,6 +916,7 @@ impl Keyword {
             Keyword::LandwalkFilter => "landwalk",
             Keyword::CantAttackAlone => "can't attack alone",
             Keyword::CantBlockAlone => "can't block alone",
+            Keyword::AttacksOnlyAlone => "can only attack alone",
             Keyword::Flanking => "flanking",
             Keyword::DoesntUntap => "doesn't untap during its controller's untap step",
             Keyword::CantBecomeUntapped => "can't become untapped",
@@ -7753,6 +7758,12 @@ pub enum Effect {
     RevealRandom {
         who: Recipient,
     },
+    /// "that source's controller exiles a card from their hand at random"
+    /// (Rona, Tolarian Obliterator): one card of each player's hand,
+    /// picked at random, is exiled; it is "it" afterwards.
+    ExileRandomFromHand {
+        who: Recipient,
+    },
     /// "discards a card at random".
     DiscardRandom {
         count: Num,
@@ -8666,6 +8677,13 @@ pub enum Effect {
     /// the effect resolves, for the rest of the resolution's "of that
     /// type", "of the chosen color" filters and "becomes that type".
     Choose(ChoiceKind),
+    /// "Target player chooses a card name, then reveals ..." (Vexing
+    /// Arcanix): `Choose`, made by `who` rather than the controller (CR
+    /// 608.2d), for the rest of the resolution.
+    ChooseBy {
+        who: Recipient,
+        kind: ChoiceKind,
+    },
     /// "When this land enters, choose a land card name." (Petrified
     /// Hamlet): `Choose`, and the choice becomes the source permanent's,
     /// read by its static abilities as an "as this enters" choice is
@@ -10680,9 +10698,12 @@ pub enum Effect {
     /// creature's controller.
     ExcessToController,
     /// "This creature assigns no combat damage this turn" (CR 510.1a):
-    /// it assigns none in this turn's combat damage steps.
+    /// it assigns none in this turn's combat damage steps; with `combat`,
+    /// "this combat" (Master of Cruelties), only in this combat's.
     AssignsNoCombatDamage {
         to: Recipient,
+        #[serde(default)]
+        combat: bool,
     },
     /// "Target creature blocks this creature this turn if able" (CR
     /// 509.1c): a blocking requirement on `blocker` for one attacker.
@@ -11061,6 +11082,7 @@ impl Effect {
                 | Effect::ProtectionOfControllersChoice { .. }
                 | Effect::ProtectionFromTypeOfChoice { .. }
                 | Effect::Choose(_)
+                | Effect::ChooseBy { .. }
                 | Effect::ChooseKept(_)
                 | Effect::FromOutside { .. }
                 | Effect::WishCard { .. }
@@ -11948,6 +11970,14 @@ pub enum PlayerStaticKind {
     /// against this source's controller ("your"), not the enchanted
     /// permanent's (unlike hexproof, CR 702.11b).
     EnchantedUntargetable(TargetBan),
+    /// "Lands on the battlefield and land cards in graveyards can't be the
+    /// targets of spells or abilities your opponents control." (Tomik,
+    /// Distinguished Advokist; CR 115.4): judged against this source's
+    /// controller.
+    LandsUntargetableByOpponents,
+    /// "Your opponents can't play land cards from graveyards." (Tomik):
+    /// no permission lets them play a land from any graveyard (CR 305.1).
+    OpponentsNoGraveyardLands,
     /// The Flagbearer rule (Coalition Honor Guard): "While an opponent is
     /// choosing targets as part of casting a spell they control or
     /// activating an ability they control, that player must choose at
@@ -13448,6 +13478,10 @@ pub enum TriggerSpec {
     /// "Whenever this creature attacks and isn't blocked" (CR 509.1h): as
     /// blockers are declared, an attacking creature no creature blocks.
     AttacksUnblocked(TriggerObj),
+    /// "Whenever this creature attacks a player and isn't blocked" (Master
+    /// of Cruelties): unblocked while attacking a player, not a
+    /// planeswalker or battle; "that player" is the defending player.
+    AttacksPlayerUnblocked(TriggerObj),
     /// "Whenever this creature blocks or becomes blocked".
     BlocksOrBlocked(TriggerObj),
     /// "Whenever this creature attacks or blocks".
@@ -14685,7 +14719,8 @@ impl TriggerSpec {
             | TriggerSpec::BlocksOrBlocked(_)
             | TriggerSpec::BlockedBy(_)
             | TriggerSpec::BlockPair { .. }
-            | TriggerSpec::AttacksUnblocked(_) => WATCH_BLOCK,
+            | TriggerSpec::AttacksUnblocked(_)
+            | TriggerSpec::AttacksPlayerUnblocked(_) => WATCH_BLOCK,
             TriggerSpec::DealsCombatDamageToPlayer(_)
             | TriggerSpec::CreaturesDealCombatDamage(_)
             | TriggerSpec::CreaturesDealDamage(_)

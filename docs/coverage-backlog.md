@@ -275,14 +275,14 @@ open faults are in `KNOWN-ISSUES.md`.
   mana): `Replaces::TappedForMana` only multiplies. Cards: Deep Water; Harvest
   Mage; Damping Sphere; Ritual of Subdual; Pale Moon; Naked Singularity;
   Quarum Trench Gnomes.
-- **Conditions and counts on the mana spent.** [6] A condition or amount over
+- **Conditions and counts on the mana spent.** [5] A condition or amount over
   the mana spent to cast a spell or activate an ability: "{C} was spent", "for
   each {U}{U} spent", a count of snow or Desert mana, color pairs, number of
   colors or total, mana from creatures or Treasures. Cards: Blessing of Frost
   ({S} spent, read after a modal spell); Blood on the Snow ({S} spent, read
-  after a modal spell); Search for Glory (a count of snow mana); Cataclysmic
-  Prospecting (a count of Desert mana); Wumpus Aberration ({C} spent);
-  Forsworn Paladin (mana spent to activate an ability).
+  after a modal spell); Cataclysmic Prospecting (a count of Desert mana);
+  Wumpus Aberration ({C} spent); Forsworn Paladin (mana spent to activate an
+  ability).
 - **Mana spending restrictions of unsupported kinds.** [4] A restriction on
   what produced mana may be spent on, in a form the restriction lacks. Cards:
   Adarkar Unicorn (spent only on cumulative upkeep); Study Hall (the commander
@@ -880,11 +880,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Cards: Face of Divinity; Koll, the Forgemaster ("if it was enchanted or
   equipped"); Kitsune Mystic; Halvar, God of Battle; Murderous Spoils; Timber
   Paladin; Hateful Eidolon.
-- **Statics and grants for cards in graveyards.** [7] Abilities removed from
+- **Statics and grants for cards in graveyards.** [6] Abilities removed from
   or granted to cards in graveyards, characteristics read from them, and
   "enchant card in a graveyard". Cards: Yixlid Jailer; Embalmer's Tools; Ashes
-  of the Fallen; Cairn Wanderer; Tomik, Distinguished Advokist; Maestros
-  Ascendancy; Spellweaver Volute (enchant card in a graveyard).
+  of the Fallen; Cairn Wanderer; Maestros Ascendancy; Spellweaver Volute
+  (enchant card in a graveyard).
 - **Licids.** [6] "Becomes an Aura enchantment ... You may pay {X} to end this
   effect". Cards: Transmogrifying Licid; Nurturing Licid; Calming Licid;
   Convulsing Licid; Tempting Licid; Gliding Licid.
@@ -1088,30 +1088,30 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Zones, digs and searches
 
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [33] A dig, library search, reveal sequence or cast from a
+  another player.** [32] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
   cards. Cards: Guild Feud; Lonis, Cryptozoologist; Talent of the Telepath;
   Dimir Machinations; Psychotic Episode; Allure of the Unknown (an opponent's
   choice among the cards); Dubious Challenge (an opponent's choice among the
   cards); Covenant of Minds; Deliver Unto Evil; Wake to Slaughter; Dreams of
-  Steel and Oil; Rakdos Augermage; Sin Prodder; Vexing Arcanix; Pandemonium;
-  Kozilek, the Broken Reality; Yavimaya Dryad (the found card enters under a
-  target player's control); Dichotomancy; Jace, Architect of Thought; Sphinx
+  Steel and Oil; Rakdos Augermage; Sin Prodder; Pandemonium; Kozilek, the
+  Broken Reality; Yavimaya Dryad (the found card enters under a target
+  player's control); Dichotomancy; Jace, Architect of Thought; Sphinx
   Ambassador (a name the opponent chooses); Head Games; Karn, Scion of Urza;
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Dead Man's Chest
   (impulse with a counted N); Mimeofacture; Denying Wind; Grinning Totem;
   Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [22] *(wording)* Cards whose dig, reveal or
-  impulse text renders differently from Oracle. Cards: Animist's Awakening; Culmination of Studies; Dead Man's Chest; Mass
-  Polymorph; Mirror-Mad Phantasm; Mnemonic Betrayal; Nashi, Moon Sage's Scion;
-  Unlucky Witness; Spell Queller (its owner casting the exiled card);
-  Quintorius, Loremaster; Skyclave Shade; Rashmi, Eternities Crafter; Plargg,
-  Dean of Chaos // Augusta, Dean of Order; Proteus Staff; Runo Stromkirk //
-  Krothuss, Lord of the Deep; Kamahl's Druidic Vow;
-  Kiora, Sovereign of the Deep; Search for Glory; Elspeth Resplendent;
-  Emergent Sequence; Invasive Surgery; Goblin Charbelcher.
+- **Digs, reveals and impulses.** [21] *(wording)* Cards whose dig, reveal or
+  impulse text renders differently from Oracle. Cards: Animist's Awakening;
+  Culmination of Studies; Dead Man's Chest; Mass Polymorph; Mirror-Mad
+  Phantasm; Mnemonic Betrayal; Nashi, Moon Sage's Scion; Unlucky Witness;
+  Spell Queller (its owner casting the exiled card); Quintorius, Loremaster;
+  Skyclave Shade; Rashmi, Eternities Crafter; Plargg, Dean of Chaos //
+  Augusta, Dean of Order; Proteus Staff; Runo Stromkirk // Krothuss, Lord of
+  the Deep; Kamahl's Druidic Vow; Kiora, Sovereign of the Deep; Elspeth
+  Resplendent; Emergent Sequence; Invasive Surgery; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [17] One card of each
   kind found, several differently-filtered cards (including cards "with
@@ -1404,9 +1404,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Empire; Apothecary White.
 - **Changing what a creature attacks.** [4] Cards: Portal Manipulator;
   Windshaper Planetar; Capricopian; Portal Mage.
-- **Combat one-offs, each a rule of its own.** [4] Each card waits on a
+- **Combat one-offs, each a rule of its own.** [3] Each card waits on a
   separate combat rule that is not described. Cards: Nacatl War-Pride;
-  Tromokratis; Master of Cruelties; Flowering Lumberknot.
+  Tromokratis; Flowering Lumberknot.
 - **A bare "Whenever you attack a player".** [4] *(wording)* Cards: Horizon
   Explorer; Ordruun Mentor; Soaring Lightbringer; Long-Range Sensor.
 - **A cap on the number of attackers.** [3] No more than one or two attackers.
@@ -2142,10 +2142,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Biomantic Mastery ("another target player"); Bottled Cloister (an owner
   filter); Nissa, Worldwaker (searched lands); Winds of Abandon (the overload
   batch).
-- **A later reference to the group an effect just handled.** [5] A follow-up
+- **A later reference to the group an effect just handled.** [4] A follow-up
   effect on, or damage dealt by, the objects an earlier part of the effect
-  affected. Cards: Rise and Shine (the group that became creatures this way,
-  under overload); Fangs of Kalonia (the group affected this way under
+  affected. Cards: Fangs of Kalonia (the group affected this way under
   overload); Aurelia's Fury (the creatures and players dealt damage this way);
   Alpha Brawl (an earlier group as a damage source); Master of the Wild Hunt
   (damage dealt by a tapped group).

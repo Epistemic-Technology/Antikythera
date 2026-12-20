@@ -548,6 +548,10 @@ impl Fmt {
                 self.mentioned[i] = true;
                 format!("the target {}", i + 1)
             }
+            Recipient::BecameCreature(i) => {
+                self.mentioned[i] = true;
+                format!("each target {} became creature this way", i + 1)
+            }
             Recipient::OtherTarget(i) => {
                 self.mentioned[i] = true;
                 format!("the other target {}", i + 1)
@@ -3126,10 +3130,11 @@ impl Fmt {
                 };
                 format!("{} {v} next {w}", self.recipient(*who, t))
             }
-            Effect::AssignsNoCombatDamage { to } => {
+            Effect::AssignsNoCombatDamage { to, combat } => {
                 format!(
-                    "{} assigns no combat damage this turn",
-                    self.recipient(*to, t)
+                    "{} assigns no combat damage this {}",
+                    self.recipient(*to, t),
+                    if *combat { "combat" } else { "turn" }
                 )
             }
             Effect::ExtraTurns {
@@ -4858,6 +4863,10 @@ impl Fmt {
                 "{} reveals 1 card at random from hand",
                 self.recipient(*who, t)
             ),
+            Effect::ExileRandomFromHand { who } => format!(
+                "{} exiles 1 card from hand at random",
+                self.recipient(*who, t)
+            ),
             Effect::LookAtHand { who } => format!("look at hand of {}", self.recipient(*who, t)),
             Effect::RollDie { sides, .. } => format!("roll d{sides}"),
             Effect::FlipCoin => "flip coin".to_string(),
@@ -5623,12 +5632,22 @@ impl Fmt {
                     t.push_str(mv);
                 }
                 if let Some(a) = alt {
-                    let art = if *or_card == crate::ast::OrCard::Article {
-                        "a "
+                    if *or_card == crate::ast::OrCard::Three
+                        && let Some(third) = &a.or
+                    {
+                        let a = Filter {
+                            or: None,
+                            ..(*a).clone()
+                        };
+                        let _ = write!(t, " or a {} card or a {} card", filter(&a), filter(third));
                     } else {
-                        ""
-                    };
-                    let _ = write!(t, " or {art}{} card", filter(&a));
+                        let art = if *or_card == crate::ast::OrCard::Article {
+                            "a "
+                        } else {
+                            ""
+                        };
+                        let _ = write!(t, " or {art}{} card", filter(&a));
+                    }
                 }
                 if let Some(m) = more {
                     for (f, n) in &m.slots {
@@ -6198,6 +6217,11 @@ impl Fmt {
                 if *indefinite { " indefinitely" } else { "" }
             ),
             Effect::Choose(kind) => format!("choose {}", choice_kind(kind, false)),
+            Effect::ChooseBy { who, kind } => format!(
+                "{} chooses {}",
+                self.recipient(*who, t),
+                choice_kind(kind, false)
+            ),
             Effect::ChooseKept(kind) => format!("choose {} for this", choice_kind(kind, false)),
             Effect::ChooseSecretly(kind) => format!("secretly choose {}", choice_kind(kind, false)),
             Effect::FromOutside {
@@ -11154,6 +11178,12 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         ),
         Trigger::AttacksUnblocked(o) => {
             format!("whenever {} attacks and isn't blocked", trigger_obj(o))
+        }
+        Trigger::AttacksPlayerUnblocked(o) => {
+            format!(
+                "whenever {} attacks a player and isn't blocked",
+                trigger_obj(o)
+            )
         }
         Trigger::BecomesBlocked(o) => format!("whenever {} becomes blocked", trigger_obj(o)),
         Trigger::BlocksOrBlocked(o) => {
@@ -16208,6 +16238,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 ) => unreachable!("only `Effect::CantBeTargeted` bans by color"),
                 K::Flagbearer => "flagbearer rule".to_string(),
                 K::ActivateAsHaste => "activate as though haste".to_string(),
+                K::LandsUntargetableByOpponents => {
+                    "lands and graveyard land cards can't be targeted by opponents".to_string()
+                }
+                K::OpponentsNoGraveyardLands => {
+                    "opponents can't play land cards from graveyards".to_string()
+                }
                 K::FirstEquipFree { your_turns: false } => "first equip free".to_string(),
                 K::FirstEquipFree { your_turns: true } => {
                     "first equip free during your turns".to_string()

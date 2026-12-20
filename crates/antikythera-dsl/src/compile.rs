@@ -5339,6 +5339,7 @@ impl Compiler<'_> {
             | Recipient::ThatTarget(i)
             | Recipient::OtherTarget(i)
             | Recipient::TheTarget(i)
+            | Recipient::BecameCreature(i)
             | Recipient::TheTargetFull(i, _)
             | Recipient::ChosenTarget(i) => CoreRecipient::Target(ti(i)),
             // "X target attacking creatures become blocked. ... deals 1
@@ -7568,6 +7569,9 @@ impl Compiler<'_> {
                 to: r(*to),
             }),
             Effect::RevealRandom { who } => out.push(CoreEffect::RevealRandom { who: r(*who) }),
+            Effect::ExileRandomFromHand { who } => {
+                out.push(CoreEffect::ExileRandomFromHand { who: r(*who) });
+            }
             Effect::RevealHand { who } | Effect::LookAtHand { who } => {
                 out.push(CoreEffect::RevealHand { who: r(*who) });
             }
@@ -8408,6 +8412,10 @@ impl Compiler<'_> {
                 let kind = self.choice_kind(kind);
                 out.push(CoreEffect::Choose(kind));
             }
+            Effect::ChooseBy { who, kind } => {
+                let kind = self.choice_kind(kind);
+                out.push(CoreEffect::ChooseBy { who: r(*who), kind });
+            }
             Effect::FromOutside {
                 reveal,
                 keep,
@@ -9056,6 +9064,20 @@ impl Compiler<'_> {
                     return self.err("`otherwise` needs a conditional sentence before it");
                 }
                 let mut effects = self.sentences(inner)?;
+                // "If that card has the chosen name, ... Otherwise, ...":
+                // with no card to look at (an empty library) the otherwise
+                // doesn't happen either ("If the player has no cards in
+                // their library, the effect does nothing", Vexing Arcanix's
+                // ruling).
+                if matches!(out.last(), Some(CoreEffect::IfCard { .. })) {
+                    effects = vec![CoreEffect::IfCard {
+                        filter: ObjFilter::default(),
+                        negated: false,
+                        shares_type: false,
+                        revealed: false,
+                        then: effects,
+                    }];
+                }
                 // "You lose life equal to that card's mana value if this
                 // creature isn't saddled. Otherwise, each opponent loses
                 // that much life." (Caustic Bronco): "that much" is the
@@ -10738,8 +10760,11 @@ impl Compiler<'_> {
             Effect::CantBeRegenerated { to } => {
                 out.push(CoreEffect::CantBeRegenerated { to: r(*to) });
             }
-            Effect::AssignsNoCombatDamage { to } => {
-                out.push(CoreEffect::AssignsNoCombatDamage { to: r(*to) });
+            Effect::AssignsNoCombatDamage { to, combat } => {
+                out.push(CoreEffect::AssignsNoCombatDamage {
+                    to: r(*to),
+                    combat: *combat,
+                });
             }
             Effect::BlocksIfAble { blocker, attacker } => out.push(CoreEffect::BlocksIfAble {
                 blocker: r(*blocker),
@@ -11131,6 +11156,9 @@ impl Compiler<'_> {
             },
             Trigger::AttacksWithPower { power, .. } => TriggerSpec::AttacksWithPower(*power),
             Trigger::AttacksUnblocked(o) => TriggerSpec::AttacksUnblocked(self.trigger_obj(o)),
+            Trigger::AttacksPlayerUnblocked(o) => {
+                TriggerSpec::AttacksPlayerUnblocked(self.trigger_obj(o))
+            }
             Trigger::BecomesBlocked(o) => TriggerSpec::BecomesBlocked(self.trigger_obj(o)),
             Trigger::BlocksOrBlocked(o) => TriggerSpec::BlocksOrBlocked(self.trigger_obj(o)),
             Trigger::AttacksOrBlocks(o) => TriggerSpec::AttacksOrBlocks(self.trigger_obj(o)),

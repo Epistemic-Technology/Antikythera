@@ -606,6 +606,7 @@ pub fn is_restriction(k: Keyword) -> bool {
             | Keyword::Unblockable
             | Keyword::CantAttackAlone
             | Keyword::CantBlockAlone
+            | Keyword::AttacksOnlyAlone
             | Keyword::DoesntUntap
             | Keyword::CantBecomeUntapped
             | Keyword::CantHaveCounters
@@ -3019,7 +3020,14 @@ impl<'a> Ctx<'a> {
             }
             Recipient::Target(i) => {
                 if self.target_mentioned[i] {
-                    if self.is_many(r) { "them" } else { "it" }.to_string()
+                    // A player named again is "them" ("this artifact deals
+                    // 2 damage to them", Vexing Arcanix).
+                    if self.is_many(r) || self.target_noun[i] == "player" {
+                        "them"
+                    } else {
+                        "it"
+                    }
+                    .to_string()
                 } else {
                     self.target_first(i)
                 }
@@ -3031,6 +3039,13 @@ impl<'a> Ctx<'a> {
             Recipient::TheTarget(i) => {
                 self.target_mentioned[i] = true;
                 format!("the {}", self.target_noun[i])
+            }
+            Recipient::BecameCreature(i) => {
+                self.target_mentioned[i] = true;
+                format!(
+                    "each {} that became a creature this way",
+                    self.target_noun[i]
+                )
             }
             // "put two +1/+1 counters on the other".
             Recipient::OtherTarget(i) => {
@@ -16679,9 +16694,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let v = ctx.verb(*who, "skips", "skip");
             Clause::with_subject(*who, s, format!("{v} {whose} next {w}"))
         }
-        Effect::AssignsNoCombatDamage { to } => {
+        Effect::AssignsNoCombatDamage { to, combat } => {
             let s = ctx.subj(*to);
-            Clause::with_subject(*to, s, "assigns no combat damage this turn".to_string())
+            let when = if *combat { "combat" } else { "turn" };
+            Clause::with_subject(*to, s, format!("assigns no combat damage this {when}"))
         }
         // "For each five counters removed this way, take an extra turn
         // after this one." (Sage of Hours): the count first.
@@ -21679,6 +21695,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("look at {whose} hand"))
         }
+        // "That source's controller exiles a card from their hand at
+        // random." (Rona, Tolarian Obliterator).
+        Effect::ExileRandomFromHand { who } => {
+            let s = ctx.subj(*who);
+            let verb = ctx.verb(*who, "exiles", "exile");
+            Clause::with_subject(
+                *who,
+                s,
+                format!("{verb} a card from their hand at random"),
+            )
+        }
         Effect::RevealRandom { who } => {
             // "Choose a card name, then reveal a card at random from your
             // hand." (Magus of the Scroll).
@@ -25177,6 +25204,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ctx.named_artifact = true;
             }
             Clause::imperative(format!("choose {}", choice_noun(kind)))
+        }
+        // "Target player chooses a card name" (Vexing Arcanix).
+        Effect::ChooseBy { who, kind } => {
+            let s = ctx.subj(*who);
+            let verb = ctx.verb(*who, "chooses", "choose");
+            Clause::with_subject(*who, s, format!("{verb} {}", choice_noun(kind)))
         }
         Effect::ChooseSecretly(kind) => {
             Clause::imperative(format!("secretly choose {}", choice_noun(kind)))
@@ -32359,6 +32392,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::AttacksUnblocked(o) => {
             format!(
                 "whenever {} attacks and isn't blocked",
+                trigger_subject(o, ctx)
+            )
+        }
+        Trigger::AttacksPlayerUnblocked(o) => {
+            format!(
+                "whenever {} attacks a player and isn't blocked",
                 trigger_subject(o, ctx)
             )
         }
@@ -45480,6 +45519,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         }
                     }
                 ),
+                K::LandsUntargetableByOpponents => "lands on the battlefield and land cards in graveyards can't be the targets of spells or abilities your opponents control".to_string(),
+                K::OpponentsNoGraveyardLands => "your opponents can't play land cards from graveyards".to_string(),
                 K::ActivateAsHaste => "you may activate abilities of creatures you control as though those creatures had haste".to_string(),
                 K::Flagbearer => "while an opponent is choosing targets as part of casting a spell they control or activating an ability they control, that player must choose at least one Flagbearer on the battlefield if able".to_string(),
                 K::FirstEquipFree { your_turns } => format!(
@@ -47776,7 +47817,22 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
         // cards and/or Gate cards".
         let mut base = filter.clone();
         base.or = None;
-        if one {
+        if one
+            && *or_card == crate::ast::OrCard::Three
+            && let Some(third) = &alt.or
+        {
+            // "a snow permanent card, a legendary card, or a Saga card".
+            let second = Filter {
+                or: None,
+                ..(**alt).clone()
+            };
+            format!(
+                "{}, {}, or {}",
+                with_article(&cards_phrase(&base, ctx.card, false)),
+                with_article(&cards_phrase(&second, ctx.card, false)),
+                with_article(&cards_phrase(third, ctx.card, false))
+            )
+        } else if one {
             let a = cards_phrase(alt, ctx.card, false);
             let a = if *or_card == crate::ast::OrCard::Article {
                 with_article(&a)

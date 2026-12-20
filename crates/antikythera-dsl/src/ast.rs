@@ -2618,6 +2618,10 @@ pub enum OrCard {
     Bare,
     /// `card or a Gate card`: "a basic land card or a Gate card".
     Article,
+    /// `card or a legendary card or a Saga card`: "a snow permanent card,
+    /// a legendary card, or a Saga card" (Search for Glory); the third is
+    /// the alternative's own `or`.
+    Three,
 }
 
 /// The rarer parts of a search (`Effect::Search::more`).
@@ -7213,6 +7217,9 @@ pub enum Trigger {
     OneOrMoreAttack(Filter, bool, u8),
     /// `whenever this attacks and isn't blocked`.
     AttacksUnblocked(TriggerObj),
+    /// `whenever this attacks a player and isn't blocked` (Master of
+    /// Cruelties): `that player` is the player it attacks.
+    AttacksPlayerUnblocked(TriggerObj),
     /// `whenever this attacks for the first time each turn`.
     AttacksFirstTime(TriggerObj),
     /// `whenever this becomes blocked`.
@@ -8236,6 +8243,10 @@ pub enum Recipient {
     /// `the target 1`: the `n`th target, "the creature" (Dark Temper's
     /// "destroy the creature instead").
     TheTarget(usize),
+    /// `each target 1 became creature this way`: the `n`th target, "each
+    /// artifact that became a creature this way" (Rise and Shine, whose
+    /// overload makes it every such artifact, CR 702.96a).
+    BecameCreature(usize),
     /// `the chosen target 1`: "the chosen creature", a target declared by
     /// "choose target creature" (Vengeful Villagers).
     ChosenTarget(usize),
@@ -9746,6 +9757,12 @@ pub enum Effect {
     RevealRandom {
         who: Recipient,
     },
+    /// `controller of that source exiles 1 card from hand at random`:
+    /// "that source's controller exiles a card from their hand at random"
+    /// (Rona, Tolarian Obliterator).
+    ExileRandomFromHand {
+        who: Recipient,
+    },
     /// `look at hand of target player`: "Look at target player's hand."
     /// (Information only: compiled as a reveal.)
     LookAtHand {
@@ -10454,6 +10471,12 @@ pub enum Effect {
     /// creature type except Wall`: "Choose a creature type." as the effect
     /// resolves, for `of that type` and `becomes that type` after it.
     Choose(ChoiceKind),
+    /// `target player chooses card name`: "Target player chooses a card
+    /// name" (Vexing Arcanix), the choice made by that player.
+    ChooseBy {
+        who: Recipient,
+        kind: ChoiceKind,
+    },
     /// `choose land card name for this`: "Choose a land card name." as
     /// the effect resolves, the choice kept as the source permanent's
     /// (`with chosen name` in its statics), as an "as this enters" one.
@@ -12152,6 +12175,9 @@ pub enum Effect {
     /// no combat damage this turn."
     AssignsNoCombatDamage {
         to: Recipient,
+        /// `... this combat`: "This creature assigns no combat damage this
+        /// combat." (Master of Cruelties).
+        combat: bool,
     },
     /// `target creature blocks this if able`: "Target creature blocks this
     /// creature this turn if able."

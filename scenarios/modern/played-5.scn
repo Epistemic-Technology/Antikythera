@@ -1,0 +1,330 @@
+# played-5: Modern cards that see tournament play (2026-12-19).
+
+# ---- Vexing Arcanix ----------------------------------------------------------
+# "{3}, {T}: Target player chooses a card name, then reveals the top card of
+# their library. If that card has the chosen name, that player puts it into
+# their hand. Otherwise, they put it into their graveyard and this artifact
+# deals 2 damage to them."
+
+scenario "Vexing Arcanix: the target player names the top card and puts it into their hand" {
+  battlefield A: 3 "Island", "Vexing Arcanix"
+  library B: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vexing Arcanix" targeting player B
+  turn 1 B: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Lightning Bolt"
+  assert library B count 1
+  assert life B 20
+}
+
+scenario "Vexing Arcanix: a wrong name puts the card into the graveyard and deals 2 damage to that player" {
+  battlefield A: 3 "Island", "Vexing Arcanix"
+  library B: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vexing Arcanix" targeting player B
+  turn 1 B: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B count 0
+  assert life B 18
+  assert life A 20
+}
+
+scenario "Vexing Arcanix: targeting yourself, you name the card and take the damage on a miss" {
+  battlefield A: 3 "Island", "Vexing Arcanix"
+  library A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vexing Arcanix" targeting player A
+  turn 1 A: choose "Murder"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+  assert life A 18
+}
+
+# Ruling: with no cards in the library the effect does nothing and deals no
+# damage.
+scenario "Vexing Arcanix: an empty library deals no damage" {
+  battlefield A: 3 "Island", "Vexing Arcanix"
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vexing Arcanix" targeting player B
+  turn 1 B: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# ---- Tomik, Distinguished Advokist ------------------------------------------
+# "Lands on the battlefield and land cards in graveyards can't be the targets
+# of spells or abilities your opponents control. Your opponents can't play
+# land cards from graveyards."
+
+scenario "Tomik: an opponent can't target a land on the battlefield, not even their own" {
+  battlefield A: "Tomik, Distinguished Advokist", 3 "Mountain"
+  battlefield B: 3 "Mountain"
+  hand A: "Stone Rain"
+  hand B: "Stone Rain", "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Stone Rain" targeting A "Mountain"
+  illegal turn 2 B: cast "Stone Rain" targeting B "Mountain"
+  run_to turn 2 end
+  assert battlefield A count 4
+}
+
+scenario "Tomik: its controller may still target lands" {
+  battlefield A: "Tomik, Distinguished Advokist", 3 "Mountain"
+  battlefield B: "Forest"
+  hand A: "Stone Rain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stone Rain" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+}
+
+scenario "Tomik: an opponent can't target land cards in any graveyard, their own included" {
+  battlefield A: "Tomik, Distinguished Advokist"
+  battlefield B: 2 "Forest"
+  hand B: "Life from the Loam", "Giant Growth"
+  graveyard B: "Plains", "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Life from the Loam" targeting "Plains"
+  run_to turn 2 end
+  assert graveyard B contains "Plains"
+}
+
+scenario "Tomik: an opponent with Crucible of Worlds can't play lands from their graveyard" {
+  battlefield A: "Tomik, Distinguished Advokist"
+  battlefield B: "Crucible of Worlds", "Forest"
+  hand B: "Giant Growth"
+  graveyard B: "Forest"
+  start turn 2 B precombat_main
+  illegal turn 2 B: play "Forest"
+  run_to turn 2 end
+  assert graveyard B contains "Forest"
+}
+
+scenario "Tomik: its controller with Crucible of Worlds plays a land from their graveyard" {
+  battlefield A: "Tomik, Distinguished Advokist", "Crucible of Worlds"
+  graveyard A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+# ---- Search for Glory --------------------------------------------------------
+# "Search your library for a snow permanent card, a legendary card, or a Saga
+# card, reveal it, put it into your hand, then shuffle. You gain 1 life for
+# each {S} spent to cast this spell."
+
+scenario "Search for Glory: finds a snow permanent card; 1 life for each {S} spent" {
+  battlefield A: 2 "Snow-Covered Plains", "Plains"
+  hand A: "Search for Glory"
+  library A: "Grizzly Bears", "Tomik, Distinguished Advokist", "Snow-Covered Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Search for Glory"
+  turn 1 A: choose "Snow-Covered Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Snow-Covered Forest"
+  assert life A 22
+}
+
+scenario "Search for Glory: a snow sorcery is not a snow permanent card" {
+  battlefield A: 3 "Plains"
+  hand A: "Search for Glory"
+  library A: "Grizzly Bears", "Blizzard Brawl"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Search for Glory"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 2
+}
+
+scenario "Search for Glory: finds a legendary card that isn't a permanent card" {
+  battlefield A: 3 "Plains"
+  hand A: "Search for Glory"
+  library A: "Grizzly Bears", "Urza's Ruinous Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Search for Glory"
+  turn 1 A: choose "Urza's Ruinous Blast"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Urza's Ruinous Blast"
+  assert life A 20
+}
+
+scenario "Search for Glory: finds a Saga card" {
+  battlefield A: 3 "Plains"
+  hand A: "Search for Glory"
+  library A: "Grizzly Bears", "The Eldest Reborn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Search for Glory"
+  turn 1 A: choose "The Eldest Reborn"
+  run_to turn 1 postcombat_main
+  assert hand A contains "The Eldest Reborn"
+}
+
+# ---- Rona, Herald of Invasion // Rona, Tolarian Obliterator ----------------
+# Front: "Whenever you cast a legendary spell, untap Rona. {T}: Draw a card,
+# then discard a card. {5}{B/P}: Transform Rona. Activate only as a sorcery."
+# Back: "Trample. Whenever a source deals damage to Rona, that source's
+# controller exiles a card from their hand at random. If it's a land card,
+# you may put it onto the battlefield under your control. Otherwise, you may
+# cast it without paying its mana cost."
+
+scenario "Rona: loot, then a legendary spell untaps her" {
+  battlefield A: "Rona, Herald of Invasion // Rona, Tolarian Obliterator", 2 "Plains"
+  hand A: "Tomik, Distinguished Advokist", "Plains"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Herald of Invasion"
+  turn 1 precombat_main A: discard "Plains"
+  turn 1 A: cast "Tomik, Distinguished Advokist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Plains"
+  assert hand A contains "Island"
+  assert untapped "Rona, Herald of Invasion"
+}
+
+scenario "Rona: a source dealing damage to the back face; you cast the exiled nonland card free" {
+  battlefield A: "Rona, Herald of Invasion // Rona, Tolarian Obliterator", 5 "Island", "Swamp"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Herald of Invasion" ability 2
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Rona, Tolarian Obliterator"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand B count 0
+  assert battlefield A contains "Rona, Tolarian Obliterator"
+}
+
+scenario "Rona: an exiled land card may be put onto the battlefield under your control" {
+  battlefield A: "Rona, Herald of Invasion // Rona, Tolarian Obliterator", 5 "Island", "Swamp"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Herald of Invasion" ability 2
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Rona, Tolarian Obliterator"
+  turn 2 A: accept "Rona, Tolarian Obliterator"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Forest"
+  assert hand B count 0
+}
+
+scenario "Rona: declining the cast leaves the card in exile" {
+  battlefield A: "Rona, Herald of Invasion // Rona, Tolarian Obliterator", 5 "Island", "Swamp"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Herald of Invasion" ability 2
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Rona, Tolarian Obliterator"
+  turn 2 A: decline "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+# ---- Rise and Shine ----------------------------------------------------------
+# "Target noncreature artifact you control becomes a 0/0 artifact creature.
+# Put four +1/+1 counters on each artifact that became a creature this way.
+# Overload {4}{U}{U}"
+
+scenario "Rise and Shine: the target artifact becomes a 4/4 creature for good" {
+  battlefield A: "Darksteel Relic", 2 "Island"
+  hand A: "Rise and Shine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise and Shine" targeting "Darksteel Relic"
+  run_to turn 3 precombat_main
+  assert pt "Darksteel Relic" 4 4
+  assert counters "Darksteel Relic" +1/+1 4
+}
+
+scenario "Rise and Shine: overloaded, each noncreature artifact you control; not creatures or the opponent's" {
+  battlefield A: "Darksteel Relic", "Mind Stone", "Ornithopter", 6 "Island"
+  battlefield B: "Sol Ring"
+  hand A: "Rise and Shine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise and Shine" overloaded
+  run_to turn 1 postcombat_main
+  assert pt "Darksteel Relic" 4 4
+  assert pt "Mind Stone" 4 4
+  assert pt "Ornithopter" 0 2
+  assert counters "Sol Ring" +1/+1 0
+}
+
+scenario "Rise and Shine: can't target an artifact creature" {
+  battlefield A: "Ornithopter", "Darksteel Relic", 2 "Island"
+  hand A: "Rise and Shine"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Rise and Shine" targeting "Ornithopter"
+  run_to turn 1 end
+}
+
+# ---- Master of Cruelties ----------------------------------------------------
+# "First strike, deathtouch. This creature can only attack alone. Whenever
+# this creature attacks a player and isn't blocked, that player's life total
+# becomes 1. This creature assigns no combat damage this combat."
+
+scenario "Master of Cruelties: unblocked, the player's life total becomes 1 and it deals no damage" {
+  battlefield A: "Master of Cruelties"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Master of Cruelties"
+  run_to turn 1 end
+  assert life B 1
+}
+
+scenario "Master of Cruelties: it can't attack with another creature" {
+  lenient combat
+  battlefield A: "Master of Cruelties", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Master of Cruelties"
+  run_to turn 1 end
+  # The two can't be declared together: only one attacks.
+  assert life B 1
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Master of Cruelties: the other creature may attack without it" {
+  battlefield A: "Master of Cruelties", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Master of Cruelties: blocked, no trigger; deathtouch kills the blocker" {
+  battlefield A: "Master of Cruelties"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Master of Cruelties"
+  turn 1 B: block "Master of Cruelties" with "Hill Giant"
+  run_to turn 1 end
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}
+
+# Ruling: it won't trigger attacking a planeswalker.
+scenario "Master of Cruelties: attacking a planeswalker, no trigger" {
+  battlefield A: "Master of Cruelties"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Master of Cruelties" at "Jace Beleren"
+  run_to turn 1 end
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 2
+}
+
+# The life loss is life lost: a player at 1 loses none, one at 4 loses 3.
+scenario "Master of Cruelties: a player at 4 life loses 3" {
+  battlefield A: "Master of Cruelties"
+  life B 4
+  start turn 1 A precombat_main
+  turn 1 A: attack "Master of Cruelties"
+  run_to turn 1 end
+  assert life B 1
+}

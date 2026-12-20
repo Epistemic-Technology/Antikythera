@@ -1,0 +1,6 @@
+card "Vexing Arcanix" {
+  oracle_id 2fd5b7e5-496c-4f6d-85e0-256afb7544d1
+  cost {4}
+  type Artifact
+  activated {3}, {T}: target player chooses card name then reveals top card; if that card is with chosen name card, that player puts it into hand; otherwise, they puts it into graveyard and this deals 2 damage to target 1
+}

@@ -1,0 +1,17 @@
+card "Rona, Herald of Invasion // Rona, Tolarian Obliterator" {
+  oracle_id cf5bd3a4-3899-4c25-ad1f-f1778c1d9c60
+  layout transform
+  cost {1}{U}
+  type Legendary Creature — Human Wizard
+  pt 1/3
+  triggered whenever you cast legendary spell: untap this
+  activated {T}: draw 1 card, then discard 1 card
+  activated {5}{B/P}, sorcery: transform this
+  face "Rona, Tolarian Obliterator" {
+    type Legendary Creature — Phyrexian Wizard
+    pt 5/5
+    color black blue
+    keywords trample
+    triggered whenever source deals damage to this: controller of that source exiles 1 card from hand at random; if it is land card, you may put it onto battlefield under your control; otherwise, cast free it
+  }
+}
