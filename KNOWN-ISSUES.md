@@ -21,7 +21,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 130 |
-| 7. Tools and performance | 51 |
+| 7. Tools and performance | 53 |
 
 ## 1. Wrong in ordinary play
 
@@ -1917,6 +1917,16 @@ wrong.
   of an `Instead` with it, of a `StaticCondition::TriggerIs` from a hand-built
   definition, and of `StaticCondition::DefenderMostLife` or `ThatLostLife` is
   `unreachable!`. `decompile` is unused.
+- **Scenarios can't take a mulligan or use Serum Powder.** The runner always
+  keeps the opening hand (`DecisionKind::Mulligan` answers `Keep`), so
+  "Any time you could mulligan and this card is in your hand, ..." (CR
+  103.5, Serum Powder) has no scenario; `scenarios/modern/played-untested-2b-1.scn`
+  tests only its mana ability.
+- **Scenario runner: `illegal ... choose X` at a sacrifice or put-from-hand
+  choice acts as `choose X`.** Outside library searches (fixed) and named
+  choices, `choose_offered` takes an illegal line naming an offered option as
+  the answer instead of failing; Deadly Brew's scenario in
+  `scenarios/m5/this-way-conds18.scn` relies on this.
 
 ### Not confirmed or not measured
 

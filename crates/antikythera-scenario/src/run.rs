@@ -945,7 +945,7 @@ impl Runner {
             | DecisionKind::SearchLibrary
             | DecisionKind::PutFromHand
             | DecisionKind::RevealHandOrTop => {
-                Ok(self.choose_offered(d, pos))
+                self.choose_offered(d, pos)
             }
             // `decline "Owlin Shieldmage"`: don't pay its ward cost.
             DecisionKind::PayOrCounter { def } => Ok(self.you_may(d, pos, def)),
@@ -1421,8 +1421,9 @@ impl Runner {
     /// `choose "X"` where the engine would otherwise take its first option:
     /// the first unfired scripted `choose` naming one of the options
     /// fires; one naming none of them is left for a later decision. With
-    /// none, the first option.
-    fn choose_offered(&mut self, d: &Decision, pos: Position) -> ChoiceId {
+    /// none, the first option. At a library search, an `illegal ...
+    /// choose X` checks that X is not among the cards offered.
+    fn choose_offered(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Choose(_)));
         for i in idxs {
             let Action::Choose(want) = &self.actions[i].action else {
@@ -1432,12 +1433,22 @@ impl Runner {
                 self.describe_choice(c).eq_ignore_ascii_case(want)
                     || self.choice_name(c).is_some_and(|n| n == want.as_str())
             });
+            if self.actions[i].illegal && matches!(d.kind, DecisionKind::SearchLibrary) {
+                self.fired[i] = true;
+                if found.is_some() {
+                    return Err(Failure {
+                        line: self.actions[i].line,
+                        message: format!("\"{want}\" can be chosen here"),
+                    });
+                }
+                continue;
+            }
             if let Some(k) = found {
                 self.fired[i] = true;
-                return idx_u32(k);
+                return Ok(idx_u32(k));
             }
         }
-        0
+        Ok(0)
     }
 
     /// Scry or surveil (CR 701.18a, 701.42a): the first unfired scripted

@@ -1,0 +1,607 @@
+# played-untested-2b-3: Modern cards in 20 to 99 recent tournament decks
+# that fewer than three scenarios mentioned (2026-12-20), continued.
+
+# ---- Archmage's Charm --------------------------------------------------------
+# "Choose one — • Counter target spell. • Target player draws two cards.
+# • Gain control of target nonland permanent with mana value 1 or less."
+
+scenario "Archmage's Charm: counters a spell" {
+  battlefield A: 3 "Island"
+  hand A: "Archmage's Charm"
+  battlefield B: 3 "Forest"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Archmage's Charm" mode 1 targeting "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+}
+
+scenario "Archmage's Charm: you draw two at the end of the opponent's turn" {
+  battlefield A: 3 "Island"
+  hand A: "Archmage's Charm"
+  library A: "Opt", "Counterspell", "Island"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Archmage's Charm" mode 2 targeting player A
+  run_to turn 3 upkeep
+  assert hand A contains "Opt"
+  assert hand A contains "Counterspell"
+}
+
+# The control change lasts indefinitely, and a creature taken this turn
+# can't attack until A has controlled it since the turn began (CR 302.6).
+scenario "Archmage's Charm: steals a one-drop for good" {
+  battlefield A: 3 "Island"
+  hand A: "Archmage's Charm"
+  battlefield B: "Ignoble Hierarch"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Archmage's Charm" mode 3 targeting "Ignoble Hierarch"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Ignoble Hierarch"
+  assert battlefield B lacks "Ignoble Hierarch"
+}
+
+scenario "Archmage's Charm: can't steal a two-drop" {
+  battlefield A: 3 "Island"
+  hand A: "Archmage's Charm"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Archmage's Charm" mode 3 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# Ruling: a token that isn't a copy has mana value 0.
+scenario "Archmage's Charm: steals a token" {
+  battlefield A: 3 "Island"
+  hand A: "Archmage's Charm"
+  battlefield B: "Construct" with 3 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archmage's Charm" mode 3 targeting "Construct"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Construct"
+}
+
+# ---- The Meathook Massacre ---------------------------------------------------
+# "When The Meathook Massacre enters, each creature gets -X/-X until end of
+# turn. / Whenever a creature you control dies, each opponent loses 1 life.
+# / Whenever a creature an opponent controls dies, you gain 1 life."
+
+scenario "The Meathook Massacre: X=2 sweeps both sides, draining for each" {
+  battlefield A: 4 "Swamp", "Ignoble Hierarch", "Hill Giant"
+  hand A: "The Meathook Massacre"
+  battlefield B: 2 "Grizzly Bears", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Meathook Massacre" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ignoble Hierarch"
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert pt "Hill Giant" 1 1
+  assert pt "Serra Angel" 2 2
+  assert life A 22
+  assert life B 19
+}
+
+scenario "The Meathook Massacre: later deaths drain too" {
+  battlefield A: "The Meathook Massacre", "Mountain", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "The Meathook Massacre: your creature dying makes the opponent lose 1" {
+  battlefield A: "The Meathook Massacre", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert life A 20
+}
+
+# ---- Pyrite Spellbomb --------------------------------------------------------
+# "{R}, Sacrifice this artifact: It deals 2 damage to any target. / {1},
+# Sacrifice this artifact: Draw a card."
+
+scenario "Pyrite Spellbomb: 2 damage for {R}" {
+  battlefield A: "Pyrite Spellbomb", "Mountain"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyrite Spellbomb" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Pyrite Spellbomb"
+}
+
+scenario "Pyrite Spellbomb: cycled for {1}" {
+  battlefield A: "Pyrite Spellbomb", "Island"
+  library A: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyrite Spellbomb" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Counterspell"
+  assert graveyard A contains "Pyrite Spellbomb"
+}
+
+scenario "Pyrite Spellbomb: the damage needs red mana" {
+  battlefield A: "Pyrite Spellbomb", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Pyrite Spellbomb" ability 1 targeting player B
+  run_to turn 1 postcombat_main
+}
+
+# ---- Nissa, Resurgent Animist ------------------------------------------------
+# "Landfall — Whenever a land you control enters, add one mana of any color.
+# Then if this is the second time this ability has resolved this turn,
+# reveal cards from the top of your library until you reveal an Elf or
+# Elemental card. Put that card into your hand and the rest on the bottom of
+# your library in a random order."
+
+scenario "Nissa: the second landfall finds an Elf" {
+  battlefield A: "Nissa, Resurgent Animist"
+  hand A: "Prismatic Vista"
+  library A: "Forest", "Island", "Llanowar Elves", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Prismatic Vista"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: activate "Prismatic Vista"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "Nissa: an Elemental counts too" {
+  battlefield A: "Nissa, Resurgent Animist"
+  hand A: "Prismatic Vista"
+  library A: "Forest", "Island", "Omnath, Locus of Creation", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Prismatic Vista"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: activate "Prismatic Vista"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Omnath, Locus of Creation"
+}
+
+scenario "Nissa: the first landfall's mana casts a spell" {
+  battlefield A: "Nissa, Resurgent Animist"
+  hand A: "Island", "Opt"
+  library A: "Llanowar Elves", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert untapped "Island"
+  assert graveyard A contains "Opt"
+  assert hand A contains "Llanowar Elves"
+}
+
+# ---- Blast Zone --------------------------------------------------------------
+# "This land enters with a charge counter on it. / {T}: Add {C}. / {X}{X},
+# {T}: Put X charge counters on this land. / {3}, {T}, Sacrifice this land:
+# Destroy each nonland permanent with mana value equal to the number of
+# charge counters on this land."
+
+scenario "Blast Zone: enters with a charge counter" {
+  hand A: "Blast Zone"
+  start turn 1 A precombat_main
+  turn 1 A: play "Blast Zone"
+  run_to turn 1 postcombat_main
+  assert counters "Blast Zone" charge 1
+}
+
+scenario "Blast Zone: on two counters it destroys every two-drop, lands spared" {
+  battlefield A: "Blast Zone" with 2 charge, 3 "Plains", "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Breeding Pool"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blast Zone" ability 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Breeding Pool"
+  assert graveyard A contains "Blast Zone"
+}
+
+# Ruling: {X}{X} costs twice X.
+scenario "Blast Zone: X=2 costs four and adds two counters" {
+  battlefield A: "Blast Zone" with 1 charge, 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blast Zone" ability 1 x 2
+  run_to turn 1 postcombat_main
+  assert counters "Blast Zone" charge 3
+  assert tapped_count "Plains" 4
+}
+
+# ---- Noxious Revival ---------------------------------------------------------
+# "{G/P} / Put target card from a graveyard on top of its owner's library."
+
+scenario "Noxious Revival: paying 2 life, a card of yours goes on top and is drawn" {
+  hand A: "Noxious Revival"
+  graveyard A: "Thud"
+  start turn 2 B end
+  turn 2 end A: cast "Noxious Revival" paying_life 1 targeting "Thud"
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert hand A contains "Thud"
+}
+
+# It goes on top of its owner's library: the opponent's card to theirs.
+scenario "Noxious Revival: the opponent's card goes on top of their library" {
+  battlefield A: "Forest"
+  hand A: "Noxious Revival"
+  graveyard B: "Archon of Cruelty"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Noxious Revival" targeting "Archon of Cruelty"
+  run_to turn 2 precombat_main
+  assert graveyard B lacks "Archon of Cruelty"
+  assert hand B contains "Archon of Cruelty"
+  assert library A lacks "Archon of Cruelty"
+  assert life A 20
+}
+
+# Ruling: at 1 life you can't pay 2 life.
+scenario "Noxious Revival: at 1 life it needs green mana" {
+  life A 1
+  hand A: "Noxious Revival"
+  graveyard A: "Thud"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Noxious Revival" paying_life 1 targeting "Thud"
+  run_to turn 1 postcombat_main
+}
+
+# ---- It'll Quench Ya! --------------------------------------------------------
+# "Counter target spell unless its controller pays {2}." (a Lesson)
+
+scenario "It'll Quench Ya!: counters a spell from an opponent with one land left" {
+  battlefield A: 2 "Island"
+  hand A: "It'll Quench Ya!"
+  battlefield B: 3 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "It'll Quench Ya!" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "It'll Quench Ya!: the opponent pays {2}" {
+  battlefield A: 2 "Island"
+  hand A: "It'll Quench Ya!"
+  battlefield B: 4 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "It'll Quench Ya!" targeting "Grizzly Bears"
+  turn 2 B: accept "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "It'll Quench Ya!: learned from outside the game" {
+  battlefield A: "Eyetwitch"
+  sideboard A: "It'll Quench Ya!"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Eyetwitch"
+  run_to turn 2 postcombat_main
+  assert hand A contains "It'll Quench Ya!"
+}
+
+# ---- Octopus Form ------------------------------------------------------------
+# "Target creature you control gets +1/+1 and gains hexproof until end of
+# turn. Untap it." (a Lesson)
+
+scenario "Octopus Form: in response to a Bolt, the creature becomes hexproof and the Bolt fizzles" {
+  battlefield A: "Island", "Grizzly Bears" tapped
+  hand A: "Octopus Form"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Octopus Form" targeting "Grizzly Bears" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert untapped "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+  assert has "Grizzly Bears" hexproof
+}
+
+scenario "Octopus Form: can't target the opponent's creature" {
+  battlefield A: "Island"
+  hand A: "Octopus Form"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Octopus Form" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# Untapping an attacker doesn't remove it from combat (CR 506.4).
+scenario "Octopus Form: an attacker untaps and gets +1/+1 before damage" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Octopus Form"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Octopus Form" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Octopus Form: learned from outside the game" {
+  battlefield A: "Eyetwitch"
+  sideboard A: "Octopus Form", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Eyetwitch"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Octopus Form"
+  assert hand A lacks "Grizzly Bears"
+}
+
+# ---- Basim Ibn Ishaq ---------------------------------------------------------
+# "Whenever you cast a historic spell, draw a card. Basim Ibn Ishaq can't be
+# blocked this turn. This ability triggers only once each turn. / Whenever
+# Basim Ibn Ishaq deals combat damage to a player, put a +1/+1 counter on
+# it."
+
+scenario "Basim Ibn Ishaq: a historic spell draws and makes it unblockable; it grows" {
+  battlefield A: "Basim Ibn Ishaq"
+  hand A: "Ornithopter"
+  library A: "Counterspell", "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: attack "Basim Ibn Ishaq"
+  illegal turn 1 B: block "Basim Ibn Ishaq" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Counterspell"
+  assert life B 18
+  assert counters "Basim Ibn Ishaq" +1/+1 1
+}
+
+scenario "Basim Ibn Ishaq: only once each turn" {
+  battlefield A: "Basim Ibn Ishaq"
+  hand A: "Ornithopter", "Memnite"
+  library A: "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert library A count 1
+}
+
+# "This turn": next turn it can be blocked again.
+scenario "Basim Ibn Ishaq: unblockable only for the turn" {
+  battlefield A: "Basim Ibn Ishaq"
+  hand A: "Ornithopter"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 3 A: attack "Basim Ibn Ishaq"
+  turn 3 B: block "Basim Ibn Ishaq" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+# Rulings: a nonhistoric spell doesn't trigger it, nor does a legendary land.
+scenario "Basim Ibn Ishaq: a nonhistoric spell or a legendary land does nothing" {
+  battlefield A: "Basim Ibn Ishaq", "Mountain"
+  hand A: "Lightning Bolt", "Eiganjo, Seat of the Empire"
+  library A: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Eiganjo, Seat of the Empire"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+# ---- Prismatic Vista ---------------------------------------------------------
+# "{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land
+# card, put it onto the battlefield, then shuffle."
+
+scenario "Prismatic Vista: fetches a basic untapped for 1 life" {
+  battlefield A: "Prismatic Vista"
+  hand A: "Lightning Bolt"
+  library A: "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prismatic Vista"
+  turn 1 A: choose "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 17
+  assert graveyard A contains "Prismatic Vista"
+}
+
+scenario "Prismatic Vista: a nonbasic land is not offered" {
+  battlefield A: "Prismatic Vista"
+  library A: "Breeding Pool", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prismatic Vista"
+  illegal turn 1 A: choose "Breeding Pool"
+  run_to turn 1 postcombat_main
+  assert library A contains "Breeding Pool"
+  assert library A count 2
+}
+
+# ---- Talisman of Dominance ---------------------------------------------------
+# "{T}: Add {C}. / {T}: Add {U} or {B}. This artifact deals 1 damage to you."
+
+scenario "Talisman of Dominance: its blue costs 1 life" {
+  battlefield A: "Talisman of Dominance"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+  assert life A 19
+}
+
+scenario "Talisman of Dominance: black for Fatal Push, with a Swamp for two spells" {
+  battlefield A: "Talisman of Dominance", "Island"
+  hand A: "Fatal Push", "Opt"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 19
+}
+
+# ---- Eiganjo, Seat of the Empire ---------------------------------------------
+# "{T}: Add {W}. / Channel — {2}{W}, Discard this card: It deals 4 damage to
+# target attacking or blocking creature. This ability costs {1} less to
+# activate for each legendary creature you control."
+
+scenario "Eiganjo: channeled, it kills an attacker" {
+  battlefield A: 3 "Plains"
+  hand A: "Eiganjo, Seat of the Empire"
+  battlefield B: "Tarmogoyf"
+  graveyard B: "Lightning Bolt", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Tarmogoyf"
+  turn 2 declare_attackers A: activate "Eiganjo, Seat of the Empire" targeting "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert graveyard A contains "Eiganjo, Seat of the Empire"
+  assert life A 20
+}
+
+scenario "Eiganjo: a legendary creature makes channel cost {1}{W}" {
+  battlefield A: 2 "Plains", "Kataki, War's Wage"
+  hand A: "Eiganjo, Seat of the Empire"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: activate "Eiganjo, Seat of the Empire" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Eiganjo: without a legendary creature two lands are not enough" {
+  battlefield A: 2 "Plains"
+  hand A: "Eiganjo, Seat of the Empire"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 declare_attackers A: activate "Eiganjo, Seat of the Empire" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Eiganjo: played as a land, it taps for {W}" {
+  hand A: "Eiganjo, Seat of the Empire", "Thraben Inspector"
+  start turn 1 A precombat_main
+  turn 1 A: play "Eiganjo, Seat of the Empire"
+  turn 1 A: cast "Thraben Inspector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thraben Inspector"
+}
+
+# ---- Kataki, War's Wage ------------------------------------------------------
+# "All artifacts have 'At the beginning of your upkeep, sacrifice this
+# artifact unless you pay {1}.'"
+
+# "Your upkeep" is the artifact's controller's: in B's upkeep only B's
+# artifacts ask.
+scenario "Kataki: in the opponent's upkeep only the opponent's artifacts are taxed" {
+  battlefield A: "Kataki, War's Wage", "Ornithopter"
+  battlefield B: "Memnite", "Ornithopter"
+  start turn 2 B untap
+  run_to turn 2 draw
+  assert graveyard B contains "Memnite"
+  assert graveyard B contains "Ornithopter"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Kataki: a Treasure-less Affinity pays a mana per artifact" {
+  battlefield A: "Kataki, War's Wage"
+  battlefield B: "Memnite", "Ornithopter", "Island"
+  start turn 2 B untap
+  turn 2 B: accept "Memnite"
+  turn 2 B: decline "Ornithopter"
+  run_to turn 2 draw
+  assert battlefield B contains "Memnite"
+  assert graveyard B contains "Ornithopter"
+  assert tapped "Island"
+}
+
+# ---- Rite of Consumption -----------------------------------------------------
+# "As an additional cost to cast this spell, sacrifice a creature. / Rite of
+# Consumption deals damage equal to the sacrificed creature's power to
+# target player or planeswalker. You gain life equal to the damage dealt
+# this way."
+
+scenario "Rite of Consumption: drains for the sacrificed creature's power" {
+  battlefield A: 2 "Swamp", "Hill Giant"
+  hand A: "Rite of Consumption"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rite of Consumption" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+scenario "Rite of Consumption: at a planeswalker, life for the damage dealt" {
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  hand A: "Rite of Consumption"
+  battlefield B: "Chandra, Torch of Defiance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rite of Consumption" sacrificing "Grizzly Bears" targeting "Chandra, Torch of Defiance"
+  run_to turn 1 postcombat_main
+  assert counters "Chandra, Torch of Defiance" loyalty 2
+  assert life A 22
+}
+
+scenario "Rite of Consumption: can't target a creature" {
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  hand A: "Rite of Consumption"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Rite of Consumption" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+# ---- Tarfire -----------------------------------------------------------------
+# "Tarfire deals 2 damage to any target." (Kindred Instant — Goblin)
+
+scenario "Tarfire: 2 damage to any target" {
+  battlefield A: "Mountain"
+  hand A: "Tarfire"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tarfire" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Ruling: kindred is a card type, so Tarfire alone makes Tarmogoyf 2/3.
+scenario "Tarfire: in the graveyard it is two card types for Tarmogoyf" {
+  battlefield A: "Mountain", "Tarmogoyf"
+  hand A: "Tarfire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tarfire" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "Tarmogoyf" 2 3
+}
