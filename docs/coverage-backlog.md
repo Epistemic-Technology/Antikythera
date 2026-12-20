@@ -10,7 +10,7 @@ open faults are in `KNOWN-ISSUES.md`.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it. *(fault)* marks a report of a wrong result.
-- A card that waits on two features is listed under each. About 1808
+- A card that waits on two features is listed under each. About 1795
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -1868,8 +1868,12 @@ open faults are in `KNOWN-ISSUES.md`.
   creature").
 - **Contraptions.** [1] Cards: Steamflogger Boss.
 - **The creatures that convoked a spell.** [1] A count or reference over the
-  creatures tapped to convoke it, here as the bound on what a dig finds.
-  Cards: Knight-Errant of Eos.
+  creatures tapped to convoke it, here as the bound on what a dig finds. The
+  count parses (`with mana value at most count where creature that convoked
+  it`); the dig's text does not: "where X is ..." must follow "from among
+  them", the count must print "convoked this creature", and the take must
+  end "Put the revealed cards into your hand, then shuffle." Cards:
+  Knight-Errant of Eos.
 - **A keyword with a variable amount per object.** [1] A keyword amount that
   comes from a count: "an additional creature for each Equipment" attached.
   Cards: Kemba's Legion.
@@ -2102,7 +2106,9 @@ open faults are in `KNOWN-ISSUES.md`.
   expressible but the reference to what the effect just did is not printed as
   Oracle prints it. Cards: Serum-Core Chimera; Invasion of
   Tarkir // Defiant Thundermaw; Cemetery Desecrator; Cerebral Eruption;
-  Unleash the Inferno; Rally the Horde; Plumb the Forbidden; Pharika's Spawn;
+  Unleash the Inferno; Rally the Horde; Plumb the Forbidden (also the engine: a
+  cast trigger doesn't see what its spell's any-number sacrifice cost
+  sacrificed, and `if additional cost paid` is false for it); Pharika's Spawn;
   Dragon's Fire; Shilgengar, Sire of Famine; Profaner of the Dead (the
   exploited creature's toughness).
 - **Aura and Equipment attachments.** [11] Attaching, moving and reattaching
