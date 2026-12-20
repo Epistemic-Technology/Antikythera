@@ -21,7 +21,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 130 |
-| 7. Tools and performance | 50 |
+| 7. Tools and performance | 51 |
 
 ## 1. Wrong in ordinary play
 
@@ -1920,6 +1920,11 @@ wrong.
 
 ### Not confirmed or not measured
 
+- **Three scenario-runner limits reported while writing scenarios.** `in
+  response to trigger "X"` is taken on `cast` lines only, not `activate`;
+  `on oldest` / `on newest` can't be used in setup lines; and an `illegal
+  choose` line uses up the decision, so a legal `choose` written after it
+  for the same decision never fires.
 - **Cost reductions on a prepared spell copy have no scenario.** The path is
   untested.
 - **Base power is worked out by its own layer pass on every call.**
