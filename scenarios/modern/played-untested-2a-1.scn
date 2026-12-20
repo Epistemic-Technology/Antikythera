@@ -1,0 +1,565 @@
+# played-untested-2a-1: Modern cards in 20 to 99 of 12,463 recent tournament
+# decks that no scenario tested yet (2026-12-20), most played first.
+
+# ---- Barbarian Ring ----------------------------------------------------------
+# "{T}: Add {R}. This land deals 1 damage to you. / Threshold — {R}, {T},
+# Sacrifice this land: It deals 2 damage to any target. Activate only if
+# there are seven or more cards in your graveyard."
+
+scenario "Barbarian Ring: tapping it for {R} deals 1 damage to its controller" {
+  battlefield A: "Barbarian Ring"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 19
+  assert tapped "Barbarian Ring"
+}
+
+scenario "Barbarian Ring: with threshold it is sacrificed to deal 2 damage" {
+  battlefield A: "Barbarian Ring", "Mountain"
+  graveyard A: 7 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Barbarian Ring" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+  assert graveyard A contains "Barbarian Ring"
+  assert graveyard A count 8
+}
+
+scenario "Barbarian Ring: the threshold ability can kill a creature" {
+  battlefield A: "Barbarian Ring", "Mountain"
+  battlefield B: "Monastery Swiftspear"
+  graveyard A: 7 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Barbarian Ring" targeting "Monastery Swiftspear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Monastery Swiftspear"
+}
+
+# Six cards are not seven: the ability can't be activated (CR 602.5b).
+scenario "Barbarian Ring: with six cards in the graveyard the threshold ability can't be activated" {
+  battlefield A: "Barbarian Ring", "Mountain"
+  graveyard A: 6 "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Barbarian Ring" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Barbarian Ring"
+  assert life B 20
+}
+
+# ---- Spara's Headquarters (and Xander's Lounge) ----------------------------
+# "({T}: Add {G}, {W}, or {U}.) This land enters tapped. Cycling {3}"
+
+scenario "Spara's Headquarters: enters tapped and has all three basic land types" {
+  hand A: "Spara's Headquarters"
+  start turn 1 A precombat_main
+  turn 1 A: play "Spara's Headquarters"
+  run_to turn 1 postcombat_main
+  assert tapped "Spara's Headquarters"
+  assert is "Spara's Headquarters" forest
+  assert is "Spara's Headquarters" plains
+  assert is "Spara's Headquarters" island
+}
+
+scenario "Spara's Headquarters: cycles for {3} to draw a card" {
+  battlefield A: 3 "Forest"
+  hand A: "Spara's Headquarters"
+  library A: "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spara's Headquarters"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Counterspell"
+  assert graveyard A contains "Spara's Headquarters"
+  assert tapped_count "Forest" 3
+}
+
+# A Forest card: Misty Rainforest finds it, and it still enters tapped.
+scenario "Spara's Headquarters: a fetch land finds it as a Forest; it enters tapped" {
+  battlefield A: "Misty Rainforest"
+  library A: "Spara's Headquarters", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Misty Rainforest"
+  turn 1 A: choose "Spara's Headquarters"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spara's Headquarters"
+  assert tapped "Spara's Headquarters"
+  assert life A 19
+}
+
+scenario "Xander's Lounge: enters tapped and has all three basic land types" {
+  hand A: "Xander's Lounge"
+  start turn 1 A precombat_main
+  turn 1 A: play "Xander's Lounge"
+  run_to turn 1 postcombat_main
+  assert tapped "Xander's Lounge"
+  assert is "Xander's Lounge" island
+  assert is "Xander's Lounge" swamp
+  assert is "Xander's Lounge" mountain
+}
+
+scenario "Xander's Lounge: cycles for {3}; it can't be cycled with two lands" {
+  battlefield A: 2 "Island"
+  hand A: "Xander's Lounge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Xander's Lounge"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Xander's Lounge"
+}
+
+# ---- Dredger's Insight -------------------------------------------------------
+# "Whenever one or more artifact and/or creature cards leave your graveyard,
+# you gain 1 life. / When this enchantment enters, mill four cards. You may
+# put an artifact, creature, or land card from among the milled cards into
+# your hand."
+
+# The creature card put into the hand leaves the graveyard, so the first
+# ability triggers too.
+scenario "Dredger's Insight: mills four, takes a creature card, and gains 1 life for it" {
+  battlefield A: 2 "Forest"
+  hand A: "Dredger's Insight"
+  library A: "Lightning Bolt", "Grizzly Bears", "Forest", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dredger's Insight"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A count 3
+  assert library A count 1
+  assert life A 21
+}
+
+# A land card may be taken, but it is neither an artifact nor a creature card.
+scenario "Dredger's Insight: a land card taken from the milled cards gains no life" {
+  battlefield A: 2 "Forest"
+  hand A: "Dredger's Insight"
+  library A: "Lightning Bolt", "Forest", "Grizzly Bears", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dredger's Insight"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert graveyard A count 3
+  assert life A 20
+}
+
+scenario "Dredger's Insight: an instant can't be taken; all four stay in the graveyard" {
+  battlefield A: 2 "Forest"
+  hand A: "Dredger's Insight"
+  library A: "Lightning Bolt", "Shock", "Counterspell", "Fatal Push", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dredger's Insight"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 4
+  assert life A 20
+}
+
+# "One or more": a whole graveyard exiled at once is one trigger.
+scenario "Dredger's Insight: Relic of Progenitus exiling two creature cards gains 1 life once" {
+  battlefield A: "Dredger's Insight", "Relic of Progenitus", "Forest"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic of Progenitus" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert life A 21
+}
+
+scenario "Dredger's Insight: only instants leaving the graveyard gain nothing" {
+  battlefield A: "Dredger's Insight", "Relic of Progenitus", "Forest"
+  graveyard A: "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic of Progenitus" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert life A 20
+}
+
+# "Your graveyard": an opponent's creature cards leaving theirs don't count.
+scenario "Dredger's Insight: an opponent's creature cards leaving their graveyard gain nothing" {
+  battlefield A: "Dredger's Insight", "Relic of Progenitus", "Forest"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic of Progenitus" ability 2
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life A 20
+}
+
+# ---- Sewer-veillance Cam -----------------------------------------------------
+# "Flash / When this artifact enters or leaves the battlefield, you may tap
+# or untap target creature. / {3}{U}, Sacrifice this artifact: Draw two
+# cards."
+
+# Flashed in at the beginning of the opponent's combat, it taps their
+# creature before attackers are declared.
+scenario "Sewer-veillance Cam: flashed in on the opponent's turn, it taps a would-be attacker" {
+  battlefield A: "Island"
+  hand A: "Sewer-veillance Cam"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Sewer-veillance Cam"
+  turn 2 begin_combat A: trigger "Sewer-veillance Cam" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert life A 20
+}
+
+scenario "Sewer-veillance Cam: sacrificed for {3}{U}, it draws two and its leave trigger untaps a creature" {
+  battlefield A: 4 "Island", "Sewer-veillance Cam", "Grizzly Bears" tapped
+  library A: "Counterspell", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sewer-veillance Cam"
+  turn 1 A: trigger "Sewer-veillance Cam" targeting "Grizzly Bears"
+  # "You may" is yes; then the runner answers "tap or untap" as yes (tap)
+  # or no (untap).
+  answer A: yes
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Counterspell"
+  assert graveyard A contains "Sewer-veillance Cam"
+  assert untapped "Grizzly Bears"
+}
+
+# "You may": not tapping leaves the untapped creature as it was.
+scenario "Sewer-veillance Cam: the enters trigger may leave the creature untapped" {
+  battlefield A: "Island"
+  hand A: "Sewer-veillance Cam"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sewer-veillance Cam"
+  turn 1 A: trigger "Sewer-veillance Cam" targeting "Hill Giant"
+  turn 1 A: decline "Sewer-veillance Cam"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+}
+
+# ---- Karn, Argent Defender ---------------------------------------------------
+# "Artifacts and creatures entering the battlefield don't cause abilities
+# to trigger."
+
+scenario "Karn, Argent Defender: a creature entering doesn't trigger Virulent Emissary" {
+  battlefield A: "Virulent Emissary", "Forest", "Forest"
+  battlefield B: "Karn, Argent Defender"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 20
+}
+
+# A creature's own enters ability is a trigger of the creature entering too.
+scenario "Karn, Argent Defender: Wall of Omens's own enters trigger doesn't trigger" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Karn, Argent Defender"
+  hand A: "Wall of Omens"
+  library A: "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wall of Omens"
+  assert hand A count 0
+}
+
+# Ruling: a nonartifact, noncreature land entering still triggers landfall.
+scenario "Karn, Argent Defender: a plain land entering still triggers landfall" {
+  battlefield A: "Ruin Crab"
+  battlefield B: "Karn, Argent Defender"
+  hand A: "Island"
+  library B: 5 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 3
+}
+
+# Ruling: an artifact land entering doesn't trigger a land ability.
+scenario "Karn, Argent Defender: an artifact land entering doesn't trigger landfall" {
+  battlefield A: "Ruin Crab"
+  battlefield B: "Karn, Argent Defender"
+  hand A: "Darksteel Citadel"
+  library B: 5 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 0
+}
+
+# Ruling: Karn entering doesn't cause abilities to trigger either.
+scenario "Karn, Argent Defender: Karn entering itself doesn't trigger Virulent Emissary" {
+  battlefield A: "Virulent Emissary", "Plains", "Plains"
+  hand A: "Karn, Argent Defender"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Karn, Argent Defender"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Karn, Argent Defender"
+  assert life A 20
+}
+
+# Only entering is stopped: a dies trigger still triggers.
+scenario "Karn, Argent Defender: a creature dying still triggers" {
+  battlefield A: "Karn, Argent Defender", "Blood Artist", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 19
+  assert life A 21
+}
+
+# ---- Blazing Rootwalla -------------------------------------------------------
+# "{R}: This creature gets +2/+0 until end of turn. Activate only once each
+# turn. / Madness {0}"
+
+scenario "Blazing Rootwalla: discarded to Tormenting Voice, it is cast for its madness cost of {0}" {
+  battlefield A: 2 "Mountain"
+  hand A: "Tormenting Voice", "Blazing Rootwalla"
+  library A: "Lightning Bolt", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Blazing Rootwalla"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Blazing Rootwalla"
+  assert hand A count 2
+  assert graveyard A contains "Tormenting Voice"
+  assert graveyard A lacks "Blazing Rootwalla"
+}
+
+# Ruling: if not cast for madness, it goes to the graveyard.
+scenario "Blazing Rootwalla: declining the madness cast puts it into the graveyard" {
+  battlefield A: 2 "Mountain"
+  hand A: "Tormenting Voice", "Blazing Rootwalla"
+  library A: "Lightning Bolt", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Blazing Rootwalla"
+  turn 1 A: decline "Blazing Rootwalla"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blazing Rootwalla"
+  assert battlefield A lacks "Blazing Rootwalla"
+}
+
+scenario "Blazing Rootwalla: pumps +2/+0 once a turn; a second activation isn't offered" {
+  battlefield A: "Blazing Rootwalla", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blazing Rootwalla"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Blazing Rootwalla"
+  run_to turn 1 postcombat_main
+  assert pt "Blazing Rootwalla" 3 1
+  assert untapped_count "Mountain" 1
+}
+
+scenario "Blazing Rootwalla: the pump wears off at end of turn" {
+  battlefield A: "Blazing Rootwalla", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blazing Rootwalla"
+  run_to turn 2 upkeep
+  assert pt "Blazing Rootwalla" 1 1
+}
+
+# ---- Soul Spike --------------------------------------------------------------
+# "You may exile two black cards from your hand rather than pay this spell's
+# mana cost. / Soul Spike deals 4 damage to any target and you gain 4 life."
+
+scenario "Soul Spike: cast for free by exiling two black cards, it deals 4 and gains 4" {
+  hand A: "Soul Spike", "Thoughtseize", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Spike" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 24
+  assert exile A contains "Thoughtseize"
+  assert exile A contains "Fatal Push"
+  assert graveyard A contains "Soul Spike"
+}
+
+# Ruling: Soul Spike can't exile itself, and a red card isn't black.
+scenario "Soul Spike: with one other black card the alternative cost can't be paid" {
+  hand A: "Soul Spike", "Thoughtseize", "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Soul Spike" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert life B 20
+}
+
+scenario "Soul Spike: kills a creature at instant speed on the opponent's turn" {
+  hand A: "Soul Spike", "Thoughtseize", "Thoughtseize"
+  battlefield B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Tarmogoyf"
+  turn 2 declare_attackers A: cast "Soul Spike" alternative targeting "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert life A 24
+}
+
+# ---- Sylvan Safekeeper -------------------------------------------------------
+# "Sacrifice a land: Target creature you control gains shroud until end of
+# turn."
+
+# The Bolt's only target is illegal as it resolves; it doesn't resolve
+# (CR 608.2b).
+scenario "Sylvan Safekeeper: sacrificing a land in response to a Bolt gives shroud; the Bolt does nothing" {
+  battlefield A: "Sylvan Safekeeper", "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: activate "Sylvan Safekeeper" sacrificing "Forest" targeting "Grizzly Bears" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Sylvan Safekeeper: an opponent's creature can't be the target" {
+  battlefield A: "Sylvan Safekeeper", "Forest"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Sylvan Safekeeper" sacrificing "Forest" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+# Shroud stops its controller's own spells too (CR 702.18a).
+scenario "Sylvan Safekeeper: the shrouded creature can't be targeted by its controller either" {
+  battlefield A: "Sylvan Safekeeper", "Grizzly Bears", "Forest", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sylvan Safekeeper" sacrificing "Forest" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" shroud
+}
+
+scenario "Sylvan Safekeeper: shroud ends at end of turn" {
+  battlefield A: "Sylvan Safekeeper", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sylvan Safekeeper" sacrificing "Forest" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" shroud
+}
+
+# ---- Phyrexian Tower ---------------------------------------------------------
+# "{T}: Add {C}. / {T}, Sacrifice a creature: Add {B}{B}."
+
+scenario "Phyrexian Tower: sacrificing a creature makes {B}{B} for Liliana of the Veil" {
+  battlefield A: "Phyrexian Tower", "Swamp", "Grizzly Bears"
+  hand A: "Liliana of the Veil"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Grizzly Bears"
+  turn 1 A: cast "Liliana of the Veil"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Liliana of the Veil"
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Phyrexian Tower"
+}
+
+# A creature sacrificed for mana dies: Blood Artist triggers.
+scenario "Phyrexian Tower: the sacrificed creature dies and triggers Blood Artist" {
+  battlefield A: "Phyrexian Tower", "Blood Artist", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Grizzly Bears"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Phyrexian Tower: without a creature it taps only for {C}" {
+  battlefield A: "Phyrexian Tower"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Phyrexian Tower"
+  run_to turn 1 postcombat_main
+  assert untapped "Phyrexian Tower"
+}
+
+# ---- Fell the Profane // Fell Mire ------------------------------------------
+# "Destroy target creature or planeswalker." // "As this land enters, you
+# may pay 3 life. If you don't, it enters tapped. {T}: Add {B}."
+
+scenario "Fell the Profane: destroys a creature" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Murktide Regent"
+  hand A: "Fell the Profane"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fell the Profane" targeting "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Murktide Regent"
+}
+
+scenario "Fell the Profane: destroys a planeswalker" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Fell the Profane"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fell the Profane" targeting "Teferi, Time Raveler"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Teferi, Time Raveler"
+}
+
+scenario "Fell Mire: paying 3 life, it enters untapped" {
+  hand A: "Fell the Profane"
+  start turn 1 A precombat_main
+  turn 1 A: play "Fell Mire"
+  turn 1 A: accept "Fell Mire"
+  run_to turn 1 postcombat_main
+  assert untapped "Fell Mire"
+  assert life A 17
+}
+
+scenario "Fell Mire: not paying, it enters tapped" {
+  hand A: "Fell the Profane"
+  start turn 1 A precombat_main
+  turn 1 A: play "Fell Mire"
+  turn 1 A: decline "Fell Mire"
+  run_to turn 1 postcombat_main
+  assert tapped "Fell Mire"
+  assert life A 20
+}
+
+# ---- Talisman of Curiosity ---------------------------------------------------
+# "{T}: Add {C}. / {T}: Add {G} or {U}. This artifact deals 1 damage to you."
+
+scenario "Talisman of Curiosity: {G} from it costs 1 life" {
+  battlefield A: "Talisman of Curiosity"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert life A 19
+}
+
+scenario "Talisman of Curiosity: {C} from it costs no life" {
+  battlefield A: "Talisman of Curiosity"
+  hand A: "Relic of Progenitus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Relic of Progenitus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Relic of Progenitus"
+  assert life A 20
+}
+
+scenario "Talisman of Curiosity: an artifact costing {2} that taps the turn it enters" {
+  battlefield A: 2 "Forest"
+  hand A: "Talisman of Curiosity", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Talisman of Curiosity"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Talisman of Curiosity"
+  assert life A 19
+}

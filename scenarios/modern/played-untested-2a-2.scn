@@ -1,0 +1,486 @@
+# played-untested-2a-2: Modern cards in 20 to 99 of 12,463 recent tournament
+# decks that no scenario tested yet (2026-12-20), most played first.
+
+# ---- Darkbore Pathway // Slitherbore Pathway --------------------------------
+# "{T}: Add {B}." // "{T}: Add {G}."
+
+scenario "Darkbore Pathway: played as its front face, it taps for {B}" {
+  hand A: "Darkbore Pathway", "Fatal Push"
+  battlefield B: "Monastery Swiftspear"
+  start turn 1 A precombat_main
+  turn 1 A: play "Darkbore Pathway"
+  turn 1 A: cast "Fatal Push" targeting "Monastery Swiftspear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Monastery Swiftspear"
+  assert battlefield A contains "Darkbore Pathway"
+}
+
+# CR 712.12: the back face of a land MDFC is played as that face; it can't
+# make {B}.
+scenario "Slitherbore Pathway: played as its back face, it taps for {G} and not {B}" {
+  hand A: "Darkbore Pathway", "Llanowar Elves", "Fatal Push"
+  battlefield B: "Monastery Swiftspear"
+  start turn 1 A precombat_main
+  turn 1 A: play "Slitherbore Pathway"
+  illegal turn 1 A: cast "Fatal Push" targeting "Monastery Swiftspear"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Slitherbore Pathway"
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield B contains "Monastery Swiftspear"
+}
+
+# ---- Thrun, the Last Troll ---------------------------------------------------
+# "This spell can't be countered. / Hexproof / {1}{G}: Regenerate Thrun."
+
+# A spell that can't be countered may still be targeted by a counterspell;
+# it just isn't countered (CR 101.2).
+scenario "Thrun, the Last Troll: Counterspell doesn't counter it" {
+  battlefield A: 4 "Forest"
+  hand A: "Thrun, the Last Troll"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thrun, the Last Troll"
+  turn 1 B: cast "Counterspell" targeting "Thrun, the Last Troll"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thrun, the Last Troll"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "Thrun, the Last Troll: hexproof stops an opponent's Lightning Bolt" {
+  battlefield A: "Thrun, the Last Troll"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Thrun, the Last Troll"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Lightning Bolt"
+}
+
+# Regenerated, it survives a deathtouch blocker, tapped and removed from
+# combat (CR 701.19a).
+scenario "Thrun, the Last Troll: regenerates through a deathtouch blocker" {
+  battlefield A: "Thrun, the Last Troll", 2 "Forest"
+  battlefield B: "Virulent Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrun, the Last Troll"
+  turn 1 B: block "Thrun, the Last Troll" with "Virulent Emissary"
+  turn 1 declare_blockers A: activate "Thrun, the Last Troll"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thrun, the Last Troll"
+  assert tapped "Thrun, the Last Troll"
+  assert damage "Thrun, the Last Troll" 0
+  assert graveyard B contains "Virulent Emissary"
+}
+
+# Wrath of God says the creatures can't be regenerated (CR 701.19c).
+scenario "Thrun, the Last Troll: a regeneration shield doesn't save it from Wrath of God" {
+  battlefield A: "Thrun, the Last Troll", 2 "Forest"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Thrun, the Last Troll"
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Thrun, the Last Troll"
+}
+
+# ---- Gemstone Mine -----------------------------------------------------------
+# "This land enters with three mining counters on it. / {T}, Remove a
+# mining counter from this land: Add one mana of any color. If there are no
+# mining counters on this land, sacrifice it."
+
+scenario "Gemstone Mine: played, it enters with three mining counters" {
+  hand A: "Gemstone Mine"
+  start turn 1 A precombat_main
+  turn 1 A: play "Gemstone Mine"
+  run_to turn 1 postcombat_main
+  assert counters "Gemstone Mine" mining 3
+}
+
+scenario "Gemstone Mine: with two counters left, using one keeps the land" {
+  battlefield A: "Gemstone Mine" with 2 mining
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert counters "Gemstone Mine" mining 1
+  assert battlefield A contains "Gemstone Mine"
+}
+
+# Ruling: counters removed some other way don't make it sacrificed, and it
+# can't make mana after.
+scenario "Gemstone Mine: Vampire Hexmage removing its counters leaves a land that can't tap for mana" {
+  battlefield A: "Gemstone Mine" with 2 mining, "Vampire Hexmage"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Gemstone Mine"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gemstone Mine"
+  assert counters "Gemstone Mine" mining 0
+}
+
+# ---- Virulent Emissary -------------------------------------------------------
+# "Deathtouch / Whenever another creature you control enters, you gain 1
+# life."
+
+scenario "Virulent Emissary: another creature entering under your control gains 1 life" {
+  battlefield A: "Virulent Emissary", "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "Virulent Emissary: its own entering and an opponent's creature gain nothing" {
+  battlefield A: "Forest"
+  hand A: "Virulent Emissary"
+  battlefield B: "Forest"
+  hand B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Virulent Emissary"
+  run_to turn 2 postcombat_main
+  turn 2 B: cast "Llanowar Elves"
+  assert battlefield B contains "Llanowar Elves"
+  assert life A 20
+}
+
+scenario "Virulent Emissary: a token creature entering gains 1 life" {
+  battlefield A: "Virulent Emissary", 2 "Forest"
+  hand A: "Malevolent Rumble"
+  library A: 5 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Rumble"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eldrazi Spawn"
+  assert life A 21
+}
+
+scenario "Virulent Emissary: deathtouch kills a bigger blocker" {
+  battlefield A: "Virulent Emissary"
+  battlefield B: "Tarmogoyf"
+  graveyard A: "Lightning Bolt", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Emissary"
+  turn 1 B: block "Virulent Emissary" with "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert graveyard A contains "Virulent Emissary"
+}
+
+# ---- Oboro, Palace in the Clouds ---------------------------------------------
+# "{T}: Add {U}. / {1}: Return Oboro to its owner's hand."
+
+# Oboro can pay for its own return with its own mana.
+scenario "Oboro, Palace in the Clouds: taps for {U} to return itself, then is played again" {
+  battlefield A: "Oboro, Palace in the Clouds"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oboro, Palace in the Clouds"
+  turn 1 A: wait
+  turn 1 A: play "Oboro, Palace in the Clouds"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Oboro, Palace in the Clouds"
+  assert untapped "Oboro, Palace in the Clouds"
+}
+
+scenario "Oboro, Palace in the Clouds: returned to hand in response to land destruction" {
+  battlefield A: "Oboro, Palace in the Clouds", "Island"
+  battlefield B: "Fulminator Mage"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Fulminator Mage" targeting "Oboro, Palace in the Clouds"
+  turn 2 A: activate "Oboro, Palace in the Clouds" in response to "Fulminator Mage"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Oboro, Palace in the Clouds"
+  assert graveyard A count 0
+}
+
+# ---- Selesnya Sanctuary ------------------------------------------------------
+# "This land enters tapped. / When this land enters, return a land you
+# control to its owner's hand. / {T}: Add {G}{W}."
+
+scenario "Selesnya Sanctuary: enters tapped and returns another land" {
+  battlefield A: "Forest"
+  hand A: "Selesnya Sanctuary"
+  start turn 1 A precombat_main
+  turn 1 A: play "Selesnya Sanctuary"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert tapped "Selesnya Sanctuary"
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Forest"
+}
+
+# Ruling: with no other land, it returns itself.
+scenario "Selesnya Sanctuary: with no other land it returns itself" {
+  hand A: "Selesnya Sanctuary"
+  start turn 1 A precombat_main
+  turn 1 A: play "Selesnya Sanctuary"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Selesnya Sanctuary"
+  assert battlefield A count 0
+}
+
+scenario "Selesnya Sanctuary: taps for {G}{W}" {
+  battlefield A: "Selesnya Sanctuary"
+  hand A: "Knight of Autumn"
+  battlefield A: "Forest", "Forest"
+  battlefield B: "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Knight of Autumn"
+  turn 1 A: trigger "Knight of Autumn" mode 2 targeting "Chalice of the Void"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Knight of Autumn"
+  assert graveyard B contains "Chalice of the Void"
+}
+
+# ---- Ruin Crab ---------------------------------------------------------------
+# "Landfall — Whenever a land you control enters, each opponent mills three
+# cards."
+
+scenario "Ruin Crab: playing a land mills the opponent three" {
+  battlefield A: "Ruin Crab"
+  hand A: "Island"
+  library B: 5 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 3
+  assert library B count 2
+}
+
+# A fetch land is two lands entering: six cards.
+scenario "Ruin Crab: a fetch land and the land it fetches mill six" {
+  battlefield A: "Ruin Crab"
+  hand A: "Polluted Delta"
+  library A: "Island", "Swamp"
+  library B: 8 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Polluted Delta"
+  turn 1 A: wait
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 6
+}
+
+scenario "Ruin Crab: an opponent's land doesn't trigger it" {
+  battlefield A: "Ruin Crab"
+  hand B: "Island"
+  library A: 5 "Lightning Bolt"
+  library B: 5 "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: play "Island"
+  run_to turn 2 postcombat_main
+  assert graveyard B count 0
+  assert graveyard A count 0
+}
+
+# A two-Crab board mills six off one land.
+scenario "Ruin Crab: two Crabs each trigger" {
+  battlefield A: 2 "Ruin Crab"
+  hand A: "Island"
+  library B: 8 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 6
+}
+
+# ---- Ox of Agonas ------------------------------------------------------------
+# "When this creature enters, discard your hand, then draw three cards. /
+# Escape—{R}{R}, Exile eight other cards from your graveyard. / This
+# creature escapes with a +1/+1 counter on it."
+
+scenario "Ox of Agonas: cast from hand, it discards the hand and draws three" {
+  battlefield A: 5 "Mountain"
+  hand A: "Ox of Agonas", "Lightning Bolt", "Shock"
+  library A: "Counterspell", "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ox of Agonas"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Counterspell"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Shock"
+  assert pt "Ox of Agonas" 4 2
+}
+
+# Ruling: with an empty hand it still draws three. Escaped, it has a +1/+1
+# counter.
+scenario "Ox of Agonas: escapes for {R}{R} and eight other cards, with a +1/+1 counter" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Ox of Agonas", 8 "Lightning Bolt"
+  library A: "Counterspell", "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ox of Agonas" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ox of Agonas"
+  assert counters "Ox of Agonas" +1/+1 1
+  assert pt "Ox of Agonas" 5 3
+  assert exile A count 8
+  assert hand A count 3
+}
+
+scenario "Ox of Agonas: with seven other cards in the graveyard it can't escape" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Ox of Agonas", 7 "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ox of Agonas" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ox of Agonas"
+}
+
+# ---- Quirion Ranger ----------------------------------------------------------
+# "Return a Forest you control to its owner's hand: Untap target creature.
+# Activate only once each turn."
+
+scenario "Quirion Ranger: returns a Forest to untap Noble Hierarch" {
+  battlefield A: "Quirion Ranger", "Noble Hierarch" tapped, "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Quirion Ranger" targeting "Noble Hierarch"
+  run_to turn 1 postcombat_main
+  assert untapped "Noble Hierarch"
+  assert hand A contains "Forest"
+}
+
+scenario "Quirion Ranger: only once each turn" {
+  battlefield A: "Quirion Ranger", "Noble Hierarch" tapped, 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Quirion Ranger" targeting "Noble Hierarch"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Quirion Ranger" targeting "Noble Hierarch"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert hand A count 1
+}
+
+# Ruling: any land with the subtype Forest may be returned.
+scenario "Quirion Ranger: a Breeding Pool is a Forest it can return" {
+  battlefield A: "Quirion Ranger", "Grizzly Bears" tapped, "Breeding Pool"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Quirion Ranger" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Breeding Pool"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Quirion Ranger: without a Forest it can't be activated" {
+  battlefield A: "Quirion Ranger", "Grizzly Bears" tapped, "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Quirion Ranger" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+}
+
+# ---- Chancellor of the Tangle ------------------------------------------------
+# "You may reveal this card from your opening hand. If you do, at the
+# beginning of your first main phase of the game, add {G}."
+
+scenario "Chancellor of the Tangle: revealed, it gives {G} in the first main phase" {
+  opening hand
+  hand A: "Chancellor of the Tangle", "Llanowar Elves"
+  turn 1 A: accept "Chancellor of the Tangle"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert hand A contains "Chancellor of the Tangle"
+}
+
+scenario "Chancellor of the Tangle: not revealed, no mana" {
+  opening hand
+  hand A: "Chancellor of the Tangle", "Llanowar Elves"
+  turn 1 A: decline "Chancellor of the Tangle"
+  illegal turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+}
+
+# The player on the draw gets it in their first main phase, on turn 2.
+scenario "Chancellor of the Tangle: the player on the draw gets {G} on their first turn" {
+  opening hand
+  hand B: "Chancellor of the Tangle", "Llanowar Elves"
+  turn 1 B: accept "Chancellor of the Tangle"
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Chancellor of the Tangle: the mana comes only in the first main phase of the game" {
+  opening hand
+  hand A: "Chancellor of the Tangle", "Llanowar Elves"
+  turn 1 A: accept "Chancellor of the Tangle"
+  illegal turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Llanowar Elves"
+}
+
+scenario "Chancellor of the Tangle: a 6/7 with reach and vigilance" {
+  battlefield A: "Chancellor of the Tangle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Chancellor of the Tangle"
+  run_to turn 1 postcombat_main
+  assert untapped "Chancellor of the Tangle"
+  assert life B 14
+  assert has "Chancellor of the Tangle" reach
+}
+
+# ---- Jennifer Walters // The Sensational She-Hulk ---------------------------
+# "Your opponents can't cast spells during your turn. / {3}{G}{W}{W}:
+# Transform Jennifer Walters. Activate only as a sorcery." // "Reach,
+# trample / Your opponents can't cast spells during your turn. / Whenever a
+# creature you control is dealt damage, you may have The Sensational
+# She-Hulk deal that much damage to any target. Do this only once each
+# turn."
+
+scenario "Jennifer Walters: the opponent can't cast a spell during her controller's turn" {
+  battlefield A: "Jennifer Walters", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Jennifer Walters: the opponent casts spells on their own turn" {
+  battlefield A: "Jennifer Walters"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Jennifer Walters"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Jennifer Walters"
+}
+
+scenario "Jennifer Walters: transforms for six as a sorcery" {
+  battlefield A: "Jennifer Walters", 3 "Forest", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jennifer Walters"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Sensational She-Hulk"
+  assert pt "The Sensational She-Hulk" 6 6
+  assert has "The Sensational She-Hulk" trample
+}
+
+# The damage to the Bears is reflected once; a second hit the same turn isn't.
+scenario "The Sensational She-Hulk: damage to a creature she controls is dealt again, once each turn" {
+  battlefield A: "The Sensational She-Hulk", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: trigger "The Sensational She-Hulk" targeting player B
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 17
+  assert life A 20
+  assert damage "Hill Giant" 2
+  assert damage "The Sensational She-Hulk" 0
+}

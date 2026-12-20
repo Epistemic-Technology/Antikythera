@@ -1,0 +1,516 @@
+# played-untested-2a-5: Modern cards in 20 to 99 of 12,463 recent tournament
+# decks that no scenario tested yet (2026-12-20), most played first.
+
+# ---- Legion Leadership // Legion Stronghold ---------------------------------
+# "Until end of turn, double target creature's power and it gains first
+# strike." // "This land enters tapped. {T}: Add {R} or {W}."
+
+# Ruling: it gets +X/+0, X its power as the spell resolves.
+scenario "Legion Leadership: doubles an attacker's power and gives first strike" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  hand A: "Legion Leadership"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Legion Leadership" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 6 3
+  assert has "Hill Giant" first_strike
+  assert damage "Hill Giant" 0
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Doubling is +X/+0 fixed on resolution: a later pump isn't doubled.
+scenario "Legion Leadership: a pump after it resolves is not doubled" {
+  battlefield A: 3 "Mountain", "Blazing Rootwalla"
+  hand A: "Legion Leadership"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Legion Leadership" targeting "Blazing Rootwalla"
+  turn 1 A: wait
+  turn 1 A: activate "Blazing Rootwalla"
+  run_to turn 1 postcombat_main
+  assert pt "Blazing Rootwalla" 4 1
+}
+
+scenario "Legion Stronghold: played as its back face, it enters tapped" {
+  hand A: "Legion Leadership"
+  start turn 1 A precombat_main
+  turn 1 A: play "Legion Stronghold"
+  run_to turn 1 postcombat_main
+  assert tapped "Legion Stronghold"
+}
+
+# ---- The Underworld Cookbook -------------------------------------------------
+# "{T}, Discard a card: Create a Food token. / {4}, {T}, Sacrifice this
+# artifact: Return target creature card from your graveyard to your hand."
+
+scenario "The Underworld Cookbook: discards a card to make a Food" {
+  battlefield A: "The Underworld Cookbook"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Underworld Cookbook" discarding "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Food"
+  assert graveyard A contains "Forest"
+  assert tapped "The Underworld Cookbook"
+}
+
+# A madness card discarded to pay the cost is cast for its madness cost.
+scenario "The Underworld Cookbook: discarding Blazing Rootwalla casts it for madness" {
+  battlefield A: "The Underworld Cookbook"
+  hand A: "Blazing Rootwalla"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Underworld Cookbook" discarding "Blazing Rootwalla"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Blazing Rootwalla"
+  assert battlefield A contains "Food"
+}
+
+scenario "The Underworld Cookbook: sacrificed for {4}, it returns a creature card" {
+  battlefield A: "The Underworld Cookbook", 4 "Swamp"
+  graveyard A: "Grizzly Bears", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Underworld Cookbook" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "The Underworld Cookbook"
+}
+
+scenario "The Underworld Cookbook: an instant card can't be returned" {
+  battlefield A: "The Underworld Cookbook", 4 "Swamp"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "The Underworld Cookbook" ability 2 targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Underworld Cookbook"
+}
+
+# ---- Damping Matrix ----------------------------------------------------------
+# "Activated abilities of artifacts and creatures can't be activated unless
+# they're mana abilities."
+
+scenario "Damping Matrix: Walking Ballista can't remove a counter to ping" {
+  battlefield A: "Walking Ballista" with 2 +1/+1
+  battlefield B: "Damping Matrix"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+# Ruling: mana abilities still work.
+scenario "Damping Matrix: a creature's mana ability still works" {
+  battlefield A: "Noble Hierarch"
+  hand A: "Llanowar Elves"
+  battlefield B: "Damping Matrix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+# Lands and planeswalkers that are neither artifacts nor creatures are
+# unaffected.
+scenario "Damping Matrix: a land's activated ability is unaffected" {
+  battlefield A: "Barbarian Ring", "Mountain"
+  graveyard A: 7 "Lightning Bolt"
+  battlefield B: "Damping Matrix"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Barbarian Ring" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Damping Matrix: equip and a creature's sacrifice ability are stopped" {
+  battlefield A: "Bone Saw", "Fulminator Mage", "Plains"
+  battlefield B: "Damping Matrix", "Urza's Saga"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Bone Saw" targeting "Fulminator Mage"
+  illegal turn 1 A: activate "Fulminator Mage" targeting "Urza's Saga"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Urza's Saga"
+}
+
+# Ruling: triggered abilities are unaffected.
+scenario "Damping Matrix: triggered abilities still trigger" {
+  battlefield A: "Virulent Emissary", "Forest"
+  hand A: "Llanowar Elves"
+  battlefield B: "Damping Matrix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "Damping Matrix: a planeswalker's loyalty ability is unaffected" {
+  battlefield A: "Liliana of the Veil"
+  hand A: "Forest"
+  hand B: "Lightning Bolt"
+  battlefield B: "Damping Matrix"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 4
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# ---- Eternal Witness ---------------------------------------------------------
+# "When this creature enters, you may return target card from your
+# graveyard to your hand."
+
+scenario "Eternal Witness: returns a card from the graveyard to hand" {
+  battlefield A: 3 "Forest"
+  hand A: "Eternal Witness"
+  graveyard A: "Lightning Bolt", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eternal Witness"
+  turn 1 A: trigger "Eternal Witness" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert graveyard A count 1
+}
+
+scenario "Eternal Witness: an opponent's graveyard card can't be the target" {
+  battlefield A: 3 "Forest"
+  hand A: "Eternal Witness"
+  graveyard B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eternal Witness"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert hand A count 0
+}
+
+# A card exiled in response is gone: nothing returns (CR 608.2b).
+scenario "Eternal Witness: the target exiled in response, nothing returns" {
+  battlefield A: 3 "Forest"
+  hand A: "Eternal Witness"
+  graveyard A: "Lightning Bolt"
+  battlefield B: "Relic of Progenitus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eternal Witness"
+  turn 1 B: activate "Relic of Progenitus" targeting player A in response to "Eternal Witness"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert hand A count 0
+}
+
+# ---- Mockingbird -------------------------------------------------------------
+# "Flying / You may have this creature enter as a copy of any creature on
+# the battlefield with mana value less than or equal to the amount of mana
+# spent to cast this creature, except it's a Bird in addition to its other
+# types and it has flying."
+
+scenario "Mockingbird: X=2, three mana spent, it copies Eternal Witness and gets its enters trigger" {
+  battlefield A: 3 "Island", "Eternal Witness"
+  hand A: "Mockingbird"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mockingbird" x 2
+  turn 1 A: copy "Eternal Witness"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Eternal Witness"
+  assert has newest A "Eternal Witness" flying
+  assert is newest A "Eternal Witness" bird
+  assert is newest A "Eternal Witness" shaman
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Mockingbird: with two mana spent it can't copy a mana value 3 creature" {
+  battlefield A: 2 "Island", "Eternal Witness"
+  hand A: "Mockingbird"
+  start turn 1 A precombat_main
+  # Nothing on the battlefield qualifies, so there is no copy choice.
+  turn 1 A: cast "Mockingbird" x 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Eternal Witness"
+  assert battlefield A contains "Mockingbird"
+}
+
+scenario "Mockingbird: an opponent's creature may be copied" {
+  battlefield A: 3 "Island"
+  hand A: "Mockingbird"
+  battlefield B: "Tarmogoyf"
+  graveyard A: "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mockingbird" x 2
+  turn 1 A: copy "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tarmogoyf"
+  assert has A "Tarmogoyf" flying
+}
+
+scenario "Mockingbird: copying nothing, a 1/1 flying Bird" {
+  battlefield A: "Island"
+  battlefield B: "Ragavan, Nimble Pilferer"
+  hand A: "Mockingbird"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mockingbird"
+  turn 1 A: copy nothing
+  run_to turn 1 postcombat_main
+  assert pt "Mockingbird" 1 1
+  assert has "Mockingbird" flying
+}
+
+# ---- Waterlogged Grove -------------------------------------------------------
+# "{T}, Pay 1 life: Add {G} or {U}. / {1}, {T}, Sacrifice this land: Draw a
+# card."
+
+scenario "Waterlogged Grove: its {U} costs 1 life" {
+  battlefield A: "Waterlogged Grove", "Island"
+  hand A: "Counterspell"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Waterlogged Grove: sacrificed for {1} to draw a card" {
+  battlefield A: "Waterlogged Grove", "Forest"
+  library A: "Counterspell", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Waterlogged Grove" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Counterspell"
+  assert graveyard A contains "Waterlogged Grove"
+  assert life A 20
+}
+
+# ---- Annul -------------------------------------------------------------------
+# "Counter target artifact or enchantment spell."
+
+scenario "Annul: counters an artifact spell" {
+  battlefield A: "Island"
+  hand A: "Annul"
+  battlefield B: 3 "Plains"
+  hand B: "Chalice of the Void"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Chalice of the Void" x 1
+  turn 2 A: cast "Annul" targeting "Chalice of the Void"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Chalice of the Void"
+}
+
+scenario "Annul: counters an enchantment spell" {
+  battlefield A: "Island"
+  hand A: "Annul"
+  battlefield B: 3 "Mountain"
+  hand B: "Blood Moon"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blood Moon"
+  turn 2 A: cast "Annul" targeting "Blood Moon"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Blood Moon"
+}
+
+scenario "Annul: a nonartifact creature spell can't be the target" {
+  battlefield A: "Island"
+  hand A: "Annul"
+  battlefield B: 2 "Forest"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  illegal turn 2 A: cast "Annul" targeting "Tarmogoyf"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Tarmogoyf"
+}
+
+# An artifact creature spell is an artifact spell.
+scenario "Annul: counters an artifact creature spell" {
+  battlefield A: "Island"
+  hand A: "Annul"
+  battlefield B: 2 "Plains"
+  hand B: "Walking Ballista"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Walking Ballista" x 1
+  turn 2 A: cast "Annul" targeting "Walking Ballista"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+}
+
+# ---- Golgari Rot Farm --------------------------------------------------------
+# "This land enters tapped. / When this land enters, return a land you
+# control to its owner's hand. / {T}: Add {B}{G}."
+
+scenario "Golgari Rot Farm: enters tapped and returns a land" {
+  battlefield A: "Swamp"
+  hand A: "Golgari Rot Farm"
+  start turn 1 A precombat_main
+  turn 1 A: play "Golgari Rot Farm"
+  run_to turn 1 postcombat_main
+  assert tapped "Golgari Rot Farm"
+  assert hand A contains "Swamp"
+}
+
+scenario "Golgari Rot Farm: with no other land it returns itself" {
+  hand A: "Golgari Rot Farm"
+  start turn 1 A precombat_main
+  turn 1 A: play "Golgari Rot Farm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Golgari Rot Farm"
+}
+
+scenario "Golgari Rot Farm: taps for {B}{G}" {
+  battlefield A: "Golgari Rot Farm", "Forest"
+  hand A: "Eternal Witness"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eternal Witness"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eternal Witness"
+}
+
+# ---- Knight of Autumn --------------------------------------------------------
+# "When this creature enters, choose one — • Put two +1/+1 counters on this
+# creature. • Destroy target artifact or enchantment. • You gain 4 life."
+
+scenario "Knight of Autumn: two +1/+1 counters" {
+  battlefield A: "Forest", "Plains", "Forest"
+  hand A: "Knight of Autumn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Knight of Autumn"
+  turn 1 A: trigger "Knight of Autumn" mode 1
+  run_to turn 1 postcombat_main
+  assert pt "Knight of Autumn" 4 3
+}
+
+scenario "Knight of Autumn: destroys Blood Moon" {
+  battlefield A: "Forest", "Plains", "Forest"
+  hand A: "Knight of Autumn"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Knight of Autumn"
+  turn 1 A: trigger "Knight of Autumn" mode 2 targeting "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Blood Moon"
+  assert pt "Knight of Autumn" 2 1
+}
+
+scenario "Knight of Autumn: gains 4 life" {
+  battlefield A: "Forest", "Plains", "Forest"
+  hand A: "Knight of Autumn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Knight of Autumn"
+  turn 1 A: trigger "Knight of Autumn" mode 3
+  run_to turn 1 postcombat_main
+  assert life A 24
+}
+
+# ---- Casey Jones, Vigilante --------------------------------------------------
+# "When Casey Jones enters, draw three cards. At the beginning of your next
+# upkeep, discard three cards at random."
+
+scenario "Casey Jones, Vigilante: draws three, then discards three at random in the next upkeep" {
+  battlefield A: 3 "Mountain"
+  hand A: "Casey Jones, Vigilante"
+  library A: "Lightning Bolt", "Shock", "Counterspell", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Casey Jones, Vigilante"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  run_to turn 3 precombat_main
+  assert graveyard A count 3
+  assert hand A count 1
+  assert hand A contains "Island"
+}
+
+# "Your next upkeep", not the opponent's.
+scenario "Casey Jones, Vigilante: the opponent's upkeep in between doesn't make it discard" {
+  battlefield A: 3 "Mountain"
+  hand A: "Casey Jones, Vigilante"
+  library A: "Lightning Bolt", "Shock", "Counterspell", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Casey Jones, Vigilante"
+  run_to turn 2 end
+  assert hand A count 3
+  assert graveyard A count 0
+}
+
+scenario "Casey Jones, Vigilante: with more cards in hand, three of them go" {
+  battlefield A: 3 "Mountain"
+  hand A: "Casey Jones, Vigilante", "Plains", "Plains"
+  library A: "Lightning Bolt", "Shock", "Counterspell", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Casey Jones, Vigilante"
+  run_to turn 3 precombat_main
+  assert graveyard A count 3
+  assert hand A count 3
+}
+
+# ---- Mai, Scornful Striker ---------------------------------------------------
+# "First strike / Whenever a player casts a noncreature spell, they lose 2
+# life."
+
+scenario "Mai, Scornful Striker: the opponent casting a noncreature spell loses 2" {
+  battlefield A: "Mai, Scornful Striker"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert life A 17
+}
+
+scenario "Mai, Scornful Striker: its controller loses 2 for its own noncreature spell" {
+  battlefield A: "Mai, Scornful Striker", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 17
+}
+
+scenario "Mai, Scornful Striker: a creature spell costs no life" {
+  battlefield A: "Mai, Scornful Striker"
+  battlefield B: "Forest"
+  hand B: "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+# ---- Warren Soultrader -------------------------------------------------------
+# "Pay 1 life, Sacrifice another creature: Create a Treasure token."
+
+scenario "Warren Soultrader: sacrifices another creature and pays 1 life for a Treasure" {
+  battlefield A: "Warren Soultrader", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warren Soultrader" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treasure"
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 19
+}
+
+# "Another": it can't sacrifice itself.
+scenario "Warren Soultrader: alone, it can't be activated" {
+  battlefield A: "Warren Soultrader"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Warren Soultrader"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+}
+
+# In response to removal, the doomed creature becomes a Treasure.
+scenario "Warren Soultrader: a creature targeted by removal is sacrificed in response" {
+  battlefield A: "Warren Soultrader", "Grizzly Bears", "Blood Artist"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: activate "Warren Soultrader" sacrificing "Grizzly Bears" in response to "Lightning Bolt"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Treasure"
+  assert graveyard B contains "Lightning Bolt"
+  assert life A 20
+  assert life B 19
+}
