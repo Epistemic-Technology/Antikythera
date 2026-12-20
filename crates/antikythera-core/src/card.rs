@@ -18898,6 +18898,8 @@ impl CardDef {
             || many(&self.splice)
             || many(&self.flashback)
             || self.morph.as_ref().is_some_and(|m| m.0.picks_many())
+            // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix).
+            || self.bestow_evidence > 0
             || self.alt_cost.as_ref().is_some_and(|a| {
                 a.cost.picks_many()
                     || (a.count > 1 && matches!(a.cost.sacrifice, Some(SacCost::Filter(_))))

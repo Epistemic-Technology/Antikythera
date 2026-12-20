@@ -16,11 +16,11 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 182 |
-| 3. The engine chooses for the player | 49 |
+| 2. Wrong in a specific interaction | 183 |
+| 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 129 |
+| 6. Card-language traps | 130 |
 | 7. Tools and performance | 50 |
 
 ## 1. Wrong in ordinary play
@@ -518,6 +518,11 @@ touch the most played cards come first.
   Aura's enchant ability only, so a blue Aura can be found for a creature
   with protection from blue; it should not be findable (CR 303.4a, 702.16c),
   and the creature keeps the search's other legal choices.
+- **Dreams of Steel and Oil exiles the hand's card before the graveyard's is
+  chosen.** Both cards should be chosen, then exiled together (CR 608.2c);
+  the hand's card is already in exile when the graveyard choice is made, so
+  an ability that watches for exiled cards sees two events, not one. The
+  cards exiled are the same.
 - **Aven Mindcensor limits only the searches known to the engine.**
   `Effect::Search`, Signal the Clans and the name searches see the top four,
   but Turtles Forever's search (`Effect::FromOutside`) sees the whole library.
@@ -836,10 +841,6 @@ hand first.
   greatest (Ob Nixilis, the Adversary: the copy's starting loyalty), never
   worse for the player except where they want the copy to die (`Flow::
   ChoosingCasualty`, `CASUALTY_X`).
-- **The cards a collect evidence cost exiles are the engine's pick.** The
-  greatest mana values first (`collect_evidence`); the player should choose
-  which graveyard cards to exile (CR 701.59a). Detective's Phoenix's bestow
-  cost, and every other collect evidence cost and effect.
 - **A tap-cost pick isn't asked when the engine's first pick leaves the mana
   unpayable among more than twelve candidates.** For "tap N untapped
   <filter> you control" with a mana cost too, `tap_picks_where` searches for
@@ -1658,6 +1659,11 @@ same wording. The fix is usually for the compiler to refuse the form.
   (Blood on the Snow, not in).
 - **An `otherwise` after an `if ... revealed this way` check isn't the negated
   check.** The `otherwise` branch does not run exactly when the check fails.
+- **A sentence holding the word `chosen` is read as a `... chosen` act.**
+  `return <N> ...` with `chosen` in the next eight words and `puts all ...`
+  with it in the next twelve (`parse.rs`) take the controller-chooses forms,
+  so a later phrase such as "of the chosen kind" gives a misleading error.
+  Abundant Harvest is written `card of selected kind` for that reason.
 - **An "If you do" after a target check reads the check, not an earlier
   optional action.** With `if target 1 is ...` between the optional action and
   `if you do`, the "if you do" tests the target check. No card has that order.

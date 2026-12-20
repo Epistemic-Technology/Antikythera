@@ -166,6 +166,24 @@ scenario "Surveillance Monitor: the player collects the small cards as evidence"
   assert battlefield A contains "Thopter"
 }
 
+scenario "Detective's Phoenix bestowed: the player chooses the evidence" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  graveyard A: "Detective's Phoenix", "Hill Giant", "Llanowar Elves", "Opt", "Colossal Dreadmaw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detective's Phoenix" from graveyard bestowed targeting "Grizzly Bears"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  turn 1 A: wait
+  turn 1 A: check attached "Detective's Phoenix" to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Colossal Dreadmaw"
+  assert exile A contains "Hill Giant"
+  assert exile A contains "Opt"
+  assert exile A contains "Llanowar Elves"
+}
+
 scenario "Surveillance Monitor unscripted: the greatest mana value is collected" {
   battlefield A: 4 "Island"
   graveyard A: "Hill Giant", "Grizzly Bears", "Llanowar Elves", "Opt"
