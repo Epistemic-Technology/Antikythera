@@ -10013,6 +10013,7 @@ impl Compiler<'_> {
                 what,
                 kind,
                 on_resolve,
+                ..
             } => {
                 out.push(CoreEffect::ExileWithCounter {
                     what: r(*what),

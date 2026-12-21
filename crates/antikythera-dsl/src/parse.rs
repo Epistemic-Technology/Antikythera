@@ -5505,6 +5505,7 @@ impl P {
                 } else {
                     None
                 };
+                let among = counter.is_some() && self.eat_word("among");
                 let once = self.eat_word("once");
                 let once_late = once && self.eat_word("late");
                 let free = self.eat_word("free");
@@ -5512,6 +5513,7 @@ impl P {
                 let mut more = crate::ast::PlayExiledMore {
                     counter,
                     not_owned,
+                    among,
                     once,
                     once_late,
                     free,
@@ -22912,10 +22914,13 @@ impl P {
                 // card or spell).
                 if self.in_trigger
                     && (self.at_words(&["it", "from", "graveyard", "with"])
-                        || self.at_words(&["that", "card", "with"]))
+                        || self.at_words(&["that", "card", "with"])
+                        || (self.at_words(&["it", "with"])
+                            && self.word_at(3).as_deref() == Some("counter")))
                 {
                     let on_resolve = self.eat_words(&["that", "card", "with"]);
-                    if !on_resolve {
+                    let bare = !on_resolve && self.eat_words(&["it", "with"]);
+                    if !on_resolve && !bare {
                         self.pos += 4;
                     }
                     let kind = self.counter_kind()?;
@@ -22927,6 +22932,7 @@ impl P {
                         what: Recipient::TriggeringObject,
                         kind,
                         on_resolve,
+                        bare,
                     });
                 }
                 // `exile that spell suspended 4` (Taigam, Master

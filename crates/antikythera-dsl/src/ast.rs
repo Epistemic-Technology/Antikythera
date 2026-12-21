@@ -5034,6 +5034,10 @@ pub struct PlayExiledMore {
     /// (`PlayExiledMore::counter`); `not owned`: "cards you don't own".
     pub counter: Option<antikythera_core::card::CounterKind>,
     pub not_owned: bool,
+    /// `among` with a counter: "You may play lands and cast spells from
+    /// among cards you own in exile with croak counters on them."
+    /// (Grolnok, the Omnivore; wording only).
+    pub among: bool,
 }
 
 /// A turn-log count (`TurnEvent`) the card language words by its own
@@ -11524,6 +11528,10 @@ pub enum Effect {
         what: Recipient,
         kind: antikythera_core::card::CounterKind,
         on_resolve: bool,
+        /// `exile it with croak counter`: "exile it with a croak counter on
+        /// it" (Grolnok, the Omnivore; the card in your graveyard; wording
+        /// only).
+        bare: bool,
     },
     /// `unlock a locked door of <recipient>`, `unlock a locked door of a
     /// Room you control` (`own`), `lock or unlock a door of <recipient>`

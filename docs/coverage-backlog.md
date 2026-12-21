@@ -24,7 +24,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Casting and costs | 36 | 214 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 155 |
-| Triggered abilities | 60 | 222 |
+| Triggered abilities | 60 | 221 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
@@ -45,7 +45,7 @@ open faults are in `KNOWN-ISSUES.md`.
 2. One-off cost parts, each needing a cost form of its own (30; casting and costs)
 3. Triggers on keyword actions and events that have no trigger (23; triggered abilities)
 4. Cost changes by a count, a target or a property the cost modifier can't take (22; casting and costs)
-5. Zone-move triggers with zones or filters the trigger can't name (18; triggered abilities)
+5. Zone-move triggers with zones or filters the trigger can't name (17; triggered abilities)
 6. Counts and amounts the language lacks, one per card (20; counts, conditions and one-off effects)
 7. A trigger on a player attacking, or on a creature attacking one of your opponents (19; triggered abilities)
 8. Random choices (19; choices and randomness)
@@ -497,7 +497,7 @@ open faults are in `KNOWN-ISSUES.md`.
   embalm ability activated); Tom Bombadil (a final chapter ability resolves);
   Corruption of Towashi (another permanent transforms "or enters
   transformed").
-- **Zone-move triggers with zones or filters the trigger can't name.** [15]
+- **Zone-move triggers with zones or filters the trigger can't name.** [14]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
   graveyard from a library"; "exiled from the battlefield" or from a graveyard
@@ -505,8 +505,7 @@ open faults are in `KNOWN-ISSUES.md`.
   the permanent's owner. Cards: Bridge from Below; Ultron's Auxiliary; Ultron
   the Annihilator; Disa the Restless; Desert Warfare; Planar Void; Captain
   Marvel, Shooting Star; The War Doctor; Wan Shi Tong, All-Knowing; Dutiful
-  Knowledge Seeker; Grolnok, the Omnivore ("into your graveyard from your
-  library", also croak counters on exiled cards); Lazav, Dimir Mastermind
+  Knowledge Seeker; Lazav, Dimir Mastermind
   ("into an opponent's graveyard from anywhere"); Urza's Sylex ("put into exile from the
   battlefield"); Stonebinder's Familiar (exile batches from libraries and
   graveyards); Ashnod's Intervention (granted by a spell: "into a

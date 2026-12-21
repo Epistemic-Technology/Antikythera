@@ -13643,10 +13643,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "exile that card with a dream counter on it instead of putting
         // it into your graveyard as it resolves".
         Effect::ExileWithCounter {
-            kind, on_resolve, ..
+            kind,
+            on_resolve,
+            bare,
+            ..
         } => {
             let c = counters(Num::N(1), *kind);
-            Clause::imperative(if *on_resolve {
+            Clause::imperative(if *bare {
+                format!("exile it with {c} on it")
+            } else if *on_resolve {
                 format!(
                     "exile that card with {c} on it instead of putting it into your graveyard as it resolves"
                 )
@@ -44781,6 +44786,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     whose
                 };
                 let verb = if *lands && all { "play" } else { "cast" };
+                if more.among {
+                    let what = if *lands && all {
+                        "play lands and cast spells"
+                    } else {
+                        "cast spells"
+                    };
+                    return format!(
+                        "{lead} may {what} from among {whose} in exile with {} counters on them.",
+                        k.name()
+                    );
+                }
                 let mut s = format!(
                     "{lead} may {verb} {whose} with {} counters on them from exile",
                     k.name()

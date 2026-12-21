@@ -3505,6 +3505,7 @@ impl Decompiler<'_> {
                 what: r(*what),
                 kind: *kind,
                 on_resolve: *on_resolve,
+                bare: false,
             },
             CoreEffect::Door { what, own, lock } => Effect::Door {
                 what: r(*what),
@@ -5318,6 +5319,7 @@ impl Decompiler<'_> {
                     this_turn: more.this_turn,
                     counter: more.counter,
                     not_owned: more.not_owned,
+                    among: false,
                     the_card: false,
                     condition: more
                         .condition

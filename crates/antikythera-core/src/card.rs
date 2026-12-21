@@ -6307,6 +6307,8 @@ pub enum CounterKind {
     Suspect,
     /// The One Ring.
     Burden,
+    /// Grolnok, the Omnivore.
+    Croak,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -6369,7 +6371,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 144] = [
+    pub const NAMED: [(&'static str, CounterKind); 145] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -6514,6 +6516,7 @@ impl CounterKind {
         ("judgment", CounterKind::Judgment),
         ("suspect", CounterKind::Suspect),
         ("burden", CounterKind::Burden),
+        ("croak", CounterKind::Croak),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds

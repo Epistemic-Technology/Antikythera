@@ -456,3 +456,30 @@ scenario "Enigma Sphinx controlled by a player who doesn't own it stays in its o
   assert graveyard B contains "Enigma Sphinx"
   assert library B count 3
 }
+
+scenario "Grolnok mills three when a Frog attacks, exiles the permanent cards with croak counters, and they can be played" {
+  battlefield A: "Grolnok, the Omnivore"
+  library A: "Forest", "Lightning Bolt", "Grizzly Bears", "Island"
+  start turn 3 A begin_combat
+  turn 3 A: attack "Grolnok, the Omnivore"
+  run_through turn 3 combat_damage
+  assert exile A contains "Forest"
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A contains "Lightning Bolt"
+  assert counters "Forest" croak 1
+  turn 3 postcombat_main A: play "Forest"
+  run_to turn 3 end
+  assert battlefield A contains "Forest"
+}
+
+scenario "Grolnok: a spell exiled with a croak counter is cast from exile" {
+  battlefield A: "Grolnok, the Omnivore", "Forest", "Forest"
+  library A: "Grizzly Bears", "Island", "Island"
+  start turn 3 A begin_combat
+  turn 3 A: attack "Grolnok, the Omnivore"
+  run_through turn 3 combat_damage
+  assert exile A count 3
+  turn 3 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+}

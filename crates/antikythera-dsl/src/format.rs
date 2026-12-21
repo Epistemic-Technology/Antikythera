@@ -1760,6 +1760,9 @@ impl Fmt {
                 self.recipient(*what, t)
             ),
             Effect::ExileWithCounter {
+                kind, bare: true, ..
+            } => format!("exile it with {}", counter(*kind, Num::N(1))),
+            Effect::ExileWithCounter {
                 kind, on_resolve, ..
             } => {
                 if *on_resolve {
@@ -15791,6 +15794,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if let Some(k) = more.counter {
                 let _ = write!(s, " with {} counter", k.name());
+            }
+            if more.among {
+                s.push_str(" among");
             }
             if more.once {
                 s.push_str(" once");
