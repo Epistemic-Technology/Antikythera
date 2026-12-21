@@ -55,6 +55,13 @@ passes when the action is legal but one of the scripted targets is not,
 or is never asked for (checked by taking the action on a copy of the
 game, with the scripted X).
 
+While one player controls another (Mindslaver, CR 723), the controlled
+player's decisions are the controlling player's, so their lines are too:
+`turn 4 A: cast "Grizzly Bears"` casts B's card during B's turn that A
+controls, and `turn 4 A: attack`, `choose`, `trigger` and the rest answer
+B's decisions. A `cast` or `activate` line naming a card or permanent of
+only one of the two players waits for that player's decision.
+
 | Action | Default step | Notes |
 |---|---|---|
 | `play "Forest"` | `precombat_main` | Play a land from hand. |

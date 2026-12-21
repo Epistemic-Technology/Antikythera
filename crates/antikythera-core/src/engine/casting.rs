@@ -12556,12 +12556,14 @@ impl GameState {
         let p = ctx.controller;
         let fits =
             |d: &crate::card::CardDef| !legendary_creature || (d.is_creature() && d.is_legendary());
+        // CR 723.4: none from outside the game for a controlled player.
+        let outside = !self.outside_hidden(p);
         let mut cands: Vec<Cand> = self
             .player(p)
             .sideboard
             .iter()
             .enumerate()
-            .filter(|(_, d)| fits(self.pool.get(**d)))
+            .filter(|(_, d)| outside && fits(self.pool.get(**d)))
             .map(|(i, d)| Cand {
                 obj: ObjId::default(),
                 side: i,
@@ -12689,9 +12691,12 @@ impl GameState {
         // A sideboard card (its index there) or an exiled card.
         let mut options: Vec<Choice> = Vec::new();
         let mut picks: Vec<(usize, ObjId)> = Vec::new();
+        // CR 723.4: a controlled player chooses no card from outside the
+        // game.
+        let outside = !self.outside_hidden(p);
         for (i, d) in self.player(p).sideboard.iter().enumerate() {
             let c = self.printed(*d);
-            if fits(ObjId::default(), &c) {
+            if outside && fits(ObjId::default(), &c) {
                 options.push(Choice::Discard {
                     card: ObjId::default(),
                     def: *d,
@@ -18799,8 +18804,11 @@ impl GameState {
                             know(true, o.card);
                         }
                     }
-                    for r in &self.player(p).sideboard {
-                        know(true, *r);
+                    // CR 723.4: not when another player chooses for p.
+                    if !self.outside_hidden(p) {
+                        for r in &self.player(p).sideboard {
+                            know(true, *r);
+                        }
                     }
                     known.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
                     seen.extend(known.iter().map(|(_, n, r)| (*n, ObjId::default(), *r)));
@@ -27950,15 +27958,18 @@ impl GameState {
                 {
                     let p = ctx.controller;
                     let f = self.chosen_filter_chain(f, ctx);
-                    if !self.player(p).sideboard.iter().any(|d| {
-                        f.matches(
-                            ObjId::default(),
-                            p,
-                            &self.printed(*d),
-                            Some(ctx.source),
-                            Some(p),
-                        )
-                    }) {
+                    // CR 723.4: none of a controlled player's.
+                    if self.outside_hidden(p)
+                        || !self.player(p).sideboard.iter().any(|d| {
+                            f.matches(
+                                ObjId::default(),
+                                p,
+                                &self.printed(*d),
+                                Some(ctx.source),
+                                Some(p),
+                            )
+                        })
+                    {
                         ctx.did = false;
                         return;
                     }
@@ -32487,7 +32498,15 @@ impl GameState {
                     } else if *rest_exile {
                         self.move_object(id, Zone::Exile, false);
                     } else {
-                        self.move_object(id, Zone::Library, false);
+                        let new = self.move_object(id, Zone::Library, false);
+                        // The player who looked knows the cards they put on
+                        // the bottom, and where (not in a random order).
+                        if !*random
+                            && let Some(o) = self.objects.get_mut(new)
+                            && o.zone == Zone::Library
+                        {
+                            o.revealed |= 1 << p.index().min(7);
+                        }
                     }
                 }
             }
@@ -34158,7 +34177,13 @@ impl GameState {
                 self.choose_mid(p, DecisionKind::ChooseCard, options)
             };
             let id = cards.remove(k.min(cards.len() - 1));
-            self.move_object(id, Zone::Library, false);
+            let new = self.move_object(id, Zone::Library, false);
+            // The player who ordered them knows them there.
+            if let Some(o) = self.objects.get_mut(new)
+                && o.zone == Zone::Library
+            {
+                o.revealed |= 1 << p.index().min(7);
+            }
         }
     }
 

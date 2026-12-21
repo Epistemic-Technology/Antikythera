@@ -89,6 +89,56 @@ impl GameState {
         o.revealed & (1 << viewer.index().min(7)) != 0
     }
 
+    /// Whether `viewer` makes `p`'s decisions now: another player whom
+    /// `viewer` controls (CR 723.5), whose hand `viewer` sees (723.4).
+    /// One emptiness check when no player is controlled.
+    pub fn controls_player(&self, viewer: PlayerId, p: PlayerId) -> bool {
+        !self.player_control.is_empty() && p != viewer && self.decider(p) == viewer
+    }
+
+    /// CR 723.4: what the player being controlled may see of the objects
+    /// in the game, the player controlling them sees too: their hand, the
+    /// face-down permanents and spells they control (or may look at), the
+    /// face-down exiled cards they may look at, the cards of their library
+    /// they have looked at or may look at, and whatever else they have
+    /// seen in a hidden zone. Each such card is marked as seen by the
+    /// controlling player (`GameObject::revealed`), so they keep knowing
+    /// it after the control ends, as a player remembers what they saw,
+    /// until it moves; a card that reaches the hand later is hidden from
+    /// them again. Cards outside the game are not objects and stay the
+    /// controlled player's alone (723.4). Run at each decision while a
+    /// player is controlled (`Engine::redirect`).
+    pub(crate) fn share_controlled_view(&mut self) {
+        for i in 0..self.num_players() {
+            let p = PlayerId(u8::try_from(i).unwrap_or(0));
+            let by = self.decider(p);
+            if by == p {
+                continue;
+            }
+            let (pb, bb) = (1u8 << p.index().min(7), 1u8 << by.index().min(7));
+            let (top, face_down) = self.may_look(p);
+            let lib_top = self
+                .player(p)
+                .library
+                .last()
+                .copied()
+                .filter(|t| top && self.top_hidden != Some(*t));
+            let pool = std::sync::Arc::clone(&self.pool);
+            for (id, o) in &mut self.objects {
+                let hidden_face = pool.is_face_down(o.def)
+                    && ((o.zone == Zone::Battlefield && (o.controller == p || face_down))
+                        || (o.zone == Zone::Stack && o.controller == p));
+                if o.revealed & pb != 0
+                    || (o.zone == Zone::Hand && o.owner == p)
+                    || hidden_face
+                    || lib_top == Some(id)
+                {
+                    o.revealed |= bb;
+                }
+            }
+        }
+    }
+
     /// The `MayLook` abilities (top of library, face-down creatures) of
     /// `viewer`'s permanents.
     fn may_look(&self, viewer: PlayerId) -> (bool, bool) {
@@ -265,13 +315,15 @@ impl GameState {
                     life: p.life,
                     library_count: p.library.len(),
                     hand_count: p.hand.len(),
-                    hand: (id == viewer).then(|| {
+                    // CR 723.4: a controlled player's hand, by the player
+                    // controlling them.
+                    hand: (id == viewer || self.controls_player(viewer, id)).then(|| {
                         p.hand
                             .iter()
                             .map(|o| self.object_view(*o, viewer))
                             .collect()
                     }),
-                    revealed: if id == viewer {
+                    revealed: if id == viewer || self.controls_player(viewer, id) {
                         Vec::new()
                     } else {
                         p.hand
@@ -297,7 +349,10 @@ impl GameState {
                     library_top: p
                         .library
                         .last()
-                        .filter(|t| id == viewer && self.knows(viewer, **t))
+                        .filter(|t| {
+                            (id == viewer || self.controls_player(viewer, id))
+                                && self.knows(viewer, **t)
+                        })
                         .map(|t| self.object_view(*t, viewer)),
                 }
             })
@@ -409,6 +464,7 @@ impl GameState {
 
     /// The game as dense text for `viewer`, with `#n` labels that `act`
     /// calls can name (design §9.2).
+    #[allow(clippy::too_many_lines)] // one block per part of a player's line
     pub fn describe(&self, viewer: PlayerId) -> String {
         use std::fmt::Write as _;
         let mut out = String::new();
@@ -424,7 +480,15 @@ impl GameState {
         for i in 0..self.num_players() {
             let p = PlayerId(u8::try_from(i).unwrap_or(0));
             let ps = self.player(p);
-            let who = if p == viewer { "You" } else { "Opponent" };
+            // CR 723: a player `viewer` controls this turn.
+            let controlled = self.controls_player(viewer, p);
+            let who = if p == viewer {
+                "You"
+            } else if controlled {
+                "Opponent, whose decisions you make (CR 723)"
+            } else {
+                "Opponent"
+            };
             let _ = write!(
                 out,
                 "{who} (P{}): {} life, {} in hand, {} in library, {} in graveyard, {} in exile",
@@ -446,7 +510,7 @@ impl GameState {
                 out.push_str(", has lost");
             }
             if let Some(top) = ps.library.last()
-                && p == viewer
+                && (p == viewer || controlled)
                 && self.knows(viewer, *top)
             {
                 let _ = write!(out, ", top of library {}", self.name_of(*top));
@@ -468,13 +532,15 @@ impl GameState {
             let seen: Vec<String> = ps
                 .hand
                 .iter()
-                .filter(|id| p != viewer && Self::seen_by(&self.objects[**id], viewer))
+                .filter(|id| {
+                    p != viewer && !controlled && Self::seen_by(&self.objects[**id], viewer)
+                })
                 .map(|id| self.describe_object(*id, viewer))
                 .collect();
             if !seen.is_empty() {
                 let _ = writeln!(out, "  revealed in hand: {}", seen.join(", "));
             }
-            if p == viewer {
+            if p == viewer || controlled {
                 let hand: Vec<String> = ps
                     .hand
                     .iter()
@@ -760,6 +826,63 @@ mod tests {
         assert!(e.state().visible_to(PlayerId(0), own));
         assert!(!e.state().visible_to(PlayerId(0), theirs));
         assert!(!e.state().visible_to(PlayerId(1), own));
+    }
+
+    /// CR 723.4: the player controlling another sees that player's hand
+    /// in their view and text, a search determinizing for them keeps it,
+    /// and they remember it after the control ends; the controlled player
+    /// sees nothing more of theirs.
+    #[test]
+    fn controller_sees_and_keeps_the_controlled_hand() {
+        let pool = Arc::new(test_pool());
+        let forest = pool.lookup("Forest").unwrap();
+        let island = pool.lookup("Island").unwrap();
+        let mut deck = vec![forest; 10];
+        deck.extend(vec![island; 10]);
+        let cfg = GameConfig {
+            decks: vec![deck.clone(), deck],
+            starting_life: 20,
+            seed: 3,
+            logging: false,
+            sideboards: Vec::new(),
+        };
+        let e = Engine::new(pool, &cfg);
+        let (a, b) = (PlayerId(0), PlayerId(1));
+        let mut s = e.state().clone();
+        assert!(s.observe(a).players[1].hand.is_none());
+        s.player_control.push(crate::state::PlayerControl {
+            controller: a,
+            controlled: b,
+            combat_only: false,
+            turn: Some(s.turn_number),
+        });
+        assert!(s.controls_player(a, b) && !s.controls_player(b, a));
+        s.share_controlled_view();
+        let hand = s.player(b).hand.clone();
+        let v = s.observe(a);
+        assert_eq!(v.players[1].hand.as_ref().map(Vec::len), Some(hand.len()));
+        assert!(v.players[1].revealed.is_empty());
+        assert!(
+            hand.iter()
+                .all(|id| s.visible_to(a, *id) && s.knows(a, *id))
+        );
+        assert!(s.describe(a).matches("hand: ").count() == 2);
+        // Nothing of A's is shown to B.
+        assert!(s.observe(b).players[0].hand.is_none());
+        assert!(s.player(a).hand.iter().all(|id| !s.visible_to(b, *id)));
+        // A search for A keeps B's hand where it is.
+        for seed in 0..10 {
+            let mut d = s.clone();
+            d.determinize(a, seed);
+            assert_eq!(d.player(b).hand, hand);
+        }
+        // After the turn: remembered, but a card drawn later is not known.
+        s.player_control.clear();
+        let v = s.observe(a);
+        assert!(v.players[1].hand.is_none());
+        assert_eq!(v.players[1].revealed.len(), hand.len());
+        let next = *s.player(b).library.last().unwrap();
+        assert!(!s.knows(a, next));
     }
 
     /// A card hideaway exiled face down (CR 702.75a) shows as a face-down

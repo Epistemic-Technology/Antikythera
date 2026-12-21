@@ -87,8 +87,9 @@ impl Game {
             StepResult::Over(r) => format!("Game over: {}.", result_text(*r, self.seat)),
             StepResult::Decision(d) => {
                 let mut s = format!(
-                    "P{} to act (turn {}, {:?}): {} Options:\n",
+                    "P{} to act{} (turn {}, {:?}): {} Options:\n",
                     d.player.0 + 1,
+                    for_controlled(&self.engine),
                     state.turn_number,
                     state.step,
                     d.question(state)
@@ -181,6 +182,15 @@ fn numbered(items: &[String]) -> String {
         .map(|(i, t)| format!("  {}. {t}", i + 1))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// " for P2": the controlled player whose decision the one to act makes
+/// (CR 723.5), or nothing.
+fn for_controlled(engine: &Engine) -> String {
+    engine
+        .controlled_player()
+        .map(|p| format!(" for P{} (you control them this turn, CR 723)", p.0 + 1))
+        .unwrap_or_default()
 }
 
 fn result_text(r: GameResult, seat: PlayerId) -> String {
@@ -402,6 +412,10 @@ struct DecisionInfo {
     over: bool,
     result: Option<String>,
     player: Option<u8>,
+    /// The player whose decision `player` makes for them (CR 723.5),
+    /// when `player` controls another player this turn.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    for_player: Option<u8>,
     kind: Option<String>,
     turn: u32,
     step: String,
@@ -459,6 +473,7 @@ impl MtgServer {
             over,
             result,
             player,
+            for_player: game.engine.controlled_player().map(|p| p.0),
             kind,
             turn: state.turn_number,
             step: format!("{:?}", state.step),
@@ -644,8 +659,9 @@ impl MtgServer {
                     }
                 }
                 let mut s = format!(
-                    "P{} to act ({:?}): {} options.",
+                    "P{} to act{} ({:?}): {} options.",
                     d.player.0 + 1,
+                    for_controlled(&g.engine),
                     d.kind,
                     d.options.len()
                 );

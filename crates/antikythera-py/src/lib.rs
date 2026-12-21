@@ -151,6 +151,13 @@ impl PyEngine {
         Ok(self.decision()?.player.0)
     }
 
+    /// The seat whose decision `player` makes for them, when `player`
+    /// controls another player this turn (CR 723.5), else `None`.
+    #[getter]
+    fn controlled_player(&self) -> Option<u8> {
+        self.engine.controlled_player().map(|p| p.0)
+    }
+
     #[getter]
     fn decision_kind(&self) -> PyResult<&'static str> {
         Ok(encode::decision_kind_name(self.decision()?.kind))

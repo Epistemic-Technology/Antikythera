@@ -4721,9 +4721,6 @@ impl GameState {
                     }))
     }
 
-    /// Whether the legend rule (CR 704.5j) doesn't apply to `p`'s
-    /// permanents: "The "legend rule" doesn't apply [to permanents you
-    /// control] [this turn]."
     /// Who makes `p`'s choices and decisions now (CR 723.5): the player
     /// controlling them this turn (the latest such effect, CR 723.1a), or
     /// `p`.
@@ -4748,6 +4745,15 @@ impl GameState {
                 c.controlled == p && c.turn == Some(self.turn_number) && (!c.combat_only || combat)
             })
             .map_or(p, |c| c.controller)
+    }
+
+    /// CR 723.4: whether another player makes `p`'s choices now, so
+    /// `p`'s cards outside the game (the sideboard) are hidden from the
+    /// one choosing: "If an effect instructs that player to choose a card
+    /// from outside the game, you can't have that player choose any card"
+    /// (Mindslaver's rulings). One emptiness check in nearly every game.
+    pub fn outside_hidden(&self, p: PlayerId) -> bool {
+        !self.player_control.is_empty() && self.decider(p) != p
     }
 
     /// 'The "legend rule" doesn't apply to Spiders you control.' (CR

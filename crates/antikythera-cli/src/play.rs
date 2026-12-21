@@ -53,6 +53,13 @@ pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
         }
         print_events(engine.state(), &mut log_from);
         print_board(engine.state());
+        if let Some(q) = engine.controlled_player() {
+            // CR 723.5: the human makes a controlled player's decision.
+            println!(
+                "(You control P{} this turn: this is their decision.)",
+                q.0 + 1
+            );
+        }
         print_decision(engine.state(), &decision);
         let choice = loop {
             print!("> ");
@@ -96,6 +103,11 @@ fn describe_permanent(state: &GameState, id: antikythera_core::ids::ObjId) -> St
     let o = &state.objects[id];
     let c = state.characteristics(id).expect("permanent exists");
     let mut s = state.name_of(id).to_string();
+    // A face-down permanent the human may know (its controller, or a
+    // player they control, CR 708.5, 723.4).
+    if let Some(card) = state.face_down_card_for(HUMAN, id) {
+        let _ = write!(s, " (face down: {})", state.pool.get(card).name);
+    }
     if c.is_creature() {
         let _ = write!(s, " {}/{}", c.power, c.toughness);
         if o.damage > 0 {
@@ -187,6 +199,20 @@ fn print_board(state: &GameState) {
         .map(|id| state.name_of(*id).to_string())
         .collect();
     println!("  your hand: {}", hand.join(", "));
+    // CR 723.4: the hand of the opponent the human controls this turn.
+    let opp = PlayerId(1);
+    if state.controls_player(HUMAN, opp) {
+        let theirs: Vec<String> = state
+            .player(opp)
+            .hand
+            .iter()
+            .map(|id| state.name_of(*id).to_string())
+            .collect();
+        println!(
+            "  opponent's hand (you control them): {}",
+            theirs.join(", ")
+        );
+    }
 }
 
 fn print_decision(state: &GameState, d: &Decision) {

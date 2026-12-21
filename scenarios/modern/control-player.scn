@@ -1,0 +1,311 @@
+# Controlling another player (CR 723): Mindslaver ("You control target
+# player during that player's next turn.") and Emrakul, the Promised End
+# ("you gain control of target opponent during that player's next turn.
+# After that turn, that player takes an extra turn."). The controller makes
+# every decision the controlled player would (723.5) and sees what that
+# player sees of the game (723.4), but not their cards outside the game.
+# Lines for the controlled player's decisions are the controller's.
+
+# --- What the controller sees (CR 723.4) -----------------------------------
+
+scenario "Mindslaver: the controller sees the controlled player's hand and the card they draw" {
+  battlefield A: 4 "Island", "Mindslaver"
+  hand B: "Lightning Bolt"
+  library B: "Hill Giant", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 3 postcombat_main
+  assert unknown A "Lightning Bolt"
+  run_to turn 4 precombat_main
+  assert known A "Lightning Bolt"
+  assert known A "Hill Giant"
+}
+
+scenario "Mindslaver: the controller's own hand stays hidden from the controlled player" {
+  battlefield A: 4 "Island", "Mindslaver"
+  hand A: "Counterspell"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 4 precombat_main
+  assert known A "Lightning Bolt"
+  assert unknown B "Counterspell"
+}
+
+scenario "Mindslaver: after the turn the controller remembers the hand it saw, not the cards drawn later" {
+  battlefield A: 4 "Island", "Mindslaver"
+  hand B: "Lightning Bolt"
+  library B: "Hill Giant", "Shivan Dragon", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 5 precombat_main
+  # Turn 5 is A's own: B's hand still holds the cards A saw there.
+  assert known A "Lightning Bolt"
+  assert known A "Hill Giant"
+  run_to turn 6 precombat_main
+  # B's own turn 6 draw is hidden from A again.
+  assert unknown A "Shivan Dragon"
+  assert known A "Lightning Bolt"
+}
+
+scenario "Mindslaver: the controller sees the controlled player's face-down creature" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 3 "Mountain"
+  hand B: "Skirk Commando"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Skirk Commando" face_down
+  turn 2 A: activate "Mindslaver" targeting player B
+  run_to turn 2 postcombat_main
+  assert unknown A "Skirk Commando"
+  run_to turn 3 precombat_main
+  assert known A "Skirk Commando"
+  # After the turn A still knows what that permanent is.
+  run_to turn 4 precombat_main
+  assert known A "Skirk Commando"
+}
+
+scenario "Mindslaver: the controller sees a card the controlled player foretold" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 2 "Island"
+  hand B: "Saw It Coming"
+  start turn 1 B precombat_main
+  turn 1 B: foretell "Saw It Coming"
+  turn 2 A: activate "Mindslaver" targeting player B
+  run_to turn 2 postcombat_main
+  assert face_down "Saw It Coming"
+  assert unknown A "Saw It Coming"
+  run_to turn 3 precombat_main
+  assert known A "Saw It Coming"
+}
+
+scenario "Mindslaver: the controller sees what the controlled player's scry looked at" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Island"
+  hand B: "Serum Visions"
+  library B: "Forest", "Grizzly Bears", "Hill Giant", "Shivan Dragon", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  # Turn 4: B draws Forest; A casts B's Serum Visions, which draws Grizzly
+  # Bears and scries Hill Giant to the bottom, Shivan Dragon kept on top.
+  turn 4 A: cast "Serum Visions"
+  turn 4 A: scry "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert known A "Grizzly Bears"
+  assert known A "Shivan Dragon"
+  assert known A "Hill Giant"
+  assert unknown A "Plains"
+}
+
+scenario "Mindslaver: the controller sees the cards a look at the top four leaves on the bottom" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 2 "Island"
+  hand B: "Impulse"
+  library B: "Forest", "Grizzly Bears", "Hill Giant", "Shivan Dragon", "Serra Angel", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Impulse"
+  turn 4 A: choose "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert known B "Grizzly Bears"
+  assert known A "Grizzly Bears"
+  assert known A "Shivan Dragon"
+  assert known A "Serra Angel"
+  assert unknown A "Plains"
+}
+
+scenario "Mindslaver: the controller makes the controlled player's search and sees the card found" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 2 "Forest"
+  hand B: "Sylvan Scrying"
+  library B: "Plains", "Hill Giant", "Swamp", "Mountain", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Sylvan Scrying"
+  turn 4 A: choose "Mountain"
+  run_to turn 4 postcombat_main
+  assert hand B contains "Mountain"
+  assert known A "Mountain"
+}
+
+scenario "Emrakul, the Promised End: the controller sees the hand during the controlled turn, not before" {
+  battlefield A: 13 "Wastes"
+  hand A: "Emrakul, the Promised End"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Emrakul, the Promised End"
+  run_to turn 3 postcombat_main
+  assert unknown A "Lightning Bolt"
+  run_to turn 4 precombat_main
+  assert known A "Lightning Bolt"
+}
+
+# --- The controller decides with the controlled player's resources (723.5)
+
+scenario "Mindslaver: the controlled player's own lands pay for the spell the controller casts" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped_count "Forest" 2
+}
+
+scenario "Mindslaver: the controller chooses the targets of the controlled player's trigger" {
+  battlefield A: 4 "Island", "Mindslaver", "Grizzly Bears"
+  battlefield B: 4 "Mountain", "Hill Giant"
+  hand B: "Flametongue Kavu"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Flametongue Kavu"
+  turn 4 A: trigger "Flametongue Kavu" targeting "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Mindslaver: the controller makes the controlled player's choice that its own spell calls for" {
+  battlefield A: 4 "Island", "Mindslaver", "Swamp"
+  hand A: "Funeral Charm"
+  hand B: "Lightning Bolt", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Funeral Charm" mode 1 targeting player B
+  turn 4 precombat_main A: discard "Lightning Bolt"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Mindslaver: the controller decides that the controlled player doesn't pay for Mana Leak" {
+  battlefield A: 4 "Island", "Mindslaver", 2 "Island"
+  battlefield B: 7 "Mountain"
+  hand A: "Mana Leak"
+  hand B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Hill Giant"
+  turn 4 A: cast "Mana Leak" targeting "Hill Giant" in response to "Hill Giant"
+  turn 4 A: decline "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Mindslaver: the controller orders the controlled player's simultaneous triggers" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 2 "Forest", "Soul Warden", "Essence Warden"
+  hand B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Grizzly Bears"
+  turn 4 A: trigger "Soul Warden"
+  run_to turn 4 postcombat_main
+  assert life B 22
+}
+
+scenario "Mindslaver: the controller assigns the controlled attacker's combat damage" {
+  battlefield A: 4 "Island", "Mindslaver", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: attack "Hill Giant"
+  turn 4 A: block "Hill Giant" with "Grizzly Bears"
+  turn 4 A: block "Hill Giant" with "Llanowar Elves"
+  turn 4 A: assign "Hill Giant" to "Llanowar Elves" 3
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# --- When the control applies and ends (CR 723.1) ---------------------------
+
+scenario "Mindslaver: a skipped turn isn't controlled; the next one the player takes is (CR 723.1b)" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Island", "Magosi, the Waterveil", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 1 B: activate "Magosi, the Waterveil" in response to "Mindslaver"
+  # B skips turn 2; turn 2 is A's, turn 3 is B's, and A controls it.
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 end
+  assert turn 3
+  assert life A 18
+}
+
+scenario "Mindslaver: an extra turn the controlled player takes is their own" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 3 "Island", "Grizzly Bears"
+  hand B: "Savor the Moment"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Savor the Moment"
+  run_to turn 5 upkeep
+  assert turn 5
+  # Turn 5 is B's extra turn, B's own decisions: B attacks.
+  turn 5 B: attack "Grizzly Bears"
+  run_to turn 5 end
+  assert life A 18
+}
+
+scenario "Mindslaver: the last control effect created works; a player may get control of themselves (CR 723.1a, 723.9)" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 4 "Swamp", "Mindslaver", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate A "Mindslaver" targeting player B
+  turn 3 end B: activate B "Mindslaver" targeting player B
+  # B's own Mindslaver resolved last: B makes their own decisions.
+  turn 4 B: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 18
+}
+
+# --- Cards outside the game stay hidden (CR 723.4) -------------------------
+
+scenario "Mindslaver: a controlled player's learn can't fetch a Lesson from outside the game" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 3 "Island"
+  hand B: "Pop Quiz"
+  sideboard B: "Environmental Sciences"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Pop Quiz"
+  run_to turn 4 postcombat_main
+  assert hand B lacks "Environmental Sciences"
+}
+
+scenario "Pop Quiz: uncontrolled, learn fetches the Lesson from outside the game" {
+  battlefield B: 3 "Island"
+  hand B: "Pop Quiz"
+  sideboard B: "Environmental Sciences"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pop Quiz"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Environmental Sciences"
+}
+
+scenario "Mindslaver: the controller can't have the controlled player wish for a card from outside the game" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Forest", "Plains"
+  hand B: "Glittering Wish"
+  sideboard B: "Fires of Yavimaya"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Glittering Wish"
+  run_to turn 4 postcombat_main
+  assert exile B contains "Glittering Wish"
+  assert hand B lacks "Fires of Yavimaya"
+}
+
+scenario "Glittering Wish: uncontrolled, the player wishes for a card from outside the game" {
+  battlefield B: "Forest", "Plains"
+  hand B: "Glittering Wish"
+  sideboard B: "Fires of Yavimaya"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Glittering Wish"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Fires of Yavimaya"
+}

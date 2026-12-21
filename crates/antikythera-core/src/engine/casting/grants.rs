@@ -842,6 +842,11 @@ impl GameState {
         changers: &[ObjId],
         options: &mut Vec<Choice>,
     ) {
+        // CR 723.4: a controlled player's cards outside the game aren't
+        // the controller's to play.
+        if self.player(p).outside.is_empty() || self.outside_hidden(p) {
+            return;
+        }
         for id in &self.player(p).outside {
             let id = *id;
             if self.outside_permission(p, id).is_none() && !self.outside_plays.contains(&p) {

@@ -210,6 +210,14 @@ impl ModelSeat {
         let state = engine.state();
         let me = d.player;
         let mut s = format!("You are P{}.\n\n{}\n", me.0 + 1, state.describe(me));
+        // CR 723.5: a decision made for a player `me` controls.
+        if let Some(q) = engine.controlled_player() {
+            let _ = writeln!(
+                s,
+                "You control P{} this turn: this decision is theirs, made by you with their cards and mana.",
+                q.0 + 1
+            );
+        }
         let events: Vec<String> = state.log[self.log_cursor.min(state.log.len())..]
             .iter()
             .filter_map(|e| antikythera_core::event_text::describe(state, e, me))

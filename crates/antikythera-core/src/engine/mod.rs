@@ -462,6 +462,9 @@ impl Engine {
         if self.state.player_control.is_empty() {
             return;
         }
+        // CR 723.4: the controlling player sees what the controlled one
+        // does, whoever's decision this is.
+        self.state.share_controlled_view();
         if let StepResult::Decision(d) = &mut self.current {
             let by = self.state.decider(d.player);
             if by != d.player {

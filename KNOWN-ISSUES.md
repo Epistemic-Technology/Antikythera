@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 183 |
+| 2. Wrong in a specific interaction | 182 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 0 |
@@ -730,12 +730,6 @@ touch the most played cards come first.
   directly, so life floors and LoseLife replacements (Bloodletter of Aclazotz)
   don't see the loss; CR 701.12c says the player loses that life. "Can't
   change" does block it (CR 701.12b).
-- **Controlling another player doesn't share that player's hidden
-  information.** With `Effect::ControlPlayer` (CR 723) the controlled player's
-  decisions are put to the controlling player (`Decision::player` is
-  rewritten; `Engine::controlled_player` says whose decision it is), but the
-  controller should also see the controlled player's hand and face-down
-  permanents (CR 723.4).
 - **An opponent's Aura can be put onto the battlefield attached to a player
   with protection from that opponent.** Absolute Virtue ("You have protection
   from each of your opponents"): the Aura falls off the player as a
@@ -1738,11 +1732,13 @@ wrong.
   --workspace` reports `semicolon_if_nothing_returned`, `too_many_lines`,
   `match_same_arms` and others in parse.rs, render.rs, format.rs,
   decompile.rs and casting.rs that the per-crate check doesn't show.
-- **Drivers read the controlling player's zones for a controlled player's
-  decision.** Under `Effect::ControlPlayer`, drivers that look up objects by
-  `Decision::player` (the scenario runner outside `attack`, the MCP server,
-  the AI's own view) read the controlling player's zones, not those of the
-  player named by `Engine::controlled_player`.
+- **The AI agents decide a controlled player's decisions as their own.**
+  Under `Effect::ControlPlayer` (CR 723.5) the greedy and MCTS agents take
+  `Decision::player` (the controlling player) as the player whose cards,
+  creatures and life the decision concerns, not the one named by
+  `Engine::controlled_player`. The Python observation likewise encodes only
+  the observer's own hand, not the controlled player's hand it may see
+  (CR 723.4).
 - **Scenario runner: a `discard` line with no step named panics the engine
   instead of failing the scenario.** The line defaults to `cleanup`; left
   unnamed, it panics at a priority decision.

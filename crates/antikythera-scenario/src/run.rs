@@ -1808,6 +1808,9 @@ impl Runner {
     #[allow(clippy::too_many_lines)] // one block per outcome of a scripted action
     fn priority_action(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         self.pending_targets = None;
+        // CR 723.5: a controlled player's cards are cast by the player
+        // controlling them, whose line this is.
+        let whose = self.engine.controlled_player().unwrap_or(d.player);
         let stack_names: Vec<String> = self
             .state()
             .stack
@@ -1888,8 +1891,14 @@ impl Runner {
             }
         }
         let candidates = self.matching(d.player, pos, false, |a| match a {
-            Action::Activate { respond_to, .. } => {
+            Action::Activate {
+                respond_to,
+                of,
+                source,
+                ..
+            } => {
                 respond_to.as_ref().is_none_or(|n| stack_names.contains(n))
+                    && !self.someone_elses(of.unwrap_or(whose), source, true)
             }
             Action::Play(_) | Action::Wait | Action::WaitOne | Action::Check(_) => true,
             // A card waiting in exile (suspend, rebound) is cast by its
@@ -1912,8 +1921,9 @@ impl Runner {
                     } else {
                         stack_names.contains(n)
                     }
-                }) && !self.waiting_in_exile(d.player, name)
+                }) && !self.waiting_in_exile(whose, name)
                     && (own || !self.waiting_in_graveyard(d, name))
+                    && !self.someone_elses(whose, name, false)
             }
             _ => false,
         });
@@ -2043,18 +2053,18 @@ impl Runner {
                 Action::Play(name) => {
                     // `play "Murkwater Pathway"`: a modal double-faced
                     // card's back face (CR 712.12).
-                    let choice = if let Some(c) = self.face_in_hand(d.player, name) {
+                    let choice = if let Some(c) = self.face_in_hand(whose, name) {
                         c
                     } else {
                         Choice::PlayLand(
                             match self
-                                .playable_in_exile(d.player, name, true)
-                                .or_else(|| self.top_of_library(d.player, name))
-                                .or_else(|| self.in_graveyard(a.line, d.player, name).ok())
-                                .or_else(|| self.outside_card(d.player, name))
+                                .playable_in_exile(whose, name, true)
+                                .or_else(|| self.top_of_library(whose, name))
+                                .or_else(|| self.in_graveyard(a.line, whose, name).ok())
+                                .or_else(|| self.outside_card(whose, name))
                             {
-                                Some(id) if self.in_hand(a.line, d.player, name).is_err() => id,
-                                _ => self.in_hand(a.line, d.player, name)?,
+                                Some(id) if self.in_hand(a.line, whose, name).is_err() => id,
+                                _ => self.in_hand(a.line, whose, name)?,
                             },
                         )
                     };
@@ -2089,75 +2099,72 @@ impl Runner {
                     ..
                 } => {
                     let choice = if *face_down {
-                        Choice::CastFaceDown(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastFaceDown(self.in_hand(a.line, whose, name)?)
                     } else if *evoked {
-                        Choice::CastEvoke(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastEvoke(self.in_hand(a.line, whose, name)?)
                     } else if *dashed {
-                        Choice::CastDash(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastDash(self.in_hand(a.line, whose, name)?)
                     } else if *warped && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its warp ability." (Timeline Culler).
-                        Choice::CastWarp(self.in_graveyard(a.line, d.player, name)?)
+                        Choice::CastWarp(self.in_graveyard(a.line, whose, name)?)
                     } else if *warped {
-                        Choice::CastWarp(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastWarp(self.in_hand(a.line, whose, name)?)
                     } else if *permitted {
-                        Choice::CastPermitted(self.in_graveyard(a.line, d.player, name)?)
+                        Choice::CastPermitted(self.in_graveyard(a.line, whose, name)?)
                     } else if *free {
                         // "... from your hand or the top of your library"
                         // (One with the Multiverse).
-                        match self.in_hand(a.line, d.player, name) {
-                            Err(_) if self.top_of_library(d.player, name).is_some() => {
-                                Choice::CastFree(
-                                    self.top_of_library(d.player, name).expect("checked"),
-                                )
+                        match self.in_hand(a.line, whose, name) {
+                            Err(_) if self.top_of_library(whose, name).is_some() => {
+                                Choice::CastFree(self.top_of_library(whose, name).expect("checked"))
                             }
                             r => Choice::CastFree(r?),
                         }
                     } else if *sneaked && *from_graveyard {
                         // "You may cast creature spells from your graveyard
                         // using their sneak abilities." (Ninja Teen).
-                        Choice::CastSneak(self.in_graveyard(a.line, d.player, name)?)
+                        Choice::CastSneak(self.in_graveyard(a.line, whose, name)?)
                     } else if *sneaked {
-                        Choice::CastSneak(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastSneak(self.in_hand(a.line, whose, name)?)
                     } else if *impending {
-                        Choice::CastImpending(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastImpending(self.in_hand(a.line, whose, name)?)
                     } else if *webslung {
-                        Choice::CastWebSlinging(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastWebSlinging(self.in_hand(a.line, whose, name)?)
                     } else if *bestowed && *from_graveyard {
-                        Choice::CastBestow(self.in_graveyard(a.line, d.player, name)?)
+                        Choice::CastBestow(self.in_graveyard(a.line, whose, name)?)
                     } else if *bestowed {
-                        Choice::CastBestow(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastBestow(self.in_hand(a.line, whose, name)?)
                     } else if *mutated && *from_graveyard {
-                        Choice::CastMutate(self.in_graveyard(a.line, d.player, name)?)
+                        Choice::CastMutate(self.in_graveyard(a.line, whose, name)?)
                     } else if *mutated {
-                        Choice::CastMutate(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastMutate(self.in_hand(a.line, whose, name)?)
                     } else if *overloaded {
-                        Choice::CastOverload(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastOverload(self.in_hand(a.line, whose, name)?)
                     } else if *awakened {
-                        Choice::CastAwaken(self.in_hand(a.line, d.player, name)?)
+                        Choice::CastAwaken(self.in_hand(a.line, whose, name)?)
                     } else if *harmonized {
                         Choice::CastHarmonize {
-                            card: self.in_graveyard(a.line, d.player, name)?,
+                            card: self.in_graveyard(a.line, whose, name)?,
                             tap: match tapping {
-                                Some(t) => Some(self.creature_of(a.line, d.player, t, &[])?),
+                                Some(t) => Some(self.creature_of(a.line, whose, t, &[])?),
                                 None => None,
                             },
                         }
                     } else if *disturbed {
-                        Choice::CastDisturb(self.in_graveyard(a.line, d.player, name)?)
+                        Choice::CastDisturb(self.in_graveyard(a.line, whose, name)?)
                     } else if *alternative && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its blitz ability." (`from graveyard blitzed`).
-                        Choice::CastAlt(self.in_graveyard(a.line, d.player, name)?)
+                        Choice::CastAlt(self.in_graveyard(a.line, whose, name)?)
                     } else if *alternative {
                         // A card exiled with a permission to play it, cast
                         // for an alternative cost a permanent gives it
                         // ("... for a spell you cast from exile").
-                        match self.in_hand(a.line, d.player, name) {
-                            Err(_) if self.playable_in_exile(d.player, name, false).is_some() => {
+                        match self.in_hand(a.line, whose, name) {
+                            Err(_) if self.playable_in_exile(whose, name, false).is_some() => {
                                 Choice::CastAlt(
-                                    self.playable_in_exile(d.player, name, false)
-                                        .expect("checked"),
+                                    self.playable_in_exile(whose, name, false).expect("checked"),
                                 )
                             }
                             r => Choice::CastAlt(r?),
@@ -2166,14 +2173,14 @@ impl Runner {
                         // An Adventure half named from the graveyard ("you
                         // may cast it from your graveyard as an Adventure").
                         if let Some(c) = self
-                            .face_in_graveyard(d.player, name)
+                            .face_in_graveyard(whose, name)
                             .or_else(|| self.offered_graveyard_face(d, name))
                         {
                             c
                         } else {
                             // Its only cast from there may be by a
                             // permission (`permitted`, CR 601.3).
-                            let id = self.in_graveyard(a.line, d.player, name)?;
+                            let id = self.in_graveyard(a.line, whose, name)?;
                             if !d.options.contains(&Choice::Cast(id))
                                 && d.options.contains(&Choice::CastPermitted(id))
                             {
@@ -2182,22 +2189,22 @@ impl Runner {
                                 Choice::Cast(id)
                             }
                         }
-                    } else if let Some(c) = self.face_in_hand(d.player, name) {
+                    } else if let Some(c) = self.face_in_hand(whose, name) {
                         c
-                    } else if let Some(id) = self.on_adventure(d.player, name) {
+                    } else if let Some(id) = self.on_adventure(whose, name) {
                         Choice::Cast(id)
                     } else {
-                        match self.in_hand(a.line, d.player, name) {
+                        match self.in_hand(a.line, whose, name) {
                             Ok(id) => Choice::Cast(id),
                             Err(e) => match self
                                 .offered_graveyard_face(d, name)
-                                .or_else(|| self.prepared_face(d.player, name))
+                                .or_else(|| self.prepared_face(whose, name))
                             {
                                 Some(c) => c,
                                 None => Choice::Cast(
-                                    self.playable_in_exile(d.player, name, true)
-                                        .or_else(|| self.top_of_library(d.player, name))
-                                        .or_else(|| self.outside_card(d.player, name))
+                                    self.playable_in_exile(whose, name, true)
+                                        .or_else(|| self.top_of_library(whose, name))
+                                        .or_else(|| self.outside_card(whose, name))
                                         .ok_or(e)?,
                                 ),
                             },
@@ -2564,6 +2571,8 @@ impl Runner {
         // A cost's sacrifice or discard not written on the line may be at
         // the front of the player's queues (`answer A: "Su-Chi"`).
         let p = d.player.index();
+        // CR 723.5: the permanents of a player the line's player controls.
+        let whose = self.engine.controlled_player().unwrap_or(d.player);
         let mut from_queue: Option<(bool, String, bool)> = None;
         if sacrifice.is_none() && discard.is_none() && !a.illegal {
             let st = self.state();
@@ -2578,7 +2587,7 @@ impl Runner {
                 let paid_with = |pick: fn(&Choice) -> Option<ObjId>| {
                     d.options.iter().any(|c| {
                         matches!(c, Choice::Activate { source: s, .. }
-                            if st.objects[*s].controller == of.unwrap_or(d.player)
+                            if st.objects[*s].controller == of.unwrap_or(whose)
                                 && st.name_of(*s) == source)
                             && pick(c).is_some_and(|o| st.name_of(o) == name)
                     })
@@ -2631,7 +2640,7 @@ impl Runner {
                     sacrifice: sac,
                     discard: dis,
                 } => {
-                    st.objects[*s].controller == of.unwrap_or(d.player)
+                    st.objects[*s].controller == of.unwrap_or(whose)
                         && st.name_of(*s) == source
                         && nth_match(*s, *ability)
                         && names_match(sacrifice, sac)
@@ -2919,6 +2928,35 @@ impl Runner {
         }) && !offered(&|id| st.name_of(id) == name)
             && self.playable_in_exile(d.player, name, false).is_none()
             && self.top_of_library(d.player, name).is_none()
+    }
+
+    /// CR 723.5: while a player is controlled, the controller's lines
+    /// name both their own cards and the controlled player's, and both
+    /// players' priority decisions are theirs: a line naming a card (or,
+    /// with `permanent`, a permanent) that isn't `p`'s waits for the
+    /// other's decision. Never with no player controlled.
+    fn someone_elses(&self, p: PlayerId, name: &str, permanent: bool) -> bool {
+        let st = self.state();
+        if st.player_control.is_empty() {
+            return false;
+        }
+        if permanent {
+            return !st.permanents_of(p).any(|id| st.name_of(id) == name);
+        }
+        let ps = st.player(p);
+        let named = |id: &ObjId| {
+            st.name_of(*id) == name
+                || st
+                    .def_of(*id)
+                    .is_some_and(|d| d.faces.iter().any(|f| st.pool.get(*f).name == name))
+        };
+        !(ps.hand.iter().any(named)
+            || ps.graveyard.iter().any(named)
+            || ps.exile.iter().any(named)
+            || ps.library.iter().any(named)
+            || ps.outside.iter().any(named)
+            || st.permanents_of(p).any(|id| named(&id))
+            || ps.sideboard.iter().any(|r| st.pool.get(*r).name == name))
     }
 
     fn waiting_in_exile(&self, p: PlayerId, name: &str) -> bool {
