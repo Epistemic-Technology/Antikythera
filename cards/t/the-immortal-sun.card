@@ -1,0 +1,9 @@
+card "The Immortal Sun" {
+  oracle_id 52232aad-e4ca-4551-8c8d-c69a3b6b49c7
+  cost {6}
+  type Legendary Artifact
+  players can't activate loyalty abilities
+  triggered at beginning of your draw step: draw 1 card
+  spells you cast cost {1} less
+  static creature you control: +1/+1
+}

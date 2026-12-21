@@ -7600,6 +7600,10 @@ impl Fmt {
                 kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
                 ..
             } => "spells you control can't be countered this turn".to_string(),
+            Effect::PlayerRule {
+                kind: antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable,
+                ..
+            } => "spells creature you cast can't be countered this turn".to_string(),
             Effect::PlayerRule { who, kind } => format!(
                 "{} can't {} this turn",
                 self.recipient(*who, t),
@@ -12646,6 +12650,7 @@ fn modification(m: &Mod) -> String {
         Mod::ChosenColor => "set color chosen".to_string(),
         Mod::ProtectionFromChosen => "has protection from chosen color".to_string(),
         Mod::ProtectionFromChosenQuality => "has protection from chosen quality".to_string(),
+        Mod::ProtectionFromChosenType => "has protection from chosen card type".to_string(),
         Mod::ProtectionFromColorsYouControl => {
             "has protection from each color among permanent you control".to_string()
         }
@@ -16320,6 +16325,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cheaper any turn".to_string(),
                 K::ProtectionFromOpponents => "you have protection from opponents".to_string(),
+                K::NoLoyaltyAbilities => "players can't activate loyalty abilities".to_string(),
+                K::ProtectionFromChosen { name: true } => {
+                    "you have protection from chosen name".to_string()
+                }
+                // Only after `you and` (`Mod::ProtectionFromChosenType`).
+                K::ProtectionFromChosen { name: false } => {
+                    unreachable!("`you and ...: has protection from chosen card type`")
+                }
                 K::EnchantedUntargetable(antikythera_core::card::TargetBan::Opponents) => {
                     "enchanted can't be targeted by opponents".to_string()
                 }
@@ -16834,7 +16847,10 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         // Worded apart (`ignore legend rule this turn`).
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
         // Worded apart (`spells you control can't be countered this turn`).
-        antikythera_core::card::PlayerRuleKind::SpellsUncounterable => "have spells countered",
+        antikythera_core::card::PlayerRuleKind::SpellsUncounterable
+        | antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable => {
+            "have spells countered"
+        }
         // Worded apart (`can't get counters for as long as this remains`).
         antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource => "get counters",
     }

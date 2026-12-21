@@ -1,0 +1,9 @@
+card "Domri, Anarch of Bolas" {
+  oracle_id afc2269c-d3b5-487d-9445-800c7a8e526b
+  cost {1}{R}{G}
+  type Legendary Planeswalker — Domri
+  loyalty 3
+  static creature you control: +1/+0
+  loyalty +1: add {R} or {G}; spells creature you cast can't be countered this turn
+  loyalty -2: target creature you control fights target creature you don't control
+}

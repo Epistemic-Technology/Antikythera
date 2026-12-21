@@ -8146,6 +8146,10 @@ pub enum Mod {
     /// mana value of the chosen quality" (Lavabrink Venturer, after `as
     /// this enters choose odd or even`).
     ProtectionFromChosenQuality,
+    /// `has protection from chosen card type`: "has protection from the
+    /// chosen card type" (Serra's Emissary, after `as this enters choose
+    /// card type`).
+    ProtectionFromChosenType,
     /// `has protection from each color among permanent you control`
     /// (Empty-Shrine Kannushi; `Modification::ProtectionFromColorsYouControl`).
     ProtectionFromColorsYouControl,

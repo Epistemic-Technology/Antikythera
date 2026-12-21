@@ -2988,6 +2988,11 @@ pub enum Modification {
     /// (Lavabrink Venturer, layer 6): the source's chosen odd or even
     /// (`Chosen::Parity`) picks the granted protection, even first.
     ProtectionFromChosenParity([AbilityId; 2]),
+    /// "has protection from the chosen card type" (Serra's Emissary,
+    /// layer 6, CR 702.16): the source's chosen card type
+    /// (`Chosen::CardType`) picks the granted protection, one per card
+    /// type in `CardType` order.
+    ProtectionFromChosenType([AbilityId; 9]),
     /// "has protection from each color among permanents you control"
     /// (Empty-Shrine Kannushi; layer 6, CR 702.16): the colors the static
     /// ability's controller's permanents have once layer 5 has applied.
@@ -3142,6 +3147,7 @@ impl Modification {
             | Modification::ExiledKeywords(_)
             | Modification::ProtectionFromChosen
             | Modification::ProtectionFromChosenParity(_)
+            | Modification::ProtectionFromChosenType(_)
             | Modification::ProtectionFromColorsYouControl
             | Modification::AddAbility(_)
             | Modification::AddActivatedOf(_)
@@ -4038,6 +4044,7 @@ impl CountExpr {
             | CountExpr::ColorPairsAmong(_)
             | CountExpr::UnlockedDoors
             | CountExpr::DifferentlyNamed(_)
+            | CountExpr::Devoured(_)
             | CountExpr::MostSameNamed(_)
             | CountExpr::ItsCreatureTypes(_)
             | CountExpr::PermanentTypesInGraveyard
@@ -4085,7 +4092,6 @@ impl CountExpr {
             | CountExpr::CardStat(_)
             | CountExpr::ExiledCardManaValue
             | CountExpr::GreatestPower(_)
-            | CountExpr::Devoured(_)
             | CountExpr::SourceToughness
             | CountExpr::OtherInstantSorceryCast { .. }
             | CountExpr::InstantSorceryCastThisTurn
@@ -11828,6 +11834,16 @@ pub enum PlayerStaticKind {
     /// 702.16b-e): the controller can't be targeted, enchanted, or dealt
     /// damage by anything an opponent controls.
     ProtectionFromOpponents,
+    /// "You have protection from the chosen card name." (Runed Halo),
+    /// "You ... have protection from the chosen card type." (Serra's
+    /// Emissary; CR 702.16b-e): the controller can't be targeted,
+    /// enchanted, or dealt damage by anything with the name or card type
+    /// the source chose as it entered (`name`: a card name, for the
+    /// printed wording only).
+    ProtectionFromChosen { name: bool },
+    /// "Players can't activate planeswalkers' loyalty abilities." (The
+    /// Immortal Sun; CR 606): no player may activate a loyalty ability.
+    NoLoyaltyAbilities,
     /// A ban on the name the source chose as it entered (`Chosen::Card`,
     /// CR 201.3), for every player: Meddling Mage, Pithing Needle.
     ChosenName(NameBan),
@@ -12722,6 +12738,10 @@ pub enum PlayerRuleKind {
     /// Summer; CR 101.2): an effect that would counter a spell the player
     /// controls does nothing to it, for spells cast later this turn too.
     SpellsUncounterable,
+    /// "Creature spells you cast this turn can't be countered." (Domri,
+    /// Anarch of Bolas; CR 101.2): as `SpellsUncounterable`, for the
+    /// player's creature spells.
+    CreatureSpellsUncounterable,
     /// "That player can't get counters for as long as this creature
     /// remains on the battlefield." (Suncleanser; CR 122.1, 611.2b): no
     /// poison or energy counters are given to the player while the

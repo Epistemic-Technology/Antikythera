@@ -1812,6 +1812,10 @@ fn live_parts(
                 }
                 _ => None,
             },
+            Modification::ProtectionFromChosenType(a) => match chosen {
+                crate::state::Chosen::CardType(t) => Some(Modification::AddAbility(a[t as usize])),
+                _ => None,
+            },
             Modification::ProtectionFromChosen => chosen.color().map(|c| {
                 Modification::AddKeywords(crate::card::KeywordSet::of([
                     crate::card::Keyword::protection_from(c),
@@ -2049,6 +2053,28 @@ fn per_count(
         CountExpr::ExiledWith(f) => {
             source.map_or(0, |s| state.count_exiled_with(s, f.as_ref(), you))
         }
+        // "if it devoured a creature" (Hellkite Hatchling, CR 702.82c):
+        // fixed as it entered. A devoured permanent's last known
+        // information is dropped once it no longer matters to a trigger;
+        // a permanent noted without it still counts (a plain devour
+        // sacrifices only creatures).
+        CountExpr::Devoured(f) => source.map_or(0, |s| {
+            state
+                .enter_notes
+                .iter()
+                .filter(|(o, note)| {
+                    *o == s
+                        && matches!(note, crate::state::EnterNote::Devoured(d)
+                            if state.lki.get(d).is_none_or(|l| f.matches(
+                                *d,
+                                l.object.controller,
+                                &l.characteristics,
+                                Some(s),
+                                Some(you),
+                            )))
+                })
+                .count()
+        }),
         CountExpr::LastChosen
         | CountExpr::ThoseStillExiled
         | CountExpr::Players { .. }
@@ -2563,7 +2589,6 @@ fn per_count(
         | CountExpr::CardStat(_)
         | CountExpr::ExiledCardManaValue
         | CountExpr::GreatestPower(_)
-        | CountExpr::Devoured(_)
         | CountExpr::SourceToughness
         | CountExpr::OtherInstantSorceryCast { .. }
         | CountExpr::InstantSorceryCastThisTurn
@@ -2887,6 +2912,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ExiledKeywords(_)
         | Modification::ProtectionFromChosen
         | Modification::ProtectionFromChosenParity(_)
+        | Modification::ProtectionFromChosenType(_)
         | Modification::ProtectionFromColorsYouControl
         | Modification::ChosenLandType
         | Modification::AddChosenType

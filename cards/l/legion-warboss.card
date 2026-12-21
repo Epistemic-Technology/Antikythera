@@ -1,0 +1,8 @@
+card "Legion Warboss" {
+  oracle_id 0ccb9af3-6902-4130-a59c-4c882dc3a2fd
+  cost {2}{R}
+  type Creature — Goblin Soldier
+  pt 2/2
+  mentor
+  triggered at beginning of your combat: create 1 "1/1 red Goblin creature"; that created token gains haste; that created token attacks this turn if able until end of combat
+}

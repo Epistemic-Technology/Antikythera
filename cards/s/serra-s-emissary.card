@@ -1,0 +1,9 @@
+card "Serra's Emissary" {
+  oracle_id 7a56c6e1-0509-4783-9b29-cf3163977166
+  cost {4}{W}{W}{W}
+  type Creature — Angel
+  pt 7/7
+  keywords flying
+  as this enters choose card type
+  static you and creature you control: has protection from chosen card type
+}

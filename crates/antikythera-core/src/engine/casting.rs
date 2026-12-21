@@ -16969,7 +16969,15 @@ impl GameState {
             // "Spells you control can't be countered this turn." (Veil of
             // Summer).
             || (!self.player_rules.is_empty()
-                && self.player_rule(controller, crate::card::PlayerRuleKind::SpellsUncounterable))
+                && (self.player_rule(controller, crate::card::PlayerRuleKind::SpellsUncounterable)
+                    // "Creature spells you cast this turn can't be
+                    // countered." (Domri, Anarch of Bolas).
+                    || self.player_rule(
+                        controller,
+                        crate::card::PlayerRuleKind::CreatureSpellsUncounterable,
+                    ) && self
+                        .characteristics(id)
+                        .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))))
         {
             return;
         }

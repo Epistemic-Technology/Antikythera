@@ -1,0 +1,202 @@
+# Modern cards from the continuous-effects push: one-off statics, grants
+# and durations.
+
+# Serra's Emissary: "As this creature enters, choose a card type." and
+# "You and creatures you control have protection from the chosen card
+# type." Card types are offered in CR 205.2a order: `choose "3"` is
+# creature, `choose "5"` instant.
+scenario "Serra's Emissary: creature chosen, creatures can't block yours" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Serra's Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "3"
+  run_to turn 3 declare_attackers
+  turn 3 A: attack "Grizzly Bears"
+  illegal turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "Serra's Emissary: creature chosen, creatures deal you no damage" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Serra's Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "3"
+  run_to turn 2 declare_attackers
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert life A 20
+}
+
+scenario "Serra's Emissary: instant chosen, you and your creatures can't be targeted by instants" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Serra's Emissary"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "5"
+  turn 1 A: wait
+  illegal turn 1 end B: cast "Lightning Bolt" targeting player A
+  illegal turn 1 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Serra's Emissary: instant chosen, a sorcery still targets you" {
+  battlefield A: 7 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Serra's Emissary"
+  hand B: "Lava Spike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "5"
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lava Spike" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# Runed Halo: "You have protection from the chosen card name." Only the
+# player: creatures they control aren't protected.
+scenario "Runed Halo: the chosen name can't target you or deal you damage" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Runed Halo"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: wait
+  illegal turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 cleanup
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Runed Halo: the named creature's combat damage is prevented" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Runed Halo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 2 declare_attackers
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Runed Halo: creatures you control aren't protected" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Runed Halo"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# Hellkite Hatchling: "This creature has flying and trample if it
+# devoured a creature." Fixed as it entered (rulings: it keeps them).
+scenario "Hellkite Hatchling: devouring a creature gives flying and trample, for good" {
+  battlefield A: "Mountain", "Mountain", "Forest", "Forest", "Grizzly Bears"
+  hand A: "Hellkite Hatchling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hellkite Hatchling"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Hellkite Hatchling" +1/+1 1
+  assert has "Hellkite Hatchling" flying
+  assert has "Hellkite Hatchling" trample
+  run_to turn 3 precombat_main
+  assert has "Hellkite Hatchling" flying
+  assert has "Hellkite Hatchling" trample
+}
+
+scenario "Hellkite Hatchling: devouring nothing gives nothing" {
+  battlefield A: "Mountain", "Mountain", "Forest", "Forest", "Grizzly Bears"
+  hand A: "Hellkite Hatchling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hellkite Hatchling"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert has not "Hellkite Hatchling" flying
+  assert has not "Hellkite Hatchling" trample
+}
+
+# Legion Warboss: "At the beginning of combat on your turn, create a 1/1
+# red Goblin creature token. That token gains haste until end of turn and
+# attacks this combat if able."
+scenario "Legion Warboss: the Goblin token attacks the turn it's made" {
+  battlefield A: "Legion Warboss"
+  start turn 2 A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Goblin"
+  assert has "Goblin" haste
+  assert tapped "Goblin"
+  assert untapped "Legion Warboss"
+  assert life B 19
+}
+
+# Domri, Anarch of Bolas: "+1: Add {R} or {G}. Creature spells you cast
+# this turn can't be countered." (rulings: every creature spell that turn,
+# not just the one the mana paid for; a counterspell still resolves, doing
+# nothing to it).
+scenario "Domri, Anarch of Bolas: creature spells cast that turn can't be countered" {
+  battlefield A: "Domri, Anarch of Bolas", "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Domri, Anarch of Bolas" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Counterspell"
+  assert counters "Domri, Anarch of Bolas" loyalty 4
+  # Creatures you control get +1/+0.
+  assert pt "Grizzly Bears" 3 2
+}
+
+scenario "Domri, Anarch of Bolas: a noncreature spell is still countered" {
+  battlefield A: "Domri, Anarch of Bolas"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Domri, Anarch of Bolas" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert life B 20
+}
+
+# The Immortal Sun: "Players can't activate planeswalkers' loyalty
+# abilities.", an additional draw, {1} off spells, +1/+1.
+scenario "The Immortal Sun: no loyalty abilities, an extra card, cheaper spells, bigger creatures" {
+  battlefield A: "The Immortal Sun", "Jace Beleren", "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}

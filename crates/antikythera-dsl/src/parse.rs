@@ -4301,6 +4301,14 @@ impl P {
                     antikythera_core::card::PlayerStaticKind::CantPayLifeOrSacrifice { creatures },
                 )
             }
+            // "Players can't activate planeswalkers' loyalty abilities."
+            // (The Immortal Sun).
+            "players"
+                if self.at_words(&["players", "can't", "activate", "loyalty", "abilities"]) =>
+            {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::NoLoyaltyAbilities)
+            }
             "players" if self.at_words(&["players", "can't", "pay", "life", "for", "costs"]) => {
                 self.pos += 6;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantPayLifeForCosts)
@@ -4309,6 +4317,14 @@ impl P {
             "players" if self.at_words(&["players", "don't", "lose", "unspent", "mana"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::PlayersKeepMana)
+            }
+            // "You have protection from the chosen card name." (Runed
+            // Halo).
+            "you" if self.at_words(&["you", "have", "protection", "from", "chosen", "name"]) => {
+                self.pos += 6;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::ProtectionFromChosen { name: true },
+                )
             }
             "you" if self.at_words(&["you", "have", "protection", "from", "opponents"]) => {
                 self.pos += 5;
@@ -24405,6 +24421,25 @@ impl P {
                     kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
                 })
             }
+            // `spells creature you cast can't be countered this turn`
+            // (Domri, Anarch of Bolas).
+            "spells"
+                if self.eat_words(&[
+                    "creature",
+                    "you",
+                    "cast",
+                    "can't",
+                    "be",
+                    "countered",
+                    "this",
+                    "turn",
+                ]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable,
+                })
+            }
             // `spells they cast cost {2} more this turn` (Academy
             // Loremaster).
             "spells" if self.at_words(&["they", "cast", "cost"]) => {
@@ -38536,6 +38571,9 @@ impl P {
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "quality"]) => {
                 Ok(Mod::ProtectionFromChosenQuality)
+            }
+            "has" | "have" if self.eat_words(&["protection", "from", "chosen", "card", "type"]) => {
+                Ok(Mod::ProtectionFromChosenType)
             }
             "has" | "have" => Ok(Mod::AddKeywords(self.keyword_list()?)),
             "loses" | "lose" if self.keyword_ahead() => {

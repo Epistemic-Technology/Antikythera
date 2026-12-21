@@ -2610,7 +2610,19 @@ impl Compiler<'_> {
                             Mod::AddKeywords(ks) if ks.as_slice() == [Keyword::Shroud] => {
                                 antikythera_core::card::PlayerStaticKind::Shroud
                             }
-                            _ => return self.err("`you and ...`: only hexproof or shroud"),
+                            // "You and creatures you control have
+                            // protection from the chosen card type."
+                            // (Serra's Emissary).
+                            Mod::ProtectionFromChosenType => {
+                                antikythera_core::card::PlayerStaticKind::ProtectionFromChosen {
+                                    name: false,
+                                }
+                            }
+                            _ => {
+                                return self.err(
+                                    "`you and ...`: only hexproof, shroud or protection from chosen card type",
+                                );
+                            }
                         };
                         b = b.ability(self.ability(&Ability::PlayerStatic {
                             kind,
@@ -12106,6 +12118,18 @@ impl Compiler<'_> {
                                 },
                                 0,
                             )),
+                            ..antikythera_core::card::ObjFilter::default()
+                        },
+                    ))
+                }))
+            }
+            // Protection from each card type, the source's choice picking
+            // one (CR 702.16).
+            Mod::ProtectionFromChosenType => {
+                Modification::ProtectionFromChosenType(crate::render::CARD_TYPES.map(|t| {
+                    self.pool.register_ability(AbilityDef::Protection(
+                        antikythera_core::card::ObjFilter {
+                            types: antikythera_core::card::TypeSet::default().with(t),
                             ..antikythera_core::card::ObjFilter::default()
                         },
                     ))

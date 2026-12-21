@@ -26,7 +26,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Targets and filters | 38 | 155 |
 | Triggered abilities | 60 | 235 |
 | Replacement and prevention | 24 | 104 |
-| Continuous effects and characteristics | 49 | 123 |
+| Continuous effects and characteristics | 47 | 114 |
 | Copying | 21 | 55 |
 | Zones, digs and searches | 72 | 258 |
 | Combat | 38 | 106 |
@@ -34,10 +34,10 @@ open faults are in `KNOWN-ISSUES.md`.
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 27 |
 | Players, life and multiplayer | 32 | 120 |
-| Keyword mechanics | 41 | 141 |
-| Choices and randomness | 33 | 113 |
+| Keyword mechanics | 41 | 140 |
+| Choices and randomness | 33 | 112 |
 | Counts, conditions and one-off effects | 25 | 136 |
-| Wording families and the rest | 21 | 168 |
+| Wording families and the rest | 21 | 167 |
 
 ## The features with the most cards waiting
 
@@ -881,18 +881,14 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Licids.** [6] "Becomes an Aura enchantment ... You may pay {X} to end this
   effect". Cards: Transmogrifying Licid; Nurturing Licid; Calming Licid;
   Convulsing Licid; Tempting Licid; Gliding Licid.
-- **Statics and protection keyed to a chosen name, type or player.** [6]
+- **Statics and protection keyed to a chosen name, type or player.** [4]
   Includes lands with the chosen name losing all land types and abilities, and
   creatures and creature cards in every zone that "are the chosen type",
-  replacing their creature types. Cards: Alpine Moon (lands of the chosen name
-  lose land types and abilities); Booby Trap; Gideon's Intervention; Runed
-  Halo; Serra's Emissary (you and creatures you control have protection
-  from the chosen card type: neither a player's protection from a quality
-  nor protection from a chosen card type has a form; a player's protection
-  exists only as an effect's grant, `PlayerGrant::protection`, and a
-  permanent's protection keyed to its source's choice only for a color or
-  parity, `Modification::ProtectionFromChosen`/`...Parity`); Conspiracy
-  ("are the chosen type" in every zone).
+  replacing their creature types. A player's protection from the chosen card
+  name or card type exists (`PlayerStaticKind::ProtectionFromChosen`), and a
+  permanent's from the chosen color, parity or card type. Cards: Alpine Moon
+  (lands of the chosen name lose land types and abilities); Booby Trap;
+  Gideon's Intervention; Conspiracy ("are the chosen type" in every zone).
 - **Animated lands: "that's still a land" against "It's still a land." and
   plural lands.** [5] *(wording)* Cards: Nissa, Worldwaker; Living Lands;
   Nature's Revolt; Ambush Commander; Life // Death.
@@ -914,18 +910,17 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Same-name counts and conditions.** [4] Counting or testing for permanents
   or cards with the same name as another object. Cards: Chrome Replicator;
   Mirror Box; Guardian Project; Pattern Matcher.
-- **Static and grant wordings.** [3] *(wording)* One static or grant each.
-  Cards: The Immortal Sun (loyalty abilities only); Cursed Wombat (a once-each-turn grant); Depala,
+- **Static and grant wordings.** [2] *(wording)* One static or grant each.
+  Cards: Cursed Wombat (a once-each-turn grant); Depala,
   Pilot Exemplar ("as long as it's a creature" as a condition on each affected
   permanent, not on the source).
-- **"This combat" durations and one duration per clause.** [3] An effect that
+- **"This combat" durations and one duration per clause.** [2] An effect that
   lasts for this combat, and a sentence whose clauses each carry their own
-  duration. Cards: Boros Battleshaper; Sizzling Soloist; Legion Warboss.
-- **Spells that can't be countered this turn.** [3] "Can't be countered by
-  blue or black spells this turn", creature spells uncounterable this turn,
-  and a turn-long "can't be the target of" spells of given colors. Cards:
-  Autumn's Veil (can't be countered by and can't be the target of colored
-  spells); Domri, Anarch of Bolas; Veil of Summer.
+  duration. Cards: Boros Battleshaper; Sizzling Soloist.
+- **Spells that can't be countered this turn.** [1] "Can't be countered by
+  blue or black spells this turn" and a turn-long "can't be the target of"
+  spells of given colors. Cards: Autumn's Veil (can't be countered by and
+  can't be the target of colored spells).
 - **Having the keywords of the cards exiled with this.** [3] The permanent has
   the keywords of the cards exiled with it, including families such as
   landwalk and protection. Cards: Death-Mask Duplicant; Eater of Virtue;
@@ -939,9 +934,6 @@ open faults are in `KNOWN-ISSUES.md`.
   an effect just searched for, put onto the battlefield or targeted become
   creatures, by back-reference. Cards: Nissa, Worldwaker; Liege of the Tangle;
   Hunting Wilds.
-- **Spells that can't be countered this turn.** [2] A resolving effect that
-  makes spells you control uncounterable for the turn. Cards: Veil of Summer;
-  Domri, Anarch of Bolas.
 - **Statics that work only from the graveyard.** [2] Cards: Riftstone Portal;
   Brawn.
 - **Granted abilities that name the Aura or Equipment.** [2] An ability
@@ -995,8 +987,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"Can't cause you to discard".** [1] Spells and abilities your opponents
   control can't cause you to discard or sacrifice. Cards: Tamiyo, Collector of
   Tales.
-- **Abilities conditional on having devoured.** [1] "Has flying and trample if
-  it devoured a creature". Cards: Hellkite Hatchling.
 - **Giving control of a permanent to an opponent.** Cards: none named.
 - **Other effects lasting "until your next turn".** "Becomes a copy of ...
   until your next turn", cost changes until your next turn, and "can't cast"
@@ -1824,11 +1814,9 @@ open faults are in `KNOWN-ISSUES.md`.
   venture each turn for each opponent. Cards: Acererak the Archlich; Ellywick
   Tumblestrum; Hama Pashar, Ruin Seeker; Keen-Eared Sentry (one venture each
   turn for opponents).
-- **Keyword designations read as conditions or references.** [4] Whether a
-  creature devoured, exploited or was embalmed; the creatures a permanent
-  devoured; an amount read from the creature that was exploited. Cards:
-  Hellkite Hatchling ("if it devoured a creature"); Silumgar Scavenger ("if it
-  exploited"); Vizier of Many Faces (embalmed); Profaner of the Dead (the
+- **Keyword designations read as conditions or references.** [3] Whether a
+  creature exploited or was embalmed; an amount read from the creature that
+  was exploited. Cards: Silumgar Scavenger ("if it exploited"); Vizier of Many Faces (embalmed); Profaner of the Dead (the
   exploited creature's toughness).
 - **The Ring.** [3] "The Ring tempts you" and Ring-bearers. Cards: Frodo,
   Sauron's Bane; One Ring to Rule Them All; Aragorn, Company Leader.
@@ -1936,14 +1924,13 @@ open faults are in `KNOWN-ISSUES.md`.
   ("choose one and"); Mishra, Lost to Phyrexia ("choose three" of six);
   Planewide Celebration (over the limit); Shadrix Silverquill (over the
   limit).
-- **A chosen card name, number, or odd or even, and what reads it.** [4]
+- **A chosen card name, number, or odd or even, and what reads it.** [3]
   Choosing a card name, a number, or odd or even, including as a spell effect,
   with checks against it: "if a card with the chosen name is revealed", a
   count of cards with the chosen name, and prevention, protection or another
   static keyed to the chosen name. Cards: Dementia Sliver (a card revealed at
   random, "that player discards it" if it has the chosen name); Mindblaze (a
-  count of cards with the chosen name); Gideon's Intervention (prevention);
-  Runed Halo (protection).
+  count of cards with the chosen name); Gideon's Intervention (prevention).
 - **"Unless" paid with something other than mana.** [3] "Discards two cards or
   sacrifices" with a repeat, "has it deal N damage to them", and "unless that
   player pays {3}" for each object of a group. Cards: Remorseless Punishment
@@ -2188,10 +2175,10 @@ open faults are in `KNOWN-ISSUES.md`.
   opponent); Sanctum of All; Sensei Golden-Tail; Tamiyo, Field Researcher (a
   delayed "whenever" over several targets); The Aesir Escape Valhalla; Urza,
   Lord Protector (meld); Vraska, Betrayal's Sting.
-- **Two statics, effects or durations in one sentence, or the reverse.** [18]
+- **Two statics, effects or durations in one sentence, or the reverse.** [17]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
-  Legion Warboss; Doors of Durin; Lightning Runner ("If you pay"); Nahiri,
+  Doors of Durin; Lightning Runner ("If you pay"); Nahiri,
   Storm of Stone; Arlinn, the Pack's Hope // Arlinn, the Moon's Fury; Liliana
   of the Dark Realms; Life and Limb; Grand Master of Flowers; Glorfindel,
   Dauntless Rescuer ("choose one and"); Colfenor's Urn; Spectral

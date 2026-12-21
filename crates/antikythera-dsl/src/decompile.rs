@@ -4886,6 +4886,7 @@ impl Decompiler<'_> {
             Modification::ChosenColor => Mod::ChosenColor,
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
             Modification::ProtectionFromChosenParity(_) => Mod::ProtectionFromChosenQuality,
+            Modification::ProtectionFromChosenType(_) => Mod::ProtectionFromChosenType,
             Modification::ProtectionFromColorsYouControl => Mod::ProtectionFromColorsYouControl,
             Modification::AddKeywords(k) | Modification::ExiledKeywords(k) => {
                 Mod::AddKeywords(keywords(*k))

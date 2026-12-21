@@ -5245,6 +5245,9 @@ impl GameState {
                 return false;
             }
         }
+        if source.is_some_and(|s| self.chosen_protected(p, s)) {
+            return false;
+        }
         self.player_static_sources == 0
             || !self.player_statics().any(|(who, kind)| {
                 who == p
@@ -5334,6 +5337,45 @@ impl GameState {
             && self.player_statics().any(|(who, kind)| {
                 who == p && kind == crate::card::PlayerStaticKind::ProtectionFromOpponents
             })
+    }
+
+    /// Whether a static ability gives player `p` protection from `source`
+    /// by its own source's choice ("You have protection from the chosen
+    /// card name.", Runed Halo; "... the chosen card type.", Serra's
+    /// Emissary; CR 702.16b-e): `source` as it is, or as it last existed.
+    pub fn chosen_protected(&self, p: PlayerId, source: ObjId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics_of().any(|(who, kind, from)| {
+                who == p
+                    && matches!(
+                        kind,
+                        crate::card::PlayerStaticKind::ProtectionFromChosen { .. }
+                    )
+                    && self.objects.get(from).is_some_and(|f| {
+                        matches!(f.chosen, Chosen::CardType(_) | Chosen::Card(_))
+                            && self.matches_chosen(f.chosen, source, p)
+                    })
+            })
+    }
+
+    /// Whether `source` (as it is, or as it last existed) has the name or
+    /// card type `chosen`.
+    fn matches_chosen(&self, chosen: Chosen, source: ObjId, p: PlayerId) -> bool {
+        let filter = crate::card::ObjFilter {
+            chosen: true,
+            ..crate::card::ObjFilter::default()
+        }
+        .with_chosen(chosen, &self.pool);
+        let ctl = self
+            .objects
+            .get(source)
+            .map(|o| o.controller)
+            .or_else(|| self.lki.get(&source).map(|l| l.object.controller));
+        let c = self
+            .characteristics(source)
+            .or_else(|| self.lki.get(&source).map(|l| l.characteristics));
+        c.zip(ctl)
+            .is_some_and(|(c, ctl)| filter.matches(source, ctl, &c, None, Some(p)))
     }
 
     /// The keywords player `p` has gained from effects (`PlayerGrant`).
@@ -6059,6 +6101,9 @@ impl GameState {
                 crate::card::PlayerStaticKind::OnlyManaLoyalty(players) => {
                     !mana && !loyalty && self.rule_players_include(players, who, src, p)
                 }
+                // "Players can't activate planeswalkers' loyalty
+                // abilities." (The Immortal Sun).
+                crate::card::PlayerStaticKind::NoLoyaltyAbilities => loyalty,
                 crate::card::PlayerStaticKind::Silence {
                     players,
                     during,

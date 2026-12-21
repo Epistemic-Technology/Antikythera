@@ -28714,6 +28714,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
             ..
         } => Clause::imperative("spells you control can't be countered this turn".to_string()),
+        // "Creature spells you cast this turn can't be countered." (Domri,
+        // Anarch of Bolas).
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable,
+            ..
+        } => Clause::imperative(
+            "creature spells you cast this turn can't be countered".to_string(),
+        ),
         Effect::PlayerRule { who, kind } => {
             // "Your opponents can't gain life this turn." (Atarka's
             // Command).
@@ -31141,6 +31149,37 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
                 skip = true;
                 continue;
             }
+        }
+        // "That token gains haste until end of turn and attacks this
+        // combat if able." (Legion Warboss): one subject's two clauses
+        // with a duration each, a sentence each in the DSL (the second
+        // lasting until end of combat, CR 500.5a).
+        if let Some(n) = ss.get(i + 1)
+            && !n.para
+            && n.label.is_none()
+            && s.label.is_none()
+            && !n.then_first
+            && s.lasting.is_none()
+            && n.lasting == Some(antikythera_core::card::Lasting::EndOfCombat)
+            && matches!(
+                s.effects.as_slice(),
+                [Effect::Grant {
+                    to: Recipient::CreatedThatToken,
+                    ..
+                }]
+            )
+            && let head = sentence(&sentence_text(s, ctx))
+            && let Some(h) = head.strip_suffix(" until end of turn.")
+            && let Some(subject) = h.strip_prefix("That token ").map(|_| "That token ")
+            && let next = sentence(&sentence_text(n, ctx))
+            && let Some(t) = next.strip_prefix(subject)
+        {
+            if i > 0 {
+                out.push(if s.para { '\n' } else { ' ' });
+            }
+            let _ = write!(out, "{h} until end of turn and {t}");
+            skip = true;
+            continue;
         }
         // "Incubate 2 five times, then transform all Incubator tokens you
         // control." (Elesh Norn // The Argent Etchings): the same keyword
@@ -36217,6 +36256,9 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             "{} protection from each mana value of the chosen quality",
             v("has", "have")
         ),
+        Mod::ProtectionFromChosenType => {
+            format!("{} protection from the chosen card type", v("has", "have"))
+        }
         Mod::ProtectionFromColorsYouControl => format!(
             "{} protection from each color among permanents you control",
             v("has", "have")
@@ -38237,6 +38279,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 // Impossible).
                 CountExpr::ThoseStillExiled if *n == 1 => {
                     "any of those cards remain exiled".to_string()
+                }
+                // "it devoured a creature" (Hellkite Hatchling).
+                CountExpr::Devoured(f) if *n == 1 => {
+                    format!(
+                        "it devoured {}",
+                        with_article(&filter_phrase(f, card, false))
+                    )
                 }
                 // "its controller has seven or more cards in their
                 // graveyard" (So Tiny): the enchanted creature's.
@@ -45769,6 +45818,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::ForetellCheaperAnyTurn => "foretelling cards from your hand costs {1} less and can be done on any player's turn".to_string(),
                 K::ProtectionFromOpponents => {
                     "you have protection from each of your opponents".to_string()
+                }
+                K::NoLoyaltyAbilities => {
+                    "players can't activate planeswalkers' loyalty abilities".to_string()
+                }
+                K::ProtectionFromChosen { name: true } => {
+                    "you have protection from the chosen card name".to_string()
+                }
+                K::ProtectionFromChosen { name: false } => {
+                    "you have protection from the chosen card type".to_string()
                 }
                 K::EnchantedUntargetable(ban) => format!(
                     "enchanted {} can't be the target of {}",

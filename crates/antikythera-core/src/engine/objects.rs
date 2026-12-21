@@ -2846,7 +2846,10 @@ impl GameState {
                     // "You have protection from each of your opponents."
                     // (CR 702.16j).
                     || self.player_static_sources > 0
-                        && controller.is_some_and(|q| self.protected_from_player(p, q)))
+                        && (controller.is_some_and(|q| self.protected_from_player(p, q))
+                            // "You have protection from the chosen card
+                            // name." (Runed Halo).
+                            || self.chosen_protected(p, source)))
                     && !self.damage_unpreventable(combat, source)
                 {
                     return;
