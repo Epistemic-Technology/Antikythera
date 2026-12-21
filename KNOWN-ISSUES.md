@@ -19,7 +19,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 2. Wrong in a specific interaction | 183 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 14 |
-| 5. Unconfirmed | 3 |
+| 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
 | 7. Tools and performance | 53 |
 
@@ -1103,24 +1103,7 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
-### Replacement and prevention
-
-- **A kicked `instead` over a divided prevention reportedly loses the
-  division.** Pollen Remedy (not written): unkicked each target gets the full
-  shield, kicked the player's damage is not prevented. An unchecked report,
-  not reproduced.
-
-### Continuous effects and characteristics
-
-- **`name_of` can cache stale characteristics once a renaming effect has been
-  in the game.** After a renaming or "is legendary" effect
-  (`GameState::renamed`, sticky) `name_of` reads characteristics; a caller
-  asking a name between a change and its `cbump` caches stale ones. The debug
-  build's stale-cache check catches it.
-- **Graveyard cards with a static take printed characteristics.** A copy
-  effect or "lose all abilities" applying in the graveyard wouldn't reach a
-  card like Wonder. Yixlid Jailer (not written yet) with Wonder would reach
-  it; no written card does.
+None open.
 
 ## 6. Card-language traps
 
