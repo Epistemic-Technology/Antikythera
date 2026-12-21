@@ -1,0 +1,9 @@
+card "Voyager Drake" {
+  oracle_id b2e68a8c-cf07-4c2c-8e23-7602a8ccf831
+  cost {3}{U}
+  type Creature — Drake
+  pt 3/3
+  multikicker {U}
+  keywords flying
+  triggered when this enters: up to count where times kicked target creature gains flying until end of turn
+}

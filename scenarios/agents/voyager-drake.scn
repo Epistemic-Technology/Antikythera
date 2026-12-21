@@ -1,0 +1,19 @@
+scenario "multikicked Voyager Drake gives flying to up to X creatures" {
+  battlefield A: 6 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Voyager Drake"
+  turn 1 A: cast "Voyager Drake" multikicked 2
+  turn 1 A: trigger "Voyager Drake" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert has "Hill Giant" flying
+  assert battlefield A contains "Voyager Drake"
+}
+
+scenario "unkicked Voyager Drake targets nothing" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  hand A: "Voyager Drake"
+  turn 1 A: cast "Voyager Drake"
+  run_to turn 1 postcombat_main
+  assert has not "Grizzly Bears" flying
+  assert battlefield A contains "Voyager Drake"
+}

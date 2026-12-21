@@ -1,0 +1,8 @@
+card "Patron of the Orochi" {
+  oracle_id e245f2f6-2b5b-41bc-88b3-5b41ca813c5e
+  cost {6}{G}{G}
+  type Legendary Creature — Spirit
+  pt 7/7
+  offering Snake
+  activated {T}, once each turn: untap all Forest and each green creature
+}

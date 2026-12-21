@@ -1,0 +1,21 @@
+scenario "Patron untaps Forests and green creatures (itself included)" {
+  battlefield A: "Patron of the Orochi", 2 "Forest" tapped, "Island" tapped, "Grizzly Bears" tapped, "Serra Angel" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Patron of the Orochi"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+  assert tapped "Serra Angel"
+  assert untapped "Grizzly Bears"
+  assert untapped_count "Forest" 2
+  assert untapped "Patron of the Orochi"
+}
+
+scenario "Patron's ability can be used only once each turn" {
+  battlefield A: "Patron of the Orochi", "Forest" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Patron of the Orochi"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Patron of the Orochi"
+  run_to turn 1 postcombat_main
+  assert untapped "Patron of the Orochi"
+}
