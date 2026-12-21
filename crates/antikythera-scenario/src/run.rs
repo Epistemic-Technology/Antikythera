@@ -1429,9 +1429,14 @@ impl Runner {
             let Action::Choose(want) = &self.actions[i].action else {
                 unreachable!()
             };
+            // `choose done` at a library search for "up to N" cards stops
+            // finding more (the decision's "decline" option), as it ends
+            // other choices that can be ended.
+            let search = matches!(d.kind, DecisionKind::SearchLibrary);
             let found = d.options.iter().position(|c| {
                 self.describe_choice(c).eq_ignore_ascii_case(want)
                     || self.choice_name(c).is_some_and(|n| n == want.as_str())
+                    || (search && matches!(c, Choice::Decline) && want.eq_ignore_ascii_case("done"))
             });
             if self.actions[i].illegal && matches!(d.kind, DecisionKind::SearchLibrary) {
                 self.fired[i] = true;

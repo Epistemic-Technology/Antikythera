@@ -1,0 +1,610 @@
+# played-untested-3a-2: Modern cards in 5 to 19 recent tournament decks
+# that fewer than three scenarios mentioned (2026-12-20), most played first.
+
+# ---- Monument to Endurance ---------------------------------------------------
+# "Whenever you discard a card, choose one that hasn't been chosen this turn
+# — • Draw a card. • Create a Treasure token. • Each opponent loses 3 life."
+
+scenario "Monument to Endurance: Faithless Looting's two discards, a Treasure and 3 life" {
+  battlefield A: "Monument to Endurance", "Mountain"
+  hand A: "Faithless Looting", "Island", "Forest"
+  library A: "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithless Looting"
+  turn 1 precombat_main A: discard "Island"
+  turn 1 precombat_main A: discard "Forest"
+  turn 1 A: trigger "Monument to Endurance" mode 2
+  turn 1 A: trigger "Monument to Endurance" mode 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+  assert life B 17
+  assert hand A count 2
+}
+
+# Ruling: once all three have been chosen in a turn, a further discard's
+# ability is removed from the stack with no effect. The modes reset the
+# next turn.
+scenario "Monument to Endurance: a fourth discard in a turn does nothing" {
+  battlefield A: "Monument to Endurance", 4 "Mountain"
+  hand A: 2 "Faithless Looting", "Island", "Forest", "Plains", "Swamp"
+  library A: "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithless Looting"
+  turn 1 precombat_main A: discard "Island"
+  turn 1 precombat_main A: discard "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Faithless Looting"
+  turn 1 precombat_main A: discard "Plains"
+  turn 1 precombat_main A: discard "Swamp"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains 1 "Treasure"
+  # Six cards, two cast, four drawn by Looting, four discarded, one drawn
+  # by the Monument.
+  assert hand A count 5
+}
+
+scenario "Monument to Endurance: discarding to hand size triggers it, on the next turn each mode is back" {
+  battlefield A: "Monument to Endurance"
+  hand A: 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Monument to Endurance" mode 3
+  run_to turn 2 upkeep
+  assert life B 17
+  assert hand A count 7
+}
+
+# A discard paid as a cost is a discard too (CR 701.9a).
+scenario "Monument to Endurance: Tormenting Voice's discard cost triggers it" {
+  battlefield A: "Monument to Endurance", 2 "Mountain"
+  hand A: "Tormenting Voice", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Island"
+  turn 1 A: trigger "Monument to Endurance" mode 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 2
+}
+
+# ---- Repudiate // Replicate --------------------------------------------------
+# "Counter target activated or triggered ability." // "Create a token that's
+# a copy of target creature you control."
+
+scenario "Repudiate: counters Thought-Knot Seer's enters trigger" {
+  battlefield A: "Breeding Pool", "Island"
+  hand A: "Repudiate // Replicate", "Lightning Bolt"
+  battlefield B: 4 "Wastes"
+  hand B: "Thought-Knot Seer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thought-Knot Seer"
+  turn 2 A: cast "Repudiate" targeting "Thought-Knot Seer" in response to trigger "Thought-Knot Seer"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert battlefield B contains "Thought-Knot Seer"
+  assert graveyard A contains "Repudiate // Replicate"
+}
+
+# A fetch land's ability isn't a mana ability (CR 605.1a: it doesn't add
+# mana); countered, the land stays sacrificed (a cost, CR 602.2).
+scenario "Repudiate: counters a fetch land's search, the land stays sacrificed" {
+  battlefield A: "Breeding Pool", "Island"
+  hand A: "Repudiate // Replicate"
+  battlefield B: "Misty Rainforest"
+  library B: "Island", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Misty Rainforest"
+  turn 2 A: cast "Repudiate" targeting "Misty Rainforest" in response to trigger "Misty Rainforest"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Misty Rainforest"
+  assert battlefield B lacks "Island"
+  assert life B 19
+}
+
+scenario "Repudiate: a spell is not a target" {
+  battlefield A: "Breeding Pool", "Island"
+  hand A: "Repudiate // Replicate"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 A: cast "Repudiate" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# The copy's enters ability triggers (ruling); counters aren't copied.
+scenario "Replicate: a token copy of Kitchen Finks gains 2 life, without the counter" {
+  battlefield A: "Breeding Pool", "Island", "Forest", "Kitchen Finks" with 1 -1/-1
+  hand A: "Repudiate // Replicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Replicate" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Kitchen Finks"
+  assert life A 22
+  assert pt newest A "Kitchen Finks" 3 2
+}
+
+# ---- Farseek -----------------------------------------------------------------
+# "Search your library for a Plains, Island, Swamp, or Mountain card, put it
+# onto the battlefield tapped, then shuffle."
+
+# Ruling: any land with one of those types, nonbasic ones included.
+scenario "Farseek: finds a shock land, tapped" {
+  battlefield A: 2 "Forest"
+  hand A: "Farseek"
+  library A: "Forest", "Steam Vents"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Farseek"
+  illegal turn 1 precombat_main A: discard "Forest"
+  turn 1 A: choose "Steam Vents"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Steam Vents"
+  assert tapped "Steam Vents"
+}
+
+# Ruling: a land that is a Forest as well as one of those types is fine.
+scenario "Farseek: finds Overgrown Tomb, a Swamp Forest" {
+  battlefield A: 2 "Forest"
+  hand A: "Farseek"
+  library A: "Overgrown Tomb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Farseek"
+  turn 1 A: choose "Overgrown Tomb"
+  turn 1 A: decline "Overgrown Tomb"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Overgrown Tomb"
+  assert tapped "Overgrown Tomb"
+  assert life A 20
+}
+
+# ---- Mwonvuli Acid-Moss ------------------------------------------------------
+# "Destroy target land. Search your library for a Forest card, put that card
+# onto the battlefield tapped, then shuffle."
+
+scenario "Mwonvuli Acid-Moss: destroys a Tron land and fetches Breeding Pool" {
+  battlefield A: 4 "Forest"
+  hand A: "Mwonvuli Acid-Moss"
+  library A: "Breeding Pool", "Island"
+  battlefield B: "Urza's Tower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mwonvuli Acid-Moss" targeting "Urza's Tower"
+  turn 1 A: choose "Breeding Pool"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Urza's Tower"
+  assert battlefield A contains "Breeding Pool"
+  assert tapped "Breeding Pool"
+}
+
+# CR 608.2b: with its only target gone, the spell does nothing: no search.
+scenario "Mwonvuli Acid-Moss: the target sacrificed in response, no Forest either" {
+  battlefield A: 4 "Forest"
+  hand A: "Mwonvuli Acid-Moss"
+  library A: "Forest"
+  battlefield B: "Misty Rainforest"
+  library B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mwonvuli Acid-Moss" targeting "Misty Rainforest"
+  turn 1 B: activate "Misty Rainforest" in response to "Mwonvuli Acid-Moss"
+  run_to turn 1 postcombat_main
+  assert library A contains "Forest"
+  assert battlefield A contains 4 "Forest"
+  assert battlefield B contains "Island"
+}
+
+# ---- Spikefield Hazard // Spikefield Cave ------------------------------------
+# "Spikefield Hazard deals 1 damage to any target. If a permanent dealt
+# damage this way would die this turn, exile it instead."
+
+scenario "Spikefield Hazard: Blood Artist is exiled, so nothing sees it die" {
+  battlefield A: "Mountain"
+  hand A: "Spikefield Hazard // Spikefield Cave"
+  battlefield B: "Blood Artist", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spikefield Hazard" targeting "Blood Artist"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Blood Artist"
+  assert life A 20
+}
+
+# "Would die this turn": damage that kills it later in the turn exiles it too.
+scenario "Spikefield Hazard: a 2/2 pinged then Shocked later that turn is exiled" {
+  battlefield A: 2 "Mountain"
+  hand A: "Spikefield Hazard // Spikefield Cave", "Lightning Bolt"
+  battlefield B: "Kitchen Finks"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spikefield Hazard" targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Kitchen Finks"
+  assert battlefield B lacks "Kitchen Finks"
+}
+
+scenario "Spikefield Hazard: to a player, 1 damage" {
+  battlefield A: "Mountain"
+  hand A: "Spikefield Hazard // Spikefield Cave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spikefield Hazard" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Spikefield Cave: played as a land, enters tapped, taps for {R}" {
+  hand A: "Spikefield Hazard // Spikefield Cave"
+  start turn 1 A precombat_main
+  turn 1 A: play "Spikefield Cave"
+  run_to turn 1 postcombat_main
+  assert tapped "Spikefield Cave"
+  assert is "Spikefield Cave" land
+}
+
+# ---- Buried Alive ------------------------------------------------------------
+# "Search your library for up to three creature cards, put them into your
+# graveyard, then shuffle."
+
+scenario "Buried Alive: three creatures into the graveyard" {
+  battlefield A: 3 "Swamp"
+  hand A: "Buried Alive"
+  library A: "Griselbrand", "Archon of Cruelty", "Lightning Bolt", "Kitchen Finks"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Buried Alive"
+  turn 1 A: choose "Griselbrand"
+  turn 1 A: choose "Archon of Cruelty"
+  turn 1 A: choose "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Griselbrand"
+  assert graveyard A contains "Archon of Cruelty"
+  assert graveyard A contains "Kitchen Finks"
+  assert library A contains "Lightning Bolt"
+}
+
+# Ruling: any number from zero to three.
+scenario "Buried Alive: only one creature, and a noncreature card is not offered" {
+  battlefield A: 3 "Swamp"
+  hand A: "Buried Alive"
+  library A: "Lightning Bolt", "Griselbrand", "Kitchen Finks"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Buried Alive"
+  illegal turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Griselbrand"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Griselbrand"
+  assert library A contains "Kitchen Finks"
+  assert library A contains "Lightning Bolt"
+}
+
+# ---- Condescend --------------------------------------------------------------
+# "Counter target spell unless its controller pays {X}. Scry 2."
+
+scenario "Condescend: X=2 counters a tapped-out opponent's spell, and scry 2" {
+  battlefield A: 3 "Island"
+  hand A: "Condescend"
+  library A: "Mountain", "Opt", "Island"
+  battlefield B: 2 "Forest"
+  hand B: "Tarmogoyf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tarmogoyf"
+  turn 2 A: cast "Condescend" x 2 targeting "Tarmogoyf" in response to "Tarmogoyf"
+  turn 2 A: scry "Mountain"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert hand A contains "Opt"
+}
+
+# Ruling: you scry 2 even if the controller pays.
+scenario "Condescend: paid for, the spell resolves, and A still scries" {
+  battlefield A: 2 "Island"
+  hand A: "Condescend"
+  library A: "Mountain", "Opt", "Island"
+  battlefield B: 3 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Condescend" x 1 targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 A: scry "Mountain", "Opt"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A contains "Island"
+}
+
+# Ruling: it can't target itself, so with no other spell it can't be cast.
+scenario "Condescend: no other spell on the stack, it can't be cast" {
+  battlefield A: 2 "Island"
+  hand A: "Condescend"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Condescend"
+  run_to turn 1 postcombat_main
+}
+
+# ---- Elspeth, Storm Slayer ---------------------------------------------------
+# "If one or more tokens would be created under your control, twice that
+# many of those tokens are created instead. / +1: Create a 1/1 white Soldier
+# creature token. / 0: Put a +1/+1 counter on each creature you control.
+# Those creatures gain flying until your next turn. / −3: Destroy target
+# creature an opponent controls with mana value 3 or greater."
+
+scenario "Elspeth, Storm Slayer: +1 makes two Soldiers" {
+  battlefield A: "Elspeth, Storm Slayer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elspeth, Storm Slayer" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert counters "Elspeth, Storm Slayer" loyalty 6
+}
+
+scenario "Elspeth, Storm Slayer: Lingering Souls makes four Spirits, the opponent's tokens aren't doubled" {
+  battlefield A: "Elspeth, Storm Slayer", 3 "Plains"
+  hand A: "Lingering Souls"
+  battlefield B: "Young Pyromancer", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lingering Souls"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Spirit"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 1 "Elemental"
+}
+
+scenario "Elspeth, Storm Slayer: -3 can't target a two-drop or her controller's creature" {
+  battlefield A: "Elspeth, Storm Slayer", "Kitchen Finks"
+  battlefield B: "Grizzly Bears", "Kitchen Finks"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Elspeth, Storm Slayer" ability 3 targeting "Grizzly Bears"
+  illegal turn 1 A: activate "Elspeth, Storm Slayer" ability 3 targeting A "Kitchen Finks"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Elspeth, Storm Slayer: -3 destroys a three-drop (Tarmogoyf, mana value 2, is out of reach)" {
+  battlefield A: "Elspeth, Storm Slayer"
+  battlefield B: "Kitchen Finks", "Tarmogoyf"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Elspeth, Storm Slayer" ability 3 targeting "Tarmogoyf"
+  turn 1 A: activate "Elspeth, Storm Slayer" ability 3 targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Kitchen Finks"
+  assert battlefield B contains "Tarmogoyf"
+  assert counters "Elspeth, Storm Slayer" loyalty 2
+}
+
+# "Until your next turn" (CR 611.2b): the flying lasts through the
+# opponent's turn and ends as A's next turn begins; the counter stays.
+scenario "Elspeth, Storm Slayer: 0, flying through the opponent's turn" {
+  battlefield A: "Elspeth, Storm Slayer", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elspeth, Storm Slayer" ability 2
+  run_to turn 2 precombat_main
+  assert has "Grizzly Bears" flying
+  assert pt "Grizzly Bears" 3 3
+  run_to turn 3 precombat_main
+  assert has not "Grizzly Bears" flying
+  assert pt "Grizzly Bears" 3 3
+}
+
+# ---- Ovalchase Daredevil -----------------------------------------------------
+# "Whenever an artifact you control enters, you may return this card from
+# your graveyard to your hand."
+
+scenario "Ovalchase Daredevil: an artifact entering returns it from the graveyard" {
+  hand A: "Ornithopter"
+  graveyard A: "Ovalchase Daredevil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ovalchase Daredevil"
+}
+
+scenario "Ovalchase Daredevil: a Treasure token counts, declining keeps it in the graveyard" {
+  battlefield A: "Fountainport", 4 "Island"
+  graveyard A: "Ovalchase Daredevil"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountainport" ability 3
+  turn 1 A: decline "Ovalchase Daredevil"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ovalchase Daredevil"
+}
+
+scenario "Ovalchase Daredevil: the opponent's artifact doesn't trigger it" {
+  graveyard A: "Ovalchase Daredevil"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ovalchase Daredevil"
+}
+
+# ---- Wastewood Verge ---------------------------------------------------------
+# "{T}: Add {G}. / {T}: Add {B}. Activate only if you control a Swamp or a
+# Forest."
+
+scenario "Wastewood Verge: with a Forest it makes {B}" {
+  battlefield A: "Wastewood Verge", "Forest" tapped
+  hand A: "Fatal Push"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Wastewood Verge: with a Swamp it makes {B}" {
+  battlefield A: "Wastewood Verge", "Swamp" tapped
+  hand A: "Fatal Push"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# "You control" governs both alternatives: the opponent's Forest or Swamp
+# doesn't turn it on.
+scenario "Wastewood Verge: the opponent's Forest and Swamp don't count" {
+  battlefield A: "Wastewood Verge"
+  hand A: "Fatal Push"
+  battlefield B: "Grizzly Bears", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Fatal Push"
+  run_to turn 1 postcombat_main
+}
+
+# ---- Creeping Corrosion ------------------------------------------------------
+# "Destroy all artifacts."
+
+scenario "Creeping Corrosion: artifacts of both players go, artifact creatures and lands too, indestructible stays" {
+  battlefield A: 4 "Forest", "Ornithopter"
+  hand A: "Creeping Corrosion"
+  battlefield B: "Memnite", "Springleaf Drum", "Vault of Whispers", "Darksteel Citadel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Creeping Corrosion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard B contains "Memnite"
+  assert graveyard B contains "Springleaf Drum"
+  assert graveyard B contains "Vault of Whispers"
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# ---- Pia, Aether Ascetic -----------------------------------------------------
+# "When Pia enters, you may discard a card. If you do, search your library
+# for an enchantment card, reveal it, put it into your hand, then shuffle."
+
+scenario "Pia, Aether Ascetic: discards a card for an enchantment" {
+  battlefield A: 3 "Forest"
+  hand A: "Pia, Aether Ascetic", "Island"
+  library A: "Grizzly Bears", "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pia, Aether Ascetic"
+  turn 1 precombat_main A: discard "Island"
+  turn 1 A: choose "Rest in Peace"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rest in Peace"
+  assert graveyard A contains "Island"
+  assert known B "Rest in Peace"
+}
+
+scenario "Pia, Aether Ascetic: with no card to discard, no search" {
+  battlefield A: 3 "Forest"
+  hand A: "Pia, Aether Ascetic"
+  library A: "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pia, Aether Ascetic"
+  run_to turn 1 postcombat_main
+  assert library A contains "Rest in Peace"
+}
+
+scenario "Pia, Aether Ascetic: declining keeps the card and finds nothing" {
+  battlefield A: 3 "Forest"
+  hand A: "Pia, Aether Ascetic", "Island"
+  library A: "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pia, Aether Ascetic"
+  turn 1 A: decline "Pia, Aether Ascetic"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert library A contains "Rest in Peace"
+}
+
+# ---- Tamiyo's Safekeeping ----------------------------------------------------
+# "Target permanent you control gains hexproof and indestructible until end
+# of turn. You gain 2 life."
+
+scenario "Tamiyo's Safekeeping: saves a creature from Wrath and gains 2" {
+  battlefield A: "Forest", "Tarmogoyf"
+  hand A: "Tamiyo's Safekeeping"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of God"
+  turn 2 A: cast "Tamiyo's Safekeeping" targeting "Tarmogoyf" in response to "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Tarmogoyf"
+  assert life A 22
+}
+
+scenario "Tamiyo's Safekeeping: a land can be protected from Boseiju" {
+  battlefield A: "Forest", "Urza's Tower"
+  hand A: "Tamiyo's Safekeeping"
+  battlefield B: 2 "Forest"
+  hand B: "Boseiju, Who Endures"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Boseiju, Who Endures" targeting "Urza's Tower"
+  turn 2 A: cast "Tamiyo's Safekeeping" targeting "Urza's Tower" in response to "Boseiju, Who Endures"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Urza's Tower"
+}
+
+# CR 608.2b: its only target gone, it does nothing, so no life either.
+scenario "Tamiyo's Safekeeping: the creature killed in response, no life gained" {
+  battlefield A: "Forest", "Grizzly Bears"
+  hand A: "Tamiyo's Safekeeping"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tamiyo's Safekeeping" targeting "Grizzly Bears"
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears" in response to "Tamiyo's Safekeeping"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 20
+}
+
+# ---- Vraska's Final Mercy ----------------------------------------------------
+# "Choose one — • You lose 2 life. Destroy target creature or planeswalker.
+# • You lose 2 life. Empower Jace 6."
+
+scenario "Vraska's Final Mercy: destroys a planeswalker for 2 life" {
+  battlefield A: 2 "Swamp"
+  hand A: "Vraska's Final Mercy"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vraska's Final Mercy" mode 1 targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life A 18
+}
+
+# Empower Jace: with no Jace token, create one with 0 loyalty, then put six
+# loyalty counters on it (ruling).
+scenario "Vraska's Final Mercy: empower Jace 6 makes a Jace with 6 loyalty" {
+  battlefield A: 2 "Swamp"
+  hand A: "Vraska's Final Mercy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vraska's Final Mercy" mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jace"
+  assert counters "Jace" loyalty 6
+  assert life A 18
+}
+
+# Ruling: controlling a Jace planeswalker token, the counters go on it; a
+# nontoken Jace doesn't get them.
+scenario "Vraska's Final Mercy: a second empower adds to the Jace token, not to Jace Beleren" {
+  battlefield A: 4 "Swamp", "Jace Beleren"
+  hand A: 2 "Vraska's Final Mercy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vraska's Final Mercy" mode 2
+  turn 1 A: wait
+  turn 1 A: cast "Vraska's Final Mercy" mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Jace"
+  assert counters "Jace" loyalty 12
+  assert counters "Jace Beleren" loyalty 3
+  assert life A 16
+}
+
+# A destroy target killed in response: CR 608.2b, no life lost either.
+scenario "Vraska's Final Mercy: target gone, the life isn't lost" {
+  battlefield A: 2 "Swamp"
+  hand A: "Vraska's Final Mercy"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand B: "Tamiyo's Safekeeping"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vraska's Final Mercy" mode 1 targeting "Grizzly Bears"
+  turn 1 B: cast "Tamiyo's Safekeeping" targeting "Grizzly Bears" in response to "Vraska's Final Mercy"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 20
+  assert life B 22
+}
