@@ -2751,9 +2751,12 @@ impl GameState {
                     // damage to a player, if that creature ...": the
                     // creature that dealt it is the triggering object, as
                     // for `DealsCombatDamageToPlayer` (w28-rules-14b).
-                    (crate::card::DamageTo::Player, Target::Player(p)) => {
-                        Some((Some(*source), Some(*p)))
-                    }
+                    // "to a player or planeswalker" (Vraska, Swarm's
+                    // Eminence) likewise.
+                    (
+                        crate::card::DamageTo::Player | crate::card::DamageTo::PlayerOrPlaneswalker,
+                        Target::Player(p),
+                    ) => Some((Some(*source), Some(*p))),
                     // "to that player": the delayed trigger's player,
                     // checked by `delayed_turn_triggers`.
                     (
@@ -2777,9 +2780,6 @@ impl GameState {
                         self.characteristics(*o)
                             .is_some_and(|c| c.is_planeswalker())
                             .then_some((Some(*o), Some(obj.controller)))
-                    }
-                    (crate::card::DamageTo::PlayerOrPlaneswalker, Target::Player(p)) => {
-                        Some((Some(*source), Some(*p)))
                     }
                     (crate::card::DamageTo::PlayerOrPlaneswalker, Target::Object(o)) => {
                         let obj = self.objects.get(*o)?;
@@ -4635,9 +4635,6 @@ impl GameState {
             Condition::ChoseOtherRingBearer => trigger_obj.is_some_and(|o| o != source),
             Condition::WasBlocking(b) => self.was_blocking(source) == b,
             Condition::NotPrepared => self.objects.get(source).is_some_and(|o| !o.prepared()),
-            // Judged as it triggered: neither the owner nor the ability's
-            // controller changes after that.
-            Condition::YouOwnThis => true,
 
             Condition::Harnessed => self
                 .objects
@@ -4676,6 +4673,9 @@ impl GameState {
             | Condition::Trains
             | Condition::Dethrones
             | Condition::AttackedOpponent
+            // Judged as it triggered: neither the owner nor the ability's
+            // controller changes after that.
+            | Condition::YouOwnThis
             | Condition::FirstTime { .. } => true,
             Condition::Static(i) => {
                 let you = self

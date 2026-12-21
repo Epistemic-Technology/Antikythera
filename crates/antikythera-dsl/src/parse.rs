@@ -35789,9 +35789,9 @@ impl P {
         };
         let from = if whose != Who::Any && self.eat_words(&["from", "anywhere"]) {
             None
-        } else if whose != Who::Any && self.eat_words(&["from", "your", "library"]) {
-            Some(antikythera_core::state::Zone::Library)
-        } else if whose == Who::Any && self.eat_words(&["from", "a", "library"]) {
+        } else if (whose != Who::Any && self.eat_words(&["from", "your", "library"]))
+            || (whose == Who::Any && self.eat_words(&["from", "a", "library"]))
+        {
             Some(antikythera_core::state::Zone::Library)
         } else {
             self.pos = at;
