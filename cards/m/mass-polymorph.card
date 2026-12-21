@@ -1,0 +1,6 @@
+card "Mass Polymorph" {
+  oracle_id b133129d-1ffb-4b78-9f5b-852d163cc9b7
+  cost {5}{U}
+  type Sorcery
+  spell: exile all creature you control, then dig count that many exiled this way until take all creature card onto battlefield rest shuffle revealed
+}

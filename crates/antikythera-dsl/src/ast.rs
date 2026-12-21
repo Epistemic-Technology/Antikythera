@@ -9318,6 +9318,15 @@ pub enum Effect {
         /// reveals their hand and exiles all cards with that name from
         /// their hand and graveyard." (Legion's End).
         hand_graveyard: bool,
+        /// `from its controller hand`: "its controller reveals their hand
+        /// and exiles all cards from it with the same name as that
+        /// creature" (Hour of Glory).
+        hand: bool,
+        /// `joined` (wording): "search the graveyard, hand, and library of
+        /// that spell's controller for any number of cards with the same
+        /// name as that spell, exile those cards, then that player
+        /// shuffles" (Invasive Surgery, Pick the Brain).
+        joined: bool,
     },
     /// `exile up to 4 with chosen name from zones of target opponent`
     /// (`any number`, `all`): "Search target opponent's graveyard, hand,

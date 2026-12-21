@@ -1,0 +1,9 @@
+card "Mnemonic Betrayal" {
+  oracle_id aa41e0e6-d04e-48d6-8450-02b972dd0bb1
+  cost {1}{U}{B}
+  type Sorcery
+  spell {
+    exile graveyards of all opponents; may cast spells from among those cards this turn any type; delayed this: at beginning of the next end step, if count 1 those cards still exiled, return those cards still exiled to graveyard
+    exile this
+  }
+}

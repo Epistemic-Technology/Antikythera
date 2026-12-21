@@ -1,0 +1,6 @@
+card "Proteus Staff" {
+  oracle_id 97024e8e-dfde-4769-bc27-c3d6fad19e7c
+  cost {3}
+  type Artifact
+  activated {2}{U}, {T}, sorcery: put target creature on bottom of library; controller of that target 1 reveals until creature card worded the player; that player puts that card onto battlefield and the rest on bottom of library
+}

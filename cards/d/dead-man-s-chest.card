@@ -1,0 +1,7 @@
+card "Dead Man's Chest" {
+  oracle_id e5fdd6fd-6492-47ec-8b74-9ff22ff9849a
+  cost {1}{B}
+  type Enchantment — Aura
+  enchant creature an opponent controls
+  triggered when enchanted creature dies: impulse equal count equal power of it remains spells from owner of enchanted any type
+}

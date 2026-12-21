@@ -23,12 +23,12 @@ open faults are in `KNOWN-ISSUES.md`.
 |---|---|---|
 | Casting and costs | 36 | 214 |
 | Mana and payment | 18 | 40 |
-| Targets and filters | 38 | 156 |
-| Triggered abilities | 60 | 236 |
+| Targets and filters | 38 | 155 |
+| Triggered abilities | 60 | 235 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 73 | 277 |
+| Zones, digs and searches | 72 | 258 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
@@ -41,7 +41,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## The features with the most cards waiting
 
-1. Digs, searches and reveals over another player's library, or performed by another player (33; zones, digs and searches)
+1. Digs, searches and reveals over another player's library, or performed by another player (30; zones, digs and searches)
 2. One-off cost parts, each needing a cost form of its own (30; casting and costs)
 3. Triggers on keyword actions and events that have no trigger (24; triggered abilities)
 4. Cost changes by a count, a target or a property the cost modifier can't take (22; casting and costs)
@@ -65,7 +65,7 @@ open faults are in `KNOWN-ISSUES.md`.
 22. Graveyard returns of new shapes (15; zones, digs and searches)
 23. Commanders and the command zone (15; players, life and multiplayer)
 24. Counts of this turn's tallies (14; counts, conditions and one-off effects)
-25. "The same name as" an object that isn't the source (14; targets and filters)
+25. "The same name as" an object that isn't the source (13; targets and filters)
 
 ## Casting and costs
 
@@ -341,13 +341,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Depala, Pilot Exemplar; Face of Divinity; Animation Module (player
   counters); The Animus (memory counters); Kozilek, the Great Distortion (a
   discard with mana value X).
-- **"The same name as" an object that isn't the source.** [14] Variants: in a
+- **"The same name as" an object that isn't the source.** [13] Variants: in a
   search, in a count, in a return, in a filter; three cards unplaced. Cards:
   Pack Hunt (search); Verdant Succession (search); Infernal Tutor (search);
   Captain Kirk, Boldly Going (search); Aven Shrine (count); Cephalid Shrine
   (count); Mirror Box (count); Ozox, the Clattering King (return); Callidus
-  Assassin (filter); The Curse of Fenric (filter); Hour of Glory (filter);
-  Guardian Project; Tainted Pact; Sphinx of the Chimes.
+  Assassin (filter); The Curse of Fenric (filter); Guardian Project; Tainted
+  Pact; Sphinx of the Chimes.
 - **Stat bounds in filters.** [12] Variants: base power; even or odd mana
   value; a bound computed from a count; below 0; power only; another target's
   power; greater power than the source. Cards: Primo, the Unbounded (base
@@ -656,9 +656,9 @@ open faults are in `KNOWN-ISSUES.md`.
   "for each {B} or {R} spent this way").
 - **A trigger on a creature exploiting.** [2] Cards: Henry Wu, InGen
   Geneticist; Skull Skaab (a creature you control).
-- **A "the Ring tempts you" trigger.** [2] "Whenever the Ring tempts you".
-  Cards: Sméagol, Helpful Guide; Gandalf, Friend of the Shire (also "cast
-  sorcery spells as though they had flash").
+- **A "the Ring tempts you" trigger.** [1] "Whenever the Ring tempts you".
+  Cards: Gandalf, Friend of the Shire (also "cast sorcery spells as though
+  they had flash").
 - **Attack triggers that count attackers.** [2] A trigger or amount that
   counts attackers or the players and planeswalkers attacked: an exact number,
   or "whenever you attack with one or more creatures, ... that many". Cards:
@@ -1082,7 +1082,7 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Zones, digs and searches
 
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [32] A dig, library search, reveal sequence or cast from a
+  another player.** [30] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
   cards. Cards: Guild Feud; Lonis, Cryptozoologist; Talent of the Telepath;
@@ -1094,18 +1094,14 @@ open faults are in `KNOWN-ISSUES.md`.
   player's control); Dichotomancy; Jace, Architect of Thought; Sphinx
   Ambassador (a name the opponent chooses); Head Games; Karn, Scion of Urza;
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
-  using another player's library); Knowledge Exploitation; Dead Man's Chest
-  (impulse with a counted N); Mimeofacture; Denying Wind; Grinning Totem;
-  Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [21] *(wording)* Cards whose dig, reveal or
-  impulse text renders differently from Oracle. Cards: Animist's Awakening;
-  Culmination of Studies; Dead Man's Chest; Mass Polymorph; Mirror-Mad
-  Phantasm; Mnemonic Betrayal; Nashi, Moon Sage's Scion; Unlucky Witness;
-  Spell Queller (its owner casting the exiled card); Quintorius, Loremaster;
-  Skyclave Shade; Rashmi, Eternities Crafter; Plargg, Dean of Chaos //
-  Augusta, Dean of Order; Proteus Staff; Runo Stromkirk // Krothuss, Lord of
-  the Deep; Kamahl's Druidic Vow; Kiora, Sovereign of the Deep; Elspeth
-  Resplendent; Emergent Sequence; Invasive Surgery; Goblin Charbelcher.
+  using another player's library); Knowledge Exploitation; Denying Wind;
+  Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
+- **Digs, reveals and impulses.** [12] *(wording)* Cards whose dig, reveal or
+  impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
+  Nashi, Moon Sage's Scion; Unlucky Witness; Spell Queller (its owner casting
+  the exiled card); Quintorius, Loremaster; Skyclave Shade; Rashmi, Eternities
+  Crafter; Kamahl's Druidic Vow; Kiora, Sovereign of the Deep; Elspeth
+  Resplendent; Emergent Sequence; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [17] One card of each
   kind found, several differently-filtered cards (including cards "with
@@ -1131,25 +1127,22 @@ open faults are in `KNOWN-ISSUES.md`.
   a creature card in your graveyard. If you do, return it"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [10] New shapes of what a dig takes from the cards
-  looked at or revealed, and where the rest go. Cards: Animist's Awakening
-  (all lands onto the battlefield); Kamahl's Druidic Vow (an "and/or" filter);
-  Overgrown Pest (a double-faced filter); Petals of Insight (the looked-at
-  cards to the bottom with "if you do"); Florian, Voldaren Scion (one exiled
-  and played, from a counted dig); Eye of Yawgmoth (the remaining cards
-  exiled); Eivor, Wolf-Kissed; Birthing Ritual;
-  Stomping Slabs; Alrund, God of the Cosmos // Hakka, Whispering Raven.
+- **Dig take shapes.** [9] New shapes of what a dig takes from the cards
+  looked at or revealed, and where the rest go. Cards: Kamahl's Druidic Vow
+  (an "and/or" filter); Overgrown Pest (a double-faced filter); Petals of
+  Insight (the looked-at cards to the bottom with "if you do"); Florian,
+  Voldaren Scion (one exiled and played, from a counted dig); Eye of Yawgmoth
+  (the remaining cards exiled); Eivor, Wolf-Kissed; Birthing Ritual; Stomping
+  Slabs; Alrund, God of the Cosmos // Hakka, Whispering Raven.
 - **Reveal-until with a stopping condition taken from another object or a
-  choice.** [9] Reveal cards from a library until a card that matches a
-  chosen name or kind, or a bound taken from another object, is reached.
-  Cards: Jodah, the Unifier ("lesser mana value" than the cast spell); Plargg,
-  Dean of Chaos // Augusta, Dean of Order (a mana-value bound, then cast
-  free); Lukka, Coppercoat Outcast (greater mana value than the exiled
-  creature); Reweave (shares a card type with the sacrificed permanent);
-  Chaotic Transformation (shares a card type with each exiled permanent);
-  Kethek, Crucible Goliath (compared against the sacrificed creature); Tunnel
-  Vision (the chosen name); Invasion of Alara // Awaken the Maelstrom; Codie,
-  Vociferous Codex.
+  choice.** [8] Reveal cards from a library until a card that matches a chosen
+  name or kind, or a bound taken from another object, is reached. Cards:
+  Jodah, the Unifier ("lesser mana value" than the cast spell); Lukka,
+  Coppercoat Outcast (greater mana value than the exiled creature); Reweave
+  (shares a card type with the sacrificed permanent); Chaotic Transformation
+  (shares a card type with each exiled permanent); Kethek, Crucible Goliath
+  (compared against the sacrificed creature); Tunnel Vision (the chosen name);
+  Invasion of Alara // Awaken the Maelstrom; Codie, Vociferous Codex.
 - **Returns from every graveyard, from another player's graveyard, or by each
   player.** [11] Each player returns cards from their graveyard, or cards
   return from all graveyards or from a graveyard that isn't yours. Cards:
@@ -1159,21 +1152,21 @@ open faults are in `KNOWN-ISSUES.md`.
   Infernal Caretaker (from every graveyard); Realmbreaker, the Invasion Tree
   (from another player's graveyard).
 - **Acting on every card with the same name, across hand, graveyard and
-  library.** [11] All cards with the same name as a revealed, chosen or exiled
+  library.** [9] All cards with the same name as a revealed, chosen or exiled
   card or a chosen permanent, and a search of a player's graveyard, hand and
-  library for them. Cards: Infernal Tutor; Pick the Brain; Reap Intellect
-  (three zones); Shimian Specter; Haunting Echoes (three zones); Legion's End;
-  Hour of Glory; Moratorium Stone (every card and permanent with the same name
-  exiled); Dichotomancy; Clarion Ultimatum (per chosen permanent); Kassandra,
-  Eagle Bearer (three zones, a named card).
+  library for them. Cards: Infernal Tutor; Reap Intellect (three zones);
+  Shimian Specter; Haunting Echoes (three zones); Legion's End; Moratorium
+  Stone (every card and permanent with the same name exiled); Dichotomancy;
+  Clarion Ultimatum (per chosen permanent); Kassandra, Eagle Bearer (three
+  zones, a named card).
 - **Reveal-until per affected player or by another player, and riders on the
-  found card or the rest.** [8] Who reveals, and what happens to the found
+  found card or the rest.** [6] Who reveals, and what happens to the found
   card and the other revealed cards, in forms not yet expressible. Cards:
   Plargg and Nassari (for each player); Possibility Storm (in place of a
-  cast); Spellshift (by another player); Shape Anew (after the target's
-  controller sacrifices it); Goblin Charbelcher ("double that damage instead" on the card found); Tunnel
-  Vision (put on top); Sméagol, Helpful Guide; Illuna, Apex of Wishes (until a
-  nonland permanent card, onto the battlefield or into hand).
+  cast); Spellshift (by another player); Goblin Charbelcher ("double that
+  damage instead" on the card found); Tunnel Vision (put on top); Illuna, Apex
+  of Wishes (until a nonland permanent card, onto the battlefield or into
+  hand).
 - **Properties of the cards exiled with this.** [10] A filter, condition or
   value relative to the cards the source exiled or imprinted: same name, a
   shared card type or color, totals over them. Cards: Sutured Ghoul (their
@@ -1219,11 +1212,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"Reveal them, put them" and the order of reveal, shuffle and discard in a
   search.** [6] *(wording)* Cards: Corpse Harvester; Krosan Verge; Scouting
   Trek; Wild Research; Gamble; Worldly Tutor.
-- **Reveal or exile from the library until N matching cards.** [5] A
+- **Reveal or exile from the library until N matching cards.** [4] A
   reveal-until that stops after a number of cards of a kind rather than at the
-  first. Cards: Mind Grind ("until X land cards"); Mass Polymorph; Helm of
-  Obedience; Thought Dissector ("or X cards"); Auspicious Starrix (exile until
-  N permanent cards).
+  first. Cards: Mind Grind ("until X land cards"); Helm of Obedience; Thought
+  Dissector ("or X cards"); Auspicious Starrix (exile until N permanent
+  cards).
 - **Conditions on things that left or entered a zone this turn, by type.** [5]
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; Brimaz, Blight of Oreskos; White Glove
@@ -1280,8 +1273,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Queller.
 - **A spell cast from the graveyard gaining a quoted ability.** [1] Cards:
   Rivaz of the Claw.
-- **"Exile the top X cards" with a leading "for each".** [1] A dig whose
-  effects are stated per exiled card. Cards: Culmination of Studies.
 - **The command zone.** [1] Moving a commander between zones with reference to
   the command zone. Cards: Campfire.
 - **Exchanging zones.** [1] A player's hand, library or graveyard exchanged

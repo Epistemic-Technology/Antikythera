@@ -16853,6 +16853,9 @@ impl P {
             "sacrifices" | "sacrifice"
                 if (self.at_word("that") && !self.at_words(&["that", "much"]))
                     || self.at_word("it")
+                    // `target 1`, as `it` after a target's controller is
+                    // formatted (Shape Anew).
+                    || (self.at_word("target") && matches!(self.peek_at(1), Some(Tok::Num(_))))
                     // `triggering it`, as `it` is formatted (Soul Tithe).
                     || self.at_words(&["triggering", "it"])
                     || self.at_word("this")
@@ -20893,16 +20896,22 @@ impl P {
         // "Then that player reveals their hand and exiles all cards with
         // that name from their hand and graveyard." (Legion's End).
         let hand_graveyard = !any && self.eat_words(&["hand", "and", "graveyard"]);
-        if !hand_graveyard {
+        // "its controller reveals their hand and exiles all cards from it
+        // with the same name as that creature" (Hour of Glory).
+        let hand = !any && !hand_graveyard && self.eat_word("hand");
+        if !hand_graveyard && !hand {
             self.expect_word("zones")?;
         }
-        let draw =
-            !hand_graveyard && self.eat_words(&["then", "draws", "for", "each", "from", "hand"]);
+        let zones = !hand_graveyard && !hand;
+        let draw = zones && self.eat_words(&["then", "draws", "for", "each", "from", "hand"]);
+        let joined = zones && !draw && self.eat_word("joined");
         Ok(Effect::ExileSameName {
             what,
             any,
             draw,
             hand_graveyard,
+            hand,
+            joined,
         })
     }
 

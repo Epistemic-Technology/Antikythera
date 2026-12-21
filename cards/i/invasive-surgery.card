@@ -1,0 +1,9 @@
+card "Invasive Surgery" {
+  oracle_id 545f56c6-b10f-4868-8aa8-ea3154980854
+  cost {U}
+  type Instant
+  spell {
+    counter target sorcery spell
+    label "Delirium" if 4 card types in your graveyard, exile any number same name as target 1 from its controller zones joined
+  }
+}

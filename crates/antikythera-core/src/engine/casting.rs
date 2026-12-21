@@ -24942,6 +24942,7 @@ impl GameState {
                 what,
                 draw,
                 hand_graveyard,
+                hand,
                 ..
             } => {
                 for t in self.recipients(ctx, *what) {
@@ -24963,18 +24964,19 @@ impl GameState {
                         continue;
                     };
                     let name = self.pool.get(def).name.clone();
-                    // Legion's End: the hand revealed, the library left.
-                    if *hand_graveyard {
+                    // Legion's End: the hand revealed, the library left;
+                    // Hour of Glory: the hand alone.
+                    if *hand_graveyard || *hand {
                         self.reveal_hand(owner_ctl);
                     }
-                    let top_limit = if *hand_graveyard {
+                    let top_limit = if *hand_graveyard || *hand {
                         0
                     } else {
                         self.search_limit(ctx.controller)
                     };
                     let ps = self.player(owner_ctl);
-                    let cards: Vec<ObjId> = ps
-                        .graveyard
+                    let graveyard: &[ObjId] = if *hand { &[] } else { &ps.graveyard };
+                    let cards: Vec<ObjId> = graveyard
                         .iter()
                         .chain(ps.hand.iter())
                         .chain(ps.library.iter().rev().take(top_limit))
@@ -24986,7 +24988,7 @@ impl GameState {
                         from_hand += u32::from(self.objects[c].zone == Zone::Hand);
                         self.move_object(c, Zone::Exile, true);
                     }
-                    if *hand_graveyard {
+                    if *hand_graveyard || *hand {
                         continue;
                     }
                     self.shuffle_library(owner_ctl);

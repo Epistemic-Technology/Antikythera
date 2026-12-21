@@ -2019,11 +2019,14 @@ impl Decompiler<'_> {
                 any,
                 draw,
                 hand_graveyard,
+                hand,
             } => Effect::ExileSameName {
                 what: r(*what),
                 any: *any,
                 draw: *draw,
                 hand_graveyard: *hand_graveyard,
+                hand: *hand,
+                joined: false,
             },
             CoreEffect::ExileChosenName {
                 who,

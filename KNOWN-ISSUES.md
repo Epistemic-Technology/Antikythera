@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 182 |
+| 2. Wrong in a specific interaction | 183 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 0 |
@@ -520,6 +520,10 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
+- **Pick the Brain's delirium search doesn't shuffle when no card was
+  exiled.** With no nonland card in the revealed hand, `same name as that
+  exiled card ... from its controller zones` names no card, so the library is
+  neither searched nor shuffled; the ruling has it searched and shuffled.
 - **"An Aura card that could enchant that creature" ignores protection.**
   Sovereigns of Lost Alara's search (`SearchMore::could_enchant`) checks the
   Aura's enchant ability only, so a blue Aura can be found for a creature
@@ -952,7 +956,8 @@ hand first.
   which card in hand to reveal.
 - **A search of a player's zones for cards with a name takes the engine's
   pick.** "Search their graveyard, hand, and library for any number of cards
-  with that name" finds every such card (The End, Deadly Cover-Up); CR 701.19b
+  with that name" finds every such card (The End, Deadly Cover-Up, Invasive
+  Surgery, Pick the Brain); CR 701.19b
   lets the searcher choose fewer. `exile up to 4 with chosen name from zones
   of target opponent` (Unmoored Ego, The Rise of Sozin) exiles the first four
   found, hand, then library, then graveyard; the player should choose which,
