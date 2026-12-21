@@ -2464,6 +2464,11 @@ controller's hand cards go to their graveyard and their graveyard cards
 to their hand, at once. `exchange hand and library` ("Exchange your hand
 and library", Mordenkainen) likewise with the library; the cards put into
 the hand aren't drawn.
+`each opponent keeps 2 cards in graveyard exiling rest` ("Each opponent
+chooses two cards in their graveyard and exiles the rest.", Watchers of
+the Dead): each such player chooses that many cards in their graveyard
+and the others are exiled at once; with that many or fewer there,
+nothing is exiled.
 `exchange life totals with target opponent` (CR 701.12c): each player
 gains or loses the life needed to reach the other's former total; a
 following `if you do,` prints "If you lost life this way, ..." and holds
@@ -2651,7 +2656,11 @@ or enchantment card ...` ("all artifact and enchantment cards");
 `return each andlist artifact or creature with mana value x card from
 your graveyard to battlefield` prints "Return each artifact and creature
 card with mana value X from your graveyard to the battlefield." (Fix
-What's Broken; the same rule). `...
+What's Broken; the same rule). `return each Aura card from your
+graveyard to battlefield only creatures enchanted` adds "Only creatures
+can be enchanted this way." (Retether): each Aura is attached to a
+creature its owner chooses, the hosts all chosen before any card moves,
+or stays in the graveyard (CR 303.4f, 303.4g). `...
 to hand` puts them into their owner's hand instead (`return all andlist
 instant or sorcery card from your graveyard to hand`: "Return all instant
 and sorcery cards from your graveyard to your hand.", Wisdom of Ages;
@@ -7183,7 +7192,7 @@ permanent card" (CR 110.4a). `discarding nonland with mana value 3 or less
 card` prints "You choose a nonland card from it with mana value 3 or less."
 (the qualifier after "from it"), and `discarding may nonland card; if you
 don't, that player discards 2 cards` "You may choose a nonland card from it.
-If you do, that player discards that card. If you don't, ..."; `discarding may nonland card; otherwise, ...` prints "You may choose a nonland card from it. If you do, they discard it. Otherwise, ..." (Binding Negotiation: the otherwise happens if no card was chosen; after it, `you may put 1 face up exiled card they own into their graveyard chosen` prints "you may put a face-up exiled card they own into their graveyard": a card the opponent owns in exile, not one exiled face down, CR 406.3, to its owner's graveyard); `look at hand of target player discarding may card; if you do, that player draws 1 card` prints "... You may choose a card from it. If you do, that player discards that card, then draws a card." (Oildeep Gearhulk: the draw only if a card was chosen). A sentence
+If you do, that player discards that card. If you don't, ..."; `discarding may nonland card; otherwise, ...` prints "You may choose a nonland card from it. If you do, they discard it. Otherwise, ..." (Binding Negotiation: the otherwise happens if no card was chosen; after it, `you may put 1 face up exiled card they own into their graveyard chosen` prints "you may put a face-up exiled card they own into their graveyard": a card the opponent owns in exile, not one exiled face down, CR 406.3, to its owner's graveyard); after `target opponent reveals hand discarding nonland card`, `you may put 1 adventurer card they own from exile into that player's graveyard chosen` prints "You may put a card that has an Adventure that player owns from exile into that player's graveyard." (Memory Theft: a face-up exiled card the target player owns); `look at hand of target player discarding may card; if you do, that player draws 1 card` prints "... You may choose a card from it. If you do, that player discards that card, then draws a card." (Oildeep Gearhulk: the draw only if a card was chosen). A sentence
 may start `then` ("Then discard two cards unless ..."). After `return
 target permanent to hand`, `that player` is that permanent's owner:
 `return target permanent to hand; then that player discards 1 card`
@@ -8237,6 +8246,7 @@ Forms that change only how Oracle words what an existing form does:
 | `static this: cda pt differently named land you control`, `static this: cda power differently named land you control` | "Captain Pike's power and toughness are each equal to the number of differently named lands you control." (CR 604.3): the count of names, as layer 1 left them, works in a static ability. |
 | `untargetable by abilities from artifact sources your opponents control` | "This creature can't be the target of abilities from artifact sources your opponents control." (Species 8472, CR 115.4). |
 | `dig count where differently named land you control reveal take all permanent card onto battlefield tapped rest bottom random` | "Reveal the top X cards of your library, where X is .... Put all permanent cards revealed this way onto the battlefield tapped and the rest on the bottom of your library in a random order." (Branching Timeline) |
+| `dig count where mana value of that spell reveal take with mana value at most count equal mana value of that spell card may cast free rest bottom random` | "reveal the top X cards of your library, where X is that spell's mana value. You may cast a spell with mana value X or less from among cards revealed this way without paying its mana cost. Put the rest ..." (Sunbird's Invocation: the bound and the dig count the same thing, printed X). |
 | `dig 2 until take all land card onto battlefield rest bottom random; delayed those lands: sacrifice those lands at beginning of your next end step` | "... Put those land cards onto the battlefield and the rest on the bottom of your library in a random order. Sacrifice those lands at the beginning of your next end step." (Will Riker, First in the Field): `those lands` is the permanents this resolution put onto the battlefield, still there; in a delayed trigger about them, each in turn. |
 | `each opponent exiles top count where differently named land you control cards; choose per opponent land card to play remains` | "... each opponent exiles the top X cards of their library, where X is .... For each opponent, choose a land card that player owns exiled this way. You may play the chosen cards for as long as they remain exiled." (Ensign Pavel Chekov, CR 608.2d): of the cards this resolution exiled, still in exile and matching, the controller chooses one each opponent owns and may play it while it stays exiled. |
 | `triggered at beginning of every end step: each opponent loses count equal life that player lost this turn life; you gain count equal life lost this way life` | "At the beginning of each end step, each opponent loses life equal to the life that player lost this turn. You gain life equal to the life lost this way." (Gul Dukat, Colonial Prefect): `life that player lost this turn` is the life the player a per-player effect acts on has lost this turn (`PlayerCount::LifeLostThisTurn`, the turn's `TurnEvent::LifeLost` tally), judged before that player loses more |
@@ -8413,7 +8423,7 @@ Forms that change only how Oracle words what an existing form does:
 | `count each poison counters opponents have` | "for each poison counter your opponents have" (CR 122.1f); a static may read it (a poison change bumps the characteristics cache). |
 | `count each their poison`, `count equal their drawn this turn` | "for each poison counter they have", "the number of cards that player has drawn this turn": the player a per-player effect acts on (`their hand` likewise). |
 | `count equal that players hand`, `count equal half down that players life` | "the number of cards in that player's hand", "half that player's life total, rounded down": `their hand` / `their life` in other words. |
-| `count equal total life opponents lost this turn` (without `total` it is the tally above, "for each 1 life your opponents have lost this turn"), `count equal life all players lost this turn` | "the total life lost by your opponents this turn", "the total life lost by all players this turn" (CR 119.3). |
+| `count equal total life opponents lost this turn` (without `total` it is the tally above, "for each 1 life your opponents have lost this turn"), `count equal life all players lost this turn` | "the total life lost by your opponents this turn", "the total life lost by all players this turn" (CR 119.3). `total amount life opponents lost this turn` is the same count printed "the total amount of life your opponents lost this turn" (Florian, Voldaren Scion). |
 | `count where damage to opponents this turn` | "the damage dealt to your opponents this turn". |
 | `count equal damage to target opponent this turn` | "the damage dealt to target opponent this turn": declares the target; `damage to target 1 this turn` is "the damage already dealt to that player this turn". |
 | `count each its colors`, `count where its mana value`, `count each its white mana symbols` | "for each of its colors", "where X is its mana value", "for each white mana symbol in its mana cost": in a static ability over a group or an attached creature, each affected creature's own (layer 5 colors). |

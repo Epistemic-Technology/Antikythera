@@ -1,0 +1,9 @@
+card "Florian, Voldaren Scion" {
+  oracle_id d74a2cbf-4d13-401d-9b3f-bfbde4942afd
+  cost {1}{B}{R}
+  type Legendary Creature — Vampire Noble
+  pt 3/3
+  short_name "Florian"
+  keywords first strike
+  triggered at beginning of each of your postcombat main: dig count where total amount life opponents lost this turn take card exile rest bottom random; may play exiled card this turn
+}

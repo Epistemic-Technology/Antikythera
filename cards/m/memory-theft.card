@@ -1,0 +1,6 @@
+card "Memory Theft" {
+  oracle_id 1d60e2a7-2059-48cb-a6ab-36ba25b80b3a
+  cost {2}{B}
+  type Sorcery
+  spell: target opponent reveals hand discarding nonland card; you may put 1 adventurer card they own from exile into that player's graveyard chosen
+}

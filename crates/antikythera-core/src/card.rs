@@ -7646,6 +7646,14 @@ pub enum Effect {
     /// controller's hand cards go into their library and their library's
     /// cards into their hand, at once (not drawn).
     ExchangeHandLibrary,
+    /// "Each opponent chooses two cards in their graveyard and exiles the
+    /// rest." (Watchers of the Dead): each recipient player keeps `n`
+    /// cards of their choice in their graveyard and exiles the others at
+    /// once (CR 608.2d); with `n` or fewer there, nothing is exiled.
+    GraveyardKeep {
+        who: Recipient,
+        n: u8,
+    },
     /// Fateseal N (CR 701.29a): the controller looks at the top N cards
     /// of an opponent's library and puts any of them on the bottom, the
     /// rest back on top.
@@ -10080,6 +10088,11 @@ pub enum Effect {
         /// "... to the battlefield tapped" (Splendid Reclamation).
         #[serde(default)]
         tapped: bool,
+        /// "Only creatures can be enchanted this way." (Retether): each
+        /// Aura among them is attached to a creature, or stays in the
+        /// graveyard (CR 303.4f, 303.4g).
+        #[serde(default)]
+        creature_hosts: bool,
         /// "Put all creature cards from all graveyards onto the
         /// battlefield under your control": every graveyard's matching
         /// cards, under the controller's control.
@@ -10986,6 +10999,7 @@ impl Effect {
                 | Effect::IfTarget { .. }
                 | Effect::IfAny { .. }
                 | Effect::IfCard { .. }
+                | Effect::GraveyardKeep { .. }
                 // "Choose one of them."
                 | Effect::ExilePlayable { choose: true, .. }
                 // Orcish Librarian orders the rest; Deadbridge Chant's

@@ -4734,7 +4734,7 @@ impl Compiler<'_> {
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
             // CR 119.3: damage to a player is life loss too.
-            A::LifeLostBy { all } => C::Happened(TurnCount::of(
+            A::LifeLostBy { all, .. } => C::Happened(TurnCount::of(
                 TurnEvent::LifeLost,
                 if *all {
                     TurnWho::Anyone
@@ -6633,6 +6633,7 @@ impl Compiler<'_> {
                 each_player,
                 each,
                 counters,
+                creature_hosts,
             } => {
                 // `each player returns all ... card from their graveyard to
                 // battlefield` (`each` with `each_player`): every player's,
@@ -6646,6 +6647,7 @@ impl Compiler<'_> {
                     each_player_not_this_way: *each_player && !*each,
                     each_player: *each_player && *each,
                     counters: *counters,
+                    creature_hosts: *creature_hosts,
                 });
             }
             Effect::GraveyardToHand {
@@ -7379,6 +7381,10 @@ impl Compiler<'_> {
             Effect::Fateseal(n) => out.push(CoreEffect::Fateseal { count: *n }),
             Effect::ExchangeHandGraveyard => out.push(CoreEffect::ExchangeHandGraveyard),
             Effect::ExchangeHandLibrary => out.push(CoreEffect::ExchangeHandLibrary),
+            Effect::GraveyardKeep { who, n } => out.push(CoreEffect::GraveyardKeep {
+                who: r(*who),
+                n: *n,
+            }),
             Effect::RedistributeLife => out.push(CoreEffect::RedistributeLife),
             Effect::BecomeDayNight { night } => {
                 out.push(CoreEffect::BecomeDayNight { night: *night });

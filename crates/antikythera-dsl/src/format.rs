@@ -3908,12 +3908,18 @@ impl Fmt {
                 filter: f,
                 tapped,
                 each,
+                creature_hosts,
                 ..
             } => format!(
-                "return {} {} card from your graveyard to battlefield{}",
+                "return {} {} card from your graveyard to battlefield{}{}",
                 if *each { "each" } else { "all" },
                 filter(f),
-                if *tapped { " tapped" } else { "" }
+                if *tapped { " tapped" } else { "" },
+                if *creature_hosts {
+                    " only creatures enchanted"
+                } else {
+                    ""
+                }
             ),
             Effect::ExileUntil { what } => {
                 format!("exile {} until this leaves", self.recipient(*what, t))
@@ -4615,6 +4621,10 @@ impl Fmt {
             Effect::Fateseal(n) => format!("fateseal {}", num(*n)),
             Effect::ExchangeHandGraveyard => "exchange hand and graveyard".to_string(),
             Effect::ExchangeHandLibrary => "exchange hand and library".to_string(),
+            Effect::GraveyardKeep { who, n } => format!(
+                "{} keeps {n} cards in graveyard exiling rest",
+                self.recipient(*who, t)
+            ),
             Effect::RedistributeLife => "redistribute life totals".to_string(),
             Effect::NextSpellHas { filter: f, keyword } => {
                 let subject = if *f == Filter::default() {
@@ -6870,6 +6880,14 @@ impl Fmt {
                     ChooseAct::GraveyardToTop => {
                         format!("put {n} {f} {cs} from your graveyard on top of library chosen")
                     }
+                    ChooseAct::ExileFaceUpToGraveyard if filter_ref.that_player.is_some() => {
+                        let mut rest = filter_ref.clone();
+                        rest.that_player = None;
+                        format!(
+                            "put {n} {} {cs} they own from exile into that player's graveyard chosen",
+                            filter(&rest)
+                        )
+                    }
                     ChooseAct::ExileFaceUpToGraveyard => {
                         let mut rest = filter_ref.clone();
                         rest.who = None;
@@ -8450,8 +8468,15 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             if *at_least_one { "at least one " } else { "" },
             filter(f)
         ),
-        CountExpr::LifeLostBy { all: false } => "total life opponents lost this turn".to_string(),
-        CountExpr::LifeLostBy { all: true } => "life all players lost this turn".to_string(),
+        CountExpr::LifeLostBy {
+            all: false,
+            amount: false,
+        } => "total life opponents lost this turn".to_string(),
+        CountExpr::LifeLostBy {
+            all: false,
+            amount: true,
+        } => "total amount life opponents lost this turn".to_string(),
+        CountExpr::LifeLostBy { all: true, .. } => "life all players lost this turn".to_string(),
         CountExpr::DamageToOpponentsThisTurn => "damage to opponents this turn".to_string(),
         CountExpr::NoncombatDamageToOpponentsThisTurn => {
             "noncombat damage to opponents this turn".to_string()

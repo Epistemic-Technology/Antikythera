@@ -15140,6 +15140,7 @@ impl P {
                 let _ = self.eat_word("counter") || self.eat_word("counters");
                 self.group_named = true;
                 return Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     filter,
                     tapped: false,
                     counters: Some((kind, n)),
@@ -15170,6 +15171,7 @@ impl P {
                 let tapped = self.eat_word("tapped");
                 self.group_named = true;
                 return Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     counters: None,
                     filter,
                     tapped,
@@ -15185,6 +15187,7 @@ impl P {
                 let tapped = self.eat_word("tapped");
                 self.group_named = true;
                 return Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     counters: None,
                     filter,
                     tapped,
@@ -17585,6 +17588,17 @@ impl P {
                 Ok(Effect::Mill {
                     count,
                     who: (explicit || subject != Recipient::You).then_some(subject),
+                })
+            }
+            // `each opponent keeps 2 cards in graveyard exiling rest`
+            // (Watchers of the Dead).
+            "keeps" => {
+                let n = self.number()?;
+                self.cards_word()?;
+                self.expect_words(&["in", "graveyard", "exiling", "rest"])?;
+                Ok(Effect::GraveyardKeep {
+                    who: subject,
+                    n: u8::try_from(n).unwrap_or(u8::MAX),
                 })
             }
             // "Each opponent blights 1" (CR 701.68a).
@@ -20150,6 +20164,39 @@ impl P {
             // `put 1 face up exiled card they own into their graveyard
             // chosen`: "put a face-up exiled card they own into their
             // graveyard" (Binding Negotiation; "they" the opponent).
+            // `put 1 adventurer card they own from exile into that
+            // player's graveyard chosen`: "put a card that has an Adventure
+            // that player owns from exile into that player's graveyard"
+            // (Memory Theft): the face-up exiled cards the last target
+            // player owns.
+            "put"
+                if {
+                    let at = self.pos;
+                    let ex = card_filter(self).is_ok()
+                        && self.at_words(&[
+                            "they",
+                            "own",
+                            "from",
+                            "exile",
+                            "into",
+                            "that",
+                            "player's",
+                            "graveyard",
+                        ]);
+                    self.pos = at;
+                    ex
+                } =>
+            {
+                let mut f = card_filter(self)?;
+                self.pos += 8;
+                let Some(n) = self.targets.len().checked_sub(1) else {
+                    return self.fail("`that player owns` needs a target player before it");
+                };
+                f.that_player = Some(antikythera_core::card::ThatPlayer::Target(
+                    u8::try_from(n).unwrap_or(u8::MAX),
+                ));
+                (ChooseAct::ExileFaceUpToGraveyard, f)
+            }
             "put" if self.at_words(&["face", "up", "exiled"]) => {
                 self.pos += 3;
                 let mut f = card_filter(self)?;
@@ -21985,6 +22032,7 @@ impl P {
                 self.expect_words(&["under", "your", "control"])?;
                 self.group_named = true;
                 Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     counters: None,
                     filter,
                     tapped,
@@ -22714,6 +22762,7 @@ impl P {
                 self.expect_words(&["under", "owners", "control"])?;
                 self.group_named = true;
                 Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     counters: None,
                     filter,
                     tapped,
@@ -22777,9 +22826,11 @@ impl P {
                     self.expect_words(&["card", "from", "your", "graveyard", "to", "battlefield"])?;
                 }
                 let tapped = self.eat_word("tapped");
+                let creature_hosts = each && self.eat_words(&["only", "creatures", "enchanted"]);
                 // "Sacrifice them at the beginning of the next end step."
                 self.group_named = true;
                 Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts,
                     counters: None,
                     filter,
                     tapped,
@@ -27100,10 +27151,30 @@ impl P {
             return Ok(c);
         }
         if self.eat_words(&["total", "life", "opponents", "lost", "this", "turn"]) {
-            return Ok(CountExpr::LifeLostBy { all: false });
+            return Ok(CountExpr::LifeLostBy {
+                all: false,
+                amount: false,
+            });
+        }
+        if self.eat_words(&[
+            "total",
+            "amount",
+            "life",
+            "opponents",
+            "lost",
+            "this",
+            "turn",
+        ]) {
+            return Ok(CountExpr::LifeLostBy {
+                all: false,
+                amount: true,
+            });
         }
         if self.eat_words(&["life", "all", "players", "lost", "this", "turn"]) {
-            return Ok(CountExpr::LifeLostBy { all: true });
+            return Ok(CountExpr::LifeLostBy {
+                all: true,
+                amount: false,
+            });
         }
         if self.eat_words(&["life", "you", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostThisTurn);

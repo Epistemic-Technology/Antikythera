@@ -9881,7 +9881,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             let verb = if each { "shares" } else { "share" };
             return format!("{inner} that {verb} {one} creature type with it");
         }
-        CountExpr::LifeLostBy { all } => {
+        CountExpr::LifeLostBy {
+            all: false,
+            amount: true,
+        } => {
+            return "the total amount of life your opponents lost this turn".to_string();
+        }
+        CountExpr::LifeLostBy { all, .. } => {
             let who = if *all {
                 "all players"
             } else {
@@ -13356,15 +13362,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             filter,
             tapped,
             each: true,
+            creature_hosts,
             ..
         } => {
             let mut p = cards_phrase(filter, ctx.card, false);
             if filter.and_list {
                 p = p.replacen(" or ", " and ", 1);
             }
+            // "Only creatures can be enchanted this way." (Retether).
             Clause::imperative(format!(
-                "return each {p} from your graveyard to the battlefield{}",
-                if *tapped { " tapped" } else { "" }
+                "return each {p} from your graveyard to the battlefield{}{}",
+                if *tapped { " tapped" } else { "" },
+                if *creature_hosts {
+                    ". Only creatures can be enchanted this way"
+                } else {
+                    ""
+                }
             ))
         }
         // "Return to your hand all creature cards in your graveyard that
@@ -15810,6 +15823,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .replace("a nonland", "a")
                     .replace("an nonland", "a");
                 let may = if *optional { "You may cast" } else { "Cast" };
+                // "reveal the top X cards of your library, where X is that
+                // spell's mana value. You may cast a spell with mana value X
+                // or less from among cards revealed this way ..." (Sunbird's
+                // Invocation): a bound counted as the dig is.
+                if let Num::Count(a) = count
+                    && let Some(b) = f.status.bound
+                    && let Num::Count(i) = b.n
+                    && b.stat == antikythera_core::card::Stat::ManaValue
+                    && b.cmp == antikythera_core::card::Cmp::AtMost
+                    && !b.strict
+                    && kind == "a"
+                    && *reveal_top
+                    && let (Some(x), Some(y)) = (
+                        ctx.card.counts.get(usize::from(*a)),
+                        ctx.card.counts.get(usize::from(i)),
+                    )
+                    && x.style == crate::ast::CountStyle::Where
+                    && x.expr == y.expr
+                {
+                    return Clause::imperative(format!(
+                        "{head}. {may} a spell with mana value X or less from among cards revealed this way without paying its mana cost. Put {}",
+                        rest("the rest")
+                    ));
+                }
                 // "You may cast an instant or sorcery spell with mana value
                 // less than or equal to Velomachus Lorehold's power from
                 // among them ..." (Velomachus Lorehold): a typed spell's
@@ -15830,6 +15867,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "You may exile one of those cards." (Nahiri's
                 // Warcrafting).
                 let Some(f) = filter else {
+                    // "Exile one of those cards and put the rest on the
+                    // bottom of your library in a random order." (Florian,
+                    // Voldaren Scion).
+                    if !*optional {
+                        return Clause::imperative(format!(
+                            "{head}. Exile one of those cards and put {}",
+                            rest("the rest")
+                        ));
+                    }
                     return Clause::imperative(format!(
                         "{head}. {may} one of those cards. Put {}",
                         rest("the rest")
@@ -21017,6 +21063,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::ExchangeHandGraveyard => {
             Clause::imperative("exchange your hand and graveyard".to_string())
         }
+        // "Each opponent chooses two cards in their graveyard and exiles the
+        // rest." (Watchers of the Dead).
+        Effect::GraveyardKeep { who, n } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "chooses {} in their graveyard and exiles the rest",
+                    if *n == 1 {
+                        "a card".to_string()
+                    } else {
+                        format!("{} cards", count_words(Num::N(u32::from(*n)), "a"))
+                    }
+                ),
+            )
+        }
         Effect::ExchangeHandLibrary => {
             Clause::imperative("exchange your hand and library".to_string())
         }
@@ -22923,6 +22986,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // graveyards".
                 // "put a face-up exiled card they own into their graveyard"
                 // (Binding Negotiation).
+                // "You may put a card that has an Adventure that player owns
+                // from exile into that player's graveyard." (Memory Theft):
+                // the target player's face-up exiled cards.
+                ChooseAct::ExileFaceUpToGraveyard if filter.that_player.is_some() => {
+                    let mut rest = filter.clone();
+                    rest.that_player = None;
+                    format!(
+                        "put {} that player owns from exile into that player's graveyard",
+                        with_article(&cards_phrase(&rest, ctx.card, false))
+                    )
+                }
                 ChooseAct::ExileFaceUpToGraveyard => {
                     let mut rest = filter.clone();
                     rest.who = None;

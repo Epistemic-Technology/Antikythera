@@ -28,7 +28,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 70 | 250 |
+| Zones, digs and searches | 68 | 245 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
@@ -62,7 +62,7 @@ open faults are in `KNOWN-ISSUES.md`.
 19. Casting or playing other players' cards (16; casting and costs)
 20. A filter that reads an earlier card's characteristics (15; counts, conditions and one-off effects)
 21. Keyword costs that are not mana (15; casting and costs)
-22. Graveyard returns of new shapes (11; zones, digs and searches)
+22. Graveyard returns of new shapes (9; zones, digs and searches)
 23. Commanders and the command zone (15; players, life and multiplayer)
 24. Counts of this turn's tallies (14; counts, conditions and one-off effects)
 25. "The same name as" an object that isn't the source (13; targets and filters)
@@ -1114,27 +1114,32 @@ open faults are in `KNOWN-ISSUES.md`.
   names, library and graveyard); Emergent Ultimatum (different names,
   monocolored); Chandra, Heart of Fire (two zones); Sword of Hearth and Home;
   Anchor to Reality.
-- **Graveyard returns of new shapes.** [11] Returns from a graveyard in shapes
+- **Graveyard returns of new shapes.** [9] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
   Gruesome Menagerie; Breach the Multiverse; Bruna, Light of Alabaster;
-  Retether; Cosmic Rebirth ("If it has mana value 3 or less, you may put it
+  Cosmic Rebirth ("If it has mana value 3 or less, you may put it
   onto the battlefield. If you don't put it onto the battlefield, put it into
   your hand." after a graveyard target: the `if it is ..., you may put it`
   form reads only a revealed card); Bound // Determined;
-  Watchers of the Dead; Lich's Mastery; Dance of the Manse
+  Lich's Mastery; Dance of the Manse
   (artifact and/or enchantment cards "each with" mana value X; "If X is 6 or
   more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [9] New shapes of what a dig takes from the cards
+- **Dig take shapes.** [8] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Kamahl's Druidic Vow
   (an "and/or" filter); Overgrown Pest (a double-faced filter); Petals of
-  Insight (the looked-at cards to the bottom with "if you do"); Florian,
-  Voldaren Scion (one exiled and played, from a counted dig); Eye of Yawgmoth
-  (the remaining cards exiled); Eivor, Wolf-Kissed; Birthing Ritual; Stomping
-  Slabs; Alrund, God of the Cosmos // Hakka, Whispering Raven.
+  Insight (the looked-at cards to the bottom with "if you do"); Eye of
+  Yawgmoth (the remaining cards exiled); Eivor, Wolf-Kissed ("You may put a
+  Saga card and/or a land card from among them onto the battlefield": two
+  milled-card puts printed as one); Birthing Ritual; Stomping Slabs (no
+  "reveal the top seven cards" effect, nor "if a card named ... was revealed
+  this way" after it); Alrund, God of the Cosmos // Hakka, Whispering Raven
+  (the dig is `choose card type then dig 2 reveal take all of chosen type
+  card rest bottom`, but there is no count of foretold cards you own in
+  exile).
 - **Reveal-until with a stopping condition taken from another object or a
   choice.** [8] Reveal cards from a library until a card that matches a chosen
   name or kind, or a bound taken from another object, is reached. Cards:
@@ -1304,16 +1309,12 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Looking at a face-down exiled card.** [1] "You may look at that card for
   as long as it remains exiled" after a face-down exile; also face-down exile
   with "look at and play". Cards: Intet, the Dreamer.
-- **A processor bound to the target player.** [1] Putting an exiled card into
-  its owner's graveyard, tied to the targeted player. Cards: Memory Theft.
 - **An imprint of a filtered hand card.** [1] Cards: Spellbinder.
 - **A placement with mana value X.** [1] Cards: Ashiok, Nightmare Weaver.
 - **One exile per graveyard.** [1] Cards: King Narfi's Betrayal.
 - **A graveyard activation ban.** [1] Cards: Ashes of the Abhorrent.
 - **Opening hand.** [1] An opening-hand action that puts the card onto the
   battlefield. Cards: Gemstone Caverns.
-- **A reveal sized by the spell's mana value.** [1] Cards: Sunbird's
-  Invocation.
 - **An ability usable from the battlefield or the graveyard.** [1] Cards:
   Skyblade's Boon.
 - **A condition on a targeted card's owner's empty graveyard.** [1] Cards:

@@ -1029,6 +1029,10 @@ pub enum CountExpr {
     /// total life lost by all players this turn".
     LifeLostBy {
         all: bool,
+        /// `total amount life opponents lost this turn`: "the total
+        /// amount of life your opponents lost this turn" (Florian,
+        /// Voldaren Scion; wording only).
+        amount: bool,
     },
     /// `damage to opponents this turn`: "the damage dealt to your
     /// opponents this turn".
@@ -9685,6 +9689,13 @@ pub enum Effect {
     /// `exchange hand and library`: "Exchange your hand and library."
     /// (Mordenkainen; CR 701.12a).
     ExchangeHandLibrary,
+    /// `each opponent keeps 2 cards in graveyard exiling rest`: "Each
+    /// opponent chooses two cards in their graveyard and exiles the rest."
+    /// (Watchers of the Dead).
+    GraveyardKeep {
+        who: Recipient,
+        n: u8,
+    },
     /// `fateseal 2` (CR 701.29a): scry an opponent's library.
     Fateseal(Num),
     /// `it becomes night`, `it becomes day`, `it becomes day if night
@@ -11343,6 +11354,11 @@ pub enum Effect {
         filter: Filter,
         /// `... to battlefield tapped`: "... to the battlefield tapped".
         tapped: bool,
+        /// `return each Aura card from your graveyard to battlefield only
+        /// creatures enchanted`: "... Only creatures can be enchanted this
+        /// way." (Retether): each Aura is attached to a creature, or stays
+        /// in the graveyard (CR 303.4f, 303.4g).
+        creature_hosts: bool,
         /// `each player returns each creature card from their graveyard to
         /// battlefield with additional 1 -1/-1 counter`: "Each player
         /// returns each creature card from their graveyard to the

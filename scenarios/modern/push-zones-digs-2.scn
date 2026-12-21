@@ -238,3 +238,118 @@ scenario "Fleshwrither's transfigure is a sorcery-speed ability" {
   illegal turn 2 A: activate "Fleshwrither"
   run_to turn 2 end
 }
+
+scenario "Florian looks at as many cards as the opponents lost life, exiles one and may play it" {
+  battlefield A: "Florian, Voldaren Scion", "Mountain"
+  library A: "Lightning Bolt", "Island", "Forest", "Plains"
+  turn 1 A: attack "Florian, Voldaren Scion"
+  turn 1 postcombat_main A: choose "Lightning Bolt"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert library A count 3
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Florian's exiled card can't be played after the turn" {
+  battlefield A: "Florian, Voldaren Scion", "Mountain"
+  library A: "Lightning Bolt", "Island", "Forest", "Plains", "Swamp", "Swamp"
+  turn 1 A: attack "Florian, Voldaren Scion"
+  turn 1 postcombat_main A: choose "Lightning Bolt"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Memory Theft discards a chosen card and may put the player's exiled adventurer card into their graveyard" {
+  battlefield A: 3 "Swamp"
+  hand A: "Memory Theft"
+  hand B: "Grizzly Bears", "Forest"
+  exile B: "Bonecrusher Giant"
+  turn 1 A: cast "Memory Theft" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Bonecrusher Giant"
+  assert hand B contains "Forest"
+}
+
+scenario "Memory Theft can't put a card without an Adventure from exile" {
+  battlefield A: 3 "Swamp"
+  hand A: "Memory Theft"
+  hand B: "Forest"
+  exile B: "Grizzly Bears"
+  turn 1 A: cast "Memory Theft" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Watchers of the Dead leaves each opponent two chosen graveyard cards" {
+  battlefield A: "Watchers of the Dead"
+  graveyard A: "Grizzly Bears", "Forest"
+  graveyard B: "Lightning Bolt", "Island", "Hill Giant", "Shock"
+  turn 1 A: activate "Watchers of the Dead"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Shock"
+  assert exile B contains "Lightning Bolt"
+  assert graveyard A count 2
+  assert exile A contains "Watchers of the Dead"
+}
+
+scenario "Watchers of the Dead exiles nothing from a graveyard of two cards" {
+  battlefield A: "Watchers of the Dead"
+  graveyard B: "Lightning Bolt", "Island"
+  turn 1 A: activate "Watchers of the Dead"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+}
+
+scenario "Retether returns each Aura card attached to a creature" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Retether"
+  graveyard A: "Rancor", "Pacifism", "Lightning Bolt"
+  turn 1 A: cast "Retether"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rancor"
+  assert battlefield A contains "Pacifism"
+  assert graveyard A contains "Lightning Bolt"
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Retether leaves an Aura that can't enchant a creature in the graveyard" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Retether"
+  graveyard A: "Wild Growth", "Rancor"
+  turn 1 A: cast "Retether"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wild Growth"
+  assert battlefield A contains "Rancor"
+}
+
+scenario "Sunbird's Invocation reveals as many cards as the spell's mana value and casts one free" {
+  battlefield A: "Sunbird's Invocation", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Divination", "Island", "Island", "Island", "Plains", "Plains"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert hand A contains 2 "Plains"
+  assert battlefield A contains "Hill Giant"
+  assert library A count 3
+}
+
+scenario "Sunbird's Invocation can't cast a spell with greater mana value" {
+  battlefield A: "Sunbird's Invocation", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Decree of Pain", "Island", "Island", "Island", "Plains"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library A count 5
+  assert life B 20
+  assert battlefield A contains "Hill Giant"
+}

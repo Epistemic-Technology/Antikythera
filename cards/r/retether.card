@@ -1,0 +1,6 @@
+card "Retether" {
+  oracle_id b693c24f-07d9-40fa-aa4a-8f7ba61f3452
+  cost {3}{W}
+  type Sorcery
+  spell: return each Aura card from your graveyard to battlefield only creatures enchanted
+}

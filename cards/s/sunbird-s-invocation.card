@@ -1,0 +1,6 @@
+card "Sunbird's Invocation" {
+  oracle_id 10d482fd-e034-4187-b148-51fe15885360
+  cost {5}{R}
+  type Enchantment
+  triggered whenever you cast spell from your hand: dig count where mana value of that spell reveal take with mana value at most count equal mana value of that spell card may cast free rest bottom random
+}

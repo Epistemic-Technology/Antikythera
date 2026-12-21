@@ -2313,6 +2313,10 @@ impl Decompiler<'_> {
             CoreEffect::Fateseal { count } => Effect::Fateseal(*count),
             CoreEffect::ExchangeHandGraveyard => Effect::ExchangeHandGraveyard,
             CoreEffect::ExchangeHandLibrary => Effect::ExchangeHandLibrary,
+            CoreEffect::GraveyardKeep { who, n } => Effect::GraveyardKeep {
+                who: Self::recipient(*who),
+                n: *n,
+            },
             CoreEffect::RedistributeLife => Effect::RedistributeLife,
             CoreEffect::BecomeDayNight { night } => Effect::BecomeDayNight { night: *night },
             CoreEffect::Scry { count, who } => Effect::ScryEach {
@@ -3377,9 +3381,11 @@ impl Decompiler<'_> {
                 each_player_not_this_way,
                 each_player,
                 counters,
+                creature_hosts,
             } => Effect::GraveyardToBattlefield {
                 filter: self.filter(filter),
                 tapped: *tapped,
+                creature_hosts: *creature_hosts,
                 counters: *counters,
                 all_graveyards: *all_graveyards,
                 each: *each_player,

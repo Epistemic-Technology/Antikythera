@@ -1,0 +1,7 @@
+card "Watchers of the Dead" {
+  oracle_id 9ac46f46-3099-4ad9-ae58-bf25d7270e87
+  cost {2}
+  type Artifact Creature — Cat
+  pt 2/2
+  activated exile this: each opponent keeps 2 cards in graveyard exiling rest
+}
