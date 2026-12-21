@@ -1,0 +1,355 @@
+# Modern cards from the zones, digs and searches backlog (push-zones-digs-2).
+
+scenario "Bortuk Bonerattle returns a creature card with mana value up to its domain count" {
+  battlefield A: "Swamp", "Forest", "Island", 3 "Swamp"
+  hand A: "Bortuk Bonerattle"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Bortuk Bonerattle"
+  turn 1 A: trigger "Bortuk Bonerattle" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Bortuk Bonerattle puts a card with greater mana value into the hand" {
+  battlefield A: "Swamp", "Forest", "Island", 3 "Swamp"
+  hand A: "Bortuk Bonerattle"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Bortuk Bonerattle"
+  turn 1 A: trigger "Bortuk Bonerattle" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert battlefield A lacks "Serra Angel"
+}
+
+
+scenario "Academy Researchers puts an Aura from the hand onto the battlefield attached to it" {
+  battlefield A: 3 "Island"
+  hand A: "Academy Researchers", "Holy Strength"
+  turn 1 A: cast "Academy Researchers"
+  turn 1 A: choose "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Holy Strength"
+  assert power "Academy Researchers" 3
+  assert toughness "Academy Researchers" 4
+}
+
+scenario "Academy Researchers can't put an Aura that couldn't enchant it" {
+  battlefield A: 3 "Island"
+  hand A: "Academy Researchers", "Wild Growth"
+  turn 1 A: cast "Academy Researchers"
+  # Unscripted, the first option offered would be taken.
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wild Growth"
+}
+
+scenario "Danitha puts an Equipment from the graveyard onto the battlefield attached to it" {
+  battlefield A: 5 "Plains"
+  hand A: "Danitha, Benalia's Hope"
+  graveyard A: "Bonesplitter"
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert power "Danitha, Benalia's Hope" 6
+}
+
+scenario "Danitha puts an Aura from the hand onto the battlefield attached to it" {
+  battlefield A: 5 "Plains"
+  hand A: "Danitha, Benalia's Hope", "Holy Strength"
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 A: choose "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert power "Danitha, Benalia's Hope" 5
+  assert toughness "Danitha, Benalia's Hope" 6
+}
+
+scenario "Danitha's Equipment enters unattached if Danitha is gone" {
+  battlefield A: 5 "Plains"
+  battlefield B: 2 "Swamp"
+  hand A: "Danitha, Benalia's Hope"
+  hand B: "Doom Blade"
+  graveyard A: "Bonesplitter"
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 B: cast "Doom Blade" targeting "Danitha, Benalia's Hope" in response to trigger "Danitha, Benalia's Hope"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "Mission Briefing lets you cast the chosen instant from your graveyard, then exiles it" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  hand A: "Mission Briefing"
+  graveyard A: "Lightning Bolt", "Shock"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Mission Briefing"
+  turn 1 A: surveil none
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Shock"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Mission Briefing can choose a card it surveiled into the graveyard" {
+  battlefield A: 3 "Island", "Mountain"
+  hand A: "Mission Briefing"
+  library A: "Lightning Bolt", "Island", "Island"
+  turn 1 A: cast "Mission Briefing"
+  turn 1 A: surveil "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Mission Briefing's permission ends with the turn" {
+  battlefield A: 3 "Island", "Mountain"
+  hand A: "Mission Briefing"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Mission Briefing"
+  illegal turn 3 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Gyruda puts an even-mana-value creature card an opponent milled onto the battlefield under your control" {
+  battlefield A: 6 "Island"
+  hand A: "Gyruda, Doom of Depths"
+  library A: "Island", "Island", "Grizzly Bears", "Island"
+  library B: "Hill Giant", "Raging Goblin", "Island", "Island"
+  turn 1 A: cast "Gyruda, Doom of Depths"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "Gyruda can't put an odd-mana-value creature card onto the battlefield" {
+  battlefield A: 6 "Island"
+  hand A: "Gyruda, Doom of Depths"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Raging Goblin", "Serra Angel", "Island", "Island"
+  turn 1 A: cast "Gyruda, Doom of Depths"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A count 7
+}
+
+scenario "Cauldron's Gift with adamant mills four, then may return a milled creature card with a +1/+1 counter" {
+  battlefield A: 5 "Swamp"
+  hand A: "Cauldron's Gift"
+  library A: "Island", "Hill Giant", "Island", "Island", "Island"
+  turn 1 A: cast "Cauldron's Gift"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Hill Giant" +1/+1 1
+  assert library A count 1
+}
+
+scenario "Cauldron's Gift without adamant doesn't mill" {
+  battlefield A: 2 "Swamp", 3 "Island"
+  hand A: "Cauldron's Gift"
+  graveyard A: "Grizzly Bears"
+  library A: "Hill Giant", "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Cauldron's Gift"
+  run_to turn 1 postcombat_main
+  assert library A count 5
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Cauldron's Gift's choice may be declined" {
+  battlefield A: 5 "Swamp"
+  hand A: "Cauldron's Gift"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Cauldron's Gift"
+  turn 1 A: decline "Cauldron's Gift"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Mordenkainen's ultimate exchanges hand and library without drawing" {
+  battlefield A: "Mordenkainen" with 10 loyalty
+  hand A: "Grizzly Bears", "Hill Giant"
+  library A: "Island", "Forest", "Mountain"
+  turn 1 A: activate "Mordenkainen" ability 3
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Island"
+  assert hand A contains "Forest"
+  assert hand A contains "Mountain"
+  assert library A count 2
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+}
+
+scenario "Mordenkainen's emblem removes the maximum hand size" {
+  battlefield A: "Mordenkainen" with 10 loyalty
+  library A: 10 "Island"
+  turn 1 A: activate "Mordenkainen" ability 3
+  run_to turn 2 upkeep
+  assert hand A count 10
+}
+
+scenario "Mordenkainen's Dog Illusion is twice the cards in your hand" {
+  battlefield A: "Mordenkainen"
+  hand A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Mordenkainen" ability 2
+  run_to turn 1 postcombat_main
+  assert power "Dog Illusion" 4
+  assert toughness "Dog Illusion" 4
+  assert counters "Mordenkainen" loyalty 3
+}
+
+scenario "Mordenkainen draws two then puts a card on the bottom" {
+  battlefield A: "Mordenkainen"
+  library A: "Island", "Forest", "Mountain"
+  turn 1 A: activate "Mordenkainen" ability 1
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Forest"
+  assert library A count 2
+  assert counters "Mordenkainen" loyalty 7
+}
+
+scenario "Fleshwrither's transfigure finds a creature card with mana value 4" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  library A: "Grizzly Bears", "Hill Giant", "Island"
+  turn 1 A: activate "Fleshwrither"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Fleshwrither"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Fleshwrither's transfigure is a sorcery-speed ability" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  library A: "Hill Giant"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Fleshwrither"
+  run_to turn 2 end
+}
+
+scenario "Florian looks at as many cards as the opponents lost life, exiles one and may play it" {
+  battlefield A: "Florian, Voldaren Scion", "Mountain"
+  library A: "Lightning Bolt", "Island", "Forest", "Plains"
+  turn 1 A: attack "Florian, Voldaren Scion"
+  turn 1 postcombat_main A: choose "Lightning Bolt"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert library A count 3
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Florian's exiled card can't be played after the turn" {
+  battlefield A: "Florian, Voldaren Scion", "Mountain"
+  library A: "Lightning Bolt", "Island", "Forest", "Plains", "Swamp", "Swamp"
+  turn 1 A: attack "Florian, Voldaren Scion"
+  turn 1 postcombat_main A: choose "Lightning Bolt"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Memory Theft discards a chosen card and may put the player's exiled adventurer card into their graveyard" {
+  battlefield A: 3 "Swamp"
+  hand A: "Memory Theft"
+  hand B: "Grizzly Bears", "Forest"
+  exile B: "Bonecrusher Giant"
+  turn 1 A: cast "Memory Theft" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Bonecrusher Giant"
+  assert hand B contains "Forest"
+}
+
+scenario "Memory Theft can't put a card without an Adventure from exile" {
+  battlefield A: 3 "Swamp"
+  hand A: "Memory Theft"
+  hand B: "Forest"
+  exile B: "Grizzly Bears"
+  turn 1 A: cast "Memory Theft" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Watchers of the Dead leaves each opponent two chosen graveyard cards" {
+  battlefield A: "Watchers of the Dead"
+  graveyard A: "Grizzly Bears", "Forest"
+  graveyard B: "Lightning Bolt", "Island", "Hill Giant", "Shock"
+  turn 1 A: activate "Watchers of the Dead"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Shock"
+  assert exile B contains "Lightning Bolt"
+  assert graveyard A count 2
+  assert exile A contains "Watchers of the Dead"
+}
+
+scenario "Watchers of the Dead exiles nothing from a graveyard of two cards" {
+  battlefield A: "Watchers of the Dead"
+  graveyard B: "Lightning Bolt", "Island"
+  turn 1 A: activate "Watchers of the Dead"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+}
+
+scenario "Retether returns each Aura card attached to a creature" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Retether"
+  graveyard A: "Rancor", "Pacifism", "Lightning Bolt"
+  turn 1 A: cast "Retether"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rancor"
+  assert battlefield A contains "Pacifism"
+  assert graveyard A contains "Lightning Bolt"
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Retether leaves an Aura that can't enchant a creature in the graveyard" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Retether"
+  graveyard A: "Wild Growth", "Rancor"
+  turn 1 A: cast "Retether"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wild Growth"
+  assert battlefield A contains "Rancor"
+}
+
+scenario "Sunbird's Invocation reveals as many cards as the spell's mana value and casts one free" {
+  battlefield A: "Sunbird's Invocation", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Divination", "Island", "Island", "Island", "Plains", "Plains"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert hand A contains 2 "Plains"
+  assert battlefield A contains "Hill Giant"
+  assert library A count 3
+}
+
+scenario "Sunbird's Invocation can't cast a spell with greater mana value" {
+  battlefield A: "Sunbird's Invocation", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Decree of Pain", "Island", "Island", "Island", "Plains"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library A count 5
+  assert life B 20
+  assert battlefield A contains "Hill Giant"
+}

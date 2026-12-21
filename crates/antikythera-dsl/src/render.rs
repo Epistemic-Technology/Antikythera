@@ -2275,6 +2275,9 @@ struct Ctx<'a> {
     /// Terminal Velocity): "that permanent", "this permanent" in what it
     /// is given.
     put_permanent: bool,
+    /// A card in your graveyard was chosen (`ChooseAct::FromGraveyard`):
+    /// "return it to the battlefield" names no owner (Cauldron's Gift).
+    chose_yours: bool,
     /// The card last put onto the battlefield from the hand is an
     /// artifact card: "That artifact gains haste." (Arms Race).
     put_artifact: bool,
@@ -2479,6 +2482,7 @@ impl<'a> Ctx<'a> {
             chose_targets: false,
             chosen_land: false,
             put_permanent: false,
+            chose_yours: false,
             put_artifact: false,
             chosen_said: None,
             delayed_that: false,
@@ -6814,6 +6818,22 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     {
         mv = if g.status.spent_colors {
             format!(" with mana value {}", spent_at_most(card))
+        } else if matches!(
+            cmp,
+            antikythera_core::card::Cmp::Even | antikythera_core::card::Cmp::Odd
+        ) {
+            // "a creature card with an even mana value" (Gyruda, Doom of
+            // Depths), "cards with odd mana values".
+            let parity = if cmp == antikythera_core::card::Cmp::Even {
+                "even"
+            } else {
+                "odd"
+            };
+            if plural_form {
+                format!(" with {parity} mana values")
+            } else {
+                format!(" with an {parity} mana value")
+            }
         } else if g.status.mana_value_x {
             format!(" with mana value X{}{}", x_plus(n), cmp_words(cmp))
         } else {
@@ -9878,7 +9898,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             let verb = if each { "shares" } else { "share" };
             return format!("{inner} that {verb} {one} creature type with it");
         }
-        CountExpr::LifeLostBy { all } => {
+        CountExpr::LifeLostBy {
+            all: false,
+            amount: true,
+        } => {
+            return "the total amount of life your opponents lost this turn".to_string();
+        }
+        CountExpr::LifeLostBy { all, .. } => {
             let who = if *all {
                 "all players"
             } else {
@@ -13361,15 +13387,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             filter,
             tapped,
             each: true,
+            creature_hosts,
             ..
         } => {
             let mut p = cards_phrase(filter, ctx.card, false);
             if filter.and_list {
                 p = p.replacen(" or ", " and ", 1);
             }
+            // "Only creatures can be enchanted this way." (Retether).
             Clause::imperative(format!(
-                "return each {p} from your graveyard to the battlefield{}",
-                if *tapped { " tapped" } else { "" }
+                "return each {p} from your graveyard to the battlefield{}{}",
+                if *tapped { " tapped" } else { "" },
+                if *creature_hosts {
+                    ". Only creatures can be enchanted this way"
+                } else {
+                    ""
+                }
             ))
         }
         // "Return to your hand all creature cards in your graveyard that
@@ -15820,6 +15853,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .replace("a nonland", "a")
                     .replace("an nonland", "a");
                 let may = if *optional { "You may cast" } else { "Cast" };
+                // "reveal the top X cards of your library, where X is that
+                // spell's mana value. You may cast a spell with mana value X
+                // or less from among cards revealed this way ..." (Sunbird's
+                // Invocation): a bound counted as the dig is.
+                if let Num::Count(a) = count
+                    && let Some(b) = f.status.bound
+                    && let Num::Count(i) = b.n
+                    && b.stat == antikythera_core::card::Stat::ManaValue
+                    && b.cmp == antikythera_core::card::Cmp::AtMost
+                    && !b.strict
+                    && kind == "a"
+                    && *reveal_top
+                    && let (Some(x), Some(y)) = (
+                        ctx.card.counts.get(usize::from(*a)),
+                        ctx.card.counts.get(usize::from(i)),
+                    )
+                    && x.style == crate::ast::CountStyle::Where
+                    && x.expr == y.expr
+                {
+                    return Clause::imperative(format!(
+                        "{head}. {may} a spell with mana value X or less from among cards revealed this way without paying its mana cost. Put {}",
+                        rest("the rest")
+                    ));
+                }
                 // "You may cast an instant or sorcery spell with mana value
                 // less than or equal to Velomachus Lorehold's power from
                 // among them ..." (Velomachus Lorehold): a typed spell's
@@ -15840,6 +15897,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "You may exile one of those cards." (Nahiri's
                 // Warcrafting).
                 let Some(f) = filter else {
+                    // "Exile one of those cards and put the rest on the
+                    // bottom of your library in a random order." (Florian,
+                    // Voldaren Scion).
+                    if !*optional {
+                        return Clause::imperative(format!(
+                            "{head}. Exile one of those cards and put {}",
+                            rest("the rest")
+                        ));
+                    }
                     return Clause::imperative(format!(
                         "{head}. {may} one of those cards. Put {}",
                         rest("the rest")
@@ -17267,6 +17333,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             also,
             attacking,
             blocking,
+            graveyard,
+            attach,
         } => {
             let one = |f: &Filter| {
                 if *f == Filter::default() {
@@ -17311,8 +17379,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Some((w, x)) => (w.to_string(), format!(", where X is {x}")),
                 None => (what, String::new()),
             };
+            // "attached to this creature" / "attached to Danitha": the
+            // source named in full.
+            let host = attach.map_or_else(String::new, |a| {
+                format!(
+                    " attached to {}",
+                    if a == Recipient::Source {
+                        this_ref(ctx.card)
+                    } else {
+                        ctx.obj(a)
+                    }
+                )
+            });
             Clause::imperative(format!(
-                "put {what} from your hand onto the battlefield{}{where_x}",
+                "put {what} from your hand{} onto the battlefield{}{host}{where_x}",
+                if *graveyard { " or graveyard" } else { "" },
                 match (*tapped, *attacking) {
                     // "Whenever Kaalia attacks an opponent, ... tapped and
                     // attacking that opponent": what the source attacks.
@@ -18347,6 +18428,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ..
                     }) if matches!(&**t, Trigger::PutIntoGraveyardFrom { whose: Who::You, .. })
                 ),
+                // "You may choose a creature card in your graveyard. If you
+                // do, return it to the battlefield" (Cauldron's Gift).
+                Recipient::CreatedObject | Recipient::CreatedIt | Recipient::CreatedThatCard
+                    if ctx.chose_yours =>
+                {
+                    true
+                }
                 // Sacred Ground: a land of yours.
                 _ if matches!(
                     ctx.current,
@@ -21014,6 +21102,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::ExchangeHandGraveyard => {
             Clause::imperative("exchange your hand and graveyard".to_string())
         }
+        // "Each opponent chooses two cards in their graveyard and exiles the
+        // rest." (Watchers of the Dead).
+        Effect::GraveyardKeep { who, n } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "chooses {} in their graveyard and exiles the rest",
+                    if *n == 1 {
+                        "a card".to_string()
+                    } else {
+                        format!("{} cards", count_words(Num::N(u32::from(*n)), "a"))
+                    }
+                ),
+            )
+        }
+        Effect::ExchangeHandLibrary => {
+            Clause::imperative("exchange your hand and library".to_string())
+        }
         Effect::NextSpellHas { filter, keyword } => {
             let spell = if *filter == Filter::default() {
                 "spell".to_string()
@@ -22765,6 +22873,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "you may choose a creature card from among them" (Kaya,
                 // Spirits' Justice).
                 ChooseAct::FromBatch => format!("choose {} from among them", cards()),
+                // "choose an instant or sorcery card in your graveyard".
+                ChooseAct::FromGraveyard => {
+                    ctx.chose_yours = true;
+                    format!("choose {} in your graveyard", cards())
+                }
                 ChooseAct::Untap => format!("untap {}", permanents()),
                 // "remove a counter from a creature you control", "remove a
                 // +1/+1 counter from each of two creatures you control".
@@ -22913,6 +23026,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // graveyards".
                 // "put a face-up exiled card they own into their graveyard"
                 // (Binding Negotiation).
+                // "You may put a card that has an Adventure that player owns
+                // from exile into that player's graveyard." (Memory Theft):
+                // the target player's face-up exiled cards.
+                ChooseAct::ExileFaceUpToGraveyard if filter.that_player.is_some() => {
+                    let mut rest = filter.clone();
+                    rest.that_player = None;
+                    format!(
+                        "put {} that player owns from exile into that player's graveyard",
+                        with_article(&cards_phrase(&rest, ctx.card, false))
+                    )
+                }
                 ChooseAct::ExileFaceUpToGraveyard => {
                     let mut rest = filter.clone();
                     rest.who = None;
@@ -23223,6 +23347,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     match act {
                         ChooseAct::MilledToHand => "into your hand",
                         ChooseAct::MilledToTop => "on top of your library",
+                        _ if *returns => "onto the battlefield under your control",
                         _ => "onto the battlefield",
                     }
                 ),
@@ -44382,6 +44507,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Replicate(c) => format!("Replicate {c}"),
             crate::ast::Mechanic::Multikicker(c) => format!("Multikicker {c}"),
             crate::ast::Mechanic::Transmute(c) => format!("Transmute {c}"),
+            crate::ast::Mechanic::Transfigure(c) => format!("Transfigure {c}"),
             crate::ast::Mechanic::Soulbond => "Soulbond".to_string(),
             crate::ast::Mechanic::Disturb(c) => format!("Disturb {c}"),
             crate::ast::Mechanic::GraveyardExile => format!(

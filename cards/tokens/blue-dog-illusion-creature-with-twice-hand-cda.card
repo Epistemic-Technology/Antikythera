@@ -1,0 +1,6 @@
+token "blue Dog Illusion creature with twice hand cda" {
+  name "Dog Illusion"
+  type Creature — Dog Illusion
+  color blue
+  static this: cda pt 2 hand
+}

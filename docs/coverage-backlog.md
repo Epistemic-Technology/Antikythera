@@ -62,7 +62,7 @@ open faults are in `KNOWN-ISSUES.md`.
 19. Casting or playing other players' cards (16; casting and costs)
 20. A filter that reads an earlier card's characteristics (15; counts, conditions and one-off effects)
 21. Keyword costs that are not mana (15; casting and costs)
-22. Graveyard returns of new shapes (15; zones, digs and searches)
+22. Graveyard returns of new shapes (9; zones, digs and searches)
 23. Commanders and the command zone (15; players, life and multiplayer)
 24. Counts of this turn's tallies (14; counts, conditions and one-off effects)
 25. "The same name as" an object that isn't the source (13; targets and filters)
@@ -1104,26 +1104,32 @@ open faults are in `KNOWN-ISSUES.md`.
   names, library and graveyard); Emergent Ultimatum (different names,
   monocolored); Chandra, Heart of Fire (two zones); Sword of Hearth and Home;
   Anchor to Reality.
-- **Graveyard returns of new shapes.** [15] Returns from a graveyard in shapes
+- **Graveyard returns of new shapes.** [9] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
   Gruesome Menagerie; Breach the Multiverse; Bruna, Light of Alabaster;
-  Danitha, Benalia's Hope; Retether; Cosmic Rebirth; Bound // Determined;
-  Mission Briefing; Watchers of the Dead; Lich's Mastery; Dance of the Manse
+  Cosmic Rebirth ("If it has mana value 3 or less, you may put it
+  onto the battlefield. If you don't put it onto the battlefield, put it into
+  your hand." after a graveyard target: the `if it is ..., you may put it`
+  form reads only a revealed card); Bound // Determined;
+  Lich's Mastery; Dance of the Manse
   (artifact and/or enchantment cards "each with" mana value X; "If X is 6 or
-  more, those permanents are 4/4 creatures"); Bortuk Bonerattle ("Return that
-  card ... if <condition>. Otherwise, ..."); Cauldron's Gift ("You may choose
-  a creature card in your graveyard. If you do, return it"); Eerie Ultimatum
+  more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [9] New shapes of what a dig takes from the cards
+- **Dig take shapes.** [8] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Kamahl's Druidic Vow
   (an "and/or" filter); Overgrown Pest (a double-faced filter); Petals of
-  Insight (the looked-at cards to the bottom with "if you do"); Florian,
-  Voldaren Scion (one exiled and played, from a counted dig); Eye of Yawgmoth
-  (the remaining cards exiled); Eivor, Wolf-Kissed; Birthing Ritual; Stomping
-  Slabs; Alrund, God of the Cosmos // Hakka, Whispering Raven.
+  Insight (the looked-at cards to the bottom with "if you do"); Eye of
+  Yawgmoth (the remaining cards exiled); Eivor, Wolf-Kissed ("You may put a
+  Saga card and/or a land card from among them onto the battlefield": two
+  milled-card puts printed as one); Birthing Ritual; Stomping Slabs (no
+  "reveal the top seven cards" effect, nor "if a card named ... was revealed
+  this way" after it); Alrund, God of the Cosmos // Hakka, Whispering Raven
+  (the dig is `choose card type then dig 2 reveal take all of chosen type
+  card rest bottom`, but there is no count of foretold cards you own in
+  exile).
 - **Reveal-until with a stopping condition taken from another object or a
   choice.** [8] Reveal cards from a library until a card that matches a chosen
   name or kind, or a bound taken from another object, is reached. Cards:
@@ -1181,12 +1187,12 @@ open faults are in `KNOWN-ISSUES.md`.
   cards exiled with this". Cards: Grimoire Thief; Jester's Scepter; Pyxis of
   Pandemonium; Uba Mask; Eye of the Storm; Panoptic Mirror; Wizard's
   Spellbook.
-- **Auras put onto the battlefield attached.** [5] A searched-for or returned
+- **Auras put onto the battlefield attached.** [4] A searched-for or returned
   Aura is put onto the battlefield attached to a given object, sometimes with
-  a filter on the Aura. Cards: Storm Herald (from the graveyard); Academy
-  Researchers (from the hand); Flickerform (exiled and returned with the
-  creature); Auratouched Mage; Curse of
-  Misfortunes.
+  a filter on the Aura. Cards: Storm Herald (from the graveyard);
+  Flickerform (exiled and returned with the creature); Auratouched Mage (the
+  search's `could enchant` offers nothing once the Mage is gone, where the
+  Aura should still go to the hand); Curse of Misfortunes.
 - **Graveyard order and the top card of a graveyard.** [7] Conditions and
   effects that read a card's position in the graveyard. Cards: Krovikan
   Horror; Nether Shadow; Shallow Grave; Corpse Dance; Bone Dancer; Guiding
@@ -1250,9 +1256,9 @@ open faults are in `KNOWN-ISSUES.md`.
   the cards exiled. Cards: Ashiok, Nightmare Weaver.
 - **A turn-long permission for every graveyard card of a kind.** [1] Cards:
   Urabrask // The Great Work (cast from any graveyard).
-- **Mill, then choose from the milled cards.** [2] Putting a card from among
+- **Mill, then choose from the milled cards.** [1] Putting a card from among
   the milled cards onto the battlefield: "Up to one ... card milled this way".
-  Cards: Saruman of Many Colors; Gyruda, Doom of Depths (even mana value).
+  Cards: Saruman of Many Colors.
 - **A graveyard filter by how or when the card got there this turn.** [2]
   Cards: Shadow of the Grave (every card put into your graveyard this turn by
   cycling or discarding); Storrev, Devkarin Lich ("wasn't put there this
@@ -1265,11 +1271,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Rivaz of the Claw.
 - **The command zone.** [1] Moving a commander between zones with reference to
   the command zone. Cards: Campfire.
-- **Exchanging zones.** [1] A player's hand, library or graveyard exchanged
-  with another zone; here, your hand and library. Cards: Mordenkainen.
-- **A search bounded by the mana value of the sacrificed creature.** [1] A
-  mana-value bound in a search taken from the creature sacrificed as cost.
-  Cards: Fleshwrither.
 - **Casting this card from the library while searching.** [1] Cards:
   Panglacial Wurm.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
@@ -1298,15 +1299,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Looking at a face-down exiled card.** [1] "You may look at that card for
   as long as it remains exiled" after a face-down exile; also face-down exile
   with "look at and play". Cards: Intet, the Dreamer.
-- **A processor bound to the target player.** [1] Putting an exiled card into
-  its owner's graveyard, tied to the targeted player. Cards: Memory Theft.
 - **An imprint of a filtered hand card.** [1] Cards: Spellbinder.
 - **A placement with mana value X.** [1] Cards: Ashiok, Nightmare Weaver.
 - **One exile per graveyard.** [1] Cards: King Narfi's Betrayal.
 - **Opening hand.** [1] An opening-hand action that puts the card onto the
   battlefield. Cards: Gemstone Caverns.
-- **A reveal sized by the spell's mana value.** [1] Cards: Sunbird's
-  Invocation.
 - **An ability usable from the battlefield or the graveyard.** [1] Cards:
   Skyblade's Boon.
 - **A condition on a targeted card's owner's empty graveyard.** [1] Cards:
@@ -2007,8 +2004,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **An untargeted creature chosen on resolution as a recipient.** [1] A
   creature chosen as the effect resolves, then given an effect; here on the
   back face. Cards: Kitsune Mystic.
-- **Choose-then-return.** [1] A choice of a creature card followed by
-  returning it. Cards: Cauldron's Gift.
 - **Bidding.** [1] Players bid against each other and the effect reads the
   high bid. Cards: Pain's Reward.
 - **The type chosen as the spell is cast.** [1] The existing form passes the
@@ -2052,7 +2047,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Excess; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each
   opponent who was dealt damage"; also needs "each creature blocks this turn
   if able").
-- **Condition wordings.** [12] *(wording)* One condition each that the
+- **Condition wordings.** [11] *(wording)* One condition each that the
   renderer does not print as Oracle does. Cards: Durkwood Tracker ("if this
   creature is on the battlefield"); Chain Assassination ("another creature
   died"); Combat Celebrant (hasn't been exerted); Hallowed Respite ("it
@@ -2061,8 +2056,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Calling (last-known verse counters); Koll, the Forgemaster ("if it was
   enchanted or equipped"); Vizier of Deferment ("attacked or blocked this
   turn"); Invasion of Pyrulea // Gargantuan Slabhorn (a double-faced card);
-  Colfenor's Urn (three or more cards exiled with this); Bortuk Bonerattle
-  ("Otherwise, put it into your hand" for a graveyard target).
+  Colfenor's Urn (three or more cards exiled with this).
 - **Reflexive and "this way" references.** [11] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
   Oracle prints it. Cards: Serum-Core Chimera; Invasion of
@@ -2074,7 +2068,7 @@ open faults are in `KNOWN-ISSUES.md`.
   exploited creature's toughness).
 - **Aura and Equipment attachments.** [10] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
-  what they are attached to. Cards: Academy Researchers; Artificer's Hex;
+  what they are attached to. Cards: Artificer's Hex;
   Bronzehide Lion; Daybreak Coronet; Glamer Spinners (all Auras on a permanent
   moved to another with the same controller); Simic Guildmage; Nettlevine
   Blight; Umbra Mystic; Murderous Spoils; Miracle Worker (an Aura attached to
@@ -2161,7 +2155,7 @@ open faults are in `KNOWN-ISSUES.md`.
 - **One-off wordings.** [26] *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Aberrant Mind Sorcerer (d20
   rows); Aurelia's Fury; Banish into Fable; Blood on the Snow; Blood
-  Scrivener; Cauldron's Gift; Curse of Leeches // Leeching Lurker; Defiant
+  Scrivener; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
   Kogla and Yidaro; Liege of the Tangle; Loathsome Troll; Mythos of Nethroi;

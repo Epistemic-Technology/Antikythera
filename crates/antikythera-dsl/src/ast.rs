@@ -1032,6 +1032,10 @@ pub enum CountExpr {
     /// total life lost by all players this turn".
     LifeLostBy {
         all: bool,
+        /// `total amount life opponents lost this turn`: "the total
+        /// amount of life your opponents lost this turn" (Florian,
+        /// Voldaren Scion; wording only).
+        amount: bool,
     },
     /// `damage to opponents this turn`: "the damage dealt to your
     /// opponents this turn".
@@ -4783,6 +4787,12 @@ pub enum Mechanic {
     /// discarded card, reveal it, put it into your hand, then shuffle.
     /// Activate only as a sorcery."
     Transmute(ManaCost),
+    /// `transfigure {1}{B}{B}` (CR 702.71): "{1}{B}{B}, Sacrifice this
+    /// creature: Search your library for a creature card with the same
+    /// mana value as this creature, put that card onto the battlefield,
+    /// then shuffle. Transfigure only as a sorcery." (the mana value
+    /// printed on the card, as transmute's).
+    Transfigure(ManaCost),
     /// `sunburst` (CR 702.44): enters with a +1/+1 counter (a creature
     /// card) or a charge counter (any other) for each color of mana spent
     /// to cast it.
@@ -9716,6 +9726,16 @@ pub enum Effect {
     /// `exchange hand and graveyard`: "Exchange your hand and graveyard."
     /// (Harness Infinity; CR 701.12a).
     ExchangeHandGraveyard,
+    /// `exchange hand and library`: "Exchange your hand and library."
+    /// (Mordenkainen; CR 701.12a).
+    ExchangeHandLibrary,
+    /// `each opponent keeps 2 cards in graveyard exiling rest`: "Each
+    /// opponent chooses two cards in their graveyard and exiles the rest."
+    /// (Watchers of the Dead).
+    GraveyardKeep {
+        who: Recipient,
+        n: u8,
+    },
     /// `fateseal 2` (CR 701.29a): scry an opponent's library.
     Fateseal(Num),
     /// `it becomes night`, `it becomes day`, `it becomes day if night
@@ -11374,6 +11394,11 @@ pub enum Effect {
         filter: Filter,
         /// `... to battlefield tapped`: "... to the battlefield tapped".
         tapped: bool,
+        /// `return each Aura card from your graveyard to battlefield only
+        /// creatures enchanted`: "... Only creatures can be enchanted this
+        /// way." (Retether): each Aura is attached to a creature, or stays
+        /// in the graveyard (CR 303.4f, 303.4g).
+        creature_hosts: bool,
         /// `each player returns each creature card from their graveyard to
         /// battlefield with additional 1 -1/-1 counter`: "Each player
         /// returns each creature card from their graveyard to the
@@ -12481,6 +12506,11 @@ pub enum Effect {
         /// creature" (Aetherplasm, CR 509.1: never declared as a blocker;
         /// the triggering attacker becomes blocked by it).
         blocking: bool,
+        /// `from hand or graveyard`: "from your hand or graveyard"
+        /// (Danitha, Benalia's Hope).
+        graveyard: bool,
+        /// `... onto battlefield attached to this` (CR 303.4f, 301.5c).
+        attach: Option<Recipient>,
     },
     /// `each opponent gets 1 poison counter`.
     AddPoison {

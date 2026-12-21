@@ -7667,6 +7667,18 @@ pub enum Effect {
     /// 701.12a): the controller's hand cards go to their graveyard and
     /// their graveyard cards to their hand, at once.
     ExchangeHandGraveyard,
+    /// "Exchange your hand and library" (Mordenkainen; CR 701.12a): the
+    /// controller's hand cards go into their library and their library's
+    /// cards into their hand, at once (not drawn).
+    ExchangeHandLibrary,
+    /// "Each opponent chooses two cards in their graveyard and exiles the
+    /// rest." (Watchers of the Dead): each recipient player keeps `n`
+    /// cards of their choice in their graveyard and exiles the others at
+    /// once (CR 608.2d); with `n` or fewer there, nothing is exiled.
+    GraveyardKeep {
+        who: Recipient,
+        n: u8,
+    },
     /// Fateseal N (CR 701.29a): the controller looks at the top N cards
     /// of an opponent's library and puts any of them on the bottom, the
     /// rest back on top.
@@ -10101,6 +10113,11 @@ pub enum Effect {
         /// "... to the battlefield tapped" (Splendid Reclamation).
         #[serde(default)]
         tapped: bool,
+        /// "Only creatures can be enchanted this way." (Retether): each
+        /// Aura among them is attached to a creature, or stays in the
+        /// graveyard (CR 303.4f, 303.4g).
+        #[serde(default)]
+        creature_hosts: bool,
         /// "Put all creature cards from all graveyards onto the
         /// battlefield under your control": every graveyard's matching
         /// cards, under the controller's control.
@@ -10794,6 +10811,16 @@ pub enum Effect {
     PutFromHand {
         filter: ObjFilter,
         tapped: bool,
+        /// "from your hand or graveyard" (Danitha, Benalia's Hope): the
+        /// graveyard's cards are offered too.
+        #[serde(default)]
+        graveyard: bool,
+        /// "onto the battlefield attached to this creature" (Academy
+        /// Researchers, CR 303.4f): an Aura is offered only if it could
+        /// enchant that permanent; an Equipment that can't equip it
+        /// enters unattached (CR 301.5c).
+        #[serde(default)]
+        attach: Option<Recipient>,
     },
     /// "Reveal a card from your hand or the top card of your library. If
     /// you reveal a creature card this way, put it onto the battlefield."
@@ -10997,6 +11024,7 @@ impl Effect {
                 | Effect::IfTarget { .. }
                 | Effect::IfAny { .. }
                 | Effect::IfCard { .. }
+                | Effect::GraveyardKeep { .. }
                 // "Choose one of them."
                 | Effect::ExilePlayable { choose: true, .. }
                 // Orcish Librarian orders the rest; Deadbridge Chant's
@@ -11442,6 +11470,11 @@ pub enum ChooseAct {
     /// the filter as printed; it is then "it" (`CreatedObject`). Nothing
     /// else happens to it.
     FromBatch,
+    /// "choose an instant or sorcery card in your graveyard" (Mission
+    /// Briefing; CR 608.2d: chosen as it resolves, not targeted): a card
+    /// in the controller's graveyard, which becomes "it"
+    /// (`CreatedObject`). Nothing else happens to it.
+    FromGraveyard,
     /// "tap another untapped Citizen you control" (permanents you control).
     Tap,
     /// "remove a counter from a creature you control", "remove a +1/+1

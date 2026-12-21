@@ -4748,7 +4748,7 @@ impl Compiler<'_> {
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
             // CR 119.3: damage to a player is life loss too.
-            A::LifeLostBy { all } => C::Happened(TurnCount::of(
+            A::LifeLostBy { all, .. } => C::Happened(TurnCount::of(
                 TurnEvent::LifeLost,
                 if *all {
                     TurnWho::Anyone
@@ -6651,6 +6651,7 @@ impl Compiler<'_> {
                 each_player,
                 each,
                 counters,
+                creature_hosts,
             } => {
                 // `each player returns all ... card from their graveyard to
                 // battlefield` (`each` with `each_player`): every player's,
@@ -6664,6 +6665,7 @@ impl Compiler<'_> {
                     each_player_not_this_way: *each_player && !*each,
                     each_player: *each_player && *each,
                     counters: *counters,
+                    creature_hosts: *creature_hosts,
                 });
             }
             Effect::GraveyardToHand {
@@ -7396,6 +7398,11 @@ impl Compiler<'_> {
             }),
             Effect::Fateseal(n) => out.push(CoreEffect::Fateseal { count: *n }),
             Effect::ExchangeHandGraveyard => out.push(CoreEffect::ExchangeHandGraveyard),
+            Effect::ExchangeHandLibrary => out.push(CoreEffect::ExchangeHandLibrary),
+            Effect::GraveyardKeep { who, n } => out.push(CoreEffect::GraveyardKeep {
+                who: r(*who),
+                n: *n,
+            }),
             Effect::RedistributeLife => out.push(CoreEffect::RedistributeLife),
             Effect::BecomeDayNight { night } => {
                 out.push(CoreEffect::BecomeDayNight { night: *night });
@@ -10969,11 +10976,15 @@ impl Compiler<'_> {
                 also,
                 attacking,
                 blocking,
+                graveyard,
+                attach,
             } => {
                 for f in std::iter::once(filter).chain(also) {
                     out.push(CoreEffect::PutFromHand {
                         filter: self.filter(f),
                         tapped: *tapped,
+                        graveyard: *graveyard,
+                        attach: attach.map(r),
                     });
                     if *attacking {
                         out.push(CoreEffect::EnteredAttack);
@@ -14071,6 +14082,42 @@ impl Compiler<'_> {
                 // hand. Then shuffle your library. Activate only as a
                 // sorcery." The discarded card's mana value is the
                 // printed card's.
+                Mechanic::Transfigure(cost) => {
+                    let mv = u8::try_from(self.card.cost.mana_value()).unwrap_or(u8::MAX);
+                    let ability = Ability::Activated {
+                        cost: Cost {
+                            mana: cost.clone(),
+                            sacrifice: Some(crate::ast::SacCost::This),
+                            sorcery: true,
+                            restrict: vec![crate::ast::Restrict::Sorcery],
+                            ..Cost::default()
+                        },
+                        targets: Vec::new(),
+                        effects: vec![Sentence::new(vec![Effect::Search {
+                            filter: Filter {
+                                types: vec![antikythera_core::card::CardType::Creature],
+                                mana_value: Some((antikythera_core::card::Cmp::Exactly, mv)),
+                                ..Filter::default()
+                            },
+                            count: Num::N(1),
+                            up_to: false,
+                            to: antikythera_core::card::SearchTo::Battlefield { tapped: false },
+                            reveal: false,
+                            that_card: false,
+                            or_card: crate::ast::OrCard::No,
+                            graveyard: false,
+                            name: None,
+                            who: None,
+                            may: false,
+                            old: false,
+                            those: false,
+                            more: None,
+                        }])],
+                        equip: false,
+                        cycling: false,
+                    };
+                    return self.ability(&ability);
+                }
                 Mechanic::Transmute(cost) => {
                     let mv = u8::try_from(self.card.cost.mana_value()).unwrap_or(u8::MAX);
                     let ability = Ability::Activated {
@@ -16009,6 +16056,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Tribute(_)
         | Mechanic::Station
         | Mechanic::Transmute(_)
+        | Mechanic::Transfigure(_)
         | Mechanic::Sunburst
         | Mechanic::ModularSunburst
         | Mechanic::BloodthirstX

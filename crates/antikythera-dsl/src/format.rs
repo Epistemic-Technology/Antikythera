@@ -3256,17 +3256,24 @@ impl Fmt {
                 also,
                 attacking,
                 blocking,
+                graveyard,
+                attach,
             } => format!(
-                "put {}{} from hand onto battlefield{}",
+                "put {}{} from hand{} onto battlefield{}{}",
                 put_from_hand_words(f),
                 also.as_ref()
                     .map_or_else(String::new, |g| format!(" and {} card", filter(g))),
+                if *graveyard { " or graveyard" } else { "" },
                 match (*tapped, *attacking, *blocking) {
                     (true, true, _) => " tapped and attacking",
                     (true, false, _) => " tapped",
                     (false, _, true) => " blocking that creature",
                     _ => "",
-                }
+                },
+                attach.map_or_else(String::new, |a| format!(
+                    " attached to {}",
+                    self.recipient(a, t)
+                )),
             ),
             Effect::AddEnergy { count, who } => {
                 let v = if *who == Recipient::You {
@@ -3904,12 +3911,18 @@ impl Fmt {
                 filter: f,
                 tapped,
                 each,
+                creature_hosts,
                 ..
             } => format!(
-                "return {} {} card from your graveyard to battlefield{}",
+                "return {} {} card from your graveyard to battlefield{}{}",
                 if *each { "each" } else { "all" },
                 filter(f),
-                if *tapped { " tapped" } else { "" }
+                if *tapped { " tapped" } else { "" },
+                if *creature_hosts {
+                    " only creatures enchanted"
+                } else {
+                    ""
+                }
             ),
             Effect::ExileUntil { what } => {
                 format!("exile {} until this leaves", self.recipient(*what, t))
@@ -4610,6 +4623,11 @@ impl Fmt {
             Effect::Scry(n) => format!("scry {}", num(*n)),
             Effect::Fateseal(n) => format!("fateseal {}", num(*n)),
             Effect::ExchangeHandGraveyard => "exchange hand and graveyard".to_string(),
+            Effect::ExchangeHandLibrary => "exchange hand and library".to_string(),
+            Effect::GraveyardKeep { who, n } => format!(
+                "{} keeps {n} cards in graveyard exiling rest",
+                self.recipient(*who, t)
+            ),
             Effect::RedistributeLife => "redistribute life totals".to_string(),
             Effect::NextSpellHas { filter: f, keyword } => {
                 let subject = if *f == Filter::default() {
@@ -6743,6 +6761,12 @@ impl Fmt {
                     ChooseAct::Tap | ChooseAct::Enlist => format!("tap {n} {f} chosen"),
                     ChooseAct::Choose if *this_way => format!("choose exactly {n} {f} chosen"),
                     ChooseAct::Choose => format!("choose {n} {f} chosen"),
+                    ChooseAct::FromGraveyard => {
+                        format!(
+                            "choose {n} {} card from your graveyard chosen",
+                            card_words(filter_ref)
+                        )
+                    }
                     ChooseAct::FromBatch => {
                         format!(
                             "choose {n} {} card from among the batch chosen",
@@ -6859,6 +6883,14 @@ impl Fmt {
                     ChooseAct::GraveyardToTop => {
                         format!("put {n} {f} {cs} from your graveyard on top of library chosen")
                     }
+                    ChooseAct::ExileFaceUpToGraveyard if filter_ref.that_player.is_some() => {
+                        let mut rest = filter_ref.clone();
+                        rest.that_player = None;
+                        format!(
+                            "put {n} {} {cs} they own from exile into that player's graveyard chosen",
+                            filter(&rest)
+                        )
+                    }
                     ChooseAct::ExileFaceUpToGraveyard => {
                         let mut rest = filter_ref.clone();
                         rest.who = None;
@@ -6948,6 +6980,7 @@ impl Fmt {
                         match act {
                             ChooseAct::MilledToHand => "into hand",
                             ChooseAct::MilledToTop => "on top of library",
+                            _ if *returns => "onto battlefield under your control",
                             _ => "onto battlefield",
                         }
                     ),
@@ -8443,8 +8476,15 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             if *at_least_one { "at least one " } else { "" },
             filter(f)
         ),
-        CountExpr::LifeLostBy { all: false } => "total life opponents lost this turn".to_string(),
-        CountExpr::LifeLostBy { all: true } => "life all players lost this turn".to_string(),
+        CountExpr::LifeLostBy {
+            all: false,
+            amount: false,
+        } => "total life opponents lost this turn".to_string(),
+        CountExpr::LifeLostBy {
+            all: false,
+            amount: true,
+        } => "total amount life opponents lost this turn".to_string(),
+        CountExpr::LifeLostBy { all: true, .. } => "life all players lost this turn".to_string(),
         CountExpr::DamageToOpponentsThisTurn => "damage to opponents this turn".to_string(),
         CountExpr::NoncombatDamageToOpponentsThisTurn => {
             "noncombat damage to opponents this turn".to_string()
@@ -15390,6 +15430,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Replicate(c) => format!("replicate {c}"),
                 crate::ast::Mechanic::Multikicker(c) => format!("multikicker {c}"),
                 crate::ast::Mechanic::Transmute(c) => format!("transmute {c}"),
+                crate::ast::Mechanic::Transfigure(c) => format!("transfigure {c}"),
                 crate::ast::Mechanic::Soulbond => "soulbond".to_string(),
                 crate::ast::Mechanic::Disturb(c) => format!("disturb {c}"),
                 crate::ast::Mechanic::GraveyardExile => "exiled instead of graveyard".to_string(),

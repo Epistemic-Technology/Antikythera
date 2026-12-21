@@ -303,6 +303,7 @@ like the card; either half may still be cast alone.
 | `it becomes night`, `it becomes day`, `it becomes day if night else night` | "It becomes night." (Into the Night), "If it's night, it becomes day. Otherwise, it becomes night." (The Celestus; CR 731.1): an effect setting day or night; from neither, the toggle makes it night. |
 | `disturb {1}{U}`, `exiled instead of graveyard` | Disturb (CR 702.146), on a transforming card's front face: the card may be cast transformed from its owner's graveyard for this cost, the spell being the back face, which enters as the permanent (CR 702.146b). The back face's "If [name] would be put into a graveyard from anywhere, exile it instead." is `exiled instead of graveyard` (from the stack too). Print `Disturb {1}{U}` and that sentence. |
 | `transmute {1}{B}{B}` | Transmute (CR 702.53): an activated ability of the card in hand, "{1}{B}{B}, Discard this card: Search your library for a card with the same mana value as the discarded card (the printed card's), reveal it, put it into your hand, then shuffle. Activate only as a sorcery." Prints `Transmute {1}{B}{B}`. |
+| `transfigure {1}{B}{B}` | Transfigure (CR 702.71): "{1}{B}{B}, Sacrifice this creature: Search your library for a creature card with the same mana value as this creature (the printed card's, as transmute's), put that card onto the battlefield, then shuffle. Transfigure only as a sorcery." (Fleshwrither). Prints "Transfigure {1}{B}{B}". |
 | `entwine {2}`, `escape {3}{B} exile 3`, `escapes with 2 +1/+1 counters` | Entwine (CR 702.42): a `choose one` or `choose two` spell may choose every mode for this cost on top (on a `choose two` spell, the set of every mode comes after the pairs: Kaya's Guile's `mode 7`). Escape (CR 702.138): cast from the graveyard for this cost, exiling N other cards from it (the caster's choice; unscripted, the oldest); a permanent cast this way keeps that, for `escapes with`. `escape {2}{B} exile types 4` is "Escape—{2}{B}, Exile any number of other cards from your graveyard with four or more card types among them." (Nethergoyf): castable while the other cards there have that many card types among them; the caster picks each card (`choose "X"`), then `choose done` once the types are enough (unscripted, each pick the card adding the most types not yet covered, stopping as soon as there are enough). The keyword `exploit` (CR 702.110) sacrifices a creature as it enters, if its controller wants, and `triggered when this exploits a creature:` abilities follow. `discover 4` (CR 701.57) is an effect; `discover count where mana value of that target 1` prints "Discover X, where X is that spell's mana value." The trigger `whenever you discover` has the value discovered as its amount: `discover again` prints "discover again for the same value". |
 | `enters with 1 +1/+1 counter if attacked this turn`, `if spent 3 white, enters with 1 +1/+1 counter` | "This creature enters with a +1/+1 counter on it if you attacked this turn." (raid; any static condition: `opponent lost life this turn`, `permanent left this turn` (revolt: "a permanent left the battlefield under your control this turn"), `you control creature with power 4 or greater` (ferocious), `you control modified creature`), and with the condition first, "If at least three white mana was spent to cast this spell, this creature enters with a +1/+1 counter on it." (adamant); `if you control 5 untapped land, enters with 2 +1/+1 counters and 1 lifelink counter` "If you control five or more untapped lands, this creature enters with two +1/+1 counters and a lifelink counter on it." (two kinds). Judged as the permanent enters (CR 614.1c). |
 | `enters with 2 +1/+1 counters unless spent 2 colors` | "This creature enters with two +1/+1 counters on it unless two or more colors of mana were spent to cast it." (Steel Exemplar): the counters only while the condition fails as it enters (CR 614.1c); the condition `spent 2 colors` is "two or more colors of mana were spent to cast it" (CR 601.2h; payment doesn't favor colors for it). |
@@ -974,6 +975,7 @@ is paid; with {Q} in the same cost the source isn't one of them.
 | `whenever this or Ally you control enters`, `whenever this or creature you control with power 4 or greater dies` | "Whenever this creature or another Ally you control enters"; the filter includes the source, and Oracle names the source again ("this creature"). The filter after `this or` is the others already: `this or other ...` is refused |
 | `whenever one or more artifact you control enter` | once for all the matching objects entering together (CR 603.2c), counted as `that much`; objects entering before the next time a player gets priority count as together |
 | `triggered once each turn whenever one or more token your opponents control enter: create tapped token copy of each entering token your opponents control` | "Whenever one or more tokens your opponents control enter, for each of them, create a tapped token that's a copy of it. This ability triggers only once each turn." (Kambal, Profiteering Mayor): `each entering <filter>` is the permanents of the batch (CR 603.2c): those matching the filter that entered at or after the triggering object, as many as joined the batch, still on the battlefield as it resolves. |
+| `choose 1 instant or sorcery card from your graveyard chosen; may cast it this turn exile instead your` | "choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it instead." (Mission Briefing; CR 608.2d): a card in the controller's graveyard matching the filter, chosen as it resolves (not targeted; with one such card it is chosen without asking), is then `it`. |
 | `you may choose 1 creature card from among the batch chosen; until end of turn, target token you control becomes a copy of that created it with exceptions until end of turn` | "you may choose a creature card from among them. Until end of turn, target token you control becomes a copy of it, except it has flying." (Kaya, Spirits' Justice, with `except { keywords flying }`): in a batched trigger, a card of the batch (not a token, not face down) matching the filter as printed, still where it was put; with one such card it is chosen without asking. It is then `that created card`, and `that created it` is the same printed "it". |
 | `whenever one or more cards are put into exile from graveyards andor the battlefield`, `whenever one or more creature you control andor creature cards in your graveyard are put into exile` | "Whenever one or more cards are put into exile from graveyards and/or the battlefield" (Ketramose, the New Dawn; with `during your turn`), "Whenever one or more creatures you control and/or creature cards in your graveyard are put into exile" (Kaya, Spirits' Justice): batched (CR 603.2c), once for the matching objects exiled together; a permanent judged as it last existed (CR 603.10a), a graveyard card as it was there ("in your graveyard": its owner is you). "cards" leaves out tokens (CR 111.1); "creatures you control" doesn't. The exiled objects are the batch (`the batch`). |
 | `whenever one or more cards are put into exile from your library andor your graveyard` | "Whenever one or more cards are put into exile from your library and/or your graveyard" (Laelia, the Blade Reforged): batched as above, once for the cards you own exiled together from those zones, whoever exiles them. |
@@ -2463,7 +2465,14 @@ among them (`choose "N"`, the assignments with the unchanged one first),
 each gaining or losing life to reach theirs. `exchange hand and
 graveyard` ("Exchange your hand and graveyard.", Harness Infinity): the
 controller's hand cards go to their graveyard and their graveyard cards
-to their hand, at once.
+to their hand, at once. `exchange hand and library` ("Exchange your hand
+and library", Mordenkainen) likewise with the library; the cards put into
+the hand aren't drawn.
+`each opponent keeps 2 cards in graveyard exiling rest` ("Each opponent
+chooses two cards in their graveyard and exiles the rest.", Watchers of
+the Dead): each such player chooses that many cards in their graveyard
+and the others are exiled at once; with that many or fewer there,
+nothing is exiled.
 `exchange life totals with target opponent` (CR 701.12c): each player
 gains or loses the life needed to reach the other's former total; a
 following `if you do,` prints "If you lost life this way, ..." and holds
@@ -2651,7 +2660,11 @@ or enchantment card ...` ("all artifact and enchantment cards");
 `return each andlist artifact or creature with mana value x card from
 your graveyard to battlefield` prints "Return each artifact and creature
 card with mana value X from your graveyard to the battlefield." (Fix
-What's Broken; the same rule). `...
+What's Broken; the same rule). `return each Aura card from your
+graveyard to battlefield only creatures enchanted` adds "Only creatures
+can be enchanted this way." (Retether): each Aura is attached to a
+creature its owner chooses, the hosts all chosen before any card moves,
+or stays in the graveyard (CR 303.4f, 303.4g). `...
 to hand` puts them into their owner's hand instead (`return all andlist
 instant or sorcery card from your graveyard to hand`: "Return all instant
 and sorcery cards from your graveyard to your hand.", Wisdom of Ages;
@@ -4206,7 +4219,7 @@ spell's mana value is 4 or less" (hideaway's `cast free exiled card` with
 a cap; `search card to exile face down` links its card to the spell, CR
 607.2a, so it is "the exiled card"), and `put exiled card into hand unless
 cast` "Put the exiled card into your hand if it wasn't cast this way."
-(unless its controller chose to cast it; Beseech the Mirror). `put exiled card into your hand` prints "put the exiled card into your hand" (Ugin, the Ineffable: a card from its controller's library; it goes to its owner's hand). `cast free
+(unless its controller chose to cast it; Beseech the Mirror). `put target 1 into your hand` after a target card in your graveyard prints "put it into your hand" (Bortuk Bonerattle: `return that target 1 to battlefield if target 1 is with mana value at most count equal domain; otherwise, put target 1 into your hand`). `put exiled card into your hand` prints "put the exiled card into your hand" (Ugin, the Ineffable: a card from its controller's library; it goes to its owner's hand). `cast free
 exiled card that is instant spell with mana value up to 2` is "you may
 cast the exiled card without paying its mana cost if it's an instant
 spell with mana value 2 or less" (judged on the spell it would be, even
@@ -5939,7 +5952,13 @@ value at most count where land you control` (counted as it resolves),
 `with total power and toughness 5 or less`; nothing put is not done, so
 `if you don't, draw 1 card` after `you may put ...` draws; in an
 activated ability as in a spell, `that creature` after it is the creature
-put there; `put creature card and land
+put there; `you may put Aura card from hand onto
+battlefield attached to this` ("... onto the battlefield attached to
+this creature", Academy Researchers; CR 303.4f): only an Aura that could
+enchant the host is offered (none with the host gone, CR 303.4g), and an
+Equipment that can't equip it enters unattached (CR 301.5c); `from hand
+or graveyard` ("from your hand or graveyard", Danitha, Benalia's Hope)
+offers the graveyard's cards too; `put creature card and land
 card from hand onto battlefield`: "put a creature card and/or a land card
 from your hand onto the battlefield", a choice of each in turn; in a
 spell, `that creature` after it is the creature put there, also as what a
@@ -6862,6 +6881,12 @@ do` then sees:
   (`all` takes any chosen act's every candidate); `put 1 creature or land
   card from among milled cards on top of library chosen`: "put a creature
   or land card from among the milled cards on top of your library".
+  A milled card put onto the battlefield enters under the controller's
+  control, whoever milled it (CR 110.2a); `... onto battlefield under your
+  control chosen` prints "... onto the battlefield under your control"
+  (Gyruda, Doom of Depths, after `each player mills 4 cards`; wording
+  only). There `creature with even mana value card` prints "a creature
+  card with an even mana value".
   With a player subject after their mill, `target player mills 5 cards
   then target 1 puts all Goblin card from among milled this way cards into
   hand chosen` prints "Target player mills five cards, then puts each
@@ -7175,7 +7200,7 @@ permanent card" (CR 110.4a). `discarding nonland with mana value 3 or less
 card` prints "You choose a nonland card from it with mana value 3 or less."
 (the qualifier after "from it"), and `discarding may nonland card; if you
 don't, that player discards 2 cards` "You may choose a nonland card from it.
-If you do, that player discards that card. If you don't, ..."; `discarding may nonland card; otherwise, ...` prints "You may choose a nonland card from it. If you do, they discard it. Otherwise, ..." (Binding Negotiation: the otherwise happens if no card was chosen; after it, `you may put 1 face up exiled card they own into their graveyard chosen` prints "you may put a face-up exiled card they own into their graveyard": a card the opponent owns in exile, not one exiled face down, CR 406.3, to its owner's graveyard); `look at hand of target player discarding may card; if you do, that player draws 1 card` prints "... You may choose a card from it. If you do, that player discards that card, then draws a card." (Oildeep Gearhulk: the draw only if a card was chosen). A sentence
+If you do, that player discards that card. If you don't, ..."; `discarding may nonland card; otherwise, ...` prints "You may choose a nonland card from it. If you do, they discard it. Otherwise, ..." (Binding Negotiation: the otherwise happens if no card was chosen; after it, `you may put 1 face up exiled card they own into their graveyard chosen` prints "you may put a face-up exiled card they own into their graveyard": a card the opponent owns in exile, not one exiled face down, CR 406.3, to its owner's graveyard); after `target opponent reveals hand discarding nonland card`, `you may put 1 adventurer card they own from exile into that player's graveyard chosen` prints "You may put a card that has an Adventure that player owns from exile into that player's graveyard." (Memory Theft: a face-up exiled card the target player owns); `look at hand of target player discarding may card; if you do, that player draws 1 card` prints "... You may choose a card from it. If you do, that player discards that card, then draws a card." (Oildeep Gearhulk: the draw only if a card was chosen). A sentence
 may start `then` ("Then discard two cards unless ..."). After `return
 target permanent to hand`, `that player` is that permanent's owner:
 `return target permanent to hand; then that player discards 1 card`
@@ -8229,6 +8254,7 @@ Forms that change only how Oracle words what an existing form does:
 | `static this: cda pt differently named land you control`, `static this: cda power differently named land you control` | "Captain Pike's power and toughness are each equal to the number of differently named lands you control." (CR 604.3): the count of names, as layer 1 left them, works in a static ability. |
 | `untargetable by abilities from artifact sources your opponents control` | "This creature can't be the target of abilities from artifact sources your opponents control." (Species 8472, CR 115.4). |
 | `dig count where differently named land you control reveal take all permanent card onto battlefield tapped rest bottom random` | "Reveal the top X cards of your library, where X is .... Put all permanent cards revealed this way onto the battlefield tapped and the rest on the bottom of your library in a random order." (Branching Timeline) |
+| `dig count where mana value of that spell reveal take with mana value at most count equal mana value of that spell card may cast free rest bottom random` | "reveal the top X cards of your library, where X is that spell's mana value. You may cast a spell with mana value X or less from among cards revealed this way without paying its mana cost. Put the rest ..." (Sunbird's Invocation: the bound and the dig count the same thing, printed X). |
 | `dig 2 until take all land card onto battlefield rest bottom random; delayed those lands: sacrifice those lands at beginning of your next end step` | "... Put those land cards onto the battlefield and the rest on the bottom of your library in a random order. Sacrifice those lands at the beginning of your next end step." (Will Riker, First in the Field): `those lands` is the permanents this resolution put onto the battlefield, still there; in a delayed trigger about them, each in turn. |
 | `each opponent exiles top count where differently named land you control cards; choose per opponent land card to play remains` | "... each opponent exiles the top X cards of their library, where X is .... For each opponent, choose a land card that player owns exiled this way. You may play the chosen cards for as long as they remain exiled." (Ensign Pavel Chekov, CR 608.2d): of the cards this resolution exiled, still in exile and matching, the controller chooses one each opponent owns and may play it while it stays exiled. |
 | `triggered at beginning of every end step: each opponent loses count equal life that player lost this turn life; you gain count equal life lost this way life` | "At the beginning of each end step, each opponent loses life equal to the life that player lost this turn. You gain life equal to the life lost this way." (Gul Dukat, Colonial Prefect): `life that player lost this turn` is the life the player a per-player effect acts on has lost this turn (`PlayerCount::LifeLostThisTurn`, the turn's `TurnEvent::LifeLost` tally), judged before that player loses more |
@@ -8405,7 +8431,7 @@ Forms that change only how Oracle words what an existing form does:
 | `count each poison counters opponents have` | "for each poison counter your opponents have" (CR 122.1f); a static may read it (a poison change bumps the characteristics cache). |
 | `count each their poison`, `count equal their drawn this turn` | "for each poison counter they have", "the number of cards that player has drawn this turn": the player a per-player effect acts on (`their hand` likewise). |
 | `count equal that players hand`, `count equal half down that players life` | "the number of cards in that player's hand", "half that player's life total, rounded down": `their hand` / `their life` in other words. |
-| `count equal total life opponents lost this turn` (without `total` it is the tally above, "for each 1 life your opponents have lost this turn"), `count equal life all players lost this turn` | "the total life lost by your opponents this turn", "the total life lost by all players this turn" (CR 119.3). |
+| `count equal total life opponents lost this turn` (without `total` it is the tally above, "for each 1 life your opponents have lost this turn"), `count equal life all players lost this turn` | "the total life lost by your opponents this turn", "the total life lost by all players this turn" (CR 119.3). `total amount life opponents lost this turn` is the same count printed "the total amount of life your opponents lost this turn" (Florian, Voldaren Scion). |
 | `count where damage to opponents this turn` | "the damage dealt to your opponents this turn". |
 | `count equal damage to target opponent this turn` | "the damage dealt to target opponent this turn": declares the target; `damage to target 1 this turn` is "the damage already dealt to that player this turn". |
 | `count each its colors`, `count where its mana value`, `count each its white mana symbols` | "for each of its colors", "where X is its mana value", "for each white mana symbol in its mana cost": in a static ability over a group or an attached creature, each affected creature's own (layer 5 colors). |

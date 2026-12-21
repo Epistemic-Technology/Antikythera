@@ -3293,6 +3293,7 @@ impl GameState {
                 .filter(|id| card_ok(*id))
                 .collect(),
             ChooseAct::ExileFromGraveyard
+            | ChooseAct::FromGraveyard
             | ChooseAct::ExileWithThisSpell
             | ChooseAct::ReturnFromGraveyard
             | ChooseAct::ReturnFromGraveyardOpponentChooses
@@ -3502,8 +3503,18 @@ impl GameState {
                     if act == ChooseAct::ExileFaceUpToGraveyard && o.exiled_face_down() {
                         return false;
                     }
+                    // "a card ... that player owns" (Memory Theft): the
+                    // target player's, none if that target is gone.
+                    if let Some(crate::card::ThatPlayer::Target(n)) = filter.that_player
+                        && !matches!(ctx.targets.get(usize::from(n)),
+                            Some(Target::Player(q)) if *q == o.owner)
+                    {
+                        return false;
+                    }
                     let c = self.base_characteristics(o);
                     filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
+                        // "a card that has an Adventure" (Memory Theft).
+                        && self.status_ok(filter, *id)
                 })
                 .collect(),
             // CR 603.2c: the batch's cards (not tokens), as printed.
@@ -4119,7 +4130,10 @@ impl GameState {
         // "it" is nothing, not an earlier object.
         if matches!(
             act,
-            ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom | ChooseAct::FromBatch
+            ChooseAct::ExiledWith
+                | ChooseAct::ExiledWithRandom
+                | ChooseAct::FromBatch
+                | ChooseAct::FromGraveyard
         ) {
             ctx.created = None;
         }
@@ -4205,7 +4219,7 @@ impl GameState {
                 cands.retain(|c| self.mana_value(&self.objects[*c]) != mv);
             }
             match act {
-                ChooseAct::FromBatch => ctx.created = Some(id),
+                ChooseAct::FromBatch | ChooseAct::FromGraveyard => ctx.created = Some(id),
                 ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => {
                     ctx.created = Some(id);
                     picked.push((self.objects[id].controller, id));
@@ -4391,8 +4405,11 @@ impl GameState {
                         _ => (false, None),
                     };
                     // "under your control": a card from another graveyard.
+                    // A milled card is put by the controller, so under their
+                    // control (CR 110.2a; Gyruda's from any player's mill).
                     let controller = match act {
                         ChooseAct::ThisWayToBattlefield { .. }
+                        | ChooseAct::MilledToBattlefield
                         | ChooseAct::ExiledThisWayToBattlefield
                         | ChooseAct::OwnedExileToBattlefield
                         | ChooseAct::AnyGraveyardToBattlefield
@@ -23666,6 +23683,57 @@ impl GameState {
                     }
                 }
             }
+            Effect::GraveyardKeep { who, n } => {
+                let n = usize::from(*n);
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(q) = t else {
+                        continue;
+                    };
+                    let mut rest = self.player(q).graveyard.clone();
+                    if rest.len() <= n {
+                        continue;
+                    }
+                    for _ in 0..n {
+                        let options: Vec<Choice> = rest
+                            .iter()
+                            .map(|id| Choice::Discard {
+                                card: *id,
+                                def: self.objects[*id].def,
+                            })
+                            .collect();
+                        let k = self.choose_mid(q, DecisionKind::ChooseCard, options.clone());
+                        if let Choice::Discard { card, .. } = options[k] {
+                            rest.retain(|c| *c != card);
+                        }
+                    }
+                    for id in rest {
+                        if self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.zone == Zone::Graveyard)
+                        {
+                            self.move_object(id, Zone::Exile, true);
+                        }
+                    }
+                }
+            }
+            Effect::ExchangeHandLibrary => {
+                let p = ctx.controller;
+                let hand = self.player(p).hand.clone();
+                let library = self.player(p).library.clone();
+                for id in hand {
+                    self.move_object(id, Zone::Library, true);
+                }
+                for id in library {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Library)
+                    {
+                        self.move_object(id, Zone::Hand, false);
+                    }
+                }
+            }
             Effect::Fateseal { count } => {
                 let n = self.eval_num(*count, ctx);
                 let def = self.resolving_def(ctx);
@@ -25722,7 +25790,7 @@ impl GameState {
             // "Put this card from your hand onto the battlefield." (Urban
             // Retreat, an ability activated from the hand): the source, if
             // it is still the card in its controller's hand (CR 400.7).
-            Effect::PutFromHand { filter, tapped }
+            Effect::PutFromHand { filter, tapped, .. }
                 if filter.relation == crate::card::Relation::This =>
             {
                 let p = ctx.controller;
@@ -25775,20 +25843,53 @@ impl GameState {
                     ctx.did = true;
                 }
             }
-            Effect::PutFromHand { filter, tapped } => {
+            Effect::PutFromHand {
+                filter,
+                tapped,
+                graveyard,
+                attach,
+            } => {
                 let p = ctx.controller;
                 // "with mana value X or less", "... less than or equal to
                 // the number of lands you control": filled in as it
                 // happens.
                 let filter = &*self.chosen_filter(filter, ctx);
-                let mut options: Vec<Choice> = self
-                    .player(p)
+                // "attached to this creature" (CR 303.4f): the host, if it
+                // is still on the battlefield.
+                let host: Option<Option<ObjId>> = attach.map(|r| {
+                    self.recipients(ctx, r).into_iter().find_map(|t| match t {
+                        Target::Object(h)
+                            if self
+                                .objects
+                                .get(h)
+                                .is_some_and(|o| o.zone == Zone::Battlefield) =>
+                        {
+                            Some(h)
+                        }
+                        _ => None,
+                    })
+                });
+                let ps = self.player(p);
+                let yard: &[ObjId] = if *graveyard { &ps.graveyard } else { &[] };
+                let mut options: Vec<Choice> = ps
                     .hand
                     .iter()
+                    .chain(yard.iter())
                     .filter(|id| {
                         let o = &self.objects[**id];
                         let c = self.base_characteristics(o);
-                        filter.matches(**id, p, &c, None, Some(p)) && self.status_ok(filter, **id)
+                        filter.matches(**id, p, &c, None, Some(p))
+                            && self.status_ok(filter, **id)
+                            // An Aura that couldn't enchant the host stays
+                            // where it is (CR 303.4g), so isn't offered.
+                            && host.is_none_or(|h| match self.pool.get(o.def).enchant() {
+                                Some(s) if c.has_subtype(crate::card::Subtype::AURA) => h
+                                    .is_some_and(|h| {
+                                        self.is_legal_attachment(s, h)
+                                            && self.other_aura_ok(s, **id, h)
+                                    }),
+                                _ => true,
+                            })
                     })
                     .map(|id| Choice::Discard {
                         card: *id,
@@ -25803,9 +25904,29 @@ impl GameState {
                     let k = self.choose_mid(p, DecisionKind::PutFromHand, options.clone());
                     if let Some(Choice::Discard { card, .. }) = options.get(k) {
                         let card = *card;
+                        let h = host.flatten();
+                        let aura = self.pool.get(self.objects[card].def).enchant().is_some();
+                        self.aura_hosted = h.is_some() && aura;
                         let new = self.put_onto_battlefield(card, p);
+                        self.aura_hosted = false;
                         if *tapped && self.objects.contains_key(new) {
                             self.tap(new);
+                        }
+                        // An Equipment that can't equip the host enters
+                        // unattached (CR 301.5c; `attach` checks).
+                        if let Some(h) = h
+                            && self
+                                .objects
+                                .get(new)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                            && self.objects.contains_key(h)
+                        {
+                            if aura {
+                                self.objects[new].attached_to = Some(h);
+                                self.cbump();
+                            } else {
+                                self.attach(new, h);
+                            }
                         }
                         ctx.created = Some(new);
                         put = true;
@@ -31746,6 +31867,7 @@ impl GameState {
                 each_player_not_this_way,
                 each_player,
                 counters,
+                creature_hosts,
             } => {
                 let p = ctx.controller;
                 // "each creature card with mana value X": X of the spell.
@@ -31782,6 +31904,12 @@ impl GameState {
                     })
                     .collect();
                 let mut entered: Vec<ObjId> = Vec::with_capacity(cards.len());
+                // CR 303.4f: an Aura put onto the battlefield this way is
+                // attached to an object its owner chooses that it could
+                // enchant; with none, it stays in the graveyard. Every
+                // choice is made before any card moves (they enter at
+                // once; Retether: not judged with the returning Auras).
+                let mut puts: Vec<(ObjId, PlayerId, Option<ObjId>)> = Vec::new();
                 for id in cards {
                     // "under your control" from every graveyard.
                     let owner = if *all_graveyards {
@@ -31789,12 +31917,12 @@ impl GameState {
                     } else {
                         self.objects[id].owner
                     };
-                    // CR 303.4f: an Aura put onto the battlefield this way
-                    // is attached to an object its owner chooses that it
-                    // could enchant; with none, it stays in the graveyard.
-                    let Ok(host) = self.aura_host_for(id, owner) else {
+                    let Ok(host) = self.aura_host_among(id, owner, *creature_hosts) else {
                         continue;
                     };
+                    puts.push((id, owner, host));
+                }
+                for (id, owner, host) in puts {
                     self.aura_hosted = true;
                     let new = self.put_onto_battlefield_with(
                         id,
@@ -33438,6 +33566,17 @@ impl GameState {
         card: ObjId,
         chooser: PlayerId,
     ) -> Result<Option<ObjId>, ()> {
+        self.aura_host_among(card, chooser, false)
+    }
+
+    /// `aura_host_for`, with `creatures_only` ("Only creatures can be
+    /// enchanted this way.", Retether) offering only creatures.
+    pub(super) fn aura_host_among(
+        &mut self,
+        card: ObjId,
+        chooser: PlayerId,
+        creatures_only: bool,
+    ) -> Result<Option<ObjId>, ()> {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return Ok(None);
         };
@@ -33450,6 +33589,7 @@ impl GameState {
             .copied()
             .filter(|h| self.is_legal_attachment(spec, *h))
             .filter(|h| !together || !self.entered_together(*h))
+            .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
             .map(|h| Choice::Target(Target::Object(h)))
             .collect();
         if options.is_empty() {

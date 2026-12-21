@@ -6422,7 +6422,7 @@ impl P {
             | "harmonize" | "entwine" | "ninjutsu" | "scavenge" | "dash" | "warp" | "embalm"
             | "eternalize" | "offspring" | "bestow" | "splice" | "strive" | "overload"
             | "surge" | "freerunning" | "spectacle" | "replicate" | "encore" | "multikicker"
-            | "transmute" | "disturb" | "reconfigure" | "mutate"
+            | "transmute" | "transfigure" | "disturb" | "reconfigure" | "mutate"
                 if matches!(self.peek_at(1), Some(Tok::Sym(_))) =>
             {
                 self.pos += 1;
@@ -6526,6 +6526,7 @@ impl P {
                     "encore" => Mechanic::Encore(c),
                     "multikicker" => Mechanic::Multikicker(c),
                     "transmute" => Mechanic::Transmute(c),
+                    "transfigure" => Mechanic::Transfigure(c),
                     "disturb" => Mechanic::Disturb(c),
                     "reconfigure" => Mechanic::Reconfigure(c),
                     _ => Mechanic::Outlast(c),
@@ -14873,6 +14874,13 @@ impl P {
         // hands." (`put all card exiled with this into hand`).
         if self.at_words(&["put", "exiled", "card", "into", "hand"])
             || self.at_words(&["put", "exiled", "card", "into", "your", "hand"])
+            // `put target 1 into your hand`: "Otherwise, put it into your
+            // hand." of a graveyard card target (Bortuk Bonerattle).
+            || (self.at_words(&["put", "target"])
+                && matches!(self.peek_at(2), Some(Tok::Num(_)))
+                && self.word_at(3).as_deref() == Some("into")
+                && self.word_at(4).as_deref() == Some("your")
+                && self.word_at(5).as_deref() == Some("hand"))
             || self.at_words(&["put", "all", "card", "exiled", "with"])
             // `put all other card you own exiled with this into hand`
             // (Moonring Mirror).
@@ -14918,7 +14926,7 @@ impl P {
             // your hand" (Ugin, the Ineffable: a card from its
             // controller's library; it goes to its owner's hand).
             let your_hand = !owner_hand
-                && what == [Recipient::ExiledCard]
+                && (what == [Recipient::ExiledCard] || matches!(what[..], [Recipient::Target(_)]))
                 && self.eat_words(&["into", "your", "hand"]);
             if !owner_hand && !your_hand {
                 self.expect_words(&["into", "hand"])?;
@@ -15183,6 +15191,7 @@ impl P {
                 let _ = self.eat_word("counter") || self.eat_word("counters");
                 self.group_named = true;
                 return Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     filter,
                     tapped: false,
                     counters: Some((kind, n)),
@@ -15213,6 +15222,7 @@ impl P {
                 let tapped = self.eat_word("tapped");
                 self.group_named = true;
                 return Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     counters: None,
                     filter,
                     tapped,
@@ -15228,6 +15238,7 @@ impl P {
                 let tapped = self.eat_word("tapped");
                 self.group_named = true;
                 return Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     counters: None,
                     filter,
                     tapped,
@@ -17630,6 +17641,17 @@ impl P {
                     who: (explicit || subject != Recipient::You).then_some(subject),
                 })
             }
+            // `each opponent keeps 2 cards in graveyard exiling rest`
+            // (Watchers of the Dead).
+            "keeps" => {
+                let n = self.number()?;
+                self.cards_word()?;
+                self.expect_words(&["in", "graveyard", "exiling", "rest"])?;
+                Ok(Effect::GraveyardKeep {
+                    who: subject,
+                    n: u8::try_from(n).unwrap_or(u8::MAX),
+                })
+            }
             // "Each opponent blights 1" (CR 701.68a).
             "blights" => Ok(Effect::BlightBy {
                 who: subject,
@@ -19705,6 +19727,23 @@ impl P {
                 self.pos += 4;
                 (ChooseAct::FromBatch, f)
             }
+            // `choose 1 instant or sorcery card from your graveyard
+            // chosen`: "choose an instant or sorcery card in your
+            // graveyard" (Mission Briefing), not targeted; it is then "it".
+            "choose"
+                if {
+                    let at = self.pos;
+                    let b = card_filter(self).is_ok()
+                        && self.at_words(&["from", "your", "graveyard", "chosen"]);
+                    self.pos = at;
+                    b
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 3;
+                self.created_at = Some(self.targets.len());
+                (ChooseAct::FromGraveyard, f)
+            }
             "choose" => {
                 self.created_at = Some(self.targets.len());
                 this_way = exactly;
@@ -20176,6 +20215,39 @@ impl P {
             // `put 1 face up exiled card they own into their graveyard
             // chosen`: "put a face-up exiled card they own into their
             // graveyard" (Binding Negotiation; "they" the opponent).
+            // `put 1 adventurer card they own from exile into that
+            // player's graveyard chosen`: "put a card that has an Adventure
+            // that player owns from exile into that player's graveyard"
+            // (Memory Theft): the face-up exiled cards the last target
+            // player owns.
+            "put"
+                if {
+                    let at = self.pos;
+                    let ex = card_filter(self).is_ok()
+                        && self.at_words(&[
+                            "they",
+                            "own",
+                            "from",
+                            "exile",
+                            "into",
+                            "that",
+                            "player's",
+                            "graveyard",
+                        ]);
+                    self.pos = at;
+                    ex
+                } =>
+            {
+                let mut f = card_filter(self)?;
+                self.pos += 8;
+                let Some(n) = self.targets.len().checked_sub(1) else {
+                    return self.fail("`that player owns` needs a target player before it");
+                };
+                f.that_player = Some(antikythera_core::card::ThatPlayer::Target(
+                    u8::try_from(n).unwrap_or(u8::MAX),
+                ));
+                (ChooseAct::ExileFaceUpToGraveyard, f)
+            }
             "put" if self.at_words(&["face", "up", "exiled"]) => {
                 self.pos += 3;
                 let mut f = card_filter(self)?;
@@ -20291,6 +20363,10 @@ impl P {
                 // `put 1 creature card from among them onto battlefield
                 // chosen`.
                 if self.eat_words(&["onto", "battlefield"]) {
+                    // `... onto battlefield under your control chosen`:
+                    // "... under your control" after each player milled
+                    // (Gyruda, Doom of Depths; wording only, CR 110.2a).
+                    returns = self.eat_words(&["under", "your", "control"]);
                     (ChooseAct::MilledToBattlefield, f)
                 } else if self.eat_words(&["on", "top", "of", "library"]) {
                     // `put 1 creature or land card from among milled cards
@@ -21281,6 +21357,11 @@ impl P {
                 self.pos += 3;
                 Ok(Effect::ExchangeHandGraveyard)
             }
+            // "Exchange your hand and library" (Mordenkainen).
+            "exchange" if self.at_words(&["hand", "and", "library"]) => {
+                self.pos += 3;
+                Ok(Effect::ExchangeHandLibrary)
+            }
             // CR 731.1: "It becomes night.", "If it's night, it becomes
             // day. Otherwise, it becomes night." (`it becomes day if night
             // else night`).
@@ -22002,6 +22083,7 @@ impl P {
                 self.expect_words(&["under", "your", "control"])?;
                 self.group_named = true;
                 Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     counters: None,
                     filter,
                     tapped,
@@ -22031,7 +22113,7 @@ impl P {
                     && !(0..16).any(|k| {
                         self.word_at(k).as_deref() == Some("from")
                             && self.word_at(k + 1).as_deref() == Some("hand")
-                            && self.word_at(k + 2).as_deref() == Some("onto")
+                            && matches!(self.word_at(k + 2).as_deref(), Some("onto" | "or"))
                     }) =>
             {
                 let what = self.recipient()?;
@@ -22042,7 +22124,10 @@ impl P {
                 if (0..16).any(|k| {
                     self.word_at(k).as_deref() == Some("from")
                         && self.word_at(k + 1).as_deref() == Some("hand")
-                        && self.word_at(k + 2).as_deref() == Some("onto")
+                        && (self.word_at(k + 2).as_deref() == Some("onto")
+                            || (self.word_at(k + 2).as_deref() == Some("or")
+                                && self.word_at(k + 3).as_deref() == Some("graveyard")
+                                && self.word_at(k + 4).as_deref() == Some("onto")))
                 }) =>
             {
                 let mut filter = if self.at_word("card") {
@@ -22065,16 +22150,25 @@ impl P {
                 } else {
                     None
                 };
-                self.expect_words(&["from", "hand", "onto", "battlefield"])?;
+                self.expect_words(&["from", "hand"])?;
+                let graveyard = self.eat_words(&["or", "graveyard"]);
+                self.expect_words(&["onto", "battlefield"])?;
                 let tapped = self.eat_word("tapped");
                 let attacking = tapped && self.eat_words(&["and", "attacking"]);
                 let blocking = !tapped && self.eat_words(&["blocking", "that", "creature"]);
+                let attach = if !tapped && !blocking && self.eat_words(&["attached", "to"]) {
+                    Some(self.recipient()?)
+                } else {
+                    None
+                };
                 Ok(Effect::PutFromHand {
                     filter,
                     tapped,
                     also,
                     attacking,
                     blocking,
+                    graveyard,
+                    attach,
                 })
             }
             // `put 2 target land on top of library`: "Put two target lands
@@ -22719,6 +22813,7 @@ impl P {
                 self.expect_words(&["under", "owners", "control"])?;
                 self.group_named = true;
                 Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts: false,
                     counters: None,
                     filter,
                     tapped,
@@ -22782,9 +22877,11 @@ impl P {
                     self.expect_words(&["card", "from", "your", "graveyard", "to", "battlefield"])?;
                 }
                 let tapped = self.eat_word("tapped");
+                let creature_hosts = each && self.eat_words(&["only", "creatures", "enchanted"]);
                 // "Sacrifice them at the beginning of the next end step."
                 self.group_named = true;
                 Ok(Effect::GraveyardToBattlefield {
+                    creature_hosts,
                     counters: None,
                     filter,
                     tapped,
@@ -27128,10 +27225,30 @@ impl P {
             return Ok(c);
         }
         if self.eat_words(&["total", "life", "opponents", "lost", "this", "turn"]) {
-            return Ok(CountExpr::LifeLostBy { all: false });
+            return Ok(CountExpr::LifeLostBy {
+                all: false,
+                amount: false,
+            });
+        }
+        if self.eat_words(&[
+            "total",
+            "amount",
+            "life",
+            "opponents",
+            "lost",
+            "this",
+            "turn",
+        ]) {
+            return Ok(CountExpr::LifeLostBy {
+                all: false,
+                amount: true,
+            });
         }
         if self.eat_words(&["life", "all", "players", "lost", "this", "turn"]) {
-            return Ok(CountExpr::LifeLostBy { all: true });
+            return Ok(CountExpr::LifeLostBy {
+                all: true,
+                amount: false,
+            });
         }
         if self.eat_words(&["life", "you", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostThisTurn);
