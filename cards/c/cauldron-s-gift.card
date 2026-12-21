@@ -1,0 +1,9 @@
+card "Cauldron's Gift" {
+  oracle_id 152bbb62-195b-4de1-90c6-10dd953f8c4b
+  cost {4}{B}
+  type Sorcery
+  spell {
+    label "Adamant" if spent 3 black, mill 4 cards
+    you may choose 1 creature card from your graveyard chosen; if you do, return that created it to battlefield with 1 additional +1/+1 counter
+  }
+}

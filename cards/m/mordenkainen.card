@@ -1,0 +1,9 @@
+card "Mordenkainen" {
+  oracle_id 6be0bf15-fdcb-4425-9bd8-3c39039cab7d
+  cost {4}{U}{U}
+  type Legendary Planeswalker — Mordenkainen
+  loyalty 5
+  loyalty +2: draw 2 cards then put 1 card from hand on bottom of library
+  loyalty -2: create 1 "blue Dog Illusion creature with twice hand cda"
+  loyalty -10: exchange hand and library then shuffle; emblem "Mordenkainen emblem"
+}

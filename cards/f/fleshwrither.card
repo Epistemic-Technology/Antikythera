@@ -1,0 +1,7 @@
+card "Fleshwrither" {
+  oracle_id 49815e6d-b9c5-4e45-949e-34d34b3543e8
+  cost {2}{B}{B}
+  type Creature — Horror
+  pt 3/3
+  transfigure {1}{B}{B}
+}

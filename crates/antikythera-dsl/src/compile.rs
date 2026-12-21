@@ -7378,6 +7378,7 @@ impl Compiler<'_> {
             }),
             Effect::Fateseal(n) => out.push(CoreEffect::Fateseal { count: *n }),
             Effect::ExchangeHandGraveyard => out.push(CoreEffect::ExchangeHandGraveyard),
+            Effect::ExchangeHandLibrary => out.push(CoreEffect::ExchangeHandLibrary),
             Effect::RedistributeLife => out.push(CoreEffect::RedistributeLife),
             Effect::BecomeDayNight { night } => {
                 out.push(CoreEffect::BecomeDayNight { night: *night });
@@ -14032,6 +14033,42 @@ impl Compiler<'_> {
                 // hand. Then shuffle your library. Activate only as a
                 // sorcery." The discarded card's mana value is the
                 // printed card's.
+                Mechanic::Transfigure(cost) => {
+                    let mv = u8::try_from(self.card.cost.mana_value()).unwrap_or(u8::MAX);
+                    let ability = Ability::Activated {
+                        cost: Cost {
+                            mana: cost.clone(),
+                            sacrifice: Some(crate::ast::SacCost::This),
+                            sorcery: true,
+                            restrict: vec![crate::ast::Restrict::Sorcery],
+                            ..Cost::default()
+                        },
+                        targets: Vec::new(),
+                        effects: vec![Sentence::new(vec![Effect::Search {
+                            filter: Filter {
+                                types: vec![antikythera_core::card::CardType::Creature],
+                                mana_value: Some((antikythera_core::card::Cmp::Exactly, mv)),
+                                ..Filter::default()
+                            },
+                            count: Num::N(1),
+                            up_to: false,
+                            to: antikythera_core::card::SearchTo::Battlefield { tapped: false },
+                            reveal: false,
+                            that_card: false,
+                            or_card: crate::ast::OrCard::No,
+                            graveyard: false,
+                            name: None,
+                            who: None,
+                            may: false,
+                            old: false,
+                            those: false,
+                            more: None,
+                        }])],
+                        equip: false,
+                        cycling: false,
+                    };
+                    return self.ability(&ability);
+                }
                 Mechanic::Transmute(cost) => {
                     let mv = u8::try_from(self.card.cost.mana_value()).unwrap_or(u8::MAX);
                     let ability = Ability::Activated {
@@ -15969,6 +16006,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Tribute(_)
         | Mechanic::Station
         | Mechanic::Transmute(_)
+        | Mechanic::Transfigure(_)
         | Mechanic::Sunburst
         | Mechanic::ModularSunburst
         | Mechanic::BloodthirstX

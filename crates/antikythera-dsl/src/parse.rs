@@ -6376,7 +6376,7 @@ impl P {
             | "harmonize" | "entwine" | "ninjutsu" | "scavenge" | "dash" | "warp" | "embalm"
             | "eternalize" | "offspring" | "bestow" | "splice" | "strive" | "overload"
             | "surge" | "freerunning" | "spectacle" | "replicate" | "encore" | "multikicker"
-            | "transmute" | "disturb" | "reconfigure" | "mutate"
+            | "transmute" | "transfigure" | "disturb" | "reconfigure" | "mutate"
                 if matches!(self.peek_at(1), Some(Tok::Sym(_))) =>
             {
                 self.pos += 1;
@@ -6480,6 +6480,7 @@ impl P {
                     "encore" => Mechanic::Encore(c),
                     "multikicker" => Mechanic::Multikicker(c),
                     "transmute" => Mechanic::Transmute(c),
+                    "transfigure" => Mechanic::Transfigure(c),
                     "disturb" => Mechanic::Disturb(c),
                     "reconfigure" => Mechanic::Reconfigure(c),
                     _ => Mechanic::Outlast(c),
@@ -19675,6 +19676,7 @@ impl P {
             {
                 let f = card_filter(self)?;
                 self.pos += 3;
+                self.created_at = Some(self.targets.len());
                 (ChooseAct::FromGraveyard, f)
             }
             "choose" => {
@@ -21256,6 +21258,11 @@ impl P {
             "exchange" if self.at_words(&["hand", "and", "graveyard"]) => {
                 self.pos += 3;
                 Ok(Effect::ExchangeHandGraveyard)
+            }
+            // "Exchange your hand and library" (Mordenkainen).
+            "exchange" if self.at_words(&["hand", "and", "library"]) => {
+                self.pos += 3;
+                Ok(Effect::ExchangeHandLibrary)
             }
             // CR 731.1: "It becomes night.", "If it's night, it becomes
             // day. Otherwise, it becomes night." (`it becomes day if night

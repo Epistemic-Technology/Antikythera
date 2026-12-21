@@ -4769,6 +4769,12 @@ pub enum Mechanic {
     /// discarded card, reveal it, put it into your hand, then shuffle.
     /// Activate only as a sorcery."
     Transmute(ManaCost),
+    /// `transfigure {1}{B}{B}` (CR 702.71): "{1}{B}{B}, Sacrifice this
+    /// creature: Search your library for a creature card with the same
+    /// mana value as this creature, put that card onto the battlefield,
+    /// then shuffle. Transfigure only as a sorcery." (the mana value
+    /// printed on the card, as transmute's).
+    Transfigure(ManaCost),
     /// `sunburst` (CR 702.44): enters with a +1/+1 counter (a creature
     /// card) or a charge counter (any other) for each color of mana spent
     /// to cast it.
@@ -9676,6 +9682,9 @@ pub enum Effect {
     /// `exchange hand and graveyard`: "Exchange your hand and graveyard."
     /// (Harness Infinity; CR 701.12a).
     ExchangeHandGraveyard,
+    /// `exchange hand and library`: "Exchange your hand and library."
+    /// (Mordenkainen; CR 701.12a).
+    ExchangeHandLibrary,
     /// `fateseal 2` (CR 701.29a): scry an opponent's library.
     Fateseal(Num),
     /// `it becomes night`, `it becomes day`, `it becomes day if night

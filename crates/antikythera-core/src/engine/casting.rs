@@ -23615,6 +23615,23 @@ impl GameState {
                     }
                 }
             }
+            Effect::ExchangeHandLibrary => {
+                let p = ctx.controller;
+                let hand = self.player(p).hand.clone();
+                let library = self.player(p).library.clone();
+                for id in hand {
+                    self.move_object(id, Zone::Library, true);
+                }
+                for id in library {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Library)
+                    {
+                        self.move_object(id, Zone::Hand, false);
+                    }
+                }
+            }
             Effect::Fateseal { count } => {
                 let n = self.eval_num(*count, ctx);
                 let def = self.resolving_def(ctx);

@@ -141,3 +141,100 @@ scenario "Gyruda can't put an odd-mana-value creature card onto the battlefield"
   assert graveyard B contains "Serra Angel"
   assert battlefield A count 7
 }
+
+scenario "Cauldron's Gift with adamant mills four, then may return a milled creature card with a +1/+1 counter" {
+  battlefield A: 5 "Swamp"
+  hand A: "Cauldron's Gift"
+  library A: "Island", "Hill Giant", "Island", "Island", "Island"
+  turn 1 A: cast "Cauldron's Gift"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Hill Giant" +1/+1 1
+  assert library A count 1
+}
+
+scenario "Cauldron's Gift without adamant doesn't mill" {
+  battlefield A: 2 "Swamp", 3 "Island"
+  hand A: "Cauldron's Gift"
+  graveyard A: "Grizzly Bears"
+  library A: "Hill Giant", "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Cauldron's Gift"
+  run_to turn 1 postcombat_main
+  assert library A count 5
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Cauldron's Gift's choice may be declined" {
+  battlefield A: 5 "Swamp"
+  hand A: "Cauldron's Gift"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Cauldron's Gift"
+  turn 1 A: decline "Cauldron's Gift"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Mordenkainen's ultimate exchanges hand and library without drawing" {
+  battlefield A: "Mordenkainen" with 10 loyalty
+  hand A: "Grizzly Bears", "Hill Giant"
+  library A: "Island", "Forest", "Mountain"
+  turn 1 A: activate "Mordenkainen" ability 3
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Island"
+  assert hand A contains "Forest"
+  assert hand A contains "Mountain"
+  assert library A count 2
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+}
+
+scenario "Mordenkainen's emblem removes the maximum hand size" {
+  battlefield A: "Mordenkainen" with 10 loyalty
+  library A: 10 "Island"
+  turn 1 A: activate "Mordenkainen" ability 3
+  run_to turn 2 upkeep
+  assert hand A count 10
+}
+
+scenario "Mordenkainen's Dog Illusion is twice the cards in your hand" {
+  battlefield A: "Mordenkainen"
+  hand A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Mordenkainen" ability 2
+  run_to turn 1 postcombat_main
+  assert power "Dog Illusion" 4
+  assert toughness "Dog Illusion" 4
+  assert counters "Mordenkainen" loyalty 3
+}
+
+scenario "Mordenkainen draws two then puts a card on the bottom" {
+  battlefield A: "Mordenkainen"
+  library A: "Island", "Forest", "Mountain"
+  turn 1 A: activate "Mordenkainen" ability 1
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Forest"
+  assert library A count 2
+  assert counters "Mordenkainen" loyalty 7
+}
+
+scenario "Fleshwrither's transfigure finds a creature card with mana value 4" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  library A: "Grizzly Bears", "Hill Giant", "Island"
+  turn 1 A: activate "Fleshwrither"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Fleshwrither"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Fleshwrither's transfigure is a sorcery-speed ability" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  library A: "Hill Giant"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Fleshwrither"
+  run_to turn 2 end
+}

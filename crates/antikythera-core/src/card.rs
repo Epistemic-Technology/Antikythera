@@ -7642,6 +7642,10 @@ pub enum Effect {
     /// 701.12a): the controller's hand cards go to their graveyard and
     /// their graveyard cards to their hand, at once.
     ExchangeHandGraveyard,
+    /// "Exchange your hand and library" (Mordenkainen; CR 701.12a): the
+    /// controller's hand cards go into their library and their library's
+    /// cards into their hand, at once (not drawn).
+    ExchangeHandLibrary,
     /// Fateseal N (CR 701.29a): the controller looks at the top N cards
     /// of an opponent's library and puts any of them on the bottom, the
     /// rest back on top.

@@ -4704,7 +4704,9 @@ impl GameState {
             return usize::MAX;
         }
         let mut n = i64::try_from(self.player(p).max_hand_size).unwrap_or(7);
-        for id in &self.battlefield {
+        // An emblem's "You have no maximum hand size." (Mordenkainen,
+        // Tamiyo, the Moon Sage; CR 114.4) counts as the battlefield's do.
+        for id in self.battlefield.iter().chain(&self.emblems) {
             let o = &self.objects[*id];
             for a in &self.pool.get(o.def).ability_ids {
                 if let crate::card::AbilityDef::HandSize { whose, delta, set } =

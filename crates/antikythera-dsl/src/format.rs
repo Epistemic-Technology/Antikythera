@@ -4614,6 +4614,7 @@ impl Fmt {
             Effect::Scry(n) => format!("scry {}", num(*n)),
             Effect::Fateseal(n) => format!("fateseal {}", num(*n)),
             Effect::ExchangeHandGraveyard => "exchange hand and graveyard".to_string(),
+            Effect::ExchangeHandLibrary => "exchange hand and library".to_string(),
             Effect::RedistributeLife => "redistribute life totals".to_string(),
             Effect::NextSpellHas { filter: f, keyword } => {
                 let subject = if *f == Filter::default() {
@@ -15357,6 +15358,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Replicate(c) => format!("replicate {c}"),
                 crate::ast::Mechanic::Multikicker(c) => format!("multikicker {c}"),
                 crate::ast::Mechanic::Transmute(c) => format!("transmute {c}"),
+                crate::ast::Mechanic::Transfigure(c) => format!("transfigure {c}"),
                 crate::ast::Mechanic::Soulbond => "soulbond".to_string(),
                 crate::ast::Mechanic::Disturb(c) => format!("disturb {c}"),
                 crate::ast::Mechanic::GraveyardExile => "exiled instead of graveyard".to_string(),

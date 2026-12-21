@@ -28,16 +28,16 @@ open faults are in `KNOWN-ISSUES.md`.
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 72 | 253 |
+| Zones, digs and searches | 70 | 250 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 27 |
 | Players, life and multiplayer | 32 | 120 |
 | Keyword mechanics | 41 | 141 |
-| Choices and randomness | 33 | 113 |
+| Choices and randomness | 32 | 112 |
 | Counts, conditions and one-off effects | 25 | 134 |
-| Wording families and the rest | 21 | 168 |
+| Wording families and the rest | 21 | 167 |
 
 ## The features with the most cards waiting
 
@@ -62,7 +62,7 @@ open faults are in `KNOWN-ISSUES.md`.
 19. Casting or playing other players' cards (16; casting and costs)
 20. A filter that reads an earlier card's characteristics (15; counts, conditions and one-off effects)
 21. Keyword costs that are not mana (15; casting and costs)
-22. Graveyard returns of new shapes (12; zones, digs and searches)
+22. Graveyard returns of new shapes (11; zones, digs and searches)
 23. Commanders and the command zone (15; players, life and multiplayer)
 24. Counts of this turn's tallies (14; counts, conditions and one-off effects)
 25. "The same name as" an object that isn't the source (13; targets and filters)
@@ -1114,7 +1114,7 @@ open faults are in `KNOWN-ISSUES.md`.
   names, library and graveyard); Emergent Ultimatum (different names,
   monocolored); Chandra, Heart of Fire (two zones); Sword of Hearth and Home;
   Anchor to Reality.
-- **Graveyard returns of new shapes.** [12] Returns from a graveyard in shapes
+- **Graveyard returns of new shapes.** [11] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
@@ -1125,10 +1125,7 @@ open faults are in `KNOWN-ISSUES.md`.
   form reads only a revealed card); Bound // Determined;
   Watchers of the Dead; Lich's Mastery; Dance of the Manse
   (artifact and/or enchantment cards "each with" mana value X; "If X is 6 or
-  more, those permanents are 4/4 creatures"); Cauldron's Gift ("You may choose
-  a creature card in your graveyard. If you do, return it"; `choose 1
-  creature card from your graveyard chosen` now names it, but the choice
-  can't be declined, and adamant's mill is missing); Eerie Ultimatum
+  more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
 - **Dig take shapes.** [9] New shapes of what a dig takes from the cards
@@ -1279,11 +1276,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Rivaz of the Claw.
 - **The command zone.** [1] Moving a commander between zones with reference to
   the command zone. Cards: Campfire.
-- **Exchanging zones.** [1] A player's hand, library or graveyard exchanged
-  with another zone; here, your hand and library. Cards: Mordenkainen.
-- **A search bounded by the mana value of the sacrificed creature.** [1] A
-  mana-value bound in a search taken from the creature sacrificed as cost.
-  Cards: Fleshwrither.
 - **Casting this card from the library while searching.** [1] Cards:
   Panglacial Wurm.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
@@ -2027,8 +2019,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **An untargeted creature chosen on resolution as a recipient.** [1] A
   creature chosen as the effect resolves, then given an effect; here on the
   back face. Cards: Kitsune Mystic.
-- **Choose-then-return.** [1] A choice of a creature card followed by
-  returning it. Cards: Cauldron's Gift.
 - **Bidding.** [1] Players bid against each other and the effect reads the
   high bid. Cards: Pain's Reward.
 - **The type chosen as the spell is cast.** [1] The existing form passes the
@@ -2179,10 +2169,10 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [27] *(wording)* Each card needs its own renderer rule
+- **One-off wordings.** [26] *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Aberrant Mind Sorcerer (d20
   rows); Aurelia's Fury; Banish into Fable; Blood on the Snow; Blood
-  Scrivener; Cauldron's Gift; Curse of Leeches // Leeching Lurker; Defiant
+  Scrivener; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate); Imminent Doom;
   Kogla and Yidaro; Liege of the Tangle; Loathsome Troll; Mythos of Nethroi;

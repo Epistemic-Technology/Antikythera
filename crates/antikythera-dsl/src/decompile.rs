@@ -2312,6 +2312,7 @@ impl Decompiler<'_> {
             } => Effect::Scry(*count),
             CoreEffect::Fateseal { count } => Effect::Fateseal(*count),
             CoreEffect::ExchangeHandGraveyard => Effect::ExchangeHandGraveyard,
+            CoreEffect::ExchangeHandLibrary => Effect::ExchangeHandLibrary,
             CoreEffect::RedistributeLife => Effect::RedistributeLife,
             CoreEffect::BecomeDayNight { night } => Effect::BecomeDayNight { night: *night },
             CoreEffect::Scry { count, who } => Effect::ScryEach {

@@ -2275,6 +2275,9 @@ struct Ctx<'a> {
     /// Terminal Velocity): "that permanent", "this permanent" in what it
     /// is given.
     put_permanent: bool,
+    /// A card in your graveyard was chosen (`ChooseAct::FromGraveyard`):
+    /// "return it to the battlefield" names no owner (Cauldron's Gift).
+    chose_yours: bool,
     /// The card last put onto the battlefield from the hand is an
     /// artifact card: "That artifact gains haste." (Arms Race).
     put_artifact: bool,
@@ -2476,6 +2479,7 @@ impl<'a> Ctx<'a> {
             chose_targets: false,
             chosen_land: false,
             put_permanent: false,
+            chose_yours: false,
             put_artifact: false,
             chosen_said: None,
             delayed_that: false,
@@ -18339,6 +18343,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ..
                     }) if matches!(&**t, Trigger::PutIntoGraveyardFrom { whose: Who::You, .. })
                 ),
+                // "You may choose a creature card in your graveyard. If you
+                // do, return it to the battlefield" (Cauldron's Gift).
+                Recipient::CreatedObject | Recipient::CreatedIt | Recipient::CreatedThatCard
+                    if ctx.chose_yours =>
+                {
+                    true
+                }
                 // Sacred Ground: a land of yours.
                 _ if matches!(
                     ctx.current,
@@ -21006,6 +21017,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::ExchangeHandGraveyard => {
             Clause::imperative("exchange your hand and graveyard".to_string())
         }
+        Effect::ExchangeHandLibrary => {
+            Clause::imperative("exchange your hand and library".to_string())
+        }
         Effect::NextSpellHas { filter, keyword } => {
             let spell = if *filter == Filter::default() {
                 "spell".to_string()
@@ -22757,7 +22771,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // Spirits' Justice).
                 ChooseAct::FromBatch => format!("choose {} from among them", cards()),
                 // "choose an instant or sorcery card in your graveyard".
-                ChooseAct::FromGraveyard => format!("choose {} in your graveyard", cards()),
+                ChooseAct::FromGraveyard => {
+                    ctx.chose_yours = true;
+                    format!("choose {} in your graveyard", cards())
+                }
                 ChooseAct::Untap => format!("untap {}", permanents()),
                 // "remove a counter from a creature you control", "remove a
                 // +1/+1 counter from each of two creatures you control".
@@ -44250,6 +44267,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Replicate(c) => format!("Replicate {c}"),
             crate::ast::Mechanic::Multikicker(c) => format!("Multikicker {c}"),
             crate::ast::Mechanic::Transmute(c) => format!("Transmute {c}"),
+            crate::ast::Mechanic::Transfigure(c) => format!("Transfigure {c}"),
             crate::ast::Mechanic::Soulbond => "Soulbond".to_string(),
             crate::ast::Mechanic::Disturb(c) => format!("Disturb {c}"),
             crate::ast::Mechanic::GraveyardExile => format!(
