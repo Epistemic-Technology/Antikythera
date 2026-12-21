@@ -21,7 +21,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
-| 7. Tools and performance | 53 |
+| 7. Tools and performance | 55 |
 
 ## 1. Wrong in ordinary play
 
@@ -1732,13 +1732,19 @@ wrong.
   --workspace` reports `semicolon_if_nothing_returned`, `too_many_lines`,
   `match_same_arms` and others in parse.rs, render.rs, format.rs,
   decompile.rs and casting.rs that the per-crate check doesn't show.
-- **The AI agents decide a controlled player's decisions as their own.**
-  Under `Effect::ControlPlayer` (CR 723.5) the greedy and MCTS agents take
-  `Decision::player` (the controlling player) as the player whose cards,
-  creatures and life the decision concerns, not the one named by
-  `Engine::controlled_player`. The Python observation likewise encodes only
-  the observer's own hand, not the controlled player's hand it may see
-  (CR 723.4).
+- **The Python observation leaves out a controlled player's hand.** Under
+  `Effect::ControlPlayer` the observer may see the controlled player's
+  hand (CR 723.4), but the fixed layout has slots for the observer's own
+  hand only.
+- **The greedy agent takes the usual default for a controlled player's
+  yes-or-no and ordering decisions** ("you may", pay or be countered,
+  scry, optional costs), as it would for itself. Its lands, casts,
+  activations, targets, attacks, blocks, discards and sacrifices are
+  chosen against the controlled player.
+- **A controlled player's card-name choice lists that player's own cards
+  first.** The names are ordered for the player whose decision it is, so
+  the controlling player sees which names are in the controlled player's
+  library.
 - **Scenario runner: a `discard` line with no step named panics the engine
   instead of failing the scenario.** The line defaults to `cleanup`; left
   unnamed, it panics at a priority decision.

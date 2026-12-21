@@ -47,7 +47,7 @@ pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
             StepResult::Decision(d) => d.clone(),
         };
         if decision.player != HUMAN {
-            let choice = ai.choose(engine.state(), &decision);
+            let choice = ai.choose_in(&engine, &decision);
             engine.step(choice)?;
             continue;
         }

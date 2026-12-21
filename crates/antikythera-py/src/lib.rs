@@ -289,7 +289,7 @@ impl PyAgent {
     /// The option this agent picks for the engine's current decision.
     fn choose(&mut self, engine: &PyEngine) -> PyResult<u32> {
         let d = engine.decision()?;
-        Ok(self.inner.choose(engine.engine.state(), d))
+        Ok(self.inner.choose_in(&engine.engine, d))
     }
 }
 

@@ -48,7 +48,7 @@ impl Game {
             let Some(agent) = self.opponent.as_mut() else {
                 break;
             };
-            let choice = agent.choose(self.engine.state(), d);
+            let choice = agent.choose_in(&self.engine, d);
             if self.engine.step(choice).is_err() {
                 break;
             }

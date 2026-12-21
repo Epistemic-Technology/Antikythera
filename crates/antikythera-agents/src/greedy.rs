@@ -16,6 +16,25 @@ pub struct GreedyAgent {
     guard: ActivationGuard,
 }
 
+/// Whose decision the agent is making and for whom. They differ only
+/// while the agent's player controls another player (CR 723.5): the
+/// decision is then the controlled player's (`actor`: their cards, their
+/// targets, their attackers) and the agent wants what is good for its own
+/// player (`side`), so it plays the controlled turn against its owner.
+#[derive(Clone, Copy)]
+struct Seat {
+    /// The player the outcome is judged for (`Decision::player`).
+    side: PlayerId,
+    /// The player whose decision it is.
+    actor: PlayerId,
+}
+
+impl Seat {
+    fn hostile(self) -> bool {
+        self.side != self.actor
+    }
+}
+
 /// Rough worth of a creature for trade decisions.
 fn value(c: &Characteristics) -> i32 {
     c.power() + c.toughness() + i32::try_from(c.keywords.iter().count()).unwrap_or(0)
@@ -268,19 +287,38 @@ impl GreedyAgent {
 }
 
 impl Agent for GreedyAgent {
+    /// The decision is taken to be `d.player`'s own. A caller that holds
+    /// the engine calls `choose_in`, which knows when it is a controlled
+    /// player's.
     fn choose(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
-        let choice = self.choose_inner(state, d);
+        self.choose_for(state, d, d.player)
+    }
+
+    fn choose_in(&mut self, engine: &antikythera_core::engine::Engine, d: &Decision) -> ChoiceId {
+        let actor = engine.controlled_player().unwrap_or(d.player);
+        self.choose_for(engine.state(), d, actor)
+    }
+}
+
+impl GreedyAgent {
+    fn choose_for(&mut self, state: &GameState, d: &Decision, actor: PlayerId) -> ChoiceId {
+        let who = Seat {
+            side: d.player,
+            actor,
+        };
+        let choice = self.choose_inner(state, d, who);
         if let Some(c) = d.options.get(choice as usize) {
             self.guard.note(c);
         }
         choice
     }
-}
 
-impl GreedyAgent {
     #[allow(clippy::too_many_lines)] // one arm per decision kind
-    fn choose_inner(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
-        let me = d.player;
+    fn choose_inner(&mut self, state: &GameState, d: &Decision, who: Seat) -> ChoiceId {
+        // Worth is judged for `me`; legality is the acting player's.
+        let me = who.side;
+        let actor = who.actor;
+        let hostile = who.hostile();
         let blocked: Vec<bool> = d
             .options
             .iter()
@@ -345,12 +383,14 @@ impl GreedyAgent {
                 }
                 _ => i64::MIN,
             }),
-            // Sacrifice the cheapest permanent.
+            // Sacrifice the cheapest permanent (a controlled player's
+            // dearest).
             DecisionKind::ChooseSacrifice { .. } | DecisionKind::Edict => {
                 Self::best_by(d, |c| match c {
                     Choice::Sacrifice(id) => {
                         let def = state.def_of(*id).expect("permanent");
-                        -i64::from(def.mana_cost.mana_value())
+                        let mv = i64::from(def.mana_cost.mana_value());
+                        if hostile { mv } else { -mv }
                     }
                     _ => i64::MIN,
                 })
@@ -380,7 +420,7 @@ impl GreedyAgent {
                         .iter()
                         .map(|o| Target::Object(*o))
                         .chain(state.players_in_game().map(Target::Player))
-                        .filter(|t| specs.iter().any(|s| state.is_legal_target(me, *s, *t)))
+                        .filter(|t| specs.iter().any(|s| state.is_legal_target(actor, *s, *t)))
                         .map(|t| Self::score_target(state, me, effects, None, t))
                         .max()
                         .unwrap_or(i32::MIN);
@@ -389,10 +429,22 @@ impl GreedyAgent {
                 _ => i64::MIN,
             }),
             DecisionKind::PriorityAction => Self::best_by(d, |c| match c {
-                Choice::PlayLand(_) => 1_000,
+                // A controlled player's land stays in their hand.
+                Choice::PlayLand(_) => {
+                    if hostile {
+                        -10
+                    } else {
+                        1_000
+                    }
+                }
                 Choice::Cast(id) => {
                     let def = state.def_of(*id).expect("card in hand");
                     let mv = i64::from(def.mana_cost.mana_value());
+                    // Of a controlled player's spells, only one that can
+                    // be aimed at their own side is cast.
+                    if hostile && def.spell_ability().is_none_or(|(specs, _)| specs.is_empty()) {
+                        return -1;
+                    }
                     // Cast creatures freely; hold targeted spells for a
                     // worthwhile target (the target scorer decides, but a
                     // spell with only poor targets should stay in hand).
@@ -404,7 +456,7 @@ impl GreedyAgent {
                                 .map(|o| Target::Object(*o))
                                 .chain(state.players_in_game().map(Target::Player))
                                 .any(|t| {
-                                    specs.iter().any(|s| state.is_legal_target(me, *s, t))
+                                    specs.iter().any(|s| state.is_legal_target(actor, *s, t))
                                         && Self::target_score(state, me, *id, t) > 0
                                 })
                     });
@@ -427,7 +479,7 @@ impl GreedyAgent {
                         AbilityDef::Activated(a) if a.is_loyalty()
                     );
                     if specs.is_empty() {
-                        return if loyalty { 10 } else { -5 };
+                        return if loyalty && !hostile { 10 } else { -5 };
                     }
                     let good = state
                         .battlefield
@@ -435,7 +487,7 @@ impl GreedyAgent {
                         .map(|o| Target::Object(*o))
                         .chain(state.players_in_game().map(Target::Player))
                         .any(|t| {
-                            specs.iter().any(|s| state.is_legal_target(me, *s, t))
+                            specs.iter().any(|s| state.is_legal_target(actor, *s, t))
                                 && Self::ability_target_score(state, me, *ability, t) > 0
                         });
                     if good {
@@ -471,7 +523,7 @@ impl GreedyAgent {
                 _ => i64::MIN,
             }),
             DecisionKind::DeclareAttackers => {
-                let opp = state.opponent(me);
+                let opp = state.opponent(actor);
                 let eligible: Vec<ObjId> = d
                     .options
                     .iter()
@@ -487,10 +539,11 @@ impl GreedyAgent {
                     .sum();
                 let alpha = total_power >= state.player(opp).life
                     && Self::untapped_creatures(state, opp).is_empty();
+                // A controlled player's creatures stay home.
                 let wanted: Vec<ObjId> = eligible
                     .iter()
                     .copied()
-                    .filter(|id| alpha || Self::safe_attacker(state, *id, me))
+                    .filter(|id| !hostile && (alpha || Self::safe_attacker(state, *id, actor)))
                     .collect();
                 Self::best_by(d, |c| match c {
                     Choice::Attackers(set) => {
@@ -510,7 +563,10 @@ impl GreedyAgent {
                     _ => i64::MIN,
                 })
             }
+            // A controlled player blocks nothing.
             DecisionKind::DeclareBlockers => Self::best_by(d, |c| match c {
+                Choice::Blocks(set) if hostile => -i64::try_from(set.len()).unwrap_or(0),
+                Choice::AddBlock { .. } if hostile => i64::MIN / 2,
                 Choice::Blocks(set) => set
                     .iter()
                     .map(|(b, a)| i64::from(Self::block_score(state, me, *b, *a)))
@@ -526,11 +582,14 @@ impl GreedyAgent {
                 Self::best_by(d, |c| match c {
                     Choice::Discard { def, .. } => {
                         let def = state.pool.get(*def);
-                        if def.is_land() {
-                            10
+                        // A spare land first; of a controlled player's
+                        // hand, the dearest spell.
+                        let keep = if def.is_land() {
+                            -10
                         } else {
-                            -i64::from(def.mana_cost.mana_value())
-                        }
+                            i64::from(def.mana_cost.mana_value())
+                        };
+                        if hostile { keep } else { -keep }
                     }
                     _ => i64::MIN,
                 })

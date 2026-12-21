@@ -240,6 +240,7 @@ dependencies = [
  "antikythera-core",
  "antikythera-dsl",
  "antikythera-formats",
+ "antikythera-scenario",
  "rand 0.9.5",
  "rand_chacha",
  "rayon",
