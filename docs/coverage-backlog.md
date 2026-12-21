@@ -53,7 +53,7 @@ open faults are in `KNOWN-ISSUES.md`.
 10. Sharing a creature type, color, card type or permanent type with a non-target object (18; targets and filters)
 11. Damage triggers with a filter on the source, the recipient or the batch (17; triggered abilities)
 12. One-off trigger events and conditions (17; triggered abilities)
-13. Energy as a variable payment or gain (17; casting and costs)
+13. Energy as a variable payment or gain (16; casting and costs)
 14. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (17; zones, digs and searches)
 15. Counter kinds the card language lacks (17; counters and tokens)
 16. Counters of any kind moved, chosen, copied or counted by kind (17; counters and tokens)
@@ -118,16 +118,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Viral Spawning; Mavinda, Students' Advocate; Baral
   and Kari Zev (a card of lesser mana value that shares a card type with the
   triggering spell); Temporal Aperture (free casts for the rest of the turn).
-- **Energy as a variable payment or gain.** [16] Paying or getting an amount
+- **Energy as a variable payment or gain.** [15] Paying or getting an amount
   of {E} that is X, a count or another computed number, including "pay any
   amount of {E}" with the amount used by the effect. Cards: Pia Nalaar, Chief
   Mechanic; Satya, Aetherflux Genius; HELIOS One; Aurora Shifter; Sphinx of
   the Revelation; Electrosiphon; Vault 112: Sadistic Simulation; Wheel of
   Potential; Amped Raptor; Blaster Hulk; Confiscation Coup ({E} equal to a
-  count, as a payment); Jolted Awake; Die Young; Suppression Ray // Orderly
-  Plaza (any amount, after tapping and stunning the creatures; then "up to
-  that many of the creatures tapped this way": no filter names creatures an
-  effect tapped); Chthonian Nightmare (any amount); Primal Prayers.
+  count, as a payment); Jolted Awake; Die Young; Chthonian Nightmare (any
+  amount); Primal Prayers.
 - **Casting or playing other players' cards.** [16] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. Cards:
   Ian Malcolm, Chaotician; Share the Spoils; Whispersteel Dagger; Mindleech
@@ -1172,13 +1170,11 @@ open faults are in `KNOWN-ISSUES.md`.
   exiled); Dichotomancy; Clarion Ultimatum (per chosen permanent); Kassandra,
   Eagle Bearer (three zones, a named card).
 - **Reveal-until per affected player or by another player, and riders on the
-  found card or the rest.** [9] Who reveals, and what happens to the found
+  found card or the rest.** [8] Who reveals, and what happens to the found
   card and the other revealed cards, in forms not yet expressible. Cards:
   Plargg and Nassari (for each player); Possibility Storm (in place of a
-  cast); Spellshift (by another player); Indomitable Creativity (per destroyed
-  permanent's controller); Shape Anew (after the target's controller
-  sacrifices it);
-  Goblin Charbelcher ("double that damage instead" on the card found); Tunnel
+  cast); Spellshift (by another player); Shape Anew (after the target's
+  controller sacrifices it); Goblin Charbelcher ("double that damage instead" on the card found); Tunnel
   Vision (put on top); Sméagol, Helpful Guide; Illuna, Apex of Wishes (until a
   nonland permanent card, onto the battlefield or into hand).
 - **Properties of the cards exiled with this.** [10] A filter, condition or
@@ -1257,10 +1253,10 @@ open faults are in `KNOWN-ISSUES.md`.
   counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression (refine
   counters and granted triggers); The Dragon-Kami Reborn // Dragon-Kami's Egg
   (counters on exiled cards as a cast source).
-- **Cards in exile as a group, by owner or kind.** [3] "Cards you own in
+- **Cards in exile as a group, by owner or kind.** [2] "Cards you own in
   exile" counted or chosen from. Cards: Niko Defies Destiny (a count of
-  foretold cards you own in exile); Oblivion Sower (lands a player owns from
-  exile); Mirror of Fate (choosing face-up exiled cards).
+  foretold cards you own in exile); Mirror of Fate (choosing face-up exiled
+  cards).
 - **Exile-until variants.** [3] Cards: Quarantine Field (a target count from
   counters); Out of Time (phasing); Idol of Endurance (from a graveyard).
 - **"Each player returns ... all cards they own exiled with it".** [3]

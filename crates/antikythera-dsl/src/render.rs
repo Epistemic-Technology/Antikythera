@@ -5378,6 +5378,15 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
 
 #[allow(clippy::too_many_lines)] // one clause per qualifier
 fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
+    // "choose up to that many creatures tapped this way" (Suppression Ray).
+    if f.status.tapped_this_way {
+        let mut g = f.clone();
+        g.status.tapped_this_way = false;
+        return format!(
+            "{} tapped this way",
+            filter_phrase_one(&g, card, plural_form)
+        );
+    }
     // After a choice: "all other creatures", "all nonland permanents not
     // chosen this way", "all creatures except creatures chosen this way",
     // "... that don't share a creature type with the chosen creature they
@@ -14820,6 +14829,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ctx.the_player = true;
             }
             match who {
+                None if *passive => Clause::imperative(format!(
+                    "reveal cards from the top of your library until {pred} {is} revealed"
+                )),
                 None => Clause::imperative(format!(
                     "reveal cards from the top of your library until you reveal {pred}"
                 )),
@@ -23027,6 +23039,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // battlefield" (Anzrag's Rampage).
                 // "put a creature card from among them onto the battlefield
                 // under your control" (Lord of the Void).
+                // "put any number of land cards that player owns from
+                // exile onto the battlefield under your control" (Oblivion
+                // Sower).
+                ChooseAct::OwnedExileToBattlefield => {
+                    let mut rest = filter.clone();
+                    rest.that_player = None;
+                    format!(
+                        "put {n} {} that player owns from exile onto the battlefield under your control",
+                        cards_phrase(&rest, ctx.card, *count != Num::N(1))
+                    )
+                }
                 ChooseAct::ExiledThisWayToBattlefield if *among_them => format!(
                     "put {} from among them onto the battlefield under your control",
                     cards()
@@ -27110,6 +27133,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 filter_phrase(filter, ctx.card, false)
             ))
         }
+        Effect::ThosePlayersPutExiled => Clause::imperative(
+            "those players put the exiled cards onto the battlefield, then shuffle".to_string(),
+        ),
         // "for each blight counter on it, each opponent loses 4 life ...".
         Effect::RepeatEach { times, inner } => {
             let body = sentences(inner, ctx);
@@ -30566,7 +30592,13 @@ fn its_controller_clause(inner: &[Sentence], ctx: &mut Ctx) -> (String, String) 
         "may" => "may".to_string(),
         w => format!("{w}s"),
     };
-    (third, rest.replace("your ", "their "))
+    // "... reveals cards from the top of their library until an artifact
+    // or creature card is revealed and exiles that card" (Indomitable
+    // Creativity): a second verb joined by "and".
+    let rest = rest
+        .replace("your ", "their ")
+        .replace(" is revealed and exile ", " is revealed and exiles ");
+    (third, rest)
 }
 
 /// Sentences as text: each capitalized and terminated, paragraphs on new

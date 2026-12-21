@@ -1,0 +1,264 @@
+# played-6: Modern cards that see tournament play (2026-12-20).
+
+# ---- Suppression Ray // Orderly Plaza ---------------------------------------
+# "Tap all creatures target player controls. You may pay any amount of {E}.
+# If you do, choose up to that many creatures tapped this way. Put a stun
+# counter on each of them."
+
+scenario "Suppression Ray: taps the player's creatures and stuns as many as the energy paid" {
+  energy A: 2
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Suppression Ray // Orderly Plaza"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suppression Ray" targeting player B
+  turn 1 A: choose "2"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert tapped "Serra Angel"
+  assert counters "Grizzly Bears" stun 1
+  assert counters "Serra Angel" stun 1
+  assert counters "Hill Giant" stun 0
+  assert energy A 0
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Serra Angel"
+  assert untapped "Hill Giant"
+  assert counters "Grizzly Bears" stun 0
+}
+
+scenario "Suppression Ray: paying no energy taps the creatures and stuns none" {
+  energy A: 3
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Suppression Ray // Orderly Plaza"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suppression Ray" targeting player B
+  turn 1 A: choose "0"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert counters "Grizzly Bears" stun 0
+  assert counters "Hill Giant" stun 0
+  assert energy A 3
+  run_to turn 2 precombat_main
+  assert untapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+# Ruling: "creatures tapped this way" are those the spell tapped, not those
+# already tapped.
+scenario "Suppression Ray: a creature already tapped can't be chosen" {
+  energy A: 2
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant" tapped
+  hand A: "Suppression Ray // Orderly Plaza"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suppression Ray" targeting player B
+  turn 1 A: choose "2"
+  illegal turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" stun 1
+  assert counters "Hill Giant" stun 0
+}
+
+scenario "Suppression Ray: up to that many, so fewer may be chosen" {
+  energy A: 3
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Suppression Ray // Orderly Plaza"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suppression Ray" targeting player B
+  turn 1 A: choose "3"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose done
+  run_to turn 1 end
+  assert counters "Serra Angel" stun 1
+  assert counters "Grizzly Bears" stun 0
+  assert counters "Hill Giant" stun 0
+  assert energy A 0
+}
+
+scenario "Orderly Plaza: enters tapped and taps for white or blue" {
+  hand A: "Suppression Ray // Orderly Plaza"
+  start turn 1 A precombat_main
+  turn 1 A: play "Orderly Plaza"
+  run_to turn 1 end
+  assert battlefield A contains "Orderly Plaza"
+  assert tapped "Orderly Plaza"
+}
+
+# ---- Oblivion Sower -----------------------------------------------------------
+# "When you cast this spell, target opponent exiles the top four cards of
+# their library, then you may put any number of land cards that player owns
+# from exile onto the battlefield under your control."
+
+scenario "Oblivion Sower: the opponent's exiled lands come under your control" {
+  battlefield A: 6 "Plains"
+  library B: "Forest", "Lightning Bolt", "Mountain", "Island", "Shock"
+  hand A: "Oblivion Sower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Sower"
+  turn 1 A: trigger "Oblivion Sower" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Oblivion Sower"
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Mountain"
+  assert battlefield A contains "Island"
+  assert exile B contains "Lightning Bolt"
+  assert exile B count 1
+  assert library B count 1
+}
+
+# Ruling: any land card that player owns in exile, however it was exiled;
+# not the controller's own.
+scenario "Oblivion Sower: lands the opponent already had in exile come too, not your own" {
+  battlefield A: 6 "Plains"
+  library B: "Lightning Bolt", "Shock", "Opt", "Duress"
+  exile B: "Swamp"
+  exile A: "Forest"
+  hand A: "Oblivion Sower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Sower"
+  run_to turn 1 end
+  assert battlefield A contains "Swamp"
+  assert battlefield A lacks "Forest"
+  assert exile A contains "Forest"
+  assert exile B count 4
+}
+
+scenario "Oblivion Sower: any number, so some lands may stay in exile" {
+  battlefield A: 6 "Plains"
+  library B: "Forest", "Mountain", "Island", "Swamp"
+  hand A: "Oblivion Sower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Sower"
+  turn 1 A: choose "Island"
+  turn 1 A: choose done
+  run_to turn 1 end
+  assert battlefield A contains "Island"
+  assert battlefield A lacks "Forest"
+  assert exile B count 3
+}
+
+scenario "Oblivion Sower: you may put none" {
+  battlefield A: 6 "Plains"
+  library B: "Forest", "Mountain", "Island", "Swamp"
+  hand A: "Oblivion Sower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Sower"
+  turn 1 A: decline "Oblivion Sower"
+  run_to turn 1 end
+  assert battlefield A lacks "Forest"
+  assert exile B count 4
+}
+
+# Ruling: the trigger resolves before the spell, even if the spell is
+# countered.
+scenario "Oblivion Sower: the cast trigger resolves even if the spell is countered" {
+  battlefield A: 6 "Plains"
+  battlefield B: 2 "Island"
+  library B: "Forest", "Mountain", "Lightning Bolt", "Shock"
+  hand A: "Oblivion Sower"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Sower"
+  turn 1 B: cast "Counterspell" targeting "Oblivion Sower" in response to "Oblivion Sower"
+  run_to turn 1 end
+  assert graveyard A contains "Oblivion Sower"
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Mountain"
+}
+
+# ---- Indomitable Creativity ---------------------------------------------------
+# "Destroy X target artifacts and/or creatures. For each permanent destroyed
+# this way, its controller reveals cards from the top of their library until
+# an artifact or creature card is revealed and exiles that card. Those
+# players put the exiled cards onto the battlefield, then shuffle."
+
+scenario "Indomitable Creativity: destroying your own token puts the first creature of your library onto the battlefield" {
+  battlefield A: 4 "Mountain", "Treasure"
+  library A: "Forest", "Island", "Serra Angel", "Plains"
+  hand A: "Indomitable Creativity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indomitable Creativity" x 1 targeting "Treasure"
+  run_to turn 1 end
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains "Serra Angel"
+  assert library A count 3
+  assert exile A count 0
+  assert library A lacks "Serra Angel"
+}
+
+scenario "Indomitable Creativity: an opponent's destroyed creature is replaced from their library" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  library B: "Swamp", "Ornithopter", "Serra Angel"
+  hand A: "Indomitable Creativity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indomitable Creativity" x 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B lacks "Serra Angel"
+  assert library B count 2
+}
+
+scenario "Indomitable Creativity: each destroyed permanent gives its controller a card" {
+  battlefield A: 6 "Mountain", "Treasure", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Serra Angel", "Island", "Ornithopter", "Plains"
+  library B: "Swamp", "Shivan Dragon"
+  hand A: "Indomitable Creativity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indomitable Creativity" x 3 targeting "Treasure", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Ornithopter"
+  assert battlefield B contains "Shivan Dragon"
+  assert library A count 3
+  assert library B count 1
+}
+
+# Ruling: a target that isn't destroyed (indestructible) gives nothing.
+scenario "Indomitable Creativity: an indestructible target is not destroyed this way" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Darksteel Myr"
+  library B: "Serra Angel", "Swamp"
+  hand A: "Indomitable Creativity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indomitable Creativity" x 1 targeting "Darksteel Myr"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Myr"
+  assert battlefield B lacks "Serra Angel"
+  assert library B count 2
+}
+
+# Ruling: with no artifact or creature card in the library, the whole
+# library is revealed and nothing is exiled.
+scenario "Indomitable Creativity: a library with no artifact or creature card gives nothing" {
+  battlefield A: 4 "Mountain", "Treasure"
+  library A: "Forest", "Island", "Lightning Bolt"
+  hand A: "Indomitable Creativity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indomitable Creativity" x 1 targeting "Treasure"
+  run_to turn 1 end
+  assert library A count 3
+  assert exile A count 0
+  assert battlefield A count 4
+}
+
+# Ruling: a permanent destroyed but put into exile instead still counts.
+scenario "Indomitable Creativity: a creature exiled by Rest in Peace was still destroyed" {
+  battlefield A: 4 "Mountain", "Grizzly Bears", "Rest in Peace"
+  library A: "Serra Angel"
+  hand A: "Indomitable Creativity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indomitable Creativity" x 1 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+}

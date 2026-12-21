@@ -6071,18 +6071,51 @@ impl Compiler<'_> {
             {
                 before.push(Self::recipient(&self.groups, self.many, self.tmap, r));
             }
-            if before.is_empty() {
+            // "If you do, choose up to that many creatures tapped this way.
+            // Put a stun counter on each of them." (Suppression Ray): the
+            // permanents chosen (`ThoseObjects`), only when the choice was
+            // made, so under its "if you do" (CR 608.2c).
+            let is_choice = |c: Option<&CoreEffect>| {
+                matches!(
+                    c,
+                    Some(CoreEffect::ChooseAct {
+                        act: antikythera_core::card::ChooseAct::Choose,
+                        ..
+                    })
+                )
+            };
+            if before.is_empty() && is_choice(out[..start].last()) {
+                for c in &mut out[start..] {
+                    if let CoreEffect::AddCounters { to, .. } = c {
+                        *to = CoreRecipient::ThoseObjects;
+                    }
+                }
+            } else if before.is_empty()
+                && let Some(CoreEffect::IfYouDo(inner)) = out[..start].last()
+                && is_choice(inner.last())
+            {
+                let mut put = out.split_off(start);
+                for c in &mut put {
+                    if let CoreEffect::AddCounters { to, .. } = c {
+                        *to = CoreRecipient::ThoseObjects;
+                    }
+                }
+                if let Some(CoreEffect::IfYouDo(inner)) = out.last_mut() {
+                    inner.extend(put);
+                }
+            } else if before.is_empty() {
                 return self
                     .err("`each of them` needs tokens created, or a tap or pump, before it");
-            }
-            let put = out.split_off(start);
-            for to in before {
-                for c in &put {
-                    let mut c = c.clone();
-                    if let CoreEffect::AddCounters { to: t, .. } = &mut c {
-                        *t = to;
+            } else {
+                let put = out.split_off(start);
+                for to in before {
+                    for c in &put {
+                        let mut c = c.clone();
+                        if let CoreEffect::AddCounters { to: t, .. } = &mut c {
+                            *t = to;
+                        }
+                        out.push(c);
                     }
-                    out.push(c);
                 }
             }
         }
@@ -8815,6 +8848,19 @@ impl Compiler<'_> {
                     filter: self.filter(filter),
                     effects,
                 });
+            }
+            Effect::ThosePlayersPutExiled => {
+                let Some((verb, filter)) = out.iter().rev().find_map(|c| match c {
+                    CoreEffect::ForEachMovedController { verb, filter, .. } => {
+                        Some((*verb, filter.clone()))
+                    }
+                    _ => None,
+                }) else {
+                    return self.err(
+                        "`those players put exiled cards onto battlefield` needs `for each ... this way its controller: ...` before it",
+                    );
+                };
+                out.push(CoreEffect::ThosePlayersPutExiled { verb, filter });
             }
             Effect::ForEachTargetController(inner) => {
                 let effects = self.sentences(inner)?;

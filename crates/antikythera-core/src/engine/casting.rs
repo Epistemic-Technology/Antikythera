@@ -3227,6 +3227,7 @@ impl GameState {
                             )
                         })
                         && self.status_ok(filter, *id)
+                        && (!filter.status.tapped_this_way || self.tapped_this_way(*id))
                         // "a creature that saddled it this turn".
                         && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
                 })
@@ -3368,6 +3369,34 @@ impl GameState {
                         })
                         .collect()
                 })
+            }
+            // "land cards that player owns from exile" (Oblivion Sower):
+            // any face-up exiled card of that player's, however exiled.
+            ChooseAct::OwnedExileToBattlefield => {
+                let Some(that) = self.that_player_in(filter, ctx) else {
+                    return Vec::new();
+                };
+                let f = crate::card::ObjFilter {
+                    who: None,
+                    that_player: None,
+                    ..filter.clone()
+                };
+                self.players
+                    .iter()
+                    .flat_map(|ps| ps.exile.iter().copied())
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        !o.exiled_face_down()
+                            && that.is_none_or(|t| o.owner == t)
+                            && f.matches(
+                                *id,
+                                o.owner,
+                                &self.base_characteristics(o),
+                                Some(ctx.source),
+                                Some(p),
+                            )
+                    })
+                    .collect()
             }
             // "exile a card from an opponent's graveyard" (Deadly
             // Cover-Up): `who` is judged by the graveyard's owner.
@@ -3984,9 +4013,22 @@ impl GameState {
         }
     }
 
+    /// Whether the resolution has tapped `id` so far ("creatures tapped
+    /// this way", `StatusQuals::tapped_this_way`).
+    fn tapped_this_way(&self, id: ObjId) -> bool {
+        self.this_way.as_ref().is_some_and(|l| {
+            l.moved
+                .iter()
+                .any(|m| m.new == id && m.is(crate::card::ThisWay::Tapped))
+        })
+    }
+
     /// Whether `id` passes a group filter's relations to the last choice
     /// of the resolution (`StatusQuals::unchosen`, `shares_chosen`).
     fn chosen_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
+        if f.status.tapped_this_way && !self.tapped_this_way(id) {
+            return false;
+        }
         if !f.status.unchosen && f.status.shares_chosen.is_none() {
             return true;
         }
@@ -4039,6 +4081,15 @@ impl GameState {
             n
         };
         if n == 0 || (!up_to && cands.len() < n) {
+            // "Choose up to that many creatures ... Put a stun counter on
+            // each of them." with none to choose (Suppression Ray, no
+            // {E} paid): "them" is nothing, not an earlier group.
+            if act == ChooseAct::Choose
+                && let Some(log) = self.this_way.as_mut()
+            {
+                log.group.clear();
+                log.chosen.clear();
+            }
             return 0;
         }
         // Tasigur: an opponent chooses from the controller's graveyard.
@@ -4277,7 +4328,8 @@ impl GameState {
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::ThisWayToBattlefield { .. }
-                | ChooseAct::ExiledThisWayToBattlefield => {
+                | ChooseAct::ExiledThisWayToBattlefield
+                | ChooseAct::OwnedExileToBattlefield => {
                     let (tapped, counter) = match act {
                         ChooseAct::GraveyardToBattlefield {
                             tapped, counter, ..
@@ -4292,6 +4344,7 @@ impl GameState {
                     let controller = match act {
                         ChooseAct::ThisWayToBattlefield { .. }
                         | ChooseAct::ExiledThisWayToBattlefield
+                        | ChooseAct::OwnedExileToBattlefield
                         | ChooseAct::AnyGraveyardToBattlefield
                         | ChooseAct::AnyGraveyardToBattlefieldTapped => p,
                         _ => self.objects[id].owner,
@@ -24548,6 +24601,39 @@ impl GameState {
                 }
                 ctx.controller = me;
             }
+            Effect::ThosePlayersPutExiled { verb, filter } => {
+                let mut players: SmallVec<[PlayerId; 4]> = SmallVec::new();
+                let mut exiled: Vec<ObjId> = Vec::new();
+                if let Some(log) = self.this_way.as_ref() {
+                    for m in &log.moved {
+                        if m.is(*verb)
+                            && self.moved_matches(ctx, m, filter)
+                            && let Some(p) = self.lki.get(&m.old).map(|l| l.object.controller)
+                            && !players.contains(&p)
+                        {
+                            players.push(p);
+                        }
+                        if m.from == Zone::Library && m.to == Zone::Exile {
+                            exiled.push(m.new);
+                        }
+                    }
+                }
+                // CR 608.2c: one instruction, so they enter at once
+                // (`held_enters`).
+                for id in exiled {
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    if o.zone != Zone::Exile || o.exiled_face_down() {
+                        continue;
+                    }
+                    let owner = o.owner;
+                    self.put_onto_battlefield_with(id, owner, super::replace::Enter::default());
+                }
+                for p in players {
+                    self.shuffle_library(p);
+                }
+            }
             Effect::ForEachTargetController(effects) => {
                 let players: SmallVec<[PlayerId; 4]> = ctx
                     .targets
@@ -24646,7 +24732,14 @@ impl GameState {
             Effect::Tap { to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
+                        let was = self.objects[id].tapped;
                         self.tap_by(id, ctx.controller);
+                        // "creatures tapped this way" (Suppression Ray):
+                        // only those this tapped, not those already
+                        // tapped (its ruling; CR 608.2c).
+                        if !was && self.objects[id].tapped {
+                            self.note_tapped_for_cost(id);
+                        }
                     }
                 }
             }

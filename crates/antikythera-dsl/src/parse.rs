@@ -15861,6 +15861,21 @@ impl P {
             let inner = vec![self.sentence()?];
             return Ok(Effect::IfTheyCant(inner, player));
         }
+        // "Those players put the exiled cards onto the battlefield, then
+        // shuffle." (Indomitable Creativity).
+        if self.eat_words(&[
+            "those",
+            "players",
+            "put",
+            "exiled",
+            "cards",
+            "onto",
+            "battlefield",
+            "then",
+            "shuffle",
+        ]) {
+            return Ok(Effect::ThosePlayersPutExiled);
+        }
         // "For each of those permanents, its controller creates a 3/3
         // white Angel creature token with flying." (Soul of Emancipation).
         if self.eat_words(&["for", "each", "of", "those", "targets", "its", "controller"]) {
@@ -19613,7 +19628,13 @@ impl P {
             "choose" => {
                 self.created_at = Some(self.targets.len());
                 this_way = exactly;
-                (ChooseAct::Choose, self.filter()?)
+                let mut f = self.filter()?;
+                // `choose up to that much creature tapped this way chosen`
+                // (Suppression Ray): among those the resolution tapped.
+                if self.eat_words(&["tapped", "this", "way"]) {
+                    f.status.tapped_this_way = true;
+                }
+                (ChooseAct::Choose, f)
             }
             "tap" => (ChooseAct::Tap, self.filter()?),
             "untap" => (ChooseAct::Untap, self.filter()?),
@@ -20021,6 +20042,36 @@ impl P {
                     },
                     f,
                 )
+            }
+            // `put any number land card that player 1 owns from exile onto
+            // battlefield under your control chosen`: "... land cards that
+            // player owns from exile onto the battlefield under your
+            // control" (Oblivion Sower), the 1st target the owner.
+            "put"
+                if {
+                    let at = self.pos;
+                    let ex = card_filter(self).is_ok() && self.at_words(&["that", "player"]);
+                    self.pos = at;
+                    ex
+                } =>
+            {
+                let mut f = card_filter(self)?;
+                self.pos += 2;
+                let n = self.declared_target()?;
+                self.expect_words(&[
+                    "owns",
+                    "from",
+                    "exile",
+                    "onto",
+                    "battlefield",
+                    "under",
+                    "your",
+                    "control",
+                ])?;
+                f.that_player = Some(antikythera_core::card::ThatPlayer::Target(
+                    u8::try_from(n).unwrap_or(u8::MAX),
+                ));
+                (ChooseAct::OwnedExileToBattlefield, f)
             }
             // `put 1 creature card exiled this way onto battlefield chosen`:
             // "put a creature card exiled this way onto the battlefield"
@@ -23849,10 +23900,15 @@ impl P {
                     let g = self.filter()?;
                     filter.mana_value = g.mana_value;
                 }
+                // `reveal until artifact or creature card is revealed`:
+                // "... until an artifact or creature card is revealed"
+                // (Indomitable Creativity, for its controller; wording
+                // only).
+                let passive = self.eat_words(&["is", "revealed"]);
                 Ok(Effect::RevealUntil {
                     who: None,
                     filter,
-                    passive: false,
+                    passive,
                     the_player: false,
                     count: None,
                 })

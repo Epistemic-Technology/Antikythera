@@ -1,0 +1,6 @@
+card "Indomitable Creativity" {
+  oracle_id e2161ae2-e5d2-4a56-85d4-d2214c5b3e2e
+  cost {X}{R}{R}{R}
+  type Sorcery
+  spell: destroy X target artifact or creature; for each permanent destroyed this way its controller: reveal until artifact or creature card is revealed and exile that created card; those players put exiled cards onto battlefield then shuffle
+}

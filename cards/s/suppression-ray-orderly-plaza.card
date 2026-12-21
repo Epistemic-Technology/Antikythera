@@ -1,0 +1,12 @@
+card "Suppression Ray // Orderly Plaza" {
+  oracle_id b592568b-11b0-4081-90a7-30cfb9c1ba80
+  layout modal_dfc
+  cost {3}{W/U}{W/U}
+  type Sorcery
+  spell: tap each creature target player controls; you may pay any energy; if you do, choose up to that much creature tapped this way chosen; put 1 stun counter on each of them
+  face "Orderly Plaza" {
+    type Land
+    enters tapped
+    activated {T}: add {W} or {U}
+  }
+}

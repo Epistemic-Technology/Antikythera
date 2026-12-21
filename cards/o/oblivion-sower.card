@@ -1,0 +1,7 @@
+card "Oblivion Sower" {
+  oracle_id d39b9f64-dc9b-413f-8d05-e21ef46d6756
+  cost {6}
+  type Creature — Eldrazi
+  pt 5/8
+  triggered when you cast this: target opponent exiles top 4 cards then you may put any number land card that player 1 owns from exile onto battlefield under your control chosen
+}

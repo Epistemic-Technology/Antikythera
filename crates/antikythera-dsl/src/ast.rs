@@ -10690,6 +10690,11 @@ pub enum Effect {
     /// Emancipation): written for "you", done by each legal object
     /// target's controller.
     ForEachTargetController(Vec<Sentence>),
+    /// `those players put exiled cards onto battlefield then shuffle`:
+    /// "Those players put the exiled cards onto the battlefield, then
+    /// shuffle." (Indomitable Creativity), after `for each ... this way its
+    /// controller: ...` (whose players and filter it takes).
+    ThosePlayersPutExiled,
     /// `if target 1 was Human, ...`: "If that creature was a Human, ...";
     /// `if target 1 is Vampire, also ...`: "If it's a Vampire, it also
     /// ..." (the target as it resolves).

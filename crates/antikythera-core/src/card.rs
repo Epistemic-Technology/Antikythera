@@ -1975,6 +1975,13 @@ pub struct StatusQuals {
     /// groups; elsewhere it doesn't restrict.
     #[serde(default)]
     pub unchosen: bool,
+    /// "choose up to that many creatures tapped this way" (Suppression
+    /// Ray): a permanent the resolution tapped so far (`ThisWay::Tapped`
+    /// in `ThisWayLog::moved`; one already tapped wasn't, per its
+    /// ruling). Judged for a resolving choice and an effect's groups, like
+    /// `unchosen`; elsewhere it doesn't restrict.
+    #[serde(default)]
+    pub tapped_this_way: bool,
     /// "that don't share a creature type with the chosen creature they
     /// control" (Winnowing, CR 205.3m): shares no creature type with the
     /// permanent chosen for its controller (`false`), or shares one
@@ -8277,6 +8284,17 @@ pub enum Effect {
         filter: ObjFilter,
         effects: Vec<Effect>,
     },
+    /// "Those players put the exiled cards onto the battlefield, then
+    /// shuffle." (Indomitable Creativity), after `ForEachMovedController`
+    /// with this `verb` and `filter`: the cards the resolution exiled from
+    /// a library, still in exile, enter at once under their owners'
+    /// control (CR 608.2c, its ruling); then each player who controlled
+    /// one of the moved objects shuffles, even with nothing exiled (its
+    /// ruling: a library with no such card is revealed, then shuffled).
+    ThosePlayersPutExiled {
+        verb: ThisWay,
+        filter: ObjFilter,
+    },
     /// "For each of those permanents, its controller creates a 3/3 white
     /// Angel creature token with flying." (Soul of Emancipation): for each
     /// object target still legal as the resolution began (CR 608.2b), its
@@ -10953,6 +10971,7 @@ impl Effect {
                     to: CardDest::Battlefield { .. },
                     ..
                 }
+                | Effect::ThosePlayersPutExiled { .. }
                 | Effect::Instead { .. }
                 | Effect::UnlessPays { .. }
                 | Effect::WithX { .. }
@@ -11503,6 +11522,12 @@ pub enum ChooseAct {
     /// (Anzrag's Rampage): cards this resolution exiled (CR 608.2c), still
     /// in exile, onto the battlefield under the controller's control.
     ExiledThisWayToBattlefield,
+    /// "put any number of land cards that player owns from exile onto the
+    /// battlefield under your control" (Oblivion Sower): face-up cards in
+    /// exile, however they were exiled (its ruling), owned by the filter's
+    /// `that_player` (none if that target is illegal, CR 608.2b), onto the
+    /// battlefield under the controller's control.
+    OwnedExileToBattlefield,
     /// "you may put one of those cards with mana value 4 or less onto
     /// the battlefield instead of putting it into your hand" (Back for
     /// Seconds): cards this resolution put into a hand, still there, onto

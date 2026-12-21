@@ -2475,6 +2475,19 @@ filter as it last existed, by that object's controller then (CR 608.2h);
 `for each land destroyed this way its controller: you may search basic
 land card to battlefield tapped` prints "..., its controller may search
 their library ..." (Krenko's Buzzcrusher: that player decides).
+`for each permanent destroyed this way its controller: reveal until
+artifact or creature card is revealed and exile that created card; those
+players put exiled cards onto battlefield then shuffle` prints "For each
+permanent destroyed this way, its controller reveals cards from the top of
+their library until an artifact or creature card is revealed and exiles
+that card. Those players put the exiled cards onto the battlefield, then
+shuffle." (Indomitable Creativity): each player digs once per permanent of
+theirs destroyed (one that wasn't, being indestructible, gives nothing; one
+a replacement exiled instead still counts); the cards exiled from libraries
+then enter at once under their owners' control, and each player who
+controlled a destroyed permanent shuffles, even with nothing found.
+`those players put ...` needs the `for each ... this way its controller:`
+sentence before it, and reads its verb and filter.
 `2 target player cross reveal top card` (Parker Luck) prints "Two target
 players each reveal the top card of their library. They each lose life
 equal to the mana value of the card revealed by the other player. Then
@@ -2764,7 +2777,12 @@ are the amount paid ("Galvanic Discharge deals that much damage to that
 permanent"). The count `energy paid` is that amount: `counter that
 target 1 unless its controller pays {X} count each energy paid` prints
 "Counter that spell unless its controller pays {1} for each {E} paid this
-way." (Aether Spike). `pay any life` (in `may`, or bare) is "pay any amount of
+way." (Aether Spike). After a tap, `choose up to that much creature
+tapped this way chosen; put 1 stun counter on each of them` prints
+"choose up to that many creatures tapped this way. Put a stun counter on
+each of them." (Suppression Ray): only the permanents the resolution
+tapped are offered (not those already tapped), and the counters go under
+the "if you do" before the choice, on what was chosen. `pay any life` (in `may`, or bare) is "pay any amount of
 life" (CR 119.4): the amount is chosen as it resolves, from 0 to the
 controller's life total (all unscripted; `choose "3"` in scenarios), and
 `that much` and X after it are the amount paid (`you may pay any life; if
@@ -2799,6 +2817,13 @@ cost put 1 card an opponent owns from exile into graveyard` print "Put a
 card an opponent owns from exile into that player's graveyard" (payable
 only with such a card in exile; the engine picks the longest exiled).
 Devoid prints before an additional cost, as flash does.
+
+`put any number land card that player 1 owns from exile onto battlefield
+under your control chosen` prints "put any number of land cards that player
+owns from exile onto the battlefield under your control" (Oblivion Sower):
+the face-up cards in exile the 1st target (a player) owns, however they
+were exiled, matching the filter by their front face; none if that target
+is illegal.
 
 Behold (CR 701.69a) is a cost: `additional cost behold Kithkin` with
 `additional cost or {2}` prints "As an additional cost to cast this

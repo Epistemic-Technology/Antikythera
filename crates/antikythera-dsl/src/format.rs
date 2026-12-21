@@ -2270,7 +2270,11 @@ impl Fmt {
                     let quality = quality.strip_prefix("permanent ").unwrap_or(&quality);
                     format!("reveal until {} card {quality}", filter(&g))
                 }
-                None => format!("reveal until {} card", filter(f)),
+                None => format!(
+                    "reveal until {} card{}",
+                    filter(f),
+                    if *passive { " is revealed" } else { "" }
+                ),
                 Some(w) => {
                     let v = if *w == Recipient::You {
                         "reveal"
@@ -6412,6 +6416,9 @@ impl Fmt {
                 crate::ast::this_way_word(*verb),
                 self.line(inner, t)
             ),
+            Effect::ThosePlayersPutExiled => {
+                "those players put exiled cards onto battlefield then shuffle".to_string()
+            }
             Effect::ForEachTargetController(inner) => format!(
                 "for each of those targets its controller: {}",
                 self.line(inner, t)
@@ -6959,6 +6966,18 @@ impl Fmt {
                     ChooseAct::ThisWayHandToBattlefield => format!(
                         "put {n} {f} {cs} returned this way onto battlefield instead of hand chosen"
                     ),
+                    ChooseAct::OwnedExileToBattlefield => {
+                        let mut rest = filter_ref.clone();
+                        let that = match rest.that_player.take() {
+                            Some(antikythera_core::card::ThatPlayer::Target(t)) => t,
+                            _ => 0,
+                        };
+                        format!(
+                            "put {n} {} {cs} that player {} owns from exile onto battlefield under your control chosen",
+                            filter(&rest),
+                            u32::from(that) + 1
+                        )
+                    }
                     ChooseAct::ExiledThisWayToBattlefield => format!(
                         "put {n} {f} {cs} exiled this way onto battlefield{} chosen",
                         if *among_them {
@@ -9237,6 +9256,13 @@ pub fn filter(f: &Filter) -> String {
 
 #[allow(clippy::too_many_lines)] // one clause per qualifier
 fn filter_one(f: &Filter) -> String {
+    // `choose up to that much creature tapped this way chosen`: the words
+    // follow the whole filter (parsed only there).
+    if f.status.tapped_this_way {
+        let mut g = f.clone();
+        g.status.tapped_this_way = false;
+        return format!("{} tapped this way", filter_one(&g));
+    }
     let mut words: Vec<String> = Vec::new();
     // `static plural every land: ...`: the static's own word comes first.
     if f.plural {

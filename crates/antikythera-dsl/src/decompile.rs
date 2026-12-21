@@ -2925,6 +2925,7 @@ impl Decompiler<'_> {
                 filter: self.filter(filter),
                 inner: self.sentences(effects),
             },
+            CoreEffect::ThosePlayersPutExiled { .. } => Effect::ThosePlayersPutExiled,
             CoreEffect::ForEachTargetController(effects) => {
                 Effect::ForEachTargetController(self.sentences(effects))
             }
