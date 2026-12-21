@@ -1,0 +1,8 @@
+card "Dreadhound" {
+  oracle_id 5ed533a7-82b0-4a71-a9e9-4dffe9d18851
+  cost {4}{B}{B}
+  type Creature — Demon Dog
+  pt 6/6
+  triggered when this enters: mill 3 cards
+  triggered whenever a creature dies or whenever a creature card is put into a graveyard from a library: each opponent loses 1 life
+}

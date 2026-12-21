@@ -14657,6 +14657,11 @@ pub enum DamageTo {
     /// "to a planeswalker" (Zagras, Thief of Heartbeats): the planeswalker
     /// is the triggering object ("that planeswalker").
     Planeswalker,
+    /// "to a player or planeswalker" (Vraska, Swarm's Eminence): the
+    /// creature that dealt the damage is the triggering object ("that
+    /// creature"), the player or the planeswalker's controller the
+    /// triggering player.
+    PlayerOrPlaneswalker,
 }
 
 impl TriggerSpec {
@@ -16343,6 +16348,9 @@ pub enum SpellFrom {
     NotHand,
     /// "from graveyards or from exile" (Aven Interrupter).
     GraveyardOrExile,
+    /// "from your library" (Melek, Izzet Paragon): a cast trigger's spell
+    /// cast from its caster's library.
+    Library,
     /// A cast trigger's "using mana produced by Tecutlan": mana the
     /// trigger's source was tapped for while the spell was paid for
     /// (`GameState::cast_sources`).
@@ -16381,6 +16389,7 @@ impl SpellFrom {
             SpellFrom::Exile => zone == Some(Zone::Exile),
             SpellFrom::NotHand => zone.is_some_and(|z| z != Zone::Hand),
             SpellFrom::GraveyardOrExile => matches!(zone, Some(Zone::Graveyard | Zone::Exile)),
+            SpellFrom::Library => zone == Some(Zone::Library),
         }
     }
 }

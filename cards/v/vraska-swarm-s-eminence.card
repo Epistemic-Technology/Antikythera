@@ -1,0 +1,8 @@
+card "Vraska, Swarm's Eminence" {
+  oracle_id cff8b4e9-c60c-42c1-ad2e-74ae9d7f3afb
+  cost {2}{B/G}{B/G}
+  type Legendary Planeswalker — Vraska
+  loyalty 5
+  triggered whenever creature you control with deathtouch deals damage to player or planeswalker: put 1 +1/+1 counter on that creature
+  loyalty -2: create 1 "1/1 black Assassin creature with deathtouch that destroys planeswalkers"
+}

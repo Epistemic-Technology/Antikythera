@@ -10715,15 +10715,15 @@ pub fn graveyard_from_words(
     };
     format!(
         "whenever {subject} put into {} graveyard from {}",
-        if whose == Who::Opponents {
-            "an opponent's"
-        } else {
-            "your"
+        match whose {
+            Who::Opponents => "an opponent's",
+            Who::Any => "a",
+            Who::You => "your",
         },
-        if from.is_some() {
-            "your library"
-        } else {
-            "anywhere"
+        match (from, whose) {
+            (Some(_), Who::Any) => "a library",
+            (Some(_), _) => "your library",
+            (None, _) => "anywhere",
         }
     )
 }
@@ -11038,6 +11038,12 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 library: Some(_),
             } => "whenever one or more cards are put into exile from your library andor your graveyard"
                 .to_string(),
+            Trigger::PutIntoExile {
+                battlefield: None,
+                graveyard: Some(_),
+                cards: true,
+                library: None,
+            } => "whenever one or more cards are put into exile from your graveyard".to_string(),
             Trigger::PutIntoExile {
                 battlefield: Some(b),
                 graveyard: Some(g),
@@ -11376,7 +11382,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             let who = match whose {
                 Who::You if *or_copy => "you cast or copy",
                 Who::You => "you cast",
+                Who::Opponents if *or_copy => "an opponent casts or copies",
                 Who::Opponents => "an opponent casts",
+                Who::Any if *or_copy => "a player casts or copies",
                 Who::Any => "a player casts",
             };
             let what = if *noncreature {
@@ -11563,6 +11571,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 antikythera_core::card::DamageTo::Opponent => " to opponent",
                 antikythera_core::card::DamageTo::ThatPlayer => " to that player",
                 antikythera_core::card::DamageTo::Planeswalker => " to planeswalker",
+                antikythera_core::card::DamageTo::PlayerOrPlaneswalker => {
+                    " to player or planeswalker"
+                }
             }
         ),
         // `whenever you cast your first Human creature spell each turn`.
@@ -11629,6 +11640,12 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             match from {
                 antikythera_core::card::SpellFrom::Hand => " from your hand",
                 antikythera_core::card::SpellFrom::ManaFromThis => " using mana from this",
+                antikythera_core::card::SpellFrom::Graveyard => " from your graveyard",
+                antikythera_core::card::SpellFrom::Library => " from your library",
+                antikythera_core::card::SpellFrom::Exile => " from exile",
+                antikythera_core::card::SpellFrom::NotHand if *whose == Who::You =>
+                    " from anywhere other than your hand",
+                antikythera_core::card::SpellFrom::NotHand => " from anywhere other than their hand",
                 _ => "",
             }
         ),
@@ -15346,6 +15363,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Soulbond => "soulbond".to_string(),
                 crate::ast::Mechanic::Disturb(c) => format!("disturb {c}"),
                 crate::ast::Mechanic::GraveyardExile => "exiled instead of graveyard".to_string(),
+                crate::ast::Mechanic::GraveyardExileThis => {
+                    "exiled instead of graveyard this".to_string()
+                }
                 crate::ast::Mechanic::Teamwork(n) => format!("teamwork {n}"),
                 crate::ast::Mechanic::Ripple(n) => format!("ripple {n}"),
                 crate::ast::Mechanic::Station => "station".to_string(),
@@ -16924,6 +16944,7 @@ fn spell_from(from: antikythera_core::card::SpellFrom) -> &'static str {
         SpellFrom::Exile => " from exile",
         SpellFrom::NotHand => " from other than hand",
         SpellFrom::GraveyardOrExile => " from graveyards or exile",
+        SpellFrom::Library => " from library",
         SpellFrom::ManaFromThis => " using mana from this",
     }
 }

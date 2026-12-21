@@ -24,20 +24,20 @@ open faults are in `KNOWN-ISSUES.md`.
 | Casting and costs | 36 | 214 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 155 |
-| Triggered abilities | 60 | 235 |
+| Triggered abilities | 60 | 226 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
 | Zones, digs and searches | 72 | 258 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
-| Card faces, face-down and merged permanents | 17 | 27 |
+| Card faces, face-down and merged permanents | 17 | 26 |
 | Turn structure | 15 | 27 |
 | Players, life and multiplayer | 32 | 120 |
 | Keyword mechanics | 41 | 141 |
 | Choices and randomness | 33 | 113 |
 | Counts, conditions and one-off effects | 25 | 136 |
-| Wording families and the rest | 21 | 168 |
+| Wording families and the rest | 21 | 167 |
 
 ## The features with the most cards waiting
 
@@ -476,12 +476,13 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Triggered abilities
 
-- **Triggers on keyword actions and events that have no trigger.** [23] Each
+- **Triggers on keyword actions and events that have no trigger.** [22] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
-  Ollenbock (a creature trains); Renegade Krasis (evolves); Essence Symbiote
-  (mutates); Grudge Keeper (players finish voting); Captain's Hook (becomes
-  unattached); Neyith of the Dire Hunt (a
+  Ollenbock (a creature trains); Renegade Krasis (evolves); Grudge Keeper
+  (players finish voting); Captain's Hook (the trigger works; "is a Pirate in
+  addition to its other creature types" on an Equipment prints "other
+  types", and `Mod::AddSubtype` has no wording flag); Neyith of the Dire Hunt (a
   creature fights); Marvo, Deep Operative (clash); Rohirrim Chargers (exerting
   a creature); Aegis of the Legion (mentor); Lo and Li, Royal Advisors
   (milling); Psychic Surgery (a player shuffles); The Temporal Anchor (scrying
@@ -495,7 +496,7 @@ open faults are in `KNOWN-ISSUES.md`.
   embalm ability activated); Tom Bombadil (a final chapter ability resolves);
   Corruption of Towashi (another permanent transforms "or enters
   transformed").
-- **Zone-move triggers with zones or filters the trigger can't name.** [19]
+- **Zone-move triggers with zones or filters the trigger can't name.** [17]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
   graveyard from a library"; "exiled from the battlefield" or from a graveyard
@@ -505,13 +506,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Marvel, Shooting Star; The War Doctor; Wan Shi Tong, All-Knowing; Dutiful
   Knowledge Seeker; Grolnok, the Omnivore ("into your graveyard from your
   library", also croak counters on exiled cards); Lazav, Dimir Mastermind
-  ("into an opponent's graveyard from anywhere"); Dreadhound ("into a
-  graveyard from a library", joined with dies); Rakshasa Vizier ("put into
-  exile from your graveyard"); Urza's Sylex ("put into exile from the
+  ("into an opponent's graveyard from anywhere"); Urza's Sylex ("put into exile from the
   battlefield"); Stonebinder's Familiar (exile batches from libraries and
   graveyards); Kothophed, Soul Hoarder ("a permanent owned by another
-  player"); Enigma Sphinx (the source put into your graveyard, owner's
-  graveyard only); Ashnod's Intervention (granted by a spell: "into a
+  player": `unowned permanent` compiles to the trigger Magus of the Bridge
+  uses, but the AST has no wording for "owned by another player ... put into
+  a graveyard"); Enigma Sphinx (the source put into your graveyard, owner's
+  graveyard only: `Dies(This)` with no owner check); Ashnod's Intervention (granted by a spell: "into a
   graveyard or exile from the battlefield", the exile half is missing).
 - **A trigger on a player attacking, or on a creature attacking one of your
   opponents.** [19] "Whenever a player attacks you", "attacks one of your
@@ -530,9 +531,9 @@ open faults are in `KNOWN-ISSUES.md`.
   damage by equipped creature dies; "those creatures" after combat damage.
   Cards: Smaug the Impenetrable; Tephraderm; Raphael, Tag Team Tough; The Red
   Terror; Unscythe, Killer of Kings; Heroes in a Half Shell; Spiritualize;
-  Briarbridge Patrol ("deals damage to one or more creatures"); Arashin War
-  Beast ("to one or more blocking creatures"); Vraska, Swarm's Eminence ("to a
-  player or planeswalker"); Rampaging Raptor (combat damage to an opponent,
+  Briarbridge Patrol ("deals damage to one or more creatures", also "if you
+  sacrificed three or more Clues this turn"); Arashin War
+  Beast ("to one or more blocking creatures"); Rampaging Raptor (combat damage to an opponent,
   with a battle filter); Zurgo and Ojutai ("one or more Dragons deal combat
   damage to a player or battle"); Circle of Affliction ("a source of the
   chosen color deals damage to you"); Vengeful Pharaoh ("combat damage is
@@ -548,16 +549,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Kaldra; Kitsune Mystic // Autumn-Tail, Kitsune Sage; Dancing Sword;
   Knowledge Pool; Inferno of the Star Mounts; Quicksilver Fountain; Multiple
   Choice; Firesong and Sunspeaker.
-- **Filtered cast triggers.** [11] The first {X} spell each turn; a spell cast
-  from your graveyard, library or exile, or "from anywhere other than their
-  hand"; a spell sharing a creature type; a spell "with one or more targets";
-  "casts or copies"; a mana value bound. Cards: Zimone, Infinite Analyst;
-  Owlin Spiralmancer; Sevinne, the Chronoclasm; Melek, Izzet Paragon; Folk
-  Hero; Voracious Bibliophile; Rivaz of the Claw ("a Dragon creature spell
-  from your graveyard"); Ghostly Pilferer ("cast from anywhere other than
-  their hand", also entering); Rocco, Street Chef ("a player plays a land or
-  casts a spell from exile"); Mage Hunter ("casts or copies"); Imminent Doom (mana value equal to the source's
-  counters, "deals that much damage").
+- **Filtered cast triggers.** [7] The first {X} spell each turn; a spell
+  sharing a creature type; a spell "with one or more targets". Cards: Zimone,
+  Infinite Analyst; Owlin Spiralmancer; Sevinne, the Chronoclasm; Folk Hero;
+  Voracious Bibliophile; Rivaz of the Claw (the trigger works now; "it gains
+  'When this creature dies, exile it.'" must last onto the permanent the
+  spell becomes, and `SpellGainsForever` takes keywords only); Rocco, Street
+  Chef (the trigger works; "Until your next end step, each player may play
+  the card they exiled this way" has no form).
 - **Phasing in or out as an event or an effect.** [8] Includes a trigger on a
   permanent that "phases in". Cards: Warping Wurm; Teferi's Imp; Shimmering
   Efreet; Ertai's Familiar; Spatial Binding; Time and Tide; Out of Time; King
@@ -610,12 +609,11 @@ open faults are in `KNOWN-ISSUES.md`.
   mana of the chosen color); Cathedral Membrane (dies "if during combat");
   Faldorn, Dread Wolf Herald ("cast X or Y enters" as one trigger).
 - **Becomes-the-target triggers with a filter on what is targeted or on the
-  targeting source.** [3] An opponent's creature targeted by your spell or
-  ability; the target of "a spell" only, of an Aura spell, or of an ability of
-  a named land. Cards: Shay Cormac (also "loses hexproof, indestructible,
-  protection, shroud, and ward"); Brine Comber // Brinebound Gift ("enters or
-  becomes the target of an Aura spell"); Skophos Maze-Warden ("an ability of a
-  land named Labyrinth of Skophos").
+  targeting source.** [2] An opponent's creature targeted by your spell or
+  ability; the target of an ability of a named land. Cards: Shay Cormac
+  ("loses hexproof, indestructible, protection, shroud, and ward": losing
+  every protection and ward ability has no form); Skophos Maze-Warden ("an
+  ability of a land named Labyrinth of Skophos").
 - **A trigger on a Vehicle becoming crewed.** [4] "Whenever this Vehicle
   becomes crewed". Cards: Mobilizer Mech; Mindlink Mech; Ghost Ark; Mighty
   Servant of Leuk-o.
@@ -1564,11 +1562,11 @@ open faults are in `KNOWN-ISSUES.md`.
   form a pile; Shared Fate's draw replacement. Cards: Apple of Eden, Isu
   Relic; Intet, the Dreamer; Vivien, Champion of the Wilds; The Dragon-Kami
   Reborn // Dragon-Kami's Egg; Shared Fate (draw replacement).
-- **Mutate: the remaining pieces.** [5] A "has mutate" quality that filters
-  spells; a target count from "times this creature has mutated"; and three
+- **Mutate: the remaining pieces.** [4] A "has mutate" quality that filters
+  spells; a target count from "times this creature has mutated"; and two
   mutate cards thought writable now that were not tried, with no rule named as
   missing. Cards: Pollywog Symbiote ("has mutate" spell quality);
-  Archipelagore (times mutated); Essence Symbiote (not tried); Mysterious Egg
+  Archipelagore (times mutated); Mysterious Egg
   (not tried); Zagoth Mamba (not tried).
 - **Meld with a noncreature, an attacking or a land partner.** [3] A meld pair
   whose other half is not a creature, and meld conditions where the partner is
@@ -2176,12 +2174,12 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [27] *(wording)* Each card needs its own renderer rule
+- **One-off wordings.** [26] *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Aberrant Mind Sorcerer (d20
   rows); Aurelia's Fury; Banish into Fable; Blood on the Snow; Blood
   Scrivener; Cauldron's Gift; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
-  as a sorcery"); Forsworn Paladin (mana spent to activate); Imminent Doom;
+  as a sorcery"); Forsworn Paladin (mana spent to activate);
   Kogla and Yidaro; Liege of the Tangle; Loathsome Troll; Mythos of Nethroi;
   Mythos of Snapdax; Mythos of Vadrok; Paladin of Prahv (forecast);
   Ratonhnhaké꞉ton; Refraction Trap; Roar of Jukai (a splice cost paid by an

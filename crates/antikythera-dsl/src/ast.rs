@@ -4764,6 +4764,10 @@ pub enum Mechanic {
     /// graveyard from anywhere, exile it instead." (a disturb card's back
     /// face).
     GraveyardExile,
+    /// `exiled instead of graveyard this`: the same, printed "If this Aura
+    /// would be put into a graveyard from anywhere, exile it instead."
+    /// (Brinebound Gift; wording only).
+    GraveyardExileThis,
     /// `transmute {1}{B}{B}` (CR 702.53): "{1}{B}{B}, Discard this card:
     /// Search your library for a card with the same mana value as the
     /// discarded card, reveal it, put it into your hand, then shuffle.

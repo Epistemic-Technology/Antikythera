@@ -1,0 +1,9 @@
+card "Ghostly Pilferer" {
+  oracle_id fe168bf1-f626-460c-890b-1ce758af01fc
+  cost {1}{U}
+  type Creature — Spirit Rogue
+  pt 2/1
+  triggered whenever this becomes untapped: you may pay {2}; if you do, draw 1 card
+  triggered whenever an opponent casts a spell from anywhere other than their hand: draw 1 card
+  activated discard 1 card: this can't be blocked this turn
+}

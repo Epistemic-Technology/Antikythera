@@ -2763,6 +2763,15 @@ impl GameState {
                             .is_some_and(|c| c.is_planeswalker())
                             .then_some((Some(*o), Some(obj.controller)))
                     }
+                    (crate::card::DamageTo::PlayerOrPlaneswalker, Target::Player(p)) => {
+                        Some((Some(*source), Some(*p)))
+                    }
+                    (crate::card::DamageTo::PlayerOrPlaneswalker, Target::Object(o)) => {
+                        let obj = self.objects.get(*o)?;
+                        self.characteristics(*o)
+                            .is_some_and(|c| c.is_planeswalker())
+                            .then_some((Some(*source), Some(obj.controller)))
+                    }
                     _ => None,
                 }
             }

@@ -1,0 +1,7 @@
+card "Imminent Doom" {
+  oracle_id 6ded956d-30ed-49ca-8653-cbaaae676b0c
+  cost {2}{R}
+  type Enchantment
+  enters with 1 doom counter
+  triggered whenever you cast with mana value equal to count where doom counters on this spell: deal count that many mana value of that spell damage to any target; then put 1 doom counter on this enchantment
+}

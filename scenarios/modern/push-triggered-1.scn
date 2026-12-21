@@ -1,0 +1,337 @@
+# Modern cards from the triggered abilities backlog, first half
+# (push-triggered-1).
+
+scenario "Ghostly Pilferer draws when an opponent casts a spell from their graveyard" {
+  battlefield A: "Ghostly Pilferer"
+  battlefield B: 3 "Island"
+  graveyard B: "Think Twice"
+  library A: "Opt", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Think Twice" from graveyard
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Opt"
+  assert exile B contains "Think Twice"
+}
+
+scenario "Ghostly Pilferer doesn't draw for a spell cast from the hand" {
+  battlefield A: "Ghostly Pilferer"
+  battlefield B: 2 "Island"
+  hand B: "Think Twice"
+  library A: "Opt", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Think Twice"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Ghostly Pilferer doesn't draw for its controller's own spell from a graveyard" {
+  battlefield A: "Ghostly Pilferer", 3 "Island"
+  graveyard A: "Think Twice"
+  library A: "Opt", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Ghostly Pilferer may pay {2} to draw as it untaps" {
+  battlefield A: "Ghostly Pilferer" tapped, 2 "Island"
+  library A: "Opt", "Island", "Forest"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert tapped_count "Island" 2
+}
+
+scenario "Ghostly Pilferer's discard makes it unblockable" {
+  battlefield A: "Ghostly Pilferer"
+  battlefield B: "Grizzly Bears"
+  hand A: "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Ghostly Pilferer" discarding "Forest"
+  turn 3 A: attack "Ghostly Pilferer"
+  illegal turn 3 B: block "Ghostly Pilferer" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "Melek copies an instant cast from the top of the library" {
+  battlefield A: "Melek, Izzet Paragon", "Mountain"
+  library A: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Melek doesn't copy an instant cast from the hand" {
+  battlefield A: "Melek, Izzet Paragon", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Melek's copy may choose a new target" {
+  battlefield A: "Melek, Izzet Paragon", "Mountain"
+  battlefield B: "Hill Giant"
+  library A: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Melek can't cast a creature card from the top of the library" {
+  battlefield A: "Melek, Izzet Paragon", 2 "Forest"
+  library A: "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Mage Hunter makes an opponent lose 1 life for an instant" {
+  battlefield A: "Mage Hunter"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert life A 17
+}
+
+scenario "Mage Hunter makes an opponent lose 1 life for a copy too" {
+  battlefield A: "Mage Hunter"
+  battlefield B: "Mountain", 2 "Island"
+  hand B: "Lightning Bolt", "Twincast"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Twincast" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  # Twincast cast (1), its copy of Lightning Bolt (1), Lightning Bolt (1).
+  assert life B 17
+  assert life A 14
+}
+
+scenario "Mage Hunter ignores its controller's spells and creature spells" {
+  battlefield A: "Mage Hunter", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 17
+}
+
+scenario "Dreadhound: each creature card milled from a library makes each opponent lose 1 life" {
+  battlefield A: 6 "Swamp"
+  hand A: "Dreadhound"
+  library A: "Grizzly Bears", "Forest", "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreadhound"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+  assert life B 18
+  assert life A 20
+}
+
+scenario "Dreadhound: a creature dying makes each opponent lose 1 life" {
+  battlefield A: "Dreadhound", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Dreadhound: creature cards milled from an opponent's library count" {
+  battlefield A: "Dreadhound", "Island"
+  hand A: "Thought Scour"
+  library B: "Hill Giant", "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Scour" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert life B 18
+}
+
+scenario "Rakshasa Vizier: cards delved from your graveyard are one batch" {
+  battlefield A: "Rakshasa Vizier", 5 "Island"
+  graveyard A: "Shock", "Lightning Bolt"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert counters "Rakshasa Vizier" +1/+1 2
+  assert exile A count 2
+}
+
+scenario "Rakshasa Vizier counts only cards exiled from its controller's graveyard" {
+  battlefield A: "Rakshasa Vizier", "Relic of Progenitus", "Swamp"
+  graveyard A: "Shock", "Lightning Bolt", "Forest"
+  graveyard B: "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic of Progenitus" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Rakshasa Vizier" +1/+1 3
+  assert exile B count 2
+}
+
+scenario "Imminent Doom deals damage equal to its doom counters and adds a counter" {
+  battlefield A: "Imminent Doom" with 1 doom, 2 "Mountain", "Forest"
+  hand A: "Lightning Bolt", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: trigger "Imminent Doom" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: trigger "Imminent Doom" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert counters "Imminent Doom" doom 3
+}
+
+scenario "Imminent Doom doesn't trigger for a spell of another mana value" {
+  battlefield A: "Imminent Doom" with 1 doom, 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Imminent Doom" doom 1
+}
+
+scenario "Imminent Doom: two triggers before either resolves each deal 1" {
+  battlefield A: "Imminent Doom" with 1 doom, 2 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Imminent Doom" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B in response to trigger "Imminent Doom"
+  turn 1 A: trigger "Imminent Doom" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert counters "Imminent Doom" doom 3
+}
+
+scenario "Vraska, Swarm's Eminence: a deathtouch creature that deals damage to a player gets a counter" {
+  battlefield A: "Vraska, Swarm's Eminence", "Typhoid Rats", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Typhoid Rats", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert counters "Typhoid Rats" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Vraska, Swarm's Eminence: damage to a planeswalker counts too" {
+  battlefield A: "Vraska, Swarm's Eminence", "Typhoid Rats"
+  battlefield B: "Jace Beleren"
+  start turn 3 A
+  turn 3 A: attack "Typhoid Rats" at "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert counters "Typhoid Rats" +1/+1 1
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Vraska, Swarm's Eminence: damage to a creature doesn't count" {
+  battlefield A: "Vraska, Swarm's Eminence", "Typhoid Rats"
+  battlefield B: "Hill Giant"
+  start turn 3 A
+  turn 3 A: attack "Typhoid Rats"
+  turn 3 B: block "Typhoid Rats" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Typhoid Rats"
+}
+
+scenario "Vraska, Swarm's Eminence: the Assassin token destroys a planeswalker it damages" {
+  battlefield A: "Vraska, Swarm's Eminence"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vraska, Swarm's Eminence"
+  turn 3 A: attack "Assassin" at "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert counters "Vraska, Swarm's Eminence" loyalty 3
+  assert graveyard B contains "Jace Beleren"
+  assert counters "Assassin" +1/+1 1
+}
+
+scenario "Essence Symbiote: a creature you control mutating gets a counter and you gain 2 life" {
+  battlefield A: "Essence Symbiote", "Grizzly Bears", 4 "Island"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Dreamtail Heron" +1/+1 1
+  assert life A 22
+}
+
+scenario "Essence Symbiote: casting a creature spell normally doesn't trigger it" {
+  battlefield A: "Essence Symbiote", 5 "Island"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert counters "Dreamtail Heron" +1/+1 0
+  assert life A 20
+}
+
+scenario "Brine Comber makes a Spirit as it enters and when an Aura spell targets it" {
+  battlefield A: 2 "Plains", "Island", "Plains"
+  hand A: "Brine Comber // Brinebound Gift", "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brine Comber"
+  turn 1 A: wait
+  turn 1 A: cast "Holy Strength" targeting "Brine Comber"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert attached "Holy Strength" to "Brine Comber"
+}
+
+scenario "Brine Comber: a spell that isn't an Aura targeting it makes no Spirit" {
+  battlefield A: "Brine Comber // Brinebound Gift", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Brine Comber"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Spirit"
+  assert graveyard A contains "Brine Comber"
+}
+
+scenario "Brinebound Gift: disturbed, it makes a Spirit as it enters and when an Aura spell targets the creature" {
+  battlefield A: "Grizzly Bears", 2 "Plains", "Island"
+  graveyard A: "Brine Comber // Brinebound Gift"
+  hand A: "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brine Comber" disturbed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Holy Strength" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert attached "Brinebound Gift" to "Grizzly Bears"
+}
+
+scenario "Brinebound Gift is exiled instead of going to the graveyard" {
+  battlefield A: "Grizzly Bears", "Mountain", "Plains", "Island"
+  graveyard A: "Brine Comber // Brinebound Gift"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brine Comber" disturbed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Brine Comber"
+  assert graveyard A lacks "Brine Comber"
+}

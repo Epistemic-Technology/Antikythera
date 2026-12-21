@@ -1,0 +1,7 @@
+card "Mage Hunter" {
+  oracle_id e3d2df4d-8c79-4391-bc4e-69325958a5be
+  cost {3}{B}
+  type Creature — Horror
+  pt 3/4
+  triggered whenever an opponent casts or copies instant or sorcery spell: they lose 1 life
+}

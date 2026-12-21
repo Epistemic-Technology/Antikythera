@@ -1,0 +1,7 @@
+card "Rakshasa Vizier" {
+  oracle_id 9bdef081-1408-4125-82c3-04296dee05d5
+  cost {2}{B}{G}{U}
+  type Creature — Demon
+  pt 4/4
+  triggered whenever one or more cards are put into exile from your graveyard: put that much +1/+1 counters on this
+}

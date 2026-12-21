@@ -1434,7 +1434,7 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Disturb(c)) => {
                     b = b.disturb(c.clone());
                 }
-                Ability::Mechanic(Mechanic::GraveyardExile) => {
+                Ability::Mechanic(Mechanic::GraveyardExile | Mechanic::GraveyardExileThis) => {
                     b = b.graveyard_exile();
                 }
                 Ability::Mechanic(Mechanic::Replicate(c)) => {
@@ -2500,6 +2500,7 @@ impl Compiler<'_> {
                             | Mechanic::Multikicker(_)
                             | Mechanic::Disturb(_)
                             | Mechanic::GraveyardExile
+                            | Mechanic::GraveyardExileThis
                             | Mechanic::Teamwork(_)
                             | Mechanic::Ripple(_)
                             | Mechanic::Strive(_)
@@ -13848,6 +13849,7 @@ impl Compiler<'_> {
                 | Mechanic::Multikicker(_)
                 | Mechanic::Disturb(_)
                 | Mechanic::GraveyardExile
+                | Mechanic::GraveyardExileThis
                 | Mechanic::Teamwork(_)
                 | Mechanic::Ripple(_)
                 | Mechanic::Strive(_)
@@ -15941,6 +15943,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Multikicker(_)
         | Mechanic::Disturb(_)
         | Mechanic::GraveyardExile
+        | Mechanic::GraveyardExileThis
         | Mechanic::Teamwork(_)
         | Mechanic::Ripple(_)
         | Mechanic::Ascend

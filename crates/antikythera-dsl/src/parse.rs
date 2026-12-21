@@ -6632,8 +6632,13 @@ impl P {
             }
             "exiled" if self.at_words(&["exiled", "instead", "of", "graveyard"]) => {
                 self.pos += 4;
+                let this = self.eat_word("this");
                 self.end_stmt()?;
-                Ok(Ability::Mechanic(Mechanic::GraveyardExile))
+                Ok(Ability::Mechanic(if this {
+                    Mechanic::GraveyardExileThis
+                } else {
+                    Mechanic::GraveyardExile
+                }))
             }
             "daybound" | "nightbound" if self.peek_at(1).is_none_or(|t| *t == Tok::Newline) => {
                 self.pos += 1;
@@ -35153,8 +35158,14 @@ impl P {
                 Who::Any
             };
             self.pos += if whose == Who::You { 2 } else { 3 };
-            // Magecraft: `you cast or copy instant or sorcery spell`.
-            let or_copy = whose == Who::You && self.eat_words(&["or", "copy"]);
+            // Magecraft: `you cast or copy instant or sorcery spell`; `an
+            // opponent casts or copies instant or sorcery spell` (Mage
+            // Hunter, CR 707.10).
+            let or_copy = if whose == Who::You {
+                self.eat_words(&["or", "copy"])
+            } else {
+                self.eat_words(&["or", "copies"])
+            };
             if or_copy {
                 self.eat_word("an");
             }
@@ -35242,10 +35253,17 @@ impl P {
                         && p.word_at(n + 4).as_deref() == Some("single"))
                     || p.word_at(n).as_deref() == Some("or")
                     // "an instant or sorcery spell from your hand" (Goliath
-                    // Daydreamer).
+                    // Daydreamer), "... from your library" (Melek, Izzet
+                    // Paragon), "a spell from anywhere other than their
+                    // hand" (Ghostly Pilferer).
                     || (p.word_at(n).as_deref() == Some("from")
-                        && p.word_at(n + 1).as_deref() == Some("your")
-                        && p.word_at(n + 2).as_deref() == Some("hand"))
+                        && ((p.word_at(n + 1).as_deref() == Some("your")
+                            && matches!(
+                                p.word_at(n + 2).as_deref(),
+                                Some("hand" | "graveyard" | "library")
+                            ))
+                            || p.word_at(n + 1).as_deref() == Some("exile")
+                            || p.word_at(n + 1).as_deref() == Some("anywhere")))
             };
             let simple = (self.at_word("spell") && !suffix_after(self, 1))
                 || (self.at_words(&["noncreature", "spell"]) && !suffix_after(self, 2))
@@ -35272,16 +35290,35 @@ impl P {
                 }
                 // "... spell from your hand" (Lilah, Undefeated Slickshot).
                 // "... spell using mana produced by Tecutlan".
-                let from =
-                    if filter.targeting.is_none() && self.eat_words(&["from", "your", "hand"]) {
-                        antikythera_core::card::SpellFrom::Hand
-                    } else if filter.targeting.is_none()
-                        && self.eat_words(&["using", "mana", "from", "this"])
-                    {
-                        antikythera_core::card::SpellFrom::ManaFromThis
-                    } else {
-                        antikythera_core::card::SpellFrom::Anywhere
-                    };
+                // "... from your graveyard", "... from your library", "...
+                // from exile", "... from anywhere other than their hand"
+                // (CR 601.2a: the zone the spell was cast from).
+                let not_hand = |p: &mut Self| {
+                    p.at_words(&["from", "anywhere", "other", "than"])
+                        && matches!(p.word_at(4).as_deref(), Some("your" | "their"))
+                        && p.word_at(5).as_deref() == Some("hand")
+                        && {
+                            p.pos += 6;
+                            true
+                        }
+                };
+                let from = if filter.targeting.is_some() {
+                    antikythera_core::card::SpellFrom::Anywhere
+                } else if self.eat_words(&["from", "your", "hand"]) {
+                    antikythera_core::card::SpellFrom::Hand
+                } else if self.eat_words(&["using", "mana", "from", "this"]) {
+                    antikythera_core::card::SpellFrom::ManaFromThis
+                } else if self.eat_words(&["from", "your", "graveyard"]) {
+                    antikythera_core::card::SpellFrom::Graveyard
+                } else if self.eat_words(&["from", "your", "library"]) {
+                    antikythera_core::card::SpellFrom::Library
+                } else if self.eat_words(&["from", "exile"]) {
+                    antikythera_core::card::SpellFrom::Exile
+                } else if not_hand(self) {
+                    antikythera_core::card::SpellFrom::NotHand
+                } else {
+                    antikythera_core::card::SpellFrom::Anywhere
+                };
                 return Ok(Trigger::CastsFiltered {
                     whose,
                     filter,
@@ -35625,6 +35662,32 @@ impl P {
                 library: Some(Box::new(yours)),
             }))));
         }
+        // "Whenever one or more cards are put into exile from your
+        // graveyard" (Rakshasa Vizier): one batch per event, the count of
+        // cards its amount (CR 603.2c).
+        if self.eat_words(&[
+            "one",
+            "or",
+            "more",
+            "cards",
+            "are",
+            "put",
+            "into",
+            "exile",
+            "from",
+            "your",
+            "graveyard",
+        ]) {
+            return Ok(Some(Trigger::Batch(Box::new(Trigger::PutIntoExile {
+                battlefield: None,
+                graveyard: Some(Box::new(Filter {
+                    who: Some(Who::You),
+                    ..Filter::default()
+                })),
+                cards: true,
+                library: None,
+            }))));
+        }
         if !self.at_words(&["one", "or", "more"])
             || !(3..12).any(|k| self.word_at(k).as_deref() == Some("andor"))
             || !(4..24).any(|k| {
@@ -35679,13 +35742,19 @@ impl P {
             Who::You
         } else if self.eat_words(&["put", "into", "an", "opponent's", "graveyard"]) {
             Who::Opponents
+        } else if self.eat_words(&["put", "into", "a", "graveyard"]) {
+            // "a creature card is put into a graveyard from a library"
+            // (Dreadhound): any player's.
+            Who::Any
         } else {
             self.pos = at;
             return None;
         };
-        let from = if self.eat_words(&["from", "anywhere"]) {
+        let from = if whose != Who::Any && self.eat_words(&["from", "anywhere"]) {
             None
-        } else if self.eat_words(&["from", "your", "library"]) {
+        } else if whose != Who::Any && self.eat_words(&["from", "your", "library"]) {
+            Some(antikythera_core::state::Zone::Library)
+        } else if whose == Who::Any && self.eat_words(&["from", "a", "library"]) {
             Some(antikythera_core::state::Zone::Library)
         } else {
             self.pos = at;
@@ -36107,6 +36176,15 @@ impl P {
                 } else if self.eat_word("to") {
                     self.eat_word("a");
                     self.eat_word("an");
+                    // "deals damage to a player or planeswalker" (Vraska,
+                    // Swarm's Eminence).
+                    if self.eat_words(&["player", "or", "planeswalker"]) {
+                        return Ok(Trigger::DealsDamage {
+                            obj,
+                            to: antikythera_core::card::DamageTo::PlayerOrPlaneswalker,
+                            combat,
+                        });
+                    }
                     // "deals damage to a Vampire": any other filter.
                     let simple = matches!(
                         self.word_at(0).as_deref(),

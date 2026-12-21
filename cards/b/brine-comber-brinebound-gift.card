@@ -1,0 +1,16 @@
+card "Brine Comber // Brinebound Gift" {
+  oracle_id 8845ba0d-c2f4-49e4-b06e-54a06a8297e0
+  layout transform
+  cost {1}{W}{U}
+  type Creature — Spirit
+  pt 1/1
+  triggered whenever this enters or whenever this becomes targeted by Aura spell: create 1 "1/1 white Spirit creature with flying"
+  disturb {W}{U}
+  face "Brinebound Gift" {
+    type Enchantment — Aura
+    color white blue
+    enchant creature
+    triggered whenever this enters or whenever enchanted creature becomes targeted by Aura spell: create 1 "1/1 white Spirit creature with flying"
+    exiled instead of graveyard this
+  }
+}

@@ -1,0 +1,8 @@
+token "1/1 black Assassin creature with deathtouch that destroys planeswalkers" {
+  name "Assassin"
+  type Creature — Assassin
+  pt 1/1
+  color black
+  keywords deathtouch
+  triggered whenever this deals damage to planeswalker: destroy that creature
+}
