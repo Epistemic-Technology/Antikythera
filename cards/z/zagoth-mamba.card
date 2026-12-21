@@ -1,0 +1,7 @@
+card "Zagoth Mamba" {
+  oracle_id aad05e4e-28cf-4dfe-bf5b-277a50d183ba
+  cost {B}
+  type Creature — Nightmare Snake
+  pt 1/1
+  triggered whenever this mutates: target creature an opponent controls gets -2/-2
+}

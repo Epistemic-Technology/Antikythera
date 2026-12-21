@@ -1,0 +1,7 @@
+card "Graven Abomination" {
+  oracle_id 2590801e-0de0-4933-be2d-96a1d3cb4585
+  cost {3}
+  type Artifact Creature — Horror
+  pt 3/1
+  triggered whenever this attacks: exile target card from defending player's graveyard
+}

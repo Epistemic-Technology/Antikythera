@@ -1,0 +1,7 @@
+card "Mysterious Egg" {
+  oracle_id d3b62851-6013-49e5-8808-fa61b1bdfe98
+  cost {1}
+  type Creature — Egg
+  pt 0/2
+  triggered whenever this mutates: put 1 +1/+1 counter on this
+}

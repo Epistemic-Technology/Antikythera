@@ -1,0 +1,8 @@
+card "Sinuous Striker" {
+  oracle_id b4ed24b2-ba4f-492d-8b8d-44a5b21e4b33
+  cost {2}{U}
+  type Creature — Snake Warrior
+  pt 2/2
+  activated {U}: this gets +1/-1
+  eternalize {3}{U}{U}, discard 1 card
+}
