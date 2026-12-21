@@ -28,7 +28,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 72 | 262 |
+| Zones, digs and searches | 72 | 258 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
@@ -41,7 +41,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## The features with the most cards waiting
 
-1. Digs, searches and reveals over another player's library, or performed by another player (32; zones, digs and searches)
+1. Digs, searches and reveals over another player's library, or performed by another player (30; zones, digs and searches)
 2. One-off cost parts, each needing a cost form of its own (30; casting and costs)
 3. Triggers on keyword actions and events that have no trigger (24; triggered abilities)
 4. Cost changes by a count, a target or a property the cost modifier can't take (22; casting and costs)
@@ -1082,7 +1082,7 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Zones, digs and searches
 
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [31] A dig, library search, reveal sequence or cast from a
+  another player.** [30] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
   cards. Cards: Guild Feud; Lonis, Cryptozoologist; Talent of the Telepath;
@@ -1094,16 +1094,14 @@ open faults are in `KNOWN-ISSUES.md`.
   player's control); Dichotomancy; Jace, Architect of Thought; Sphinx
   Ambassador (a name the opponent chooses); Head Games; Karn, Scion of Urza;
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
-  using another player's library); Knowledge Exploitation; Dead Man's Chest
-  (impulse with a counted N); Denying Wind; Grinning Totem; Jester's Mask;
-  Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [14] *(wording)* Cards whose dig, reveal or
-  impulse text renders differently from Oracle. Cards: Dead Man's Chest; Mass
-  Polymorph; Mirror-Mad Phantasm; Nashi, Moon Sage's Scion; Unlucky Witness;
-  Spell Queller (its owner casting the exiled card); Quintorius, Loremaster;
-  Skyclave Shade; Rashmi, Eternities Crafter; Kamahl's Druidic Vow; Kiora,
-  Sovereign of the Deep; Elspeth Resplendent; Emergent Sequence; Goblin
-  Charbelcher.
+  using another player's library); Knowledge Exploitation; Denying Wind;
+  Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
+- **Digs, reveals and impulses.** [12] *(wording)* Cards whose dig, reveal or
+  impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
+  Nashi, Moon Sage's Scion; Unlucky Witness; Spell Queller (its owner casting
+  the exiled card); Quintorius, Loremaster; Skyclave Shade; Rashmi, Eternities
+  Crafter; Kamahl's Druidic Vow; Kiora, Sovereign of the Deep; Elspeth
+  Resplendent; Emergent Sequence; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [17] One card of each
   kind found, several differently-filtered cards (including cards "with
@@ -1214,11 +1212,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"Reveal them, put them" and the order of reveal, shuffle and discard in a
   search.** [6] *(wording)* Cards: Corpse Harvester; Krosan Verge; Scouting
   Trek; Wild Research; Gamble; Worldly Tutor.
-- **Reveal or exile from the library until N matching cards.** [5] A
+- **Reveal or exile from the library until N matching cards.** [4] A
   reveal-until that stops after a number of cards of a kind rather than at the
-  first. Cards: Mind Grind ("until X land cards"); Mass Polymorph; Helm of
-  Obedience; Thought Dissector ("or X cards"); Auspicious Starrix (exile until
-  N permanent cards).
+  first. Cards: Mind Grind ("until X land cards"); Helm of Obedience; Thought
+  Dissector ("or X cards"); Auspicious Starrix (exile until N permanent
+  cards).
 - **Conditions on things that left or entered a zone this turn, by type.** [5]
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; Brimaz, Blight of Oreskos; White Glove

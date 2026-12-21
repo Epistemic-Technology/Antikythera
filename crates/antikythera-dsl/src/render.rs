@@ -15669,7 +15669,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     "on the bottom of your library in any order"
                 };
-                let body = if *graveyard {
+                let body = if *shuffle {
+                    // "Put all creature cards revealed this way onto the
+                    // battlefield, then shuffle the rest of the revealed
+                    // cards into your library." (Mass Polymorph).
+                    format!("Put all {plural} revealed this way {field}, then shuffle {rest} into your library")
+                } else if *graveyard {
                     // "Put all creature cards revealed this way into your
                     // graveyard, then put the rest ..." (Old Stickfingers).
                     format!("Put all {plural} revealed this way {field}, then put {rest} {place}")
@@ -42375,6 +42380,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 // `OrBattlefieldOnly` prints after the effects.
                 Some(crate::ast::TrigCond::OrBattlefieldOnly(_)) | None => {}
+            }
+            // "When enchanted creature dies, exile cards equal to its power
+            // from the top of its owner's library." (Dead Man's Chest).
+            let inner = match trigger {
+                Trigger::When(t) => &**t,
+                t => t,
+            };
+            if let Trigger::Dies(TriggerObj::Filter(f)) = inner
+                && f.enchanted
+            {
+                ctx.attached_mentioned = true;
             }
             out.push_str(", ");
             let mut text = effects_after(effects, &mut ctx, true);

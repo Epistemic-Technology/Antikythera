@@ -336,3 +336,50 @@ scenario "Krothuss makes one copy of a creature of another type" {
   assert battlefield A contains 2 "Grizzly Bears"
   assert life B 13
 }
+
+scenario "Mass Polymorph exiles your creatures and reveals until that many creature cards" {
+  battlefield A: 6 "Island", 2 "Grizzly Bears"
+  hand A: "Mass Polymorph"
+  library A: "Island", "Hill Giant", "Forest", "Serra Angel", "Plains"
+  turn 1 A: cast "Mass Polymorph"
+  run_to turn 1 postcombat_main
+  assert exile A contains 2 "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert library A count 3
+  assert library A contains "Island"
+  assert library A contains "Forest"
+}
+
+scenario "Mass Polymorph with no creatures reveals nothing" {
+  battlefield A: 6 "Island"
+  hand A: "Mass Polymorph"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Mass Polymorph"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "Dead Man's Chest exiles cards equal to the creature's power from its owner's library; you cast spells among them with any mana" {
+  battlefield A: 6 "Swamp", "Mountain"
+  hand A: "Dead Man's Chest", "Lightning Bolt"
+  battlefield B: "Hill Giant"
+  library B: "Shock", "Island", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Dead Man's Chest" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile B contains "Shock"
+  assert exile B contains "Island"
+  assert library B count 1
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Shock"
+}
