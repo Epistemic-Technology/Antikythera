@@ -69,7 +69,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Casting and costs
 
-- **One-off cost parts, each needing a cost form of its own.** [30] Cost
+- **One-off cost parts, each needing a cost form of its own.** [29] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it. Cards: Mossbridge Troll (tap any number of untapped
   creatures with total power N or greater); Nivmagus Elemental (exile a spell
@@ -82,9 +82,7 @@ open faults are in `KNOWN-ISSUES.md`.
   creature type); Dusk Mangler (a three-way additional cost); Scrap Welder
   ("sacrifice an artifact with mana value X", X then bounding a later "less
   than X"); Magewright's Stone ({T} in an activated cost); Blood Funnel (a
-  counter "unless you sacrifice a creature"); Springheart Nantuko (a payment
-  allowed only while this is attached, with "if you didn't create a token this
-  way"); Bloodthirsty Adversary (a repeated payment); The Book of Vile
+  counter "unless you sacrifice a creature"); Bloodthirsty Adversary (a repeated payment); The Book of Vile
   Darkness; Rakdos Riteknife; Weight of Conscience; Thelon of Havenwood; Back
   from the Brink; Corpseweft; Emrakul's Evangel; Nimble
   Hobbit; Remorseless Punishment; Killing Wave; Emrakul, the World Anew;
@@ -179,7 +177,7 @@ open faults are in `KNOWN-ISSUES.md`.
   spell); Brand of Ill Omen (on the enchanted creature's controller); Lavinia,
   Azorius Renegade (a ban comparing the spell with a counted number); Haakon,
   Stromgald Scourge (cast only from the graveyard).
-- **A play permission over exiled cards with a limit or rider.** [8] The
+- **A play permission over exiled cards with a limit or rider.** [7] The
   permission to play or cast exiled cards carries a condition the permission
   can't hold. Cards: Robber of the Rich (only on "a turn you attacked with a
   Rogue"); Unlucky Witness ("play one of those cards"); Vivien, Champion of
@@ -187,8 +185,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Winter // Kaldring, the Rimestaff (the played card enters tapped); Monk
   Class (a quoted static granted to the exiled card permits its cast);
   Grinning Totem (a window that ends at the beginning of the player's next
-  upkeep); March of Reckless Joy ("you may play up to two of those cards");
-  March of Burgeoning Life ("mana value less than X").
+  upkeep); March of Burgeoning Life ("mana value less than X").
 - **Counters removed as a cost in forms the language lacks.** [6] Any number
   of counters from among several permanents, a counter of any kind, or
   counters removed from another object. "Remove X ki counters" is also
@@ -228,11 +225,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Pack's Hope // Arlinn, the Moon's Fury (until your next turn); Cherished
   Hatchling (Dinosaurs this turn, with a granted fight); Gandalf the White (as
   a static).
-- **The March cycle's exile-from-hand cost reduction.** [2] "As an additional
+- **The March cycle's exile-from-hand cost reduction.** [1] "As an additional
   cost, you may exile any number of [color] cards from your hand. This spell
   costs {2} less for each card exiled this way": a second announced number
-  beside the spell's X. Cards: March of Reckless Joy; March of Burgeoning
-  Life.
+  beside the spell's X. Cards: March of Burgeoning Life.
 - **A card casting itself from the graveyard in its own trigger.** [2] A
   trigger of the card in the graveyard that lets its owner cast it from there.
   Cards: Thunderblade Charge; Skyclave Shade.
@@ -544,14 +540,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Phoenix (passive "is dealt damage by ... or by ..."); Bloodfeather Phoenix
   (an instant or sorcery spell as the source); Flame Channeler // Embodiment
   of Flame (a spell as the source).
-- **One-off trigger events and conditions.** [17] Each card needs its own
+- **One-off trigger events and conditions.** [16] Each card needs its own
   trigger event or condition; the entry does not say which. Cards: Shuriken;
   Isildur's Fateful Strike; Evershrike; The Creation of Avacyn; Orvar, the
   All-Form ("if it targets one or more other permanents you control", then a
   token copy of one of those targets, chosen as it resolves); Borborygmos and Fblthp; Heliod's Punishment; Dog Umbra; Helm of
   Kaldra; Kitsune Mystic // Autumn-Tail, Kitsune Sage; Dancing Sword;
   Knowledge Pool; Inferno of the Star Mounts; Quicksilver Fountain; Multiple
-  Choice; Firesong and Sunspeaker; Springheart Nantuko.
+  Choice; Firesong and Sunspeaker.
 - **Filtered cast triggers.** [11] The first {X} spell each turn; a spell cast
   from your graveyard, library or exile, or "from anywhere other than their
   hand"; a spell sharing a creature type; a spell "with one or more targets";
@@ -892,17 +888,19 @@ open faults are in `KNOWN-ISSUES.md`.
   lose land types and abilities); Booby Trap; Gideon's Intervention; Runed
   Halo; Serra's Emissary (you and creatures you control have protection
   from the chosen card type: neither a player's protection from a quality
-  nor protection from a chosen card type has a form); Conspiracy ("are the chosen type" in every zone).
+  nor protection from a chosen card type has a form; a player's protection
+  exists only as an effect's grant, `PlayerGrant::protection`, and a
+  permanent's protection keyed to its source's choice only for a color or
+  parity, `Modification::ProtectionFromChosen`/`...Parity`); Conspiracy
+  ("are the chosen type" in every zone).
 - **Animated lands: "that's still a land" against "It's still a land." and
   plural lands.** [5] *(wording)* Cards: Nissa, Worldwaker; Living Lands;
   Nature's Revolt; Ambush Commander; Life // Death.
-- **Becomes effects with characteristics the language lacks.** [5] One variant
+- **Becomes effects with characteristics the language lacks.** [4] One variant
   per card. Cards: Vraska, Kitesail Larcenist ("becomes a Treasure artifact
   and loses all other card types and abilities"); Emergent Sequence (a land
   becoming a two-color land creature); Dancing Sword ("ward" inside a becomes
-  and "isn't an Equipment"); Luxior, Giada's Gift ("equip legendary creature
-  or planeswalker", the equipped permanent not a planeswalker and a creature);
-  Mercurial Transformation ("becomes your choice of" two forms on a target).
+  and "isn't an Equipment"); Mercurial Transformation ("becomes your choice of" two forms on a target).
 - **Player statics.** [1] Restrictions on what players may do: a graveyard
   lock. Cards: Ashes of the Abhorrent (graveyard lock).
 - **"For as long as" durations tied to a counter, an attachment or another
@@ -916,9 +914,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Same-name counts and conditions.** [4] Counting or testing for permanents
   or cards with the same name as another object. Cards: Chrome Replicator;
   Mirror Box; Guardian Project; Pattern Matcher.
-- **Static and grant wordings.** [4] *(wording)* One static or grant each.
-  Cards: The Immortal Sun (loyalty abilities only); Herigast, Erupting
-  Nullkite (granted emerge); Cursed Wombat (a once-each-turn grant); Depala,
+- **Static and grant wordings.** [3] *(wording)* One static or grant each.
+  Cards: The Immortal Sun (loyalty abilities only); Cursed Wombat (a once-each-turn grant); Depala,
   Pilot Exemplar ("as long as it's a creature" as a condition on each affected
   permanent, not on the source).
 - **"This combat" durations and one duration per clause.** [3] An effect that
@@ -1612,10 +1609,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A "double-faced card" filter.** [1] Cards: Overgrown Pest.
 - **"Each battle they protect".** [1] Cards: Joyful Stormsculptor.
 - **A granted cast ability.** [1] Cards: Monk Class.
-- **The other abilities of Sorin of House Markov.** [1] The −6's "if you
-  control a white permanent other than that creature or Sorin": a "you
-  control" condition whose filter leaves out a target and the source.
-  Cards: Sorin of House Markov // Sorin, Ravenous Neonate.
 - **"Transforms into" triggers.** Cards: none named.
 
 ## Turn structure
@@ -1633,9 +1626,8 @@ open faults are in `KNOWN-ISSUES.md`.
   the untap step, including a player choosing which kind of permanent untaps.
   Cards: Mungha Wurm; Winter Orb; Storage Matrix (the player chooses which
   kind of permanent untaps).
-- **"Each of your postcombat main phases" for "your second main phase".** [3]
-  *(wording)* Cards: Brazen Cannonade; Sorin of House Markov // Sorin,
-  Ravenous Neonate; Kirri, Talented Sprout.
+- **"Each of your postcombat main phases" for "your second main phase".** [2]
+  *(wording)* Cards: Brazen Cannonade; Kirri, Talented Sprout.
 - **"Those creatures don't untap during their controller's next untap step" in
   Oracle's variants.** [3] *(wording)* Cards: Juvenile Mist Dragon; Mana
   Vapors; Spectral Bears.
@@ -1764,15 +1756,15 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Keyword mechanics
 
-- **Keywords granted to spells as they are cast or to the next spell.** [17]
+- **Keywords granted to spells as they are cast or to the next spell.** [16]
   Cascade; convoke; storm; sunburst; undaunted; casualty to the first spell;
-  replicate; emerge; blitz; evoke; split second by mana spent; cascade by
-  Treasure mana; flash to the next spell; freerunning. Cards: Sloppity
-  Bilepiper; Yidris, Maelstrom Wielder; TARDIS; Flockchaser Phantom; Storm,
-  Force of Nature; Solar Array; Lux Artillery; Võx, Child of the Collective;
-  Anhelo, the Painter; Hugh, First of Many; Herigast, Erupting Nullkite;
-  Henzie "Toolbox" Torre; Ashling, the Limitless; Shadow the Hedgehog; Rain of
-  Riches; Ride the Avalanche; Ezio Auditore da Firenze (freerunning).
+  replicate; blitz; evoke; split second by mana spent; cascade by Treasure
+  mana; flash to the next spell; freerunning. Cards: Sloppity Bilepiper;
+  Yidris, Maelstrom Wielder; TARDIS; Flockchaser Phantom; Storm, Force of
+  Nature; Solar Array; Lux Artillery; Võx, Child of the Collective; Anhelo,
+  the Painter; Hugh, First of Many; Henzie "Toolbox" Torre; Ashling, the
+  Limitless; Shadow the Hedgehog; Rain of Riches; Ride the Avalanche; Ezio
+  Auditore da Firenze (freerunning).
 - **Keywords granted to cards in a graveyard or hand.** [13] Escape; encore;
   jump-start to a target; flashback to all until end of turn; a reduced
   miracle cost; madness; scavenge; with no card named, flashback or warp
@@ -1853,9 +1845,8 @@ open faults are in `KNOWN-ISSUES.md`.
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [3] Cards: Nalia de'Arnise; The Destined Black
   Mage; Multiclass Baldric.
-- **Attach restrictions.** [3] Limits on what an Equipment or Aura can be
-  attached to, and Luxior, Giada's Gift's equip planeswalker. Cards: Konda's
-  Banner; Consecrate Land; Luxior, Giada's Gift.
+- **Attach restrictions.** [2] Limits on what an Equipment or Aura can be
+  attached to. Cards: Konda's Banner; Consecrate Land.
 - **A total of a keyword's amount.** [2] "For each point of bushido", an
   amount equal to a creature's total bushido; a total toxic value. Cards:
   Takeno, Samurai General (bushido); Goliath Hatchery (toxic).

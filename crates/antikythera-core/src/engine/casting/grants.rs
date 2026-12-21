@@ -1262,7 +1262,7 @@ impl GameState {
             for a in &self.pool.get(self.objects[*src].def).ability_ids {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
-                    && let Some(c) = g.alt.as_deref()
+                    && let Some(c) = g.alt.as_deref().or_else(|| g.emerge.then(emerge_cost))
                     && (used_ok || !g.alt_once || !self.activated_once.contains(&(*src, *a)))
                     && self.cost_change_applies(cc, p, def, id, *src)
                 {
@@ -1317,6 +1317,19 @@ impl GameState {
     /// was cast for (`AltCast::Granted`), if it has any.
     #[cold]
     #[inline(never)]
+    /// Whether the alternative cost `spell` (a spell, or a card being
+    /// cast) has from a grant (`granted_alt`) is emerge's
+    /// (`SpellGrant::emerge`).
+    pub(in crate::engine) fn granted_emerge(&self, spell: ObjId) -> bool {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        self.granted_alt(o.controller, def, spell, &self.cost_changers(), true)
+            .is_some_and(|(_, a, _, _)| {
+                matches!(self.pool.ability(a), AbilityDef::CostChange(cc)
+                    if cc.grant.as_ref().is_some_and(|g| g.emerge && g.alt.is_none()))
+            })
+    }
+
     pub(in crate::engine) fn granted_alt_rest(&self, spell: ObjId) -> Option<Cost> {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
@@ -1328,4 +1341,16 @@ impl GameState {
         };
         (rest != Cost::default()).then_some(rest)
     }
+}
+
+/// A granted emerge's other part (`SpellGrant::emerge`): a creature
+/// sacrificed; its mana is the spell's own mana cost (`alt_base_cost`).
+fn emerge_cost() -> &'static Cost {
+    static C: std::sync::OnceLock<Cost> = std::sync::OnceLock::new();
+    C.get_or_init(|| Cost {
+        sacrifice: Some(crate::card::SacCost::Filter(
+            crate::card::ObjFilter::creatures(),
+        )),
+        ..Cost::default()
+    })
 }

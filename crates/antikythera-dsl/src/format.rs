@@ -1990,6 +1990,18 @@ impl Fmt {
             Effect::MayCastExiled {
                 play,
                 until,
+                spells: None,
+                one: true,
+                two: true,
+                ..
+            } => format!(
+                "may {} up to 2 of those cards {}",
+                if *play { "play" } else { "cast" },
+                play_until_text(*until),
+            ),
+            Effect::MayCastExiled {
+                play,
+                until,
                 spells,
                 one: true,
                 ..
@@ -2017,6 +2029,7 @@ impl Fmt {
                 rider,
                 spells,
                 one: false,
+                ..
             } => format!(
                 "{}may {} {}{}{} {}{}{}",
                 if *players {
@@ -5164,6 +5177,8 @@ impl Fmt {
                 let zone = if *graveyard { "graveyard" } else { "hand" };
                 let what = if *all_cards {
                     "all cards from hand".to_string()
+                } else if *all && *count == Num::N(0) && !*graveyard {
+                    "your hand".to_string()
                 } else if *all {
                     zone.to_string()
                 } else if let Some(f) = f {
@@ -8392,6 +8407,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsColors => "its colors".to_string(),
         CountExpr::ItsManaValue => "its mana value".to_string(),
         CountExpr::ItsCounters(kind) => format!("{} counters on them", kind.name()),
+        CountExpr::ItsAllCounters => "counters on affected".to_string(),
         CountExpr::ItsSymbols(c) => {
             format!("its {} mana symbols", crate::render::color_name(*c))
         }
@@ -12857,6 +12873,11 @@ fn static_cond(c: &StaticCond) -> String {
             target + 1,
             filter(fl)
         ),
+        StaticCond::YouControlOtherThanTarget { filter: fl, target } => format!(
+            "you control other than that target {} {}",
+            target + 1,
+            filter(fl)
+        ),
         StaticCond::MostLife => "most life".to_string(),
         StaticCond::TargetMoreHand { .. } => {
             "target opponent more cards in hand than you".to_string()
@@ -14952,6 +14973,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             casualty,
             ripple,
             replicate,
+            emerge,
             first,
             joined,
             cards_own,
@@ -15018,6 +15040,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if *replicate {
                 items.push("replicate".to_string());
+            }
+            if *emerge {
+                items.push("emerge".to_string());
             }
             let whose = if *control { "you control" } else { "you cast" };
             let joined = if *joined { " joined" } else { "" };

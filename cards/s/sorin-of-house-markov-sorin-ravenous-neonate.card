@@ -1,0 +1,21 @@
+card "Sorin of House Markov // Sorin, Ravenous Neonate" {
+  oracle_id 84e84532-498b-40ea-9510-46fb2403939b
+  layout transform
+  cost {1}{B}
+  type Legendary Creature — Human Noble
+  pt 1/4
+  short_name "Sorin"
+  pronoun he
+  keywords lifelink
+  extort
+  triggered at beginning of each of your postcombat main if gained 3 life this turn: exile this then return this to battlefield transformed under its owner's control
+  face "Sorin, Ravenous Neonate" {
+    type Legendary Planeswalker — Sorin
+    loyalty 3
+    color black white
+    extort
+    loyalty +2: create 1 "Food"
+    loyalty -1: this deals damage equal life you gained this turn to any target
+    loyalty -6: gain control of target creature indefinitely; target 1 becomes Vampire in addition indefinitely; put 1 lifelink counter on target 1 if you control other than that target 1 white permanent other than this
+  }
+}

@@ -502,6 +502,7 @@ pub(crate) fn equip_subtype(targets: &[Target]) -> Option<&str> {
         [Target::Filter(f)] if *f == Filter::worthy() => Some("worthy"),
         [Target::Filter(f)] if *f == Filter::equip_legendary() => Some("legendary creature"),
         [Target::Filter(f)] if *f == Filter::equip_token() => Some("creature token"),
+        [Target::Filter(f)] if *f == Filter::equip_planeswalker() => Some("planeswalker"),
         [Target::Filter(f)] if f.subtypes.len() == 1 => Some(f.subtypes[0].as_str()),
         [Target::CreatureOfSubtype(s)] => Some(s.as_str()),
         _ => None,
@@ -5453,6 +5454,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         );
     }
     if f.enchanted {
+        if is_equipment(card) && f.enchanted_permanent {
+            return "equipped permanent".to_string();
+        }
         if is_equipment(card) {
             return "equipped creature".to_string();
         }
@@ -9837,6 +9841,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         ),
         CountExpr::ItsColors => ("of its colors".to_string(), "its colors".to_string()),
         CountExpr::ItsManaValue => return "its mana value".to_string(),
+        CountExpr::ItsAllCounters => ("counter on it".to_string(), "counters on it".to_string()),
         CountExpr::ItsCounters(kind) => (
             format!("{} counter on them", counter_name(*kind)),
             format!("{} counters on them", counter_name(*kind)),
@@ -14280,9 +14285,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             rider,
             spells,
             one,
+            two,
         } => {
             use antikythera_core::card::PlayUntil;
             let verb = if *play { "play" } else { "cast" };
+            // "You may play up to two of those cards until the end of your
+            // next turn." (March of Reckless Joy).
+            if *one && *two && spells.is_none() {
+                return Clause::imperative(match until {
+                    PlayUntil::ThisTurn => format!("you may {verb} up to two of those cards this turn"),
+                    PlayUntil::EndOfYourNextTurn => format!(
+                        "you may {verb} up to two of those cards until the end of your next turn"
+                    ),
+                    _ => format!("you may {verb} up to two of those cards (unsupported duration)"),
+                });
+            }
             // "Until the end of your next turn, you may play one of those
             // cards." (Flameskull), "... you may cast an instant or sorcery
             // spell from among those exiled cards." (Chandra, Hope's
@@ -21912,6 +21929,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 " face down"
             };
             let zone = if *graveyard { "graveyard" } else { "hand" };
+            // "you may exile your hand" (Herigast, Erupting Nullkite).
+            if *who == Recipient::You && *all && *count == Num::N(0) && !*graveyard {
+                return Clause::imperative(format!("exile your hand{face}"));
+            }
             // "exile a card from your hand face down" (the controller).
             if *who == Recipient::You {
                 return Clause::imperative(format!("exile {what} from your {zone}{face}"));
@@ -38460,6 +38481,21 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "you control {} with greater mana value than that creature",
             with_article(&filter_phrase(filter, card, false))
         ),
+        // "you control a white permanent other than that creature or
+        // Sorin": the target named as a creature, beside the source.
+        StaticCond::YouControlOtherThanTarget { filter, .. } => {
+            let mut f = filter.clone();
+            let s = if f.other_than_this {
+                f.not_attached = true;
+                filter_phrase(&f, card, false)
+            } else {
+                format!(
+                    "{} other than that creature",
+                    filter_phrase(&f, card, false)
+                )
+            };
+            format!("you control {}", with_article(&s))
+        }
         StaticCond::MostLife => "you have the most life or are tied for most life".to_string(),
         StaticCond::TargetMoreHand { .. } => {
             "target opponent has more cards in hand than you".to_string()
@@ -40800,6 +40836,22 @@ fn conditional_static(
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "you may pay {1}{G} if this permanent is attached to a creature you
+    // control. If you do, create a token that's a copy of that creature.
+    // If you didn't create a token this way, create ..." (Springheart
+    // Nantuko, a bestow creature; `if attached is creature you control`):
+    // the token is created only by paying, so "otherwise" is the same.
+    if let Some((head, tail)) = text.split_once(
+        " if enchanted creature is a creature you control. If you do, create a token that's a copy of enchanted creature. Otherwise, create ",
+    ) && card
+        .abilities
+        .iter()
+        .any(|a| matches!(a, Ability::Mechanic(crate::ast::Mechanic::Bestow(..))))
+    {
+        text = format!(
+            "{head} if this permanent is attached to a creature you control. If you do, create a token that's a copy of that creature. If you didn't create a token this way, create {tail}"
+        );
+    }
     // "You choose an artifact or creature card from it, then choose an
     // artifact or creature card from their graveyard. Exile the chosen
     // cards." (Dreams of Steel and Oil): a card from the revealed hand and
@@ -43199,6 +43251,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             casualty,
             ripple,
             replicate,
+            emerge,
             first,
             ..
         } => {
@@ -43317,8 +43370,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             // "The replicate cost is equal to its mana cost." (Djinn
             // Illuminatus).
+            // "The emerge cost is equal to its mana cost." (Herigast,
+            // Erupting Nullkite).
+            if *emerge {
+                items.push("emerge".to_string());
+            }
             let replicate_cost = if *replicate {
                 " The replicate cost is equal to its mana cost."
+            } else if *emerge {
+                " The emerge cost is equal to its mana cost."
             } else {
                 ""
             };

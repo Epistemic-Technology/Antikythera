@@ -331,7 +331,7 @@ impl GameState {
         let Some(e) = &mut self.exile_casts else {
             return;
         };
-        let Some(src) = e
+        let Some((src, two)) = e
             .playable
             .iter()
             .find(|pe| {
@@ -339,10 +339,21 @@ impl GameState {
                     && pe.player == p
                     && (pe.own_ends == crate::state::ONE_OF || pe.one_of)
             })
-            .map(|pe| pe.source)
+            .map(|pe| (pe.source, pe.two && pe.one_of))
         else {
             return;
         };
+        // "You may play up to two of those cards" (March of Reckless
+        // Joy): the first play leaves the others one.
+        if two {
+            e.playable.retain(|pe| pe.card != id || pe.player != p);
+            for pe in &mut e.playable {
+                if pe.player == p && pe.source == src && pe.one_of {
+                    pe.two = false;
+                }
+            }
+            return;
+        }
         e.playable.retain(|pe| {
             !(pe.player == p
                 && pe.source == src

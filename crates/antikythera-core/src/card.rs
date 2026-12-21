@@ -5311,6 +5311,14 @@ pub enum StaticCondition {
         filter: ObjFilter,
         target: u8,
     },
+    /// "if you control a white permanent other than that creature or
+    /// Sorin" (Sorin, Ravenous Neonate): you control a permanent matching
+    /// the filter other than the resolution's target `target`. Judged
+    /// only as an effect resolves.
+    YouControlOtherThanTarget {
+        filter: ObjFilter,
+        target: u8,
+    },
     /// "if it's attached to a creature you control": the triggering
     /// object is attached to a permanent matching the filter (Stolen
     /// Uniform's Equipment). Judged by a triggered ability only.
@@ -9843,6 +9851,11 @@ pub enum Effect {
         /// for the others (`PlayableExile::one_of`).
         #[serde(default)]
         one: bool,
+        /// With `one`, "You may play up to two of those cards until the
+        /// end of your next turn." (March of Reckless Joy): two plays
+        /// (`PlayableExile::two`).
+        #[serde(default)]
+        two: bool,
     },
     /// "Reveal cards from the top of your library until you reveal a land
     /// card" (CR 701.20): the recipient player reveals from the top until a
@@ -16430,6 +16443,13 @@ pub struct SpellGrant {
     /// spell a turn by each source's grant (`GameState::activated_once`).
     #[serde(default)]
     pub alt_once: bool,
+    /// "Each creature spell you cast has emerge. The emerge cost is equal
+    /// to its mana cost." (Herigast, Erupting Nullkite; CR 702.119a): an
+    /// alternative cost (`AltCast::Granted`, as `alt`) of the spell's own
+    /// mana cost and a creature sacrificed, reduced by that creature's
+    /// mana value.
+    #[serde(default)]
+    pub emerge: bool,
 }
 
 /// "This spell costs {1} less to cast for each artifact you control"
@@ -20355,7 +20375,7 @@ impl CardPool {
             .any(|a| matches!(a, AbilityDef::DashLess(_)));
         self.alt_grants |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CostChange(cc)
-                if cc.grant.as_ref().is_some_and(|g| g.alt.is_some()))
+                if cc.grant.as_ref().is_some_and(|g| g.alt.is_some() || g.emerge))
         });
         self.stack_grants |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CostChange(cc)

@@ -921,6 +921,12 @@ impl Decompiler<'_> {
                     target: usize::from(*target),
                 }
             }
+            StaticCondition::YouControlOtherThanTarget { filter, target } => {
+                StaticCond::YouControlOtherThanTarget {
+                    filter: unowned(filter),
+                    target: usize::from(*target),
+                }
+            }
             StaticCondition::DefenderMostLife => {
                 unreachable!("only a trigger's condition (`TrigCond::DefenderMostLife`)")
             }
@@ -3650,6 +3656,7 @@ impl Decompiler<'_> {
                 rider: None,
                 spells: None,
                 one: false,
+                two: false,
             },
             CoreEffect::MayPlayCard {
                 until,
@@ -3657,6 +3664,7 @@ impl Decompiler<'_> {
                 what: Some(CoreRecipient::ExiledThisWay),
                 spells,
                 one: true,
+                two,
                 ..
             } => Effect::MayCastExiled {
                 those: spells.is_none(),
@@ -3673,6 +3681,7 @@ impl Decompiler<'_> {
                 rider: None,
                 spells: spells.as_deref().map(|f| self.filter(f)),
                 one: true,
+                two: *two,
             },
             CoreEffect::MayPlayCard {
                 until,
@@ -5375,6 +5384,7 @@ impl Decompiler<'_> {
                     casualty: g.casualty,
                     ripple: g.ripple,
                     replicate: g.replicate,
+                    emerge: g.emerge,
                     first: c.first,
                     joined: false,
                     cards_own: false,

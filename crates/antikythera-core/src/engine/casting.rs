@@ -4936,6 +4936,29 @@ impl GameState {
         })
     }
 
+    /// "if you control a white permanent other than that creature or
+    /// Sorin": a permanent of yours matching `filter` that isn't the
+    /// `target`th target.
+    fn you_control_other_than_target(
+        &self,
+        ctx: &EffectCtx,
+        filter: &crate::card::ObjFilter,
+        target: u8,
+    ) -> bool {
+        let t = match ctx.targets.get(usize::from(target)) {
+            Some(Target::Object(t)) => Some(*t),
+            _ => None,
+        };
+        let you = ctx.controller;
+        self.permanents_of(you).any(|id| {
+            Some(id) != t
+                && self
+                    .characteristics(id)
+                    .is_some_and(|c| filter.matches(id, you, &c, Some(ctx.source), Some(you)))
+                && self.status_ok(filter, id)
+        })
+    }
+
     /// "if its controller has three or more poison counters": the
     /// controller of the `n`th target, as it is or last existed.
     fn target_controller_poison(&self, ctx: &EffectCtx, n: u8, at_least: u32) -> bool {
@@ -4972,6 +4995,9 @@ impl GameState {
             },
             crate::card::StaticCondition::YouControlGreaterMv { filter, target } => {
                 self.you_control_greater_mv(ctx, &filter, target)
+            }
+            crate::card::StaticCondition::YouControlOtherThanTarget { filter, target } => {
+                self.you_control_other_than_target(ctx, &filter, target)
             }
             crate::card::StaticCondition::TargetControllerPoison { n, at_least } => {
                 self.target_controller_poison(ctx, n, at_least)
@@ -5129,6 +5155,9 @@ impl GameState {
             EffectCond::Static(i) => match self.pool.condition(*i) {
                 crate::card::StaticCondition::YouControlGreaterMv { filter, target } => {
                     self.you_control_greater_mv(ctx, filter, *target)
+                }
+                crate::card::StaticCondition::YouControlOtherThanTarget { filter, target } => {
+                    self.you_control_other_than_target(ctx, filter, *target)
                 }
                 // "if its controller has three or more poison counters":
                 // the target's controller, as it last existed once it has
@@ -15941,8 +15970,9 @@ impl GameState {
         // CR 702.119a: emerge's cost is reduced by the sacrificed
         // creature's mana value (generic mana only, CR 601.2f).
         // CR 702.48c: offering's by its mana cost.
-        if (self.pool.get(obj.def).emerge || self.pool.get(obj.card).offering)
+        if ((self.pool.get(obj.def).emerge || self.pool.get(obj.card).offering)
             && obj.alt == AltCast::AltCost
+            || obj.alt == AltCast::Granted && self.granted_emerge(spell))
             && let Some(c) = sacrifice.filter(|c| self.characteristics(*c).is_some())
         {
             self.reduce_for_sacrifice(spell, &mut req, c);
@@ -20218,6 +20248,26 @@ impl GameState {
     /// Equipment that is a creature doesn't equip (CR 301.5c); an object
     /// can't be attached to itself. Otherwise, or if it is already attached
     /// to `host`, nothing happens (CR 701.3b, 701.3c).
+    /// "Equip planeswalker {1}" (Luxior, Giada's Gift): its ruling, "Attach
+    /// this permanent to target planeswalker you control as though that
+    /// planeswalker were a creature." Whether `host` is a planeswalker and
+    /// the Equipment `obj` has such an equip ability (only a host that
+    /// isn't a creature asks).
+    fn equips_planeswalker(&self, obj: ObjId, host: ObjId) -> bool {
+        if !self
+            .characteristics(host)
+            .is_some_and(|h| h.is_planeswalker())
+        {
+            return false;
+        }
+        self.pool.get(self.objects[obj].def).abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Activated(ab)
+                if ab.is_equip()
+                    && matches!(ab.targets.first(), Some(TargetSpec::Filtered(f))
+                        if self.pool.filter(*f).types.contains(crate::card::CardType::Planeswalker)))
+        })
+    }
+
     pub(crate) fn attach(&mut self, obj: ObjId, host: ObjId) {
         if obj == host || self.objects[obj].attached_to == Some(host) {
             return;
@@ -20233,7 +20283,8 @@ impl GameState {
             // CR 702.151b: an Equipment with reconfigure attaches, and
             // stops being a creature while attached.
             (!c.is_creature() || self.pool.get(self.objects[obj].def).reconfigure)
-                && self.is_legal_attachment(TargetSpec::Creature, host)
+                && (self.is_legal_attachment(TargetSpec::Creature, host)
+                    || self.equips_planeswalker(obj, host))
                 && self.can_be_equipped(host)
                 && self.attach_only_ok(obj, host)
         } else if c.has_subtype(crate::card::Subtype::FORTIFICATION) {
@@ -30155,6 +30206,7 @@ impl GameState {
                 more_opponents,
                 spells,
                 one,
+                two,
             } => {
                 let you = ctx.controller;
                 // "You may cast target Zombie creature card from your
@@ -30232,6 +30284,7 @@ impl GameState {
                     e.riders |= !rider.is_none();
                     e.playable.push(crate::state::PlayableExile {
                         one_of: *one,
+                        two: *two,
                         card: id,
                         player: p,
                         until: *until,
@@ -31338,6 +31391,7 @@ impl GameState {
                     let e = self.exile_casts.get_or_insert_with(Box::default);
                     e.playable.push(crate::state::PlayableExile {
                         one_of: false,
+                        two: false,
                         card,
                         player: you,
                         until: crate::card::PlayUntil::Forever,
@@ -32475,6 +32529,7 @@ impl GameState {
                         .playable
                         .push(crate::state::PlayableExile {
                             one_of: false,
+                            two: false,
                             card,
                             player: ctx.controller,
                             until: crate::card::PlayUntil::Forever,
@@ -32510,6 +32565,7 @@ impl GameState {
                             .playable
                             .push(crate::state::PlayableExile {
                                 one_of: false,
+                                two: false,
                                 card: new,
                                 player: owner,
                                 until: crate::card::PlayUntil::Forever,
@@ -32646,6 +32702,7 @@ impl GameState {
                     e.riders |= !rider.is_none();
                     e.playable.push(crate::state::PlayableExile {
                         one_of: false,
+                        two: false,
                         card: new,
                         player: p,
                         until: *until,
@@ -32773,6 +32830,7 @@ impl GameState {
                     for card in cards {
                         e.playable.push(crate::state::PlayableExile {
                             one_of: false,
+                            two: false,
                             card,
                             player: p,
                             until: crate::card::PlayUntil::ThisTurn,

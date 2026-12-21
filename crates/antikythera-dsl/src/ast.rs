@@ -1007,6 +1007,10 @@ pub enum CountExpr {
     /// `slime counters on them`: "for each slime counter on them" (each
     /// affected creature's own, as `ItsColors`; Toxrill, the Corrosive).
     ItsCounters(antikythera_core::card::CounterKind),
+    /// `counters on affected`: "for each counter on it" (the counters of
+    /// every kind on each affected object, Luxior, Giada's Gift's equipped
+    /// creature; as `ItsCounters`).
+    ItsAllCounters,
     /// `its white mana symbols`: "for each white mana symbol in its mana
     /// cost" (as `ItsColors`).
     ItsSymbols(antikythera_core::mana::Color),
@@ -2555,6 +2559,16 @@ impl Filter {
         }
     }
 
+    /// "Equip planeswalker {1}" (Luxior, Giada's Gift): a planeswalker you
+    /// control, attached to as though it were a creature.
+    pub fn equip_planeswalker() -> Filter {
+        Filter {
+            who: Some(Who::You),
+            types: vec![CardType::Planeswalker],
+            ..Filter::default()
+        }
+    }
+
     /// "Equip creature token {1}" (Team Pennant, CR 702.6c): a creature
     /// token you control.
     pub fn equip_token() -> Filter {
@@ -3509,6 +3523,9 @@ pub enum Ability {
         /// `... have replicate`: "... has replicate. The replicate cost is
         /// equal to its mana cost." (Djinn Illuminatus, CR 702.56).
         replicate: bool,
+        /// `... have emerge`: "... has emerge. The emerge cost is equal to
+        /// its mana cost." (Herigast, Erupting Nullkite, CR 702.119a).
+        emerge: bool,
         /// `spells first you cast have cascade`: "The first spell you cast
         /// each turn has cascade." (Maelstrom Nexus): only a spell its
         /// caster cast no other matching spell before this turn.
@@ -5368,6 +5385,14 @@ pub enum StaticCond {
     /// control a Villain with greater mana value than that creature"
     /// (Evil's Thrall), judged as the effect resolves (`target` from 0).
     YouControlGreaterMv {
+        filter: Filter,
+        target: usize,
+    },
+    /// `you control other than that target 1 white permanent other than
+    /// this`: "you control a white permanent other than that creature or
+    /// Sorin" (Sorin, Ravenous Neonate), judged as the effect resolves
+    /// (`target` from 0).
+    YouControlOtherThanTarget {
         filter: Filter,
         target: usize,
     },
@@ -10024,6 +10049,8 @@ pub enum Effect {
     /// two cards from their hand" (the player chooses); `... from
     /// graveyard`: "from their graveyard".
     ExileFromHand {
+        /// With `all`, `N(0)` for `exile your hand`: "you may exile your
+        /// hand" (Herigast, Erupting Nullkite; wording only).
         count: Num,
         who: Recipient,
         graveyard: bool,
@@ -11792,6 +11819,10 @@ pub enum Effect {
         /// from among those exiled cards." (Chandra, Hope's Beacon): one
         /// card only, its play ending the others' permissions.
         one: bool,
+        /// With `one`, `may play up to 2 of those cards ...`: "You may play
+        /// up to two of those cards until the end of your next turn."
+        /// (March of Reckless Joy): two plays among them.
+        two: bool,
     },
     /// Casting from among the cards the resolution exiled or revealed
     /// (CR 608.2g): `cast now that card` ("You may cast that card."),

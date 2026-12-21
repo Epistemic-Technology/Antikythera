@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 182 |
+| 2. Wrong in a specific interaction | 183 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 3 |
@@ -39,6 +39,13 @@ touch the most played cards come first.
 
 ### Casting and costs
 
+- **Herigast's granted emerge isn't offered for a card with an alternative
+  cost of its own.** "Each creature spell you cast has emerge. The emerge
+  cost is equal to its mana cost." gives the spell a second emerge cost
+  (ruling: either may be paid), but a granted alternative cost is offered
+  only to a card without one (`granted_alt_castable`): Elder Deep-Fiend
+  under Herigast can't be cast for {8} less a sacrificed creature's mana
+  value, only for its own {5}{U}{U} emerge cost.
 - **A play permission over exiled cards with a spell filter judges the whole
   card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
   from among cards exiled with this") read the card's printed

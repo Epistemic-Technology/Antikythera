@@ -1749,9 +1749,11 @@ impl GameState {
                             && (add.sacrifice_any == 0 || self.x_of(spell) > 0)
                         {
                             // CR 702.48b: offering's sacrifice likewise.
-                            let emerge = (self.pool.get(self.objects[spell].def).emerge
+                            let emerge = ((self.pool.get(self.objects[spell].def).emerge
                                 || self.pool.get(self.objects[spell].card).offering)
-                                && self.objects[spell].alt == crate::state::AltCast::AltCost;
+                                && self.objects[spell].alt == crate::state::AltCast::AltCost)
+                                || (self.objects[spell].alt == crate::state::AltCast::Granted
+                                    && self.granted_emerge(spell));
                             let options: Vec<Choice> = if add.taps_chosen() {
                                 self.tap_first_options(spell, add)
                             } else if emerge {

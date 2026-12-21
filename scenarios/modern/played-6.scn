@@ -262,3 +262,412 @@ scenario "Indomitable Creativity: a creature exiled by Rest in Peace was still d
   assert exile A contains "Grizzly Bears"
   assert battlefield A contains "Serra Angel"
 }
+
+# ---- Luxior, Giada's Gift -----------------------------------------------------
+# "Equipped creature gets +1/+1 for each counter on it. Equipped permanent
+# isn't a planeswalker and is a creature in addition to its other types.
+# (Loyalty abilities can still be activated.) Equip planeswalker {1}
+# Equip {3}"
+
+scenario "Luxior: an equipped creature gets +1/+1 for each counter of any kind on it" {
+  battlefield A: 3 "Plains", "Luxior, Giada's Gift", "Grizzly Bears" with 2 +1/+1 and 1 stun
+  start turn 1 A precombat_main
+  turn 1 A: activate "Luxior, Giada's Gift" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Luxior, Giada's Gift" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 7 7
+}
+
+scenario "Luxior: equip planeswalker makes it a creature with power and toughness equal to its loyalty" {
+  battlefield A: "Plains", "Luxior, Giada's Gift", "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Luxior, Giada's Gift" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert attached "Luxior, Giada's Gift" to "Jace Beleren"
+  assert is "Jace Beleren" creature
+  assert is not "Jace Beleren" planeswalker
+  assert pt "Jace Beleren" 3 3
+}
+
+scenario "Luxior: the equipped planeswalker's loyalty abilities can still be activated" {
+  battlefield A: "Plains", "Luxior, Giada's Gift", "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Luxior, Giada's Gift" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 5
+  assert pt "Jace Beleren" 5 5
+}
+
+# Damage to it is marked as damage on a creature, not loyalty removed: it is
+# no longer a planeswalker.
+scenario "Luxior: damage to the equipped planeswalker is marked, not taken from its loyalty" {
+  battlefield A: "Plains", "Luxior, Giada's Gift", "Jace Beleren"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Luxior, Giada's Gift" targeting "Jace Beleren"
+  turn 1 postcombat_main B: cast "Shock" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert damage "Jace Beleren" 2
+  assert counters "Jace Beleren" loyalty 3
+  assert battlefield A contains "Jace Beleren"
+}
+
+# Ruling: with no counters the equipped planeswalker is 0/0 and dies.
+scenario "Luxior: a planeswalker that loses its last loyalty counter is a 0/0 and dies" {
+  battlefield A: "Plains", "Luxior, Giada's Gift", "Jace Beleren" with 1 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: check counters "Jace Beleren" loyalty 1
+  turn 1 A: activate "Luxior, Giada's Gift" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+  assert battlefield A contains "Luxior, Giada's Gift"
+}
+
+scenario "Luxior: equip {3} can't attach it to a planeswalker, equip planeswalker not to a creature" {
+  battlefield A: 4 "Plains", "Luxior, Giada's Gift", "Jace Beleren", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Luxior, Giada's Gift" ability 2 targeting "Jace Beleren"
+  illegal turn 1 A: activate "Luxior, Giada's Gift" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert is "Jace Beleren" planeswalker
+}
+
+# ---- March of Reckless Joy ----------------------------------------------------
+# "As an additional cost to cast this spell, you may exile any number of red
+# cards from your hand. This spell costs {2} less to cast for each card
+# exiled this way. Exile the top X cards of your library. You may play up
+# to two of those cards until the end of your next turn."
+
+scenario "March of Reckless Joy: two of the exiled cards can be played, not a third" {
+  battlefield A: 6 "Mountain"
+  hand A: "March of Reckless Joy"
+  library A: "Lightning Bolt", "Shock", "Lava Spike", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Reckless Joy" x 3
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 postcombat_main A: cast "Lava Spike" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert exile A contains "Lava Spike"
+  assert library A contains "Plains"
+}
+
+scenario "March of Reckless Joy: a red card exiled from hand pays {2} of X" {
+  battlefield A: 2 "Mountain"
+  hand A: "March of Reckless Joy", "Lava Spike"
+  library A: "Lightning Bolt", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Reckless Joy" x 3
+  turn 1 A: choose "Lava Spike"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lava Spike"
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+  assert exile A contains "Plains"
+  assert hand A count 0
+}
+
+# A land among them is played with the turn's land play, and the permission
+# lasts through the end of the caster's next turn.
+scenario "March of Reckless Joy: a land played from among them and a spell cast the next turn" {
+  battlefield A: 3 "Mountain"
+  hand A: "March of Reckless Joy"
+  library A: "Mountain", "Lightning Bolt", "Shock", "Plains", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "March of Reckless Joy" x 2
+  turn 3 A: play "Mountain"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert battlefield A contains 4 "Mountain"
+  assert life B 17
+}
+
+scenario "March of Reckless Joy: the cards can't be played after the caster's next turn" {
+  battlefield A: 4 "Mountain"
+  hand A: "March of Reckless Joy"
+  library A: "Lightning Bolt", "Shock", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Reckless Joy" x 2
+  illegal turn 5 A: cast "Lightning Bolt" targeting player B
+  run_to turn 5 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert life B 20
+}
+
+# ---- Sorin of House Markov // Sorin, Ravenous Neonate ------------------------
+# Front: "Lifelink. Extort. At the beginning of each of your postcombat main
+# phases, if you gained 3 or more life this turn, exile Sorin, then return
+# him to the battlefield transformed under his owner's control."
+# Back: "Extort. +2: Create a Food token. −1: Sorin deals damage equal to the
+# amount of life you gained this turn to any target. −6: Gain control of
+# target creature. It becomes a Vampire in addition to its other types. Put
+# a lifelink counter on it if you control a white permanent other than that
+# creature or Sorin."
+
+scenario "Sorin of House Markov: 3 life gained this turn transforms him at the postcombat main phase" {
+  battlefield A: "Sorin of House Markov", 2 "Plains"
+  hand A: "Revitalize"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Revitalize"
+  run_to turn 1 end
+  assert battlefield A contains "Sorin, Ravenous Neonate"
+  assert is "Sorin, Ravenous Neonate" planeswalker
+  assert counters "Sorin, Ravenous Neonate" loyalty 3
+}
+
+scenario "Sorin of House Markov: less than 3 life gained, he stays a creature" {
+  battlefield A: "Sorin of House Markov"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sorin of House Markov"
+  run_to turn 1 end
+  assert life A 21
+  assert life B 19
+  assert battlefield A contains "Sorin of House Markov"
+  assert is "Sorin of House Markov" creature
+}
+
+# Ruling: life gained before Sorin was on the battlefield counts.
+scenario "Sorin of House Markov: life gained before he was cast still counts" {
+  battlefield A: 4 "Plains", "Swamp"
+  hand A: "Revitalize", "Sorin of House Markov"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Revitalize"
+  turn 1 A: wait
+  turn 1 A: cast "Sorin of House Markov"
+  run_to turn 1 end
+  assert battlefield A contains "Sorin, Ravenous Neonate"
+}
+
+scenario "Sorin, Ravenous Neonate: +2 creates a Food token" {
+  battlefield A: "Sorin, Ravenous Neonate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Ravenous Neonate" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Food"
+  assert counters "Sorin, Ravenous Neonate" loyalty 5
+}
+
+scenario "Sorin, Ravenous Neonate: -1 deals damage equal to the life gained this turn" {
+  battlefield A: "Sorin, Ravenous Neonate", 2 "Plains"
+  hand A: "Revitalize"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Revitalize"
+  turn 1 A: wait
+  turn 1 A: activate "Sorin, Ravenous Neonate" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert counters "Sorin, Ravenous Neonate" loyalty 2
+}
+
+scenario "Sorin, Ravenous Neonate: -6 steals a creature, makes it a Vampire, and with another white permanent gives it lifelink" {
+  battlefield A: "Sorin, Ravenous Neonate" with 6 loyalty, "Savannah Lions"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Ravenous Neonate" ability 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains 0 "Hill Giant"
+  assert is "Hill Giant" Vampire
+  assert counters "Hill Giant" lifelink 1
+}
+
+# Sorin himself (white and black) and the stolen creature don't count.
+scenario "Sorin, Ravenous Neonate: -6 on a white creature with no other white permanent, no lifelink counter" {
+  battlefield A: "Sorin, Ravenous Neonate" with 6 loyalty, "Grizzly Bears"
+  battlefield B: "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Ravenous Neonate" ability 3 targeting "Savannah Lions"
+  run_to turn 2 end
+  assert battlefield A contains "Savannah Lions"
+  assert is "Savannah Lions" Vampire
+  assert counters "Savannah Lions" lifelink 0
+}
+
+scenario "Sorin, Ravenous Neonate: extort drains on each spell cast" {
+  battlefield A: "Sorin, Ravenous Neonate", 2 "Plains"
+  hand A: "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Savannah Lions"
+  turn 1 A: accept "Sorin, Ravenous Neonate"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+# ---- Herigast, Erupting Nullkite ---------------------------------------------
+# "Emerge {6}{R}{R}. When you cast this spell, you may exile your hand. If
+# you do, draw three cards. Flying. Each creature spell you cast has emerge.
+# The emerge cost is equal to its mana cost."
+
+scenario "Herigast: a creature spell is cast for its mana cost less the sacrificed creature's mana value" {
+  battlefield A: "Herigast, Erupting Nullkite", 2 "Mountain", "Grizzly Bears"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# Ruling: Herigast itself may be sacrificed for the emerge it grants.
+scenario "Herigast: sacrificing Herigast itself for the emerge it grants" {
+  battlefield A: "Herigast, Erupting Nullkite", 1 "Mountain", "Grizzly Bears"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant" alternative sacrificing "Herigast, Erupting Nullkite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Herigast, Erupting Nullkite"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Herigast: the colored mana of the emerge cost must still be paid" {
+  battlefield A: "Herigast, Erupting Nullkite", "Island"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hill Giant" alternative sacrificing "Herigast, Erupting Nullkite"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}
+
+# Ruling: the colored part isn't reduced; a big creature pays only it.
+scenario "Herigast: sacrificing a creature of greater mana value leaves only the colored mana" {
+  battlefield A: "Herigast, Erupting Nullkite", 1 "Mountain", "Serra Angel"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant" alternative sacrificing "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Herigast: noncreature spells don't get emerge" {
+  battlefield A: "Herigast, Erupting Nullkite", 1 "Island", "Grizzly Bears"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Divination" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+}
+
+scenario "Herigast: emerge for its own cost, the cast trigger exiles the hand and draws three" {
+  battlefield A: 4 "Mountain", "Serra Angel"
+  hand A: "Herigast, Erupting Nullkite", "Shock", "Giant Growth"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Herigast, Erupting Nullkite" alternative sacrificing "Serra Angel"
+  turn 1 A: accept "Herigast, Erupting Nullkite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Herigast, Erupting Nullkite"
+  assert exile A contains "Shock"
+  assert exile A contains "Giant Growth"
+  assert hand A count 3
+}
+
+# Ruling: with an empty hand, exiling it still draws three.
+scenario "Herigast: exiling an empty hand still draws three" {
+  battlefield A: 9 "Mountain"
+  hand A: "Herigast, Erupting Nullkite"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Herigast, Erupting Nullkite"
+  turn 1 A: accept "Herigast, Erupting Nullkite"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Herigast: declining the cast trigger keeps the hand" {
+  battlefield A: 9 "Mountain"
+  hand A: "Herigast, Erupting Nullkite", "Shock"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Herigast, Erupting Nullkite"
+  turn 1 A: decline "Herigast, Erupting Nullkite"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert hand A count 1
+}
+
+# ---- Springheart Nantuko -----------------------------------------------------
+# "Bestow {1}{G}. Enchanted creature gets +1/+1. Landfall — Whenever a land
+# you control enters, you may pay {1}{G} if this permanent is attached to a
+# creature you control. If you do, create a token that's a copy of that
+# creature. If you didn't create a token this way, create a 1/1 green
+# Insect creature token."
+
+scenario "Springheart Nantuko: bestowed, paying {1}{G} on landfall copies the enchanted creature" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Springheart Nantuko", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Springheart Nantuko" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: accept "Springheart Nantuko"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A contains 0 "Insect"
+  assert pt oldest A "Grizzly Bears" 3 3
+  assert pt newest A "Grizzly Bears" 2 2
+}
+
+scenario "Springheart Nantuko: bestowed, declining to pay creates an Insect" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Springheart Nantuko", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Springheart Nantuko" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: decline "Springheart Nantuko"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Insect"
+}
+
+# Ruling: not attached to a creature, it can't pay and makes an Insect.
+scenario "Springheart Nantuko: as a creature, landfall creates an Insect without asking to pay" {
+  battlefield A: 4 "Forest", "Springheart Nantuko", "Grizzly Bears"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Insect"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Springheart Nantuko: attached to an opponent's creature, landfall creates an Insect" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Springheart Nantuko", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Springheart Nantuko" bestowed targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Insect"
+  assert battlefield A contains 0 "Hill Giant"
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "Springheart Nantuko: bestowed, without {1}{G} to pay, an Insect" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  hand A: "Springheart Nantuko", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Springheart Nantuko" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Insect"
+  assert battlefield A contains 1 "Grizzly Bears"
+}

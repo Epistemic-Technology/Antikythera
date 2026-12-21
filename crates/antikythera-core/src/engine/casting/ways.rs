@@ -626,6 +626,10 @@ impl GameState {
         // CR 118.9: an alternative cost a permanent gives the spell; X is
         // 0 (CR 107.3b).
         if alt == AltCast::Granted {
+            // A granted emerge's cost is the spell's mana cost.
+            if self.granted_emerge(b.id) {
+                return reqs(&def.mana_cost);
+            }
             return self
                 .granted_alt(b.p, def, b.id, &self.cost_changers(), b.stack)
                 .map_or_else(|| reqs(&def.mana_cost), |g| g.2.mana.requirements(0));
@@ -787,6 +791,21 @@ impl GameState {
         Some(all)
     }
 
+    /// The creatures an emerge (or offering) cost of `b`'s way sacrifices
+    /// from: the card's own (`AltCast::AltCost`), or a granted emerge's
+    /// (Herigast, Erupting Nullkite: `AltCast::Granted`).
+    fn emerge_filter(&self, b: &CostBasis, def: &CardDef) -> Option<crate::card::ObjFilter> {
+        if b.alt == AltCast::AltCost && (def.emerge || def.offering) {
+            let alt = self.card_def(b).alt_cost.as_deref()?;
+            let Some(SacCost::Filter(f)) = &alt.cost.sacrifice else {
+                return None;
+            };
+            return Some(f.clone());
+        }
+        (b.alt == AltCast::Granted && self.granted_emerge(b.id))
+            .then(crate::card::ObjFilter::creatures)
+    }
+
     /// CR 601.2f-h: whether `p` could pay for casting `b`'s way now, from
     /// `sources` (`mana_sources`) as payment would: its total cost
     /// (`cost_of`) with either of two additional costs ("sacrifice a
@@ -830,14 +849,11 @@ impl GameState {
         // CR 702.119a: emerge, reduced by the mana value of the creature
         // sacrificed: some creature must leave the rest payable without
         // its own mana.
-        if b.alt == AltCast::AltCost
-            && (def.emerge || def.offering)
-            && let Some(alt) = self.card_def(b).alt_cost.as_deref()
-            && let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
+        if let Some(f) = self.emerge_filter(b, def)
             && let Some(printed) = &def.printed
         {
             return !self
-                .emerge_options(p, f, id, &req, srcs, Spend::Spell(printed, id))
+                .emerge_options(p, &f, id, &req, srcs, Spend::Spell(printed, id))
                 .is_empty()
                 && self.additional_payable(p, &def.additional, id);
         }

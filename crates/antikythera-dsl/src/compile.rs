@@ -3665,6 +3665,12 @@ impl Compiler<'_> {
                     target: u8::try_from(*target).unwrap_or(u8::MAX),
                 }
             }
+            StaticCond::YouControlOtherThanTarget { filter, target } => {
+                StaticCondition::YouControlOtherThanTarget {
+                    filter: self.filter(filter).who(Who::You),
+                    target: u8::try_from(*target).unwrap_or(u8::MAX),
+                }
+            }
             // No opponent has more life: the most or tied for most.
             StaticCond::MostLife => StaticCondition::Not(Box::new(
                 StaticCondition::OpponentHasMore(antikythera_core::card::MoreWhat::Life),
@@ -4724,6 +4730,7 @@ impl Compiler<'_> {
             A::ItsColors => C::ItsColors,
             A::ItsManaValue => C::ItsManaValue,
             A::ItsCounters(k) => C::ItsCounters(*k),
+            A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
             // CR 119.3: damage to a player is life loss too.
@@ -7952,7 +7959,8 @@ impl Compiler<'_> {
                 filter,
                 ..
             } => out.push(CoreEffect::ExileFromHand {
-                count: *count,
+                // `exile your hand`'s count is its wording.
+                count: if *all { Num::N(1) } else { *count },
                 who: r(*who),
                 graveyard: *graveyard,
                 face: *face,
@@ -10126,6 +10134,7 @@ impl Compiler<'_> {
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
                 spells: None,
                 one: false,
+                two: false,
             }),
             Effect::MayCastExiled {
                 free,
@@ -10136,6 +10145,7 @@ impl Compiler<'_> {
                 lesser,
                 spells,
                 one,
+                two,
                 ..
             } => out.push(CoreEffect::MayPlayCard {
                 until: *until,
@@ -10152,6 +10162,7 @@ impl Compiler<'_> {
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
                 spells: spells.as_ref().map(|f| Box::new(self.filter(f))),
                 one: *one,
+                two: *two,
             }),
             Effect::MayPlayTarget {
                 what,
@@ -10172,6 +10183,7 @@ impl Compiler<'_> {
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
                 spells: None,
                 one: false,
+                two: false,
             }),
             Effect::RevealUntil {
                 who, filter, count, ..
@@ -13295,6 +13307,7 @@ impl Compiler<'_> {
                             replicate: false,
                             alt: None,
                             alt_once: false,
+                            emerge: false,
                         })
                     }),
                     per: *per,
@@ -13331,6 +13344,7 @@ impl Compiler<'_> {
                 casualty,
                 ripple,
                 replicate,
+                emerge,
                 first,
                 ..
             } => AbilityDef::CostChange(antikythera_core::card::CostChange {
@@ -13352,6 +13366,7 @@ impl Compiler<'_> {
                     replicate: *replicate,
                     alt: None,
                     alt_once: false,
+                    emerge: *emerge,
                 })),
                 per: None,
                 first: *first,
@@ -14789,6 +14804,7 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
         StaticCondition::WonClash => Some("a static ability has no clash"),
         StaticCondition::YouControlGreaterMv { .. }
+        | StaticCondition::YouControlOtherThanTarget { .. }
         | StaticCondition::TargetControllerPoison { .. } => Some("a static ability has no targets"),
         StaticCondition::OpponentHasMoreBy { .. } | StaticCondition::MoreThanEach(_) => Some(
             "a comparison with each player's count is judged where it is read, not by a static ability",

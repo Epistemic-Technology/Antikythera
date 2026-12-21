@@ -1,0 +1,9 @@
+card "Luxior, Giada's Gift" {
+  oracle_id 2f9263d7-916f-4535-95d2-888ab73cf339
+  cost {1}
+  type Legendary Artifact — Equipment
+  static equipped: +1/+1 count each counters on affected
+  static equipped permanent: isnt planeswalker, add type creature
+  equip planeswalker {1}
+  equip {3}
+}

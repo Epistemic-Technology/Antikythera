@@ -4388,6 +4388,7 @@ impl P {
                     casualty: 0,
                     ripple: 0,
                     replicate: false,
+                    emerge: false,
                     first: false,
                     joined: false,
                     cards_own: true,
@@ -7088,6 +7089,11 @@ impl P {
                         self.pos += 2;
                         Target::Filter(Filter::equip_legendary())
                     }
+                    // "Equip planeswalker {1}" (Luxior, Giada's Gift).
+                    Some(Tok::Word(w)) if w == "planeswalker" => {
+                        self.pos += 1;
+                        Target::Filter(Filter::equip_planeswalker())
+                    }
                     // "Equip creature token {1}" (Team Pennant).
                     Some(Tok::Word(w))
                         if w == "creature" && self.word_at(1).as_deref() == Some("token") =>
@@ -8130,6 +8136,7 @@ impl P {
                 casualty: 0,
                 ripple: 0,
                 replicate: false,
+                emerge: false,
                 first: false,
                 joined,
                 cards_own: false,
@@ -8155,6 +8162,7 @@ impl P {
                 casualty: 0,
                 ripple: 0,
                 replicate: false,
+                emerge: false,
                 first: false,
                 joined: false,
                 cards_own: false,
@@ -11045,6 +11053,14 @@ impl P {
             let filter = self.filter()?;
             return Ok(StaticCond::YouControlGreaterMv { filter, target });
         }
+        if self.eat_words(&["you", "control", "other", "than", "that", "target"]) {
+            let n = self.number()?;
+            let Some(target) = (n as usize).checked_sub(1) else {
+                return self.fail("targets are numbered from 1");
+            };
+            let filter = self.filter()?;
+            return Ok(StaticCond::YouControlOtherThanTarget { filter, target });
+        }
         if self.eat_words(&["most", "life"]) {
             return Ok(StaticCond::MostLife);
         }
@@ -12080,6 +12096,7 @@ impl P {
                 casualty: 0,
                 ripple: 0,
                 replicate: false,
+                emerge: false,
                 first: false,
                 joined: false,
                 cards_own: false,
@@ -12092,11 +12109,14 @@ impl P {
         let mut casualty = 0;
         let mut ripple = 0;
         let mut replicate = false;
+        let mut emerge = false;
         loop {
             if !control && self.eat_word("ripple") {
                 ripple = u8::try_from(self.number()?).unwrap_or(u8::MAX);
             } else if !control && self.eat_word("replicate") {
                 replicate = true;
+            } else if !control && self.eat_word("emerge") {
+                emerge = true;
             } else if !control && self.eat_word("storm") {
                 storm = true;
             } else if !control && self.eat_words(&["affinity", "for"]) {
@@ -12126,7 +12146,7 @@ impl P {
                     _ => {
                         return self.fail(
                             "spells you cast can have convoke, improvise, delve, cascade, storm, \
-                         affinity, conspire, casualty, ripple, or replicate; spells you control lifelink, \
+                         affinity, conspire, casualty, ripple, replicate, or emerge; spells you control lifelink, \
                          deathtouch, wither, split second, or rebound",
                         );
                     }
@@ -12156,6 +12176,7 @@ impl P {
             casualty,
             ripple,
             replicate,
+            emerge,
             first: false,
             joined,
             cards_own: false,
@@ -14720,6 +14741,11 @@ impl P {
             || self.at_words(&["may", "cast", "spells", "from", "among", "those", "cards"])
             // `may play one of those cards next turn` (Flameskull).
             || self.at_words(&["may", "play", "one", "of", "those", "cards"])
+            // `may play up to 2 of those cards next turn` (March of
+            // Reckless Joy).
+            || (self.at_words(&["may", "play", "up", "to"])
+                && matches!(self.peek_at(4), Some(Tok::Num(2)))
+                && self.word_at(5).as_deref() == Some("of"))
             || (self.at_words(&["may", "cast", "one"])
                 && (3..9).any(|k| {
                     self.word_at(k).as_deref() == Some("spell")
@@ -20907,6 +20933,34 @@ impl P {
         // `may play one of those cards next turn`, `may cast one instant or
         // sorcery spell from among those exiled cards next turn`: one of
         // the cards exiled this way (Flameskull).
+        // `may play up to 2 of those cards next turn`: two of them (March
+        // of Reckless Joy).
+        if !owner
+            && !cast
+            && self.at_words(&["up", "to"])
+            && matches!(self.peek_at(2), Some(Tok::Num(2)))
+        {
+            self.pos += 3;
+            self.expect_words(&["of", "those", "cards"])?;
+            let until = self.play_until()?;
+            return Ok(Effect::MayCastExiled {
+                those: true,
+                the_exiled: false,
+                lesser: false,
+                among: false,
+                them: false,
+                free: false,
+                play: true,
+                until,
+                owner,
+                joined: false,
+                players: false,
+                rider: None,
+                spells: None,
+                one: true,
+                two: true,
+            });
+        }
         if !owner && self.at_word("one") {
             self.pos += 1;
             let spells = if self.eat_words(&["of", "those", "cards"]) {
@@ -20934,6 +20988,7 @@ impl P {
                 rider: None,
                 spells,
                 one: true,
+                two: false,
             });
         }
         // `may play cards exiled this way next turn`, `owner may play cards
@@ -21002,6 +21057,7 @@ impl P {
                 rider,
                 spells,
                 one: false,
+                two: false,
             });
         }
         if spells.is_some() {
@@ -22952,6 +23008,20 @@ impl P {
                         keep: 0,
                         face,
                         of_each: false,
+                    });
+                }
+                // `exile your hand`: "you may exile your hand" (Herigast,
+                // Erupting Nullkite), `exile hand`'s wording.
+                if self.at_words(&["your", "hand"]) {
+                    self.pos += 2;
+                    return Ok(Effect::ExileFromHand {
+                        count: Num::N(0),
+                        who: Recipient::You,
+                        graveyard: false,
+                        face: antikythera_core::card::ExileFace::Up,
+                        all: true,
+                        all_cards: false,
+                        filter: None,
                     });
                 }
                 // `exile all cards from hand`: "exile all cards from your
@@ -27316,6 +27386,12 @@ impl P {
             };
             return Ok(CountExpr::PlayersDidntDiscard { n, filter, those });
         }
+        // `counters on affected`: every kind, on each affected object
+        // ("Equipped creature gets +1/+1 for each counter on it.", Luxior,
+        // Giada's Gift).
+        if self.eat_words(&["counters", "on", "affected"]) {
+            return Ok(CountExpr::ItsAllCounters);
+        }
         // `counters on this`, `counters on it`: every kind.
         if self.eat_words(&["counters", "on"]) {
             if self.eat_word("this") {
@@ -31280,8 +31356,9 @@ impl P {
                 }
                 "enchanted" | "equipped" => {
                     f.enchanted = true;
-                    f.enchanted_permanent =
-                        w == "enchanted" && self.word_at(1).as_deref() == Some("permanent");
+                    // "Equipped permanent isn't a planeswalker ..." (Luxior,
+                    // Giada's Gift): the same wording on an Equipment.
+                    f.enchanted_permanent = self.word_at(1).as_deref() == Some("permanent");
                     self.pos += 1;
                 }
                 "paired" if f.paired.is_none() => {

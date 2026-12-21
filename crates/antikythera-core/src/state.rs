@@ -509,6 +509,10 @@ pub struct PlayableExile {
     /// cards with this mark, the same source and player ends the others'
     /// permissions (as `ONE_OF`, with any duration).
     pub one_of: bool,
+    /// With `one_of`, "you may play up to two of those cards" (March of
+    /// Reckless Joy): the first play leaves the others one more
+    /// (`one_of` alone).
+    pub two: bool,
 }
 
 /// How a spell was cast (on the stack; `Suspend` stays with the permanent
@@ -9275,6 +9279,7 @@ impl GameState {
             | C::ThatLostLife
             | C::WonClash
             | C::YouControlGreaterMv { .. }
+            | C::YouControlOtherThanTarget { .. }
             | C::TriggerAttachedTo(_)
             | C::DefenderMostLife
             | C::ItEnteredUnderYourControl

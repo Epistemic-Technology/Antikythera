@@ -1,0 +1,10 @@
+card "Herigast, Erupting Nullkite" {
+  oracle_id 76243b38-cab1-465f-aa7d-5bc617541753
+  cost {9}
+  type Legendary Creature — Eldrazi Dragon
+  pt 6/6
+  emerge {6}{R}{R}
+  triggered when you cast this: you may exile your hand; if you do, draw 3 cards
+  keywords flying
+  spells each creature you cast have emerge
+}

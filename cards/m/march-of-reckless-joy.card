@@ -1,0 +1,7 @@
+card "March of Reckless Joy" {
+  oracle_id 3b3ecaf2-7e95-4b62-9bc0-a61985508808
+  cost {X}{R}
+  type Instant
+  additional cost may exile any number red cards from hand less {2} each
+  spell: exile top X cards; may play up to 2 of those cards next turn
+}
