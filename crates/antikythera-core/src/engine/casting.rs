@@ -1683,7 +1683,7 @@ impl GameState {
                             && self.status_ok(f, *id))
                         .then_some(c.keywords)
                     })
-                    .fold(crate::card::KeywordSet::NONE, |a, k| a.union(k));
+                    .fold(KeywordSet::NONE, KeywordSet::union);
                 // Rulings: a variant counts as its ability ("hexproof from
                 // blue" as hexproof).
                 let found = if found.contains(Keyword::HexproofFromFilter) {
