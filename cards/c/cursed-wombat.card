@@ -1,0 +1,8 @@
+card "Cursed Wombat" {
+  oracle_id fd077d1a-f395-41c2-b1df-dd5e2f723abf
+  cost {B}{G}
+  type Creature — Nightmare Wombat
+  pt 2/3
+  activated {2}{B}{G}: adapt 2
+  static permanent you control: has ability { triggered once each turn whenever one or more +1/+1 counters put on this: put 1 +1/+1 counter on this }
+}

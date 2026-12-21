@@ -3519,7 +3519,9 @@ impl P {
             } else {
                 return self.unexpected("`graveyards`, `libraries` or `exile`");
             }
-            if !self.eat_word("and") && !self.eat_word("or") {
+            if self.at_words(&["or", "activating"])
+                || (!self.eat_word("and") && !self.eat_word("or"))
+            {
                 return Ok(z);
             }
         }
@@ -4082,6 +4084,25 @@ impl P {
             }
             // "Spells and abilities your opponents control can't cause you
             // to sacrifice permanents." (Sigarda, Host of Herons).
+            // "Spells and abilities your opponents control can't cause you
+            // to discard cards or sacrifice permanents." (Tamiyo,
+            // Collector of Tales).
+            "opponents"
+                if self.at_words(&[
+                    "opponents",
+                    "can't",
+                    "make",
+                    "you",
+                    "discard",
+                    "or",
+                    "sacrifice",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
+                )
+            }
             "opponents" if self.at_words(&["opponents", "can't", "make", "you", "sacrifice"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::NoOpponentSacrifice)
@@ -4971,8 +4992,15 @@ impl P {
                 };
                 if self.eat_word("from") {
                     let zones = self.lock_zones()?;
+                    // `ban casting from graveyards or activating`: "or
+                    // activate abilities of cards in graveyards".
+                    let activate = self.eat_words(&["or", "activating"]);
                     self.end_stmt()?;
-                    return Ok(Ability::CantCastFrom { filter, zones });
+                    return Ok(Ability::CantCastFrom {
+                        filter,
+                        zones,
+                        activate,
+                    });
                 }
                 self.end_stmt()?;
                 Ok(Ability::CantBeCast(filter))
@@ -27178,6 +27206,17 @@ impl P {
         if self.eat_words(&["counter", "kinds", "among"]) {
             return Ok(CountExpr::CounterKindsAmong(self.filter()?));
         }
+        // `keywords flying, first strike among creature you control`
+        // (Odric, Blood-Cursed).
+        if self.at_word("keywords") {
+            self.pos += 1;
+            if self.keyword_ahead() {
+                let ks = self.keyword_list()?;
+                self.expect_word("among")?;
+                return Ok(CountExpr::KeywordsAmong(ks, self.filter()?));
+            }
+            self.pos -= 1;
+        }
         if self.eat_words(&["different", "powers", "among"]) {
             return Ok(CountExpr::DifferentPowers(self.filter()?));
         }
@@ -27819,6 +27858,9 @@ impl P {
         }
         if self.eat_words(&["creature", "that", "convoked", "it"]) {
             return Ok(CountExpr::Convoked);
+        }
+        if self.eat_words(&["Aura", "you", "controlled", "attached", "to", "it"]) {
+            return Ok(CountExpr::TriggerYourAuras);
         }
         // `creature it devoured`, `Goblin it devoured` (CR 702.82c).
         if (1..5).any(|k| {

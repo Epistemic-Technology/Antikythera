@@ -4654,6 +4654,7 @@ impl Compiler<'_> {
             A::MostSameNamed(f) => C::MostSameNamed(self.filter(f)),
             A::Devoured(f) => C::Devoured(self.filter(f)),
             A::Convoked => C::Convoked,
+            A::TriggerYourAuras => C::TriggerYourAuras,
             A::Party => {
                 // CR 700.8: "up to one each of Cleric, Rogue, Warrior, and
                 // Wizard".
@@ -4957,6 +4958,10 @@ impl Compiler<'_> {
             A::GraveyardsWithAtLeast(n) => C::GraveyardsWithAtLeast(*n),
             A::CountersAmong(kind, f) => C::CountersAmong(*kind, self.filter(f)),
             A::CounterKindsAmong(f) => C::CounterKindsAmong(self.filter(f)),
+            A::KeywordsAmong(ks, f) => C::KeywordsAmong(
+                antikythera_core::card::KeywordSet::of(ks.iter().copied()),
+                self.filter(f),
+            ),
             A::DifferentPowers(f) => C::DifferentPowers(self.filter(f)),
             A::SharingCreatureType(f) => C::SharingCreatureType(self.filter(f)),
             A::TriggerPtDifference => C::TriggerPtDifference,
@@ -13662,12 +13667,17 @@ impl Compiler<'_> {
                     condition: None,
                 }
             }
-            Ability::CantCastFrom { filter, zones } => {
+            Ability::CantCastFrom {
+                filter,
+                zones,
+                activate,
+            } => {
                 let f = self.filter(filter);
                 AbilityDef::PlayerStatic {
                     kind: antikythera_core::card::PlayerStaticKind::CantCastFrom {
                         spells: self.pool.intern_filter(f),
                         zones: *zones,
+                        activate: *activate,
                     },
                     condition: None,
                 }

@@ -5990,7 +5990,7 @@ impl GameState {
         matches!(zone, Zone::Graveyard | Zone::Library | Zone::Exile)
             && self.player_static_sources > 0
             && self.player_statics_of().any(|(_, kind, src)| {
-                matches!(kind, crate::card::PlayerStaticKind::CantCastFrom { spells, zones }
+                matches!(kind, crate::card::PlayerStaticKind::CantCastFrom { spells, zones, .. }
                     if zones.has(zone) && self.printed_matches(spells, def, src))
             })
     }
@@ -6104,6 +6104,13 @@ impl GameState {
                 // "Players can't activate planeswalkers' loyalty
                 // abilities." (The Immortal Sun).
                 crate::card::PlayerStaticKind::NoLoyaltyAbilities => loyalty,
+                // "Players can't ... activate abilities of cards in
+                // graveyards." (Ashes of the Abhorrent).
+                crate::card::PlayerStaticKind::CantCastFrom {
+                    zones,
+                    activate: true,
+                    ..
+                } => self.objects.get(source).is_some_and(|o| zones.has(o.zone)),
                 crate::card::PlayerStaticKind::Silence {
                     players,
                     during,

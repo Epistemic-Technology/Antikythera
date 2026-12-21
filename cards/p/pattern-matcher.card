@@ -1,0 +1,7 @@
+card "Pattern Matcher" {
+  oracle_id d5b33c1a-6e15-4a08-b834-38b0465b0cfb
+  cost {4}
+  type Artifact Creature — Golem
+  pt 3/3
+  triggered when this enters: you may search card with same name as other creature you control reveal to hand
+}

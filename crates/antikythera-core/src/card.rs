@@ -3311,6 +3311,11 @@ pub enum CountExpr {
     /// "for each creature that convoked it" (CR 702.51c): the creatures
     /// tapped to convoke the source's spell.
     Convoked,
+    /// "for each Aura you controlled that was attached to it" (Hateful
+    /// Eidolon): the Auras the controller controlled attached to the
+    /// triggering object as it left, judged from the Auras still on the
+    /// battlefield or as they last existed.
+    TriggerYourAuras,
     /// "for each time it was kicked": how many times the source's
     /// multikicker cost was paid (CR 702.33d).
     TimesKicked,
@@ -3681,6 +3686,11 @@ pub enum CountExpr {
     /// matching the filter ("three or more different kinds of counters
     /// among creatures you control").
     CounterKindsAmong(ObjFilter),
+    /// "the number of abilities from among flying, first strike, ... found
+    /// among creatures you control" (Odric, Blood-Cursed): the listed
+    /// keywords at least one battlefield permanent matching the filter
+    /// has, each counted once.
+    KeywordsAmong(KeywordSet, ObjFilter),
     /// Different powers among the battlefield permanents matching the
     /// filter ("for each different power among creatures you control").
     DifferentPowers(ObjFilter),
@@ -4098,6 +4108,8 @@ impl CountExpr {
             | CountExpr::OpponentsAttacked
             | CountExpr::SpentColors
             | CountExpr::Convoked
+            | CountExpr::KeywordsAmong(..)
+            | CountExpr::TriggerYourAuras
             | CountExpr::TimesKicked
             | CountExpr::TimesMutated
             | CountExpr::EnergyPaid
@@ -11944,6 +11956,11 @@ pub enum PlayerStaticKind {
     /// sacrifice by the controller during the resolution of a spell or
     /// ability an opponent controls doesn't happen.
     NoOpponentSacrifice,
+    /// "Spells and abilities your opponents control can't cause you to
+    /// discard cards or sacrifice permanents." (Tamiyo, Collector of
+    /// Tales; CR 701.9, 701.21): as `NoOpponentSacrifice`, and a discard
+    /// by the controller during such a resolution doesn't happen either.
+    NoOpponentDiscardOrSacrifice,
     /// "If you would lose the game, instead exile this creature and your
     /// life total becomes equal to your starting life total." (Exquisite
     /// Archangel; CR 614.1a, 104.3): the controller's loss, for any
@@ -12172,7 +12189,13 @@ pub enum PlayerStaticKind {
     /// "Players can't cast noncreature spells from graveyards or exile."
     /// (CR 601.2): no player may cast a spell matching the pooled filter
     /// `spells` from one of the `zones`.
-    CantCastFrom { spells: u16, zones: LockZones },
+    CantCastFrom {
+        spells: u16,
+        zones: LockZones,
+        /// "... or activate abilities of cards in graveyards" (Ashes of
+        /// the Abhorrent): no ability of a card in those zones either.
+        activate: bool,
+    },
     /// Permanents can't be turned face up (CR 702.37e, 708.7): "As long as
     /// enchanted creature is face down, it can't be turned face up.",
     /// "Permanents your opponents control can't be turned face up during

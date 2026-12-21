@@ -5083,11 +5083,17 @@ impl Decompiler<'_> {
                 zones: *zones,
             },
             AbilityDef::PlayerStatic {
-                kind: antikythera_core::card::PlayerStaticKind::CantCastFrom { spells, zones },
+                kind:
+                    antikythera_core::card::PlayerStaticKind::CantCastFrom {
+                        spells,
+                        zones,
+                        activate,
+                    },
                 ..
             } => Ability::CantCastFrom {
                 filter: self.filter(self.pool.filter(*spells)),
                 zones: *zones,
+                activate: *activate,
             },
             AbilityDef::PlayerStatic {
                 kind: antikythera_core::card::PlayerStaticKind::CastLimitOf { players, spells },

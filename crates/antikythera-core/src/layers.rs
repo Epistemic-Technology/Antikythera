@@ -2595,6 +2595,8 @@ fn per_count(
         | CountExpr::OpponentsAttacked
         | CountExpr::SpentColors
         | CountExpr::Convoked
+        | CountExpr::KeywordsAmong(..)
+        | CountExpr::TriggerYourAuras
         | CountExpr::TimesKicked
         | CountExpr::TimesMutated
         | CountExpr::EnergyPaid

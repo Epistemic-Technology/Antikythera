@@ -1,0 +1,7 @@
+card "Ashes of the Abhorrent" {
+  oracle_id a75d5b54-5cc9-49c4-8e8c-3bef22d4c01c
+  cost {1}{W}
+  type Enchantment
+  ban casting from graveyards or activating
+  triggered whenever a creature dies: you gain 1 life
+}

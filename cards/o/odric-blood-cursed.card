@@ -1,0 +1,7 @@
+card "Odric, Blood-Cursed" {
+  oracle_id 690f79f3-e6a5-4542-8401-61a9bf645d55
+  cost {1}{R}{W}
+  type Legendary Creature — Vampire Soldier
+  pt 3/3
+  triggered when this enters: create count where keywords flying, first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, reach, trample, vigilance among creature you control "Blood"
+}

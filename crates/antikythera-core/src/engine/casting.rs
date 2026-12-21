@@ -1669,6 +1669,56 @@ impl GameState {
                 .iter()
                 .find(|(s, _)| *s == ctx.source)
                 .map_or(0, |(_, c)| c.len()),
+            // "the number of abilities from among flying, ... found among
+            // creatures you control" (Odric, Blood-Cursed): each once.
+            CountExpr::KeywordsAmong(ks, f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let found = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.characteristics(*id)?;
+                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(f, *id))
+                        .then_some(c.keywords)
+                    })
+                    .fold(crate::card::KeywordSet::NONE, |a, k| a.union(k));
+                // Rulings: a variant counts as its ability ("hexproof from
+                // blue" as hexproof).
+                let found = if found.contains(Keyword::HexproofFromFilter) {
+                    found.union(crate::card::KeywordSet::of([Keyword::Hexproof]))
+                } else {
+                    found
+                };
+                ks.iter().filter(|k| found.contains(*k)).count()
+            }
+            // "for each Aura you controlled that was attached to it"
+            // (Hateful Eidolon): on the battlefield still, or as they last
+            // existed.
+            CountExpr::TriggerYourAuras => ctx.trigger_obj.map_or(0, |t| {
+                let aura = crate::card::Subtype::AURA;
+                self.battlefield
+                    .iter()
+                    .filter(|id| {
+                        let o = &self.objects[**id];
+                        o.attached_to == Some(t)
+                            && o.controller == you
+                            && self
+                                .characteristics(**id)
+                                .is_some_and(|c| c.has_subtype(aura))
+                    })
+                    .count()
+                    + self
+                        .lki
+                        .values()
+                        .filter(|l| {
+                            l.object.attached_to == Some(t)
+                                && l.object.controller == you
+                                && l.characteristics.has_subtype(aura)
+                        })
+                        .count()
+            }),
             CountExpr::EnergyPaid => ctx.x as usize,
             CountExpr::TimesMutated => self.times_mutated(ctx.source) as usize,
             CountExpr::TimesKicked => self
@@ -28684,11 +28734,26 @@ impl GameState {
                         })
                         .map(Choice::Sacrifice)
                         .collect();
+                    // "Spells and abilities your opponents control can't
+                    // cause you to sacrifice permanents" (Sigarda, Host of
+                    // Herons; "discard cards or ...", Tamiyo, Collector of
+                    // Tales): per their rulings, the option can't be taken.
+                    let (no_sac, no_discard) =
+                        if self.player_static_sources > 0 && ctx.controller != p {
+                            use crate::card::PlayerStaticKind as K;
+                            let both = self.has_player_static(p, K::NoOpponentDiscardOrSacrifice);
+                            (
+                                both || self.has_player_static(p, K::NoOpponentSacrifice),
+                                both,
+                            )
+                        } else {
+                            (false, false)
+                        };
                     let mut options = Vec::new();
-                    if !sacrificable.is_empty() {
+                    if !sacrificable.is_empty() && !no_sac {
                         options.push(Choice::Mode(0));
                     }
-                    if *or_discard && !self.player(p).hand.is_empty() {
+                    if *or_discard && !no_discard && !self.player(p).hand.is_empty() {
                         options.push(Choice::Mode(1));
                     }
                     // "or pays 3 life" (CR 119.4: with that much).

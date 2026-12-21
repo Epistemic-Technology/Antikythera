@@ -1,0 +1,8 @@
+card "Hateful Eidolon" {
+  oracle_id a3b39590-34b7-4fd0-877f-748e6df30e88
+  cost {B}
+  type Enchantment Creature — Spirit
+  pt 1/2
+  keywords lifelink
+  triggered whenever a creature with aura dies: draw count each Aura you controlled attached to it cards
+}

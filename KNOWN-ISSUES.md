@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 183 |
+| 2. Wrong in a specific interaction | 184 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 14 |
 | 5. Unconfirmed | 0 |
@@ -334,6 +334,12 @@ touch the most played cards come first.
 - **Thousand-Year Storm miscounts in an edge case.** The "cast before it this
   turn" count has an edge case with spells cast while its trigger is on the
   stack.
+- **A once-each-turn granted trigger from a new source shares the old
+  one's count.** "This ability triggers only once each turn." is counted per
+  object and ability (`count_trigger`), scaled by how many instances the
+  object has now. A Cursed Wombat that leaves and returns, or one replaced
+  by another, in the same turn grants a new ability (ruling) that may
+  trigger again, but the engine finds the old one's trigger already counted.
 
 ### Replacement and prevention
 

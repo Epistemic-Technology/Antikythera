@@ -26,17 +26,17 @@ open faults are in `KNOWN-ISSUES.md`.
 | Targets and filters | 38 | 155 |
 | Triggered abilities | 60 | 235 |
 | Replacement and prevention | 24 | 104 |
-| Continuous effects and characteristics | 47 | 114 |
+| Continuous effects and characteristics | 44 | 105 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 72 | 258 |
-| Combat | 38 | 106 |
+| Zones, digs and searches | 71 | 257 |
+| Combat | 38 | 105 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
 | Turn structure | 15 | 27 |
-| Players, life and multiplayer | 32 | 120 |
+| Players, life and multiplayer | 32 | 119 |
 | Keyword mechanics | 41 | 140 |
-| Choices and randomness | 33 | 112 |
-| Counts, conditions and one-off effects | 25 | 136 |
+| Choices and randomness | 33 | 111 |
+| Counts, conditions and one-off effects | 25 | 134 |
 | Wording families and the rest | 21 | 167 |
 
 ## The features with the most cards waiting
@@ -868,11 +868,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Text-changing effects.** [8] Changing color words or basic land types in
   an object's text. Cards: Spectral Shift; Crystal Spray; Magical Hack; Alter
   Reality; Glamerdye; Mind Bend; Swirl the Mists; Trait Doctoring.
-- **Conditions on attachments.** [7] Conditions that read what is or was
+- **Conditions on attachments.** [6] Conditions that read what is or was
   attached to an object: Auras attached, "if it was enchanted or equipped".
   Cards: Face of Divinity; Koll, the Forgemaster ("if it was enchanted or
   equipped"); Kitsune Mystic; Halvar, God of Battle; Murderous Spoils; Timber
-  Paladin; Hateful Eidolon.
+  Paladin.
 - **Statics and grants for cards in graveyards.** [6] Abilities removed from
   or granted to cards in graveyards, characteristics read from them, and
   "enchant card in a graveyard". Cards: Yixlid Jailer; Embalmer's Tools; Ashes
@@ -881,14 +881,14 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Licids.** [6] "Becomes an Aura enchantment ... You may pay {X} to end this
   effect". Cards: Transmogrifying Licid; Nurturing Licid; Calming Licid;
   Convulsing Licid; Tempting Licid; Gliding Licid.
-- **Statics and protection keyed to a chosen name, type or player.** [4]
+- **Statics and protection keyed to a chosen name, type or player.** [3]
   Includes lands with the chosen name losing all land types and abilities, and
   creatures and creature cards in every zone that "are the chosen type",
   replacing their creature types. A player's protection from the chosen card
   name or card type exists (`PlayerStaticKind::ProtectionFromChosen`), and a
   permanent's from the chosen color, parity or card type. Cards: Alpine Moon
   (lands of the chosen name lose land types and abilities); Booby Trap;
-  Gideon's Intervention; Conspiracy ("are the chosen type" in every zone).
+  Conspiracy ("are the chosen type" in every zone).
 - **Animated lands: "that's still a land" against "It's still a land." and
   plural lands.** [5] *(wording)* Cards: Nissa, Worldwaker; Living Lands;
   Nature's Revolt; Ambush Commander; Life // Death.
@@ -897,8 +897,6 @@ open faults are in `KNOWN-ISSUES.md`.
   and loses all other card types and abilities"); Emergent Sequence (a land
   becoming a two-color land creature); Dancing Sword ("ward" inside a becomes
   and "isn't an Equipment"); Mercurial Transformation ("becomes your choice of" two forms on a target).
-- **Player statics.** [1] Restrictions on what players may do: a graveyard
-  lock. Cards: Ashes of the Abhorrent (graveyard lock).
 - **"For as long as" durations tied to a counter, an attachment or another
   state.** [4] "For as long as it has a flood counter on it", "for as long as
   this Equipment remains attached to it", "for as long as this remains
@@ -907,16 +905,15 @@ open faults are in `KNOWN-ISSUES.md`.
   Ideal (an enchantment in addition for as long as it has the counter); Giant
   Oyster (remains tapped); Jin-Gitaxias // The Great Synthesis (control this
   Saga, with free casts from hand).
-- **Same-name counts and conditions.** [4] Counting or testing for permanents
-  or cards with the same name as another object. Cards: Chrome Replicator;
-  Mirror Box; Guardian Project; Pattern Matcher.
-- **Static and grant wordings.** [2] *(wording)* One static or grant each.
-  Cards: Cursed Wombat (a once-each-turn grant); Depala,
-  Pilot Exemplar ("as long as it's a creature" as a condition on each affected
-  permanent, not on the source).
-- **"This combat" durations and one duration per clause.** [2] An effect that
+- **Same-name counts and conditions.** [2] Counting or testing for permanents
+  or cards with the same name as another object. Cards: Mirror Box; Guardian
+  Project.
+- **Static and grant wordings.** [1] *(wording)* One static or grant each.
+  Cards: Depala, Pilot Exemplar ("as long as it's a creature" as a condition
+  on each affected permanent, not on the source).
+- **"This combat" durations and one duration per clause.** [1] An effect that
   lasts for this combat, and a sentence whose clauses each carry their own
-  duration. Cards: Boros Battleshaper; Sizzling Soloist.
+  duration. Cards: Sizzling Soloist.
 - **Spells that can't be countered this turn.** [1] "Can't be countered by
   blue or black spells this turn" and a turn-long "can't be the target of"
   spells of given colors. Cards: Autumn's Veil (can't be countered by and
@@ -981,12 +978,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Cards: Favor of the Mighty.
 - **Per-artifact equip {X}.** [1] Each artifact gains equip with X taken from
   that artifact. Cards: Bludgeon Brawl.
-- **Distinct keywords among a group.** [1] A count of the different keywords
-  among a group of creatures. Cards: Odric, Blood-Cursed.
 - **Losing protection, shroud and ward.** [1] Cards: Shay Cormac.
-- **"Can't cause you to discard".** [1] Spells and abilities your opponents
-  control can't cause you to discard or sacrifice. Cards: Tamiyo, Collector of
-  Tales.
 - **Giving control of a permanent to an opponent.** Cards: none named.
 - **Other effects lasting "until your next turn".** "Becomes a copy of ...
   until your next turn", cost changes until your next turn, and "can't cast"
@@ -1303,7 +1295,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **An imprint of a filtered hand card.** [1] Cards: Spellbinder.
 - **A placement with mana value X.** [1] Cards: Ashiok, Nightmare Weaver.
 - **One exile per graveyard.** [1] Cards: King Narfi's Betrayal.
-- **A graveyard activation ban.** [1] Cards: Ashes of the Abhorrent.
 - **Opening hand.** [1] An opening-hand action that puts the card onto the
   battlefield. Cards: Gemstone Caverns.
 - **A reveal sized by the spell's mana value.** [1] Cards: Sunbird's
@@ -1347,14 +1338,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Air Nomad Student; Aggression; Angel's Trumpet; Wolverine, Best There Is;
   Sea Troll; Heat Stroke; Thijarian Witness; Mongrel Pack; Boxing Ring; Shape
   of the Wiitigo (since your last upkeep); Intrepid Ace.
-- **Forced attacks aimed at a player or planeswalker, or for a set time.**
-  [10] A creature must attack a named player or planeswalker, not merely
-  attack, or the requirement lasts for one combat. Cards: Alluring Siren;
-  Public Enemy ("attack <a player> each combat"); Gideon Jura (this
-  planeswalker); Kardur, Doomscourge ("a player other than you" until your
-  next turn); Trove of Temptation; Sizzling Soloist (during the next combat);
-  Boros Battleshaper ("this combat"); Silver Surfer, Galactus's Herald; The
-  Brothers' War; Galactus, Devourer of Worlds.
+- **Forced attacks aimed at a player or planeswalker, or for a set time.** [9]
+  A creature must attack a named player or planeswalker, not merely attack, or
+  the requirement lasts for one combat. Cards: Alluring Siren; Public Enemy
+  ("attack <a player> each combat"); Gideon Jura (this planeswalker); Kardur,
+  Doomscourge ("a player other than you" until your next turn); Trove of
+  Temptation; Sizzling Soloist (during the next combat); Silver Surfer,
+  Galactus's Herald; The Brothers' War; Galactus, Devourer of Worlds.
 - **Attack taxes for a turn or with a filter.** [9] Cards: War Tax; War
   Cadence; Forbidding Spirit; Nils, Discipline Enforcer; Elephant Grass;
   Norn's Annex; Reclamation; Flooded Woodlands; Onakke Oathkeeper.
@@ -1675,10 +1665,9 @@ open faults are in `KNOWN-ISSUES.md`.
   ("can't change"); Perch Protection ("can't change"); Ali from Cairo (a floor
   of 1); Lich's Mirror ("would lose the game" replaced); Celestial Convergence
   (highest life wins).
-- **Win, loss and life one-offs.** [5] Each needs a rule of its own; which one
+- **Win, loss and life one-offs.** [4] Each needs a rule of its own; which one
   is recorded only for Lolth, Spider Queen. Cards: Sigarda's Splendor; Lolth,
-  Spider Queen ("the difference"); Vraska, Betrayal's Sting; Pain's Reward;
-  Tamiyo, Collector of Tales.
+  Spider Queen ("the difference"); Vraska, Betrayal's Sting; Pain's Reward.
 - **Win and lose conditions the card language lacks.** [4] "You win the game"
   or "loses the game" tied to a condition of the card's own. Cards: Atemsis,
   All-Seeing (a revealed hand with six or more different mana values); Hedron
@@ -1924,13 +1913,13 @@ open faults are in `KNOWN-ISSUES.md`.
   ("choose one and"); Mishra, Lost to Phyrexia ("choose three" of six);
   Planewide Celebration (over the limit); Shadrix Silverquill (over the
   limit).
-- **A chosen card name, number, or odd or even, and what reads it.** [3]
+- **A chosen card name, number, or odd or even, and what reads it.** [2]
   Choosing a card name, a number, or odd or even, including as a spell effect,
   with checks against it: "if a card with the chosen name is revealed", a
   count of cards with the chosen name, and prevention, protection or another
   static keyed to the chosen name. Cards: Dementia Sliver (a card revealed at
   random, "that player discards it" if it has the chosen name); Mindblaze (a
-  count of cards with the chosen name); Gideon's Intervention (prevention).
+  count of cards with the chosen name).
 - **"Unless" paid with something other than mana.** [3] "Discards two cards or
   sacrifices" with a repeat, "has it deal N damage to them", and "unless that
   player pays {3}" for each object of a group. Cards: Remorseless Punishment
@@ -2019,7 +2008,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Counts, conditions and one-off effects
 
-- **Counts and amounts the language lacks, one per card.** [20] Each card
+- **Counts and amounts the language lacks, one per card.** [19] Each card
   needs a count or variable amount of its own. Also named without a card: "the
   number of times you descended" and a spell's number of colors. Cards: Curse
   of Surveillance (Curses attached to a player); Vraska, Betrayal's Sting
@@ -2027,24 +2016,23 @@ open faults are in `KNOWN-ISSUES.md`.
   Tumblestrum (differently named dungeons you've completed); Ulamog, the
   Defiler (the greatest mana value among cards in exile, used for annihilator
   X; half a library); Drown in the Loch (cards in the target's controller's
-  graveyard); Lullmage's Domination (the same graveyard as a bound); Odric,
-  Blood-Cursed (distinct keyword abilities among creatures you control); One
-  Ring to Rule Them All (the Ring-bearer's power); Goliath Hatchery (a
-  creature's total toxic value); Willowdusk, Essence Seer (the greater of two
-  counts); Soul Separator (independent X and Y; a sized token holds one
-  number); Borborygmos and Fblthp ("twice that much"); Locket of Yesterdays
-  (cards in a graveyard with the same name as the spell); Lethal Exploit (a
-  count taken as the spell was cast); Knight-Errant of Eos (the creatures that
-  convoked the spell); Din of the Fireherd (a sacrifice count taken from a
-  counted value; the form doesn't parse); Soul Foundry; Unleash the Inferno;
-  Reckless Crew; Righteous Authority.
-- **A filter that reads an earlier card's characteristics.** [13] Effects and
+  graveyard); Lullmage's Domination (the same graveyard as a bound); One Ring
+  to Rule Them All (the Ring-bearer's power); Goliath Hatchery (a creature's
+  total toxic value); Willowdusk, Essence Seer (the greater of two counts);
+  Soul Separator (independent X and Y; a sized token holds one number);
+  Borborygmos and Fblthp ("twice that much"); Locket of Yesterdays (cards in a
+  graveyard with the same name as the spell); Lethal Exploit (a count taken as
+  the spell was cast); Knight-Errant of Eos (the creatures that convoked the
+  spell); Din of the Fireherd (a sacrifice count taken from a counted value;
+  the form doesn't parse); Soul Foundry; Unleash the Inferno; Reckless Crew;
+  Righteous Authority.
+- **A filter that reads an earlier card's characteristics.** [12] Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
   earlier in the effect or as a cost. Cards: Thought Prison; Mirror Golem;
   Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal; Cloudstone
-  Curio; Mirror Box; Chrome Replicator; Pyre of Heroes; Tajuru Paragon;
-  Braids, Arisen Nightmare; Reweave; Spirit-Sister's Call.
+  Curio; Mirror Box; Pyre of Heroes; Tajuru Paragon; Braids, Arisen Nightmare;
+  Reweave; Spirit-Sister's Call.
 - **Counts of this turn's tallies.** [13] An amount counted over what has
   happened this turn that the engine does not track: damage dealt to
   opponents; opponents dealt damage; spells your opponents cast; tokens you
@@ -2083,11 +2071,10 @@ open faults are in `KNOWN-ISSUES.md`.
   moved to another with the same controller); Simic Guildmage; Nettlevine
   Blight; Umbra Mystic; Murderous Spoils; Halvar, God of Battle // Sword of
   the Realms; Miracle Worker (an Aura attached to a creature you control).
-- **Conditions the language lacks, one per card.** [8] Also named without a
-  card: a condition on X ("if X is 10 or more"). Cards: Chrome Replicator (a
-  same-name check among permanents you control); Monument to Perfection ("nine
-  or more lands with different names"); Acererak the Archlich ("if you haven't
-  completed Tomb of Annihilation"); Isildur's Fateful Strike ("if its
+- **Conditions the language lacks, one per card.** [7] Also named without a
+  card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
+  ("nine or more lands with different names"); Acererak the Archlich ("if you
+  haven't completed Tomb of Annihilation"); Isildur's Fateful Strike ("if its
   controller has more than four cards in hand"); Happily Ever After (six card
   types among permanents and graveyard); Creeping Dread (whether cards
   discarded by different players share a type); Atemsis, All-Seeing (different

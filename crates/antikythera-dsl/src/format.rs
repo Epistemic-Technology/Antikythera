@@ -8286,6 +8286,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::MostSameNamed(f) => format!("most same named {}", filter(f)),
         CountExpr::Devoured(f) => format!("{} it devoured", filter(f)),
         CountExpr::Convoked => "creature that convoked it".to_string(),
+        CountExpr::TriggerYourAuras => "Aura you controlled attached to it".to_string(),
         CountExpr::Party => "party".to_string(),
         CountExpr::GreatestManaValue => "greatest mana value".to_string(),
         CountExpr::CardsDrawnThisTurn => "drawn this turn".to_string(),
@@ -8639,6 +8640,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::CountersAmong(CounterKind::Any, f) => format!("counters on {}", filter(f)),
         CountExpr::CountersAmong(kind, f) => format!("{} counters on {}", kind.name(), filter(f)),
         CountExpr::CounterKindsAmong(f) => format!("counter kinds among {}", filter(f)),
+        CountExpr::KeywordsAmong(ks, f) => format!("keywords {} among {}", keywords(ks), filter(f)),
         CountExpr::DifferentPowers(f) => format!("different powers among {}", filter(f)),
         CountExpr::SharingCreatureType(f) => format!("most sharing type {}", filter(f)),
         CountExpr::TriggerPtDifference => "difference of power and toughness".to_string(),
@@ -16179,7 +16181,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 lock_zones_words(*zones, "and")
             );
         }
-        Ability::CantCastFrom { filter: f, zones } => {
+        Ability::CantCastFrom {
+            filter: f,
+            zones,
+            activate,
+        } => {
             let what = if *f == Filter::default() {
                 String::new()
             } else {
@@ -16187,8 +16193,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let _ = writeln!(
                 out,
-                "{indent}ban casting {what}from {}",
-                lock_zones_words(*zones, "or")
+                "{indent}ban casting {what}from {}{}",
+                lock_zones_words(*zones, "or"),
+                if *activate { " or activating" } else { "" }
             );
         }
         Ability::CastLimitOf {
@@ -16402,6 +16409,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "lose game instead exile this and life starting".to_string()
                 }
                 K::NoOpponentSacrifice => "opponents can't make you sacrifice".to_string(),
+                K::NoOpponentDiscardOrSacrifice => {
+                    "opponents can't make you discard or sacrifice".to_string()
+                }
                 K::LifeCantChange => "your life total can't change".to_string(),
                 K::DamageAsInfect => "damage to you as infect".to_string(),
                 K::LifeFloor { n, .. } => format!("life floor {n}"),

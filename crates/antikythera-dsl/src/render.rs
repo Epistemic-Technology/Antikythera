@@ -9174,6 +9174,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "creature that convoked it".to_string(),
             "creatures that convoked it".to_string(),
         ),
+        CountExpr::TriggerYourAuras => (
+            "Aura you controlled that was attached to it".to_string(),
+            "Auras you controlled that were attached to it".to_string(),
+        ),
         CountExpr::DifferentlyNamed(f) => {
             return format!(
                 "the number of differently named {}",
@@ -10814,6 +10818,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("{kind}counter on {}", filter_phrase(f, card, true)),
                 format!("{kind}counters on {}", filter_phrase(f, card, true)),
             )
+        }
+        CountExpr::KeywordsAmong(ks, f) => {
+            let found = format!(
+                "abilities from among {} found among {}",
+                keywords_list(ks),
+                filter_phrase(f, card, true)
+            );
+            (found.clone(), found)
         }
         CountExpr::CounterKindsAmong(f) => (
             format!("kind of counter among {}", filter_phrase(f, card, true)),
@@ -17566,8 +17578,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let mut c = counters(*count, *kind);
             // "Earthbend 1. If that spell is a Lesson, put an additional
             // +1/+1 counter on that land."
-            if *kind == CounterKind::PlusOnePlusOne
-                && matches!(to, Recipient::ThatTarget(i) if ctx.earthbent == Some(*i))
+            // "Whenever one or more +1/+1 counters are put on this
+            // permanent, put an additional +1/+1 counter on it." (Cursed
+            // Wombat): more of the triggering kind on the source.
+            let more_here = *to == Recipient::Source
+                && matches!(ctx.trigger, Some(Trigger::CountersPut {
+                    obj: TriggerObj::This,
+                    kind: k,
+                }) if k == kind);
+            if more_here
+                || *kind == CounterKind::PlusOnePlusOne
+                    && matches!(to, Recipient::ThatTarget(i) if ctx.earthbent == Some(*i))
             {
                 c = match c.split_once(' ') {
                     Some(("a", rest)) => format!("an additional {rest}"),
@@ -37217,6 +37238,22 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                         if plural_form { "have" } else { "has" },
                         quoted_as(a, card, &[], lookup)
                     );
+                } else if filter.types.is_empty()
+                    && filter.subtypes.is_empty()
+                    && filter.any_types.is_empty()
+                    && filter.or.is_none()
+                    && !filter.enchanted
+                    && filter.relation != Relation::This
+                    && filter.who.is_some()
+                {
+                    // "Permanents you control have \"Whenever one or more
+                    // +1/+1 counters are put on this permanent, ...\""
+                    // (Cursed Wombat).
+                    return format!(
+                        "{} {}",
+                        if plural_form { "have" } else { "has" },
+                        quoted_as(a, card, &[], lookup)
+                    );
                 } else {
                     CardType::Creature
                 };
@@ -45542,16 +45579,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::format::lock_zones_words(*zones, "and")
         ),
         // "Players can't cast spells from graveyards or libraries."
-        Ability::CantCastFrom { filter, zones } => {
+        Ability::CantCastFrom {
+            filter,
+            zones,
+            activate,
+        } => {
             let s = spells_subject(filter, card);
             let mut cs = s.chars();
             let lower = cs.next().map_or_else(String::new, |c| {
                 c.to_lowercase().chain(cs).collect::<String>()
             });
-            format!(
-                "Players can't cast {lower} from {}.",
-                crate::format::lock_zones_words(*zones, "or")
-            )
+            let zones = crate::format::lock_zones_words(*zones, "or");
+            if *activate {
+                // "Players can't cast spells from graveyards or activate
+                // abilities of cards in graveyards." (Ashes of the
+                // Abhorrent).
+                format!(
+                    "Players can't cast {lower} from {zones} or activate abilities of cards in {zones}."
+                )
+            } else {
+                format!("Players can't cast {lower} from {zones}.")
+            }
         }
         // "Each player can't cast more than one noncreature spell each
         // turn." (CR 101.2).
@@ -45943,6 +45991,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::NoOpponentSacrifice => {
                     "spells and abilities your opponents control can't cause you to sacrifice permanents"
+                        .to_string()
+                }
+                K::NoOpponentDiscardOrSacrifice => {
+                    "spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents"
                         .to_string()
                 }
                 K::DamageAsInfect => {
