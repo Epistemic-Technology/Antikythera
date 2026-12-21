@@ -1,0 +1,6 @@
+card "Hour of Glory" {
+  oracle_id d97fd43b-146f-4d13-9c45-51bceaff742e
+  cost {3}{B}
+  type Instant
+  spell: exile target creature; if that target 1 was God, exile same name as target 1 from its controller hand
+}

@@ -11946,6 +11946,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     c.text = c
                         .text
                         .replacen("X life", "1 life", 1)
+                        // "For each red card exiled this way, Culmination
+                        // of Studies deals 1 damage to each opponent."
+                        .replacen("X damage", "1 damage", 1)
                         .replacen("X ", "a ", 1)
                         .replacen("a cards", "a card", 1);
                     if matches!(e, Effect::CreateToken { .. }) {
@@ -14433,8 +14436,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::ThisTurn if *them => {
                     format!("you may {verb} them this turn{free}{tail}")
                 }
-                // "You may play those cards this turn." (Quintorius Kand).
-                PlayUntil::ThisTurn if *play && *those && free.is_empty() => {
+                // "You may play those cards this turn." (Quintorius Kand);
+                // "You may cast spells from among those cards this turn,
+                // and mana of any type ..." (Mnemonic Betrayal).
+                PlayUntil::ThisTurn if (*play || *among) && *those && free.is_empty() => {
                     format!("you may {verb} {what}{free} this turn{tail}")
                 }
                 PlayUntil::ThisTurn => {
@@ -15240,6 +15245,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Some((to, random)) => {
                     let r = match to {
                         CardDest::Hand => format!("into {whose} hand"),
+                        // "Put that card onto the battlefield tapped under
+                        // your control and the rest into their graveyard."
+                        // (Sméagol, Helpful Guide): another player's cards.
+                        CardDest::Graveyard if *their => "into their graveyard".to_string(),
                         CardDest::Graveyard => format!("into {whose} graveyard"),
                         CardDest::Battlefield { .. } => "onto the battlefield".to_string(),
                         CardDest::LibraryBottom if *random => {
@@ -19204,8 +19213,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "then that player reveals their hand and exiles all cards with that name from their hand and graveyard"
                 .to_string(),
         ),
+        // "If that creature was a God, its controller reveals their hand
+        // and exiles all cards from it with the same name as that
+        // creature." (Hour of Glory).
         Effect::ExileSameName {
-            what, any, draw, ..
+            what: Recipient::Target(i),
+            hand: true,
+            ..
+        } if *i < ctx.targets.len() => {
+            ctx.target_mentioned[*i] = true;
+            let noun = target_noun(&ctx.targets[*i]);
+            Clause::imperative(format!(
+                "its controller reveals their hand and exiles all cards from it with the same name as that {noun}"
+            ))
+        }
+        Effect::ExileSameName {
+            what,
+            any,
+            draw,
+            joined,
+            ..
         } => {
             let o = match what {
                 // The target's own noun, though it has been exiled since
@@ -19228,6 +19255,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "Then that player shuffles"
             };
+            // `joined`: "search the graveyard, hand, and library of that
+            // spell's controller for any number of cards with the same name
+            // as that spell, exile those cards, then that player shuffles"
+            // (Invasive Surgery); of a card the resolution exiled, "search
+            // that player's graveyard, hand, and library for any number of
+            // cards with the same name as the exiled card, ..." (Pick the
+            // Brain).
+            if *joined {
+                let tail = format!("for {how} cards with the same name as");
+                return Clause::imperative(
+                    if matches!(what, Recipient::Target(_) | Recipient::ThatTarget(_)) {
+                        format!(
+                            "search the graveyard, hand, and library of {o}'s controller {tail} {o}, exile those cards, then that player shuffles"
+                        )
+                    } else {
+                        format!(
+                            "search that player's graveyard, hand, and library {tail} the exiled card, exile those cards, then that player shuffles"
+                        )
+                    },
+                );
+            }
             // "exile a card from an opponent's graveyard. Then search its
             // owner's graveyard, hand, and library for any number of cards
             // with that name" (Deadly Cover-Up): the card the resolution
@@ -20987,10 +21035,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // cards to their owner's graveyard." (Gravegouger: one graveyard).
         Effect::PutInGraveyard(what, true) => {
             let o = ctx.obj(*what);
-            let whose = if *what == Recipient::ExiledCards {
-                "their owner's graveyard"
-            } else {
-                "its owner's graveyard"
+            let whose = match what {
+                Recipient::ExiledCards => "their owner's graveyard",
+                // "if any of those cards remain exiled, return them to
+                // their owners' graveyards" (Mnemonic Betrayal).
+                Recipient::ThoseStillExiled => "their owners' graveyards",
+                _ => "its owner's graveyard",
             };
             Clause::imperative(format!("return {o} to {whose}"))
         }
@@ -23502,13 +23552,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if let Some(l) = more.as_ref().and_then(|m| m.library) {
                 let one = *count == Num::N(1) && !*up_to;
                 let whose = possessive(&ctx.subj(l));
-                let what = search_what(e, ctx);
+                let mut what = search_what(e, ctx);
                 let pron = match (one, *that_card) {
                     (true, true) => "that card",
                     (true, false) => "it",
                     (false, true) => "those cards",
                     (false, false) => "them",
                 };
+                // "Search that player's library for a card with the same
+                // name and put it onto the battlefield" (Mimeofacture):
+                // "the same name as it" beside "put it" names the target.
+                if pron == "it"
+                    && let Some(w) = what.strip_suffix(" with the same name as it")
+                {
+                    what = format!("{w} with the same name");
+                }
                 let put = match to {
                     antikythera_core::card::SearchTo::Battlefield { tapped } => format!(
                         "put {pron} onto the battlefield{} under your control",
@@ -26636,6 +26694,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (TargetTense::ThatWas, _) if *f == Filter::controlled_by_you() => {
                     "you controlled that permanent".to_string()
                 }
+                // "Exile target creature. If that creature was a God, ..."
+                // (Hour of Glory): a subtype alone, as it last existed.
+                (TargetTense::ThatWas, None)
+                    if f.types.is_empty()
+                        && f.subtypes.len() == 1
+                        && *f
+                            == (Filter {
+                                subtypes: f.subtypes.clone(),
+                                ..Filter::default()
+                            }) =>
+                {
+                    format!("that {} was {pred}", target_noun(&ctx.targets[*n]))
+                }
                 // "Exile target creature or enchantment. If it wasn't an
                 // Aura, ..." (Kaya, Intangible Slayer): a subtype alone, of
                 // an exiled permanent as it last existed.
@@ -29282,6 +29353,29 @@ fn status_only(f: &Filter) -> Option<&'static str> {
     }
 }
 
+/// "a Kraken, Leviathan, Octopus, or Serpent": a chain of three or more
+/// alternatives that are each one creature type alone.
+fn creature_type_list(f: &Filter) -> Option<String> {
+    f.or.as_ref().filter(|a| a.or.is_some())?;
+    let mut names = Vec::new();
+    let mut g = Some(f);
+    while let Some(h) = g {
+        let bare = (Filter {
+            subtypes: Vec::new(),
+            types: Vec::new(),
+            or: None,
+            ..h.clone()
+        }) == Filter::default();
+        if !(bare && h.subtypes.len() == 1 && h.types.iter().all(|t| *t == CardType::Creature)) {
+            return None;
+        }
+        names.push(h.subtypes[0].clone());
+        g = h.or.as_deref();
+    }
+    let last = names.pop()?;
+    Some(format!("{}, or {last}", with_article(&names.join(", "))))
+}
+
 fn target_predicate(f: &Filter, card: &Card) -> String {
     // "if it was historic" (Curator's Ward): an adjective (CR 700.6).
     if f.subtypes == [crate::ast::HISTORIC]
@@ -29308,6 +29402,11 @@ fn target_predicate(f: &Filter, card: &Card) -> String {
             _ => "blocking",
         }
         .to_string();
+    }
+    // "If that creature is a Kraken, Leviathan, Octopus, or Serpent"
+    // (Krothuss, Lord of the Deep): three or more creature types.
+    if let Some(list) = creature_type_list(f) {
+        return list;
     }
     // "a Human or an Angel".
     if let Some(alt) = &f.or

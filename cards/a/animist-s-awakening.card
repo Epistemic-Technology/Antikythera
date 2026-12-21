@@ -1,0 +1,9 @@
+card "Animist's Awakening" {
+  oracle_id 6f1bfe50-b61a-4fdd-963c-40d59117bdf4
+  cost {X}{G}
+  type Sorcery
+  spell {
+    dig X reveal take all land card onto battlefield tapped rest bottom random among
+    label "Spell mastery" if 2 instant or sorcery cards in your graveyard, untap those lands
+  }
+}

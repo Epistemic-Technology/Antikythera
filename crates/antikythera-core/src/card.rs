@@ -8522,6 +8522,11 @@ pub enum Effect {
         /// shuffled.
         #[serde(default)]
         hand_graveyard: bool,
+        /// "its controller reveals their hand and exiles all cards from it
+        /// with the same name as that creature" (Hour of Glory): the hand
+        /// alone, revealed (CR 701.20); nothing is shuffled.
+        #[serde(default)]
+        hand: bool,
     },
     /// "Choose a card name. Search target opponent's graveyard, hand, and
     /// library for up to four cards with that name and exile them. Then

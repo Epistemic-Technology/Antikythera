@@ -1,0 +1,338 @@
+# Modern cards from the zones, digs and searches backlog (push-zones-digs-1).
+
+scenario "Animist's Awakening puts the revealed lands onto the battlefield tapped" {
+  battlefield A: 4 "Forest"
+  hand A: "Animist's Awakening"
+  library A: "Island", "Grizzly Bears", "Mountain", "Opt"
+  turn 1 A: cast "Animist's Awakening" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Mountain"
+  assert tapped "Island"
+  assert tapped "Mountain"
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+  assert library A count 2
+  assert graveyard A contains "Animist's Awakening"
+}
+
+scenario "Animist's Awakening with spell mastery untaps those lands" {
+  battlefield A: 4 "Forest"
+  hand A: "Animist's Awakening"
+  graveyard A: "Opt", "Lightning Bolt"
+  library A: "Island", "Grizzly Bears", "Mountain", "Opt"
+  turn 1 A: cast "Animist's Awakening" x 3
+  run_to turn 1 postcombat_main
+  assert untapped "Island"
+  assert untapped "Mountain"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Plargg reveals until a nonlegendary nonland card with mana value 3 or less and casts it free" {
+  battlefield A: "Plargg, Dean of Chaos", 5 "Mountain"
+  library A: "Mountain", "Kefnet the Mindful", "Serra Angel", "Grizzly Bears", "Island"
+  turn 1 A: activate "Plargg, Dean of Chaos" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert library A count 4
+  assert library A contains "Kefnet the Mindful"
+  assert library A contains "Serra Angel"
+  assert hand A count 0
+}
+
+scenario "Plargg puts the found card on the bottom too if it isn't cast" {
+  battlefield A: "Plargg, Dean of Chaos", 5 "Mountain"
+  library A: "Island", "Grizzly Bears", "Forest"
+  turn 1 A: activate "Plargg, Dean of Chaos" ability 2
+  turn 1 A: decline "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A count 3
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Plargg loots with its first ability" {
+  battlefield A: "Plargg, Dean of Chaos"
+  hand A: "Forest"
+  library A: "Island", "Opt"
+  turn 1 A: activate "Plargg, Dean of Chaos" ability 1 discarding "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A contains "Island"
+  assert tapped "Plargg, Dean of Chaos"
+}
+
+scenario "Augusta untaps attackers and pumps tapped and untapped creatures" {
+  battlefield A: "Augusta, Dean of Order", "Grizzly Bears", "Hill Giant", "Wind Drake" tapped
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_attackers A: choose "Hill Giant"
+  turn 3 declare_attackers A: choose done
+  run_to turn 3 declare_blockers
+  assert untapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert pt "Grizzly Bears" 2 3
+  assert pt "Hill Giant" 4 3
+  assert pt "Augusta, Dean of Order" 1 3
+  assert untapped "Wind Drake"
+  assert pt "Wind Drake" 2 3
+}
+
+scenario "Shape Anew: the artifact's controller sacrifices it and puts the next artifact card onto the battlefield" {
+  battlefield A: 4 "Island"
+  hand A: "Shape Anew"
+  battlefield B: "Darksteel Relic"
+  library B: "Forest", "Grizzly Bears", "Ornithopter", "Island"
+  turn 1 A: cast "Shape Anew" targeting "Darksteel Relic"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Darksteel Relic"
+  assert battlefield B contains "Ornithopter"
+  assert battlefield A lacks "Ornithopter"
+  assert library B count 3
+  assert library B contains "Grizzly Bears"
+  assert library B contains "Forest"
+}
+
+scenario "Shape Anew with no artifact card in the library reveals it all and shuffles" {
+  battlefield A: 4 "Island"
+  hand A: "Shape Anew"
+  battlefield B: "Darksteel Relic"
+  library B: "Forest", "Grizzly Bears", "Island"
+  turn 1 A: cast "Shape Anew" targeting "Darksteel Relic"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Darksteel Relic"
+  assert library B count 3
+  assert battlefield B count 0
+}
+
+scenario "Smeagol takes the land an opponent reveals and mills the rest into their graveyard" {
+  battlefield A: "Sméagol, Helpful Guide", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  library B: "Grizzly Bears", "Shock", "Island", "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting A "Grizzly Bears"
+  turn 1 end A: trigger "Sméagol, Helpful Guide" targeting player B
+  run_to turn 2 upkeep
+  assert tempted A 1
+  assert battlefield A contains "Island"
+  assert tapped "Island"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert library B count 1
+  assert library B contains "Forest"
+}
+
+scenario "Smeagol's end step trigger needs a creature to have died" {
+  battlefield A: "Sméagol, Helpful Guide"
+  library B: "Island", "Forest"
+  run_to turn 2 upkeep
+  assert tempted A 0
+  assert library B count 2
+}
+
+scenario "Proteus Staff: the creature goes to the bottom and its controller reveals until a creature card" {
+  battlefield A: "Proteus Staff", 3 "Island"
+  battlefield B: "Grizzly Bears"
+  library B: "Island", "Serra Angel", "Forest"
+  turn 1 A: activate "Proteus Staff" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield B lacks "Grizzly Bears"
+  assert library B count 3
+  assert library B contains "Grizzly Bears"
+  assert library B contains "Island"
+}
+
+scenario "Proteus Staff is activated only as a sorcery" {
+  battlefield A: "Proteus Staff", 3 "Island"
+  battlefield B: "Grizzly Bears"
+  illegal turn 1 upkeep A: activate "Proteus Staff" targeting "Grizzly Bears"
+  run_to turn 1 draw
+}
+
+scenario "Culmination of Studies: Treasures for lands, cards for blue cards, damage for red cards" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  hand A: "Culmination of Studies"
+  library A: "Island", "Opt", "Lightning Bolt", "Forest", "Plains"
+  turn 1 A: cast "Culmination of Studies" x 3
+  run_to turn 1 postcombat_main
+  assert exile A contains "Opt"
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Island"
+  assert battlefield A contains "Treasure"
+  assert life B 19
+  assert hand A count 1
+  assert hand A contains "Forest"
+}
+
+scenario "Mimeofacture puts a card with the same name from the opponent's library onto the battlefield under your control" {
+  battlefield A: 4 "Island"
+  hand A: "Mimeofacture"
+  battlefield B: "Grizzly Bears"
+  library B: "Island", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Mimeofacture" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+  assert library B count 2
+  assert library B lacks "Grizzly Bears"
+}
+
+scenario "Invasive Surgery with delirium exiles every card with the countered sorcery's name" {
+  battlefield A: "Island"
+  hand A: "Invasive Surgery"
+  graveyard A: "Ornithopter", "Island", "Opt"
+  battlefield B: 3 "Island"
+  hand B: "Divination", "Divination"
+  graveyard B: "Divination"
+  library B: "Divination", "Forest", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Invasive Surgery" targeting "Divination" in response to "Divination"
+  run_to turn 2 postcombat_main
+  assert exile B contains 4 "Divination"
+  assert hand B count 0
+  assert library B count 2
+  assert graveyard B lacks "Divination"
+}
+
+scenario "Invasive Surgery without delirium only counters" {
+  battlefield A: "Island"
+  hand A: "Invasive Surgery"
+  graveyard A: "Island", "Opt"
+  battlefield B: 3 "Island"
+  hand B: "Divination", "Divination"
+  library B: "Divination", "Forest", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Invasive Surgery" targeting "Divination" in response to "Divination"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Divination"
+  assert hand B contains "Divination"
+  assert library B count 3
+  assert exile B count 0
+}
+
+scenario "Pick the Brain with delirium exiles the chosen card and every card with its name" {
+  battlefield A: 3 "Swamp"
+  hand A: "Pick the Brain"
+  graveyard A: "Ornithopter", "Island", "Opt"
+  hand B: "Shock", "Lightning Bolt", "Island"
+  graveyard B: "Lightning Bolt"
+  library B: "Lightning Bolt", "Forest"
+  turn 1 A: cast "Pick the Brain" targeting player B
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert exile B contains 3 "Lightning Bolt"
+  assert hand B contains "Island"
+  assert hand B contains "Shock"
+  assert library B count 1
+  assert graveyard B lacks "Lightning Bolt"
+}
+
+scenario "Pick the Brain without delirium exiles only the chosen card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Pick the Brain"
+  hand B: "Shock", "Lightning Bolt", "Island"
+  graveyard B: "Lightning Bolt"
+  library B: "Lightning Bolt", "Forest"
+  turn 1 A: cast "Pick the Brain" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B count 1
+  assert graveyard B contains "Lightning Bolt"
+  assert library B count 2
+}
+
+scenario "Hour of Glory exiles the cards in hand with an exiled God's name" {
+  battlefield A: 4 "Swamp"
+  hand A: "Hour of Glory"
+  battlefield B: "Kefnet the Mindful"
+  hand B: "Kefnet the Mindful", "Island"
+  graveyard B: "Kefnet the Mindful"
+  library B: "Kefnet the Mindful", "Forest"
+  turn 1 A: cast "Hour of Glory" targeting "Kefnet the Mindful"
+  run_to turn 1 postcombat_main
+  assert exile B contains 2 "Kefnet the Mindful"
+  assert hand B count 1
+  assert hand B contains "Island"
+  assert graveyard B contains "Kefnet the Mindful"
+  assert library B count 2
+}
+
+scenario "Hour of Glory on a creature that isn't a God exiles only it" {
+  battlefield A: 4 "Swamp"
+  hand A: "Hour of Glory"
+  battlefield B: "Grizzly Bears"
+  hand B: "Grizzly Bears"
+  turn 1 A: cast "Hour of Glory" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B count 1
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Mnemonic Betrayal: cast an opponent's exiled spells with any mana; the rest return at the end step" {
+  battlefield A: 4 "Island", "Swamp"
+  hand A: "Mnemonic Betrayal"
+  graveyard B: "Lightning Bolt", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Mnemonic Betrayal"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert life B 17
+  assert exile A contains "Mnemonic Betrayal"
+  assert exile B contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Forest"
+  assert graveyard B contains "Lightning Bolt"
+  assert exile B count 0
+}
+
+
+scenario "Runo puts a creature card from your graveyard on top and transforms on revealing a big creature" {
+  battlefield A: 2 "Island", "Swamp"
+  hand A: "Runo Stromkirk"
+  graveyard A: "Craw Wurm"
+  library A: "Island", "Plains", "Forest"
+  turn 1 A: cast "Runo Stromkirk"
+  turn 1 A: trigger "Runo Stromkirk" targeting "Craw Wurm"
+  run_to turn 3 upkeep
+  assert graveyard A lacks "Craw Wurm"
+  run_to turn 3 draw
+  assert battlefield A contains "Krothuss, Lord of the Deep"
+  run_to turn 3 precombat_main
+  assert hand A contains "Craw Wurm"
+}
+
+scenario "Runo doesn't transform on a small creature card" {
+  battlefield A: "Runo Stromkirk"
+  library A: "Island", "Grizzly Bears", "Forest"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Runo Stromkirk"
+  assert hand A contains "Island"
+}
+
+scenario "Krothuss copies another attacker, twice for a Serpent" {
+  battlefield A: "Krothuss, Lord of the Deep", "Sea Serpent", "Island"
+  battlefield B: "Island"
+  start turn 3 A
+  turn 3 A: attack "Krothuss, Lord of the Deep", "Sea Serpent"
+  turn 3 declare_attackers A: trigger "Krothuss, Lord of the Deep" targeting "Sea Serpent"
+  run_to turn 3 declare_blockers
+  assert battlefield A contains 3 "Sea Serpent"
+  assert tapped all "Sea Serpent"
+  run_to turn 3 postcombat_main
+  assert life B 2
+}
+
+scenario "Krothuss makes one copy of a creature of another type" {
+  battlefield A: "Krothuss, Lord of the Deep", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Krothuss, Lord of the Deep", "Grizzly Bears"
+  turn 3 declare_attackers A: trigger "Krothuss, Lord of the Deep" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert life B 13
+}

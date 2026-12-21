@@ -1,0 +1,7 @@
+card "Mimeofacture" {
+  oracle_id 79b978b8-44c8-4ca8-bdd5-10490145398d
+  cost {3}{U}
+  type Sorcery
+  replicate {3}{U}
+  spell: choose target permanent an opponent controls; search library of that player, card with same name as target 1 to battlefield then
+}

@@ -1,0 +1,9 @@
+card "Pick the Brain" {
+  oracle_id bef3fca4-7290-416c-a100-1b7abbe7886e
+  cost {2}{B}
+  type Sorcery
+  spell {
+    target opponent reveals hand exiling nonland card
+    label "Delirium" if 4 card types in your graveyard, exile any number same name as that exiled card from its controller zones joined
+  }
+}

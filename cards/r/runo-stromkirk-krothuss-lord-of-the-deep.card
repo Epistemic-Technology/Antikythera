@@ -1,0 +1,19 @@
+card "Runo Stromkirk // Krothuss, Lord of the Deep" {
+  oracle_id 70d7d1a7-9d39-44ec-a4ea-a70ffa453d23
+  layout transform
+  cost {1}{U}{B}
+  type Legendary Creature — Vampire Cleric
+  pt 1/4
+  short_name "Runo"
+  keywords flying
+  triggered when this enters: put up to 1 target creature card from your graveyard on top of library
+  triggered at beginning of your upkeep: look at top card; you may reveal that card; if revealed creature with mana value 6 or greater card, transform this
+  face "Krothuss, Lord of the Deep" {
+    type Legendary Creature — Kraken Horror
+    pt 3/5
+    color black blue
+    short_name "Krothuss"
+    keywords flying
+    triggered whenever this attacks: create tapped and attacking token copy of another target attacking creature; if that target 1 is Kraken or Leviathan or Octopus or Serpent, create 2 tapped and attacking token copies of that target 1 instead
+  }
+}

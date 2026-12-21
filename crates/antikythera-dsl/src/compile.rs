@@ -6858,12 +6858,15 @@ impl Compiler<'_> {
                 any,
                 draw,
                 hand_graveyard,
+                hand,
+                ..
             } => {
                 out.push(CoreEffect::ExileSameName {
                     what: r(*what),
                     any: *any,
                     draw: *draw,
                     hand_graveyard: *hand_graveyard,
+                    hand: *hand,
                 });
             }
             Effect::ExileChosenName {
@@ -10294,10 +10297,14 @@ impl Compiler<'_> {
                     && *w != Recipient::You
                     && matches!(to, antikythera_core::card::CardDest::Battlefield { .. })
                 {
-                    if *attacking || rest.is_some() {
+                    if *attacking {
                         return self
                             .err("another player's put onto the battlefield takes no rider");
                     }
+                    // "The player puts that card onto the battlefield and
+                    // the rest on the bottom of their library in any
+                    // order" (Proteus Staff): that player puts the rest
+                    // too, ordering them (CR 401.4).
                     let mut inner = Vec::new();
                     self.effect(
                         &Effect::PutCard {
@@ -10307,7 +10314,7 @@ impl Compiler<'_> {
                             that_player: false,
                             their: false,
                             random: false,
-                            rest: None,
+                            rest: *rest,
                             attacking: false,
                         },
                         &mut inner,

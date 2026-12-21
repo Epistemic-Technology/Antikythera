@@ -1363,6 +1363,17 @@ impl Fmt {
                     }
                     continue;
                 }
+                // `controller of target artifact sacrifices it then reveals
+                // until artifact card` (Shape Anew): the sacrificing player
+                // goes on, unnamed.
+                if let Effect::SacrificeBy { who, .. } = &s.effects[i - 1]
+                    && s.joins.get(i - 1) == Some(&Join::Then)
+                {
+                    let text = self.effect(e, targets);
+                    let subject = format!("{} ", self.recipient(*who, targets));
+                    out.push_str(text.strip_prefix(&subject).unwrap_or(&text));
+                    continue;
+                }
             }
             // `until your next turn, replace ...` (Lightning, Army of
             // One): the sentence's duration, not "this turn".
@@ -3986,12 +3997,16 @@ impl Fmt {
                 any,
                 draw,
                 hand_graveyard,
+                hand,
+                joined,
             } => format!(
-                "exile {}same name as {} from its controller {}{}",
+                "exile {}same name as {} from its controller {}{}{}",
                 if *any { "any number " } else { "" },
                 self.recipient(*what, t),
                 if *hand_graveyard {
                     "hand and graveyard"
+                } else if *hand {
+                    "hand"
                 } else {
                     "zones"
                 },
@@ -3999,7 +4014,8 @@ impl Fmt {
                     " then draws for each from hand"
                 } else {
                     ""
-                }
+                },
+                if *joined { " joined" } else { "" }
             ),
             Effect::ExileChosenName {
                 who,

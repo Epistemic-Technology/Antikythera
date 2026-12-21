@@ -1,0 +1,6 @@
+card "Culmination of Studies" {
+  oracle_id d4e124af-d335-4c42-b60a-fe578f69f7ed
+  cost {X}{U}{R}
+  type Sorcery
+  spell: exile top X cards; create count foreach land card exiled this way "Treasure"; draw count foreach blue card exiled this way cards; deal count foreach red card exiled this way damage to each opponent
+}
