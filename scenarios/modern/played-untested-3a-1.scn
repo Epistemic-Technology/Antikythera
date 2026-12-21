@@ -1,0 +1,729 @@
+# played-untested-3a-1: Modern cards in 5 to 19 recent tournament decks
+# that fewer than three scenarios mentioned (2026-12-20), most played first.
+
+# ---- Dispatch ----------------------------------------------------------------
+# "Tap target creature. / Metalcraft — If you control three or more
+# artifacts, exile that creature."
+
+scenario "Dispatch: without metalcraft it only taps the creature" {
+  battlefield A: "Plains", "Ornithopter", "Memnite"
+  hand A: "Dispatch"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dispatch" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert tapped "Hill Giant"
+  assert graveyard A contains "Dispatch"
+}
+
+# Ruling: with three or more artifacts as it resolves, the creature is tapped,
+# then exiled. Artifact lands count (CR 702 none; Darksteel Citadel is an
+# artifact, CR 301.1).
+scenario "Dispatch: with three artifacts, an artifact land among them, it exiles" {
+  battlefield A: "Plains", "Ornithopter", "Memnite", "Darksteel Citadel"
+  hand A: "Dispatch"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dispatch" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert exile B contains "Hill Giant"
+}
+
+# Metalcraft is checked as Dispatch resolves (CR 608.2c; the ruling says
+# "when Dispatch resolves"): an artifact destroyed in response turns it off.
+scenario "Dispatch: an artifact destroyed in response leaves it a tap" {
+  battlefield A: "Plains", "Ornithopter", "Memnite", "Darksteel Citadel"
+  hand A: "Dispatch"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand B: "Shatter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dispatch" targeting "Hill Giant"
+  turn 1 B: cast "Shatter" targeting "Ornithopter" in response to "Dispatch"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert battlefield B contains "Hill Giant"
+  assert tapped "Hill Giant"
+}
+
+# ---- Seam Rip ----------------------------------------------------------------
+# "When this enchantment enters, exile target nonland permanent an opponent
+# controls with mana value 2 or less until this enchantment leaves the
+# battlefield."
+
+scenario "Seam Rip: exiles a two-drop until it leaves, then the card returns" {
+  battlefield A: "Plains"
+  hand A: "Seam Rip"
+  battlefield B: "Grizzly Bears", "Forest", "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seam Rip"
+  turn 1 A: trigger "Seam Rip" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  turn 2 B: cast "Disenchant" targeting "Seam Rip"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Seam Rip"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# CR 610.3c: if Seam Rip leaves the battlefield before its enters ability
+# resolves, the target isn't exiled at all.
+scenario "Seam Rip: destroyed in response to its trigger, nothing is exiled" {
+  battlefield A: "Plains"
+  hand A: "Seam Rip"
+  battlefield B: "Grizzly Bears", "Forest", "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seam Rip"
+  turn 1 A: trigger "Seam Rip" targeting "Grizzly Bears"
+  turn 1 B: cast "Disenchant" targeting "Seam Rip" in response to trigger "Seam Rip"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Seam Rip"
+  assert battlefield B contains "Grizzly Bears"
+  assert exile B lacks "Grizzly Bears"
+}
+
+scenario "Seam Rip: a three-drop is not a target" {
+  battlefield A: "Plains"
+  hand A: "Seam Rip"
+  battlefield B: "Kitchen Finks", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seam Rip"
+  illegal turn 1 A: trigger "Seam Rip" targeting "Kitchen Finks"
+  turn 1 A: trigger "Seam Rip" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Ornithopter"
+  assert battlefield B contains "Kitchen Finks"
+}
+
+scenario "Seam Rip: its controller's own permanent is not a target" {
+  battlefield A: "Plains", "Memnite"
+  hand A: "Seam Rip"
+  battlefield B: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seam Rip"
+  illegal turn 1 A: trigger "Seam Rip" targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Memnite"
+  assert exile B contains "Ornithopter"
+}
+
+# CR 111.7, 111.8: a token that leaves the battlefield ceases to exist, so it
+# never comes back.
+scenario "Seam Rip: an exiled token does not return" {
+  battlefield A: "Plains"
+  hand A: "Seam Rip"
+  battlefield B: "Soldier", "Forest", "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seam Rip"
+  turn 1 A: trigger "Seam Rip" targeting "Soldier"
+  turn 2 B: cast "Disenchant" targeting "Seam Rip"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Seam Rip"
+  assert battlefield B lacks "Soldier"
+}
+
+# ---- Talisman of Creativity / Conviction / Indulgence --------------------------
+# "{T}: Add {C}. / {T}: Add {U} or {R}. This artifact deals 1 damage to you."
+
+scenario "Talisman of Creativity: colored mana costs 1 life" {
+  battlefield A: "Talisman of Creativity"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 19
+  assert tapped "Talisman of Creativity"
+}
+
+scenario "Talisman of Creativity: colorless mana is free" {
+  battlefield A: "Talisman of Creativity"
+  hand A: "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert life A 20
+}
+
+scenario "Talisman of Conviction: {W} costs 1 life" {
+  battlefield A: "Talisman of Conviction"
+  hand A: "Path to Exile"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert life A 19
+}
+
+scenario "Talisman of Indulgence: {B} costs 1 life and pays for a black spell" {
+  battlefield A: "Talisman of Indulgence"
+  hand A: "Fatal Push"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 19
+}
+
+# ---- Boil --------------------------------------------------------------------
+# "Destroy all Islands."
+
+# Islands are lands with the subtype Island (CR 205.3i), basic or not: Steam
+# Vents is one, Castle Vantress (no land type) is not.
+scenario "Boil: at the end of the opponent's turn it destroys every Island, shock lands too" {
+  battlefield A: 4 "Mountain"
+  hand A: "Boil"
+  battlefield B: 2 "Island", "Steam Vents", "Castle Vantress", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Boil"
+  run_to turn 3 upkeep
+  assert graveyard B contains 2 "Island"
+  assert graveyard B contains "Steam Vents"
+  assert battlefield B contains "Castle Vantress"
+  assert battlefield B contains "Swamp"
+}
+
+scenario "Boil: its caster's own Islands go too" {
+  battlefield A: 4 "Mountain", "Steam Vents"
+  hand A: "Boil"
+  battlefield B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boil"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Steam Vents"
+  assert graveyard B contains "Island"
+}
+
+# ---- Mystic Forge ------------------------------------------------------------
+# "You may look at the top card of your library any time. / You may cast
+# artifact spells and colorless spells from the top of your library. / {T},
+# Pay 1 life: Exile the top card of your library."
+
+scenario "Mystic Forge: the top card is known and an artifact there may be cast" {
+  battlefield A: "Mystic Forge", "Island"
+  library A: "Bonesplitter", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check known A "Bonesplitter"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert known A "Island"
+}
+
+# A colorless spell needn't be an artifact (Thought-Knot Seer is colorless,
+# CR 105.2c); a colored nonartifact card on top is not castable.
+scenario "Mystic Forge: a colorless creature is castable from the top, Lightning Bolt is not" {
+  battlefield A: "Mystic Forge", 4 "Wastes", "Mountain"
+  library A: "Lightning Bolt", "Thought-Knot Seer", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: activate "Mystic Forge"
+  turn 1 A: wait
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert battlefield A contains "Thought-Knot Seer"
+  assert life A 19
+  assert tapped "Mystic Forge"
+}
+
+# They are artifact and colorless spells; a land is not a spell, so an
+# artifact land or Wastes on top can't be played from there (CR 305.1).
+scenario "Mystic Forge: an artifact land on top can't be played" {
+  battlefield A: "Mystic Forge"
+  hand A: "Island"
+  library A: "Darksteel Citadel", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: play "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert library A contains "Darksteel Citadel"
+}
+
+# ---- Heroic Intervention -----------------------------------------------------
+# "Permanents you control gain hexproof and indestructible until end of turn."
+
+scenario "Heroic Intervention: creatures survive Wrath of God" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Tarmogoyf"
+  hand A: "Heroic Intervention"
+  battlefield B: 4 "Plains", "Hill Giant"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of God"
+  turn 2 A: cast "Heroic Intervention" in response to "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Tarmogoyf"
+  assert graveyard B contains "Hill Giant"
+}
+
+# Hexproof makes the opponent's targeted spell lose its only target (CR
+# 702.11b, 608.2b); lands and artifacts gain it too.
+scenario "Heroic Intervention: a removal spell in the stack is countered on resolution" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Ornithopter"
+  hand A: "Heroic Intervention"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shatter" targeting "Ornithopter"
+  turn 2 A: cast "Heroic Intervention" in response to "Shatter"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert graveyard B contains "Shatter"
+}
+
+# Indestructible doesn't stop -X/-X (CR 704.5f): Toxic Deluge still kills.
+scenario "Heroic Intervention: Toxic Deluge still kills" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  hand A: "Heroic Intervention"
+  battlefield B: 3 "Swamp"
+  hand B: "Toxic Deluge"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Toxic Deluge" x 2
+  turn 2 A: cast "Heroic Intervention" in response to "Toxic Deluge"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# CR 611.2c: a creature that enters after it resolves isn't affected.
+scenario "Heroic Intervention: a creature entering afterwards is not protected" {
+  battlefield A: 4 "Forest"
+  hand A: "Heroic Intervention", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heroic Intervention"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# "Until end of turn": the next turn the opponent's removal works.
+scenario "Heroic Intervention: the protection ends with the turn" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  hand A: "Heroic Intervention"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heroic Intervention"
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# ---- Scout for Survivors -----------------------------------------------------
+# "Return up to three target creature cards with total mana value 3 or less
+# from your graveyard to the battlefield. Put a +1/+1 counter on each of
+# them."
+
+scenario "Scout for Survivors: three one-drops come back with a counter each" {
+  battlefield A: 3 "Plains"
+  hand A: "Scout for Survivors"
+  graveyard A: "Ornithopter", "Memnite", "Wild Nacatl", "Thraben Inspector"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scout for Survivors" targeting "Memnite", "Wild Nacatl", "Thraben Inspector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Memnite"
+  assert battlefield A contains "Wild Nacatl"
+  assert battlefield A contains "Thraben Inspector"
+  assert counters "Memnite" +1/+1 1
+  assert counters "Wild Nacatl" +1/+1 1
+  assert counters "Thraben Inspector" +1/+1 1
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Scout for Survivors: targets totalling more than 3 are refused" {
+  battlefield A: 3 "Plains"
+  hand A: "Scout for Survivors"
+  graveyard A: "Grizzly Bears", "Wild Nacatl", "Thraben Inspector"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Scout for Survivors" targeting "Grizzly Bears", "Wild Nacatl", "Thraben Inspector"
+  run_to turn 1 postcombat_main
+}
+
+# CR 608.2b: a target exiled in response isn't returned; the rest are.
+scenario "Scout for Survivors: a target exiled in response stays gone, the others return" {
+  battlefield A: 3 "Plains"
+  hand A: "Scout for Survivors"
+  graveyard A: "Grizzly Bears", "Memnite"
+  battlefield B: "Relic of Progenitus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scout for Survivors" targeting "Grizzly Bears", "Memnite"
+  turn 1 B: activate "Relic of Progenitus" targeting player A in response to "Scout for Survivors"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Memnite"
+  assert counters "Memnite" +1/+1 1
+}
+
+# ---- Fountainport ------------------------------------------------------------
+# "{T}: Add {C}. / {2}, {T}, Sacrifice a token: Draw a card. / {3}, {T}, Pay 1
+# life: Create a 1/1 blue Fish creature token. / {4}, {T}: Create a Treasure
+# token."
+
+scenario "Fountainport: sacrifice a token to draw a card" {
+  battlefield A: "Fountainport", 2 "Island", "Clue"
+  library A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountainport" ability 1 sacrificing "Clue"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert battlefield A lacks "Clue"
+  assert tapped "Fountainport"
+}
+
+scenario "Fountainport: a nontoken creature can't pay the sacrifice" {
+  battlefield A: "Fountainport", 2 "Island", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Fountainport"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Memnite"
+}
+
+scenario "Fountainport: a Fish for {3} and 1 life, a Treasure for {4}" {
+  battlefield A: "Fountainport", 7 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountainport" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Fish"
+  assert life A 19
+  turn 3 A: activate "Fountainport" ability 3
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Treasure"
+}
+
+# ---- Sheltered Thicket -------------------------------------------------------
+# "({T}: Add {R} or {G}.) / This land enters tapped. / Cycling {2}"
+
+scenario "Sheltered Thicket: a Mountain Forest a fetch land finds, entering tapped" {
+  battlefield A: "Wooded Foothills"
+  library A: "Sheltered Thicket", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wooded Foothills"
+  turn 1 A: choose "Sheltered Thicket"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sheltered Thicket"
+  assert tapped "Sheltered Thicket"
+  assert is "Sheltered Thicket" mountain
+  assert is "Sheltered Thicket" forest
+  assert life A 19
+}
+
+scenario "Sheltered Thicket: cycled for {2}" {
+  battlefield A: 2 "Mountain"
+  hand A: "Sheltered Thicket"
+  library A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sheltered Thicket"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sheltered Thicket"
+  assert hand A contains "Lightning Bolt"
+}
+
+# ---- Jeskai Ascendancy -------------------------------------------------------
+# "Whenever you cast a noncreature spell, creatures you control get +1/+1
+# until end of turn. Untap those creatures. / Whenever you cast a noncreature
+# spell, you may draw a card. If you do, discard a card."
+
+scenario "Jeskai Ascendancy: a noncreature spell pumps and untaps, and loots" {
+  battlefield A: "Jeskai Ascendancy", "Llanowar Elves" tapped, "Mountain"
+  hand A: "Lightning Bolt", "Island"
+  library A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main A: discard "Island"
+  run_to turn 1 postcombat_main
+  assert untapped "Llanowar Elves"
+  assert pt "Llanowar Elves" 2 2
+  assert hand A contains "Opt"
+  assert graveyard A contains "Island"
+  assert life B 17
+}
+
+scenario "Jeskai Ascendancy: a creature spell triggers neither ability" {
+  battlefield A: "Jeskai Ascendancy", "Llanowar Elves" tapped, 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Llanowar Elves"
+  assert pt "Llanowar Elves" 1 1
+  assert library A contains "Opt"
+}
+
+# "You may draw a card. If you do, discard a card": declining draws nothing
+# and discards nothing.
+scenario "Jeskai Ascendancy: declining the loot keeps the hand as it is" {
+  battlefield A: "Jeskai Ascendancy", "Mountain"
+  hand A: "Lightning Bolt", "Island"
+  library A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: decline "Jeskai Ascendancy"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert library A contains "Opt"
+}
+
+# ---- Royal Treatment ---------------------------------------------------------
+# "Target creature you control gains hexproof until end of turn. Create a
+# Royal Role token attached to that creature. (... Enchanted creature gets
+# +1/+1 and has ward {1}.)"
+
+scenario "Royal Treatment: in response to a Bolt, the Bolt fizzles and the creature has a Royal Role" {
+  battlefield A: "Forest", "Grizzly Bears"
+  hand A: "Royal Treatment"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Royal Treatment" targeting "Grizzly Bears" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert pt "Grizzly Bears" 3 3
+  assert battlefield A contains "Royal"
+  assert attached "Royal" to "Grizzly Bears"
+}
+
+# After the hexproof ends, the Role's ward {1} still taxes targeting (CR
+# 702.21a); unpaid, the spell is countered.
+scenario "Royal Treatment: next turn ward {1} counters an unpaid removal spell" {
+  battlefield A: "Forest", "Grizzly Bears"
+  hand A: "Royal Treatment"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Royal Treatment" targeting "Grizzly Bears"
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# CR 303.7: a player who'd control a second Role on the creature puts the
+# older one into the graveyard. A token leaving the battlefield ceases to
+# exist (CR 111.8).
+scenario "Royal Treatment: a second Role on the creature replaces the first" {
+  battlefield A: "Forest", "Forest", "Grizzly Bears"
+  hand A: 2 "Royal Treatment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Royal Treatment" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Royal Treatment" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Royal"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Royal Treatment: an opponent's creature is not a legal target" {
+  battlefield A: "Forest"
+  hand A: "Royal Treatment"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Royal Treatment" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# ---- Acidic Slime ------------------------------------------------------------
+# "Deathtouch / When this creature enters, destroy target artifact,
+# enchantment, or land."
+
+scenario "Acidic Slime: enters and destroys a land" {
+  battlefield A: 5 "Forest"
+  hand A: "Acidic Slime"
+  battlefield B: "Urza's Tower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Acidic Slime"
+  turn 1 A: trigger "Acidic Slime" targeting "Urza's Tower"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Urza's Tower"
+}
+
+scenario "Acidic Slime: a creature is not a target, an enchantment is" {
+  battlefield A: 5 "Forest"
+  hand A: "Acidic Slime"
+  battlefield B: "Grizzly Bears", "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Acidic Slime"
+  illegal turn 1 A: trigger "Acidic Slime" targeting "Grizzly Bears"
+  turn 1 A: trigger "Acidic Slime" targeting "Rest in Peace"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Rest in Peace"
+}
+
+scenario "Acidic Slime: deathtouch kills a big blocker" {
+  battlefield A: "Acidic Slime"
+  battlefield B: "Tarmogoyf"
+  graveyard A: "Forest", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Acidic Slime"
+  turn 1 B: block "Acidic Slime" with "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert graveyard A contains "Acidic Slime"
+}
+
+# ---- Castle Vantress ---------------------------------------------------------
+# "This land enters tapped unless you control an Island. / {T}: Add {U}. /
+# {2}{U}{U}, {T}: Scry 2."
+
+scenario "Castle Vantress: untapped beside a nonbasic Island" {
+  battlefield A: "Steam Vents"
+  hand A: "Castle Vantress"
+  start turn 1 A precombat_main
+  turn 1 A: play "Castle Vantress"
+  run_to turn 1 postcombat_main
+  assert untapped "Castle Vantress"
+}
+
+scenario "Castle Vantress: tapped without an Island" {
+  battlefield A: "Mountain"
+  hand A: "Castle Vantress"
+  start turn 1 A precombat_main
+  turn 1 A: play "Castle Vantress"
+  run_to turn 1 postcombat_main
+  assert tapped "Castle Vantress"
+}
+
+scenario "Castle Vantress: scry 2 at the end of the opponent's turn" {
+  battlefield A: "Castle Vantress", 4 "Island"
+  library A: "Mountain", "Lightning Bolt", "Opt"
+  start turn 2 B precombat_main
+  turn 2 end A: activate "Castle Vantress"
+  turn 2 end A: scry "Mountain"
+  run_to turn 3 precombat_main
+  assert hand A contains "Lightning Bolt"
+  assert library A contains "Mountain"
+}
+
+# ---- Blossoming Defense ------------------------------------------------------
+# "Target creature you control gets +2/+2 and gains hexproof until end of
+# turn."
+
+scenario "Blossoming Defense: in response to a Bolt, the Bolt fizzles" {
+  battlefield A: "Forest", "Grizzly Bears"
+  hand A: "Blossoming Defense"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Blossoming Defense" targeting "Grizzly Bears" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 4
+  assert damage "Grizzly Bears" 0
+  run_to turn 3 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+# Hexproof stops only opponents (CR 702.11b): a sweeper still kills.
+scenario "Blossoming Defense: +2/+2 saves from Anger of the Gods only if toughness gets past 3" {
+  battlefield A: "Forest", "Grizzly Bears", "Wild Nacatl"
+  hand A: "Blossoming Defense"
+  battlefield B: 3 "Mountain"
+  hand B: "Anger of the Gods"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Anger of the Gods"
+  turn 2 A: cast "Blossoming Defense" targeting "Grizzly Bears" in response to "Anger of the Gods"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Wild Nacatl"
+}
+
+# ---- Lotus Cobra -------------------------------------------------------------
+# "Landfall — Whenever a land you control enters, add one mana of any color."
+
+scenario "Lotus Cobra: a fetch land gives two landfalls, mana for a three-drop with two lands" {
+  battlefield A: "Lotus Cobra", "Forest"
+  hand A: "Misty Rainforest", "Kitchen Finks"
+  library A: "Breeding Pool", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Misty Rainforest"
+  turn 1 A: choose white
+  turn 1 A: activate "Misty Rainforest"
+  turn 1 A: choose "Breeding Pool"
+  turn 1 A: decline "Breeding Pool"
+  turn 1 A: choose white
+  turn 1 A: cast "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kitchen Finks"
+  assert life A 21
+}
+
+scenario "Lotus Cobra: an opponent's land doesn't trigger it" {
+  battlefield A: "Lotus Cobra"
+  hand A: "Grizzly Bears"
+  battlefield B: "Forest"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+# ---- True Ancestry -----------------------------------------------------------
+# "Return up to one target permanent card from your graveyard to your hand.
+# Create a Clue token."
+
+scenario "True Ancestry: returns a permanent card and makes a Clue" {
+  battlefield A: 2 "Forest"
+  hand A: "True Ancestry"
+  graveyard A: "Tarmogoyf", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "True Ancestry" targeting "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Tarmogoyf"
+  assert battlefield A contains "Clue"
+}
+
+scenario "True Ancestry: an instant card is not a target; with no target it still makes a Clue" {
+  battlefield A: 2 "Forest"
+  hand A: "True Ancestry"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "True Ancestry" targeting "Lightning Bolt"
+  turn 1 A: cast "True Ancestry" targeting none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Clue"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# CR 608.2b: a spell whose only target is illegal as it resolves does nothing
+# at all, so no Clue.
+scenario "True Ancestry: its target exiled in response, it does nothing, not even the Clue" {
+  battlefield A: 2 "Forest"
+  hand A: "True Ancestry"
+  graveyard A: "Tarmogoyf"
+  battlefield B: "Relic of Progenitus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "True Ancestry" targeting "Tarmogoyf"
+  turn 1 B: activate "Relic of Progenitus" targeting player A in response to "True Ancestry"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Tarmogoyf"
+  assert battlefield A lacks "Clue"
+  assert graveyard A contains "True Ancestry"
+}
+
+# A Lesson: learn fetches it from outside the game (CR 701.48a).
+scenario "True Ancestry: learned from the sideboard with Eyetwitch" {
+  battlefield A: "Eyetwitch", "Mountain"
+  hand A: "Lightning Bolt"
+  sideboard A: "True Ancestry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Eyetwitch"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Eyetwitch"
+  assert hand A contains "True Ancestry"
+}
