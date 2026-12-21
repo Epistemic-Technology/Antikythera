@@ -1,0 +1,8 @@
+card "Long-Lost Lances" {
+  oracle_id 0eaec4ec-0f50-4470-a7bf-acd8c6c52dc2
+  cost {2}
+  type Artifact — Equipment
+  static equipped creature: +2/+0
+  static during your turn, creature you control with Equipment late: has first strike, vigilance
+  equip {2}
+}

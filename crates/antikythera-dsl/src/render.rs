@@ -6228,6 +6228,15 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if equipped_that {
         that(&mut s, " that's equipped", " that are equipped");
     }
+    // "a creature you control that's enchanted or equipped" (Reyav,
+    // Master Smith).
+    if f.status.enchanted_or_equipped {
+        that(
+            &mut s,
+            " that's enchanted or equipped",
+            " that are enchanted or equipped",
+        );
+    }
     if f.status.enchanted == Some(true) && f.enchanted_late {
         that(&mut s, " that's enchanted", " that are enchanted");
         // "enchanted by an Aura you control", "enchanted by Auras you

@@ -211,13 +211,16 @@ impl Work<'_> {
         // characteristics (`status_ok` would ask the cache being built).
         // "Modified" (CR 700.9) likewise asks what is attached (Upriser
         // Renegade's count of other modified creatures).
-        let attached =
-            filter.status.enchanted.is_some() || filter.status.equipped || filter.status.modified;
+        let attached = filter.status.enchanted.is_some()
+            || filter.status.equipped
+            || filter.status.enchanted_or_equipped
+            || filter.status.modified;
         let rest = if attached {
             let mut g = filter.clone();
             g.status.enchanted = None;
             g.status.aura_yours = false;
             g.status.equipped = false;
+            g.status.enchanted_or_equipped = false;
             g.status.modified = false;
             std::borrow::Cow::Owned(g)
         } else {
@@ -346,6 +349,9 @@ impl Work<'_> {
             .enchanted
             .is_none_or(|e| has(Subtype::AURA) == e)
             && (!filter.status.equipped || has(Subtype::EQUIPMENT))
+            && (!filter.status.enchanted_or_equipped
+                || has(Subtype::AURA)
+                || has(Subtype::EQUIPMENT))
             && (!filter.status.modified
                 || self
                     .state

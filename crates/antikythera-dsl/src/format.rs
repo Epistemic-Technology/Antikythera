@@ -9604,6 +9604,9 @@ fn filter_one(f: &Filter) -> String {
             .to_string(),
         );
     }
+    if f.status.enchanted_or_equipped {
+        words.push("with aura or equipment".to_string());
+    }
     if f.status.equipped && !(f.equipped_late && f.attacking) {
         words.push(if f.equipped_late {
             "with Equipment late".to_string()

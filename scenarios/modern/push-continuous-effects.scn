@@ -460,3 +460,85 @@ scenario "Gideon's Intervention: your own copy of the name still casts" {
   run_to turn 1 postcombat_main
   assert graveyard B contains "Grizzly Bears"
 }
+
+# Reyav, Master Smith: "Whenever a creature you control that's enchanted or
+# equipped attacks, that creature gains double strike until end of turn."
+scenario "Reyav, Master Smith: an equipped attacker gains double strike, a bare one doesn't" {
+  battlefield A: "Reyav, Master Smith", "Grizzly Bears", "Hill Giant", "Short Sword" on "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 3 postcombat_main
+  # Bears 3 twice, Giant 3 once.
+  assert life B 11
+}
+
+scenario "Reyav, Master Smith: an opponent's Aura on your creature counts (rulings)" {
+  battlefield A: "Reyav, Master Smith", "Grizzly Bears"
+  battlefield B: "Pacifism" on "Reyav, Master Smith", "Holy Strength" on "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 14
+}
+
+# Halvar, God of Battle: "Creatures you control that are enchanted or
+# equipped have double strike. At the beginning of each combat, you may
+# attach target Aura or Equipment attached to a creature you control to
+# target creature you control."
+scenario "Halvar, God of Battle: moves the Equipment, the new bearer has double strike" {
+  battlefield A: "Halvar, God of Battle // Sword of the Realms", "Grizzly Bears", "Hill Giant", "Short Sword" on "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 begin_combat A: trigger "Halvar, God of Battle" targeting "Short Sword", "Hill Giant"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert attached "Short Sword" to "Hill Giant"
+  assert has "Hill Giant" double_strike
+  assert has not "Grizzly Bears" double_strike
+  assert life B 12
+}
+
+scenario "Sword of the Realms: the equipped creature returns to hand when it dies" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand A: "Sword of the Realms"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sword of the Realms"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Sword of the Realms" targeting "Grizzly Bears"
+  turn 4 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+# Long-Lost Lances: "During your turn, creatures you control that are
+# equipped have first strike and vigilance."
+scenario "Long-Lost Lances: first strike and vigilance on your turn only" {
+  battlefield A: "Grizzly Bears", "Long-Lost Lances" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert untapped "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  run_to turn 4 precombat_main
+  assert has not "Grizzly Bears" first_strike
+}
+
+# Dogmeat, Ever Loyal: "When Dogmeat enters, mill five cards, then return
+# an Aura or Equipment card from your graveyard to your hand. Whenever a
+# creature you control that's enchanted or equipped attacks, create a Junk
+# token."
+scenario "Dogmeat, Ever Loyal: mills five and returns an Equipment; an equipped attacker makes Junk" {
+  battlefield A: "Mountain", "Forest", "Plains", "Grizzly Bears", "Short Sword" on "Grizzly Bears"
+  hand A: "Dogmeat, Ever Loyal"
+  library A: "Island", "Bonesplitter", "Island", "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dogmeat, Ever Loyal"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Bonesplitter"
+  assert battlefield A contains "Junk"
+}

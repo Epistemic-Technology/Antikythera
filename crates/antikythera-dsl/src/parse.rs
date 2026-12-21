@@ -31789,6 +31789,15 @@ impl P {
                     f.status.morph = true;
                     self.pos += 2;
                 }
+                // `with aura or equipment`: "that's enchanted or equipped"
+                // (Reyav, Master Smith).
+                "with"
+                    if self.at_words(&["with", "aura", "or", "equipment"])
+                        && !f.status.enchanted_or_equipped =>
+                {
+                    f.status.enchanted_or_equipped = true;
+                    self.pos += 4;
+                }
                 "with" | "without"
                     if self.word_at(1).as_deref() == Some("aura")
                         && f.status.enchanted.is_none() =>

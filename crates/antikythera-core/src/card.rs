@@ -1740,6 +1740,9 @@ pub struct StatusQuals {
     pub enchanted: Option<bool>,
     /// "equipped creature" (CR 301.5: an Equipment attached to it).
     pub equipped: bool,
+    /// "that's enchanted or equipped": an Aura or an Equipment attached to
+    /// it (Reyav, Master Smith).
+    pub enchanted_or_equipped: bool,
     /// "that entered this turn": its timestamp, the time it entered (CR
     /// 613.7e), is from this turn.
     pub entered_this_turn: bool,
@@ -2300,6 +2303,7 @@ impl StatusQuals {
             || self.has_activated
             || self.has_mana_ability
             || self.has_nonmana_activated
+            || self.enchanted_or_equipped
             || self.phyrexian_cost
             || self.no_x_cost
             || self.could_produce_c

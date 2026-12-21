@@ -7825,6 +7825,19 @@ impl GameState {
         {
             return false;
         }
+        // "that's enchanted or equipped".
+        if q.enchanted_or_equipped
+            && !(o.zone == Zone::Battlefield
+                && self.battlefield.iter().any(|a| {
+                    self.objects[*a].attached_to == Some(id)
+                        && self.characteristics(*a).is_some_and(|c| {
+                            c.has_subtype(crate::card::Subtype::AURA)
+                                || c.has_subtype(crate::card::Subtype::EQUIPMENT)
+                        })
+                }))
+        {
+            return false;
+        }
         if q.entered_this_turn
             && (o.zone != Zone::Battlefield || o.timestamp < self.turn_started_at)
         {

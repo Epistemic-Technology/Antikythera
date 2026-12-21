@@ -26,7 +26,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Targets and filters | 38 | 155 |
 | Triggered abilities | 60 | 235 |
 | Replacement and prevention | 24 | 104 |
-| Continuous effects and characteristics | 44 | 105 |
+| Continuous effects and characteristics | 44 | 104 |
 | Copying | 21 | 55 |
 | Zones, digs and searches | 71 | 257 |
 | Combat | 38 | 105 |
@@ -36,8 +36,8 @@ open faults are in `KNOWN-ISSUES.md`.
 | Players, life and multiplayer | 32 | 119 |
 | Keyword mechanics | 41 | 140 |
 | Choices and randomness | 33 | 111 |
-| Counts, conditions and one-off effects | 25 | 134 |
-| Wording families and the rest | 21 | 167 |
+| Counts, conditions and one-off effects | 25 | 133 |
+| Wording families and the rest | 21 | 163 |
 
 ## The features with the most cards waiting
 
@@ -864,15 +864,18 @@ open faults are in `KNOWN-ISSUES.md`.
   permanent of each color; the most common color; same name; six card types;
   all colors; {W}{U} spent. Cards: Spirit of Resistance; Tsabo's Assassin;
   Sulam Djinn; Winnow; Brothers Yamazaki; Sceptre of Eternal Glory; Happily
-  Ever After; Jenson Carthalion, Druid Exile; Mythos of Vadrok.
+  Ever After; Jenson Carthalion, Druid Exile; Mythos of Vadrok (parses as
+  `... if spent {W}{U}, until your next turn, those targets can't attack or
+  block and those targets gains can't activate`; the render still needs
+  "those permanents" for creature-or-planeswalker targets and "their
+  activated abilities" for the repeated subject).
 - **Text-changing effects.** [8] Changing color words or basic land types in
   an object's text. Cards: Spectral Shift; Crystal Spray; Magical Hack; Alter
   Reality; Glamerdye; Mind Bend; Swirl the Mists; Trait Doctoring.
-- **Conditions on attachments.** [6] Conditions that read what is or was
+- **Conditions on attachments.** [5] Conditions that read what is or was
   attached to an object: Auras attached, "if it was enchanted or equipped".
   Cards: Face of Divinity; Koll, the Forgemaster ("if it was enchanted or
-  equipped"); Kitsune Mystic; Halvar, God of Battle; Murderous Spoils; Timber
-  Paladin.
+  equipped"); Kitsune Mystic; Murderous Spoils; Timber Paladin.
 - **Statics and grants for cards in graveyards.** [6] Abilities removed from
   or granted to cards in graveyards, characteristics read from them, and
   "enchant card in a graveyard". Cards: Yixlid Jailer; Embalmer's Tools; Ashes
@@ -916,8 +919,11 @@ open faults are in `KNOWN-ISSUES.md`.
   duration. Cards: Sizzling Soloist.
 - **Spells that can't be countered this turn.** [1] "Can't be countered by
   blue or black spells this turn" and a turn-long "can't be the target of"
-  spells of given colors. Cards: Autumn's Veil (can't be countered by and
-  can't be the target of colored spells).
+  spells of given colors. Both are new turn-long player rules beside
+  `PlayerRuleKind::CreatureSpellsUncounterable` (Domri, Anarch of Bolas):
+  the counter check would read the countering spell's colors, the target
+  check the targeting spell's. Cards: Autumn's Veil (can't be countered by
+  and can't be the target of colored spells).
 - **Having the keywords of the cards exiled with this.** [3] The permanent has
   the keywords of the cards exiled with it, including families such as
   landwalk and protection. Cards: Death-Mask Duplicant; Eater of Virtue;
@@ -939,7 +945,13 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A conditional type added to a returned card or a target land.** [2] A type
   added to the object an effect just returned or targeted, under a condition.
   Cards: Captain's Hook; Voldaren Bloodcaster.
-- **Having all loyalty abilities of other planeswalkers.** [2] Cards: Nicol
+- **Having all loyalty abilities of other planeswalkers.** [2] A
+  loyalty-only sibling of `Modification::AddActivatedOf` (layers'
+  `activated_of`, keeping `is_loyalty` abilities) serves both. Kasmina's -8
+  also needs "shares a color with this planeswalker" in a search filter
+  (`Same { of: Source, what: Color }` exists only for hexproof from); Bolas's
+  +1 needs "each opponent exiles a card from their hand or a permanent they
+  control" (each chooses in turn order, then all are exiled). Cards: Nicol
   Bolas, Dragon-God; Kasmina, Enigma Sage.
 - **`same has for` with landwalk and protection families or a graveyard
   condition.** [2] Cards: Concerted Effort; Bleeding Effect.
@@ -2064,13 +2076,13 @@ open faults are in `KNOWN-ISSUES.md`.
   sacrificed, and `if additional cost paid` is false for it); Pharika's Spawn;
   Dragon's Fire; Shilgengar, Sire of Famine; Profaner of the Dead (the
   exploited creature's toughness).
-- **Aura and Equipment attachments.** [11] Attaching, moving and reattaching
+- **Aura and Equipment attachments.** [10] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
   what they are attached to. Cards: Academy Researchers; Artificer's Hex;
   Bronzehide Lion; Daybreak Coronet; Glamer Spinners (all Auras on a permanent
   moved to another with the same controller); Simic Guildmage; Nettlevine
-  Blight; Umbra Mystic; Murderous Spoils; Halvar, God of Battle // Sword of
-  the Realms; Miracle Worker (an Aura attached to a creature you control).
+  Blight; Umbra Mystic; Murderous Spoils; Miracle Worker (an Aura attached to
+  a creature you control).
 - **Conditions the language lacks, one per card.** [7] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
   ("nine or more lands with different names"); Acererak the Archlich ("if you
@@ -2191,16 +2203,14 @@ open faults are in `KNOWN-ISSUES.md`.
   copy"); Spellbinder (the same); Sneak Attack ("that creature" for "the
   creature" or "the token"); Gyrus, Waker of Corpses (the same); Loki, God of
   Lies ("those creatures" for a single target); Energy Arc (the same).
-- **Filter wordings.** [14] *(wording)* The order and form of the qualities in
+- **Filter wordings.** [10] *(wording)* The order and form of the qualities in
   a filter. Cards: Herald's Horn (the quality after "you cast", as in
   "Creature spells you cast of the chosen type"); Imoti, Celebrant of Bounty;
   Archon of Valor's Reach; Psychic Allergy; Renewed Solidarity; Dauthi
-  Warlord; Long-Lost Lances ("creatures you control that are equipped" or
-  "enchanted or equipped"); Reyav, Master Smith (the same); Dogmeat, Ever
-  Loyal (the same); Halvar, God of Battle (the same); Scrap Trawler (the
-  placement of "with lesser mana value"); Kozilek, the Great Distortion (the
-  filter on its discard cost); Alistair, the Brigadier ("historic permanents"
-  in a count); Academy Elite ("instant and sorcery cards" in a count).
+  Warlord; Scrap Trawler (the placement of "with lesser mana value"); Kozilek,
+  the Great Distortion (the filter on its discard cost); Alistair, the
+  Brigadier ("historic permanents" in a count); Academy Elite ("instant and
+  sorcery cards" in a count).
 - **Commander wordings.** [13] *(wording)* Phrases about commanders that the
   renderer does not print as Oracle does. Cards: Jeska's Will ("if you control
   a commander as you cast this spell"); Akroma's Will (the same); Klauth's
