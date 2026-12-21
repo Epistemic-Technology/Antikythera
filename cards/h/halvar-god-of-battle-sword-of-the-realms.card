@@ -1,0 +1,16 @@
+card "Halvar, God of Battle // Sword of the Realms" {
+  oracle_id acfc3e07-757f-4ccf-a65e-bee07ce87f40
+  layout modal_dfc
+  cost {2}{W}{W}
+  type Legendary Creature — God
+  pt 4/4
+  static creature you control with aura or equipment: has double strike
+  triggered at beginning of each combat: you may attach target Aura or Equipment attached to your creature to target creature you control
+  face "Sword of the Realms" {
+    cost {1}{W}
+    type Legendary Artifact — Equipment
+    static equipped creature: +2/+0, has vigilance
+    triggered whenever equipped creature dies: return it to owner's hand
+    equip {1}{W}
+  }
+}

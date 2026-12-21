@@ -6232,6 +6232,15 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if equipped_that {
         that(&mut s, " that's equipped", " that are equipped");
     }
+    // "a creature you control that's enchanted or equipped" (Reyav,
+    // Master Smith).
+    if f.status.enchanted_or_equipped {
+        that(
+            &mut s,
+            " that's enchanted or equipped",
+            " that are enchanted or equipped",
+        );
+    }
     if f.status.enchanted == Some(true) && f.enchanted_late {
         that(&mut s, " that's enchanted", " that are enchanted");
         // "enchanted by an Aura you control", "enchanted by Auras you
@@ -9178,6 +9187,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "creature that convoked it".to_string(),
             "creatures that convoked it".to_string(),
         ),
+        CountExpr::TriggerYourAuras => (
+            "Aura you controlled that was attached to it".to_string(),
+            "Auras you controlled that were attached to it".to_string(),
+        ),
         CountExpr::DifferentlyNamed(f) => {
             return format!(
                 "the number of differently named {}",
@@ -10818,6 +10831,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("{kind}counter on {}", filter_phrase(f, card, true)),
                 format!("{kind}counters on {}", filter_phrase(f, card, true)),
             )
+        }
+        CountExpr::KeywordsAmong(ks, f) => {
+            let found = format!(
+                "abilities from among {} found among {}",
+                keywords_list(ks),
+                filter_phrase(f, card, true)
+            );
+            (found.clone(), found)
         }
         CountExpr::CounterKindsAmong(f) => (
             format!("kind of counter among {}", filter_phrase(f, card, true)),
@@ -17575,8 +17596,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let mut c = counters(*count, *kind);
             // "Earthbend 1. If that spell is a Lesson, put an additional
             // +1/+1 counter on that land."
-            if *kind == CounterKind::PlusOnePlusOne
-                && matches!(to, Recipient::ThatTarget(i) if ctx.earthbent == Some(*i))
+            // "Whenever one or more +1/+1 counters are put on this
+            // permanent, put an additional +1/+1 counter on it." (Cursed
+            // Wombat): more of the triggering kind on the source.
+            let more_here = *to == Recipient::Source
+                && matches!(ctx.trigger, Some(Trigger::CountersPut {
+                    obj: TriggerObj::This,
+                    kind: k,
+                }) if k == kind);
+            if more_here
+                || *kind == CounterKind::PlusOnePlusOne
+                    && matches!(to, Recipient::ThatTarget(i) if ctx.earthbent == Some(*i))
             {
                 c = match c.split_once(' ') {
                     Some(("a", rest)) => format!("an additional {rest}"),
@@ -28724,6 +28754,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
             ..
         } => Clause::imperative("spells you control can't be countered this turn".to_string()),
+        // "Creature spells you cast this turn can't be countered." (Domri,
+        // Anarch of Bolas).
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable,
+            ..
+        } => Clause::imperative(
+            "creature spells you cast this turn can't be countered".to_string(),
+        ),
         Effect::PlayerRule { who, kind } => {
             // "Your opponents can't gain life this turn." (Atarka's
             // Command).
@@ -31151,6 +31189,37 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
                 skip = true;
                 continue;
             }
+        }
+        // "That token gains haste until end of turn and attacks this
+        // combat if able." (Legion Warboss): one subject's two clauses
+        // with a duration each, a sentence each in the DSL (the second
+        // lasting until end of combat, CR 500.5a).
+        if let Some(n) = ss.get(i + 1)
+            && !n.para
+            && n.label.is_none()
+            && s.label.is_none()
+            && !n.then_first
+            && s.lasting.is_none()
+            && n.lasting == Some(antikythera_core::card::Lasting::EndOfCombat)
+            && matches!(
+                s.effects.as_slice(),
+                [Effect::Grant {
+                    to: Recipient::CreatedThatToken,
+                    ..
+                }]
+            )
+            && let head = sentence(&sentence_text(s, ctx))
+            && let Some(h) = head.strip_suffix(" until end of turn.")
+            && let Some(subject) = h.strip_prefix("That token ").map(|_| "That token ")
+            && let next = sentence(&sentence_text(n, ctx))
+            && let Some(t) = next.strip_prefix(subject)
+        {
+            if i > 0 {
+                out.push(if s.para { '\n' } else { ' ' });
+            }
+            let _ = write!(out, "{h} until end of turn and {t}");
+            skip = true;
+            continue;
         }
         // "Incubate 2 five times, then transform all Incubator tokens you
         // control." (Elesh Norn // The Argent Etchings): the same keyword
@@ -36277,6 +36346,9 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             "{} protection from each mana value of the chosen quality",
             v("has", "have")
         ),
+        Mod::ProtectionFromChosenType => {
+            format!("{} protection from the chosen card type", v("has", "have"))
+        }
         Mod::ProtectionFromColorsYouControl => format!(
             "{} protection from each color among permanents you control",
             v("has", "have")
@@ -37230,6 +37302,22 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     // your opponents cast that target this permanent cost
                     // {1} more to cast.\"" (Callaphe, Beloved of the Sea):
                     // holders of two types are permanents.
+                    return format!(
+                        "{} {}",
+                        if plural_form { "have" } else { "has" },
+                        quoted_as(a, card, &[], lookup)
+                    );
+                } else if filter.types.is_empty()
+                    && filter.subtypes.is_empty()
+                    && filter.any_types.is_empty()
+                    && filter.or.is_none()
+                    && !filter.enchanted
+                    && filter.relation != Relation::This
+                    && filter.who.is_some()
+                {
+                    // "Permanents you control have \"Whenever one or more
+                    // +1/+1 counters are put on this permanent, ...\""
+                    // (Cursed Wombat).
                     return format!(
                         "{} {}",
                         if plural_form { "have" } else { "has" },
@@ -38297,6 +38385,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 // Impossible).
                 CountExpr::ThoseStillExiled if *n == 1 => {
                     "any of those cards remain exiled".to_string()
+                }
+                // "it devoured a creature" (Hellkite Hatchling).
+                CountExpr::Devoured(f) if *n == 1 => {
+                    format!(
+                        "it devoured {}",
+                        with_article(&filter_phrase(f, card, false))
+                    )
                 }
                 // "its controller has seven or more cards in their
                 // graveyard" (So Tiny): the enchanted creature's.
@@ -45579,16 +45674,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::format::lock_zones_words(*zones, "and")
         ),
         // "Players can't cast spells from graveyards or libraries."
-        Ability::CantCastFrom { filter, zones } => {
+        Ability::CantCastFrom {
+            filter,
+            zones,
+            activate,
+        } => {
             let s = spells_subject(filter, card);
             let mut cs = s.chars();
             let lower = cs.next().map_or_else(String::new, |c| {
                 c.to_lowercase().chain(cs).collect::<String>()
             });
-            format!(
-                "Players can't cast {lower} from {}.",
-                crate::format::lock_zones_words(*zones, "or")
-            )
+            let zones = crate::format::lock_zones_words(*zones, "or");
+            if *activate {
+                // "Players can't cast spells from graveyards or activate
+                // abilities of cards in graveyards." (Ashes of the
+                // Abhorrent).
+                format!(
+                    "Players can't cast {lower} from {zones} or activate abilities of cards in {zones}."
+                )
+            } else {
+                format!("Players can't cast {lower} from {zones}.")
+            }
         }
         // "Each player can't cast more than one noncreature spell each
         // turn." (CR 101.2).
@@ -45856,6 +45962,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::ProtectionFromOpponents => {
                     "you have protection from each of your opponents".to_string()
                 }
+                K::NoLoyaltyAbilities => {
+                    "players can't activate planeswalkers' loyalty abilities".to_string()
+                }
+                K::ProtectionFromChosen { name: true } => {
+                    "you have protection from the chosen card name".to_string()
+                }
+                K::ProtectionFromChosen { name: false } => {
+                    "you have protection from the chosen card type".to_string()
+                }
                 K::EnchantedUntargetable(ban) => format!(
                     "enchanted {} can't be the target of {}",
                     enchanted_noun(card),
@@ -45971,6 +46086,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::NoOpponentSacrifice => {
                     "spells and abilities your opponents control can't cause you to sacrifice permanents"
+                        .to_string()
+                }
+                K::NoOpponentDiscardOrSacrifice => {
+                    "spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents"
                         .to_string()
                 }
                 K::DamageAsInfect => {

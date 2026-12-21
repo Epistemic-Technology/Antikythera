@@ -1,0 +1,7 @@
+card "Boros Battleshaper" {
+  oracle_id cf5bf1ef-e40b-4fb5-8148-d4ca7a307501
+  cost {5}{R}{W}
+  type Creature — Minotaur Soldier
+  pt 5/5
+  triggered at beginning of each combat: up to 1 target creature gains attacks each combat if able and blocks each combat if able and up to 1 target creature can't attack or block until end of combat
+}

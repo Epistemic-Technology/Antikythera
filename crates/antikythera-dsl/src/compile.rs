@@ -2611,7 +2611,19 @@ impl Compiler<'_> {
                             Mod::AddKeywords(ks) if ks.as_slice() == [Keyword::Shroud] => {
                                 antikythera_core::card::PlayerStaticKind::Shroud
                             }
-                            _ => return self.err("`you and ...`: only hexproof or shroud"),
+                            // "You and creatures you control have
+                            // protection from the chosen card type."
+                            // (Serra's Emissary).
+                            Mod::ProtectionFromChosenType => {
+                                antikythera_core::card::PlayerStaticKind::ProtectionFromChosen {
+                                    name: false,
+                                }
+                            }
+                            _ => {
+                                return self.err(
+                                    "`you and ...`: only hexproof, shroud or protection from chosen card type",
+                                );
+                            }
                         };
                         b = b.ability(self.ability(&Ability::PlayerStatic {
                             kind,
@@ -4643,6 +4655,7 @@ impl Compiler<'_> {
             A::MostSameNamed(f) => C::MostSameNamed(self.filter(f)),
             A::Devoured(f) => C::Devoured(self.filter(f)),
             A::Convoked => C::Convoked,
+            A::TriggerYourAuras => C::TriggerYourAuras,
             A::Party => {
                 // CR 700.8: "up to one each of Cleric, Rogue, Warrior, and
                 // Wizard".
@@ -4946,6 +4959,10 @@ impl Compiler<'_> {
             A::GraveyardsWithAtLeast(n) => C::GraveyardsWithAtLeast(*n),
             A::CountersAmong(kind, f) => C::CountersAmong(*kind, self.filter(f)),
             A::CounterKindsAmong(f) => C::CounterKindsAmong(self.filter(f)),
+            A::KeywordsAmong(ks, f) => C::KeywordsAmong(
+                antikythera_core::card::KeywordSet::of(ks.iter().copied()),
+                self.filter(f),
+            ),
             A::DifferentPowers(f) => C::DifferentPowers(self.filter(f)),
             A::SharingCreatureType(f) => C::SharingCreatureType(self.filter(f)),
             A::TriggerPtDifference => C::TriggerPtDifference,
@@ -12119,6 +12136,18 @@ impl Compiler<'_> {
                     ))
                 }))
             }
+            // Protection from each card type, the source's choice picking
+            // one (CR 702.16).
+            Mod::ProtectionFromChosenType => {
+                Modification::ProtectionFromChosenType(crate::render::CARD_TYPES.map(|t| {
+                    self.pool.register_ability(AbilityDef::Protection(
+                        antikythera_core::card::ObjFilter {
+                            types: antikythera_core::card::TypeSet::default().with(t),
+                            ..antikythera_core::card::ObjFilter::default()
+                        },
+                    ))
+                }))
+            }
             Mod::ProtectionFromColorsYouControl => Modification::ProtectionFromColorsYouControl,
             Mod::ActivatedOf {
                 from,
@@ -13646,12 +13675,17 @@ impl Compiler<'_> {
                     condition: None,
                 }
             }
-            Ability::CantCastFrom { filter, zones } => {
+            Ability::CantCastFrom {
+                filter,
+                zones,
+                activate,
+            } => {
                 let f = self.filter(filter);
                 AbilityDef::PlayerStatic {
                     kind: antikythera_core::card::PlayerStaticKind::CantCastFrom {
                         spells: self.pool.intern_filter(f),
                         zones: *zones,
+                        activate: *activate,
                     },
                     condition: None,
                 }

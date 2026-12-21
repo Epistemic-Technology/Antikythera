@@ -419,7 +419,13 @@ impl GameState {
             return true;
         };
         let times = self.limited_this_turn.iter().filter(|k| **k == key).count();
-        if times >= usize::from(n) {
+        // Each instance of the ability counts its own (two Cursed Wombats
+        // give each permanent two abilities, each triggering once a turn).
+        let instances = self
+            .characteristics(source)
+            .map_or(1, |c| c.abilities.iter().filter(|a| **a == ability).count())
+            .max(1);
+        if times >= usize::from(n) * instances {
             return false;
         }
         self.limited_this_turn.push(key);

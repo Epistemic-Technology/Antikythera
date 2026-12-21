@@ -1,0 +1,7 @@
+card "Runed Halo" {
+  oracle_id 14cefb15-d833-4c70-80c9-f2d34b6c846b
+  cost {W}{W}
+  type Enchantment
+  as this enters choose card name
+  you have protection from chosen name
+}

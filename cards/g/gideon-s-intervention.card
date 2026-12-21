@@ -1,0 +1,8 @@
+card "Gideon's Intervention" {
+  oracle_id 02fe8ed4-3c5d-4875-b584-b33b819c47be
+  cost {2}{W}{W}
+  type Enchantment
+  as this enters choose card name
+  your opponents can't cast spells with chosen name
+  replace damage from source with chosen name to you and permanent you control: prevent
+}

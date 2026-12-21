@@ -1,0 +1,9 @@
+card "Tamiyo, Collector of Tales" {
+  oracle_id 75d56a0a-2f64-4e80-b83e-85942d3e6dd7
+  cost {2}{G}{U}
+  type Legendary Planeswalker — Tamiyo
+  loyalty 5
+  opponents can't make you discard or sacrifice
+  loyalty +1: choose nonland card name then dig 4 reveal take all with chosen name card rest graveyard among
+  loyalty -3: return target card from your graveyard to your hand
+}

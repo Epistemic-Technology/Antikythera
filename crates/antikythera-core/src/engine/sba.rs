@@ -292,6 +292,9 @@ impl GameState {
                             // CR 702.16c: not enchanted by anything a
                             // player it has protection from controls.
                             && !self.protected_from_player(p, o.controller)
+                            // "You have protection from the chosen card
+                            // name." (Runed Halo).
+                            && !self.chosen_protected(p, id)
                     })
                 {
                     // CR 702.103f: a bestowed Aura not attached (or

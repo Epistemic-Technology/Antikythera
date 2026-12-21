@@ -2170,7 +2170,11 @@ impl GameState {
                 .as_ref()
                 .and_then(|l| l.controller)
                 .is_some_and(|c| c != who)
-            && self.has_player_static(who, crate::card::PlayerStaticKind::NoOpponentSacrifice)
+            && (self.has_player_static(who, crate::card::PlayerStaticKind::NoOpponentSacrifice)
+                || self.has_player_static(
+                    who,
+                    crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
+                ))
         {
             return;
         }
@@ -2846,7 +2850,10 @@ impl GameState {
                     // "You have protection from each of your opponents."
                     // (CR 702.16j).
                     || self.player_static_sources > 0
-                        && controller.is_some_and(|q| self.protected_from_player(p, q)))
+                        && (controller.is_some_and(|q| self.protected_from_player(p, q))
+                            // "You have protection from the chosen card
+                            // name." (Runed Halo).
+                            || self.chosen_protected(p, source)))
                     && !self.damage_unpreventable(combat, source)
                 {
                     return;
@@ -3318,6 +3325,17 @@ impl GameState {
 
     /// Discard a card from hand (CR 701.8).
     pub(super) fn discard_card(&mut self, p: PlayerId, card: ObjId) {
+        // "Spells and abilities your opponents control can't cause you to
+        // discard cards ..." (Tamiyo, Collector of Tales; CR 701.9).
+        if self.player_static_sources > 0
+            && self.discard_by_opponent(p)
+            && self.has_player_static(
+                p,
+                crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
+            )
+        {
+            return;
+        }
         self.log_event(TurnEvent::Discarded, p, 1);
         self.emit(Event::Discard { player: p, card });
         let def = self.objects[card].def;

@@ -3519,7 +3519,9 @@ impl P {
             } else {
                 return self.unexpected("`graveyards`, `libraries` or `exile`");
             }
-            if !self.eat_word("and") && !self.eat_word("or") {
+            if self.at_words(&["or", "activating"])
+                || (!self.eat_word("and") && !self.eat_word("or"))
+            {
                 return Ok(z);
             }
         }
@@ -4082,6 +4084,25 @@ impl P {
             }
             // "Spells and abilities your opponents control can't cause you
             // to sacrifice permanents." (Sigarda, Host of Herons).
+            // "Spells and abilities your opponents control can't cause you
+            // to discard cards or sacrifice permanents." (Tamiyo,
+            // Collector of Tales).
+            "opponents"
+                if self.at_words(&[
+                    "opponents",
+                    "can't",
+                    "make",
+                    "you",
+                    "discard",
+                    "or",
+                    "sacrifice",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
+                )
+            }
             "opponents" if self.at_words(&["opponents", "can't", "make", "you", "sacrifice"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::NoOpponentSacrifice)
@@ -4301,6 +4322,14 @@ impl P {
                     antikythera_core::card::PlayerStaticKind::CantPayLifeOrSacrifice { creatures },
                 )
             }
+            // "Players can't activate planeswalkers' loyalty abilities."
+            // (The Immortal Sun).
+            "players"
+                if self.at_words(&["players", "can't", "activate", "loyalty", "abilities"]) =>
+            {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::NoLoyaltyAbilities)
+            }
             "players" if self.at_words(&["players", "can't", "pay", "life", "for", "costs"]) => {
                 self.pos += 6;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantPayLifeForCosts)
@@ -4309,6 +4338,14 @@ impl P {
             "players" if self.at_words(&["players", "don't", "lose", "unspent", "mana"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::PlayersKeepMana)
+            }
+            // "You have protection from the chosen card name." (Runed
+            // Halo).
+            "you" if self.at_words(&["you", "have", "protection", "from", "chosen", "name"]) => {
+                self.pos += 6;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::ProtectionFromChosen { name: true },
+                )
             }
             "you" if self.at_words(&["you", "have", "protection", "from", "opponents"]) => {
                 self.pos += 5;
@@ -4955,8 +4992,15 @@ impl P {
                 };
                 if self.eat_word("from") {
                     let zones = self.lock_zones()?;
+                    // `ban casting from graveyards or activating`: "or
+                    // activate abilities of cards in graveyards".
+                    let activate = self.eat_words(&["or", "activating"]);
                     self.end_stmt()?;
-                    return Ok(Ability::CantCastFrom { filter, zones });
+                    return Ok(Ability::CantCastFrom {
+                        filter,
+                        zones,
+                        activate,
+                    });
                 }
                 self.end_stmt()?;
                 Ok(Ability::CantBeCast(filter))
@@ -24416,6 +24460,25 @@ impl P {
                     kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
                 })
             }
+            // `spells creature you cast can't be countered this turn`
+            // (Domri, Anarch of Bolas).
+            "spells"
+                if self.eat_words(&[
+                    "creature",
+                    "you",
+                    "cast",
+                    "can't",
+                    "be",
+                    "countered",
+                    "this",
+                    "turn",
+                ]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable,
+                })
+            }
             // `spells they cast cost {2} more this turn` (Academy
             // Loremaster).
             "spells" if self.at_words(&["they", "cast", "cost"]) => {
@@ -27154,6 +27217,17 @@ impl P {
         if self.eat_words(&["counter", "kinds", "among"]) {
             return Ok(CountExpr::CounterKindsAmong(self.filter()?));
         }
+        // `keywords flying, first strike among creature you control`
+        // (Odric, Blood-Cursed).
+        if self.at_word("keywords") {
+            self.pos += 1;
+            if self.keyword_ahead() {
+                let ks = self.keyword_list()?;
+                self.expect_word("among")?;
+                return Ok(CountExpr::KeywordsAmong(ks, self.filter()?));
+            }
+            self.pos -= 1;
+        }
         if self.eat_words(&["different", "powers", "among"]) {
             return Ok(CountExpr::DifferentPowers(self.filter()?));
         }
@@ -27795,6 +27869,9 @@ impl P {
         }
         if self.eat_words(&["creature", "that", "convoked", "it"]) {
             return Ok(CountExpr::Convoked);
+        }
+        if self.eat_words(&["Aura", "you", "controlled", "attached", "to", "it"]) {
+            return Ok(CountExpr::TriggerYourAuras);
         }
         // `creature it devoured`, `Goblin it devoured` (CR 702.82c).
         if (1..5).any(|k| {
@@ -31722,6 +31799,15 @@ impl P {
                 "with" if self.word_at(1).as_deref() == Some("morph") && !f.status.morph => {
                     f.status.morph = true;
                     self.pos += 2;
+                }
+                // `with aura or equipment`: "that's enchanted or equipped"
+                // (Reyav, Master Smith).
+                "with"
+                    if self.at_words(&["with", "aura", "or", "equipment"])
+                        && !f.status.enchanted_or_equipped =>
+                {
+                    f.status.enchanted_or_equipped = true;
+                    self.pos += 4;
                 }
                 "with" | "without"
                     if self.word_at(1).as_deref() == Some("aura")
@@ -38654,6 +38740,9 @@ impl P {
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "quality"]) => {
                 Ok(Mod::ProtectionFromChosenQuality)
+            }
+            "has" | "have" if self.eat_words(&["protection", "from", "chosen", "card", "type"]) => {
+                Ok(Mod::ProtectionFromChosenType)
             }
             "has" | "have" => Ok(Mod::AddKeywords(self.keyword_list()?)),
             "loses" | "lose" if self.keyword_ahead() => {

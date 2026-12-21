@@ -1,0 +1,7 @@
+card "Chrome Replicator" {
+  oracle_id f379fa0b-e9fc-4307-a574-a0c95e5e7f72
+  cost {5}
+  type Artifact Creature — Construct
+  pt 4/4
+  triggered when this enters if count 2 most same named nonland nontoken permanent you control: create 1 "4/4 colorless Construct artifact creature"
+}

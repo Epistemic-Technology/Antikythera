@@ -1,0 +1,8 @@
+card "Dogmeat, Ever Loyal" {
+  oracle_id 5232fcc0-5dba-4569-8e99-c0b2c230e9f0
+  cost {R}{G}{W}
+  type Legendary Creature — Dog
+  pt 3/3
+  triggered when this enters: mill 5 cards, then return 1 Aura or Equipment card from your graveyard to hand chosen
+  triggered whenever creature you control with aura or equipment attacks: create 1 "Junk"
+}

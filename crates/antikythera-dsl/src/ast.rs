@@ -841,6 +841,9 @@ pub enum CountExpr {
     /// `creature that convoked it`: the creatures tapped to convoke the
     /// source's spell (CR 702.51c).
     Convoked,
+    /// `aura you controlled attached to it`: "Aura you controlled that was
+    /// attached to it", the triggering object's (Hateful Eidolon).
+    TriggerYourAuras,
     /// `party`: "creatures in your party" (CR 700.8).
     Party,
     /// `greatest mana value`: "the greatest mana value among permanents you
@@ -1390,6 +1393,10 @@ pub enum CountExpr {
     /// `counter kinds among creature you control`: "different kinds of
     /// counters among creatures you control".
     CounterKindsAmong(Filter),
+    /// `keywords flying, first strike among creature you control`: "the
+    /// number of abilities from among flying and first strike found among
+    /// creatures you control" (Odric, Blood-Cursed).
+    KeywordsAmong(Vec<Keyword>, Filter),
     /// `different powers among creature you control`: "for each different
     /// power among creatures you control".
     DifferentPowers(Filter),
@@ -3767,6 +3774,9 @@ pub enum Ability {
     CantCastFrom {
         filter: Filter,
         zones: antikythera_core::card::LockZones,
+        /// `... or activating`: "or activate abilities of cards in
+        /// graveyards" (Ashes of the Abhorrent).
+        activate: bool,
     },
     /// `opening hand`: "If this card is in your opening hand, you may begin
     /// the game with it on the battlefield." (CR 103.6a).
@@ -8172,6 +8182,10 @@ pub enum Mod {
     /// mana value of the chosen quality" (Lavabrink Venturer, after `as
     /// this enters choose odd or even`).
     ProtectionFromChosenQuality,
+    /// `has protection from chosen card type`: "has protection from the
+    /// chosen card type" (Serra's Emissary, after `as this enters choose
+    /// card type`).
+    ProtectionFromChosenType,
     /// `has protection from each color among permanent you control`
     /// (Empty-Shrine Kannushi; `Modification::ProtectionFromColorsYouControl`).
     ProtectionFromColorsYouControl,

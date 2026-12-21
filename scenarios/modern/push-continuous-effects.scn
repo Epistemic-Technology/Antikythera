@@ -1,0 +1,544 @@
+# Modern cards from the continuous-effects push: one-off statics, grants
+# and durations.
+
+# Serra's Emissary: "As this creature enters, choose a card type." and
+# "You and creatures you control have protection from the chosen card
+# type." Card types are offered in CR 205.2a order: `choose "3"` is
+# creature, `choose "5"` instant.
+scenario "Serra's Emissary: creature chosen, creatures can't block yours" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Serra's Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "3"
+  run_to turn 3 declare_attackers
+  turn 3 A: attack "Grizzly Bears"
+  illegal turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "Serra's Emissary: creature chosen, creatures deal you no damage" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Serra's Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "3"
+  run_to turn 2 declare_attackers
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert life A 20
+}
+
+scenario "Serra's Emissary: instant chosen, you and your creatures can't be targeted by instants" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Serra's Emissary"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "5"
+  turn 1 A: wait
+  illegal turn 1 end B: cast "Lightning Bolt" targeting player A
+  illegal turn 1 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Serra's Emissary: instant chosen, a sorcery still targets you" {
+  battlefield A: 7 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Serra's Emissary"
+  hand B: "Lava Spike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "5"
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lava Spike" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# Runed Halo: "You have protection from the chosen card name." Only the
+# player: creatures they control aren't protected.
+scenario "Runed Halo: the chosen name can't target you or deal you damage" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Runed Halo"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: wait
+  illegal turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 cleanup
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Runed Halo: the named creature's combat damage is prevented" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Runed Halo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 2 declare_attackers
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Runed Halo: creatures you control aren't protected" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Runed Halo"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# Hellkite Hatchling: "This creature has flying and trample if it
+# devoured a creature." Fixed as it entered (rulings: it keeps them).
+scenario "Hellkite Hatchling: devouring a creature gives flying and trample, for good" {
+  battlefield A: "Mountain", "Mountain", "Forest", "Forest", "Grizzly Bears"
+  hand A: "Hellkite Hatchling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hellkite Hatchling"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Hellkite Hatchling" +1/+1 1
+  assert has "Hellkite Hatchling" flying
+  assert has "Hellkite Hatchling" trample
+  run_to turn 3 precombat_main
+  assert has "Hellkite Hatchling" flying
+  assert has "Hellkite Hatchling" trample
+}
+
+scenario "Hellkite Hatchling: devouring nothing gives nothing" {
+  battlefield A: "Mountain", "Mountain", "Forest", "Forest", "Grizzly Bears"
+  hand A: "Hellkite Hatchling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hellkite Hatchling"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert has not "Hellkite Hatchling" flying
+  assert has not "Hellkite Hatchling" trample
+}
+
+# Legion Warboss: "At the beginning of combat on your turn, create a 1/1
+# red Goblin creature token. That token gains haste until end of turn and
+# attacks this combat if able."
+scenario "Legion Warboss: the Goblin token attacks the turn it's made" {
+  battlefield A: "Legion Warboss"
+  start turn 2 A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Goblin"
+  assert has "Goblin" haste
+  assert tapped "Goblin"
+  assert untapped "Legion Warboss"
+  assert life B 19
+}
+
+# Domri, Anarch of Bolas: "+1: Add {R} or {G}. Creature spells you cast
+# this turn can't be countered." (rulings: every creature spell that turn,
+# not just the one the mana paid for; a counterspell still resolves, doing
+# nothing to it).
+scenario "Domri, Anarch of Bolas: creature spells cast that turn can't be countered" {
+  battlefield A: "Domri, Anarch of Bolas", "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Domri, Anarch of Bolas" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Counterspell"
+  assert counters "Domri, Anarch of Bolas" loyalty 4
+  # Creatures you control get +1/+0.
+  assert pt "Grizzly Bears" 3 2
+}
+
+scenario "Domri, Anarch of Bolas: a noncreature spell is still countered" {
+  battlefield A: "Domri, Anarch of Bolas"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Domri, Anarch of Bolas" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert life B 20
+}
+
+# The Immortal Sun: "Players can't activate planeswalkers' loyalty
+# abilities.", an additional draw, {1} off spells, +1/+1.
+scenario "The Immortal Sun: no loyalty abilities, an extra card, cheaper spells, bigger creatures" {
+  battlefield A: "The Immortal Sun", "Jace Beleren", "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+# Chrome Replicator: "When this creature enters, if you control two or
+# more nonland, nontoken permanents with the same name as one another,
+# create a 4/4 colorless Construct artifact creature token."
+scenario "Chrome Replicator: two same-named permanents make a Construct" {
+  battlefield A: 5 "Plains", 2 "Grizzly Bears"
+  hand A: "Chrome Replicator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chrome Replicator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Construct"
+  assert pt "Construct" 4 4
+}
+
+scenario "Chrome Replicator: same-named lands don't count" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Chrome Replicator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chrome Replicator"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Construct"
+}
+
+# Cursed Wombat: permanents you control have "Whenever one or more +1/+1
+# counters are put on this permanent, put an additional +1/+1 counter on
+# it. This ability triggers only once each turn."
+scenario "Cursed Wombat: adapt 2 gives three counters, once" {
+  battlefield A: "Cursed Wombat", 2 "Swamp", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cursed Wombat"
+  run_to turn 1 postcombat_main
+  assert counters "Cursed Wombat" +1/+1 3
+}
+
+scenario "Cursed Wombat: two Wombats grant two abilities, each once (rulings)" {
+  battlefield A: 2 "Cursed Wombat", "Grizzly Bears", 2 "Plains"
+  hand A: "Feat of Resistance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feat of Resistance" targeting "Grizzly Bears"
+  turn 1 A: choose white
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+scenario "Cursed Wombat: another permanent you control gets the extra counter" {
+  battlefield A: "Cursed Wombat", "Grizzly Bears", 2 "Plains"
+  hand A: "Feat of Resistance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feat of Resistance" targeting "Grizzly Bears"
+  turn 1 A: choose white
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+# Tamiyo, Collector of Tales: "Spells and abilities your opponents control
+# can't cause you to discard cards or sacrifice permanents." (rulings: an
+# "unless you sacrifice" option can't be taken either).
+scenario "Tamiyo, Collector of Tales: an opponent's discard and edict do nothing" {
+  battlefield A: "Tamiyo, Collector of Tales", "Grizzly Bears"
+  battlefield B: 5 "Swamp"
+  hand A: "Island", "Forest"
+  hand B: "Mind Rot", "Diabolic Edict"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Diabolic Edict" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Diabolic Edict"
+}
+
+scenario "Tamiyo, Collector of Tales: +1 takes the chosen name, the rest to the graveyard" {
+  battlefield A: "Tamiyo, Collector of Tales"
+  library A: "Lightning Bolt", "Island", "Lightning Bolt", "Forest", "Plains"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Collector of Tales" ability 1
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Forest"
+  assert library A count 1
+  assert counters "Tamiyo, Collector of Tales" loyalty 6
+}
+
+scenario "Tamiyo, Collector of Tales: -3 returns a card" {
+  battlefield A: "Tamiyo, Collector of Tales"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Collector of Tales" ability 2 targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+}
+
+# Hateful Eidolon: "Whenever an enchanted creature dies, draw a card for
+# each Aura you controlled that was attached to it." (rulings: the Auras
+# are counted as they last existed).
+scenario "Hateful Eidolon: a card for each of your Auras on the creature that died" {
+  battlefield A: "Hateful Eidolon", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+scenario "Hateful Eidolon: an opponent's Aura draws nothing" {
+  battlefield A: "Hateful Eidolon", "Grizzly Bears"
+  battlefield B: 2 "Swamp", "Pacifism" on "Grizzly Bears"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+# Odric, Blood-Cursed: "When Odric enters, create X Blood tokens, where X
+# is the number of abilities from among flying, ... found among creatures
+# you control." (rulings: each ability once, however many have it).
+scenario "Odric, Blood-Cursed: one Blood for each listed ability found, each once" {
+  battlefield A: "Mountain", "Plains", "Plains", 2 "Serra Angel", "Giant Spider", "Grizzly Bears"
+  hand A: "Odric, Blood-Cursed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Odric, Blood-Cursed"
+  run_to turn 1 postcombat_main
+  # Flying, vigilance, reach.
+  assert battlefield A contains 3 "Blood"
+}
+
+# Boros Battleshaper: "At the beginning of each combat, up to one target
+# creature attacks or blocks this combat if able and up to one target
+# creature can't attack or block this combat."
+scenario "Boros Battleshaper: on your turn one creature must attack, another can't block" {
+  battlefield A: "Boros Battleshaper", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 begin_combat A: trigger "Boros Battleshaper" targeting "Grizzly Bears", "Hill Giant"
+  turn 3 A: attack "Boros Battleshaper", "Grizzly Bears"
+  illegal turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert life B 13
+}
+
+scenario "Boros Battleshaper: on the opponent's turn the target must block" {
+  battlefield A: "Boros Battleshaper", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: trigger "Boros Battleshaper" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 B: attack "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  # The Bears had to block the Giant.
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 20
+}
+
+# Ashes of the Abhorrent: "Players can't cast spells from graveyards or
+# activate abilities of cards in graveyards. Whenever a creature dies, you
+# gain 1 life."
+scenario "Ashes of the Abhorrent: no flashback, no unearth; a death gains life" {
+  battlefield A: "Ashes of the Abhorrent", "Swamp", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Faithless Looting", "Dregscape Zombie"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Faithless Looting" from graveyard
+  illegal turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dregscape Zombie"
+  assert graveyard A contains "Faithless Looting"
+  assert life A 21
+}
+
+scenario "Ashes of the Abhorrent: gone, the Zombie unearths" {
+  battlefield A: "Swamp"
+  graveyard A: "Dregscape Zombie"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dregscape Zombie"
+}
+
+# Pattern Matcher: "When this creature enters, you may search your library
+# for a card with the same name as another creature you control, reveal it,
+# put it into your hand, then shuffle."
+scenario "Pattern Matcher: finds a copy of another creature you control" {
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  hand A: "Pattern Matcher"
+  library A: "Island", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pattern Matcher"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "Pattern Matcher: can't find a creature you don't control" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Pattern Matcher"
+  library A: "Island", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pattern Matcher"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert hand A lacks "Hill Giant"
+}
+
+# Gideon's Intervention: "As this enchantment enters, choose a card name.
+# Your opponents can't cast spells with the chosen name. Prevent all damage
+# that would be dealt to you and permanents you control by sources with the
+# chosen name."
+scenario "Gideon's Intervention: the named spell can't be cast" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Gideon's Intervention"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gideon's Intervention"
+  turn 1 A: choose "Lightning Bolt"
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Gideon's Intervention: the named creature deals no damage to you or yours" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Raging Goblin"
+  hand A: "Gideon's Intervention"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gideon's Intervention"
+  turn 1 A: choose "Hill Giant"
+  turn 2 B: attack "Hill Giant", "Raging Goblin"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B lacks "Hill Giant"
+  # The Goblin wasn't named.
+  assert life A 19
+}
+
+scenario "Gideon's Intervention: your own copy of the name still casts" {
+  battlefield A: 4 "Plains", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Gideon's Intervention", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gideon's Intervention"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Reyav, Master Smith: "Whenever a creature you control that's enchanted or
+# equipped attacks, that creature gains double strike until end of turn."
+scenario "Reyav, Master Smith: an equipped attacker gains double strike, a bare one doesn't" {
+  battlefield A: "Reyav, Master Smith", "Grizzly Bears", "Hill Giant", "Short Sword" on "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 3 postcombat_main
+  # Bears 3 twice, Giant 3 once.
+  assert life B 11
+}
+
+scenario "Reyav, Master Smith: an opponent's Aura on your creature counts (rulings)" {
+  battlefield A: "Reyav, Master Smith", "Grizzly Bears"
+  battlefield B: "Pacifism" on "Reyav, Master Smith", "Holy Strength" on "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 14
+}
+
+# Halvar, God of Battle: "Creatures you control that are enchanted or
+# equipped have double strike. At the beginning of each combat, you may
+# attach target Aura or Equipment attached to a creature you control to
+# target creature you control."
+scenario "Halvar, God of Battle: moves the Equipment, the new bearer has double strike" {
+  battlefield A: "Halvar, God of Battle // Sword of the Realms", "Grizzly Bears", "Hill Giant", "Short Sword" on "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 begin_combat A: trigger "Halvar, God of Battle" targeting "Short Sword", "Hill Giant"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert attached "Short Sword" to "Hill Giant"
+  assert has "Hill Giant" double_strike
+  assert has not "Grizzly Bears" double_strike
+  assert life B 12
+}
+
+scenario "Sword of the Realms: the equipped creature returns to hand when it dies" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand A: "Sword of the Realms"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sword of the Realms"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Sword of the Realms" targeting "Grizzly Bears"
+  turn 4 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+# Long-Lost Lances: "During your turn, creatures you control that are
+# equipped have first strike and vigilance."
+scenario "Long-Lost Lances: first strike and vigilance on your turn only" {
+  battlefield A: "Grizzly Bears", "Long-Lost Lances" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert untapped "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  run_to turn 4 precombat_main
+  assert has not "Grizzly Bears" first_strike
+}
+
+# Dogmeat, Ever Loyal: "When Dogmeat enters, mill five cards, then return
+# an Aura or Equipment card from your graveyard to your hand. Whenever a
+# creature you control that's enchanted or equipped attacks, create a Junk
+# token."
+scenario "Dogmeat, Ever Loyal: mills five and returns an Equipment; an equipped attacker makes Junk" {
+  battlefield A: "Mountain", "Forest", "Plains", "Grizzly Bears", "Short Sword" on "Grizzly Bears"
+  hand A: "Dogmeat, Ever Loyal"
+  library A: "Island", "Bonesplitter", "Island", "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dogmeat, Ever Loyal"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Bonesplitter"
+  assert battlefield A contains "Junk"
+}

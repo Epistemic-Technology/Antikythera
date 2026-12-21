@@ -1,0 +1,8 @@
+card "Hellkite Hatchling" {
+  oracle_id 17b1094f-be67-465c-a91e-4010113bb352
+  cost {2}{R}{G}
+  type Creature — Dragon
+  pt 2/2
+  devour 1
+  static this: has flying and trample if count 1 creature it devoured
+}
