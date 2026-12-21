@@ -13657,6 +13657,11 @@ pub enum TriggerSpec {
     /// other than your hand". The land is the triggering object, its
     /// player the triggering player.
     PlaysLand { whose: Who, from: SpellFrom },
+    /// "Whenever you play an Island" (Jokulmorder), "Whenever an opponent
+    /// plays a nonbasic land": a land matching `filter` played (CR 305.1),
+    /// judged as it is on the battlefield. The land is the triggering
+    /// object, its player the triggering player.
+    PlaysLandFiltered { whose: Who, filter: ObjFilter },
     /// The per-permanent form of "Whenever you untap one or more
     /// permanents during your untap step" (CR 502.3, `Batch` of it): a
     /// permanent the controller controls untaps during their untap step.
@@ -14836,6 +14841,7 @@ impl TriggerSpec {
             | TriggerSpec::CastsNth { .. }
             | TriggerSpec::CastThis
             | TriggerSpec::PlaysLand { .. }
+            | TriggerSpec::PlaysLandFiltered { .. }
             | TriggerSpec::CastsNotOwned { .. }
             | TriggerSpec::EnchantedCastsLaterOrCopies
             | TriggerSpec::Expends(_) => WATCH_CAST,
@@ -14958,6 +14964,10 @@ pub enum Condition {
     WasBlocking(bool),
     /// "if this creature isn't prepared" (CR 722.3a).
     NotPrepared,
+    /// The source's owner controls the ability: with a dies trigger, "When
+    /// this creature is put into your graveyard from the battlefield"
+    /// (Enigma Sphinx; a card goes to its owner's graveyard, CR 400.3).
+    YouOwnThis,
     /// "if it's the first time that creature has become tapped this turn"
     /// (Captain America, Living Legend), "if it's the first time counters
     /// have been put on that creature this turn" (Stalwart Successor): the

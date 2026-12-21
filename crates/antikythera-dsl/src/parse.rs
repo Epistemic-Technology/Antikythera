@@ -34454,6 +34454,29 @@ impl P {
                 play_card: true,
             });
         }
+        // "Whenever you play an Island" (Jokulmorder): `you play Island`, a
+        // land filter (CR 305.1).
+        for (words, whose) in [
+            (&["you", "play"][..], Who::You),
+            (&["a", "player", "plays"][..], Who::Any),
+            (&["an", "opponent", "plays"][..], Who::Opponents),
+        ] {
+            if self.at_words(words)
+                && !matches!(
+                    self.word_at(words.len()).as_deref(),
+                    Some("a" | "an" | "with")
+                )
+            {
+                let at = self.pos;
+                self.pos += words.len();
+                if let Ok(filter) = self.filter()
+                    && matches!(self.peek(), Some(Tok::Colon) | None)
+                {
+                    return Ok(Trigger::PlaysLandFiltered { whose, filter });
+                }
+                self.pos = at;
+            }
+        }
         // CR 305.1: "you play a land [from exile] [or cast a spell [from
         // exile]]".
         for (words, whose) in [
@@ -35495,6 +35518,14 @@ impl P {
             f.status.not_own = true;
             return Ok(Trigger::PutIntoGraveyardFromBattlefield(f));
         }
+        // "a permanent owned by another player is put into a graveyard from
+        // the battlefield" (Kothophed, Soul Hoarder): `unowned permanent`.
+        if let TriggerObj::Filter(f) = &obj
+            && f.status.not_own
+            && self.eat_words(&["is", "put", "into", "a", "graveyard", "from", "battlefield"])
+        {
+            return Ok(Trigger::OwnedByAnotherToGraveyard(f.clone()));
+        }
         // "a creature enters from your graveyard".
         if let TriggerObj::Filter(f) = &obj
             && self.eat_words(&["enters", "from", "your", "graveyard"])
@@ -36356,6 +36387,9 @@ impl P {
     }
 
     fn condition(&mut self) -> R<Condition> {
+        if self.eat_words(&["you", "own", "this"]) {
+            return Ok(Condition::YouOwnThis);
+        }
         if self.eat_words(&["this", "is", "untapped"]) {
             return Ok(Condition::SourceUntapped);
         }
@@ -38729,6 +38763,9 @@ impl P {
                         } else {
                             Mod::AddSubtype(s)
                         })
+                    }
+                    "creature" if !set && self.eat_word("subtype") => {
+                        Ok(Mod::AddCreatureSubtype(self.word()?))
                     }
                     "color" if set && self.eat_word("chosen") => Ok(Mod::ChosenColor),
                     // `set colorless`: "is a colorless land" (layer 5).

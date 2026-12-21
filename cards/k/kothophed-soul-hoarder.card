@@ -1,0 +1,8 @@
+card "Kothophed, Soul Hoarder" {
+  oracle_id 85e1791f-f9a0-4e82-baf6-33cff2dcf60b
+  cost {4}{B}{B}
+  type Legendary Creature — Demon
+  pt 6/6
+  keywords flying
+  triggered whenever unowned permanent is put into a graveyard from battlefield: you draw 1 card, and you lose 1 life
+}

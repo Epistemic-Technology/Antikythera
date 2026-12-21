@@ -7675,6 +7675,13 @@ pub enum Trigger {
     /// "Whenever a creature is put into your graveyard from the
     /// battlefield" (a permanent you own; recover, CR 702.59a).
     PutIntoGraveyardFromBattlefield(Filter),
+    /// `whenever unowned permanent is put into a graveyard from
+    /// battlefield`: "Whenever a permanent owned by another player is put
+    /// into a graveyard from the battlefield" (Kothophed, Soul Hoarder):
+    /// `PutIntoGraveyardFromBattlefield` with `not_own`, the same event as
+    /// "into an opponent's graveyard" (a card goes to its owner's
+    /// graveyard, CR 400.3); wording only.
+    OwnedByAnotherToGraveyard(Filter),
     /// `whenever creature enters from your graveyard`.
     EntersFromGraveyard(Filter),
     /// `when this enters from graveyard`, `whenever this or permanent
@@ -7719,6 +7726,13 @@ pub enum Trigger {
         /// `whenever you play a card`: the older wording of "play a land
         /// or cast a spell" (Null Profusion; `or_cast` set, wording only).
         play_card: bool,
+    },
+    /// `whenever you play Island` (Jokulmorder), `whenever an opponent
+    /// plays nonbasic land`: "Whenever you play an Island" (CR 305.1), a
+    /// land matching the filter.
+    PlaysLandFiltered {
+        whose: Who,
+        filter: Filter,
     },
     /// `whenever you untap one or more permanents during your untap
     /// step` (CR 502.3): once for the permanents untapped together, their
@@ -8072,6 +8086,10 @@ pub enum Mod {
     /// Businessperson" after what it is (CR 201.1: its other names go).
     SetName(String),
     AddSubtype(String),
+    /// `add creature subtype Pirate`: as `add subtype`, printed "is a
+    /// Pirate in addition to its other creature types" (Captain's Hook;
+    /// wording only).
+    AddCreatureSubtype(String),
     /// `set subtype Spirit`: "is a Spirit" (it loses its other creature
     /// types, CR 205.1b).
     SetSubtype(String),

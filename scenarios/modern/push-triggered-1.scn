@@ -335,3 +335,124 @@ scenario "Brinebound Gift is exiled instead of going to the graveyard" {
   assert exile A contains "Brine Comber"
   assert graveyard A lacks "Brine Comber"
 }
+
+scenario "Jokulmorder enters tapped, its controller sacrificing five lands, and untaps when an Island is played" {
+  battlefield A: 7 "Island", "Forest"
+  hand A: "Jokulmorder", "Island"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jokulmorder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jokulmorder"
+  assert tapped "Jokulmorder"
+  assert battlefield A count 4
+  run_to turn 3 precombat_main
+  assert tapped "Jokulmorder"
+  turn 3 A: play "Island"
+  run_to turn 3 begin_combat
+  assert untapped "Jokulmorder"
+}
+
+scenario "Jokulmorder is sacrificed unless five lands are" {
+  battlefield A: 7 "Island"
+  hand A: "Jokulmorder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jokulmorder"
+  turn 1 A: decline "Jokulmorder"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jokulmorder"
+  assert battlefield A count 7
+}
+
+scenario "Jokulmorder doesn't untap for a land that isn't an Island" {
+  battlefield A: "Jokulmorder" tapped, "Island"
+  hand A: "Forest"
+  library A: 5 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: play "Forest"
+  run_to turn 3 begin_combat
+  assert tapped "Jokulmorder"
+}
+
+scenario "Captain's Hook makes the equipped creature a Pirate with menace and destroys it when moved" {
+  battlefield A: "Captain's Hook", "Grizzly Bears", "Hill Giant", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Captain's Hook" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 4 2
+  turn 1 A: check has "Grizzly Bears" menace
+  turn 1 A: check is "Grizzly Bears" Pirate
+  turn 1 A: wait
+  turn 1 A: activate "Captain's Hook" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert attached "Captain's Hook" to "Hill Giant"
+  assert is "Hill Giant" Pirate
+  assert pt "Hill Giant" 5 3
+}
+
+scenario "Captain's Hook destroys the creature when the Hook leaves the battlefield" {
+  battlefield A: "Captain's Hook" on "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shattering Spree"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shattering Spree" targeting "Captain's Hook"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Captain's Hook"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Kothophed: an opponent's permanent put into a graveyard draws a card and loses 1 life" {
+  battlefield A: "Kothophed, Soul Hoarder", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  library A: "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "Kothophed: its controller's own permanents don't count" {
+  battlefield A: "Kothophed, Soul Hoarder", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Enigma Sphinx goes into its owner's library third from the top when it dies" {
+  battlefield A: "Enigma Sphinx"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Enigma Sphinx"
+  turn 2 B: cast "Shock" targeting "Enigma Sphinx" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert library A count 5
+  assert graveyard A lacks "Enigma Sphinx"
+  run_to turn 3 draw
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert library A count 4
+}
+
+scenario "Enigma Sphinx controlled by a player who doesn't own it stays in its owner's graveyard" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Enigma Sphinx"
+  hand A: "Act of Treason", "Lightning Bolt", "Shock"
+  library B: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Enigma Sphinx"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Enigma Sphinx"
+  turn 1 A: cast "Shock" targeting "Enigma Sphinx" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Enigma Sphinx"
+  assert library B count 3
+}

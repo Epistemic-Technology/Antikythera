@@ -1,0 +1,11 @@
+card "Jokulmorder" {
+  oracle_id fbf074b2-d650-43b2-b8b8-d7a778dfd27e
+  cost {4}{U}{U}{U}
+  type Creature — Leviathan
+  pt 12/12
+  keywords trample
+  enters tapped
+  triggered when this enters: sacrifice this unless you sacrifice 5 land chosen
+  keyword doesn't untap during its controller's untap step
+  triggered whenever you play Island: you may untap this
+}

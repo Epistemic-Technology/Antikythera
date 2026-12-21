@@ -2456,6 +2456,9 @@ struct Ctx<'a> {
     /// The trigger's condition named the source ("if Rip is tapped"):
     /// "where X is its power" after it, even for a dig.
     cond_named: bool,
+    /// The trigger said "put into your graveyard" of the source (Enigma
+    /// Sphinx): its library is "your library".
+    you_own_source: bool,
 }
 
 impl<'a> Ctx<'a> {
@@ -2532,6 +2535,7 @@ impl<'a> Ctx<'a> {
             target_where: None,
             earthbent: None,
             cond_named: false,
+            you_own_source: false,
         }
     }
 
@@ -21204,6 +21208,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // Spot): the card's pronoun.
                 let whose = match (graveyard_of, o.as_str()) {
                     (Some(w), _) => w,
+                    (None, _) if ctx.you_own_source && *what == Recipient::Source => "your",
                     (None, "him") => "his owner's",
                     (None, "her") => "her owner's",
                     _ => "its owner's",
@@ -31894,6 +31899,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 o => format!("whenever {} enters from {z}", trigger_subject(o, ctx)),
             }
         }
+        // "Whenever a permanent owned by another player is put into a
+        // graveyard from the battlefield" (Kothophed, Soul Hoarder).
+        Trigger::OwnedByAnotherToGraveyard(f) => {
+            let mut f = f.clone();
+            f.status.not_own = false;
+            format!(
+                "whenever {} owned by another player is put into a graveyard from the battlefield",
+                filter_a(&f, ctx.card)
+            )
+        }
         // Owned by another player (Magus of the Bridge).
         Trigger::PutIntoGraveyardFromBattlefield(f) if f.status.not_own => {
             let mut f = f.clone();
@@ -31937,6 +31952,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::PlayerDealtDamage {
             enchanted, combat, ..
         } => crate::format::player_dealt_damage_words(*enchanted, *combat).to_string(),
+        Trigger::PlaysLandFiltered { whose, filter } => format!(
+            "whenever {} {}",
+            match whose {
+                Who::You => "you play",
+                Who::Opponents => "an opponent plays",
+                Who::Any => "a player plays",
+            },
+            trigger_filter_a(filter, ctx.card)
+        ),
         Trigger::CastsNotOwned { whose: Who::Any } => {
             "whenever a player casts a spell they don't own".to_string()
         }
@@ -33654,6 +33678,7 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
         Condition::WasBlocking(true) => "if it was blocking".to_string(),
         Condition::WasBlocking(false) => "if it wasn't blocking".to_string(),
         Condition::NotPrepared => format!("if {} isn't prepared", ctx.source()),
+        Condition::YouOwnThis => format!("if you own {}", ctx.source()),
         Condition::FirstTime { what, your_turn } => format!(
             "{}if it's the first time {}",
             if your_turn { "during your turn, " } else { "" },
@@ -36087,6 +36112,16 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             "{} {} in addition to its other types",
             v("is", "are"),
             with_article(s)
+        ),
+        Mod::AddCreatureSubtype(s) => format!(
+            "{} {} in addition to {} other creature types",
+            v("is", "are"),
+            if plural_form {
+                pluralize(s)
+            } else {
+                with_article(s)
+            },
+            if plural_form { "their" } else { "its" }
         ),
         Mod::AddChosenType { creature } => format!(
             "{} the chosen {}type in addition to {} other types",
@@ -41980,6 +42015,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     } else {
                         let _ = write!(out, ", {cond}");
                     }
+                }
+                // "When this creature is put into your graveyard from the
+                // battlefield" (Enigma Sphinx): a dies trigger its owner
+                // controls.
+                Some(crate::ast::TrigCond::Core(Condition::YouOwnThis))
+                    if *trigger == Trigger::Dies(crate::ast::TriggerObj::This)
+                        && out.ends_with(" dies") =>
+                {
+                    out.truncate(out.len() - " dies".len());
+                    out.push_str(" is put into your graveyard from the battlefield");
+                    ctx.you_own_source = true;
                 }
                 // An ∞ ability: the label says it.
                 #[allow(clippy::match_same_arms)]

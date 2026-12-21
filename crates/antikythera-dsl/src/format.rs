@@ -11804,6 +11804,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 _ => "graveyard",
             }
         ),
+        Trigger::OwnedByAnotherToGraveyard(f) => format!(
+            "whenever {} is put into a graveyard from battlefield",
+            filter(f)
+        ),
         Trigger::PutIntoGraveyardFromBattlefield(f) if f.status.not_own => {
             let mut f = f.clone();
             f.status.not_own = false;
@@ -11840,6 +11844,15 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::PlayerDealtDamage {
             enchanted, combat, ..
         } => player_dealt_damage_words(*enchanted, *combat).to_string(),
+        Trigger::PlaysLandFiltered { whose, filter: f } => format!(
+            "whenever {} {}",
+            match whose {
+                Who::You => "you play",
+                Who::Opponents => "an opponent plays",
+                Who::Any => "a player plays",
+            },
+            filter(f)
+        ),
         Trigger::CastsNotOwned { whose: Who::Any } => {
             "whenever a player casts a spell they don't own".to_string()
         }
@@ -12598,6 +12611,7 @@ fn modification(m: &Mod) -> String {
         Mod::AddChosenType { creature: false } => "add chosen type".to_string(),
         Mod::AddChosenType { creature: true } => "add chosen creature type".to_string(),
         Mod::AddSubtype(s) => format!("add subtype {s}"),
+        Mod::AddCreatureSubtype(s) => format!("add creature subtype {s}"),
         Mod::SetName(n) => format!("named \"{n}\""),
         Mod::AddSupertype(s) => format!(
             "add supertype {}",
@@ -14471,6 +14485,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(antikythera_core::card::Condition::NotPrepared) => {
                     head.push_str(" if this isn't prepared");
+                }
+                Some(antikythera_core::card::Condition::YouOwnThis) => {
+                    head.push_str(" if you own this");
                 }
                 Some(antikythera_core::card::Condition::Harnessed) => {
                     head.push_str(" if harnessed")

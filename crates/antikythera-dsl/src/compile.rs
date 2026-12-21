@@ -11482,7 +11482,7 @@ impl Compiler<'_> {
             Trigger::LeavesGraveyard(f) => TriggerSpec::LeavesGraveyard(self.filter(f)),
             Trigger::PutIntoGraveyard(f) => TriggerSpec::PutIntoGraveyard(self.filter(f)),
             Trigger::PutIntoGraveyards(f) => TriggerSpec::PutIntoAnyGraveyard(self.filter(f)),
-            Trigger::PutIntoGraveyardFromBattlefield(f) => {
+            Trigger::PutIntoGraveyardFromBattlefield(f) | Trigger::OwnedByAnotherToGraveyard(f) => {
                 TriggerSpec::PutIntoGraveyardFromBattlefield(self.filter(f))
             }
             Trigger::EntersFromGraveyard(f) => TriggerSpec::EntersFromGraveyard(self.filter(f)),
@@ -11524,6 +11524,10 @@ impl Compiler<'_> {
                 }
             }
             Trigger::CastsNotOwned { whose } => TriggerSpec::CastsNotOwned { whose: *whose },
+            Trigger::PlaysLandFiltered { whose, filter } => TriggerSpec::PlaysLandFiltered {
+                whose: *whose,
+                filter: self.filter(filter),
+            },
             Trigger::EnchantedCastsLaterOrCopies => TriggerSpec::EnchantedCastsLaterOrCopies,
             Trigger::UntapsDuringUntapStep => {
                 TriggerSpec::Batch(Box::new(TriggerSpec::UntapsDuringUntapStep))
@@ -12048,7 +12052,9 @@ impl Compiler<'_> {
             }
             Mod::ChosenLandType => Modification::ChosenLandType,
             Mod::AddChosenType { .. } => Modification::AddChosenType,
-            Mod::AddSubtype(s) => Modification::AddSubtype(self.pool.subtype(s)),
+            Mod::AddSubtype(s) | Mod::AddCreatureSubtype(s) => {
+                Modification::AddSubtype(self.pool.subtype(s))
+            }
             Mod::AddSupertype(s) => Modification::AddSupertype(*s),
             Mod::SetName(n) => Modification::SetName(self.pool.name_id(n)),
             Mod::SetSubtype(s) => Modification::SetCreatureType(self.pool.subtype(s)),

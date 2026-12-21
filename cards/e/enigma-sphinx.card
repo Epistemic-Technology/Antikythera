@@ -1,0 +1,9 @@
+card "Enigma Sphinx" {
+  oracle_id 6fb84ecd-ab60-4c2c-987d-8a0749db5777
+  cost {4}{W}{U}{B}
+  type Artifact Creature — Sphinx
+  pt 5/4
+  keywords flying
+  triggered when this dies if you own this: put this into library 3 from top
+  keywords cascade
+}

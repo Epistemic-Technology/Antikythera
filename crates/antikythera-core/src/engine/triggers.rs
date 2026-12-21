@@ -2340,6 +2340,21 @@ impl GameState {
                 },
             ) => (whose_ok(*whose, *player) && from.allows(Some(*z)))
                 .then_some((Some(*land), Some(*player))),
+            // "Whenever you play an Island": the land as it is on the
+            // battlefield.
+            (
+                TriggerSpec::PlaysLandFiltered { whose, filter },
+                Event::LandPlayed { player, land, .. },
+            ) => {
+                if !whose_ok(*whose, *player) {
+                    return None;
+                }
+                let o = self.objects.get(*land)?;
+                let c = self.characteristics(*land)?;
+                filter
+                    .matches(*land, o.controller, &c, Some(w.source), Some(w.controller))
+                    .then_some((Some(*land), Some(*player)))
+            }
             (
                 TriggerSpec::PlayerDealtDamage { enchanted, combat },
                 Event::Damage {
@@ -4620,6 +4635,9 @@ impl GameState {
             Condition::ChoseOtherRingBearer => trigger_obj.is_some_and(|o| o != source),
             Condition::WasBlocking(b) => self.was_blocking(source) == b,
             Condition::NotPrepared => self.objects.get(source).is_some_and(|o| !o.prepared()),
+            // Judged as it triggered: neither the owner nor the ability's
+            // controller changes after that.
+            Condition::YouOwnThis => true,
 
             Condition::Harnessed => self
                 .objects
@@ -4705,6 +4723,12 @@ impl GameState {
             Condition::ChoseOtherRingBearer => trigger_obj.is_some_and(|o| o != w.source),
             Condition::WasBlocking(b) => self.was_blocking(w.source) == b,
             Condition::NotPrepared => self.objects.get(w.source).is_some_and(|o| !o.prepared()),
+            Condition::YouOwnThis => self
+                .objects
+                .get(w.source)
+                .map(|o| o.owner)
+                .or_else(|| self.lki.get(&w.source).map(|l| l.object.owner))
+                .is_some_and(|o| o == w.controller),
 
             Condition::FirstTime { what, your_turn } => {
                 (!your_turn || self.active_player == w.controller)

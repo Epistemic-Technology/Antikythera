@@ -4441,6 +4441,10 @@ impl Decompiler<'_> {
                 play_card: false,
             },
             TriggerSpec::CastsNotOwned { whose } => Trigger::CastsNotOwned { whose: *whose },
+            TriggerSpec::PlaysLandFiltered { whose, filter } => Trigger::PlaysLandFiltered {
+                whose: *whose,
+                filter: self.filter(filter),
+            },
             TriggerSpec::EnchantedCastsLaterOrCopies => Trigger::EnchantedCastsLaterOrCopies,
             TriggerSpec::UntapsDuringUntapStep => Trigger::UntapsDuringUntapStep,
             TriggerSpec::PlayerDealtDamage { enchanted, combat } => Trigger::PlayerDealtDamage {

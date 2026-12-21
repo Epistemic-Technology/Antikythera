@@ -24,7 +24,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Casting and costs | 36 | 214 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 155 |
-| Triggered abilities | 60 | 226 |
+| Triggered abilities | 60 | 222 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
@@ -43,9 +43,9 @@ open faults are in `KNOWN-ISSUES.md`.
 
 1. Digs, searches and reveals over another player's library, or performed by another player (30; zones, digs and searches)
 2. One-off cost parts, each needing a cost form of its own (30; casting and costs)
-3. Triggers on keyword actions and events that have no trigger (24; triggered abilities)
+3. Triggers on keyword actions and events that have no trigger (23; triggered abilities)
 4. Cost changes by a count, a target or a property the cost modifier can't take (22; casting and costs)
-5. Zone-move triggers with zones or filters the trigger can't name (20; triggered abilities)
+5. Zone-move triggers with zones or filters the trigger can't name (18; triggered abilities)
 6. Counts and amounts the language lacks, one per card (20; counts, conditions and one-off effects)
 7. A trigger on a player attacking, or on a creature attacking one of your opponents (19; triggered abilities)
 8. Random choices (19; choices and randomness)
@@ -476,16 +476,17 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Triggered abilities
 
-- **Triggers on keyword actions and events that have no trigger.** [22] Each
+- **Triggers on keyword actions and events that have no trigger.** [21] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
   Ollenbock (a creature trains); Renegade Krasis (evolves); Grudge Keeper
-  (players finish voting); Captain's Hook (the trigger works; "is a Pirate in
-  addition to its other creature types" on an Equipment prints "other
-  types", and `Mod::AddSubtype` has no wording flag); Neyith of the Dire Hunt (a
+  (players finish voting); Neyith of the Dire Hunt (a
   creature fights); Marvo, Deep Operative (clash); Rohirrim Chargers (exerting
   a creature); Aegis of the Legion (mentor); Lo and Li, Royal Advisors
-  (milling); Psychic Surgery (a player shuffles); The Temporal Anchor (scrying
+  (milling); Psychic Surgery (the shuffle trigger works now; looking at
+  the top two of that player's library, optionally exiling one and putting
+  the rest back on top in any order has no form: `dig N` takes no player and
+  `split ... into exile` makes the exile mandatory); The Temporal Anchor (scrying
   a card to the bottom); Patrolling Peacemaker (an opponent commits a crime);
   Kalamax, the Stormsire (copying an instant); Multani's Presence (a spell you
   control counters a spell); Shah of Naar Isle ("this creature's echo cost is
@@ -496,7 +497,7 @@ open faults are in `KNOWN-ISSUES.md`.
   embalm ability activated); Tom Bombadil (a final chapter ability resolves);
   Corruption of Towashi (another permanent transforms "or enters
   transformed").
-- **Zone-move triggers with zones or filters the trigger can't name.** [17]
+- **Zone-move triggers with zones or filters the trigger can't name.** [15]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
   graveyard from a library"; "exiled from the battlefield" or from a graveyard
@@ -508,11 +509,7 @@ open faults are in `KNOWN-ISSUES.md`.
   library", also croak counters on exiled cards); Lazav, Dimir Mastermind
   ("into an opponent's graveyard from anywhere"); Urza's Sylex ("put into exile from the
   battlefield"); Stonebinder's Familiar (exile batches from libraries and
-  graveyards); Kothophed, Soul Hoarder ("a permanent owned by another
-  player": `unowned permanent` compiles to the trigger Magus of the Bridge
-  uses, but the AST has no wording for "owned by another player ... put into
-  a graveyard"); Enigma Sphinx (the source put into your graveyard, owner's
-  graveyard only: `Dies(This)` with no owner check); Ashnod's Intervention (granted by a spell: "into a
+  graveyards); Ashnod's Intervention (granted by a spell: "into a
   graveyard or exile from the battlefield", the exile half is missing).
 - **A trigger on a player attacking, or on a creature attacking one of your
   opponents.** [19] "Whenever a player attacks you", "attacks one of your
@@ -595,8 +592,10 @@ open faults are in `KNOWN-ISSUES.md`.
   another artifact is put into a graveyard, with a return keyed to that
   artifact's mana value).
 - **Triggers on a land being played or put onto the battlefield, with a
-  filter.** [5] Cards: Hidden Herd; Jokulmorder; Tourach's Chant; Nature's
-  Wrath; The Lost and the Damned.
+  filter.** [4] Cards: Hidden Herd; Tourach's Chant; Nature's Wrath; The
+  Lost and the Damned. (`whenever you play Island`, a played land with a
+  filter, exists now; these need "puts onto the battlefield" or a
+  nonbasic-land opponent form with a self-type condition.)
 - **Other delayed triggers tied to an object.** [5] Cards: Reckless Blaze;
   T'Pring, Never Parted; Coffin Queen; Havengul Lich; Infinite Authority.
 - **Delayed returns of several or other players' objects.** [5] Cards: Endless
