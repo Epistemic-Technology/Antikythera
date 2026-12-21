@@ -1,0 +1,7 @@
+card "Bortuk Bonerattle" {
+  oracle_id d965e8c2-34b1-42eb-9647-59951d9fc06b
+  cost {4}{B}{G}
+  type Legendary Creature — Troll Shaman
+  pt 4/4
+  label "Domain" triggered when this enters if you cast it: choose target creature card from your graveyard; return that target 1 to battlefield if target 1 is with mana value at most count equal domain; otherwise, put target 1 into your hand
+}

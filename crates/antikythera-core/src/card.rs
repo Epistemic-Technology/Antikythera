@@ -10769,6 +10769,16 @@ pub enum Effect {
     PutFromHand {
         filter: ObjFilter,
         tapped: bool,
+        /// "from your hand or graveyard" (Danitha, Benalia's Hope): the
+        /// graveyard's cards are offered too.
+        #[serde(default)]
+        graveyard: bool,
+        /// "onto the battlefield attached to this creature" (Academy
+        /// Researchers, CR 303.4f): an Aura is offered only if it could
+        /// enchant that permanent; an Equipment that can't equip it
+        /// enters unattached (CR 301.5c).
+        #[serde(default)]
+        attach: Option<Recipient>,
     },
     /// "Reveal a card from your hand or the top card of your library. If
     /// you reveal a creature card this way, put it onto the battlefield."
@@ -11417,6 +11427,11 @@ pub enum ChooseAct {
     /// the filter as printed; it is then "it" (`CreatedObject`). Nothing
     /// else happens to it.
     FromBatch,
+    /// "choose an instant or sorcery card in your graveyard" (Mission
+    /// Briefing; CR 608.2d: chosen as it resolves, not targeted): a card
+    /// in the controller's graveyard, which becomes "it"
+    /// (`CreatedObject`). Nothing else happens to it.
+    FromGraveyard,
     /// "tap another untapped Citizen you control" (permanents you control).
     Tap,
     /// "remove a counter from a creature you control", "remove a +1/+1

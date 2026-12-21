@@ -12437,6 +12437,11 @@ pub enum Effect {
         /// creature" (Aetherplasm, CR 509.1: never declared as a blocker;
         /// the triggering attacker becomes blocked by it).
         blocking: bool,
+        /// `from hand or graveyard`: "from your hand or graveyard"
+        /// (Danitha, Benalia's Hope).
+        graveyard: bool,
+        /// `... onto battlefield attached to this` (CR 303.4f, 301.5c).
+        attach: Option<Recipient>,
     },
     /// `each opponent gets 1 poison counter`.
     AddPoison {

@@ -6801,6 +6801,22 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     {
         mv = if g.status.spent_colors {
             format!(" with mana value {}", spent_at_most(card))
+        } else if matches!(
+            cmp,
+            antikythera_core::card::Cmp::Even | antikythera_core::card::Cmp::Odd
+        ) {
+            // "a creature card with an even mana value" (Gyruda, Doom of
+            // Depths), "cards with odd mana values".
+            let parity = if cmp == antikythera_core::card::Cmp::Even {
+                "even"
+            } else {
+                "odd"
+            };
+            if plural_form {
+                format!(" with {parity} mana values")
+            } else {
+                format!(" with an {parity} mana value")
+            }
         } else if g.status.mana_value_x {
             format!(" with mana value X{}{}", x_plus(n), cmp_words(cmp))
         } else {
@@ -17237,6 +17253,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             also,
             attacking,
             blocking,
+            graveyard,
+            attach,
         } => {
             let one = |f: &Filter| {
                 if *f == Filter::default() {
@@ -17281,8 +17299,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Some((w, x)) => (w.to_string(), format!(", where X is {x}")),
                 None => (what, String::new()),
             };
+            // "attached to this creature" / "attached to Danitha": the
+            // source named in full.
+            let host = attach.map_or_else(String::new, |a| {
+                format!(
+                    " attached to {}",
+                    if a == Recipient::Source {
+                        this_ref(ctx.card)
+                    } else {
+                        ctx.obj(a)
+                    }
+                )
+            });
             Clause::imperative(format!(
-                "put {what} from your hand onto the battlefield{}{where_x}",
+                "put {what} from your hand{} onto the battlefield{}{host}{where_x}",
+                if *graveyard { " or graveyard" } else { "" },
                 match (*tapped, *attacking) {
                     // "Whenever Kaalia attacks an opponent, ... tapped and
                     // attacking that opponent": what the source attacks.
@@ -22725,6 +22756,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "you may choose a creature card from among them" (Kaya,
                 // Spirits' Justice).
                 ChooseAct::FromBatch => format!("choose {} from among them", cards()),
+                // "choose an instant or sorcery card in your graveyard".
+                ChooseAct::FromGraveyard => format!("choose {} in your graveyard", cards()),
                 ChooseAct::Untap => format!("untap {}", permanents()),
                 // "remove a counter from a creature you control", "remove a
                 // +1/+1 counter from each of two creatures you control".
@@ -23183,6 +23216,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     match act {
                         ChooseAct::MilledToHand => "into your hand",
                         ChooseAct::MilledToTop => "on top of your library",
+                        _ if *returns => "onto the battlefield under your control",
                         _ => "onto the battlefield",
                     }
                 ),

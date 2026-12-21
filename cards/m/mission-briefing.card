@@ -1,0 +1,6 @@
+card "Mission Briefing" {
+  oracle_id c3a68018-9eff-47e6-a612-182886d28fe3
+  cost {U}{U}
+  type Instant
+  spell: surveil 2, then choose 1 instant or sorcery card from your graveyard chosen; may cast it this turn exile instead your
+}

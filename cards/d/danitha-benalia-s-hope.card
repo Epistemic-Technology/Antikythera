@@ -1,0 +1,9 @@
+card "Danitha, Benalia's Hope" {
+  oracle_id 43b5dbe9-41f7-4082-944b-ea9d6292c6fd
+  cost {4}{W}
+  type Legendary Creature — Human Knight
+  pt 4/4
+  short_name "Danitha"
+  keywords first strike, vigilance, lifelink
+  triggered when this enters: you may put Aura or Equipment card from hand or graveyard onto battlefield attached to this
+}

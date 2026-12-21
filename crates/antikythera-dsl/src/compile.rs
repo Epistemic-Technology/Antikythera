@@ -10950,11 +10950,15 @@ impl Compiler<'_> {
                 also,
                 attacking,
                 blocking,
+                graveyard,
+                attach,
             } => {
                 for f in std::iter::once(filter).chain(also) {
                     out.push(CoreEffect::PutFromHand {
                         filter: self.filter(f),
                         tapped: *tapped,
+                        graveyard: *graveyard,
+                        attach: attach.map(r),
                     });
                     if *attacking {
                         out.push(CoreEffect::EnteredAttack);

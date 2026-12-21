@@ -1,0 +1,9 @@
+card "Gyruda, Doom of Depths" {
+  oracle_id 25eaa977-ca85-4f8d-8be5-9297a3edb14f
+  cost {4}{U/B}{U/B}
+  type Legendary Creature — Demon Kraken
+  pt 6/6
+  short_name "Gyruda"
+  companion "Your starting deck contains only cards with even mana values."
+  triggered when this enters: each player mills 4 cards; put 1 creature with even mana value card from among milled cards onto battlefield under your control chosen
+}

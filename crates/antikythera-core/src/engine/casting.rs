@@ -3243,6 +3243,7 @@ impl GameState {
                 .filter(|id| card_ok(*id))
                 .collect(),
             ChooseAct::ExileFromGraveyard
+            | ChooseAct::FromGraveyard
             | ChooseAct::ExileWithThisSpell
             | ChooseAct::ReturnFromGraveyard
             | ChooseAct::ReturnFromGraveyardOpponentChooses
@@ -4069,7 +4070,10 @@ impl GameState {
         // "it" is nothing, not an earlier object.
         if matches!(
             act,
-            ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom | ChooseAct::FromBatch
+            ChooseAct::ExiledWith
+                | ChooseAct::ExiledWithRandom
+                | ChooseAct::FromBatch
+                | ChooseAct::FromGraveyard
         ) {
             ctx.created = None;
         }
@@ -4155,7 +4159,7 @@ impl GameState {
                 cands.retain(|c| self.mana_value(&self.objects[*c]) != mv);
             }
             match act {
-                ChooseAct::FromBatch => ctx.created = Some(id),
+                ChooseAct::FromBatch | ChooseAct::FromGraveyard => ctx.created = Some(id),
                 ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => {
                     ctx.created = Some(id);
                     picked.push((self.objects[id].controller, id));
@@ -4341,8 +4345,11 @@ impl GameState {
                         _ => (false, None),
                     };
                     // "under your control": a card from another graveyard.
+                    // A milled card is put by the controller, so under their
+                    // control (CR 110.2a; Gyruda's from any player's mill).
                     let controller = match act {
                         ChooseAct::ThisWayToBattlefield { .. }
+                        | ChooseAct::MilledToBattlefield
                         | ChooseAct::ExiledThisWayToBattlefield
                         | ChooseAct::OwnedExileToBattlefield
                         | ChooseAct::AnyGraveyardToBattlefield
@@ -25664,7 +25671,7 @@ impl GameState {
             // "Put this card from your hand onto the battlefield." (Urban
             // Retreat, an ability activated from the hand): the source, if
             // it is still the card in its controller's hand (CR 400.7).
-            Effect::PutFromHand { filter, tapped }
+            Effect::PutFromHand { filter, tapped, .. }
                 if filter.relation == crate::card::Relation::This =>
             {
                 let p = ctx.controller;
@@ -25717,20 +25724,53 @@ impl GameState {
                     ctx.did = true;
                 }
             }
-            Effect::PutFromHand { filter, tapped } => {
+            Effect::PutFromHand {
+                filter,
+                tapped,
+                graveyard,
+                attach,
+            } => {
                 let p = ctx.controller;
                 // "with mana value X or less", "... less than or equal to
                 // the number of lands you control": filled in as it
                 // happens.
                 let filter = &*self.chosen_filter(filter, ctx);
-                let mut options: Vec<Choice> = self
-                    .player(p)
+                // "attached to this creature" (CR 303.4f): the host, if it
+                // is still on the battlefield.
+                let host: Option<Option<ObjId>> = attach.map(|r| {
+                    self.recipients(ctx, r).into_iter().find_map(|t| match t {
+                        Target::Object(h)
+                            if self
+                                .objects
+                                .get(h)
+                                .is_some_and(|o| o.zone == Zone::Battlefield) =>
+                        {
+                            Some(h)
+                        }
+                        _ => None,
+                    })
+                });
+                let ps = self.player(p);
+                let yard: &[ObjId] = if *graveyard { &ps.graveyard } else { &[] };
+                let mut options: Vec<Choice> = ps
                     .hand
                     .iter()
+                    .chain(yard.iter())
                     .filter(|id| {
                         let o = &self.objects[**id];
                         let c = self.base_characteristics(o);
-                        filter.matches(**id, p, &c, None, Some(p)) && self.status_ok(filter, **id)
+                        filter.matches(**id, p, &c, None, Some(p))
+                            && self.status_ok(filter, **id)
+                            // An Aura that couldn't enchant the host stays
+                            // where it is (CR 303.4g), so isn't offered.
+                            && host.is_none_or(|h| match self.pool.get(o.def).enchant() {
+                                Some(s) if c.has_subtype(crate::card::Subtype::AURA) => h
+                                    .is_some_and(|h| {
+                                        self.is_legal_attachment(s, h)
+                                            && self.other_aura_ok(s, **id, h)
+                                    }),
+                                _ => true,
+                            })
                     })
                     .map(|id| Choice::Discard {
                         card: *id,
@@ -25745,9 +25785,29 @@ impl GameState {
                     let k = self.choose_mid(p, DecisionKind::PutFromHand, options.clone());
                     if let Some(Choice::Discard { card, .. }) = options.get(k) {
                         let card = *card;
+                        let h = host.flatten();
+                        let aura = self.pool.get(self.objects[card].def).enchant().is_some();
+                        self.aura_hosted = h.is_some() && aura;
                         let new = self.put_onto_battlefield(card, p);
+                        self.aura_hosted = false;
                         if *tapped && self.objects.contains_key(new) {
                             self.tap(new);
+                        }
+                        // An Equipment that can't equip the host enters
+                        // unattached (CR 301.5c; `attach` checks).
+                        if let Some(h) = h
+                            && self
+                                .objects
+                                .get(new)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                            && self.objects.contains_key(h)
+                        {
+                            if aura {
+                                self.objects[new].attached_to = Some(h);
+                                self.cbump();
+                            } else {
+                                self.attach(new, h);
+                            }
                         }
                         ctx.created = Some(new);
                         put = true;

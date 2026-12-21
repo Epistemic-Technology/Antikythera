@@ -970,6 +970,7 @@ is paid; with {Q} in the same cost the source isn't one of them.
 | `whenever this or Ally you control enters`, `whenever this or creature you control with power 4 or greater dies` | "Whenever this creature or another Ally you control enters"; the filter includes the source, and Oracle names the source again ("this creature"). The filter after `this or` is the others already: `this or other ...` is refused |
 | `whenever one or more artifact you control enter` | once for all the matching objects entering together (CR 603.2c), counted as `that much`; objects entering before the next time a player gets priority count as together |
 | `triggered once each turn whenever one or more token your opponents control enter: create tapped token copy of each entering token your opponents control` | "Whenever one or more tokens your opponents control enter, for each of them, create a tapped token that's a copy of it. This ability triggers only once each turn." (Kambal, Profiteering Mayor): `each entering <filter>` is the permanents of the batch (CR 603.2c): those matching the filter that entered at or after the triggering object, as many as joined the batch, still on the battlefield as it resolves. |
+| `choose 1 instant or sorcery card from your graveyard chosen; may cast it this turn exile instead your` | "choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it instead." (Mission Briefing; CR 608.2d): a card in the controller's graveyard matching the filter, chosen as it resolves (not targeted; with one such card it is chosen without asking), is then `it`. |
 | `you may choose 1 creature card from among the batch chosen; until end of turn, target token you control becomes a copy of that created it with exceptions until end of turn` | "you may choose a creature card from among them. Until end of turn, target token you control becomes a copy of it, except it has flying." (Kaya, Spirits' Justice, with `except { keywords flying }`): in a batched trigger, a card of the batch (not a token, not face down) matching the filter as printed, still where it was put; with one such card it is chosen without asking. It is then `that created card`, and `that created it` is the same printed "it". |
 | `whenever one or more cards are put into exile from graveyards andor the battlefield`, `whenever one or more creature you control andor creature cards in your graveyard are put into exile` | "Whenever one or more cards are put into exile from graveyards and/or the battlefield" (Ketramose, the New Dawn; with `during your turn`), "Whenever one or more creatures you control and/or creature cards in your graveyard are put into exile" (Kaya, Spirits' Justice): batched (CR 603.2c), once for the matching objects exiled together; a permanent judged as it last existed (CR 603.10a), a graveyard card as it was there ("in your graveyard": its owner is you). "cards" leaves out tokens (CR 111.1); "creatures you control" doesn't. The exiled objects are the batch (`the batch`). |
 | `whenever one or more cards are put into exile from your library andor your graveyard` | "Whenever one or more cards are put into exile from your library and/or your graveyard" (Laelia, the Blade Reforged): batched as above, once for the cards you own exiled together from those zones, whoever exiles them. |
@@ -4202,7 +4203,7 @@ spell's mana value is 4 or less" (hideaway's `cast free exiled card` with
 a cap; `search card to exile face down` links its card to the spell, CR
 607.2a, so it is "the exiled card"), and `put exiled card into hand unless
 cast` "Put the exiled card into your hand if it wasn't cast this way."
-(unless its controller chose to cast it; Beseech the Mirror). `put exiled card into your hand` prints "put the exiled card into your hand" (Ugin, the Ineffable: a card from its controller's library; it goes to its owner's hand). `cast free
+(unless its controller chose to cast it; Beseech the Mirror). `put target 1 into your hand` after a target card in your graveyard prints "put it into your hand" (Bortuk Bonerattle: `return that target 1 to battlefield if target 1 is with mana value at most count equal domain; otherwise, put target 1 into your hand`). `put exiled card into your hand` prints "put the exiled card into your hand" (Ugin, the Ineffable: a card from its controller's library; it goes to its owner's hand). `cast free
 exiled card that is instant spell with mana value up to 2` is "you may
 cast the exiled card without paying its mana cost if it's an instant
 spell with mana value 2 or less" (judged on the spell it would be, even
@@ -5931,7 +5932,13 @@ value at most count where land you control` (counted as it resolves),
 `with total power and toughness 5 or less`; nothing put is not done, so
 `if you don't, draw 1 card` after `you may put ...` draws; in an
 activated ability as in a spell, `that creature` after it is the creature
-put there; `put creature card and land
+put there; `you may put Aura card from hand onto
+battlefield attached to this` ("... onto the battlefield attached to
+this creature", Academy Researchers; CR 303.4f): only an Aura that could
+enchant the host is offered (none with the host gone, CR 303.4g), and an
+Equipment that can't equip it enters unattached (CR 301.5c); `from hand
+or graveyard` ("from your hand or graveyard", Danitha, Benalia's Hope)
+offers the graveyard's cards too; `put creature card and land
 card from hand onto battlefield`: "put a creature card and/or a land card
 from your hand onto the battlefield", a choice of each in turn; in a
 spell, `that creature` after it is the creature put there, also as what a
@@ -6854,6 +6861,12 @@ do` then sees:
   (`all` takes any chosen act's every candidate); `put 1 creature or land
   card from among milled cards on top of library chosen`: "put a creature
   or land card from among the milled cards on top of your library".
+  A milled card put onto the battlefield enters under the controller's
+  control, whoever milled it (CR 110.2a); `... onto battlefield under your
+  control chosen` prints "... onto the battlefield under your control"
+  (Gyruda, Doom of Depths, after `each player mills 4 cards`; wording
+  only). There `creature with even mana value card` prints "a creature
+  card with an even mana value".
   With a player subject after their mill, `target player mills 5 cards
   then target 1 puts all Goblin card from among milled this way cards into
   hand chosen` prints "Target player mills five cards, then puts each

@@ -1,0 +1,7 @@
+card "Academy Researchers" {
+  oracle_id df2d2c52-475b-4057-9cf8-7886700f0fae
+  cost {1}{U}{U}
+  type Creature — Human Wizard
+  pt 2/2
+  triggered when this enters: you may put Aura card from hand onto battlefield attached to this
+}

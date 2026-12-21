@@ -1,0 +1,143 @@
+# Modern cards from the zones, digs and searches backlog (push-zones-digs-2).
+
+scenario "Bortuk Bonerattle returns a creature card with mana value up to its domain count" {
+  battlefield A: "Swamp", "Forest", "Island", 3 "Swamp"
+  hand A: "Bortuk Bonerattle"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Bortuk Bonerattle"
+  turn 1 A: trigger "Bortuk Bonerattle" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Bortuk Bonerattle puts a card with greater mana value into the hand" {
+  battlefield A: "Swamp", "Forest", "Island", 3 "Swamp"
+  hand A: "Bortuk Bonerattle"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Bortuk Bonerattle"
+  turn 1 A: trigger "Bortuk Bonerattle" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert battlefield A lacks "Serra Angel"
+}
+
+
+scenario "Academy Researchers puts an Aura from the hand onto the battlefield attached to it" {
+  battlefield A: 3 "Island"
+  hand A: "Academy Researchers", "Holy Strength"
+  turn 1 A: cast "Academy Researchers"
+  turn 1 A: choose "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Holy Strength"
+  assert power "Academy Researchers" 3
+  assert toughness "Academy Researchers" 4
+}
+
+scenario "Academy Researchers can't put an Aura that couldn't enchant it" {
+  battlefield A: 3 "Island"
+  hand A: "Academy Researchers", "Wild Growth"
+  turn 1 A: cast "Academy Researchers"
+  # Unscripted, the first option offered would be taken.
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wild Growth"
+}
+
+scenario "Danitha puts an Equipment from the graveyard onto the battlefield attached to it" {
+  battlefield A: 5 "Plains"
+  hand A: "Danitha, Benalia's Hope"
+  graveyard A: "Bonesplitter"
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert power "Danitha, Benalia's Hope" 6
+}
+
+scenario "Danitha puts an Aura from the hand onto the battlefield attached to it" {
+  battlefield A: 5 "Plains"
+  hand A: "Danitha, Benalia's Hope", "Holy Strength"
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 A: choose "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert power "Danitha, Benalia's Hope" 5
+  assert toughness "Danitha, Benalia's Hope" 6
+}
+
+scenario "Danitha's Equipment enters unattached if Danitha is gone" {
+  battlefield A: 5 "Plains"
+  battlefield B: 2 "Swamp"
+  hand A: "Danitha, Benalia's Hope"
+  hand B: "Doom Blade"
+  graveyard A: "Bonesplitter"
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 B: cast "Doom Blade" targeting "Danitha, Benalia's Hope" in response to trigger "Danitha, Benalia's Hope"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "Mission Briefing lets you cast the chosen instant from your graveyard, then exiles it" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  hand A: "Mission Briefing"
+  graveyard A: "Lightning Bolt", "Shock"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Mission Briefing"
+  turn 1 A: surveil none
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Shock"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Mission Briefing can choose a card it surveiled into the graveyard" {
+  battlefield A: 3 "Island", "Mountain"
+  hand A: "Mission Briefing"
+  library A: "Lightning Bolt", "Island", "Island"
+  turn 1 A: cast "Mission Briefing"
+  turn 1 A: surveil "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Mission Briefing's permission ends with the turn" {
+  battlefield A: 3 "Island", "Mountain"
+  hand A: "Mission Briefing"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Mission Briefing"
+  illegal turn 3 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Gyruda puts an even-mana-value creature card an opponent milled onto the battlefield under your control" {
+  battlefield A: 6 "Island"
+  hand A: "Gyruda, Doom of Depths"
+  library A: "Island", "Island", "Grizzly Bears", "Island"
+  library B: "Hill Giant", "Raging Goblin", "Island", "Island"
+  turn 1 A: cast "Gyruda, Doom of Depths"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "Gyruda can't put an odd-mana-value creature card onto the battlefield" {
+  battlefield A: 6 "Island"
+  hand A: "Gyruda, Doom of Depths"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Raging Goblin", "Serra Angel", "Island", "Island"
+  turn 1 A: cast "Gyruda, Doom of Depths"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A count 7
+}

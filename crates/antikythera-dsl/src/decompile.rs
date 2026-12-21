@@ -4033,12 +4033,19 @@ impl Decompiler<'_> {
             CoreEffect::RevealHandOrTopPut { filter } => {
                 Effect::RevealHandOrTopPut(self.filter(filter))
             }
-            CoreEffect::PutFromHand { filter, tapped } => Effect::PutFromHand {
+            CoreEffect::PutFromHand {
+                filter,
+                tapped,
+                graveyard,
+                attach,
+            } => Effect::PutFromHand {
                 filter: self.filter(filter),
                 tapped: *tapped,
                 also: None,
                 attacking: false,
                 blocking: false,
+                graveyard: *graveyard,
+                attach: attach.map(Self::recipient),
             },
             CoreEffect::IfThisWay { cond, then } => {
                 Effect::IfThisWay(self.this_way_cond(cond), self.sentences(then))

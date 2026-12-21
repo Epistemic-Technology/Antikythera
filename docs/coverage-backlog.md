@@ -28,7 +28,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 49 | 123 |
 | Copying | 21 | 55 |
-| Zones, digs and searches | 72 | 258 |
+| Zones, digs and searches | 72 | 253 |
 | Combat | 38 | 106 |
 | Counters and tokens | 23 | 90 |
 | Card faces, face-down and merged permanents | 17 | 27 |
@@ -36,7 +36,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Players, life and multiplayer | 32 | 120 |
 | Keyword mechanics | 41 | 141 |
 | Choices and randomness | 33 | 113 |
-| Counts, conditions and one-off effects | 25 | 136 |
+| Counts, conditions and one-off effects | 25 | 134 |
 | Wording families and the rest | 21 | 168 |
 
 ## The features with the most cards waiting
@@ -62,7 +62,7 @@ open faults are in `KNOWN-ISSUES.md`.
 19. Casting or playing other players' cards (16; casting and costs)
 20. A filter that reads an earlier card's characteristics (15; counts, conditions and one-off effects)
 21. Keyword costs that are not mana (15; casting and costs)
-22. Graveyard returns of new shapes (15; zones, digs and searches)
+22. Graveyard returns of new shapes (12; zones, digs and searches)
 23. Commanders and the command zone (15; players, life and multiplayer)
 24. Counts of this turn's tallies (14; counts, conditions and one-off effects)
 25. "The same name as" an object that isn't the source (13; targets and filters)
@@ -1114,17 +1114,21 @@ open faults are in `KNOWN-ISSUES.md`.
   names, library and graveyard); Emergent Ultimatum (different names,
   monocolored); Chandra, Heart of Fire (two zones); Sword of Hearth and Home;
   Anchor to Reality.
-- **Graveyard returns of new shapes.** [15] Returns from a graveyard in shapes
+- **Graveyard returns of new shapes.** [12] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
   Gruesome Menagerie; Breach the Multiverse; Bruna, Light of Alabaster;
-  Danitha, Benalia's Hope; Retether; Cosmic Rebirth; Bound // Determined;
-  Mission Briefing; Watchers of the Dead; Lich's Mastery; Dance of the Manse
+  Retether; Cosmic Rebirth ("If it has mana value 3 or less, you may put it
+  onto the battlefield. If you don't put it onto the battlefield, put it into
+  your hand." after a graveyard target: the `if it is ..., you may put it`
+  form reads only a revealed card); Bound // Determined;
+  Watchers of the Dead; Lich's Mastery; Dance of the Manse
   (artifact and/or enchantment cards "each with" mana value X; "If X is 6 or
-  more, those permanents are 4/4 creatures"); Bortuk Bonerattle ("Return that
-  card ... if <condition>. Otherwise, ..."); Cauldron's Gift ("You may choose
-  a creature card in your graveyard. If you do, return it"); Eerie Ultimatum
+  more, those permanents are 4/4 creatures"); Cauldron's Gift ("You may choose
+  a creature card in your graveyard. If you do, return it"; `choose 1
+  creature card from your graveyard chosen` now names it, but the choice
+  can't be declined, and adamant's mill is missing); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
 - **Dig take shapes.** [9] New shapes of what a dig takes from the cards
@@ -1191,12 +1195,12 @@ open faults are in `KNOWN-ISSUES.md`.
   cards exiled with this". Cards: Grimoire Thief; Jester's Scepter; Pyxis of
   Pandemonium; Uba Mask; Eye of the Storm; Panoptic Mirror; Wizard's
   Spellbook.
-- **Auras put onto the battlefield attached.** [5] A searched-for or returned
+- **Auras put onto the battlefield attached.** [4] A searched-for or returned
   Aura is put onto the battlefield attached to a given object, sometimes with
-  a filter on the Aura. Cards: Storm Herald (from the graveyard); Academy
-  Researchers (from the hand); Flickerform (exiled and returned with the
-  creature); Auratouched Mage; Curse of
-  Misfortunes.
+  a filter on the Aura. Cards: Storm Herald (from the graveyard);
+  Flickerform (exiled and returned with the creature); Auratouched Mage (the
+  search's `could enchant` offers nothing once the Mage is gone, where the
+  Aura should still go to the hand); Curse of Misfortunes.
 - **Graveyard order and the top card of a graveyard.** [7] Conditions and
   effects that read a card's position in the graveyard. Cards: Krovikan
   Horror; Nether Shadow; Shallow Grave; Corpse Dance; Bone Dancer; Guiding
@@ -1260,9 +1264,9 @@ open faults are in `KNOWN-ISSUES.md`.
   the cards exiled. Cards: Ashiok, Nightmare Weaver.
 - **A turn-long permission for every graveyard card of a kind.** [1] Cards:
   Urabrask // The Great Work (cast from any graveyard).
-- **Mill, then choose from the milled cards.** [2] Putting a card from among
+- **Mill, then choose from the milled cards.** [1] Putting a card from among
   the milled cards onto the battlefield: "Up to one ... card milled this way".
-  Cards: Saruman of Many Colors; Gyruda, Doom of Depths (even mana value).
+  Cards: Saruman of Many Colors.
 - **A graveyard filter by how or when the card got there this turn.** [2]
   Cards: Shadow of the Grave (every card put into your graveyard this turn by
   cycling or discarding); Storrev, Devkarin Lich ("wasn't put there this
@@ -2069,7 +2073,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Excess; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each
   opponent who was dealt damage"; also needs "each creature blocks this turn
   if able").
-- **Condition wordings.** [12] *(wording)* One condition each that the
+- **Condition wordings.** [11] *(wording)* One condition each that the
   renderer does not print as Oracle does. Cards: Durkwood Tracker ("if this
   creature is on the battlefield"); Chain Assassination ("another creature
   died"); Combat Celebrant (hasn't been exerted); Hallowed Respite ("it
@@ -2078,8 +2082,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Calling (last-known verse counters); Koll, the Forgemaster ("if it was
   enchanted or equipped"); Vizier of Deferment ("attacked or blocked this
   turn"); Invasion of Pyrulea // Gargantuan Slabhorn (a double-faced card);
-  Colfenor's Urn (three or more cards exiled with this); Bortuk Bonerattle
-  ("Otherwise, put it into your hand" for a graveyard target).
+  Colfenor's Urn (three or more cards exiled with this).
 - **Reflexive and "this way" references.** [11] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
   Oracle prints it. Cards: Serum-Core Chimera; Invasion of
@@ -2089,9 +2092,9 @@ open faults are in `KNOWN-ISSUES.md`.
   sacrificed, and `if additional cost paid` is false for it); Pharika's Spawn;
   Dragon's Fire; Shilgengar, Sire of Famine; Profaner of the Dead (the
   exploited creature's toughness).
-- **Aura and Equipment attachments.** [11] Attaching, moving and reattaching
+- **Aura and Equipment attachments.** [10] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
-  what they are attached to. Cards: Academy Researchers; Artificer's Hex;
+  what they are attached to. Cards: Artificer's Hex;
   Bronzehide Lion; Daybreak Coronet; Glamer Spinners (all Auras on a permanent
   moved to another with the same controller); Simic Guildmage; Nettlevine
   Blight; Umbra Mystic; Murderous Spoils; Halvar, God of Battle // Sword of

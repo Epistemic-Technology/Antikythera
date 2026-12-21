@@ -3253,17 +3253,24 @@ impl Fmt {
                 also,
                 attacking,
                 blocking,
+                graveyard,
+                attach,
             } => format!(
-                "put {}{} from hand onto battlefield{}",
+                "put {}{} from hand{} onto battlefield{}{}",
                 put_from_hand_words(f),
                 also.as_ref()
                     .map_or_else(String::new, |g| format!(" and {} card", filter(g))),
+                if *graveyard { " or graveyard" } else { "" },
                 match (*tapped, *attacking, *blocking) {
                     (true, true, _) => " tapped and attacking",
                     (true, false, _) => " tapped",
                     (false, _, true) => " blocking that creature",
                     _ => "",
-                }
+                },
+                attach.map_or_else(String::new, |a| format!(
+                    " attached to {}",
+                    self.recipient(a, t)
+                )),
             ),
             Effect::AddEnergy { count, who } => {
                 let v = if *who == Recipient::You {
@@ -6740,6 +6747,12 @@ impl Fmt {
                     ChooseAct::Tap | ChooseAct::Enlist => format!("tap {n} {f} chosen"),
                     ChooseAct::Choose if *this_way => format!("choose exactly {n} {f} chosen"),
                     ChooseAct::Choose => format!("choose {n} {f} chosen"),
+                    ChooseAct::FromGraveyard => {
+                        format!(
+                            "choose {n} {} card from your graveyard chosen",
+                            card_words(filter_ref)
+                        )
+                    }
                     ChooseAct::FromBatch => {
                         format!(
                             "choose {n} {} card from among the batch chosen",
@@ -6945,6 +6958,7 @@ impl Fmt {
                         match act {
                             ChooseAct::MilledToHand => "into hand",
                             ChooseAct::MilledToTop => "on top of library",
+                            _ if *returns => "onto battlefield under your control",
                             _ => "onto battlefield",
                         }
                     ),

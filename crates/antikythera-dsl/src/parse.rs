@@ -14822,6 +14822,13 @@ impl P {
         // hands." (`put all card exiled with this into hand`).
         if self.at_words(&["put", "exiled", "card", "into", "hand"])
             || self.at_words(&["put", "exiled", "card", "into", "your", "hand"])
+            // `put target 1 into your hand`: "Otherwise, put it into your
+            // hand." of a graveyard card target (Bortuk Bonerattle).
+            || (self.at_words(&["put", "target"])
+                && matches!(self.peek_at(2), Some(Tok::Num(_)))
+                && self.word_at(3).as_deref() == Some("into")
+                && self.word_at(4).as_deref() == Some("your")
+                && self.word_at(5).as_deref() == Some("hand"))
             || self.at_words(&["put", "all", "card", "exiled", "with"])
             // `put all other card you own exiled with this into hand`
             // (Moonring Mirror).
@@ -14867,7 +14874,7 @@ impl P {
             // your hand" (Ugin, the Ineffable: a card from its
             // controller's library; it goes to its owner's hand).
             let your_hand = !owner_hand
-                && what == [Recipient::ExiledCard]
+                && (what == [Recipient::ExiledCard] || matches!(what[..], [Recipient::Target(_)]))
                 && self.eat_words(&["into", "your", "hand"]);
             if !owner_hand && !your_hand {
                 self.expect_words(&["into", "hand"])?;
@@ -19654,6 +19661,22 @@ impl P {
                 self.pos += 4;
                 (ChooseAct::FromBatch, f)
             }
+            // `choose 1 instant or sorcery card from your graveyard
+            // chosen`: "choose an instant or sorcery card in your
+            // graveyard" (Mission Briefing), not targeted; it is then "it".
+            "choose"
+                if {
+                    let at = self.pos;
+                    let b = card_filter(self).is_ok()
+                        && self.at_words(&["from", "your", "graveyard", "chosen"]);
+                    self.pos = at;
+                    b
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 3;
+                (ChooseAct::FromGraveyard, f)
+            }
             "choose" => {
                 self.created_at = Some(self.targets.len());
                 this_way = exactly;
@@ -20240,6 +20263,10 @@ impl P {
                 // `put 1 creature card from among them onto battlefield
                 // chosen`.
                 if self.eat_words(&["onto", "battlefield"]) {
+                    // `... onto battlefield under your control chosen`:
+                    // "... under your control" after each player milled
+                    // (Gyruda, Doom of Depths; wording only, CR 110.2a).
+                    returns = self.eat_words(&["under", "your", "control"]);
                     (ChooseAct::MilledToBattlefield, f)
                 } else if self.eat_words(&["on", "top", "of", "library"]) {
                     // `put 1 creature or land card from among milled cards
@@ -21980,7 +22007,7 @@ impl P {
                     && !(0..16).any(|k| {
                         self.word_at(k).as_deref() == Some("from")
                             && self.word_at(k + 1).as_deref() == Some("hand")
-                            && self.word_at(k + 2).as_deref() == Some("onto")
+                            && matches!(self.word_at(k + 2).as_deref(), Some("onto" | "or"))
                     }) =>
             {
                 let what = self.recipient()?;
@@ -21991,7 +22018,10 @@ impl P {
                 if (0..16).any(|k| {
                     self.word_at(k).as_deref() == Some("from")
                         && self.word_at(k + 1).as_deref() == Some("hand")
-                        && self.word_at(k + 2).as_deref() == Some("onto")
+                        && (self.word_at(k + 2).as_deref() == Some("onto")
+                            || (self.word_at(k + 2).as_deref() == Some("or")
+                                && self.word_at(k + 3).as_deref() == Some("graveyard")
+                                && self.word_at(k + 4).as_deref() == Some("onto")))
                 }) =>
             {
                 let mut filter = if self.at_word("card") {
@@ -22014,16 +22044,25 @@ impl P {
                 } else {
                     None
                 };
-                self.expect_words(&["from", "hand", "onto", "battlefield"])?;
+                self.expect_words(&["from", "hand"])?;
+                let graveyard = self.eat_words(&["or", "graveyard"]);
+                self.expect_words(&["onto", "battlefield"])?;
                 let tapped = self.eat_word("tapped");
                 let attacking = tapped && self.eat_words(&["and", "attacking"]);
                 let blocking = !tapped && self.eat_words(&["blocking", "that", "creature"]);
+                let attach = if !tapped && !blocking && self.eat_words(&["attached", "to"]) {
+                    Some(self.recipient()?)
+                } else {
+                    None
+                };
                 Ok(Effect::PutFromHand {
                     filter,
                     tapped,
                     also,
                     attacking,
                     blocking,
+                    graveyard,
+                    attach,
                 })
             }
             // `put 2 target land on top of library`: "Put two target lands
