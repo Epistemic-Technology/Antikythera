@@ -1491,6 +1491,10 @@ impl Fmt {
             } => {
                 let verb = match by {
                     Recipient::Source => "deal".to_string(),
+                    // "that spell deals damage ..." (Sorcerer Class).
+                    Recipient::TriggeringObject if SPELL_TRIGGER.with(std::cell::Cell::get) => {
+                        "that spell deals".to_string()
+                    }
                     r => format!("{} deals", self.recipient(*r, t)),
                 };
                 // `deal count equal hand of target player damage to target
@@ -4494,12 +4498,18 @@ impl Fmt {
                 among: Recipient::Source,
                 ..
             } => "copy that spell targets this".to_string(),
-            Effect::CopyForEachTarget { among, the, one } => {
+            Effect::CopyForEachTarget {
+                among,
+                the,
+                one,
+                the_spell,
+            } => {
                 let Recipient::Group(i) = among else {
                     unreachable!("a group")
                 };
                 format!(
-                    "copy that spell for {} other {} {} spell could target",
+                    "copy {} spell for {} other {} {} spell could target",
+                    if *the_spell { "the" } else { "that" },
                     if *one { "one" } else { "each" },
                     self.groups
                         .get(usize::from(*i))
@@ -5529,6 +5539,10 @@ impl Fmt {
                 }
             }
             Effect::AddManaColorsAmong(f) => format!("add each color among {}", filter(f)),
+            Effect::AddManaColorAmong {
+                filter: f,
+                graveyard: true,
+            } if *f == crate::ast::Filter::default() => "add any color among graveyard".to_string(),
             Effect::AddManaColorAmong {
                 filter: f,
                 graveyard,
@@ -7788,6 +7802,9 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
     /// The noun the card being formatted uses for itself (`this creature`).
     static NOUN: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+    /// The triggered ability being formatted triggers on casting a spell,
+    /// so its triggering object is "that spell".
+    static SPELL_TRIGGER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// A play permission's `Rider`, with its leading space; empty for none.
@@ -10452,6 +10469,11 @@ pub fn spell_controller(f: &mut Filter) -> &'static str {
 /// " that targets only a single creature you control" (with a leading
 /// space; DSL text and Oracle text alike).
 pub fn targeting_suffix(t: &crate::ast::Targeting, phrase: impl Fn(&Filter) -> String) -> String {
+    if t.if_has
+        && let Some(f) = &t.filter
+    {
+        return format!(" if it targets only {}", phrase(f));
+    }
     if t.if_has {
         return " if it has a single target".to_string();
     }
@@ -13793,6 +13815,9 @@ fn static_cond(c: &StaticCond) -> String {
         {
             "didn't play from exile this turn".to_string()
         }
+        StaticCond::Not(a) if matches!(**a, StaticCond::ManaSpent { that: false, .. }) => {
+            format!("not {}", static_cond(a))
+        }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
         StaticCond::ThatPlayer { cond, they } => format!(
@@ -14586,6 +14611,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 },
                 trigger_text(trigger, false)
             );
+            SPELL_TRIGGER.with(|c| c.set(head.contains(" cast")));
             let condition = match condition {
                 Some(crate::ast::TrigCond::While(StaticCond::DuringYourTurn)) => {
                     head.push_str(" during your turn");

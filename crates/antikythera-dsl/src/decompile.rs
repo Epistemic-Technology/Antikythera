@@ -2304,6 +2304,7 @@ impl Decompiler<'_> {
                 among: r(*among),
                 the: !*one,
                 one: *one,
+                the_spell: false,
             },
             CoreEffect::CopySpells {
                 what,

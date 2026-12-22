@@ -13360,6 +13360,22 @@ impl Compiler<'_> {
                                 }
                                 continue;
                             }
+                            // "Creatures you control have \"{T}: Add {U} or
+                            // {R}. Spend this mana only to ...\"" (Sorcerer
+                            // Class): the same, each with the restriction.
+                            if let Mod::AddAbility(a) = m
+                                && let Ability::RestrictedMana { mana, restriction } = &**a
+                                && mana.len() > 1
+                            {
+                                for one in mana {
+                                    let one = Mod::AddAbility(Box::new(Ability::RestrictedMana {
+                                        mana: vec![*one],
+                                        restriction: restriction.clone(),
+                                    }));
+                                    parts.push(self.modification_or_grant(&one)?);
+                                }
+                                continue;
+                            }
                             parts.push(self.modification_or_grant(m)?);
                         }
                         self.granting = granting;

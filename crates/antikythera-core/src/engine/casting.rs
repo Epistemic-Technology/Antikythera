@@ -24795,6 +24795,17 @@ impl GameState {
                 ) {
                     sources.truncate(1);
                 }
+                // "that spell deals damage to each opponent" (Sorcerer
+                // Class): the triggering spell, still on the stack, is the
+                // source; once countered, as it last existed (the card's
+                // ruling).
+                if sources.is_empty()
+                    && *source == Recipient::TriggeringObject
+                    && let Some(o) = ctx.trigger_obj
+                    && self.objects.get(o).is_some_and(|x| x.zone == Zone::Stack)
+                {
+                    sources.push(o);
+                }
                 if sources.is_empty() {
                     sources.extend(left.filter(|o| {
                         self.lki.contains_key(o)

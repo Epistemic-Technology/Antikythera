@@ -266,19 +266,15 @@ open faults are in `KNOWN-ISSUES.md`.
   mana): `Replaces::TappedForMana` only multiplies. Cards: Deep Water; Harvest
   Mage; Damping Sphere; Ritual of Subdual; Pale Moon; Naked Singularity;
   Quarum Trench Gnomes.
-- **Conditions and counts on the mana spent.** [5] A condition or amount over
-  the mana spent to cast a spell or activate an ability: "{C} was spent", "for
-  each {U}{U} spent", a count of snow or Desert mana, color pairs, number of
-  colors or total, mana from creatures or Treasures. Cards: Blessing of Frost
-  ({S} spent, read after a modal spell); Blood on the Snow ({S} spent, read
-  after a modal spell); Cataclysmic Prospecting (a count of Desert mana);
-  Wumpus Aberration ({C} spent); Forsworn Paladin (mana spent to activate an
-  ability).
-- **Mana spending restrictions of unsupported kinds.** [4] A restriction on
+- **Conditions and counts on the mana spent.** [1] A condition or amount over
+  the mana spent to cast a spell or activate an ability. Cards: Cataclysmic
+  Prospecting (a count of Desert mana).
+- **Mana spending restrictions of unsupported kinds.** [3] A restriction on
   what produced mana may be spent on, in a form the restriction lacks. Cards:
   Adarkar Unicorn (spent only on cumulative upkeep); Study Hall (the commander
-  rider); Sorcerer Class (naming "gain a Class level"); Brotherhood
-  Headquarters ("a spell that has freerunning").
+  rider); Brotherhood Headquarters ("a spell that has freerunning" and "an
+  ability of an Assassin source": `only to cast Assassin spell or ...` has no
+  freerunning filter nor a source-subtype `activate of` form).
 - **Spend-as-though variants.** [4] Further forms of spending mana as though
   it were another type or color. Cards: Abstruse Appropriation; Celestial
   Dawn; Draugr Necromancer; Kotose, the Silent Spider.
@@ -305,8 +301,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Portal.
 - **A granted mana ability of the creature's own colors, with restrictions.**
   [1] Cards: Tazri, Stalwart Survivor.
-- **Mana of a color found among cards in a graveyard.** [1] Cards: Corrupted
-  Grafstone.
 - **"That much mana of any one color".** [1] Cards: Photon, Mighty Marvel.
 - **A trigger on a land's mana of the chosen color.** [1] "Whenever a land's
   ability causes you to add one or more mana of the chosen color". Cards:
@@ -1014,12 +1008,17 @@ open faults are in `KNOWN-ISSUES.md`.
   exiled with Valki with mana value X" and Tibalt, Cosmic Impostor's emblem
   letting you play cards exiled with that Tibalt after it leaves. Cards:
   Valki, God of Lies // Tibalt, Cosmic Impostor.
-- **Copies and pronouns.** [11] *(wording)* Copy effects and pronoun
+- **Copies and pronouns.** [10] *(wording)* Copy effects and pronoun
   references whose rendered text differs from Oracle. Cards: Absorb Identity;
   Augmenter Pugilist // Echoing Equation; Blade of Shared Souls; Polymorphous
-  Rush; Mercurial Transformation; Jace, Mirror Mage (starting loyalty in a
-  copy); Ludevic, Necrogenius // Olag, Ludevic's Hubris; Arna Kennerüd,
-  Skycaptain; Ajani's Chosen; Mythos of Illuna; Vesuvan Duplimancy.
+  Rush (`spell: choose 1 creature chosen; any number of target creature you
+  control each becomes a copy of that created creature until end of turn`
+  prints "Choose a creature." for "Choose a creature on the battlefield." and
+  "becomes" for "each become"); Mercurial Transformation; Jace, Mirror Mage
+  (starting loyalty in a copy: `CopyExcept` has only `loyalty_x`);
+  Ludevic, Necrogenius // Olag, Ludevic's Hubris; Arna Kennerüd,
+  Skycaptain; Ajani's Chosen; Vesuvan Duplimancy (a token copy of the
+  triggering spell's single target: no recipient names it).
 - **Copy an exiled card and cast the copy.** [7] "Copy the exiled card. You
   may cast the copy without paying its mana cost": a card exiled with or
   imprinted on the source is copied and the copy cast. Cards: Elite Arcanist
@@ -1032,9 +1031,9 @@ open faults are in `KNOWN-ISSUES.md`.
   and enters with added counters); Shelob, Child of Ungoliant (a Food that
   loses its other card types); Vizier of Many Faces (conditional, on embalm);
   Flesh Duplicate (conditional).
-- **A copy for each other object the spell could target.** [4] "Copy it for
+- **A copy for each other object the spell could target.** [3] "Copy it for
   each other creature it could target" with a new target for each copy. Cards:
-  Radiate; Radiant Performer; Feather, Radiant Arbiter; Ink-Treader Nephilim.
+  Radiate; Radiant Performer; Feather, Radiant Arbiter.
 - **"Cast it" against "cast the copy" or "cast that spell".** [4] *(wording)*
   Cards: Mizzix's Mastery; Once Upon a Time; Spellbinder; Spell Queller.
 - **A copy whose target is a given object.** [3] The copy is made with its

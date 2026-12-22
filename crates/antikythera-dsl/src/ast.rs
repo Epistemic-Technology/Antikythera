@@ -11040,6 +11040,9 @@ pub enum Effect {
         among: Recipient,
         the: bool,
         one: bool,
+        /// `copy the spell for each ...`: "copy the spell" (Ink-Treader
+        /// Nephilim). Wording only.
+        the_spell: bool,
     },
     /// `when you do, <sentence>`: a reflexive triggered ability (CR
     /// 603.12) with targets of its own, chosen as it triggers.

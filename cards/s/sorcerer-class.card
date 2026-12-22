@@ -1,0 +1,10 @@
+card "Sorcerer Class" {
+  oracle_id 19ba0f2d-4de3-49a0-be7d-da0aa220cd8a
+  cost {U}{R}
+  type Enchantment — Class
+  triggered when this enters: draw 2 cards, then discard 2 cards
+  level 2 {U}{R}
+  static creature you control: has ability { mana {U} or {R} only to cast instant or sorcery spell plus to class level }
+  level 3 {3}{U}{R}
+  triggered whenever you cast instant or sorcery spell: that spell deals count equal instant and sorcery spells cast this turn damage to each opponent
+}
