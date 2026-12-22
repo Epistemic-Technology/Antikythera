@@ -278,9 +278,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Spend-as-though variants.** [4] Further forms of spending mana as though
   it were another type or color. Cards: Abstruse Appropriation; Celestial
   Dawn; Draugr Necromancer; Kotose, the Silent Spider.
-- **Devotion and chroma forms.** [3] Cards: Altar of the Pantheon (a devotion
-  modifier); Mogis's Marauder (up-to-X targets from devotion); Sanity Grinding
-  (chroma over revealed cards).
+- **Devotion and chroma forms.** [2] Cards: Altar of the Pantheon (a devotion
+  modifier); Sanity Grinding (chroma over revealed cards).
 - **"Choose a player. That player adds" in a mana ability.** [2] A mana
   ability whose mana goes to a chosen or another player. Cards: Valleymaker;
   Spectral Searchlight.
@@ -288,9 +287,6 @@ open faults are in `KNOWN-ISSUES.md`.
   or card's mana cost. Cards: Elemental Resonance; Charmed Pendant.
 - **Two mana of one kind per count.** [2] {C}{C} or {B}{B} for each counted
   thing. Cards: Metalworker; Belbe, Corrupted Observer.
-- **A mana ability with a cost or timing automatic payment doesn't use.** [1]
-  Exert, "discard your hand", or another such cost on a mana ability, and
-  "activate only as an instant" on one. Cards: Diamond Lion.
 - **Keeping or recoloring unspent mana.** [1] Mana replacement, unspent mana
   kept or changed in color as steps end, and counts on it; also colored
   symbols in a mana cost. Cards: Omnath, Locus of All.
@@ -302,9 +298,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A granted mana ability of the creature's own colors, with restrictions.**
   [1] Cards: Tazri, Stalwart Survivor.
 - **"That much mana of any one color".** [1] Cards: Photon, Mighty Marvel.
-- **A trigger on a land's mana of the chosen color.** [1] "Whenever a land's
-  ability causes you to add one or more mana of the chosen color". Cards:
-  Caged Sun.
 - **A trigger on activating an ability that isn't a mana ability.** [1] Rules
   on what counts as a mana ability: "whenever you activate an ability". Cards:
   Rings of Brighthearth.
@@ -604,11 +597,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Delayed returns of several or other players' objects.** [5] Cards: Endless
   Whispers; Magus of the Jar; Rescue from the Underworld; Flickerform; Glimpse
   the Impossible.
-- **Trigger wordings.** [5] *(wording)* One trigger event or condition each;
+- **Trigger wordings.** [4] *(wording)* One trigger event or condition each;
   the card is expressible but renders differently from Oracle. Cards: Sorin of
   House Markov // Sorin, Ravenous Neonate ("each of your postcombat main
-  phases"); Immortal Coil (no cards in your graveyard); Caged Sun (tapped for
-  mana of the chosen color); Cathedral Membrane (dies "if during combat");
+  phases"); Immortal Coil (no cards in your graveyard); Cathedral Membrane (dies "if during combat");
   Faldorn, Dread Wolf Herald ("cast X or Y enters" as one trigger).
 - **Becomes-the-target triggers with a filter on what is targeted or on the
   targeting source.** [2] An opponent's creature targeted by your spell or
@@ -1008,23 +1000,28 @@ open faults are in `KNOWN-ISSUES.md`.
   exiled with Valki with mana value X" and Tibalt, Cosmic Impostor's emblem
   letting you play cards exiled with that Tibalt after it leaves. Cards:
   Valki, God of Lies // Tibalt, Cosmic Impostor.
-- **Copies and pronouns.** [10] *(wording)* Copy effects and pronoun
+- **Copies and pronouns.** [9] *(wording)* Copy effects and pronoun
   references whose rendered text differs from Oracle. Cards: Absorb Identity;
-  Augmenter Pugilist // Echoing Equation; Blade of Shared Souls; Polymorphous
-  Rush (`spell: choose 1 creature chosen; any number of target creature you
-  control each becomes a copy of that created creature until end of turn`
-  prints "Choose a creature." for "Choose a creature on the battlefield." and
-  "becomes" for "each become"); Mercurial Transformation; Jace, Mirror Mage
-  (starting loyalty in a copy: `CopyExcept` has only `loyalty_x`);
+  Augmenter Pugilist // Echoing Equation; Blade of Shared Souls; Mercurial
+  Transformation; Jace, Mirror Mage (`loyalty 1` in an `except` block now
+  gives the starting loyalty; left: "if Jace was kicked, ... a copy of Jace"
+  prints "it" twice, and "Remove a number of loyalty counters equal to that
+  card's mana value from Jace" has no wording);
   Ludevic, Necrogenius // Olag, Ludevic's Hubris; Arna Kennerüd,
-  Skycaptain; Ajani's Chosen; Vesuvan Duplimancy (a token copy of the
+  Skycaptain; Ajani's Chosen (`create 1 "2/2 white Cat creature"; if it is
+  Aura, you may attach it to that token` parses, but `IfCard` tests the
+  created token, not the triggering enchantment, and prints "If it's an
+  Aura, you may attach it to it" for "If that enchantment is an Aura, you
+  may attach it to the token"); Vesuvan Duplimancy (a token copy of the
   triggering spell's single target: no recipient names it).
-- **Copy an exiled card and cast the copy.** [7] "Copy the exiled card. You
+- **Copy an exiled card and cast the copy.** [5] "Copy the exiled card. You
   may cast the copy without paying its mana cost": a card exiled with or
   imprinted on the source is copied and the copy cast. Cards: Elite Arcanist
-  (imprint, with X its mana value); Jacob Frye (also needs "partner with");
-  Eye of the Storm (cast free); Spellweaver Helix (imprints two cards and
-  copies the other); Spellbinder; Panoptic Mirror; Wizard's Spellbook.
+  (`activated {X}, {T}: copy exiled card may cast free` matches but for the
+  sentence "X is the mana value of the exiled card.", which needs an X
+  defined by the imprinted card's mana value); Jacob Frye (also needs
+  "partner with"); Eye of the Storm (cast free); Spellweaver Helix (imprints
+  two cards and copies the other); Wizard's Spellbook.
 - **Copy exceptions beyond the ones the language has.** [5] Including an
   exception that applies only under a condition. Cards: Hulking Metamorph
   (keeps this creature's power and toughness); Moritte of the Frost (is snow
@@ -1034,8 +1031,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A copy for each other object the spell could target.** [3] "Copy it for
   each other creature it could target" with a new target for each copy. Cards:
   Radiate; Radiant Performer; Feather, Radiant Arbiter.
-- **"Cast it" against "cast the copy" or "cast that spell".** [4] *(wording)*
-  Cards: Mizzix's Mastery; Once Upon a Time; Spellbinder; Spell Queller.
+- **"Cast it" against "cast the copy" or "cast that spell".** [3] *(wording)*
+  Cards: Mizzix's Mastery; Once Upon a Time; Spell Queller.
 - **A copy whose target is a given object.** [3] The copy is made with its
   target set to a specific object rather than chosen anew. Cards: Frontline
   Heroism; Exterminator Magmarch; Orvar, the All-Form.
@@ -1184,12 +1181,11 @@ open faults are in `KNOWN-ISSUES.md`.
   in order); The Great Aurora; Worldpurge; Evelyn, the Covetous; Teferi,
   Temporal Pilgrim (every permanent a player controls shuffled into the
   library).
-- **Records on the cards exiled with a permanent beyond what exists.** [7]
+- **Records on the cards exiled with a permanent beyond what exists.** [6]
   Turning exiled cards face up, counters by name, copies of linked cards,
   cards exiled and linked to their source for later casting, and "all other
   cards exiled with this". Cards: Grimoire Thief; Jester's Scepter; Pyxis of
-  Pandemonium; Uba Mask; Eye of the Storm; Panoptic Mirror; Wizard's
-  Spellbook.
+  Pandemonium; Uba Mask; Eye of the Storm; Wizard's Spellbook.
 - **Auras put onto the battlefield attached.** [4] A searched-for or returned
   Aura is put onto the battlefield attached to a given object, sometimes with
   a filter on the Aura. Cards: Storm Herald (from the graveyard);
@@ -1301,7 +1297,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Looking at a face-down exiled card.** [1] "You may look at that card for
   as long as it remains exiled" after a face-down exile; also face-down exile
   with "look at and play". Cards: Intet, the Dreamer.
-- **An imprint of a filtered hand card.** [1] Cards: Spellbinder.
 - **A placement with mana value X.** [1] Cards: Ashiok, Nightmare Weaver.
 - **One exile per graveyard.** [1] Cards: King Narfi's Betrayal.
 - **Opening hand.** [1] An opening-hand action that puts the card onto the
@@ -2171,7 +2166,7 @@ open faults are in `KNOWN-ISSUES.md`.
   name); Gregor, Shrewd Magistrate (full against short name); Hansk, Slayer
   Zealot (full against short name); Serpent Generator ("this token"); Inspired
   Skypainter // Maestro's Gift (the source noun).
-- **Back-references naming the wrong noun or pronoun.** [15] *(wording)* The
+- **Back-references naming the wrong noun or pronoun.** [14] *(wording)* The
   renderer prints "that creature", "it" or "those creatures" where Oracle
   names something else. Cards: Ankh of Mishra ("that land's controller"); Mana
   Drain ("that spell"); Diffusion Sliver ("that spell or ability"); Captain
@@ -2179,7 +2174,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Ever-Changing 'Dane ("the sacrificed creature" not printable); Cleaver Skaab
   (the same); Felothar the Steadfast ("its power"); Minsc & Boo, Timeless
   Heroes ("its power"); Wondrous Crucible ("it" for "that card" or "the
-  copy"); Spellbinder (the same); Sneak Attack ("that creature" for "the
+  copy"); Sneak Attack ("that creature" for "the
   creature" or "the token"); Gyrus, Waker of Corpses (the same); Loki, God of
   Lies ("those creatures" for a single target); Energy Arc (the same).
 - **Filter wordings.** [10] *(wording)* The order and form of the qualities in

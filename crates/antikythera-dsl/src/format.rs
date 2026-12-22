@@ -323,6 +323,9 @@ fn format_inner(card: &Card) -> String {
         if x.if_legendary {
             out.push_str("    if legendary\n");
         }
+        if let Some(n) = x.loyalty {
+            let _ = writeln!(out, "    loyalty {n}");
+        }
         if x.not_legendary && x.its_not {
             out.push_str("    its not legendary\n");
         } else if x.not_legendary {
@@ -11741,7 +11744,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             }
         ),
         Trigger::TappedForMana(o, form) => format!(
-            "whenever {} is tapped for {}{}{}",
+            "whenever {} is tapped for {}{}{}{}",
             trigger_obj(o),
             match form.made {
                 None => "mana",
@@ -11749,6 +11752,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 Some(_) => "{C}",
             },
             if form.passive { " passive" } else { "" },
+            if form.ability { " ability" } else { "" },
             if form.additional { " additional" } else { "" }
         ),
         Trigger::TapsForMana { what, whose } => format!(
@@ -12778,6 +12782,7 @@ fn cost_text(c: &Cost) -> String {
     for r in &c.restrict {
         match r {
             Restrict::Sorcery => push_sorcery(&mut parts),
+            Restrict::Instant => parts.push("instant".to_string()),
             Restrict::Once => parts.push("once".to_string()),
             Restrict::OnceEver => parts.push("once ever".to_string()),
             Restrict::Cond(i) => parts.push(match &c.conditions[*i] {

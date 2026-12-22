@@ -202,3 +202,150 @@ scenario "Mythos of Illuna: a copy of a land doesn't fight" {
   assert battlefield A contains "Swamp"
   assert battlefield B contains "Grizzly Bears"
 }
+scenario "Diamond Lion: discard the hand for three mana, then flash back a spell" {
+  battlefield A: "Diamond Lion"
+  hand A: "Forest", "Island"
+  graveyard A: "Faithless Looting"
+  library A: "Opt", "Opt", "Opt"
+  turn 1 A: activate "Diamond Lion"
+  turn 1 A: choose red
+  turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Diamond Lion"
+  assert graveyard A contains "Forest"
+  assert exile A contains "Faithless Looting"
+  assert hand A count 0
+}
+scenario "Diamond Lion: not while paying for a spell" {
+  battlefield A: "Diamond Lion"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Diamond Lion"
+}
+scenario "Mogis's Marauder: up to devotion-to-black targets gain intimidate and haste" {
+  battlefield A: 3 "Swamp", "Typhoid Rats"
+  battlefield B: "Grizzly Bears"
+  hand A: "Mogis's Marauder"
+  turn 1 A: cast "Mogis's Marauder"
+  turn 1 A: trigger "Mogis's Marauder" targeting "Mogis's Marauder", "Typhoid Rats"
+  turn 1 A: attack "Mogis's Marauder"
+  illegal turn 1 B: block "Mogis's Marauder" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert has "Typhoid Rats" intimidate
+}
+scenario "Mogis's Marauder: no more targets than the devotion" {
+  battlefield A: 3 "Swamp", "Grizzly Bears", "Llanowar Elves"
+  hand A: "Mogis's Marauder"
+  turn 1 A: cast "Mogis's Marauder"
+  turn 1 A: trigger "Mogis's Marauder" targeting "Grizzly Bears", "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" haste
+  assert has not "Llanowar Elves" haste
+}
+scenario "Caged Sun: lands add one more of the chosen color, and its creatures grow" {
+  battlefield A: 7 "Mountain", "Raging Goblin", "Grizzly Bears"
+  hand A: "Caged Sun", "Shock", "Lightning Bolt"
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert power "Raging Goblin" 2
+  assert power "Grizzly Bears" 2
+}
+scenario "Polymorphous Rush: two targets, strive paid, both copy the chosen creature this turn" {
+  battlefield A: 5 "Island", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Serra Angel"
+  hand A: "Polymorphous Rush"
+  turn 1 A: cast "Polymorphous Rush" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Serra Angel"
+  assert tapped_count "Island" 5
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Llanowar Elves"
+}
+scenario "Polymorphous Rush: without strive, one target only" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Serra Angel"
+  hand A: "Polymorphous Rush"
+  turn 1 A: cast "Polymorphous Rush" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Llanowar Elves"
+}
+scenario "Spellbinder: imprint an instant, copy and cast it on combat damage" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  hand A: "Spellbinder", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellbinder"
+  turn 1 A: wait
+  turn 1 A: activate "Spellbinder" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: wait
+  turn 1 combat_damage A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains "Lightning Bolt"
+  assert attached "Spellbinder" to "Grizzly Bears"
+}
+scenario "Spellbinder: no imprinted card, nothing to copy" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  hand A: "Spellbinder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellbinder"
+  turn 1 A: wait
+  turn 1 A: activate "Spellbinder" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "Panoptic Mirror: imprint a sorcery for X, cast a copy each upkeep" {
+  battlefield A: "Panoptic Mirror", 3 "Island"
+  hand A: "Divination"
+  library A: "Opt", "Opt", "Opt", "Opt", "Opt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Panoptic Mirror" x 3
+  turn 3 upkeep A: cast "Divination"
+  turn 5 upkeep A: cast "Divination"
+  run_to turn 5 draw
+  assert exile A contains "Divination"
+  assert hand A count 6
+}
+scenario "Panoptic Mirror: imprint in response to the upkeep trigger, then copy either card" {
+  battlefield A: "Panoptic Mirror", 3 "Island"
+  hand A: "Divination", "Shock"
+  library A: "Opt", "Opt", "Opt", "Opt", "Opt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Panoptic Mirror" x 3
+  turn 3 upkeep A: activate "Panoptic Mirror" x 1
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: decline "Divination"
+  turn 3 upkeep A: cast "Shock" targeting player B
+  run_to turn 3 draw
+  assert exile A contains "Divination"
+  assert exile A contains "Shock"
+  assert life B 18
+  # Only the draw step's card: the Divination copy wasn't cast too.
+  assert hand A count 1
+}
+scenario "Caged Sun: a creature's mana ability adds no extra mana" {
+  battlefield A: 6 "Mountain", "Llanowar Elves"
+  hand A: "Caged Sun", "Giant Growth", "Giant Growth"
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Llanowar Elves"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Giant Growth" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert power "Llanowar Elves" 5
+}

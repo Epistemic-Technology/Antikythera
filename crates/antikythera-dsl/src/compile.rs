@@ -2815,6 +2815,7 @@ impl Compiler<'_> {
                 no_mana_cost: false,
                 colors_exactly: false,
                 loyalty_x: false,
+                loyalty: x.loyalty,
             });
         }
         if haunted.is_some() || haunt_spell.is_some() {
@@ -7408,6 +7409,11 @@ impl Compiler<'_> {
                 free: *free,
                 times: *times,
                 among: match many {
+                    // "copy a card exiled with this artifact" (Panoptic
+                    // Mirror): one of them, however many are exiled.
+                    crate::ast::CopyMany::One if *what == Recipient::ACardExiledWith => {
+                        antikythera_core::card::CopyAmong::UpTo(1)
+                    }
                     crate::ast::CopyMany::One | crate::ast::CopyMany::Any => {
                         antikythera_core::card::CopyAmong::Each
                     }

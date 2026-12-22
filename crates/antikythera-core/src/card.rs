@@ -17001,6 +17001,11 @@ pub struct CopyExcept {
     /// X the spell's.
     #[serde(default)]
     pub loyalty_x: bool,
+    /// "its starting loyalty is 1" (Jace, Mirror Mage; CR 306.5b,
+    /// 707.9b): the copy enters with that many loyalty counters in place
+    /// of the copied loyalty.
+    #[serde(default)]
+    pub loyalty: Option<u32>,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).
@@ -17059,6 +17064,12 @@ pub struct ManaTriggerForm {
     /// for a filter with no controller, not "Whenever a player taps ..."
     /// (rendering only).
     pub passive: bool,
+    /// "Whenever a land's ability causes you to add one or more mana of
+    /// the chosen color" (Caged Sun) for "Whenever you tap a land for mana
+    /// of the chosen color" (rendering only: a land's mana abilities tap
+    /// it).
+    #[serde(default)]
+    pub ability: bool,
 }
 
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]

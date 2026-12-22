@@ -362,6 +362,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             pt_apart: false,
             keywords_with: false,
             if_legendary: false,
+            loyalty: x.loyalty,
         }),
         except_alt: None,
         mismatch: None,

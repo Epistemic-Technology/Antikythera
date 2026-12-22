@@ -9027,6 +9027,11 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
             .to_string(),
         );
     }
+    // "except it's not legendary and its starting loyalty is 1" (Jace,
+    // Mirror Mage).
+    if let Some(n) = x.loyalty {
+        parts.push(format!("its starting loyalty is {n}"));
+    }
     if x.legendary && !legendary_joined {
         parts.push(if x.legendary_addition {
             "it's legendary in addition to its other types".to_string()
@@ -21337,6 +21342,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && !s.to_lowercase().starts_with("each ")
             {
                 format!("become copies of {o}")
+            } else if let Recipient::Target(i) = who
+                && matches!(ctx.targets.get(*i), Some(Target::Many { .. }))
+            {
+                // "Any number of target creatures you control each become
+                // a copy of that creature until end of turn." (Polymorphous
+                // Rush).
+                format!("each become a copy of {o}")
             } else {
                 format!("becomes a copy of {o}")
             };
@@ -23311,7 +23323,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
                 ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
                 // "Choose a nonlegendary creature on the battlefield."
-                // (Cytoshape): types alone, anyone's.
+                // (Cytoshape), "Choose a creature on the battlefield."
+                // (Polymorphous Rush): types alone, anyone's.
                 ChooseAct::Choose
                     if *filter
                         == (Filter {
@@ -23319,7 +23332,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             not_supertypes: filter.not_supertypes.clone(),
                             ..Filter::default()
                         })
-                        && !filter.not_supertypes.is_empty() =>
+                        && (!filter.not_supertypes.is_empty()
+                            || (!filter.types.is_empty() && !*up_to)) =>
                 {
                     format!("choose {} on the battlefield", permanents())
                 }
@@ -28841,7 +28855,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         wording: crate::ast::CopyCastWording::Sentences,
                         ..
                     }]
-                ) && body.starts_with("copy the exiled card. ") =>
+                ) && (body.starts_with("copy the exiled card. ")
+                    // "you may copy a card exiled with this artifact. If
+                    // you do, ..." (Panoptic Mirror).
+                    || body.starts_with("copy a card exiled with ")) =>
                 {
                     body.replacen(". You may cast ", ". If you do, you may cast ", 1)
                 }
@@ -33799,6 +33816,20 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         {
             let mut g = f.clone();
             g.who = None;
+            // "Whenever a land's ability causes you to add one or more
+            // mana of the chosen color" (Caged Sun).
+            if form.ability {
+                let a = trigger_filter_a(&g, ctx.card);
+                let noun = a
+                    .strip_prefix("an ")
+                    .or_else(|| a.strip_prefix("a "))
+                    .unwrap_or(&a);
+                return format!(
+                    "whenever {} {noun}'s ability causes you to add one or more {}",
+                    if noun.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" },
+                    tapped_for_kind(*form)
+                );
+            }
             format!(
                 "whenever you tap {} for {}",
                 trigger_filter_a(&g, ctx.card),
@@ -41775,6 +41806,7 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
             Restrict::Sorcery if cost.sorcery && cost.loyalty.is_none() => {
                 items.push("as a sorcery".to_string());
             }
+            Restrict::Instant => items.push("as an instant".to_string()),
             Restrict::Once if cost.per_turn == 1 => items.push("once each turn".to_string()),
             Restrict::OnceEver => items.push("once".to_string()),
             Restrict::Cond(i) => items.push(match &cost.conditions[*i] {

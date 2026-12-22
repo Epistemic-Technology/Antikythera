@@ -2436,6 +2436,13 @@ impl P {
                             except.if_legendary = true;
                             self.end_stmt()?;
                         }
+                        // `loyalty 1`: "its starting loyalty is 1" (Jace,
+                        // Mirror Mage).
+                        Some("loyalty") if matches!(self.peek_at(1), Some(Tok::Num(_))) => {
+                            self.pos += 1;
+                            except.loyalty = Some(self.number()?);
+                            self.end_stmt()?;
+                        }
                         // "except his name is Absorbing Man".
                         Some("named") if self.word_at(1).as_deref() == Some("this") => {
                             self.pos += 2;
@@ -29158,6 +29165,12 @@ impl P {
             || (self.at_words(&["up", "to", "that", "much"])
                 && (target(4) || (self.word_at(4).as_deref() == Some("another") && target(5))))
             || (self.at_words(&["up", "to", "count", "where", "times", "kicked"]) && target(6))
+            // "up to X target creatures ..., where X is your devotion to
+            // black" (Mogis's Marauder).
+            || (self.at_words(&["up", "to", "count", "where", "devotion"])
+                && (5..9)
+                    .take_while(|&k| matches!(self.peek_at(k), Some(Tok::Word(_))))
+                    .any(target))
             // "for each isolation counter on it, exile up to one target
             // nonland permanent an opponent controls" (Quarantine Field): a
             // count known as the targets are chosen, leading the sentence.
@@ -36931,6 +36944,7 @@ impl P {
                     Some(antikythera_core::mana::Mana::Colorless)
                 };
                 let passive = self.eat_word("passive");
+                let ability = self.eat_word("ability");
                 let additional = self.eat_word("additional");
                 Ok(Trigger::TappedForMana(
                     obj,
@@ -36938,6 +36952,7 @@ impl P {
                         made,
                         additional,
                         passive,
+                        ability,
                     },
                 ))
             }
@@ -38329,6 +38344,12 @@ impl P {
                         self.pos += 1;
                         cost.sorcery = true;
                         cost.restrict.push(Restrict::Sorcery);
+                    }
+                    // `instant`: "Activate only as an instant." (Diamond
+                    // Lion).
+                    "instant" if matches!(self.peek_at(1), Some(Tok::Colon | Tok::Comma)) => {
+                        self.pos += 1;
+                        cost.restrict.push(Restrict::Instant);
                     }
                     // `convoke`: "For each mana in this ability's activation
                     // cost, you may tap an untapped creature you control
