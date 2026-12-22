@@ -7205,6 +7205,10 @@ pub enum Recipient {
     /// (CR 608.2h): "Destroy target Equipment. If that Equipment was
     /// attached to a creature, Unforge deals 2 damage to that creature."
     TargetHost(usize),
+    /// The creature the `n`th target is paired with by soulbond (CR
+    /// 702.95b), as it resolves: "If it's paired with a creature, that
+    /// creature also gets +2/+2 until end of turn." (Joint Assault).
+    TargetPartner(usize),
     /// "the chosen player" (Stuffy Doll): the player the source chose as
     /// it entered (`Chosen::Player`), as it last existed once it has left.
     ChosenPlayer,

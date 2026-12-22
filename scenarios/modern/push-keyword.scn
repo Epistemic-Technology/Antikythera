@@ -1,0 +1,190 @@
+# Modern cards from the keyword-mechanics backlog (push-keyword).
+
+scenario "Pontiff of Blight: its own extort and a granted extort each trigger" {
+  battlefield A: "Pontiff of Blight", "Grizzly Bears", 5 "Plains"
+  hand A: "Savannah Lions"
+  turn 1 A: cast "Savannah Lions"
+  turn 1 A: accept "Pontiff of Blight"
+  turn 1 A: accept "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Pontiff of Blight: the granted extort may be declined" {
+  battlefield A: "Pontiff of Blight", "Grizzly Bears", 5 "Plains"
+  hand A: "Savannah Lions"
+  turn 1 A: cast "Savannah Lions"
+  turn 1 A: decline "Pontiff of Blight"
+  turn 1 A: accept "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Skrelv: the target gains toxic 1 and can't be blocked by the chosen color" {
+  battlefield A: "Skrelv, Defector Mite", "Grizzly Bears", "Plains"
+  battlefield B: "Llanowar Elves", "Forest"
+  hand B: "Giant Growth"
+  turn 1 precombat_main A: activate "Skrelv, Defector Mite" targeting "Grizzly Bears"
+  turn 1 precombat_main A: choose green
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Llanowar Elves"
+  illegal turn 1 declare_blockers B: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert poison B 1
+  assert tapped "Skrelv, Defector Mite"
+}
+
+scenario "Skrelv: a creature of another color still blocks" {
+  battlefield A: "Skrelv, Defector Mite", "Grizzly Bears", "Plains"
+  battlefield B: "Savannah Lions"
+  turn 1 precombat_main A: activate "Skrelv, Defector Mite" targeting "Grizzly Bears"
+  turn 1 precombat_main A: choose green
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 0
+}
+
+scenario "Skrelv: can't target itself, and the {W/P} can be paid with life" {
+  battlefield A: "Skrelv, Defector Mite", "Grizzly Bears"
+  illegal turn 1 precombat_main A: activate "Skrelv, Defector Mite" targeting "Skrelv, Defector Mite"
+  turn 1 precombat_main A: activate "Skrelv, Defector Mite" paying_life 1 targeting "Grizzly Bears"
+  turn 1 precombat_main A: choose red
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "Skrelv can't block" {
+  battlefield A: "Skrelv, Defector Mite"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Skrelv, Defector Mite"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Knight-Errant of Eos: X is the number of creatures that convoked it" {
+  battlefield A: 3 "Plains", "Wind Drake", "Savannah Lions"
+  hand A: "Knight-Errant of Eos"
+  library A: "Hill Giant", "Elvish Mystic", "Grizzly Bears", "Island", "Island", "Island", "Serra Angel"
+  turn 1 A: cast "Knight-Errant of Eos"
+  turn 1 A: choose "Elvish Mystic"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Elvish Mystic"
+  assert hand A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+  assert library A count 5
+  assert tapped "Wind Drake"
+  assert tapped "Savannah Lions"
+}
+
+scenario "Knight-Errant of Eos: a creature over X can't be taken" {
+  battlefield A: 4 "Plains", "Savannah Lions"
+  hand A: "Knight-Errant of Eos"
+  library A: "Grizzly Bears", "Island", "Island", "Island", "Island", "Island", "Serra Angel"
+  turn 1 A: cast "Knight-Errant of Eos"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Profaner of the Dead returns opponents' creatures with less toughness than the exploited creature" {
+  battlefield A: 4 "Island", "Hill Giant", "Llanowar Elves"
+  battlefield B: "Grizzly Bears", "Savannah Lions", "Serra Angel", "Hill Giant"
+  hand A: "Profaner of the Dead"
+  turn 1 A: cast "Profaner of the Dead"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Savannah Lions"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Profaner of the Dead: no exploit, nothing returns" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Profaner of the Dead"
+  turn 1 A: cast "Profaner of the Dead"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Profaner of the Dead exploiting itself uses its own toughness" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Profaner of the Dead"
+  turn 1 A: cast "Profaner of the Dead"
+  turn 1 A: choose "Profaner of the Dead"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Profaner of the Dead"
+  assert hand B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Varolz: a creature card in the graveyard scavenges for its mana cost" {
+  battlefield A: "Varolz, the Scar-Striped", 4 "Mountain"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Hill Giant" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert counters "Varolz, the Scar-Striped" +1/+1 3
+}
+
+scenario "Varolz: scavenge costs the card's mana cost and is a sorcery" {
+  battlefield A: "Varolz, the Scar-Striped", 3 "Mountain"
+  graveyard A: "Hill Giant"
+  illegal turn 1 A: activate "Hill Giant" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Varolz: an opponent's graveyard and noncreature cards don't scavenge" {
+  battlefield A: "Varolz, the Scar-Striped", 4 "Mountain"
+  graveyard A: "Bonesplitter"
+  graveyard B: "Hill Giant"
+  illegal turn 1 A: activate "Bonesplitter" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Bonesplitter"
+}
+
+scenario "Varolz regenerates by sacrificing another creature" {
+  battlefield A: "Varolz, the Scar-Striped", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Varolz, the Scar-Striped"
+  turn 2 A: activate "Varolz, the Scar-Striped" sacrificing "Grizzly Bears" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Varolz, the Scar-Striped"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Joint Assault pumps the target and the creature it's paired with" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Forest"
+  hand A: "Wingcrafter", "Joint Assault"
+  turn 1 A: cast "Wingcrafter"
+  turn 1 postcombat_main A: cast "Joint Assault" targeting "Wingcrafter"
+  run_to turn 1 end
+  assert pt "Wingcrafter" 3 3
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "Joint Assault on an unpaired creature pumps only it" {
+  battlefield A: "Forest", "Grizzly Bears", "Savannah Lions"
+  hand A: "Joint Assault"
+  turn 1 A: cast "Joint Assault" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Savannah Lions" 2 1
+}

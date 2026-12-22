@@ -1,0 +1,8 @@
+card "Profaner of the Dead" {
+  oracle_id e6bfac15-ec3c-4a55-946a-0b4514eabafd
+  cost {3}{U}
+  type Creature — Snake Wizard
+  pt 3/3
+  keywords exploit
+  triggered when this exploits a creature: return all creature your opponents control with toughness less than count equal toughness of that creature to hand
+}

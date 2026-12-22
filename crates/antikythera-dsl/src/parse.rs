@@ -2621,6 +2621,12 @@ impl P {
                 self.pos += 1;
                 crate::ast::Granted::Retrace
             }
+            // "Each creature card in your graveyard has scavenge. The
+            // scavenge cost is equal to its mana cost." (Varolz).
+            Some("scavenge") if !matches!(self.peek_at(1), Some(Tok::Sym(_))) => {
+                self.pos += 1;
+                crate::ast::Granted::Scavenge
+            }
             Some("foretell") => {
                 self.pos += 1;
                 crate::ast::Granted::Foretell
@@ -8677,6 +8683,10 @@ impl P {
         if self.eat_word("mentor") {
             return Ok(Some(Ability::Mechanic(Mechanic::Mentor)));
         }
+        // "Other creatures you control have extort." (Pontiff of Blight).
+        if self.eat_word("extort") {
+            return Ok(Some(Ability::Mechanic(Mechanic::Extort)));
+        }
         if self.at_word("outlast") && matches!(self.peek_at(1), Some(Tok::Sym(_))) {
             self.pos += 1;
             return Ok(Some(Ability::Mechanic(Mechanic::Outlast(
@@ -8767,6 +8777,7 @@ impl P {
             }) && matches!(self.peek_at(1), Some(Tok::Num(_))))
             || self.at_word("provoke")
             || self.at_word("mentor")
+            || self.at_word("extort")
             || (self.at_word("outlast") && matches!(self.peek_at(1), Some(Tok::Sym(_))))
             || self.at_word("landwalk")
     }
@@ -13006,6 +13017,10 @@ impl P {
             return true;
         }
         if w == "up" && self.word_at(1).as_deref() == Some("to") {
+            return true;
+        }
+        // `partner of target 1 gets ...` (Joint Assault).
+        if self.at_words(&["partner", "of", "target"]) {
             return true;
         }
         if w == "attached"
@@ -29944,6 +29959,15 @@ impl P {
         // `host of enchanted`: "that creature" (Artificer's Hex).
         if self.eat_words(&["host", "of", "enchanted"]) {
             return Ok(Recipient::AttachedHost);
+        }
+        // `partner of target 1`: "that creature", the one it's paired
+        // with (Joint Assault).
+        if self.eat_words(&["partner", "of", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(Recipient::TargetPartner(n - 1));
         }
         // `host of target 1`: "that creature" (Unforge).
         if self.eat_words(&["host", "of", "target"]) {

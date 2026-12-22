@@ -10255,6 +10255,12 @@ impl GameState {
                 && t.trigger == crate::card::TriggerSpec::Exploits
             {
                 self.queue_builtin(p, *a, ctx.source, def);
+                // "the exploited creature's toughness" (Profaner of the
+                // Dead): the sacrificed creature is the triggering object,
+                // read as it last existed (CR 608.2h).
+                if let Some(t) = self.pending_triggers.last_mut() {
+                    t.ability.trigger_obj = Some(victim);
+                }
             }
         }
     }
@@ -20123,6 +20129,13 @@ impl GameState {
             }
             // "that creature" (Unforge): what the target is attached to,
             // or was as it last existed once it has left (CR 608.2h).
+            Recipient::TargetPartner(n) => {
+                if let Some(Target::Object(t)) = ctx.targets.get(n).copied()
+                    && let Some(p) = self.partner(t)
+                {
+                    out.push(Target::Object(p));
+                }
+            }
             Recipient::TargetHost(n) => {
                 if let Some(Target::Object(t)) = ctx.targets.get(n).copied() {
                     let host = match self.objects.get(t) {

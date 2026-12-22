@@ -677,6 +677,7 @@ impl Fmt {
             Recipient::AttachedOwner => "owner of enchanted".to_string(),
             Recipient::AttachedHost => "host of enchanted".to_string(),
             Recipient::TargetHost(i) => format!("host of target {}", i + 1),
+            Recipient::TargetPartner(i) => format!("partner of target {}", i + 1),
             Recipient::ChosenPlayer => "chosen player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
@@ -15921,6 +15922,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Granted::Warp(c) => format!("warp {c}"),
                 crate::ast::Granted::Miracle(c) => format!("miracle {c}"),
                 crate::ast::Granted::Retrace => "retrace".to_string(),
+                crate::ast::Granted::Scavenge => "scavenge".to_string(),
                 crate::ast::Granted::Foretell => "foretell".to_string(),
                 crate::ast::Granted::Sneak(c) => format!("sneak {c}"),
                 crate::ast::Granted::Cast(r) => format!(
@@ -17051,6 +17053,7 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Mechanic(crate::ast::Mechanic::Annihilator(n)) => Some(format!("annihilator {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Provoke) => Some("provoke".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Mentor) => Some("mentor".to_string()),
+        Ability::Mechanic(crate::ast::Mechanic::Extort) => Some("extort".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Afterlife(n)) => Some(format!("afterlife {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Outlast(c)) => Some(format!("outlast {c}")),
         Ability::Protection(f) if *f == Filter::default() => {

@@ -3234,6 +3234,9 @@ pub enum Granted {
     Warp(ManaCost),
     /// `retrace` ("have retrace", in a graveyard).
     Retrace,
+    /// `scavenge`, in a graveyard: "has scavenge. The scavenge cost is
+    /// equal to its mana cost." (Varolz, the Scar-Striped).
+    Scavenge,
     /// `jump start` ("has jump-start", in a graveyard).
     JumpStart,
     /// `beam me up`, in a graveyard: "has beam me up. The beam me up cost
@@ -8790,6 +8793,9 @@ pub enum Recipient {
     /// `host of target 1`: what the target is or was attached to, "that
     /// creature" (Unforge).
     TargetHost(usize),
+    /// `partner of target 1`: the creature the target is paired with,
+    /// "that creature" (Joint Assault).
+    TargetPartner(usize),
     /// `chosen player`: "the chosen player" (the source's choice as it
     /// entered).
     ChosenPlayer,

@@ -1522,6 +1522,7 @@ impl Decompiler<'_> {
             CoreRecipient::AttachedOwner => Recipient::AttachedOwner,
             CoreRecipient::AttachedHost => Recipient::AttachedHost,
             CoreRecipient::TargetHost(i) => Recipient::TargetHost(i),
+            CoreRecipient::TargetPartner(i) => Recipient::TargetPartner(i),
             CoreRecipient::ChosenPlayer => Recipient::ChosenPlayer,
             CoreRecipient::ChosenLinked => Recipient::ChosenLinked,
             CoreRecipient::BlockingIt => Recipient::BlockingIt,

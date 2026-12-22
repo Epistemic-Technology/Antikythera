@@ -1,0 +1,8 @@
+card "Knight-Errant of Eos" {
+  oracle_id 4bd20d79-0861-494a-a8f2-f6ddb5088004
+  cost {4}{W}
+  type Creature — Human Knight
+  pt 4/4
+  keywords convoke
+  triggered when this enters: dig 6 take 2 creature with mana value at most count where creature that convoked it card may revealing rest shuffle
+}
