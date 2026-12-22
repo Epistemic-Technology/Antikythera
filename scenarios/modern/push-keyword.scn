@@ -337,3 +337,45 @@ scenario "Frodo as a Rogue: the player loses once the Ring has tempted you four 
   run_to turn 1 postcombat_main
   assert winner A
 }
+
+scenario "Thieving Skydiver kicked steals an Equipment with mana value X or less and attaches it" {
+  battlefield A: 4 "Island"
+  battlefield B: "Bonesplitter"
+  hand A: "Thieving Skydiver"
+  turn 1 A: cast "Thieving Skydiver" kicked x 1
+  turn 1 A: trigger "Thieving Skydiver" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert pt "Thieving Skydiver" 4 1
+}
+
+scenario "Thieving Skydiver kicked steals an artifact that isn't an Equipment" {
+  battlefield A: 4 "Island"
+  battlefield B: "Ornithopter", "Mind Stone"
+  hand A: "Thieving Skydiver"
+  turn 1 A: cast "Thieving Skydiver" kicked x 1
+  illegal turn 1 A: trigger "Thieving Skydiver" targeting "Mind Stone"
+  turn 1 A: trigger "Thieving Skydiver" targeting "Ornithopter"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Thieving Skydiver: kicked, X can't be 0, so two lands can't kick it" {
+  battlefield A: 2 "Island"
+  battlefield B: "Ornithopter"
+  hand A: "Thieving Skydiver"
+  turn 1 A: cast "Thieving Skydiver" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thieving Skydiver"
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "Thieving Skydiver unkicked steals nothing" {
+  battlefield A: 2 "Island"
+  battlefield B: "Ornithopter"
+  hand A: "Thieving Skydiver"
+  turn 1 A: cast "Thieving Skydiver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thieving Skydiver"
+  assert battlefield B contains "Ornithopter"
+}

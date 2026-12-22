@@ -567,6 +567,9 @@ pub struct Card {
     /// `kicker {R} and {W}`: "Kicker {R} and/or {W}" (CR 702.33f), the
     /// second.
     pub kicker2: Option<ManaCost>,
+    /// `kicker {X} nonzero`: "Kicker {X}. X can't be 0." (Thieving
+    /// Skydiver).
+    pub kicker_x_nonzero: bool,
     /// `kicker sacrifice 2 land`: "Kicker—Sacrifice two lands." (CR
     /// 702.33a), a kicker cost other than mana.
     pub kicker_cost: Option<Cost>,
@@ -657,6 +660,7 @@ impl Card {
             cast_only_cant: false,
             kicker: None,
             kicker2: None,
+            kicker_x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             flashback: None,

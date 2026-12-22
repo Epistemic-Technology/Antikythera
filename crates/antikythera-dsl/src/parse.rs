@@ -1788,6 +1788,7 @@ impl P {
             cast_only_cant: false,
             kicker: None,
             kicker2: None,
+            kicker_x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             flashback: None,
@@ -2119,6 +2120,8 @@ impl P {
                     if self.eat_word("and") {
                         card.kicker2 = Some(self.mana_cost()?);
                     }
+                    // "Kicker {X}. X can't be 0." (Thieving Skydiver).
+                    card.kicker_x_nonzero = self.eat_word("nonzero");
                 }
                 self.end_stmt()
             }

@@ -9134,8 +9134,10 @@ impl GameState {
         // On top of what the spell costs the way it is cast (`cost_of`:
         // nothing for a spell cast without paying its mana cost, CR
         // 118.9), not its mana cost.
-        let mut req = self.spell_requirements(spell, 0);
-        req.add(&k.requirements(0));
+        // "Kicker {X}. X can't be 0." (Thieving Skydiver): X of 1 at least.
+        let x = u32::from(def.kicker_x_nonzero);
+        let mut req = self.spell_requirements(spell, x);
+        req.add(&k.requirements(x));
         self.kicked_payable(o.controller, spell, &req)
     }
 

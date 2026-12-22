@@ -233,6 +233,9 @@ fn format_inner(card: &Card) -> String {
             Some(k2) => {
                 let _ = writeln!(out, "  kicker {k} and {k2}");
             }
+            None if card.kicker_x_nonzero => {
+                let _ = writeln!(out, "  kicker {k} nonzero");
+            }
             None => {
                 let _ = writeln!(out, "  kicker {k}");
             }

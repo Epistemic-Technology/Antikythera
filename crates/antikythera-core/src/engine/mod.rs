@@ -1660,6 +1660,10 @@ impl GameState {
                         let mv = self.mana_value(c);
                         options.retain(|o| *o == Choice::X(mv));
                     }
+                    // "Kicker {X}. X can't be 0." (Thieving Skydiver).
+                    if obj.cast.kicked() && self.pool.get(obj.def).kicker_x_nonzero {
+                        options.retain(|o| *o != Choice::X(0));
+                    }
                     if options.is_empty() {
                         // No affordable X has a target its mana value fits
                         // ("with mana value X"): the cast or activation is

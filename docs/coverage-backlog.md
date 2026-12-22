@@ -1748,11 +1748,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Ravengard; Marchesa, the Black Rose; Adriana, Captain of the Guard; Uncivil
   Unrest; Hideous Taskmaster; Adventurers' Guildhouse; Monument to
   Perfection (toxic 9 in a becomes).
-- **Keyword costs that are variable or not mana.** [6] Echo, evoke, kicker,
+- **Keyword costs that are variable or not mana.** [5] Echo, evoke, kicker,
   recover, buyback and madness take only a fixed mana cost. With no card
   named: recover accepts only a mana cost or half your life. Cards: Volcano Hellion (echo {X}); Thick-Skinned Goblin (echo);
-  Endurance (evoke by exiling a card from the hand); Thieving Skydiver
-  ("Kicker {X}. X can't be 0."); Temporal Firestorm ("Kicker {A} and/or {B}");
+  Endurance (evoke by exiling a card from the hand); Temporal Firestorm ("Kicker {A} and/or {B}");
   Emrakul, the
   World Anew (madness for a non-mana cost).
 - **Suspend and time counters given by an effect.** [8] An effect that exiles

@@ -279,6 +279,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             .filter(|_| def.kicker_cost.is_none())
             .cloned(),
         kicker2: def.kicker2.as_deref().cloned(),
+        kicker_x_nonzero: def.kicker_x_nonzero,
         kicker_cost: def.kicker_cost.as_deref().map(|c| d.cost(c)),
         kicker_targets: def.kicker_targets,
         flashback: def

@@ -47980,6 +47980,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         match &card.kicker2 {
             // CR 702.33f.
             Some(k2) => lines.push(format!("Kicker {k} and/or {k2}")),
+            None if card.kicker_x_nonzero => lines.push(format!("Kicker {k}. X can't be 0.")),
             None => lines.push(format!("Kicker {k}")),
         }
     }

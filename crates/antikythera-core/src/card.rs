@@ -17691,6 +17691,10 @@ pub struct CardDef {
     /// 2 the second, 3 both (`CastInfo::times_kicked`).
     #[serde(default)]
     pub kicker2: Option<Box<ManaCost>>,
+    /// "Kicker {X}. X can't be 0." (Thieving Skydiver): kicked, X is at
+    /// least 1.
+    #[serde(default)]
+    pub kicker_x_nonzero: bool,
     /// A kicker cost that isn't mana ("Kicker—Sacrifice two lands.", CR
     /// 702.33a): paid with the other costs when the spell is kicked, a
     /// permanent it chooses settled after targets like an additional
@@ -21681,6 +21685,7 @@ impl Builder {
             additional: Cost::default(),
             kicker: None,
             kicker2: None,
+            kicker_x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             self_cost: None,
@@ -21935,6 +21940,13 @@ impl Builder {
     #[must_use]
     pub fn kicker2(mut self, cost: ManaCost) -> Self {
         self.0.kicker2 = Some(Box::new(cost));
+        self
+    }
+
+    /// "Kicker {X}. X can't be 0." (`CardDef::kicker_x_nonzero`).
+    #[must_use]
+    pub fn kicker_x_nonzero(mut self) -> Self {
+        self.0.kicker_x_nonzero = true;
         self
     }
 

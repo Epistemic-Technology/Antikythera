@@ -1855,6 +1855,16 @@ impl Compiler<'_> {
         if let Some(k) = &card.kicker2 {
             b = b.kicker2(k.clone());
         }
+        if card.kicker_x_nonzero {
+            if !card
+                .kicker
+                .as_ref()
+                .is_some_and(antikythera_core::mana::ManaCost::has_x)
+            {
+                return self.err("`nonzero` follows a kicker cost with {X}");
+            }
+            b = b.kicker_x_nonzero();
+        }
         if let Some(c) = &card.kicker_cost {
             if card.additional.is_some() || card.kicker.is_some() || c.tap {
                 return self.err(
