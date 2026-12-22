@@ -4691,6 +4691,7 @@ impl GameState {
         // resolves."
         if let AbilityDef::Activated(a) = self.pool.ability(sa.ability)
             && a.cost.crew > 0
+            && !a.cost.tap_power
             && !a.saddles()
         {
             self.emit(Event::BecameCrewed { obj: sa.source });

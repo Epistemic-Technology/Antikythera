@@ -1959,6 +1959,7 @@ impl Compiler<'_> {
                     counter: g.counter,
                     exile: g.exile,
                     only: g.only,
+                    flashback: g.flashback,
                 },
             );
         }
@@ -5429,6 +5430,7 @@ impl Compiler<'_> {
             exile_hand: c.exile_hand,
             exile_this: c.exile_this,
             crew: c.crew,
+            tap_power: c.tap_power,
             remove_counters: c.remove_counters,
             put_counters: c.put_counters,
             energy: c.energy,
@@ -13867,15 +13869,16 @@ impl Compiler<'_> {
                 less_colors,
                 colored_only,
                 per_caster,
+                per_spell,
                 and_abilities: _,
                 target,
             } => {
                 // "The first kicked spell you cast each turn costs {1}
-                // less" (Vine Gecko): whether the spell is kicked isn't
-                // known to the cost change (`cost_change_applies` checks
-                // no cast state), so it would apply to every spell.
-                if filter.status.kicked {
-                    return self.err("a cost change can't name kicked spells");
+                // less" (Vine Gecko): judged on the spell on the stack, and
+                // weighed as its kicker is offered (`kicked_discount`) for
+                // a fixed amount only.
+                if filter.status.kicked && (per.is_some() || target.is_some()) {
+                    return self.err("a cost change of kicked spells takes a fixed amount");
                 }
                 let cond = cond.as_ref().map(|c| {
                     let c = self.static_cond(c);
@@ -13903,6 +13906,7 @@ impl Compiler<'_> {
                             replicate: false,
                             alt: None,
                             alt_once: false,
+                            alt_flash: false,
                             emerge: false,
                         })
                     }),
@@ -13924,6 +13928,7 @@ impl Compiler<'_> {
                     pay_life: ColorSet::default(),
                     pay_life_all: false,
                     per_caster: *per_caster,
+                    per_spell: *per_spell,
                 })
             }
             Ability::SpellsHave {
@@ -13962,6 +13967,7 @@ impl Compiler<'_> {
                     replicate: *replicate,
                     alt: None,
                     alt_once: false,
+                    alt_flash: false,
                     emerge: *emerge,
                 })),
                 per: None,
@@ -13975,6 +13981,7 @@ impl Compiler<'_> {
                 pay_life: ColorSet::default(),
                 pay_life_all: false,
                 per_caster: false,
+                per_spell: None,
             }),
             Ability::PayLifeFor { filter, color, all } => {
                 AbilityDef::CostChange(antikythera_core::card::CostChange {
@@ -13994,6 +14001,7 @@ impl Compiler<'_> {
                     pay_life: ColorSet::of([*color]),
                     pay_life_all: *all,
                     per_caster: false,
+                    per_spell: None,
                 })
             }
             Ability::SpellsAlt {
@@ -14001,6 +14009,7 @@ impl Compiler<'_> {
                 from,
                 cost,
                 once,
+                flash,
             } => AbilityDef::CostChange(antikythera_core::card::CostChange {
                 spells: self.filter(filter),
                 whose: Who::You,
@@ -14009,6 +14018,7 @@ impl Compiler<'_> {
                 grant: Some(Box::new(antikythera_core::card::SpellGrant {
                     alt: Some(Box::new(self.cost(cost))),
                     alt_once: *once,
+                    alt_flash: *flash,
                     ..Default::default()
                 })),
                 per: None,
@@ -14022,6 +14032,7 @@ impl Compiler<'_> {
                 pay_life: ColorSet::default(),
                 pay_life_all: false,
                 per_caster: false,
+                per_spell: None,
             }),
             Ability::Protection(f) => {
                 let f = self.filter(f);

@@ -1,0 +1,7 @@
+card "Lullmage's Domination" {
+  oracle_id fdac480b-03b5-4ece-b42a-e6928b609419
+  cost {X}{U}{U}{U}
+  type Sorcery
+  this spell costs {3} less if it targets creature whose controller graveyard 8
+  spell: gain control of target creature with mana value X indefinitely
+}

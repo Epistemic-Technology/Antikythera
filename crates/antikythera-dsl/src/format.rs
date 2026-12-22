@@ -283,6 +283,12 @@ fn format_inner(card: &Card) -> String {
         if g.exile {
             line.push_str(" exile instead");
         }
+        if g.flashback {
+            line.push_str(" as flashback");
+            if let Some(l) = &g.label {
+                let _ = write!(line, " label {l:?}");
+            }
+        }
         if g.only {
             line.push_str(" only");
         }
@@ -9993,6 +9999,15 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_activated {
         words.push("with activated abilities".to_string());
     }
+    if f.status.has_tap_activated {
+        words.push("with tapping ability".to_string());
+    }
+    if f.status.controller_graveyard > 0 {
+        words.push(format!(
+            "whose controller graveyard {}",
+            f.status.controller_graveyard
+        ));
+    }
     if f.status.has_mana_ability {
         words.push("with mana ability".to_string());
     }
@@ -12568,6 +12583,7 @@ fn cost_text(c: &Cost) -> String {
             CostItem::HandToTop => parts.push("put 1 card from hand on top of library".to_string()),
             CostItem::BottomThis => parts.push("put this on bottom of library".to_string()),
             CostItem::ReturnThis => parts.push("return this to hand".to_string()),
+            CostItem::TapPower => parts.push(format!("tap power {}", c.crew)),
             CostItem::Mill => {
                 if c.mill > 0 {
                     parts.push(format!(
@@ -15402,6 +15418,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             less_colors,
             colored_only,
             per_caster,
+            per_spell,
             and_abilities,
             target,
         } => {
@@ -15452,9 +15469,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let more = if *generic > 0 { "more" } else { "less" };
             let first = if *first { " first" } else { "" };
-            let per = per.map_or_else(String::new, |n| {
-                format!(" {}{}", num(n), if *per_caster { " by caster" } else { "" })
-            });
+            let per = match per_spell {
+                Some(antikythera_core::card::PerSpell::SameNameInGraveyard) => {
+                    " for each same name in graveyard".to_string()
+                }
+                Some(antikythera_core::card::PerSpell::TypesSharedWithExiled) => {
+                    " for each type shared with exiled".to_string()
+                }
+                None => per.map_or_else(String::new, |n| {
+                    format!(" {}{}", num(n), if *per_caster { " by caster" } else { "" })
+                }),
+            };
             let flash = if *colored_only {
                 " only colored"
             } else if *flash {
@@ -15601,6 +15626,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             from,
             cost,
             once,
+            flash,
         } => {
             let subject = if *f == Filter::default() {
                 String::new()
@@ -15615,7 +15641,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             let _ = writeln!(
                 out,
-                "{indent}spells{subject} you cast{from} have{once} alternative cost {text}"
+                "{indent}spells{subject} you cast{from} have{once} alternative cost {text}{}",
+                if *flash { " and flash" } else { "" }
             );
         }
         Ability::CondCost {

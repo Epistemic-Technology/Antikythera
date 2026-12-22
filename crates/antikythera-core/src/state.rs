@@ -2220,6 +2220,9 @@ pub struct CastRecord {
     pub caster: PlayerId,
     pub def: crate::card::CardRef,
     pub spell: ObjId,
+    /// Cast with its kicker or multikicker paid (CR 702.33d; not a
+    /// promised gift): "the first kicked spell you cast each turn".
+    pub kicked: bool,
 }
 
 /// A spell cast this turn as the readers of spells cast this turn judge it
@@ -7800,12 +7803,16 @@ impl GameState {
             && match (q.has_flashback, q.has_disturb) {
                 (false, false) => true,
                 (true, false) => {
-                    def.flashback.is_some() && !def.retrace && def.graveyard_cast.is_none()
+                    def.flashback.is_some()
+                        && !def.retrace
+                        && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback)
                 }
                 (false, true) => def.disturb.is_some(),
                 (true, true) => {
                     def.disturb.is_some()
-                        || (def.flashback.is_some() && !def.retrace && def.graveyard_cast.is_none())
+                        || (def.flashback.is_some()
+                            && !def.retrace
+                            && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback))
                 }
             }
     }
@@ -7869,6 +7876,31 @@ impl GameState {
         self.has_ability_of(id, o, true, true)
     }
 
+    /// Whether `id` has an activated ability with {T} in its cost (CR
+    /// 107.5; `StatusQuals::has_tap_activated`), judged as
+    /// `has_activated_ability`: "{T}: Add {G}." and a basic land type's
+    /// mana ability included.
+    #[cold]
+    #[inline(never)]
+    fn has_tap_ability(&self, id: ObjId, o: &GameObject) -> bool {
+        use crate::card::AbilityDef;
+        let c = if o.zone == Zone::Battlefield {
+            self.characteristics(id)
+        } else {
+            Some(self.base_characteristics(o))
+        };
+        c.is_some_and(|c| {
+            (c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+                || c.abilities.iter().any(|a| match self.pool.ability(*a) {
+                    AbilityDef::Activated(ab) => ab.cost.tap,
+                    AbilityDef::TapForMana(_)
+                    | AbilityDef::SacForMana(_)
+                    | AbilityDef::RestrictedMana { .. } => true,
+                    _ => false,
+                })
+        })
+    }
+
     /// `has_activated_ability` for mana abilities only (`mana`), for
     /// activated abilities that aren't mana abilities only (`nonmana`), or
     /// both.
@@ -7920,6 +7952,14 @@ impl GameState {
             return false;
         }
         if q.has_activated && !self.has_activated_ability(id, o) {
+            return false;
+        }
+        if q.has_tap_activated && !self.has_tap_ability(id, o) {
+            return false;
+        }
+        if q.controller_graveyard > 0
+            && self.player(o.controller).graveyard.len() < usize::from(q.controller_graveyard)
+        {
             return false;
         }
         if (q.has_mana_ability && !self.has_ability_of(id, o, true, false))

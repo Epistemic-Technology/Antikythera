@@ -66,6 +66,12 @@ impl TypeSet {
         TypeSet(self.0 | other.0)
     }
 
+    /// The types in both sets.
+    #[must_use]
+    pub const fn intersection(self, other: TypeSet) -> Self {
+        TypeSet(self.0 & other.0)
+    }
+
     /// Number of types in the set.
     pub const fn len(self) -> u32 {
         self.0.count_ones()
@@ -2287,6 +2293,16 @@ pub struct StatusQuals {
     /// (Ravager Wurm, CR 602.1, 605.1a): judged as `has_activated`.
     #[serde(default)]
     pub has_nonmana_activated: bool,
+    /// "a creature that has an activated ability with {T} in its cost"
+    /// (Magewright's Stone, CR 602.1, 107.5): a mana ability with {T}
+    /// included; judged as `has_activated`.
+    #[serde(default)]
+    pub has_tap_activated: bool,
+    /// "a creature whose controller has eight or more cards in their
+    /// graveyard" (Lullmage's Domination): at least this many cards in
+    /// its controller's graveyard (0: no check).
+    #[serde(default)]
+    pub controller_graveyard: u8,
     /// "a spell with {H} in its mana cost" (Rage Extractor): a Phyrexian
     /// mana symbol in its mana cost (CR 107.4f). Judged on the card.
     #[serde(default)]
@@ -2478,6 +2494,8 @@ impl StatusQuals {
             || self.has_warp
             || self.has_flashback
             || self.has_activated
+            || self.has_tap_activated
+            || self.controller_graveyard > 0
             || self.has_mana_ability
             || self.has_nonmana_activated
             || self.enchanted_or_equipped
@@ -15851,6 +15869,12 @@ pub struct Cost {
     /// Crew N (CR 702.122): tap any number of other untapped creatures you
     /// control with total power N or more.
     pub crew: u32,
+    /// With `crew`, the same tapping as a plain cost, not crewing: "Tap any
+    /// number of untapped creatures you control other than this creature
+    /// with total power 10 or greater" (Mossbridge Troll). Nothing is
+    /// crewed, and "can't crew" and "crews as though" don't apply.
+    #[serde(default)]
+    pub tap_power: bool,
     /// "Remove a charge counter from this artifact" (CR 122.8).
     pub remove_counters: Option<(CounterKind, u32)>,
     /// "Put a -1/-1 counter on this creature" (CR 118.3, 602.2b): the
@@ -16207,6 +16231,12 @@ pub struct GraveyardCast {
     /// an effect's included.
     #[serde(default)]
     pub only: bool,
+    /// Printed as the card's flashback under a condition: "As long as an
+    /// opponent has three or more poison counters and this card is in your
+    /// graveyard, it has flashback {2}{G}." (Viral Spawning; CR 702.34a),
+    /// with `alt_mana` and `exile`. It has flashback for "with flashback".
+    #[serde(default)]
+    pub flashback: bool,
 }
 
 /// A modal spell's entwine or escalate cost that isn't mana alone
@@ -16303,6 +16333,7 @@ impl Cost {
             exile_this: false,
             exile_hand: false,
             crew: 0,
+            tap_power: false,
             remove_counters: None,
             put_counters: None,
             energy: 0,
@@ -16920,6 +16951,20 @@ pub enum MorphKind {
     Disguise,
 }
 
+/// A count of a `CostChange` judged against the spell whose cost it
+/// changes (CR 601.2f).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum PerSpell {
+    /// "for each card with the same name as that spell in your graveyard"
+    /// (Locket of Yesterdays): the cards in the source's controller's
+    /// graveyard with the spell's name, the card being cast aside.
+    SameNameInGraveyard,
+    /// "for each card type they share with cards exiled with this
+    /// creature" (Cemetery Prowler; CR 607.2a): the spell's card types
+    /// that some card exiled with the source has.
+    TypesSharedWithExiled,
+}
+
 /// A static ability changing the generic part of spells' costs (CR
 /// 601.2f): `generic` below zero is "cost {N} less", above is "more".
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -16948,6 +16993,10 @@ pub struct CostChange {
     /// source's controller as the cost is determined.
     #[serde(default)]
     pub per: Option<Num>,
+    /// `generic` this many times, counted against the spell being cast
+    /// (`PerSpell`), in place of `per`.
+    #[serde(default)]
+    pub per_spell: Option<PerSpell>,
     /// "The first creature spell you cast each turn costs {2} less": only
     /// while its caster hasn't cast a matching spell this turn.
     #[serde(default)]
@@ -17141,6 +17190,11 @@ pub struct SpellGrant {
     /// spell a turn by each source's grant (`GameState::activated_once`).
     #[serde(default)]
     pub alt_once: bool,
+    /// With `alt`: "If you cast a spell this way, you may cast it as
+    /// though it had flash." (Primal Prayers; CR 702.8): the alternative
+    /// cost is offered any time its caster could cast an instant.
+    #[serde(default)]
+    pub alt_flash: bool,
     /// "Each creature spell you cast has emerge. The emerge cost is equal
     /// to its mana cost." (Herigast, Erupting Nullkite; CR 702.119a): an
     /// alternative cost (`AltCast::Granted`, as `alt`) of the spell's own

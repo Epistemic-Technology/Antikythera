@@ -6068,6 +6068,22 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             " with an activated ability"
         });
     }
+    // Lullmage's Domination.
+    if f.status.controller_graveyard > 0 {
+        let _ = write!(
+            s,
+            " whose controller has {} or more cards in their graveyard",
+            number_word(u32::from(f.status.controller_graveyard))
+        );
+    }
+    // Magewright's Stone.
+    if f.status.has_tap_activated {
+        s.push_str(if plural_form {
+            " that have activated abilities with {T} in their costs"
+        } else {
+            " that has an activated ability with {T} in its cost"
+        });
+    }
     if f.status.has_mana_ability {
         s.push_str(if plural_form {
             " with mana abilities"
@@ -8103,6 +8119,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             CostItem::ReturnThis => {
                 parts.push(format!("Return {} to its owner's hand", ctx.source()));
             }
+            // Mossbridge Troll.
+            CostItem::TapPower => parts.push(format!(
+                "Tap any number of untapped creatures you control other than {} with total power {} or greater",
+                ctx.source_name(),
+                cost.crew
+            )),
             CostItem::Mill => {
                 if cost.mill > 0 {
                     parts.push(format!(
@@ -44951,6 +44973,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             less_colors,
             colored_only,
             per_caster,
+            per_spell,
             and_abilities,
             target,
         } => {
@@ -44974,6 +44997,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         less_colors: *less_colors,
                         colored_only: *colored_only,
                         per_caster: *per_caster,
+                        per_spell: *per_spell,
                         and_abilities: false,
                         target: target.clone(),
                     },
@@ -45011,6 +45035,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         less_colors: *less_colors,
                         colored_only: *colored_only,
                         per_caster: false,
+                        per_spell: *per_spell,
                         and_abilities: *and_abilities,
                         target: target.clone(),
                     },
@@ -45215,6 +45240,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     format!(" {}", count_phrase(&c.expr, card, true))
                 }
             });
+            // "for each card with the same name as that spell in your
+            // graveyard" (Locket of Yesterdays), "for each card type they
+            // share with cards exiled with this creature" (Cemetery Prowler).
+            let per_text = match per_spell {
+                Some(antikythera_core::card::PerSpell::SameNameInGraveyard) => {
+                    " for each card with the same name as that spell in your graveyard".to_string()
+                }
+                Some(antikythera_core::card::PerSpell::TypesSharedWithExiled) => format!(
+                    " for each card type they share with cards exiled with {}",
+                    this_ref(card)
+                ),
+                None => per_text,
+            };
             let head = match cond {
                 Some(StaticCond::NotYourTurn) => "During turns other than yours, ".to_string(),
                 Some(StaticCond::DuringYourTurn) => "During your turn, ".to_string(),
@@ -45624,7 +45662,32 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             from,
             cost,
             once,
+            flash,
         } => {
+            // "You may cast creature spells with mana value 3 or less by
+            // paying {E} rather than paying their mana costs. If you cast a
+            // spell this way, you may cast it as though it had flash."
+            // (Primal Prayers).
+            if cost.energy > 0 && cost.mana.is_empty() {
+                let mut f = filter.clone();
+                let mv = f
+                    .mana_value
+                    .take()
+                    .map_or_else(String::new, |(cmp, n)| {
+                        format!(" with mana value {n}{}", cmp_words(cmp))
+                    });
+                let subject = format!("{}{mv}", lowercase_first(&cost_spells_subject(&f, card)));
+                return format!(
+                    "You may cast {subject}{} by paying {} rather than paying their mana costs.{}",
+                    spell_from_text(*from),
+                    "{E}".repeat(usize::try_from(cost.energy).unwrap_or(1)),
+                    if *flash {
+                        " If you cast a spell this way, you may cast it as though it had flash."
+                    } else {
+                        ""
+                    }
+                );
+            }
             // "Each legendary spell you cast that's one or more colors has
             // web-slinging {G}{W}{U}." (Amazing Spider-Man; CR 702.188a):
             // the mana and returning a tapped creature you control.
@@ -48481,6 +48544,21 @@ fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
 
 #[allow(clippy::too_many_lines)] // one clause per printed part
 fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
+    // "Corrupted — As long as an opponent has three or more poison counters
+    // and this card is in your graveyard, it has flashback {2}{G}." (Viral
+    // Spawning).
+    if g.flashback
+        && let (Some(c), Some(m)) = (&g.cond, &g.mana)
+    {
+        let label = g
+            .label
+            .as_ref()
+            .map_or_else(String::new, |l| format!("{l} \u{2014} "));
+        return format!(
+            "{label}As long as {} and this card is in your graveyard, it has flashback {m}.",
+            static_cond_text(c, card)
+        );
+    }
     // "You may cast this creature from your graveyard if you pay {1} more
     // to cast it for each other creature card in your graveyard." (Risen
     // Executioner).

@@ -2338,6 +2338,18 @@ impl P {
                 g.counter = self.eat_words(&["enters", "with", "counter"]);
                 g.exile = self.eat_words(&["exile", "instead"]);
                 g.only = self.eat_word("only");
+                // `as flashback [label "Corrupted"]` (Viral Spawning).
+                if self.eat_words(&["as", "flashback"]) {
+                    if !(g.as_long_as && g.mana.is_some() && g.exile) || g.lead || g.only {
+                        return self.fail(
+                            "`as flashback` takes `while <condition>`, `for <mana>` and `exile instead`",
+                        );
+                    }
+                    g.flashback = true;
+                    if self.eat_word("label") {
+                        g.label = Some(self.string()?);
+                    }
+                }
                 card.graveyard_cast = Some(g);
                 self.end_stmt()
             }
@@ -8434,6 +8446,7 @@ impl P {
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
                 per_caster: false,
+                per_spell: None,
                 and_abilities: false,
                 target: None,
             });
@@ -8474,6 +8487,7 @@ impl P {
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
                 per_caster: false,
+                per_spell: None,
                 and_abilities: false,
                 target: None,
             });
@@ -8524,9 +8538,25 @@ impl P {
         } else {
             generic
         };
+        // `cost {1} less for each same name in graveyard` (Locket of
+        // Yesterdays), `... for each type shared with exiled` (Cemetery
+        // Prowler): counted against the spell.
+        let per_spell = if target.is_some() || per.is_some() {
+            None
+        } else if self.eat_words(&["for", "each", "same", "name", "in", "graveyard"]) {
+            Some(antikythera_core::card::PerSpell::SameNameInGraveyard)
+        } else if self.eat_words(&["for", "each", "type", "shared", "with", "exiled"]) {
+            Some(antikythera_core::card::PerSpell::TypesSharedWithExiled)
+        } else {
+            None
+        };
         // `cost {1} less for each target [creature]`: "... for each target",
         // "... for each creature it targets".
-        if target.is_none() && per.is_none() && self.eat_words(&["for", "each", "target"]) {
+        if target.is_none()
+            && per.is_none()
+            && per_spell.is_none()
+            && self.eat_words(&["for", "each", "target"])
+        {
             let filter = if matches!(self.peek(), Some(Tok::Word(_))) {
                 Some(self.filter()?)
             } else {
@@ -8553,8 +8583,14 @@ impl P {
             && generic > 0
             && self.eat_words(&["and", "abilities", "unless", "mana"]);
         self.end_stmt()?;
+        if per_spell.is_some() && (first || colored || cond.is_some()) {
+            return self.fail(
+                "a cost change counted against the spell takes no `first`, colors or condition",
+            );
+        }
         Ok(Ability::CostChange {
             per_caster,
+            per_spell,
             and_abilities,
             filter,
             whose,
@@ -12307,7 +12343,16 @@ impl P {
                     order: cost.order.clone(),
                     ..Cost::default()
                 });
+        // "by paying {E}" (Primal Prayers): energy alone.
+        let energy = cost.energy > 0
+            && cost
+                == (Cost {
+                    energy: cost.energy,
+                    order: cost.order.clone(),
+                    ..Cost::default()
+                });
         if !web
+            && !energy
             && cost
                 != (Cost {
                     mana: cost.mana.clone(),
@@ -12316,8 +12361,13 @@ impl P {
                     ..Cost::default()
                 })
         {
-            return self
-                .fail("a granted alternative cost is mana, collect evidence, or web-slinging");
+            return self.fail(
+                "a granted alternative cost is mana, energy, collect evidence, or web-slinging",
+            );
+        }
+        let flash = energy && self.eat_words(&["and", "flash"]);
+        if energy && (once || !flash) {
+            return self.fail("an energy alternative cost is `and flash` and not `once`");
         }
         self.end_stmt()?;
         Ok(Ability::SpellsAlt {
@@ -12325,6 +12375,7 @@ impl P {
             from,
             cost: Box::new(cost),
             once,
+            flash,
         })
     }
 
@@ -31472,9 +31523,10 @@ impl P {
                             Some("with"),
                             Some(
                                 "counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest"
-                                    | "nonmana" | "phyrexian" | "other"
+                                    | "nonmana" | "phyrexian" | "other" | "tapping"
                             )
                         )
+                        | (Some("whose"), Some("controller"))
                         | (Some("could"), Some("produce"))
                         | (Some("blocked" | "controlled"), Some("by"))
                         | (Some("blocking"), Some("this" | "it" | "or"))
@@ -33241,6 +33293,26 @@ impl P {
                         && !f.status.could_produce_c =>
                 {
                     f.status.could_produce_c = true;
+                    self.pos += 3;
+                }
+                // "a creature whose controller has eight or more cards in
+                // their graveyard" (Lullmage's Domination).
+                "whose"
+                    if self.at_words(&["whose", "controller", "graveyard"])
+                        && matches!(self.peek_at(3), Some(Tok::Num(_)))
+                        && f.status.controller_graveyard == 0 =>
+                {
+                    self.pos += 3;
+                    f.status.controller_graveyard =
+                        u8::try_from(self.number()?.max(1)).unwrap_or(u8::MAX);
+                }
+                // "a creature that has an activated ability with {T} in its
+                // cost" (Magewright's Stone).
+                "with"
+                    if self.at_words(&["with", "tapping", "ability"])
+                        && !f.status.has_tap_activated =>
+                {
+                    f.status.has_tap_activated = true;
                     self.pos += 3;
                 }
                 // "nonlands with activated abilities" (The Enigma Jewel).
@@ -38339,6 +38411,17 @@ impl P {
                     // tapped creatures you control" (Halo Fountain).
                     // `return this to hand`: "Return this enchantment to its
                     // owner's hand" (Chthonian Nightmare).
+                    // `tap power 10` (Mossbridge Troll): other untapped
+                    // creatures with that total power, not crewing.
+                    "tap"
+                        if self.word_at(1).as_deref() == Some("power")
+                            && matches!(self.peek_at(2), Some(Tok::Num(_))) =>
+                    {
+                        self.pos += 2;
+                        cost.crew = self.number()?;
+                        cost.tap_power = true;
+                        cost.order.push(CostItem::TapPower);
+                    }
                     "return" if self.at_words(&["return", "this", "to", "hand"]) => {
                         self.pos += 4;
                         cost.return_this = true;

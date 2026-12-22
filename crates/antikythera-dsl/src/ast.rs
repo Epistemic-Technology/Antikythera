@@ -1809,6 +1809,12 @@ pub struct GraveyardCast {
     /// `only` last: ", but not from anywhere else" (Haakon, Stromgald
     /// Scourge).
     pub only: bool,
+    /// `as flashback` last (with `while`, `for` and `exile instead`): "As
+    /// long as an opponent has three or more poison counters and this card
+    /// is in your graveyard, it has flashback {2}{G}." (Viral Spawning);
+    /// `label "Corrupted"` after it prints the ability word first.
+    pub flashback: bool,
+    pub label: Option<String>,
 }
 
 /// One alternative of a ward cost (`Mechanic::WardAlts`): a cost, or
@@ -1888,8 +1894,13 @@ pub struct Cost {
     /// card and two other cards named Say Its Name from your graveyard"
     /// (with `exile_self` and `exile_cards`), one cost part.
     pub exile_self_joined: bool,
-    /// Crew's cost (from its expansion).
+    /// Crew's cost (from its expansion); `tap power 10` (with
+    /// `tap_power`): "Tap any number of untapped creatures you control
+    /// other than this creature with total power 10 or greater" (Mossbridge
+    /// Troll).
     pub crew: u32,
+    /// `crew` as a plain cost (`Cost::tap_power`).
+    pub tap_power: bool,
     /// `pay 2 energy`: "Pay {E}{E}".
     pub energy: u32,
     /// `remove 1 charge counter from this`: "Remove a charge counter from
@@ -2185,6 +2196,8 @@ pub enum CostItem {
     BottomThis,
     /// `return this to hand`.
     ReturnThis,
+    /// `tap power 10`.
+    TapPower,
     /// `sacrifice this` after a permanent part of another kind
     /// (`Cost::sac_also_part`).
     SacAlso,
@@ -3645,6 +3658,9 @@ pub enum Ability {
         /// spell costs {1} more to cast for each artifact its controller
         /// controls." (Hum of the Radix): the count is the caster's.
         per_caster: bool,
+        /// `... for each same name in graveyard`, `... for each type shared
+        /// with exiled`: a count against the spell (`CostChange::per_spell`).
+        per_spell: Option<antikythera_core::card::PerSpell>,
         /// `... and abilities unless mana` (with `your opponents cast`):
         /// "... and abilities your opponents activate cost {1} more to
         /// activate unless they're mana abilities" (Tithe Taker): the same
@@ -3740,6 +3756,12 @@ pub enum Ability {
         from: antikythera_core::card::SpellFrom,
         cost: Box<Cost>,
         once: bool,
+        /// `spells creature with mana value 3 or less you cast have
+        /// alternative cost pay 1 energy and flash`: "You may cast creature
+        /// spells with mana value 3 or less by paying {E} rather than paying
+        /// their mana costs. If you cast a spell this way, you may cast it
+        /// as though it had flash." (Primal Prayers; `SpellGrant::alt_flash`).
+        flash: bool,
     },
     /// `this spell costs {1} less count each artifact you control`: "This
     /// spell costs {1} less to cast for each artifact you control."

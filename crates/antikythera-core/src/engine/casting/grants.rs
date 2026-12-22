@@ -1298,13 +1298,25 @@ impl GameState {
             || def.is_land()
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
-            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
         {
             return false;
         }
-        let Some((_, _, cost, _)) = self.granted_alt(p, def, id, changers, false) else {
+        let Some((_, a, cost, _)) = self.granted_alt(p, def, id, changers, false) else {
             return false;
         };
+        // "If you cast a spell this way, you may cast it as though it had
+        // flash." (Primal Prayers).
+        let flash = || {
+            matches!(self.pool.ability(a), AbilityDef::CostChange(cc)
+                if cc.grant.as_ref().is_some_and(|g| g.alt_flash))
+        };
+        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id) || flash()) {
+            return false;
+        }
+        // "by paying {E}" (CR 107.14).
+        if cost.energy > self.player(p).energy {
+            return false;
+        }
         if !self.additional_payable(p, cost, id)
             || !self.alt_payable(p, id, def, AltCast::Granted, sources, changers)
         {

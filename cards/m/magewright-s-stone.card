@@ -1,0 +1,6 @@
+card "Magewright's Stone" {
+  oracle_id 9e500094-c430-4c10-89cc-97f4f18b08bc
+  cost {2}
+  type Artifact
+  activated {1}, {T}: untap target creature with tapping ability
+}

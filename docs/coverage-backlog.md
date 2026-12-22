@@ -69,57 +69,56 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Casting and costs
 
-- **One-off cost parts, each needing a cost form of its own.** [24] Cost
+- **One-off cost parts, each needing a cost form of its own.** [22] Cost
   components the language lacks; the variant is given after the card where the
-  backlog names it. Cards: Mossbridge Troll (tap any number of untapped
-  creatures with total power N or greater); Nivmagus Elemental (exile a spell
-  from the stack); Void Maw (put a card exiled with this into a graveyard);
-  Heart of Kiran (crew paid with loyalty counters); Leviathan (an attack cost
-  of two Islands); Hipparion (a block tax by power); Seasoned Tactician (exile
-  the top N cards); Captain America, First Avenger (unattach an Equipment);
-  Hidden Retreat (a hand card put on top); Tidal Control ("2 life or {2}");
-  Shelob, Dread Weaver (a card exiled with this); Caller of the Hunt (choose a
+  backlog names it. Cards: Nivmagus Elemental (exile a spell from the stack);
+  Void Maw (put a card exiled with this into a graveyard); Heart of Kiran
+  (crew paid with loyalty counters); Leviathan (an attack cost of two
+  Islands); Hipparion (a block tax by power); Seasoned Tactician (exile the
+  top N cards); Captain America, First Avenger (unattach an Equipment); Hidden
+  Retreat (a hand card put on top); Tidal Control ("2 life or {2}"); Shelob,
+  Dread Weaver (a card exiled with this); Caller of the Hunt (choose a
   creature type); Dusk Mangler (a three-way additional cost); Scrap Welder
-  ("sacrifice an artifact with mana value X", X then bounding a later "less
-  than X"); Magewright's Stone ({T} in an activated cost); Bloodthirsty Adversary (a repeated payment); The Book of Vile
-  Darkness; Rakdos Riteknife; Weight of Conscience; Thelon of Havenwood; Back
-  from the Brink; Emrakul's Evangel ("sacrifice this and any number of
-  other" creatures); Killing Wave; Emrakul, the World Anew.
+  (the X-setting sacrifice works, as Sidisi, Regent of the Mire's; missing is
+  "with mana value less than X": `Cmp` has no strict "less than", and the six
+  places that fill X into a filter's mana value only add to it); Bloodthirsty
+  Adversary (a repeated payment); The Book of Vile Darkness; Rakdos Riteknife;
+  Weight of Conscience; Thelon of Havenwood; Back from the Brink; Emrakul's
+  Evangel ("sacrifice this creature and any number of other" creatures: a cost
+  sacrifices permanents of one filter only, so the source and the others can't
+  be one cost); Killing Wave; Emrakul, the World Anew.
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [18] A reduction or increase whose amount or whose filter has no
+  take.** [14] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
   Korvold, Gleeful Glutton (card types among permanents sacrificed this turn);
   Own the Day (opponents attacked this turn); Strong Back ("that target
-  enchanted creature"); Lullmage's Domination (a target's controller's
-  graveyard); Cemetery Prowler (card types shared with exiled cards); Seal of
-  the Guildpact (per chosen color); Game Over (any player at half life);
-  Fluctuator (cycling costs); Loreseeker's Stone (per card in hand, on an
-  activation); Mistform Warchief (sharing a creature type); Locket of
-  Yesterdays (per same-name card in your graveyard); Kopala, Warden of Waves
-  (spells and abilities that target a Merfolk you control cost more; the
-  spell half is `CostTarget`, the ability half needs a target filter on
-  `PlayerStaticKind::ActivationCost`); Vine Gecko (kicked spells); Tezzeret,
+  enchanted creature"); Seal of the Guildpact (per chosen color); Game Over
+  (any player at half life); Fluctuator (cycling costs); Loreseeker's Stone
+  (per card in hand, on an activation); Mistform Warchief (sharing a creature
+  type); Kopala, Warden of Waves (spells and abilities that target a Merfolk
+  you control cost more; the spell half is `CostTarget`, the ability half
+  needs a target filter on `PlayerStaticKind::ActivationCost`); Tezzeret,
   Betrayer of Flesh (the first activated ability each turn); Chorus of the
-  Conclave; Ward of Bones; Damping Sphere.
-- **Free or {1} casts with filters.** [12] A cast without paying the mana
+  Conclave; Ward of Bones (a cast ban for each opponent who controls more
+  creatures, artifacts, enchantments or lands than you: `can't cast` takes no
+  per-player condition); Damping Sphere.
+- **Free or {1} casts with filters.** [11] A cast without paying the mana
   cost, or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
-  cap. Cards: Finale of Promise; Kaya the Inexorable; Jadzi,
-  Oracle of Arcavios // Journey to the Oracle (a card revealed from the
-  library cast for {1}); Ziatora's Envoy; Serra Paragon;
-  Garth One-Eye; Master of Predicaments; Panglacial Wurm;
-  Viral Spawning; Mavinda, Students' Advocate; Baral
-  and Kari Zev (a card of lesser mana value that shares a card type with the
-  triggering spell); Temporal Aperture (free casts for the rest of the turn).
-- **Energy as a variable payment or gain.** [12] Paying or getting an amount
+  cap. Cards: Finale of Promise; Kaya the Inexorable; Jadzi, Oracle of
+  Arcavios // Journey to the Oracle (a card revealed from the library cast for
+  {1}); Ziatora's Envoy; Serra Paragon; Garth One-Eye; Master of Predicaments;
+  Panglacial Wurm; Mavinda, Students' Advocate; Baral and Kari Zev (a card of
+  lesser mana value that shares a card type with the triggering spell);
+  Temporal Aperture (free casts for the rest of the turn).
+- **Energy as a variable payment or gain.** [11] Paying or getting an amount
   of {E} that is X, a count or another computed number, including "pay any
   amount of {E}" with the amount used by the effect. Cards: Pia Nalaar, Chief
   Mechanic; Satya, Aetherflux Genius; HELIOS One; Aurora Shifter; Sphinx of
   the Revelation; Electrosiphon; Vault 112: Sadistic Simulation; Wheel of
-  Potential; Amped Raptor; Blaster Hulk; Chthonian Nightmare (any
-  amount); Primal Prayers.
+  Potential; Amped Raptor; Blaster Hulk; Chthonian Nightmare (any amount).
 - **Casting or playing other players' cards.** [16] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. Cards:
   Ian Malcolm, Chaotician; Share the Spoils; Whispersteel Dagger; Mindleech
@@ -346,15 +345,14 @@ open faults are in `KNOWN-ISSUES.md`.
   search); Wasp, Shrinking Savior (below 0); Ensign Harry Kim, Operations
   (power only); Earthshape (another target's power; `with power at most
   power of target 1` is in, Spawnbroker); Éowyn, Fearless Knight ("with greater power").
-- **Filters by an ability or keyword the object has.** [11] Variants: "with a
+- **Filters by an ability or keyword the object has.** [10] Variants: "with a
   mana ability"; "with cycling"; "with flashback"; "if it has madness"; "with
   enchant creature"; double-faced; goaded; eternalize or embalm; an activated
   ability with {T} in its cost; several negated keywords. Cards: Raggadragga,
   Goreguts Boss; Midnight Arsonist; Herald of the Forgotten; Tombfire; Anje
   Falkenrath; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth; Vizier
-  of the Anointed (eternalize or embalm); Magewright's Stone ("has an
-  activated ability with {T} in its cost"); Path of Mettle // Metzali, Tower
-  of Triumph ("doesn't have" each of several keywords).
+  of the Anointed (eternalize or embalm); Path of Mettle // Metzali, Tower of
+  Triumph ("doesn't have" each of several keywords).
 - **One-off targets, subjects and choices.** [10] Each card needs its own
   target, subject or choice shape. Cards: Curse of the Pierced Heart;
   Linessa, Zephyr Mage; Ral and the Implicit Maze (chapters I and II write;
@@ -419,10 +417,9 @@ open faults are in `KNOWN-ISSUES.md`.
   declared in a count, Biomantic Mastery); each player but the target. Cards:
   Cybernetica Datasmith ("another target player"); Death by Dragons (each
   player but the target); Admiral Beckett Brass.
-- **Relative clauses on a target or group that don't parse.** [3] One clause
+- **Relative clauses on a target or group that don't parse.** [2] One clause
   each. Cards: Martial Impetus ("attacking one of your opponents"); Coils of
-  the Medusa ("blocking enchanted creature"); Lullmage's Domination (a "whose"
-  clause).
+  the Medusa ("blocking enchanted creature").
 - **One target per opponent or per player.** [2] "For each opponent, ...
   target ... that player controls"; exactly one target for each player. Cards:
   Diluvian Primordial; Vaevictis Asmadi, the Dire.
@@ -1152,15 +1149,15 @@ open faults are in `KNOWN-ISSUES.md`.
   damage instead" on the card found); Tunnel Vision (put on top); Illuna, Apex
   of Wishes (until a nonland permanent card, onto the battlefield or into
   hand).
-- **Properties of the cards exiled with this.** [10] A filter, condition or
+- **Properties of the cards exiled with this.** [9] A filter, condition or
   value relative to the cards the source exiled or imprinted: same name, a
   shared card type or color, totals over them. Cards: Sutured Ghoul (their
   total power); Azor's Gateway // Sanctum of the Sun (five different mana
   values among them); Godsend (a name match); Mirror Golem (protection from
   their card types); Cemetery Illuminator (a play-from-top filter sharing a
-  card type); Cemetery Prowler; Resplendent Marshal; Thought Prison; Search
-  the City (a name match in a play trigger); Jester's Scepter (a name match in
-  a counter effect).
+  card type); Resplendent Marshal; Thought Prison; Search the City (a name
+  match in a play trigger); Jester's Scepter (a name match in a counter
+  effect).
 - **Per-player digs and shuffles.** [8] Each player digs, reveals or shuffles
   permanents and cards away and puts cards back by their own count. Cards:
   Over the Top (each player reveals N cards and puts all permanent cards onto
@@ -1950,7 +1947,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Counts, conditions and one-off effects
 
-- **Counts and amounts the language lacks, one per card.** [15] Each card
+- **Counts and amounts the language lacks, one per card.** [13] Each card
   needs a count or variable amount of its own. Also named without a card: "the
   number of times you descended" and a spell's number of colors. Cards: Curse
   of Surveillance (Curses attached to a player); Vraska, Betrayal's Sting
@@ -1958,19 +1955,18 @@ open faults are in `KNOWN-ISSUES.md`.
   Tumblestrum (differently named dungeons you've completed); Ulamog, the
   Defiler (the greatest mana value among cards in exile, used for annihilator
   X; half a library); Drown in the Loch (cards in the target's controller's
-  graveyard); Lullmage's Domination (the same graveyard as a bound); One Ring
-  to Rule Them All (the Ring-bearer's power); Goliath Hatchery (a creature's
-  total toxic value); Willowdusk, Essence Seer (the greater of two counts);
-  Soul Separator (independent X and Y; a sized token holds one number);
-  Borborygmos and Fblthp ("twice that much"); Locket of Yesterdays (cards in a
-  graveyard with the same name as the spell); Lethal Exploit (a count taken as
-  the spell was cast); Soul Foundry; Reckless Crew.
-- **A filter that reads an earlier card's characteristics.** [9]
+  graveyard); One Ring to Rule Them All (the Ring-bearer's power); Goliath
+  Hatchery (a creature's total toxic value); Willowdusk, Essence Seer (the
+  greater of two counts); Soul Separator (independent X and Y; a sized token
+  holds one number); Borborygmos and Fblthp ("twice that much"); Lethal
+  Exploit (a count taken as the spell was cast); Soul Foundry; Reckless Crew.
+- **A filter that reads an earlier card's characteristics.** [8]
   Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
   earlier in the effect or as a cost. Cards: Thought Prison; Mirror Golem;
-  Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal (a creature
+  Cemetery Illuminator; Resplendent
+  Marshal (a creature
   type shared with a card exiled this way, not linked); Mirror Box; Braids,
   Arisen Nightmare; Spirit-Sister's Call.
 - **Counts of this turn's tallies.** [13] An amount counted over what has
