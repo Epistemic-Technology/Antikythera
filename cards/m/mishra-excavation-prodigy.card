@@ -1,0 +1,9 @@
+card "Mishra, Excavation Prodigy" {
+  oracle_id 4eba0e29-985b-4763-9a70-0946ba044b43
+  cost {2}{R}
+  type Legendary Creature — Human Artificer
+  pt 2/1
+  keywords haste
+  activated {1}, {T}, discard 1 card: draw 1 card
+  triggered once each turn whenever you discard one or more artifact cards: add {R}{R}
+}

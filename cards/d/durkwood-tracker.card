@@ -1,0 +1,7 @@
+card "Durkwood Tracker" {
+  oracle_id 9216c2e5-4cfe-4945-b45f-20a1e0d308a0
+  cost {4}{G}
+  type Creature — Giant
+  pt 4/3
+  activated {1}{G}, {T}: if this on battlefield, this bites target attacking creature; that target 1 bites this
+}

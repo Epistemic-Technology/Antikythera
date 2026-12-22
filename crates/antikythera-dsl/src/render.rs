@@ -9640,6 +9640,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 ),
             }
         }
+        // "Put a +1/+1 counter on this creature for each 1 life lost this
+        // way." (Blood Tyrant).
+        CountExpr::LifeLostThisWay if each => return "for each 1 life lost this way".to_string(),
         CountExpr::LifeLostThisWay => return "the life lost this way".to_string(),
         CountExpr::ChosenNumber => return "the chosen number".to_string(),
         CountExpr::Votes { word, .. } => (format!("{word} vote"), format!("{word} votes")),
@@ -17340,6 +17343,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let s = ctx.subj(*what);
             Clause::with_subject(*what, s, format!("endures {}", digits(*count)))
         }
+        // "amass Orcs X, where X is that excess damage" (Fall of Cair
+        // Andros).
+        Effect::Amass {
+            kind,
+            count: Num::ThatMuch,
+        } if matches!(ctx.trigger, Some(Trigger::DealtExcess { .. })) => {
+            ctx.amassed = true;
+            Clause::imperative(format!("amass {kind} X, where X is that excess damage"))
+        }
         Effect::Amass { kind, count } => {
             ctx.amassed = true;
             Clause::imperative(format!("amass {kind} {}", digits(*count)))
@@ -24449,6 +24461,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             loses_abilities,
             in_addition,
             is_word,
+            types_only,
             ability,
             supertype,
             name,
@@ -24991,7 +25004,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     "its"
                 };
-                let what = if colors.is_empty() {
+                let what = if colors.is_empty() || *types_only {
                     "types"
                 } else {
                     "colors and types"
@@ -26208,6 +26221,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && !is_spell(ctx.card)
                 && cond.contains(&format!("other than {}", this_ref(ctx.card)))
             {
+                ctx.source_mentioned = true;
+            }
+            // "If this creature is on the battlefield, it deals damage ..."
+            // (Durkwood Tracker): named by the condition.
+            if *c == StaticCond::SourceOnBattlefield && !is_spell(ctx.card) {
                 ctx.source_mentioned = true;
             }
             // "Adamant — If at least three red mana was spent to cast this
@@ -28724,6 +28742,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
             ..
         } => Clause::imperative("spells you control can't be countered this turn".to_string()),
+        // "Your opponents can't cast spells or activate planeswalkers'
+        // loyalty abilities this turn." (Revel in Silence).
+        Effect::PlayerRule {
+            who: Recipient::EachOpponent,
+            kind: antikythera_core::card::PlayerRuleKind::CantCastOrLoyalty,
+        } => Clause::with_subject(
+            Recipient::EachOpponent,
+            "your opponents".to_string(),
+            "can't cast spells or activate planeswalkers' loyalty abilities this turn".to_string(),
+        ),
         Effect::PlayerRule { who, kind } => {
             // "Your opponents can't gain life this turn." (Atarka's
             // Command).
@@ -31653,6 +31681,22 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             if matches!(c, StaticCond::SourceCountersThere { .. }) {
                 ctx.source_mentioned = true;
             }
+            // "When this creature has flying, flip it." (Student of
+            // Elements): the source is the subject.
+            if let StaticCond::Is(f) = c
+                && f.keywords.len() == 1
+                && (Filter {
+                    keywords: Vec::new(),
+                    ..f.clone()
+                }) == Filter::default()
+            {
+                ctx.source_mentioned = true;
+                return format!(
+                    "when {} has {}",
+                    this_ref(ctx.card),
+                    keyword_name(f.keywords[0])
+                );
+            }
             format!("when {}", static_cond_text(c, ctx.card))
         }
         Trigger::Either(a, b) => {
@@ -31988,6 +32032,13 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         ),
         Trigger::NoncombatDamageEqualToughness => "whenever a source you control deals noncombat damage to a creature equal to that creature's toughness".to_string(),
         Trigger::SingleTargetSpellDamage => "whenever an instant or sorcery spell you control that targets only a single creature deals damage to that creature".to_string(),
+        // "Whenever a creature an opponent controls is dealt excess
+        // noncombat damage" (Fall of Cair Andros).
+        Trigger::DealtExcess { filter: f, noncombat } => format!(
+            "whenever {} is dealt excess {}damage",
+            with_article(&controller_first(f, filter_phrase(f, ctx.card, false))),
+            if *noncombat { "noncombat " } else { "" }
+        ),
         Trigger::OpponentsCreaturesExcessNoncombat => "whenever one or more creatures your opponents control are dealt excess noncombat damage".to_string(),
         Trigger::OpponentsDealtCombatDamage { your_turn } => format!(
             "whenever one or more of your opponents are dealt combat damage{}",
@@ -32058,6 +32109,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             },
             controller_first(f, filter_phrase(f, ctx.card, true))
         ),
+        // Oath of Kaya.
+        Trigger::OpponentAttacksYourPlaneswalker => {
+            "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string()
+        }
         Trigger::PlayersAttacked { whose, each } => {
             crate::format::players_attacked_words(*whose, *each).to_string()
         }
@@ -32243,6 +32298,24 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever {} becomes saddled for the first time each turn",
             trigger_subject(o, ctx)
         ),
+        // "Whenever this Vehicle becomes crewed" (Mobilizer Mech).
+        Trigger::BecomesCrewed(o) => format!("whenever {} becomes crewed", trigger_subject(o, ctx)),
+        // "Whenever a creature you control exploits a nontoken creature"
+        // (Skull Skaab).
+        Trigger::CreatureExploits { exploiter, victim } => format!(
+            "whenever {} exploits {}",
+            with_article(&filter_phrase(exploiter, ctx.card, false)),
+            with_article(&filter_phrase(victim, ctx.card, false))
+        ),
+        // "Whenever you create a Blood token" (Voldaren Bloodcaster).
+        Trigger::CreatesToken(f) => format!(
+            "whenever you create {}",
+            with_article(&filter_phrase(f, ctx.card, false))
+        ),
+        // Valiant Rescuer.
+        Trigger::CyclesFirst => {
+            "whenever you cycle another card for the first time each turn".to_string()
+        }
         Trigger::YouTap(f) => format!("whenever you tap {}", filter_a(f, ctx.card)),
         // "Whenever you activate a loyalty ability, if you removed two or
         // more loyalty counters to activate it, draw a card."
@@ -32844,6 +32917,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             )
         }
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
+        // "Whenever a player loses the game" (Blood Tyrant).
+        Trigger::LosesGame { .. } => "whenever a player loses the game".to_string(),
         Trigger::DayNight => "whenever day becomes night or night becomes day".to_string(),
         // "when you sacrifice it" (after "When this artifact enters and"),
         // "Whenever you sacrifice another permanent".
@@ -42103,6 +42178,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 // "Whenever you draw a card during an opponent's turn"
                 // (The Watcher in the Water).
+                // "Whenever a creature dies, if it had power greater than
+                // Drizzt's power" (Drizzt Do'Urden): as it last existed.
+                Some(crate::ast::TrigCond::Static(StaticCond::TriggerPowerGreater))
+                    if matches!(trigger, Trigger::Dies(TriggerObj::Filter(_))) =>
+                {
+                    let _ = write!(
+                        out,
+                        ", if it had power greater than {}'s power",
+                        this_ref(card)
+                    );
+                }
                 Some(crate::ast::TrigCond::Static(StaticCond::NotYourTurn))
                     if out.to_lowercase().ends_with("whenever you draw a card") =>
                 {

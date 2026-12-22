@@ -1,0 +1,9 @@
+card "Mobilizer Mech" {
+  oracle_id 3c1a2a2d-656f-4021-b046-59e14383a8c8
+  cost {1}{U}
+  type Artifact — Vehicle
+  pt 3/4
+  keywords flying
+  triggered whenever this becomes crewed: up to 1 another target Vehicle you control becomes artifact creature until end of turn
+  crew 3
+}

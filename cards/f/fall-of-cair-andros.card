@@ -1,0 +1,7 @@
+card "Fall of Cair Andros" {
+  oracle_id 33c0a8c0-d1d9-4b03-869d-65dab8ace3df
+  cost {2}{R}
+  type Enchantment
+  triggered whenever creature an opponent controls is dealt excess noncombat damage: amass Orcs that much
+  activated {7}{R}: deal 7 damage to target creature
+}

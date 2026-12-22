@@ -1,0 +1,17 @@
+card "Voldaren Bloodcaster // Bloodbat Summoner" {
+  oracle_id a720f3d3-c2d7-4e50-8cc6-600120380e9c
+  layout transform
+  cost {1}{B}
+  type Creature — Vampire Wizard
+  pt 2/1
+  keywords flying
+  triggered whenever this or nontoken creature you control dies: create 1 "Blood"
+  triggered whenever you create a Blood token if you control 5 Blood token: transform this
+  face "Bloodbat Summoner" {
+    type Creature — Vampire Wizard
+    pt 3/3
+    color black
+    keywords flying
+    triggered at beginning of your combat: up to 1 target Blood token you control becomes 2/2 black Bat creature with flying, haste in addition types indefinitely
+  }
+}

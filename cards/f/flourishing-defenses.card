@@ -1,0 +1,6 @@
+card "Flourishing Defenses" {
+  oracle_id f1b26eb1-6337-42d6-a475-53ad6427f00f
+  cost {4}{G}
+  type Enchantment
+  triggered whenever -1/-1 counter put on creature: you may create 1 "1/1 green Elf Warrior creature"
+}

@@ -1,0 +1,8 @@
+card "Valiant Rescuer" {
+  oracle_id c9de9f0b-bf07-4171-b54d-69033424a212
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 3/1
+  triggered whenever you cycle another card first time each turn: create 1 "1/1 white Human Soldier creature"
+  cycling {2}
+}

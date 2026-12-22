@@ -1,0 +1,13 @@
+card "Student of Elements // Tobita, Master of Winds" {
+  oracle_id 59eab251-af80-4091-98de-9ed413c14cdc
+  layout flip
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  triggered when this is with flying: flip it
+  face "Tobita, Master of Winds" {
+    type Legendary Creature — Human Wizard
+    pt 3/3
+    static creature you control: has flying
+  }
+}

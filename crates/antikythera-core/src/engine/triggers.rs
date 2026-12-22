@@ -158,6 +158,18 @@ impl GameState {
                 let attackers = if let TriggerSpec::AttacksWithFilter { .. } = t.trigger {
                     let n = self.own_attackers(w.controller, &t.trigger, trigger_player);
                     Some(u32::try_from(n.len()).unwrap_or(0))
+                } else if let (
+                    TriggerSpec::DealtExcess { .. },
+                    Event::Damage {
+                        source,
+                        target: Target::Object(obj),
+                        amount,
+                        ..
+                    },
+                ) = (&t.trigger, event)
+                {
+                    // "X is that excess damage" (Fall of Cair Andros).
+                    Some(self.excess_damage(*source, *obj, *amount))
                 } else {
                     None
                 };
@@ -2177,36 +2189,27 @@ impl GameState {
                     combat: false,
                 },
             ) => {
-                // The damage is marked as the event is emitted: the excess
-                // is what went beyond lethal damage given the damage marked
-                // before it (CR 120.4a, 702.2c).
                 let o = self.objects.get(*obj)?;
                 if o.controller == w.controller || o.zone != crate::state::Zone::Battlefield {
                     return None;
                 }
-                let c = self.characteristics(*obj)?;
-                if !c.is_creature() {
+                (self.excess_damage(*source, *obj, *amount) > 0)
+                    .then_some((Some(*obj), Some(o.controller)))
+            }
+            (
+                TriggerSpec::DealtExcess { filter, noncombat },
+                Event::Damage {
+                    source,
+                    target: Target::Object(obj),
+                    amount,
+                    combat,
+                },
+            ) => {
+                if *noncombat && *combat {
                     return None;
                 }
-                let (deathtouch, wither) = self.characteristics_or_lki(*source).map_or(
-                    (false, false),
-                    |s| {
-                        (
-                            s.has(crate::card::Keyword::Deathtouch),
-                            s.has(crate::card::Keyword::Wither)
-                                || s.has(crate::card::Keyword::Infect),
-                        )
-                    },
-                );
-                let prior = if wither {
-                    o.damage
-                } else {
-                    o.damage.saturating_sub(*amount)
-                };
-                let t = u32::try_from(c.toughness().max(0)).unwrap_or(0);
-                let lethal = t.saturating_sub(prior);
-                let lethal = if deathtouch { lethal.min(1) } else { lethal };
-                (*amount > lethal).then_some((Some(*obj), Some(o.controller)))
+                let p = filter_on_battlefield(filter, *obj)?;
+                (self.excess_damage(*source, *obj, *amount) > 0).then_some((Some(*obj), Some(p)))
             }
             (
                 TriggerSpec::NoncombatDamageEqualToughness,
@@ -2458,6 +2461,7 @@ impl GameState {
                 },
             ) => (r == result && whose_ok(*whose, *player)).then_some((None, Some(*player))),
             (TriggerSpec::WinsFlip { whose }, Event::FlippedCoin { player, won: true })
+            | (TriggerSpec::LosesGame { whose }, Event::PlayerLost { player, .. })
             | (TriggerSpec::RollsDice { whose }, Event::RolledDie { player, .. })
             | (TriggerSpec::CollectsEvidence { whose }, Event::CollectedEvidence { player })
             | (TriggerSpec::Forages { whose }, Event::Foraged { player })
@@ -3269,6 +3273,10 @@ impl GameState {
                 },
                 Event::Discard { player, card },
             ) => (*player == w.controller).then_some((Some(*card), Some(*player))),
+            (TriggerSpec::CyclesFirst, Event::Cycled { player, card, .. }) => (*player
+                == w.controller
+                && self.tallied(crate::card::TurnEvent::Cycled, *player) == 1)
+                .then_some((Some(*card), Some(*player))),
             (
                 TriggerSpec::EntersBatch(f),
                 Event::ZoneChange {
@@ -3684,6 +3692,23 @@ impl GameState {
             }
             // CR 508.1m: the first attacker at a matching player stands
             // for the declaration (or, with `each`, for that player).
+            (TriggerSpec::OpponentAttacksYourPlaneswalker, Event::Attack { attacker, target }) => {
+                let Target::Object(pw) = *target else {
+                    return None;
+                };
+                let o = self.objects.get(pw)?;
+                let p = self.objects.get(*attacker)?.controller;
+                if o.controller != w.controller || p == w.controller {
+                    return None;
+                }
+                // Once for the planeswalker: on its first attacker.
+                let c = self.combat.as_ref()?;
+                let first = c
+                    .attackers
+                    .iter()
+                    .find(|a| a.attacking == Target::Object(pw))?;
+                (first.id == *attacker).then_some((Some(pw), Some(p)))
+            }
             (TriggerSpec::PlayersAttacked { whose, each }, Event::Attack { attacker, target }) => {
                 let Target::Player(p) = *target else {
                     return None;
@@ -3792,6 +3817,37 @@ impl GameState {
                     obj, controller, ..
                 },
             ) => whose_ok(*whose, *controller).then_some((Some(*obj), Some(*controller))),
+            (
+                TriggerSpec::CreatureExploits {
+                    exploiter,
+                    victim: vf,
+                },
+                Event::Exploited { creature, victim },
+            ) => {
+                let p = matches_now(exploiter, *creature).or_else(|| {
+                    let l = self.lki.get(creature)?;
+                    exploiter
+                        .matches(
+                            *creature,
+                            l.object.controller,
+                            &l.characteristics,
+                            Some(w.source),
+                            Some(w.controller),
+                        )
+                        .then_some(l.object.controller)
+                })?;
+                // Still on the battlefield: the event comes just before
+                // the sacrifice.
+                matches_now(vf, *victim)?;
+                Some((Some(*creature), Some(p)))
+            }
+            (
+                TriggerSpec::CreatesToken(f),
+                Event::TokenCreated {
+                    obj, controller, ..
+                },
+            ) => (*controller == w.controller && matches_now(f, *obj).is_some())
+                .then_some((Some(*obj), Some(*controller))),
             (TriggerSpec::ScriesOrSurveils, Event::Scried { player, .. }) => {
                 (*player == w.controller).then_some((None, Some(*player)))
             }
@@ -3819,7 +3875,8 @@ impl GameState {
                 };
                 Some((Some(*vehicle), Some(p)))
             }
-            (TriggerSpec::BecomesSaddled(what), Event::BecameSaddled { obj }) => {
+            (TriggerSpec::BecomesSaddled(what), Event::BecameSaddled { obj })
+            | (TriggerSpec::BecomesCrewed(what), Event::BecameCrewed { obj }) => {
                 let p = match what {
                     TriggerObj::This => (*obj == w.source).then_some(w.controller)?,
                     TriggerObj::Filter(f) => matches_now(f, *obj)?,
@@ -4343,6 +4400,40 @@ impl GameState {
     /// the stack: check its intervening "if" (CR 603.4) and targets, apply
     /// its effects, and remove it (CR 608.2n).
     #[allow(clippy::too_many_lines)]
+    /// The excess damage (CR 120.4a) in `amount` damage `source` just dealt
+    /// creature `obj`: the damage is marked as the event is emitted, so the
+    /// excess is what went beyond lethal damage given the damage marked
+    /// before it (1 from a deathtouch source, CR 702.2c). 0 for a
+    /// noncreature.
+    pub(super) fn excess_damage(&self, source: ObjId, obj: ObjId, amount: u32) -> u32 {
+        let Some(o) = self.objects.get(obj) else {
+            return 0;
+        };
+        let Some(c) = self.characteristics(obj) else {
+            return 0;
+        };
+        if !c.is_creature() {
+            return 0;
+        }
+        let (deathtouch, wither) =
+            self.characteristics_or_lki(source)
+                .map_or((false, false), |s| {
+                    (
+                        s.has(crate::card::Keyword::Deathtouch),
+                        s.has(crate::card::Keyword::Wither) || s.has(crate::card::Keyword::Infect),
+                    )
+                });
+        let prior = if wither {
+            o.damage
+        } else {
+            o.damage.saturating_sub(amount)
+        };
+        let t = u32::try_from(c.toughness().max(0)).unwrap_or(0);
+        let lethal = t.saturating_sub(prior);
+        let lethal = if deathtouch { lethal.min(1) } else { lethal };
+        amount.saturating_sub(lethal)
+    }
+
     pub(super) fn resolve_ability(&mut self, id: ObjId) {
         let obj = self.objects[id].clone();
         let sa = obj.ability.expect("ability object");
@@ -4414,6 +4505,14 @@ impl GameState {
             spell: id,
             def: obj.def,
         });
+        // CR 702.122b: "A Vehicle 'becomes crewed' as its crew ability
+        // resolves."
+        if let AbilityDef::Activated(a) = self.pool.ability(sa.ability)
+            && a.cost.crew > 0
+            && !a.saddles()
+        {
+            self.emit(Event::BecameCrewed { obj: sa.source });
+        }
         let mut ctx = EffectCtx {
             source: sa.source,
             controller: obj.controller,

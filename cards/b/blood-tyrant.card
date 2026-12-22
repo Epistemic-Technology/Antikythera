@@ -1,0 +1,9 @@
+card "Blood Tyrant" {
+  oracle_id ac74bd52-a450-486f-8161-816fd8d966d0
+  cost {4}{U}{B}{R}
+  type Creature — Vampire
+  pt 5/5
+  keywords flying, trample
+  triggered at beginning of your upkeep: each player loses 1 life; put count each life lost this way +1/+1 counters on this
+  triggered whenever a player loses the game: put 5 +1/+1 counters on this
+}

@@ -1,0 +1,8 @@
+card "Skull Skaab" {
+  oracle_id c73839bf-7500-4fd4-aa2b-e2e2e157784d
+  cost {U}{B}
+  type Creature — Zombie
+  pt 2/2
+  keywords exploit
+  triggered whenever creature you control exploits a nontoken creature: create 1 "2/2 black Zombie creature"
+}

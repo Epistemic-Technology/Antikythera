@@ -61,6 +61,16 @@ pub enum Event {
     BecameSaddled {
         obj: ObjId,
     },
+    /// A Vehicle's crew ability resolved (CR 702.122b).
+    BecameCrewed {
+        obj: ObjId,
+    },
+    /// `creature` exploited `victim`: sacrificed it to its exploit
+    /// trigger (CR 702.110b); emitted just before the sacrifice.
+    Exploited {
+        creature: ObjId,
+        victim: ObjId,
+    },
     /// A spell or ability `player` controls tapped an untapped permanent
     /// (just after its `Tapped` event): "Whenever you tap an untapped
     /// creature an opponent controls".
@@ -504,13 +514,15 @@ impl Event {
             | Event::Foraged { .. }
             | Event::FacedDilemma { .. }
             | Event::Searched { .. }
-            | Event::ControlChanged { .. } => WATCH_DESIG,
-            Event::Sacrificed { .. } => WATCH_SACRIFICE,
+            | Event::ControlChanged { .. }
+            | Event::PlayerLost { .. } => WATCH_DESIG,
+            Event::Sacrificed { .. } | Event::Exploited { .. } => WATCH_SACRIFICE,
             Event::CountersAdded { .. } | Event::CountersRemoved { .. } => WATCH_COUNTERS,
             Event::Scried { .. }
             | Event::Explored { .. }
             | Event::Crewed { .. }
             | Event::BecameSaddled { .. }
+            | Event::BecameCrewed { .. }
             | Event::Activated { .. }
             | Event::Transformed { .. }
             | Event::Countered { .. }

@@ -116,6 +116,14 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         Event::BecameSaddled { obj } => {
             format!("{} becomes saddled.", state.name_of_or_lki(*obj))
         }
+        Event::BecameCrewed { obj } => {
+            format!("{} becomes crewed.", state.name_of_or_lki(*obj))
+        }
+        Event::Exploited { creature, victim } => format!(
+            "{} exploits {}.",
+            state.name_of_or_lki(*creature),
+            state.name_of_or_lki(*victim)
+        ),
         Event::Discovered { player, value } => {
             format!(
                 "{} {value}.",

@@ -1,0 +1,10 @@
+card "Drizzt Do'Urden" {
+  oracle_id 1e939df0-d421-42b7-b642-88b3555fd8df
+  cost {3}{G}{W}
+  type Legendary Creature — Elf Ranger
+  short_name "Drizzt"
+  pt 3/3
+  keywords double strike
+  triggered when this enters: create 1 "Guenhwyvar, a legendary 4/1 green Cat creature with trample"
+  triggered whenever a creature dies if that creature power greater than this: put count equal difference power of that creature minus power +1/+1 counters on this
+}

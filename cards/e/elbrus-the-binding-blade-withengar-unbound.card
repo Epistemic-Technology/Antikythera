@@ -1,0 +1,17 @@
+card "Elbrus, the Binding Blade // Withengar Unbound" {
+  oracle_id da5881ca-b86e-4582-ae0e-1570c59773ae
+  layout transform
+  cost {7}
+  type Legendary Artifact — Equipment
+  short_name "Elbrus"
+  static equipped creature: +1/+0
+  triggered when equipped creature deals combat damage to a player: unattach this, then transform this
+  equip {1}
+  face "Withengar Unbound" {
+    type Legendary Creature — Demon
+    pt 13/13
+    color black
+    keywords flying, intimidate, trample
+    triggered whenever a player loses the game: put 13 +1/+1 counters on this
+  }
+}
