@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 184 |
+| 2. Wrong in a specific interaction | 186 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -526,6 +526,15 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
+- **Scry and surveil look at no more than four cards.**
+  `scry_or_surveil` cuts the count to four (`.min(4)`), so "scry 5", a
+  "scry X" with X of five or more, and a surveil 3 under Enhanced
+  Surveillance (five cards) show the player only the top four.
+- **A multi-card return from a graveyard to the battlefield moves the cards
+  one at a time.** An Aura chosen later in the same effect could attach to a
+  creature returned earlier in it, which CR 303.4f forbids (they enter
+  together). No card with a file reaches this; Eerie Ultimatum waits on
+  it.
 - **Pick the Brain's delirium search doesn't shuffle when no card was
   exiled.** With no nonland card in the revealed hand, `same name as that
   exiled card ... from its controller zones` names no card, so the library is
