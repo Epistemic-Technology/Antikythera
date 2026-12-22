@@ -1,0 +1,6 @@
+card "Remorseless Punishment" {
+  oracle_id 42e07167-b490-46ad-9b5c-b483a4bb64e3
+  cost {3}{B}{B}
+  type Sorcery
+  spell: target opponent loses 5 life unless that player discards 2 cards else sacrifices creature or planeswalker; repeat 1 more times
+}

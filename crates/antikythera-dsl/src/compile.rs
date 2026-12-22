@@ -9259,6 +9259,7 @@ impl Compiler<'_> {
                 filter,
                 or_discard,
                 or_life,
+                discard_n,
                 effect,
                 ..
             } => {
@@ -9269,6 +9270,7 @@ impl Compiler<'_> {
                     filter: self.filter(filter),
                     or_discard: *or_discard,
                     or_life: *or_life,
+                    discard_n: u8::try_from(*discard_n).unwrap_or(u8::MAX),
                     effects,
                 });
             }
@@ -15668,6 +15670,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 or_discard: false,
                 discard_first: false,
                 or_life: 0,
+                discard_n: 0,
                 effect: Box::new(E::Counter {
                     to: Recipient::TriggeringObject,
                     dest: crate::ast::CounteredTo::Graveyard,

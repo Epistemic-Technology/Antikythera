@@ -69,7 +69,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Casting and costs
 
-- **One-off cost parts, each needing a cost form of its own.** [27] Cost
+- **One-off cost parts, each needing a cost form of its own.** [24] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it. Cards: Mossbridge Troll (tap any number of untapped
   creatures with total power N or greater); Nivmagus Elemental (exile a spell
@@ -81,12 +81,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Shelob, Dread Weaver (a card exiled with this); Caller of the Hunt (choose a
   creature type); Dusk Mangler (a three-way additional cost); Scrap Welder
   ("sacrifice an artifact with mana value X", X then bounding a later "less
-  than X"); Magewright's Stone ({T} in an activated cost); Blood Funnel (a
-  counter "unless you sacrifice a creature"); Bloodthirsty Adversary (a repeated payment); The Book of Vile
+  than X"); Magewright's Stone ({T} in an activated cost); Bloodthirsty Adversary (a repeated payment); The Book of Vile
   Darkness; Rakdos Riteknife; Weight of Conscience; Thelon of Havenwood; Back
   from the Brink; Emrakul's Evangel ("sacrifice this and any number of
-  other" creatures); Nimble
-  Hobbit; Remorseless Punishment; Killing Wave; Emrakul, the World Anew.
+  other" creatures); Killing Wave; Emrakul, the World Anew.
 - **Cost changes by a count, a target or a property the cost modifier can't
   take.** [18] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on

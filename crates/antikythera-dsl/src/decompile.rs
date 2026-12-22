@@ -3052,13 +3052,15 @@ impl Decompiler<'_> {
                 filter,
                 or_discard,
                 or_life,
+                discard_n,
                 effects,
             } => Effect::UnlessSacrifices {
                 payer: Self::recipient(*payer),
                 filter: self.filter(filter),
                 or_discard: *or_discard,
                 or_life: *or_life,
-                discard_first: false,
+                discard_n: u32::from(*discard_n),
+                discard_first: *discard_n > 1,
                 effect: Box::new(
                     effects
                         .first()

@@ -12608,6 +12608,33 @@ impl P {
                 or_discard: true,
                 discard_first: true,
                 or_life: 0,
+                discard_n: 0,
+                effect: Box::new(e),
+            });
+        }
+        // `unless that player discards 2 cards else sacrifices creature or
+        // planeswalker` (Remorseless Punishment): the clause's subject.
+        if self.at_words(&["that", "player", "discards"])
+            && matches!(self.peek_at(3), Some(Tok::Num(n)) if *n > 1)
+            && self.word_at(4).as_deref() == Some("cards")
+            && self.word_at(5).as_deref() == Some("else")
+            && self.word_at(6).as_deref() == Some("sacrifices")
+        {
+            let Some(payer) = self.subject else {
+                return self.fail("`unless that player discards` needs a clause with a subject");
+            };
+            let Some(Tok::Num(n)) = self.peek_at(3).cloned() else {
+                return self.fail("expected a number");
+            };
+            self.pos += 7;
+            let filter = self.filter()?;
+            return Ok(Effect::UnlessSacrifices {
+                payer,
+                filter,
+                or_discard: true,
+                discard_first: true,
+                or_life: 0,
+                discard_n: n,
                 effect: Box::new(e),
             });
         }
@@ -12666,6 +12693,7 @@ impl P {
                 or_discard,
                 discard_first: false,
                 or_life,
+                discard_n: 0,
                 effect: Box::new(e),
             });
         }
@@ -25640,6 +25668,15 @@ impl P {
                         x: Num::N(0),
                         dest,
                         discard,
+                    });
+                }
+                // `counter that spell unless you sacrifice creature`
+                // (Blood Funnel): an act of the controller's, the generic
+                // `unless you` form.
+                if self.at_words(&["unless", "you"]) {
+                    return Ok(Effect::Counter {
+                        to,
+                        dest: crate::ast::CounteredTo::Graveyard,
                     });
                 }
                 if self.eat_word("unless") {

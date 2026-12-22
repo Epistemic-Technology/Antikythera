@@ -25851,6 +25851,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // their choice".
         // "Each opponent loses 3 life unless they discard a card or
         // sacrifice a creature." (Polygraph Orb).
+        // "Target opponent loses 5 life unless that player discards two
+        // cards or sacrifices a creature or planeswalker of their choice."
+        // (Remorseless Punishment).
+        Effect::UnlessSacrifices {
+            filter,
+            discard_n: n @ 2..,
+            effect,
+            ..
+        } => {
+            let mut c = clause(effect, ctx);
+            let what = filter_a(filter, ctx.card);
+            let _ = write!(
+                c.tail,
+                " unless that player discards {} cards or sacrifices {what} of their choice",
+                number_word(*n)
+            );
+            c
+        }
         Effect::UnlessSacrifices {
             filter,
             discard_first: true,

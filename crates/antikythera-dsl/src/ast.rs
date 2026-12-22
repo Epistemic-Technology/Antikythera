@@ -10917,6 +10917,11 @@ pub enum Effect {
         /// `<clause> unless target 1 sacrifices creature else pays 3 life`:
         /// "... or pays 3 life".
         or_life: u32,
+        /// `<clause> unless that player discards 2 cards else sacrifices
+        /// creature or planeswalker`: "unless that player discards two
+        /// cards or sacrifices a creature or planeswalker of their choice"
+        /// (Remorseless Punishment). 0: one card, the other forms.
+        discard_n: u32,
         effect: Box<Effect>,
     },
     /// `each opponent may discard 1 card or sacrifice permanent`: "Each

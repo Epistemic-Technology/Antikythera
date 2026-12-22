@@ -7225,6 +7225,18 @@ impl Fmt {
             }
             Effect::UnlessSacrifices {
                 filter: f,
+                discard_n: n @ 2..,
+                effect,
+                ..
+            } => {
+                let inner = self.effect(effect, t);
+                format!(
+                    "{inner} unless that player discards {n} cards else sacrifices {}",
+                    filter(f)
+                )
+            }
+            Effect::UnlessSacrifices {
+                filter: f,
                 discard_first: true,
                 effect,
                 ..

@@ -28739,8 +28739,10 @@ impl GameState {
                 filter,
                 or_discard,
                 or_life,
+                discard_n,
                 effects,
             } => {
+                let discards = usize::from((*discard_n).max(1));
                 let def = self
                     .objects
                     .get(ctx.source)
@@ -28787,7 +28789,7 @@ impl GameState {
                     if !sacrificable.is_empty() && !no_sac {
                         options.push(Choice::Mode(0));
                     }
-                    if *or_discard && !no_discard && !self.player(p).hand.is_empty() {
+                    if *or_discard && !no_discard && self.player(p).hand.len() >= discards {
                         options.push(Choice::Mode(1));
                     }
                     // "or pays 3 life" (CR 119.4: with that much).
@@ -28809,7 +28811,7 @@ impl GameState {
                                 self.sacrifice(id);
                             }
                         }
-                        Choice::Mode(1) => self.discard_n(p, 1),
+                        Choice::Mode(1) => self.discard_n(p, u32::from((*discard_n).max(1))),
                         Choice::Mode(3) => {
                             self.pay_life(p, i32::try_from(*or_life).unwrap_or(i32::MAX));
                         }

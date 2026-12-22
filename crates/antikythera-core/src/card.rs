@@ -9027,6 +9027,11 @@ pub enum Effect {
         /// life stops it too (CR 119.4: with at least that much). 0: no.
         #[serde(default)]
         or_life: u32,
+        /// With `or_discard`: how many cards are discarded ("unless that
+        /// player discards two cards or sacrifices ...", Remorseless
+        /// Punishment), offered only with that many in hand. 0: one.
+        #[serde(default)]
+        discard_n: u8,
         effects: Vec<Effect>,
     },
     /// "Each opponent may discard a card or sacrifice a permanent of their
