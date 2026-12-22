@@ -1,0 +1,6 @@
+card "Locket of Yesterdays" {
+  oracle_id bfbfa8c1-5b03-40bb-8a4c-aedb768cb023
+  cost {1}
+  type Artifact
+  spells you cast cost {1} less for each same name in graveyard
+}

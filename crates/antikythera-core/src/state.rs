@@ -2212,6 +2212,9 @@ pub struct CastRecord {
     pub caster: PlayerId,
     pub def: crate::card::CardRef,
     pub spell: ObjId,
+    /// Cast with its kicker or multikicker paid (CR 702.33d; not a
+    /// promised gift): "the first kicked spell you cast each turn".
+    pub kicked: bool,
 }
 
 /// A spell cast this turn as the readers of spells cast this turn judge it

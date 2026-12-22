@@ -1,0 +1,138 @@
+# Modern cards in casting and costs, second pass (push-2-casting-a).
+
+# ---- Vine Gecko: the first kicked spell each turn costs {1} less --------------
+
+scenario "Vine Gecko: a kicked Burst Lightning costs {R}{3} and grows the Gecko" {
+  battlefield A: "Vine Gecko", 4 "Mountain"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert tapped all "Mountain"
+  assert counters "Vine Gecko" +1/+1 1
+}
+
+scenario "Vine Gecko: only the first kicked spell each turn is cheaper" {
+  battlefield A: "Vine Gecko", 9 "Mountain"
+  hand A: "Burst Lightning", "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 end
+  assert life B 12
+  assert untapped_count "Mountain" 0
+  assert counters "Vine Gecko" +1/+1 2
+}
+
+scenario "Vine Gecko: a spell cast without its kicker doesn't use up the reduction" {
+  battlefield A: "Vine Gecko", 5 "Mountain"
+  hand A: "Shock", "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert untapped_count "Mountain" 0
+  assert counters "Vine Gecko" +1/+1 1
+}
+
+# ---- Locket of Yesterdays ------------------------------------------------------
+
+scenario "Locket of Yesterdays: {1} less for each card with the spell's name in the graveyard" {
+  battlefield A: "Locket of Yesterdays", "Island"
+  hand A: "Divination"
+  graveyard A: 2 "Divination", "Think Twice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard A contains 3 "Divination"
+}
+
+scenario "Locket of Yesterdays: a card cast from the graveyard doesn't count itself" {
+  battlefield A: "Locket of Yesterdays", 3 "Island"
+  graveyard A: 2 "Think Twice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 end
+  assert hand A count 1
+  assert untapped_count "Island" 1
+}
+
+# ---- Cemetery Prowler ----------------------------------------------------------
+
+scenario "Cemetery Prowler: an exiled creature card makes creature spells {1} cheaper" {
+  battlefield A: 4 "Forest"
+  hand A: "Cemetery Prowler", "Grizzly Bears"
+  graveyard B: "Craw Wurm", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cemetery Prowler"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert exile B contains "Craw Wurm"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Cemetery Prowler: two creature cards exiled still take off only {1}; an artifact creature shares two types" {
+  battlefield A: "Cemetery Prowler", 5 "Forest"
+  hand A: "Craw Wurm", "Steel Overseer"
+  graveyard B: "Grizzly Bears", "Ornithopter"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Cemetery Prowler"
+  turn 2 A: choose "Ornithopter"
+  run_to turn 2 postcombat_main
+  turn 2 postcombat_main A: cast "Steel Overseer"
+  turn 2 postcombat_main A: cast "Craw Wurm"
+  run_to turn 2 end
+  assert battlefield A contains "Steel Overseer"
+  assert battlefield A contains "Craw Wurm"
+  assert untapped_count "Forest" 0
+}
+
+# ---- Mossbridge Troll ----------------------------------------------------------
+
+scenario "Mossbridge Troll: tapping other creatures with total power 10 gives +20/+20" {
+  battlefield A: "Mossbridge Troll", "Craw Wurm", "Serra Angel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mossbridge Troll"
+  run_to turn 1 postcombat_main
+  assert pt "Mossbridge Troll" 25 25
+  assert tapped "Craw Wurm"
+  assert tapped "Serra Angel"
+  assert untapped "Grizzly Bears"
+  assert untapped "Mossbridge Troll"
+}
+
+scenario "Mossbridge Troll: the Troll itself doesn't count toward the power" {
+  battlefield A: "Mossbridge Troll", "Craw Wurm", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Mossbridge Troll"
+  run_to turn 1 end
+}
+
+scenario "Mossbridge Troll: another Troll may be tapped to pay" {
+  battlefield A: 2 "Mossbridge Troll", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mossbridge Troll"
+  run_to turn 1 postcombat_main
+  assert pt any A "Mossbridge Troll" 25 25
+  assert tapped any "Mossbridge Troll"
+  assert tapped "Craw Wurm"
+}
+
+scenario "Mossbridge Troll: it regenerates from destruction" {
+  battlefield A: "Mossbridge Troll"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Doom Blade" targeting "Mossbridge Troll"
+  run_to turn 1 end
+  assert battlefield A contains "Mossbridge Troll"
+  assert tapped "Mossbridge Troll"
+}

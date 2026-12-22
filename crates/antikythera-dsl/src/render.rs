@@ -7996,6 +7996,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             CostItem::ReturnThis => {
                 parts.push(format!("Return {} to its owner's hand", ctx.source()));
             }
+            // Mossbridge Troll.
+            CostItem::TapPower => parts.push(format!(
+                "Tap any number of untapped creatures you control other than {} with total power {} or greater",
+                ctx.source_name(),
+                cost.crew
+            )),
             CostItem::Mill => {
                 if cost.mill > 0 {
                     parts.push(format!(
@@ -44759,6 +44765,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             less_colors,
             colored_only,
             per_caster,
+            per_spell,
             and_abilities,
             target,
         } => {
@@ -44782,6 +44789,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         less_colors: *less_colors,
                         colored_only: *colored_only,
                         per_caster: *per_caster,
+                        per_spell: *per_spell,
                         and_abilities: false,
                         target: target.clone(),
                     },
@@ -44819,6 +44827,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         less_colors: *less_colors,
                         colored_only: *colored_only,
                         per_caster: false,
+                        per_spell: *per_spell,
                         and_abilities: *and_abilities,
                         target: target.clone(),
                     },
@@ -45023,6 +45032,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     format!(" {}", count_phrase(&c.expr, card, true))
                 }
             });
+            // "for each card with the same name as that spell in your
+            // graveyard" (Locket of Yesterdays), "for each card type they
+            // share with cards exiled with this creature" (Cemetery Prowler).
+            let per_text = match per_spell {
+                Some(antikythera_core::card::PerSpell::SameNameInGraveyard) => {
+                    " for each card with the same name as that spell in your graveyard".to_string()
+                }
+                Some(antikythera_core::card::PerSpell::TypesSharedWithExiled) => format!(
+                    " for each card type they share with cards exiled with {}",
+                    this_ref(card)
+                ),
+                None => per_text,
+            };
             let head = match cond {
                 Some(StaticCond::NotYourTurn) => "During turns other than yours, ".to_string(),
                 Some(StaticCond::DuringYourTurn) => "During your turn, ".to_string(),

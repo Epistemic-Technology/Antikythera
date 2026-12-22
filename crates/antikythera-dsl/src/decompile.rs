@@ -886,6 +886,7 @@ impl Decompiler<'_> {
             exile_this_joined: false,
             exile_self_joined: false,
             crew: c.crew,
+            tap_power: c.tap_power,
             remove_counters: c.remove_counters,
             put_counters: c.put_counters,
             energy: c.energy,
@@ -5589,6 +5590,7 @@ impl Decompiler<'_> {
                 less_colors: c.less_colors,
                 colored_only: c.less_colored_only,
                 per_caster: c.per_caster,
+                per_spell: c.per_spell,
                 and_abilities: false,
                 target: c.target.as_ref().map(|t| crate::ast::CostTarget {
                     this: t.this,

@@ -1,0 +1,9 @@
+card "Cemetery Prowler" {
+  oracle_id fa53cc50-f06f-44b0-850f-cfa6e0caa4c5
+  cost {1}{G}{G}
+  type Creature — Wolf
+  pt 3/4
+  keywords vigilance
+  triggered whenever this enters or attacks: exile 1 card from a graveyard chosen
+  spells you cast cost {1} less for each type shared with exiled
+}

@@ -1,0 +1,8 @@
+card "Vine Gecko" {
+  oracle_id a9596b05-e0bb-4e70-82fe-5db60f87bf3d
+  cost {1}{G}
+  type Creature — Elemental Lizard
+  pt 2/2
+  spells first kicked you cast cost {1} less
+  triggered whenever you cast kicked spell: put 1 +1/+1 counter on this
+}

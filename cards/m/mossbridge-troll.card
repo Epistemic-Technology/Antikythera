@@ -1,0 +1,8 @@
+card "Mossbridge Troll" {
+  oracle_id 87aa466e-7985-40ff-bef6-dcae35fe0106
+  cost {5}{G}{G}
+  type Creature — Troll
+  pt 5/5
+  replace destroy this: regenerate
+  activated tap power 10: this gets +20/+20 until end of turn
+}

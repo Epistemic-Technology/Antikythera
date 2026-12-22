@@ -8432,6 +8432,7 @@ impl P {
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
                 per_caster: false,
+                per_spell: None,
                 and_abilities: false,
                 target: None,
             });
@@ -8472,6 +8473,7 @@ impl P {
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
                 per_caster: false,
+                per_spell: None,
                 and_abilities: false,
                 target: None,
             });
@@ -8522,9 +8524,25 @@ impl P {
         } else {
             generic
         };
+        // `cost {1} less for each same name in graveyard` (Locket of
+        // Yesterdays), `... for each type shared with exiled` (Cemetery
+        // Prowler): counted against the spell.
+        let per_spell = if target.is_some() || per.is_some() {
+            None
+        } else if self.eat_words(&["for", "each", "same", "name", "in", "graveyard"]) {
+            Some(antikythera_core::card::PerSpell::SameNameInGraveyard)
+        } else if self.eat_words(&["for", "each", "type", "shared", "with", "exiled"]) {
+            Some(antikythera_core::card::PerSpell::TypesSharedWithExiled)
+        } else {
+            None
+        };
         // `cost {1} less for each target [creature]`: "... for each target",
         // "... for each creature it targets".
-        if target.is_none() && per.is_none() && self.eat_words(&["for", "each", "target"]) {
+        if target.is_none()
+            && per.is_none()
+            && per_spell.is_none()
+            && self.eat_words(&["for", "each", "target"])
+        {
             let filter = if matches!(self.peek(), Some(Tok::Word(_))) {
                 Some(self.filter()?)
             } else {
@@ -8551,8 +8569,14 @@ impl P {
             && generic > 0
             && self.eat_words(&["and", "abilities", "unless", "mana"]);
         self.end_stmt()?;
+        if per_spell.is_some() && (first || colored || cond.is_some()) {
+            return self.fail(
+                "a cost change counted against the spell takes no `first`, colors or condition",
+            );
+        }
         Ok(Ability::CostChange {
             per_caster,
+            per_spell,
             and_abilities,
             filter,
             whose,
@@ -38111,6 +38135,17 @@ impl P {
                     // tapped creatures you control" (Halo Fountain).
                     // `return this to hand`: "Return this enchantment to its
                     // owner's hand" (Chthonian Nightmare).
+                    // `tap power 10` (Mossbridge Troll): other untapped
+                    // creatures with that total power, not crewing.
+                    "tap"
+                        if self.word_at(1).as_deref() == Some("power")
+                            && matches!(self.peek_at(2), Some(Tok::Num(_))) =>
+                    {
+                        self.pos += 2;
+                        cost.crew = self.number()?;
+                        cost.tap_power = true;
+                        cost.order.push(CostItem::TapPower);
+                    }
                     "return" if self.at_words(&["return", "this", "to", "hand"]) => {
                         self.pos += 4;
                         cost.return_this = true;

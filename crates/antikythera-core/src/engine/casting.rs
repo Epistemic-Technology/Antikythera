@@ -21,6 +21,27 @@ use crate::state::{
     GameState, ObjKind, ReplacementEffect, RuleEffect, StackAbility, Target, Zone,
 };
 
+/// How a total-power tapping cost counts (`Cost::crew`): crew (CR
+/// 702.122a), saddle (CR 702.171a), or a plain cost (`Cost::tap_power`).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+enum CrewWay {
+    Crew,
+    Saddle,
+    Power,
+}
+
+impl CrewWay {
+    fn of(ab: &crate::card::ActivatedAbility) -> Self {
+        if ab.cost.tap_power {
+            CrewWay::Power
+        } else if ab.saddles() {
+            CrewWay::Saddle
+        } else {
+            CrewWay::Crew
+        }
+    }
+}
+
 impl GameState {
     // ----- priority actions --------------------------------------------------------
 
@@ -6510,23 +6531,27 @@ impl GameState {
         &self,
         p: PlayerId,
         vehicle: ObjId,
-        saddle: bool,
+        way: CrewWay,
     ) -> SmallVec<[(ObjId, u32); 4]> {
         self.creatures_of(p)
             .filter(|id| *id != vehicle && !self.objects[*id].tapped)
             .filter_map(|id| {
                 let c = self.characteristics(id)?;
-                if !saddle && c.has(Keyword::CantCrew) {
+                if way == CrewWay::Crew && c.has(Keyword::CantCrew) {
                     return None;
                 }
                 let mut n = c.power();
+                // A plain cost (Mossbridge Troll) counts power alone.
                 for a in &c.abilities {
+                    if way == CrewWay::Power {
+                        break;
+                    }
                     if let crate::card::AbilityDef::CrewsAs {
                         saddles,
                         toughness,
                         plus,
                     } = self.pool.ability(*a)
-                        && (*saddles || !saddle)
+                        && (*saddles || way == CrewWay::Crew)
                     {
                         if *toughness {
                             n = c.toughness();
@@ -6540,8 +6565,8 @@ impl GameState {
             .collect()
     }
 
-    fn crew_power(&self, p: PlayerId, vehicle: ObjId, saddle: bool) -> u32 {
-        self.crew_candidates(p, vehicle, saddle)
+    fn crew_power(&self, p: PlayerId, vehicle: ObjId, way: CrewWay) -> u32 {
+        self.crew_candidates(p, vehicle, way)
             .iter()
             .map(|(_, n)| n)
             .sum()
@@ -6554,9 +6579,9 @@ impl GameState {
         p: PlayerId,
         vehicle: ObjId,
         need: u32,
-        saddle: bool,
+        way: CrewWay,
     ) -> SmallVec<[ObjId; 4]> {
-        let mut c = self.crew_candidates(p, vehicle, saddle);
+        let mut c = self.crew_candidates(p, vehicle, way);
         if let Some((id, _)) = c.iter().filter(|(_, n)| *n >= need).min_by_key(|(_, n)| *n) {
             return smallvec::smallvec![*id];
         }
@@ -6582,13 +6607,11 @@ impl GameState {
         p: PlayerId,
         vehicle: ObjId,
         need: u32,
-        saddle: bool,
+        way: CrewWay,
     ) -> SmallVec<[ObjId; 4]> {
-        let default = self.crew_choice(p, vehicle, need, saddle);
-        let mut rest: Vec<(ObjId, u32)> = self
-            .crew_candidates(p, vehicle, saddle)
-            .into_iter()
-            .collect();
+        let default = self.crew_choice(p, vehicle, need, way);
+        let mut rest: Vec<(ObjId, u32)> =
+            self.crew_candidates(p, vehicle, way).into_iter().collect();
         if rest.len() <= default.len() {
             return default;
         }
@@ -7384,6 +7407,15 @@ impl GameState {
                             .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX));
                         continue;
                     }
+                    // "for each card with the same name as that spell in
+                    // your graveyard": counted against the spell.
+                    if let Some(ps) = cc.per_spell {
+                        let times = self.per_spell_times(ps, def, id, *src);
+                        d += cc
+                            .generic
+                            .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX));
+                        continue;
+                    }
                     d += match cc.per {
                         None => cc.generic,
                         Some(per) => {
@@ -7410,6 +7442,51 @@ impl GameState {
             }
         }
         d
+    }
+
+    /// How many times a `CostChange` of `src` counted by `ps` applies to
+    /// `def`, cast as `id` (CR 601.2f).
+    #[cold]
+    #[inline(never)]
+    fn per_spell_times(
+        &self,
+        ps: crate::card::PerSpell,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        src: ObjId,
+    ) -> u32 {
+        let Some(s) = self.objects.get(src) else {
+            return 0;
+        };
+        match ps {
+            // Locket of Yesterdays: the card being cast isn't counted, even
+            // while it is still in the graveyard (cast from there).
+            crate::card::PerSpell::SameNameInGraveyard => {
+                let name = def.name.as_str();
+                let n = self
+                    .player(s.controller)
+                    .graveyard
+                    .iter()
+                    .filter(|c| **c != id && self.pool.get(self.objects[**c].def).name == name)
+                    .count();
+                u32::try_from(n).unwrap_or(u32::MAX)
+            }
+            // Cemetery Prowler: a card exiled face down has no card types
+            // (CR 406.3a).
+            crate::card::PerSpell::TypesSharedWithExiled => {
+                let Some(chars) = def.printed.as_ref() else {
+                    return 0;
+                };
+                let mut exiled = crate::card::TypeSet::default();
+                for e in self.exiled_with(src) {
+                    let o = &self.objects[e];
+                    if !o.exiled_face_down() {
+                        exiled = exiled.union(self.base_characteristics(o).types);
+                    }
+                }
+                chars.types.intersection(exiled).len()
+            }
+        }
     }
 
     /// Whether `t` is a target the cost change `ct` of `src` looks for.
@@ -7713,6 +7790,20 @@ impl GameState {
         id: ObjId,
         src: ObjId,
     ) -> bool {
+        self.cost_change_applies_as(cc, p, def, id, src, false)
+    }
+
+    /// `cost_change_applies`, with the spell taken as kicked if `kicking`
+    /// (its kicker being weighed, `kicked_discount`).
+    fn cost_change_applies_as(
+        &self,
+        cc: &crate::card::CostChange,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        src: ObjId,
+        kicking: bool,
+    ) -> bool {
         let Some(chars) = def.printed.as_ref() else {
             return false;
         };
@@ -7792,6 +7883,7 @@ impl GameState {
                 }
                 let s = self.cast_seen(i);
                 s.caster == p
+                    && (!cc.spells.status.kicked || self.cast_this_turn[i].kicked)
                     && spells.matches_characteristics(&s.chars)
                     && cc
                         .spells
@@ -7804,8 +7896,21 @@ impl GameState {
         // "Face-down creature spells you cast cost {1} less to cast."
         // (Obscuring Aether, CR 708.2): only a spell cast face down.
         let face_down_ok = !cc.spells.status.face_down || self.pool.is_face_down(chars.def);
+        // "The first kicked spell you cast each turn costs {1} less"
+        // (Vine Gecko; CR 702.33d, 601.2f): a spell on the stack with its
+        // kicker (or multikicker) paid, the kicker chosen before the total
+        // cost is (CR 601.2b); never a card not yet cast.
+        let kicked_ok = !cc.spells.status.kicked
+            || self.objects.get(id).is_some_and(|s| {
+                s.zone == Zone::Stack
+                    && (kicking || s.cast.kicked())
+                    && (def.kicker.is_some()
+                        || def.kicker_cost.is_some()
+                        || def.multikicker.is_some())
+            });
         whose
             && face_down_ok
+            && kicked_ok
             && from_ok
             && mv_ok
             && first_ok
@@ -9149,7 +9254,51 @@ impl GameState {
         let x = u32::from(def.kicker_x_nonzero);
         let mut req = self.spell_requirements(spell, x);
         req.add(&k.requirements(x));
-        self.kicked_payable(o.controller, spell, &req)
+        self.kicker_req_payable(o.controller, spell, req)
+    }
+
+    /// `kicked_payable` for `req`, `spell`'s cost with a kicker, less the
+    /// generic mana the cost changes of kicked spells (Vine Gecko) would
+    /// take off once it is kicked (CR 601.2f: the total cost, kicker
+    /// included).
+    fn kicker_req_payable(&self, p: PlayerId, spell: ObjId, mut req: ManaRequirement) -> bool {
+        let off = self.kicked_discount(spell);
+        if off > 0 {
+            req.generic = req.generic.saturating_sub(off);
+        }
+        self.kicked_payable(p, spell, &req)
+    }
+
+    /// How much generic mana the cost changes naming kicked spells take
+    /// off `spell` (being cast, not yet kicked) if it were kicked.
+    #[inline]
+    fn kicked_discount(&self, spell: ObjId) -> u32 {
+        if self.cost_change_sources == 0 || self.objects[spell].cast.kicked() {
+            return 0;
+        }
+        self.kicked_discount_slow(spell)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn kicked_discount_slow(&self, spell: ObjId) -> u32 {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let p = o.controller;
+        let mut off = 0i32;
+        for src in self.cost_changers() {
+            for a in &self.pool.get(self.objects[src].def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && cc.spells.status.kicked
+                    && cc.target.is_none()
+                    && cc.per.is_none()
+                    && self.cost_change_applies_as(cc, p, def, spell, src, true)
+                {
+                    off -= cc.generic;
+                }
+            }
+        }
+        u32::try_from(off).unwrap_or(0)
     }
 
     /// `spell_payable` for `spell` as it would be kicked: mana spent only
@@ -9461,7 +9610,7 @@ impl GameState {
             if mask & 2 != 0 {
                 req.add(&k2.requirements(0));
             }
-            if self.kicked_payable(o.controller, spell, &req) {
+            if self.kicker_req_payable(o.controller, spell, req) {
                 out.push(mask);
             }
         }
@@ -9484,7 +9633,7 @@ impl GameState {
         let mut n = 0;
         while n < 15 {
             req.add(&one);
-            if !self.kicked_payable(o.controller, spell, &req) {
+            if !self.kicker_req_payable(o.controller, spell, req) {
                 break;
             }
             n += 1;
@@ -10580,7 +10729,7 @@ impl GameState {
                 {
                     continue;
                 }
-                if ab.cost.crew > 0 && self.crew_power(p, id, ab.saddles()) < ab.cost.crew {
+                if ab.cost.crew > 0 && self.crew_power(p, id, CrewWay::of(ab)) < ab.cost.crew {
                     continue;
                 }
                 if let Some((k, n)) = ab.cost.remove_counters
@@ -13238,8 +13387,14 @@ impl GameState {
         if ab.is_equip() {
             self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
         }
-        if ab.cost.crew > 0 {
-            for c in self.choose_crew(controller, sa.source, ab.cost.crew, ab.saddles()) {
+        if ab.cost.crew > 0 && ab.cost.tap_power {
+            // "Tap any number of untapped creatures you control other than
+            // this creature with total power 10 or greater": nothing crews.
+            for c in self.choose_crew(controller, sa.source, ab.cost.crew, CrewWay::Power) {
+                self.tap(c);
+            }
+        } else if ab.cost.crew > 0 {
+            for c in self.choose_crew(controller, sa.source, ab.cost.crew, CrewWay::of(ab)) {
                 self.tap(c);
                 self.crewed.push((sa.source, c));
                 self.emit(Event::Crewed {
@@ -17036,10 +17191,15 @@ impl GameState {
             self.next_uncounterable &= !bit;
             self.uncounterable_spells.push(spell);
         }
+        let kicked = self.objects[spell].cast.kicked() && {
+            let d = self.pool.get(self.objects[spell].def);
+            d.kicker.is_some() || d.kicker_cost.is_some() || d.multikicker.is_some()
+        };
         self.cast_this_turn.push(crate::state::CastRecord {
             caster,
             def: def_ref,
             spell,
+            kicked,
         });
         if self.pool.history(crate::card::CardPool::HISTORY_CAST_NAMES) {
             self.cast_this_game.push((caster, def_ref));

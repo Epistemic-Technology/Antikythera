@@ -12487,6 +12487,7 @@ fn cost_text(c: &Cost) -> String {
             CostItem::HandToTop => parts.push("put 1 card from hand on top of library".to_string()),
             CostItem::BottomThis => parts.push("put this on bottom of library".to_string()),
             CostItem::ReturnThis => parts.push("return this to hand".to_string()),
+            CostItem::TapPower => parts.push(format!("tap power {}", c.crew)),
             CostItem::Mill => {
                 if c.mill > 0 {
                     parts.push(format!(
@@ -15321,6 +15322,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             less_colors,
             colored_only,
             per_caster,
+            per_spell,
             and_abilities,
             target,
         } => {
@@ -15371,9 +15373,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let more = if *generic > 0 { "more" } else { "less" };
             let first = if *first { " first" } else { "" };
-            let per = per.map_or_else(String::new, |n| {
-                format!(" {}{}", num(n), if *per_caster { " by caster" } else { "" })
-            });
+            let per = match per_spell {
+                Some(antikythera_core::card::PerSpell::SameNameInGraveyard) => {
+                    " for each same name in graveyard".to_string()
+                }
+                Some(antikythera_core::card::PerSpell::TypesSharedWithExiled) => {
+                    " for each type shared with exiled".to_string()
+                }
+                None => per.map_or_else(String::new, |n| {
+                    format!(" {}{}", num(n), if *per_caster { " by caster" } else { "" })
+                }),
+            };
             let flash = if *colored_only {
                 " only colored"
             } else if *flash {
