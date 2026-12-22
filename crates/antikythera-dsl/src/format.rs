@@ -13962,6 +13962,7 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::Monarch => "you are monarch".to_string(),
         StaticCond::CompletedDungeon => "completed dungeon".to_string(),
+        StaticCond::RingTempted(n) => format!("ring tempted you {n}"),
         StaticCond::CityBlessing => "city's blessing".to_string(),
         StaticCond::NoExtraTurnBegun => "not begun extra turn this game".to_string(),
         StaticCond::ExtraTurn => "extra turn".to_string(),

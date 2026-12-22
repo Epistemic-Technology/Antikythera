@@ -1413,6 +1413,7 @@ impl Decompiler<'_> {
             StaticCondition::ExiledWithShareType => StaticCond::ExiledWithShareType,
             StaticCondition::Monarch => StaticCond::Monarch,
             StaticCondition::CompletedDungeon => StaticCond::CompletedDungeon,
+            StaticCondition::RingTempted(n) => StaticCond::RingTempted(*n),
             StaticCondition::CityBlessing => StaticCond::CityBlessing,
             StaticCondition::NoExtraTurnBegun => StaticCond::NoExtraTurnBegun,
             StaticCondition::ExtraTurn => StaticCond::ExtraTurn,

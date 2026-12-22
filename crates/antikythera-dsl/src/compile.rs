@@ -4560,6 +4560,7 @@ impl Compiler<'_> {
             }
             StaticCond::Monarch => StaticCondition::Monarch,
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
+            StaticCond::RingTempted(n) => StaticCondition::RingTempted(*n),
             StaticCond::CityBlessing => StaticCondition::CityBlessing,
             StaticCond::NoExtraTurnBegun => StaticCondition::NoExtraTurnBegun,
             StaticCond::ExtraTurn => StaticCondition::ExtraTurn,

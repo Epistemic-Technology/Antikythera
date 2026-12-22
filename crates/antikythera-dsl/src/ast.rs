@@ -6334,6 +6334,9 @@ pub enum StaticCond {
     Monarch,
     /// `completed dungeon`: "you've completed a dungeon" (CR 309.7).
     CompletedDungeon,
+    /// `ring tempted you 4`: "the Ring has tempted you four or more times
+    /// this game" (CR 701.54c).
+    RingTempted(u8),
     /// `city's blessing`: "you have the city's blessing" (CR 702.131c).
     CityBlessing,
     /// `not begun extra turn this game`: "you haven't begun an extra turn

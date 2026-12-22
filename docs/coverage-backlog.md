@@ -1755,14 +1755,10 @@ open faults are in `KNOWN-ISSUES.md`.
   ("Kicker {X}. X can't be 0."); Temporal Firestorm ("Kicker {A} and/or {B}");
   Emrakul, the
   World Anew (madness for a non-mana cost).
-- **Suspend and time counters given by an effect.** [9] An effect that exiles
-  a card with time counters and gives it suspend, including a card exiled as a
-  cost; granting exiled cards abilities; delay counters. Cards: Sibylline
+- **Suspend and time counters given by an effect.** [8] An effect that exiles
+  a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Sibylline
   Soothsayer; Kang Prime; Doom's Time Platform; Suspended Sentence; Alaundo
-  the Seer; Ertai's Meddling (delay counters); Jhoira of the Ghitu (a card a
-  cost exiled: `exile it suspended 4` after `exile 1 nonland card from
-  hand` suspends Jhoira herself, since `it` is the source; the engine keeps
-  no record of the card the cost exiled for the resolution to name); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
+  the Seer; Ertai's Meddling (delay counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
   Cosima, God of the Voyage // The Omenkeel.
 - **Protection or hexproof from new qualities.** [6] "Protection from each
   color"; a chosen type; "this effect doesn't remove Auras" on a protection
@@ -1804,8 +1800,8 @@ open faults are in `KNOWN-ISSUES.md`.
   turn for opponents).
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).
-- **The Ring.** [3] "The Ring tempts you" and Ring-bearers. Cards: Frodo,
-  Sauron's Bane; One Ring to Rule Them All; Aragorn, Company Leader.
+- **The Ring.** [2] "The Ring tempts you" and Ring-bearers. Cards: One Ring
+  to Rule Them All; Aragorn, Company Leader.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [3] Cards: Nalia de'Arnise; The Destined Black

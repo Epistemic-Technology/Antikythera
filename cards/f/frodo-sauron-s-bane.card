@@ -1,0 +1,8 @@
+card "Frodo, Sauron's Bane" {
+  oracle_id 8be62f5c-0ab2-4869-97a2-d8a69a3fde95
+  cost {W}
+  type Legendary Creature — Halfling Citizen
+  pt 1/2
+  activated {W/B}{W/B}: if this is Citizen, this becomes Halfling Scout base 2/3 with lifelink indefinitely
+  activated {B}{B}{B}: if this is Scout, this becomes Halfling Rogue with ability { triggered whenever this deals combat damage to a player: that player loses game if ring tempted you 4; otherwise, the ring tempts you } indefinitely
+}

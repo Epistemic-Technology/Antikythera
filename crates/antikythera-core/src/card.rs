@@ -5634,6 +5634,9 @@ pub enum StaticCondition {
     Monarch,
     /// "you've completed a dungeon" (CR 309.7).
     CompletedDungeon,
+    /// "the Ring has tempted you four or more times this game" (Frodo,
+    /// Sauron's Bane; CR 701.54c).
+    RingTempted(u8),
     /// "you have the city's blessing" (CR 702.131c).
     CityBlessing,
     /// "you haven't begun an extra turn this game" (H.M.S. Bounty; CR

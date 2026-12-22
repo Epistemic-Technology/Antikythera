@@ -258,3 +258,82 @@ scenario "Walk the Aeons: no buyback with fewer than three Islands" {
   assert battlefield A contains 2 "Island"
   assert graveyard A contains "Walk the Aeons"
 }
+
+scenario "Jhoira: the exiled card gets four time counters and suspend, then is cast" {
+  battlefield A: "Jhoira of the Ghitu", 2 "Island"
+  hand A: "Grizzly Bears", "Forest"
+  turn 1 A: activate "Jhoira of the Ghitu"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" time 4
+  assert hand A contains "Forest"
+  assert battlefield A contains "Jhoira of the Ghitu"
+  run_to turn 7 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" time 1
+  run_to turn 9 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Jhoira: a card with suspend of its own is suspended with four counters" {
+  battlefield A: "Jhoira of the Ghitu", 2 "Island"
+  hand A: "Rift Bolt"
+  turn 1 A: activate "Jhoira of the Ghitu"
+  run_to turn 1 postcombat_main
+  assert counters "Rift Bolt" time 4
+}
+
+scenario "Jhoira: a land card can't be exiled" {
+  battlefield A: "Jhoira of the Ghitu", 2 "Island"
+  hand A: "Forest"
+  illegal turn 1 A: activate "Jhoira of the Ghitu"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+}
+
+scenario "Frodo becomes a Halfling Scout with base 2/3 and lifelink" {
+  battlefield A: "Frodo, Sauron's Bane", 2 "Plains"
+  turn 1 A: activate "Frodo, Sauron's Bane" ability 1
+  turn 1 A: attack "Frodo, Sauron's Bane"
+  run_to turn 1 postcombat_main
+  assert pt "Frodo, Sauron's Bane" 2 3
+  assert has "Frodo, Sauron's Bane" lifelink
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Frodo: the Rogue ability does nothing unless Frodo is a Scout" {
+  battlefield A: "Frodo, Sauron's Bane", 3 "Swamp"
+  turn 1 A: activate "Frodo, Sauron's Bane" ability 2
+  turn 1 A: attack "Frodo, Sauron's Bane"
+  run_to turn 1 postcombat_main
+  assert pt "Frodo, Sauron's Bane" 1 2
+  assert tempted A 0
+  assert life B 19
+}
+
+scenario "Frodo as a Rogue: the Ring tempts you when it deals combat damage" {
+  battlefield A: "Frodo, Sauron's Bane", 5 "Swamp"
+  turn 1 A: activate "Frodo, Sauron's Bane" ability 1
+  turn 1 begin_combat A: activate "Frodo, Sauron's Bane" ability 2
+  turn 1 A: attack "Frodo, Sauron's Bane"
+  run_to turn 1 postcombat_main
+  assert tempted A 1
+  assert life B 18
+  assert not game_over
+}
+
+scenario "Frodo as a Rogue: the player loses once the Ring has tempted you four times" {
+  battlefield A: "Frodo, Sauron's Bane", 9 "Swamp"
+  graveyard A: "Grizzly Bears", "Savannah Lions", "Hill Giant", "Elvish Mystic"
+  hand A: 4 "Sam's Desperate Rescue"
+  turn 1 A: activate "Frodo, Sauron's Bane" ability 1
+  turn 1 begin_combat A: activate "Frodo, Sauron's Bane" ability 2
+  turn 1 A: cast "Sam's Desperate Rescue" targeting "Grizzly Bears"
+  turn 1 A: cast "Sam's Desperate Rescue" targeting "Savannah Lions"
+  turn 1 A: cast "Sam's Desperate Rescue" targeting "Elvish Mystic"
+  turn 1 A: cast "Sam's Desperate Rescue" targeting "Hill Giant"
+  turn 1 A: attack "Frodo, Sauron's Bane"
+  run_to turn 1 postcombat_main
+  assert winner A
+}

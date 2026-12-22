@@ -10563,6 +10563,15 @@ impl P {
         if self.eat_words(&["completed", "dungeon"]) {
             return Ok(StaticCond::CompletedDungeon);
         }
+        // `ring tempted you 4`: "the Ring has tempted you four or more
+        // times this game" (Frodo, Sauron's Bane).
+        if self.eat_words(&["ring", "tempted", "you"]) {
+            let n = self.number()?;
+            let Ok(n) = u8::try_from(n) else {
+                return self.fail("the Ring tempts at most 255 times");
+            };
+            return Ok(StaticCond::RingTempted(n));
+        }
         if self.eat_words(&["city's", "blessing"]) {
             return Ok(StaticCond::CityBlessing);
         }

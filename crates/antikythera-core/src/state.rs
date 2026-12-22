@@ -9893,6 +9893,7 @@ impl GameState {
             C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
             C::CompletedDungeon => self.desig.completed(you) > 0,
+            C::RingTempted(n) => self.desig.tempted(you) >= *n,
             C::CityBlessing => self.desig.blessed(you),
             C::NoExtraTurnBegun => !self.player(you).began_extra_turn,
             C::ExtraTurn => self.extra_turn_now,

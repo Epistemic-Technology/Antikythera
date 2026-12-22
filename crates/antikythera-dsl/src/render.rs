@@ -19271,6 +19271,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::imperative(format!(
                     "exile {o} and put {counters} on it. If it doesn't have suspend, it gains suspend"
                 ))
+            } else if *what == Recipient::Those(crate::ast::Those::Exiled)
+                && matches!(ctx.current, Some(Ability::Activated { cost, .. })
+                    if cost.discard_exile && cost.discard == 1)
+            {
+                // "{2}, Exile a nonland card from your hand: Put four time
+                // counters on the exiled card. If it doesn't have suspend,
+                // it gains suspend." (Jhoira of the Ghitu): the card the
+                // cost exiled, which stays in exile.
+                Clause::imperative(format!(
+                    "put {counters} on the exiled card. If it doesn't have suspend, it gains suspend"
+                ))
             } else {
                 let o = ctx.obj_all(*what);
                 Clause::imperative(format!(
@@ -41549,6 +41560,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::Monarch => "you're the monarch".to_string(),
         StaticCond::CompletedDungeon => "you've completed a dungeon".to_string(),
+        StaticCond::RingTempted(n) => format!(
+            "the Ring has tempted you {} or more times this game",
+            number_word(u32::from(*n))
+        ),
         StaticCond::CityBlessing => "you have the city's blessing".to_string(),
         StaticCond::NoExtraTurnBegun => "you haven't begun an extra turn this game".to_string(),
         StaticCond::ExtraTurn => "it's an extra turn".to_string(),
