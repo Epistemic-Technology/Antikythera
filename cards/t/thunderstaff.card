@@ -1,0 +1,7 @@
+card "Thunderstaff" {
+  oracle_id 1a88a378-051c-42b4-bd0e-9c40ae8efea6
+  cost {3}
+  type Artifact
+  replace combat damage from creature to you aslongas this is untapped: prevent next 1
+  activated {2}, {T}: each attacking creature gets +1/+0 until end of turn
+}

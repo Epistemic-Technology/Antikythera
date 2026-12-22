@@ -3355,6 +3355,12 @@ impl<'a> Ctx<'a> {
                 "that card".to_string()
             }
             Recipient::CreatedThatNonland => "that nonland card".to_string(),
+            Recipient::PreventedSourceController { the: false } => {
+                "that source's controller".to_string()
+            }
+            Recipient::PreventedSourceController { the: true } => {
+                "the source's controller".to_string()
+            }
             Recipient::TriggeringController { that: true } => {
                 let noun = if self.trigger_is_enchanted() {
                     enchanted_noun(self.card)
@@ -11731,6 +11737,14 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     && let Some(i) = c.text.find(". An opponent separates")
                 {
                     c.text.insert_str(i, &where_x);
+                } else if c.tail.is_empty()
+                    && let Some(i) = c.text.find(". If damage is prevented this way")
+                {
+                    // "Prevent the next X damage ..., where X is your
+                    // devotion to white. If damage is prevented this way,
+                    // ..." (Acolyte's Reward): the X explained in its own
+                    // sentence.
+                    c.text.insert_str(i, &where_x);
                 } else if let Some(rest) = they_have {
                     c.text.push_str(&where_x);
                     c.text.push_str(&rest);
@@ -19011,6 +19025,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "exile that card from your graveyard".to_string()
             })
         }
+        // "Whenever a creature card is put into an opponent's graveyard
+        // from their library, exile that card and ..." (Undead Alchemist).
+        Effect::Exile { what }
+            if matches!(
+                what.as_slice(),
+                [Recipient::TriggeringObject | Recipient::TriggeringIt]
+            ) && matches!(
+                ctx.trigger,
+                Some(Trigger::PutIntoGraveyardFrom {
+                    whose: Who::Opponents,
+                    from: Some(_),
+                    ..
+                })
+            ) =>
+        {
+            Clause::imperative("exile that card".to_string())
+        }
         // A graveyard trigger: "Whenever you scry, if you control an
         // Island, you may exile this card from your graveyard."
         // (Council's Deliberation).
@@ -20476,6 +20507,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count_words(Num::N(u32::from(*n)), "one")
         )),
         Effect::Clash => Clause::imperative("clash with an opponent".to_string()),
+        // Printed by the prevention (`replacement_text`): "If damage from a
+        // red source is prevented this way, ...".
+        Effect::IfPreventedFrom(_, inner) => {
+            ctx.source_mentioned = false;
+            let body = sentences(inner, ctx);
+            Clause::imperative(lowercase_first(body.trim_end_matches('.')))
+        }
         Effect::IfWonClash(inner) => {
             // A spell names itself again: "If you win, Lash Out deals 3
             // damage to that creature's controller."; a permanent is "this
@@ -28976,6 +29014,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Rule(RuleKind::NoPhaseIn) => {
             Clause::imperative("permanents can't phase in this turn".to_string())
         }
+        Effect::Rule(RuleKind::AllDamageWither) => Clause::imperative(
+            "all damage is dealt as though its source had wither this turn".to_string(),
+        ),
         Effect::Rule(RuleKind::DamageCantBePrevented) => {
             Clause::imperative("damage can't be prevented this turn".to_string())
         }
@@ -34230,6 +34271,9 @@ fn affects_to(a: &Affects, ctx: &mut Ctx) -> String {
         Affects::PermanentDamagedThisWay => "a permanent dealt damage this way".to_string(),
         Affects::DamagedByThis => format!("a permanent dealt damage by {}", ctx.card.name),
         Affects::ThatPlayerAnd => "that player or a permanent that player controls".to_string(),
+        Affects::EachAndPlayers(f) => {
+            format!("each {} and each player", filter_phrase(f, ctx.card, false))
+        }
         Affects::Except(f) => format!("sources other than {}", filter_phrase(f, ctx.card, true)),
     }
 }
@@ -34448,9 +34492,25 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 wording: DamageWording::WouldDeal,
             },
             Outcome::Prevent,
-        ) if !this_turn && r.then.is_empty() && r.cond.is_none() && bare_spell_source(spell) => {
+        ) if !this_turn
+            && r.cond.is_none()
+            && (r.then.is_empty() || r.wording == crate::ast::ThenWording::Sentence)
+            && (bare_spell_source(spell)
+                || (spell.who == Some(Who::You)
+                    && bare_spell_source(&Filter {
+                        who: None,
+                        ..spell.clone()
+                    }))) =>
+        {
             let to = affects_to(to, ctx);
-            format!("If a spell would deal damage to {to}, prevent that damage.")
+            // "If a spell you control would deal damage to an opponent,
+            // prevent that damage." (Hostility).
+            let yours = if spell.who.is_some() {
+                " you control"
+            } else {
+                ""
+            };
+            format!("If a spell{yours} would deal damage to {to}, prevent that damage.")
         }
         // "Prevent all ...": an effect of a spell, or a static ability with
         // nothing more to do (Phantom Tiger's has: "If damage would be
@@ -34458,7 +34518,23 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         (Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }, Outcome::Prevent)
             if this_turn || r.then.is_empty() =>
         {
-            prevent_all_text(&r.event, ctx, this_turn)
+            let text = prevent_all_text(&r.event, ctx, this_turn);
+            // "As long as this creature has an ice counter on it, prevent
+            // all combat damage it would deal" (Woolly Razorback): the
+            // condition first, the source then "it".
+            match &r.cond {
+                Some(c) if !this_turn && r.wording == crate::ast::ThenWording::CondFirst => {
+                    let cond = static_cond_text(c, ctx.card);
+                    let this = this_ref(ctx.card);
+                    let text = if cond.starts_with(&this) {
+                        text.replacen(&format!(" {this} would deal"), " it would deal", 1)
+                    } else {
+                        text
+                    };
+                    format!("As long as {cond}, {}", lowercase_first(&text))
+                }
+                _ => text,
+            }
         }
         // A static ability prevents that much of every damage event (CR
         // 615.1): "If a source would deal damage to a Cleric creature you
@@ -34468,11 +34544,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             Replaces::Damage {
                 from,
                 to,
-                combat: None,
+                combat: combat @ (None | Some(true)),
                 ..
             },
             outcome @ (Outcome::PreventNext(_) | Outcome::PreventAllBut(_)),
-        ) if !this_turn && r.then.is_empty() => {
+        ) if !this_turn && r.then.is_empty() && (combat.is_none() || r.cond.is_some()) => {
             // "prevent all but 1 of that damage" (Temple Altisaur);
             // "prevent X of that damage, where X is the number of
             // creatures you control" (Shield of the Avatar).
@@ -34530,7 +34606,28 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             };
             // "you may prevent X of that damage" (Battletide Alchemist).
             let may = if r.may { "you may " } else { "" };
-            format!("If {by} would deal damage to {to}, {may}prevent {n} of that damage{where_x}.")
+            let kind = if combat.is_some() {
+                "combat damage"
+            } else {
+                "damage"
+            };
+            let s = format!(
+                "If {by} would deal {kind} to {to}, {may}prevent {n} of that damage{where_x}."
+            );
+            // "As long as this artifact is untapped, if a creature would
+            // deal combat damage to you, prevent 1 of that damage."
+            // (Thunderstaff): the condition first.
+            match &r.cond {
+                Some(c) => {
+                    let text = static_cond_text(c, ctx.card);
+                    let text = match text.strip_prefix("it's ") {
+                        Some(rest) => format!("{} is {rest}", this_ref(ctx.card)),
+                        None => text,
+                    };
+                    format!("As long as {text}, {}", lowercase_first(&s))
+                }
+                None => s,
+            }
         }
         (
             Replaces::Damage {
@@ -34560,7 +34657,15 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Some(f) => format!(" by {}", damage_source(f, ctx)),
                 None => String::new(),
             };
-            if *wording == DamageWording::TurnFirst {
+            if *wording == DamageWording::WouldDeal
+                && let Some(f) = from
+            {
+                // "Prevent the next 3 damage that a source of your choice
+                // would deal to you and/or permanents you control this
+                // turn." (Refraction Trap).
+                let by = damage_source(f, ctx);
+                format!("Prevent the next {n} {kind} that {by} would deal to {to} this turn.")
+            } else if *wording == DamageWording::TurnFirst {
                 let divided = if divided {
                     ", divided as you choose"
                 } else {
@@ -35167,7 +35272,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     format!("If {to} would be dealt {kind}")
                 }
                 None => format!("If {kind} would be dealt to {to}"),
-                Some(Affects::Objects(f)) if f.types.is_empty() && f.any_types.is_empty() => {
+                Some(Affects::Objects(f))
+                    if f.types.is_empty() && f.any_types.is_empty() && f.subtypes.is_empty() =>
+                {
                     let p = filter_a(f, ctx.card);
                     let by = if p.contains("permanent") {
                         p.replacen("permanent", "source", 1)
@@ -35190,6 +35297,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // +1/+1 counters on it instead." (Phytohydra); "..., put
                 // that many -1/-1 counters on that creature instead."
                 // (Soul-Scar Mage): one effect, "instead" last.
+                // "If damage would be dealt to Dralnu, sacrifice that many
+                // permanents instead." (Dralnu, Lich Lord).
+                if r.then.len() == 1 && rest.starts_with("sacrifice that many ") {
+                    return format!("{head}{cond}, {rest} instead.");
+                }
                 if r.then.len() == 1 && rest.starts_with("put that many ") {
                     let it = format!(" on {}", this_ref(ctx.card));
                     let rest = match rest.strip_suffix(it.as_str()) {
@@ -35256,12 +35368,23 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             };
             // "If damage would be dealt to another creature you control,
             // prevent that damage." (Vigor): one object at a time.
-            let to = match to {
+            let to_text = match to {
                 Affects::Objects(f) => filter_a(f, ctx.card),
                 other => affects_to(other, ctx),
             };
             let cond = replacement_while(r, ctx);
-            format!("If {kind} would be dealt to {to}{cond}, prevent that damage.")
+            // "If a source would deal damage to this creature, prevent that
+            // damage." (Swans of Bryn Argoll).
+            if let Replaces::Damage {
+                from: None,
+                wording: DamageWording::WouldDeal,
+                ..
+            } = &r.event
+            {
+                format!("If a source would deal {kind} to {to_text}{cond}, prevent that damage.")
+            } else {
+                format!("If {kind} would be dealt to {to_text}{cond}, prevent that damage.")
+            }
         }
         // "All damage that would be dealt to you is dealt to enchanted
         // creature instead." (Pariah), "... to equipped creature ..."
@@ -35522,6 +35645,18 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
              graveyard from anywhere, instead that card is revealed and put on the bottom of \
              that player's library."
             .to_string(),
+        // "If a nontoken creature an opponent owns would die or a creature
+        // card not on the battlefield would be put into an opponent's
+        // graveyard, exile that card instead." (Anafenza, the Foremost).
+        (
+            Replaces::ToGraveyard {
+                creature: true, ..
+            },
+            Outcome::Instead(antikythera_core::state::Zone::Exile),
+        ) if !this_turn && r.then.is_empty() => "If a nontoken creature an opponent owns would \
+             die or a creature card not on the battlefield would be put into an opponent's \
+             graveyard, exile that card instead."
+            .to_string(),
         (
             Replaces::ToGraveyard {
                 whose,
@@ -35721,6 +35856,21 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             format!(
                 "If one or more {c}tokens would be created under your control, those tokens plus {desc} are created instead."
             )
+        }
+        // "If you would create a Clue, Food, or Treasure token, instead
+        // create one of each." (Academy Manufactor).
+        (Replaces::CreateTokens { you: true, .. }, Outcome::OneOfEach { .. }) => {
+            let names: Vec<&str> = r.token.as_deref().unwrap_or_default().split('\n').collect();
+            let list = match names.as_slice() {
+                [a, b, c] => format!("{a}, {b}, or {c}"),
+                _ => names.join(" or "),
+            };
+            let article = if list.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                "an"
+            } else {
+                "a"
+            };
+            format!("If you would create {article} {list} token, instead create one of each.")
         }
         // "The first time you would create one or more tokens each turn,
         // you may instead create that many tokens that are copies of
@@ -36252,6 +36402,15 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             let place = if *top { "on top" } else { "on the bottom" };
             format!("If {who} would die{when}, put it {place} of its owner's library instead.")
         }
+        // "If Darigaaz would die, instead exile it with three egg counters
+        // on it." (Darigaaz Reincarnated).
+        (Replaces::Dies { to }, Outcome::ExileWithCounters(kind, count)) => {
+            let who = affects_to(to, ctx);
+            format!(
+                "If {who} would die, instead exile it with {} on it.",
+                counters(Num::N(*count), *kind)
+            )
+        }
         (Replaces::Dies { to }, Outcome::Instead(zone)) => {
             let who = match to {
                 Affects::Target(i) if ctx.it_target == Some(*i) => "it".to_string(),
@@ -36395,11 +36554,26 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Some(rest) => rest.to_string(),
                 None => then,
             };
-            out.push_str(if r.wording == crate::ast::ThenWording::When {
-                "When damage is prevented this way, "
+            // "If damage from a red source is prevented this way, ..."
+            // (Honorable Passage).
+            let from = match r.then.as_slice() {
+                [s] => match s.effects.as_slice() {
+                    [Effect::IfPreventedFrom(f, _)] => {
+                        Some(filter_a(f, ctx.card).replacen("permanent", "source", 1))
+                    }
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(from) = from {
+                let _ = write!(out, "If damage from {from} is prevented this way, ");
             } else {
-                "If damage is prevented this way, "
-            });
+                out.push_str(if r.wording == crate::ast::ThenWording::When {
+                    "When damage is prevented this way, "
+                } else {
+                    "If damage is prevented this way, "
+                });
+            }
             if then.starts_with(short_name(ctx.card)) {
                 out.push_str(&then);
             } else {
@@ -36453,6 +36627,19 @@ fn prevented_this_way(s: &str, for_each_first: bool) -> String {
                 (None, Some(b)) => (b, "."),
                 (None, None) => (sentence, ""),
             };
+            // "Create a 3/1 red Elemental Shaman creature token with haste
+            // for each 1 damage prevented this way." (Hostility).
+            if let Some(rest) = body.strip_prefix("Create that many ")
+                && rest.contains(" tokens")
+            {
+                let one = rest.replacen(" tokens", " token", 1);
+                let a = if one.starts_with(['8', 'a', 'e', 'i', 'o', 'u']) {
+                    "an"
+                } else {
+                    "a"
+                };
+                return format!("Create {a} {one} for each 1 damage prevented this way{end}");
+            }
             if let Some(rest) = body.strip_prefix("Put that many ")
                 && let Some((kind, on)) = rest.split_once(" counters on ")
             {
@@ -42404,6 +42591,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "Whenever an opponent casts a spell, if this card is
                 // suspended, remove a time counter from it." (Deep-Sea
                 // Kraken).
+                Some(crate::ast::TrigCond::ExiledWithCounter(k)) => {
+                    let _ = write!(
+                        out,
+                        ", if this card is exiled with {} on it",
+                        counters(Num::N(1), *k)
+                    );
+                    ctx.source_mentioned = true;
+                }
                 Some(crate::ast::TrigCond::ExileIf { suspended, it }) => {
                     out.push_str(if *suspended {
                         ", if this card is suspended"
@@ -43022,6 +43217,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             out.push_str(", ");
             let mut text = effects_after(effects, &mut ctx, true);
+            // "remove an egg counter from it. Then if this card has no egg
+            // counters on it, return it to the battlefield." (Darigaaz
+            // Reincarnated): the card in exile, its owner's to begin with.
+            if matches!(condition, Some(crate::ast::TrigCond::ExiledWithCounter(_))) {
+                text = text
+                    .replace(". Then if it has no ", ". Then if this card has no ")
+                    .replace(
+                        " to the battlefield under its owner's control.",
+                        " to the battlefield.",
+                    );
+            }
             // "Whenever you lose life, sacrifice a permanent for each 1
             // life you lost." (Lich's Tomb): the amount lost.
             if matches!(trigger, Trigger::LosesLife { whose: Who::You })
@@ -44938,6 +45144,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("Devour {} {n}", format!("{k:?}").to_lowercase())
             }
             crate::ast::Mechanic::Amplify(n) => format!("Amplify {n}"),
+            crate::ast::Mechanic::DevourOrPlaneswalker(n) => format!(
+                "As {} enters, you may sacrifice any number of creatures and/or planeswalkers. If you do, it enters with {} that many +1/+1 counters on it.",
+                this_ref(card),
+                match n {
+                    1 => "",
+                    2 => "twice",
+                    3 => "three times",
+                    _ => "N times",
+                }
+            )
+            .replace("with  that", "with that"),
             crate::ast::Mechanic::ExileEnters(k, n) => {
                 let k = format!("{k:?}").to_lowercase();
                 format!(
@@ -46469,6 +46686,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::SurveilExtra(n) => format!(
+                    "you may look at an additional {} cards each time you surveil",
+                    number_word(*n)
+                ),
                 K::GetCountersPlusOne => "if you would get one or more counters, you get that many plus one of each of those kinds of counters instead".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cards from your hand costs {1} less and can be done on any player's turn".to_string(),
                 K::ProtectionFromOpponents => {
@@ -46710,6 +46931,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "players can't play cards from their hand".to_string()
                 }
                 K::Rule(antikythera_core::card::RuleKind::NoPhaseIn) => "permanents can't phase in".to_string(),
+                K::Rule(antikythera_core::card::RuleKind::AllDamageWither) => {
+                    "all damage is dealt as though its source had wither".to_string()
+                }
                 K::Rule(antikythera_core::card::RuleKind::NoDrawOrLifeGain) => {
                     "players can't draw cards or gain life".to_string()
                 }
@@ -47706,6 +47930,56 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                 filter,
                 ..
             } => i > 0 && filter.relation == antikythera_core::card::Relation::This,
+            // "Enchanted creature has double strike as long as it's an
+            // enchantment. Otherwise, prevent all damage that would be dealt
+            // by enchanted creature." (Armament of Nyx): a prevention under
+            // the opposite of the static before it.
+            Ability::Replacement(r)
+                if i > 0
+                    && r.outcome == Outcome::Prevent
+                    && matches!(
+                        (&card.abilities[i - 1], r.cond.as_deref()),
+                        (
+                            Ability::Static {
+                                condition: Some(StaticCond::AttachedIs(a)),
+                                ..
+                            },
+                            Some(StaticCond::AttachedIs(b)),
+                        ) if !a.types.is_empty() && b.not_types == a.types && b.types.is_empty()
+                    ) =>
+            {
+                if let Some(last) = lines.last_mut()
+                    && last.contains(" as long as it's ")
+                    && let Some((_, rest)) = text.split_once(", ")
+                {
+                    let _ = write!(last, " Otherwise, {rest}");
+                    i += 1;
+                    continue;
+                }
+                false
+            }
+            // "As long as this creature has an ice counter on it, prevent
+            // all combat damage it would deal and it has defender." (Woolly
+            // Razorback): a static of the same condition after a
+            // conditional prevention, one sentence.
+            Ability::Static {
+                condition: Some(c), ..
+            } if i > 0
+                && matches!(&card.abilities[i - 1],
+                    Ability::Replacement(r) if r.outcome == Outcome::Prevent
+                        && r.cond.as_deref() == Some(c)) =>
+            {
+                if let Some(last) = lines.last_mut()
+                    && let Some(head) = last.strip_suffix('.')
+                    && let Some((cond, rest)) = text.split_once(", ")
+                    && head.starts_with(&format!("{cond}, prevent all "))
+                {
+                    *last = format!("{head} and {rest}");
+                    i += 1;
+                    continue;
+                }
+                false
+            }
             // "... Elenda gets +1/+1 and has menace. Elenda gets an
             // additional +5/+5 as long as ...": a bonus on top of the
             // static ability before it.

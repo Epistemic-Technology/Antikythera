@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 130 |
+| 6. Card-language traps | 131 |
 | 7. Tools and performance | 55 |
 
 ## 1. Wrong in ordinary play
@@ -1258,6 +1258,12 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Triggered abilities
 
+- **`exile that card and create ...` in a card-to-graveyard trigger exiles
+  nothing.** In "Whenever a creature card is put into an opponent's graveyard
+  from their library, exile that card and create a 2/2 black Zombie creature
+  token." `that card` beside a `create` in the same sentence names the
+  created object, not the triggering card, so the card stays in the
+  graveyard. Undead Alchemist is written `exile it and create ...`.
 - **`that creature` in a reflexive ability after an attach names the host.**
   `Effect::Reflexive` gives the ability the last permanent the resolution
   attached something to when it created nothing. Curse of the Werefox and

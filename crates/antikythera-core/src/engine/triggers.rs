@@ -4436,7 +4436,12 @@ impl GameState {
                 .map_or((false, false), |s| {
                     (
                         s.has(crate::card::Keyword::Deathtouch),
-                        s.has(crate::card::Keyword::Wither) || s.has(crate::card::Keyword::Infect),
+                        s.has(crate::card::Keyword::Wither)
+                            || s.has(crate::card::Keyword::Infect)
+                            // "All damage is dealt as though its source
+                            // had wither." (Everlasting Torment)
+                            || (self.player_static_sources > 0
+                                && self.rule_in_force(crate::card::RuleKind::AllDamageWither)),
                     )
                 });
         let prior = if wither {

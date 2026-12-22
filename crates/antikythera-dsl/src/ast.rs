@@ -4274,6 +4274,11 @@ pub enum TrigCond {
         suspended: bool,
         it: bool,
     },
+    /// `if exiled with egg counter` after a `triggered from exile`
+    /// ability's trigger: ", if this card is exiled with an egg counter on
+    /// it" (Darigaaz Reincarnated): exiled, with one or more counters of
+    /// that kind.
+    ExiledWithCounter(antikythera_core::card::CounterKind),
     /// `while exiled` after a `triggered from exile` ability's trigger:
     /// "while it's exiled" (Aeon Chronicler). Wording only: such an
     /// ability works only from there.
@@ -4937,6 +4942,12 @@ pub enum Mechanic {
     /// enters, sacrifice any number of creatures (artifacts, lands); it
     /// enters with N +1/+1 counters for each.
     Devour(Option<antikythera_core::card::CardType>, u32),
+    /// `devour creature andor planeswalker 2`: "As this creature enters,
+    /// you may sacrifice any number of creatures and/or planeswalkers. If
+    /// you do, it enters with twice that many +1/+1 counters on it."
+    /// (Devouring Hellion): devour's effect over both types, not the
+    /// keyword.
+    DevourOrPlaneswalker(u32),
     /// `amplify 1` (CR 702.38): as it enters, reveal any number of cards
     /// from your hand that share a creature type with it; N +1/+1 counters
     /// for each.
@@ -7020,6 +7031,9 @@ pub enum Replaces {
         /// `card put into enchanted player's graveyard` (Wheel of Sun and
         /// Moon).
         enchanted: bool,
+        /// `creature card put into an opponent's graveyard` (Anafenza, the
+        /// Foremost): creature cards only, a permanent as it is.
+        creature: bool,
     },
     /// `instant or sorcery card put into a graveyard`: "If an instant or
     /// sorcery card would be put into a graveyard from anywhere".
@@ -7154,6 +7168,11 @@ pub enum Affects {
     You,
     Players(Who),
     Objects(Filter),
+    /// `each creature and each player` in a created shield: "Prevent the
+    /// next 1 damage that would be dealt to each creature and each player
+    /// this turn." (Kitsune Palliator): compiled as two shields, one for
+    /// each permanent the filter holds and one for each player.
+    EachAndPlayers(Filter),
     YouAnd(Filter),
     /// `you andor permanent you control`: the same as `you and`, printed
     /// "you and/or permanents you control" (Harm's Way).
@@ -8527,6 +8546,13 @@ pub enum Recipient {
     /// prints "that creature's controller" (or "that land's").
     TriggeringController {
         that: bool,
+    },
+    /// `controller of that source` (`the`: `controller of the source`) in
+    /// what a prevention does as it applies: the controller of the source
+    /// whose damage was prevented (CR 615.5), "that source's controller"
+    /// ("the source's controller", Swans of Bryn Argoll).
+    PreventedSourceController {
+        the: bool,
     },
     /// The triggering object written `it` in a triggered ability ("Whenever
     /// another creature you control attacks, it gets +0/+1").
@@ -10086,6 +10112,10 @@ pub enum Effect {
     Clash,
     /// `if you win, <sentence>`, after `clash`.
     IfWonClash(Vec<Sentence>),
+    /// `if source is red, ...` in what a prevention does: "If damage from
+    /// a red source is prevented this way, ..." (Honorable Passage): only
+    /// if the prevented damage's source matches the filter.
+    IfPreventedFrom(Filter, Vec<Sentence>),
     /// `draw 2 cards then discard 1 of them`: "Draw two cards, then
     /// discard one of them." (only cards drawn this way).
     DrawDiscardDrawn {

@@ -2824,7 +2824,12 @@ impl GameState {
         let lifelink = src.as_ref().is_some_and(|c| c.has(Keyword::Lifelink));
         let deathtouch = src.as_ref().is_some_and(|c| c.has(Keyword::Deathtouch));
         let mut infect = src.as_ref().is_some_and(|c| c.has(Keyword::Infect));
-        let wither = infect || src.as_ref().is_some_and(|c| c.has(Keyword::Wither));
+        // "All damage is dealt as though its source had wither."
+        // (Everlasting Torment).
+        let wither = infect
+            || src.as_ref().is_some_and(|c| c.has(Keyword::Wither))
+            || (self.player_static_sources > 0
+                && self.rule_in_force(crate::card::RuleKind::AllDamageWither));
         let controller = self
             .objects
             .get(source)

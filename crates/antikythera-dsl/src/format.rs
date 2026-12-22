@@ -646,6 +646,12 @@ impl Fmt {
                 "controller of that creature".to_string()
             }
             Recipient::TheTriggeringController => "controller of the creature".to_string(),
+            Recipient::PreventedSourceController { the: false } => {
+                "controller of that source".to_string()
+            }
+            Recipient::PreventedSourceController { the: true } => {
+                "controller of the source".to_string()
+            }
             Recipient::TriggeringPlayer
             | Recipient::ThatOwner(_)
             | Recipient::ThatController(_) => "that player".to_string(),
@@ -1007,6 +1013,7 @@ impl Fmt {
             Affects::PermanentDamagedThisWay => "permanent dealt damage this way".to_string(),
             Affects::DamagedByThis => "permanent dealt damage by this".to_string(),
             Affects::ThatPlayerAnd => "that player and permanent that player controls".to_string(),
+            Affects::EachAndPlayers(f) => format!("each {} and each player", filter(f)),
             Affects::Except(f) => format!("except from {}", filter(f)),
         }
     }
@@ -1190,6 +1197,9 @@ impl Fmt {
             Replaces::ToGraveyard {
                 enchanted: true, ..
             } => "card put into enchanted player's graveyard".to_string(),
+            Replaces::ToGraveyard { creature: true, .. } => {
+                "creature card put into an opponent's graveyard".to_string()
+            }
             Replaces::ToGraveyard {
                 whose,
                 from_battlefield,
@@ -4981,6 +4991,9 @@ impl Fmt {
             ),
             Effect::Clash => "clash".to_string(),
             Effect::IfWonClash(inner) => format!("if you win, {}", self.line(inner, t)),
+            Effect::IfPreventedFrom(f, inner) => {
+                format!("if source is {}, {}", filter(f), self.line(inner, t))
+            }
             Effect::Vote(words) => format!("vote {}", words.join(" or ")),
             Effect::VoteReturn(f) => format!("vote return {} card", filter(f)),
             Effect::IfWonFlip(inner) => format!("if you win the flip, {}", self.line(inner, t)),
@@ -7575,7 +7588,9 @@ impl Fmt {
                         wording,
                     },
                     Outcome::PreventNext(n),
-                ) => {
+                    // "the next 3 damage that a source of your choice would
+                    // deal" (Refraction Trap) is written as a replacement.
+                ) if !(*wording == DamageWording::WouldDeal && from.is_some()) => {
                     let mut s = format!("prevent next {} ", num(*n));
                     match combat {
                         Some(true) => s.push_str("combat "),
@@ -7634,6 +7649,9 @@ impl Fmt {
                 "players can't draw cards or gain life this turn".to_string()
             }
             Effect::Rule(RuleKind::NoPhaseIn) => "permanents can't phase in this turn".to_string(),
+            Effect::Rule(RuleKind::AllDamageWither) => {
+                "all damage is dealt as though its source had wither this turn".to_string()
+            }
             Effect::Rule(RuleKind::DamageCantBePrevented) => {
                 "damage can't be prevented this turn".to_string()
             }
@@ -8893,6 +8911,7 @@ fn outcome(o: &Outcome) -> String {
         ),
         Outcome::PlusToken { .. } => "plus \"\"".to_string(),
         Outcome::TokensInstead { .. } => "that many \"\"".to_string(),
+        Outcome::OneOfEach { .. } => "one of each \"\" \"\" \"\"".to_string(),
         Outcome::ShuffleIntoLibrary => "shuffle into library".to_string(),
         Outcome::PlusOne => "plus one".to_string(),
         Outcome::MinusOne => "minus one".to_string(),
@@ -8906,6 +8925,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::IntoLibrary { top: false } => "library bottom".to_string(),
         Outcome::Instead(_) => "exile".to_string(),
         Outcome::ExileWithCounter(k) => format!("exile with {} counter", k.name()),
+        Outcome::ExileWithCounters(k, n) => format!("exile with {n} {} counters", k.name()),
         Outcome::DrawTwo => "draw two".to_string(),
         Outcome::SkipDraw => "skip".to_string(),
         Outcome::First => "instead".to_string(),
@@ -10837,6 +10857,7 @@ pub fn graveyard_from_words(
         },
         match (from, whose) {
             (Some(_), Who::Any) => "a library",
+            (Some(_), Who::Opponents) => "their library",
             (Some(_), _) => "your library",
             (None, _) => "anywhere",
         }
@@ -14519,6 +14540,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     head.push_str(" while exiled");
                     None
                 }
+                Some(crate::ast::TrigCond::ExiledWithCounter(k)) => {
+                    let _ = write!(head, " if exiled with {} counter", k.name());
+                    None
+                }
                 Some(crate::ast::TrigCond::ExileIf { suspended, it }) => {
                     head.push_str(if *suspended {
                         " if suspended"
@@ -14706,6 +14731,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     },
                     if *that_many { "that many " } else { "" },
                     rep.token.as_deref().unwrap_or_default()
+                ),
+                (event, Outcome::OneOfEach { .. }) => format!(
+                    "replace {}: one of each {}",
+                    fmt.replaces(event, &[]),
+                    rep.token
+                        .as_deref()
+                        .unwrap_or_default()
+                        .split('\n')
+                        .map(|n| format!("\"{n}\""))
+                        .collect::<Vec<_>>()
+                        .join(" ")
                 ),
                 (event, Outcome::TokensInstead { .. }) => format!(
                     "replace {}: that many \"{}\"",
@@ -15561,6 +15597,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("devour {} {n}", format!("{k:?}").to_lowercase())
                 }
                 crate::ast::Mechanic::Amplify(n) => format!("amplify {n}"),
+                crate::ast::Mechanic::DevourOrPlaneswalker(n) => {
+                    format!("devour creature andor planeswalker {n}")
+                }
                 crate::ast::Mechanic::ExileEnters(k, n) => format!(
                     "as this enters exile up to x {} card from your graveyard {n} counters each",
                     format!("{k:?}").to_lowercase()
@@ -16520,6 +16559,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
+                K::SurveilExtra(n) => format!("you surveil additional {n}"),
                 K::ForetellCheaperAnyTurn => "foretelling cheaper any turn".to_string(),
                 K::ProtectionFromOpponents => "you have protection from opponents".to_string(),
                 K::NoLoyaltyAbilities => "players can't activate loyalty abilities".to_string(),
@@ -16680,6 +16720,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::Rule(antikythera_core::card::RuleKind::NoPhaseIn) => {
                     "permanents can't phase in".to_string()
+                }
+                K::Rule(antikythera_core::card::RuleKind::AllDamageWither) => {
+                    "all damage is dealt as though its source had wither".to_string()
                 }
                 K::Rule(antikythera_core::card::RuleKind::NoDrawOrLifeGain) => {
                     "players can't draw cards or gain life".to_string()

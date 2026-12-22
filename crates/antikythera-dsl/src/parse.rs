@@ -4553,6 +4553,13 @@ impl P {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::GetCountersPlusOne)
             }
+            // "You may look at an additional two cards each time you
+            // surveil." (Enhanced Surveillance).
+            "you" if self.at_words(&["you", "surveil", "additional"]) => {
+                self.pos += 3;
+                let n = self.number()?;
+                self.player_static(antikythera_core::card::PlayerStaticKind::SurveilExtra(n))
+            }
             "you" if self.at_words(&["you", "can't", "get", "poison", "counters"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantGetPoison)
@@ -5087,6 +5094,19 @@ impl P {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::Rule(
                     antikythera_core::card::RuleKind::NoLifeGain,
+                ))
+            }
+            // "All damage is dealt as though its source had wither."
+            // (Everlasting Torment, CR 702.80a).
+            "all"
+                if self.at_words(&[
+                    "all", "damage", "is", "dealt", "as", "though", "its", "source", "had",
+                    "wither",
+                ]) =>
+            {
+                self.pos += 10;
+                self.player_static(antikythera_core::card::PlayerStaticKind::Rule(
+                    antikythera_core::card::RuleKind::AllDamageWither,
                 ))
             }
             // "Permanents can't phase in." (CR 702.26a).
@@ -6368,6 +6388,14 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::ExileEnters(kind, n)))
             }
+            // "As this creature enters, you may sacrifice any number of
+            // creatures and/or planeswalkers. ..." (Devouring Hellion).
+            "devour" if self.at_words(&["devour", "creature", "andor", "planeswalker"]) => {
+                self.pos += 4;
+                let n = self.number()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::DevourOrPlaneswalker(n)))
+            }
             // CR 702.82b: "devour artifact 1", "devour land 3".
             "devour"
                 if matches!(self.word_at(1).as_deref(), Some("artifact" | "land"))
@@ -7359,6 +7387,11 @@ impl P {
                     Some(crate::ast::TrigCond::InGraveyard)
                 } else if self.eat_words(&["while", "exiled"]) {
                     Some(crate::ast::TrigCond::InExile)
+                } else if from_exile && self.at_words(&["if", "exiled", "with"]) {
+                    self.pos += 3;
+                    let kind = self.counter_kind()?;
+                    self.eat_word("counter");
+                    Some(crate::ast::TrigCond::ExiledWithCounter(kind))
                 } else if from_exile
                     && (self.at_words(&["if", "suspended"]) || self.at_words(&["if", "exiled"]))
                 {
@@ -12913,6 +12946,14 @@ impl P {
         {
             return true;
         }
+        // "The source's controller draws cards ..." (Swans of Bryn
+        // Argoll).
+        if self.in_prevented
+            && (self.at_words(&["controller", "of", "that", "source"])
+                || self.at_words(&["controller", "of", "the", "source"]))
+        {
+            return true;
+        }
         if self.at_words(&["controller", "of", "that", "target"])
             || (self.at_words(&["controller", "of", "target"])
                 && !matches!(self.peek_at(3), Some(Tok::Num(_))))
@@ -15596,6 +15637,17 @@ impl P {
             let s = self.sentence()?;
             self.subject = saved;
             return Ok(Effect::IfWonFlip(vec![s]));
+        }
+        // `if source is red, ...` in what a prevention does: "If damage
+        // from a red source is prevented this way, ..." (Honorable Passage).
+        if self.in_prevented && self.at_words(&["if", "source", "is"]) {
+            self.pos += 3;
+            let f = self.filter()?;
+            self.expect(&Tok::Comma)?;
+            let saved = self.subject.take();
+            let s = self.sentence()?;
+            self.subject = saved;
+            return Ok(Effect::IfPreventedFrom(f, vec![s]));
         }
         // "If you win, ..." after "clash with an opponent" (CR 701.23).
         if self.at_words(&["if", "you", "win"]) && self.peek_at(3) == Some(&Tok::Comma) {
@@ -29832,10 +29884,13 @@ impl P {
         // much damage to that source's controller": the prevented
         // damage's source (CR 615.5).
         // (The formatter writes it `controller of that creature`.)
-        if self.in_prevented
-            && (self.eat_words(&["controller", "of", "that", "source"])
-                || self.eat_words(&["controller", "of", "that", "creature"]))
-        {
+        if self.in_prevented && self.eat_words(&["controller", "of", "that", "source"]) {
+            return Ok(Recipient::PreventedSourceController { the: false });
+        }
+        if self.in_prevented && self.eat_words(&["controller", "of", "the", "source"]) {
+            return Ok(Recipient::PreventedSourceController { the: true });
+        }
+        if self.in_prevented && self.eat_words(&["controller", "of", "that", "creature"]) {
             return Ok(Recipient::TriggeringController { that: true });
         }
         if (self.in_trigger || self.delayed_dies)
@@ -33589,6 +33644,26 @@ impl P {
         Ok(n - 1)
     }
 
+    /// `each creature and each player` (Kitsune Palliator); the position
+    /// is restored when it isn't that.
+    fn each_and_players(&mut self) -> Option<Affects> {
+        if !self.at_word("each")
+            || self.at_words(&["each", "opponent"])
+            || self.at_words(&["each", "player"])
+        {
+            return None;
+        }
+        let at = self.pos;
+        self.pos += 1;
+        if let Ok(f) = self.filter()
+            && self.eat_words(&["and", "each", "player"])
+        {
+            return Some(Affects::EachAndPlayers(f));
+        }
+        self.pos = at;
+        None
+    }
+
     fn affects(&mut self) -> R<Affects> {
         if self.at_words(&["any", "target"]) {
             return match self.recipient()? {
@@ -33643,6 +33718,9 @@ impl P {
         }
         if self.eat_word("you") {
             return Ok(Affects::You);
+        }
+        if let Some(a) = self.each_and_players() {
+            return Ok(a);
         }
         if self.eat_words(&["each", "opponent"]) || self.eat_words(&["an", "opponent"]) {
             return Ok(Affects::Players(Who::Opponents));
@@ -36273,7 +36351,10 @@ impl P {
         };
         let from = if whose != Who::Any && self.eat_words(&["from", "anywhere"]) {
             None
-        } else if (whose != Who::Any && self.eat_words(&["from", "your", "library"]))
+        } else if (whose == Who::You && self.eat_words(&["from", "your", "library"]))
+            // "a creature card is put into an opponent's graveyard from
+            // their library" (Undead Alchemist).
+            || (whose == Who::Opponents && self.eat_words(&["from", "their", "library"]))
             || (whose == Who::Any && self.eat_words(&["from", "a", "library"]))
         {
             Some(antikythera_core::state::Zone::Library)
@@ -38068,7 +38149,14 @@ impl P {
         }
         if self.peek() == Some(&Tok::LBrace) {
             let before = self.targets.len();
-            r.then = self.effects_body()?;
+            // "The source's controller draws cards equal to the damage
+            // prevented this way." (Swans of Bryn Argoll).
+            let damage = matches!(r.event, Replaces::Damage { .. });
+            let prevented = self.in_prevented || damage;
+            let was = std::mem::replace(&mut self.in_prevented, prevented);
+            let then = self.effects_body();
+            self.in_prevented = was;
+            r.then = then?;
             self.no_replacement_targets(before)?;
         } else {
             self.end_stmt()?;
@@ -38124,6 +38212,14 @@ impl P {
             Outcome::PlusToken {
                 token: antikythera_core::card::CardRef::default(),
                 that_many,
+            }
+        } else if self.at_words(&["one", "of", "each"]) {
+            // `one of each "Clue" "Food" "Treasure"` (Academy Manufactor).
+            self.pos += 3;
+            let names = [self.string()?, self.string()?, self.string()?];
+            token = Some(names.join("\n"));
+            Outcome::OneOfEach {
+                tokens: [antikythera_core::card::CardRef::default(); 3],
             }
         } else if self.at_words(&["that", "many"]) && matches!(self.peek_at(2), Some(Tok::Str(_))) {
             // `that many "5/5 red Dragon creature with flying"`: those
@@ -38440,6 +38536,27 @@ impl P {
             }
             self.pos = start;
         }
+        // `creature card put into an opponent's graveyard` (Anafenza, the
+        // Foremost).
+        if self.eat_words(&[
+            "creature",
+            "card",
+            "put",
+            "into",
+            "an",
+            "opponent's",
+            "graveyard",
+        ]) {
+            self.eat_words(&["from", "anywhere"]);
+            return Ok(Replaces::ToGraveyard {
+                whose: Who::Opponents,
+                from_battlefield: false,
+                tokens: false,
+                not_yours: false,
+                enchanted: false,
+                creature: true,
+            });
+        }
         let not_yours = self.at_words(&["card", "you", "didnt", "control", "put", "into"]);
         if not_yours {
             self.pos += 6;
@@ -38451,6 +38568,7 @@ impl P {
                 tokens: false,
                 not_yours,
                 enchanted: false,
+                creature: false,
             });
         }
         // `card put into enchanted player's graveyard` (Wheel of Sun and
@@ -38463,6 +38581,7 @@ impl P {
                 tokens: false,
                 not_yours: false,
                 enchanted: true,
+                creature: false,
             });
         }
         let tokens = self.eat_words(&["card", "or", "token", "put", "into"]);
@@ -38492,6 +38611,7 @@ impl P {
                 tokens,
                 not_yours: false,
                 enchanted: false,
+                creature: false,
             });
         }
         if matches!(
@@ -38820,10 +38940,19 @@ impl P {
             }
             "exile" => {
                 self.eat_word("it");
-                // `exile with void counter` (Dauthi Voidwalker).
+                // `exile with void counter` (Dauthi Voidwalker); `exile
+                // with 3 egg counters` (Darigaaz Reincarnated).
                 if self.eat_word("with") {
-                    let kind = self.counter_kind()?;
-                    Outcome::ExileWithCounter(kind)
+                    if let Some(Tok::Num(n)) = self.peek() {
+                        let n = *n;
+                        self.pos += 1;
+                        let kind = self.counter_kind()?;
+                        self.eat_word("counters");
+                        Outcome::ExileWithCounters(kind, n)
+                    } else {
+                        let kind = self.counter_kind()?;
+                        Outcome::ExileWithCounter(kind)
+                    }
                 } else {
                     Outcome::Instead(Zone::Exile)
                 }

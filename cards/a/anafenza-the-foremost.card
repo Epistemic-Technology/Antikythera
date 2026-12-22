@@ -1,0 +1,8 @@
+card "Anafenza, the Foremost" {
+  oracle_id ebfafabc-5255-4024-be59-7403bdb16ee4
+  cost {W}{B}{G}
+  type Legendary Creature — Human Soldier
+  pt 4/4
+  triggered whenever this attacks: put 1 +1/+1 counter on another target tapped creature you control
+  replace creature card put into an opponent's graveyard: exile
+}

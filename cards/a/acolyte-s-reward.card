@@ -1,0 +1,6 @@
+card "Acolyte's Reward" {
+  oracle_id 944689b2-f9f7-45c3-952c-54287b9824d5
+  cost {1}{W}
+  type Instant
+  spell: prevent next count where devotion white damage to target creature this turn if { deal that much damage to any target }
+}

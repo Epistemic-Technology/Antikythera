@@ -1,0 +1,7 @@
+card "Kitsune Palliator" {
+  oracle_id ed854708-5a65-4293-bebc-d7c639407ba5
+  cost {2}{W}
+  type Creature — Fox Cleric
+  pt 0/2
+  activated {T}: prevent next 1 damage to each creature and each player this turn
+}

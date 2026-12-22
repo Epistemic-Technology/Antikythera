@@ -1,0 +1,353 @@
+# Modern cards from the replacement and prevention backlog (push-replacement).
+
+scenario "Acolyte's Reward prevents up to the devotion and deals that much to its second target" {
+  battlefield A: "White Knight", "Savannah Lions", "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Acolyte's Reward"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Savannah Lions"
+  turn 2 declare_blockers A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert life B 17
+}
+
+scenario "Acolyte's Reward reflects only what it prevented" {
+  battlefield A: "Savannah Lions", "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Acolyte's Reward"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Savannah Lions"
+  turn 2 declare_blockers A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Savannah Lions"
+  assert life B 19
+}
+
+scenario "Refraction Trap costs {W} after a red instant and reflects the prevented damage" {
+  battlefield A: "Plains"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Refraction Trap"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Refraction Trap" alternative targeting "Grizzly Bears" in response to "Lightning Bolt"
+  turn 2 A: choose "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Thunderstaff prevents 1 of each creature's combat damage to you while untapped" {
+  battlefield A: "Thunderstaff"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Thunderstaff prevents nothing while tapped, and pumps attackers" {
+  battlefield A: "Thunderstaff", 2 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Thunderstaff"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Undead Alchemist turns a Zombie's combat damage into milling" {
+  battlefield A: "Undead Alchemist", "Gravecrawler"
+  library B: "Island", "Island", "Island"
+  turn 1 A: attack "Gravecrawler"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B count 2
+}
+
+scenario "Undead Alchemist exiles a milled creature card and makes a Zombie" {
+  battlefield A: "Undead Alchemist", "Gravecrawler"
+  library B: "Grizzly Bears", "Island", "Island"
+  turn 1 A: attack "Gravecrawler"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert graveyard B count 1
+  assert battlefield A contains "Zombie"
+}
+
+scenario "Kitsune Palliator shields each creature and each player from 1 damage" {
+  battlefield A: "Kitsune Palliator", "Grizzly Bears", "Mountain"
+  battlefield B: "Savannah Lions"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Kitsune Palliator"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Kitsune Palliator's shield on a creature saves it from 2 damage" {
+  battlefield A: "Kitsune Palliator", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: activate "Kitsune Palliator"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "Swans of Bryn Argoll: a spell's damage is prevented and its controller draws that many" {
+  battlefield A: "Swans of Bryn Argoll"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library B: "Island", "Island", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Swans of Bryn Argoll"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Swans of Bryn Argoll"
+  assert hand B count 3
+}
+
+scenario "Swans of Bryn Argoll: a blocked creature's damage draws its controller cards" {
+  battlefield A: "Swans of Bryn Argoll"
+  battlefield B: "Hill Giant"
+  library B: "Island", "Island", "Island", "Island"
+  library A: "Island"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Swans of Bryn Argoll"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Swans of Bryn Argoll"
+  assert graveyard B contains "Hill Giant"
+  assert hand B count 4
+}
+
+scenario "Hostility turns a spell's damage to an opponent into Elemental Shamans" {
+  battlefield A: "Hostility", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A count 5
+}
+
+scenario "Hostility doesn't prevent a creature's damage" {
+  battlefield A: "Hostility", "Prodigal Pyromancer"
+  turn 1 A: activate "Prodigal Pyromancer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A count 2
+}
+
+scenario "Dralnu sacrifices that many permanents instead of being dealt damage" {
+  battlefield A: "Dralnu, Lich Lord", 3 "Swamp", "Island"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Dralnu, Lich Lord"
+  run_to turn 2 postcombat_main
+  assert battlefield A count 2
+  assert graveyard A count 3
+}
+
+scenario "Dralnu gives an instant flashback for its mana cost" {
+  battlefield A: "Dralnu, Lich Lord", "Mountain"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: activate "Dralnu, Lich Lord" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Woolly Razorback blocks without dealing damage and loses an ice counter" {
+  battlefield B: "Hill Giant"
+  hand A: "Woolly Razorback"
+  battlefield A: 4 "Plains"
+  turn 1 A: cast "Woolly Razorback"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Woolly Razorback"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert counters "Woolly Razorback" ice 2
+}
+
+scenario "Woolly Razorback with no ice counters deals its damage" {
+  battlefield A: "Woolly Razorback" with 1 ice
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Woolly Razorback"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Woolly Razorback" ice 0
+}
+
+scenario "Everlasting Torment: all damage to creatures is dealt as -1/-1 counters" {
+  battlefield A: "Everlasting Torment", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" -1/-1 2
+  assert pt "Hill Giant" 1 1
+  assert damage "Hill Giant" 0
+}
+
+scenario "Everlasting Torment: players can't gain life and damage can't be prevented" {
+  battlefield A: "Everlasting Torment", "Kitsune Palliator", "Mountain", "Plains"
+  hand A: "Lightning Helix"
+  turn 1 A: activate "Kitsune Palliator"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+}
+
+scenario "Darigaaz is exiled with three egg counters and returns after three upkeeps" {
+  battlefield A: "Darigaaz Reincarnated"
+  battlefield B: "Swamp", "Mountain"
+  hand B: "Terminate"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Terminate" targeting "Darigaaz Reincarnated"
+  run_to turn 3 precombat_main
+  assert exile A contains "Darigaaz Reincarnated"
+  assert counters "Darigaaz Reincarnated" egg 2
+  run_to turn 5 precombat_main
+  assert exile A contains "Darigaaz Reincarnated"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Darigaaz Reincarnated"
+  assert graveyard A lacks "Darigaaz Reincarnated"
+}
+
+scenario "Honorable Passage reflects a red source's prevented damage to its controller" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Goblin Piker"
+  hand A: "Honorable Passage"
+  start turn 2 B
+  turn 2 B: attack "Goblin Piker"
+  turn 2 declare_blockers A: cast "Honorable Passage" targeting player A
+  turn 2 declare_blockers A: choose "Goblin Piker"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 18
+}
+
+scenario "Honorable Passage only prevents a nonred source's damage" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Honorable Passage"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_blockers A: cast "Honorable Passage" targeting player A
+  turn 2 declare_blockers A: choose "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Armament of Nyx: an enchantment creature has double strike" {
+  battlefield A: "Agent of Erebos", "Armament of Nyx" on "Agent of Erebos"
+  turn 1 A: attack "Agent of Erebos"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Armament of Nyx: otherwise its creature's damage is prevented" {
+  battlefield A: "Grizzly Bears", "Armament of Nyx" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Academy Manufactor: a Treasure becomes a Clue, a Food, and a Treasure" {
+  battlefield A: "Academy Manufactor", "Mountain"
+  hand A: "Strike It Rich"
+  turn 1 A: cast "Strike It Rich"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "Academy Manufactor: two of them make three of each" {
+  battlefield A: 2 "Academy Manufactor", "Plains"
+  hand A: "Thraben Inspector"
+  turn 1 A: cast "Thraben Inspector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Treasure"
+  assert battlefield A contains 3 "Clue"
+  assert battlefield A contains 3 "Food"
+}
+
+scenario "Anafenza, the Foremost: an opponent's dying creature and discarded creature card are exiled" {
+  battlefield A: "Anafenza, the Foremost", "Swamp", "Swamp", "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Mind Rot", "Lightning Bolt"
+  hand B: "Hill Giant", "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Shock"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Anafenza, the Foremost: an attack puts a counter on another tapped creature" {
+  battlefield A: "Anafenza, the Foremost", "Grizzly Bears"
+  turn 1 A: attack "Anafenza, the Foremost", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life B 13
+}
+
+scenario "Enhanced Surveillance: a surveil 1 looks at three cards" {
+  battlefield A: "Enhanced Surveillance", "Island"
+  hand A: "Consider"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Island"
+  turn 1 A: cast "Consider"
+  turn 1 A: surveil "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Enhanced Surveillance: exile it to shuffle the graveyard into the library" {
+  battlefield A: "Enhanced Surveillance"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  library A: "Forest"
+  turn 1 A: activate "Enhanced Surveillance"
+  run_to turn 1 begin_combat
+  assert graveyard A count 0
+  assert library A count 3
+  assert exile A contains "Enhanced Surveillance"
+}
+
+scenario "Devouring Hellion: a creature and a planeswalker sacrificed give four counters" {
+  battlefield A: "Grizzly Bears", "Jace Beleren", "Hill Giant", 3 "Mountain"
+  hand A: "Devouring Hellion"
+  turn 1 A: cast "Devouring Hellion"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Jace Beleren"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Devouring Hellion" +1/+1 4
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Jace Beleren"
+  assert battlefield A contains "Hill Giant"
+}

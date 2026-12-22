@@ -758,6 +758,31 @@ impl GameState {
                         }
                     }
                 }
+                // "If you would create a Clue, Food, or Treasure token,
+                // instead create one of each." (Academy Manufactor): that
+                // many of each kind (so a second one makes three times as
+                // many of each).
+                Replacement::OneOfEach { tokens } => {
+                    let pool = &self.pool;
+                    let of_kind = |d: CardRef| {
+                        let subs = &pool.get(d).subtypes;
+                        tokens
+                            .iter()
+                            .any(|t| pool.get(*t).subtypes.iter().any(|s| subs.contains(s)))
+                    };
+                    let n: u32 = out
+                        .iter()
+                        .filter(|(d, _)| of_kind(*d))
+                        .map(|(_, k)| *k)
+                        .fold(0, u32::saturating_add);
+                    if n == 0 {
+                        continue;
+                    }
+                    out.retain(|(d, _)| !of_kind(*d));
+                    for t in tokens {
+                        out.push((t, n));
+                    }
+                }
                 // "you may instead create that many tokens that are copies
                 // of enchanted permanent": the copies are of its copiable
                 // values' definition (CR 707.2; a copy exception it has is
@@ -1221,6 +1246,7 @@ impl GameState {
                     tokens,
                     not_yours,
                     enchanted,
+                    creature,
                 },
                 Proposed::ZoneChange {
                     obj,
@@ -1229,6 +1255,15 @@ impl GameState {
                 },
             ) => self.objects.get(*obj).is_some_and(|o| {
                 whose_ok(*whose, o.owner)
+                    && (!*creature
+                        || (o.kind == crate::state::ObjKind::Card
+                            && if o.zone == Zone::Battlefield {
+                                self.characteristics(*obj).is_some_and(|c| c.is_creature())
+                            } else {
+                                self.base_characteristics(o)
+                                    .types
+                                    .contains(crate::card::CardType::Creature)
+                            }))
                     && (!*enchanted || self.attached_player_of(source) == Some(o.owner))
                     && (!*from_battlefield || o.zone == Zone::Battlefield)
                     && !(*not_yours && o.controller == controller)
@@ -1807,7 +1842,7 @@ impl GameState {
 
     /// Whether the source of damage matches `f` (CR 609.7b–c), using last
     /// known information for a source that has left the battlefield.
-    fn source_matches(
+    pub(super) fn source_matches(
         &self,
         f: &ObjFilter,
         src: ObjId,
@@ -1897,6 +1932,10 @@ impl GameState {
         };
         let ev_target = match &ev {
             Proposed::Damage { target, .. } => Some(*target),
+            _ => None,
+        };
+        let ev_source = match &ev {
+            Proposed::Damage { source, .. } => Some(*source),
             _ => None,
         };
         // The damaged permanent, "that creature" in what follows ("Put a
@@ -2732,6 +2771,24 @@ impl GameState {
                     enter: Enter::default().add_counters(kind, 1),
                 })
             }
+            (
+                Replacement::ExileWithCounters(kind, n),
+                Proposed::ZoneChange {
+                    obj,
+                    to_top,
+                    controller,
+                    ..
+                },
+            ) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to: Zone::Exile,
+                    to_top,
+                    controller,
+                    enter: Enter::default().add_counters(kind, n),
+                })
+            }
             // "put it on top of its owner's library instead" (Gravebane
             // Zombie) or "on the bottom" (Nissa's Chosen).
             (
@@ -3165,7 +3222,7 @@ impl GameState {
             // creatures. This permanent enters with N times that many +1/+1
             // counters on it."
             (
-                Replacement::EnterDevour { kind, n },
+                Replacement::EnterDevour { kind, n, also },
                 Proposed::ZoneChange {
                     obj,
                     to,
@@ -3181,9 +3238,9 @@ impl GameState {
                     .filter(|id| {
                         *id != obj
                             && self.objects[*id].controller == controller
-                            && self
-                                .characteristics(*id)
-                                .is_some_and(|c| c.types.contains(kind))
+                            && self.characteristics(*id).is_some_and(|c| {
+                                c.types.contains(kind) || also.is_some_and(|a| c.types.contains(a))
+                            })
                     })
                     .collect();
                 let eaten = self.choose_some(controller, &mut cands, Choice::Sacrifice);
@@ -3624,6 +3681,12 @@ impl GameState {
             // damage prevented this way, put a +1/+1 counter on that
             // creature").
             let targets = match (c.key, &c.ability.replaces) {
+                (Key::Stored(i), _) if !self.replacements[i].then_targets.is_empty() => self
+                    .replacements[i]
+                    .then_targets
+                    .iter()
+                    .map(|(t, _)| *t)
+                    .collect(),
                 (
                     Key::Stored(i),
                     crate::card::Replaces::Damage {
@@ -3634,12 +3697,6 @@ impl GameState {
                     .target
                     .map(|t| vec![t; n + 1])
                     .unwrap_or_default(),
-                (Key::Stored(i), _) if !self.replacements[i].then_targets.is_empty() => self
-                    .replacements[i]
-                    .then_targets
-                    .iter()
-                    .map(|(t, _)| *t)
-                    .collect(),
                 _ => Vec::new(),
             };
             let legal = match c.key {
@@ -3664,7 +3721,9 @@ impl GameState {
                     Some(Target::Player(p)) => Some(*p),
                     _ => None,
                 },
-                trigger_other: None,
+                // The damage's source: "that source's controller"
+                // (`Recipient::DamageSourceController`).
+                trigger_other: ev_source,
                 trigger_amount: that_much,
                 created: None,
                 revealed: Vec::new(),

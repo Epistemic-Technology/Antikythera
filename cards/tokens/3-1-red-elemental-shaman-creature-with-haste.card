@@ -1,0 +1,7 @@
+token "3/1 red Elemental Shaman creature with haste" {
+  name "Elemental Shaman"
+  type Creature — Elemental Shaman
+  pt 3/1
+  color red
+  keywords haste
+}
