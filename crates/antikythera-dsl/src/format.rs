@@ -909,9 +909,9 @@ impl Fmt {
                 let attached = self.groups.get(usize::from(i)).and_then(|f| f.attached_to);
                 // `all creature blocking or blocked by target creature`
                 // (Trial // Error) likewise.
-                let blocked = self.groups.get(usize::from(i)).and_then(|f| {
-                    match f.blocked_with.as_ref().map(|b| &b.other) {
-                        Some(crate::ast::BlockHistOther::Target(n)) => Some(*n),
+                let blocked = self.groups.get(usize::from(i)).and_then(|grp| {
+                    match grp.blocked_with.as_ref().map(|hist| &hist.other) {
+                        Some(crate::ast::BlockHistOther::Target(tn)) => Some(*tn),
                         _ => None,
                     }
                 });
@@ -923,10 +923,10 @@ impl Fmt {
                             &format!("attached to {declared}"),
                         )
                     }
-                    (_, Some(n)) if !self.mentioned[n] => {
-                        let declared = self.recipient(Recipient::Target(n), targets);
+                    (_, Some(tn)) if !self.mentioned[tn] => {
+                        let declared = self.recipient(Recipient::Target(tn), targets);
                         text.replace(
-                            &format!("blocked by target {}", n + 1),
+                            &format!("blocked by target {}", tn + 1),
                             &format!("blocked by {declared}"),
                         )
                     }
@@ -4208,8 +4208,8 @@ impl Fmt {
                 use antikythera_core::card::{DemandAim, DemandSpan};
                 let who = match who {
                     None => "opponent creatures".to_string(),
-                    Some(r) if *of_player => format!("creatures of {}", self.recipient(*r, t)),
-                    Some(r) => self.recipient(*r, t),
+                    Some(rec) if *of_player => format!("creatures of {}", self.recipient(*rec, t)),
+                    Some(rec) => self.recipient(*rec, t),
                 };
                 let aim = match aim {
                     DemandAim::You => "you",

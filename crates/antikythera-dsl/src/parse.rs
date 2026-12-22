@@ -33152,23 +33152,23 @@ impl P {
                         }
                     } else {
                         // A kind: supertypes, card types and one subtype.
-                        let mut k = Filter::default();
-                        while let Some(x) = self.word_at(0) {
-                            if x == "this" {
+                        let mut kind = Filter::default();
+                        while let Some(word) = self.word_at(0) {
+                            if word == "this" {
                                 break;
                             }
                             let raw = match self.peek() {
                                 Some(Tok::Word(r)) => r.clone(),
                                 _ => break,
                             };
-                            if let Some(s) = supertype(&x) {
-                                k.supertypes.push(s);
-                            } else if let Some(t) = card_type(&x) {
-                                k.types.push(t);
+                            if let Some(st) = supertype(&word) {
+                                kind.supertypes.push(st);
+                            } else if let Some(ty) = card_type(&word) {
+                                kind.types.push(ty);
                             } else if raw.chars().next().is_some_and(char::is_uppercase)
-                                && k.subtypes.is_empty()
+                                && kind.subtypes.is_empty()
                             {
-                                k.subtypes.push(raw);
+                                kind.subtypes.push(raw);
                             } else {
                                 return self.fail(
                                     "a blocked-by kind is supertypes, card types and one subtype",
@@ -33176,10 +33176,10 @@ impl P {
                             }
                             self.pos += 1;
                         }
-                        if k == Filter::default() {
+                        if kind == Filter::default() {
                             return self.fail("expected the other creature of the block");
                         }
-                        O::Kind(Box::new(k))
+                        O::Kind(Box::new(kind))
                     };
                     let when = if self.eat_words(&["this", "turn"]) {
                         BlockWhen::ThisTurn

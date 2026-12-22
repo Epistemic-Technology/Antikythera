@@ -10600,10 +10600,8 @@ impl GameState {
                             .is_some_and(|c| c.is_planeswalker())
                 }),
             };
-            if aim_ok {
-                if d.aim.is_some() || out.is_none() {
-                    out = Some(d.aim);
-                }
+            if aim_ok && (d.aim.is_some() || out.is_none()) {
+                out = Some(d.aim);
             }
         }
         out
