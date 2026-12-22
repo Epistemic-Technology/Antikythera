@@ -1,0 +1,6 @@
+card "Confiscation Coup" {
+  oracle_id c246cdb4-2fd8-487e-944e-3e52fbd1bbaa
+  cost {3}{U}{U}
+  type Sorcery
+  spell: choose target artifact or creature; you get 4 energy then you may pay energy count equal mana value of that target 1; if you do, gain control of target 1 indefinitely
+}

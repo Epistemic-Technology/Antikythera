@@ -1,0 +1,200 @@
+# Modern cards from the casting and costs backlog, first half
+# (push-casting-1).
+
+scenario "Devouring Greed drains 2 plus 2 for each Spirit sacrificed" {
+  battlefield A: 4 "Swamp", "Kami of Ancient Law", "Kami of Old Stone", "Grizzly Bears"
+  hand A: "Devouring Greed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devouring Greed" x 2 sacrificing "Kami of Ancient Law" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kami of Ancient Law"
+  assert graveyard A contains "Kami of Old Stone"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 14
+  assert life A 26
+}
+
+scenario "Devouring Greed with no Spirit sacrificed drains 2" {
+  battlefield A: 4 "Swamp", "Kami of Ancient Law"
+  hand A: "Devouring Greed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devouring Greed" x 0 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kami of Ancient Law"
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Devouring Greed can't sacrifice a non-Spirit" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  hand A: "Devouring Greed"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Devouring Greed" x 1 sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Die Young gives -1/-1 for each energy paid" {
+  energy A: 2
+  battlefield A: 2 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Die Young"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Die Young" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert energy A 0
+}
+
+scenario "Die Young may pay part of the energy" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Die Young"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Die Young" targeting "Serra Angel"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert power "Serra Angel" 3
+  assert toughness "Serra Angel" 3
+  assert energy A 1
+}
+
+scenario "Die Young gives no energy when its target is gone" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Die Young"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Die Young" targeting "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Die Young"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+}
+
+scenario "Confiscation Coup steals a creature for energy equal to its mana value" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Confiscation Coup"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscation Coup" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert energy A 0
+}
+
+scenario "Confiscation Coup can't pay more energy than it has" {
+  battlefield A: 5 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Confiscation Coup"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscation Coup" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert energy A 4
+}
+
+scenario "Confiscation Coup may decline to pay" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Confiscation Coup"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscation Coup" targeting "Hill Giant"
+  turn 1 A: decline "Confiscation Coup"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert energy A 4
+}
+
+scenario "Confiscation Coup takes a mana value 0 artifact for no energy" {
+  battlefield A: 5 "Island"
+  battlefield B: "Ornithopter"
+  hand A: "Confiscation Coup"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscation Coup" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert energy A 4
+}
+
+scenario "Jolted Awake returns a creature card for its mana value in energy" {
+  energy A: 2
+  battlefield A: "Plains"
+  graveyard A: "Hill Giant"
+  hand A: "Jolted Awake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jolted Awake" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert energy A 0
+}
+
+scenario "Jolted Awake without enough energy leaves the card" {
+  battlefield A: "Plains"
+  graveyard A: "Serra Angel"
+  hand A: "Jolted Awake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jolted Awake" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert energy A 2
+}
+
+scenario "Jolted Awake with no target still gives energy" {
+  battlefield A: "Plains"
+  hand A: "Jolted Awake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jolted Awake" targeting none
+  run_to turn 1 postcombat_main
+  assert energy A 2
+}
+
+scenario "Spark of Creativity deals damage equal to the exiled card's mana value" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spark of Creativity"
+  library A: "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark of Creativity" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Serra Angel"
+}
+
+scenario "Spark of Creativity's exiled card may be played instead" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spark of Creativity"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark of Creativity" targeting "Hill Giant"
+  turn 1 A: decline "Spark of Creativity"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spark of Creativity's card can't be played if the damage was dealt" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spark of Creativity"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark of Creativity" targeting "Hill Giant"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+}
+
+scenario "Spark of Creativity's permission ends with the turn" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spark of Creativity"
+  library A: "Forest", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark of Creativity" targeting "Hill Giant"
+  turn 1 A: decline "Spark of Creativity"
+  illegal turn 3 A: play "Forest"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Forest"
+}

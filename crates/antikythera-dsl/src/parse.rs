@@ -23309,6 +23309,12 @@ impl P {
                 self.that_spell_spent = true;
                 Ok(Effect::PayEnergy(antikythera_core::card::PAY_ANY_ENERGY))
             }
+            // `pay energy count equal mana value of target 1`.
+            "pay" if self.at_word("energy") => {
+                self.pos += 1;
+                let n = self.num()?;
+                Ok(Effect::PayEnergyCount(n))
+            }
             "pay"
                 if matches!(self.peek(), Some(Tok::Num(_)))
                     && self.word_at(1).as_deref() == Some("energy") =>

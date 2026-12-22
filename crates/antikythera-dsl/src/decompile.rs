@@ -3180,6 +3180,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::PayEnergy(n) => Effect::PayEnergy(*n),
             CoreEffect::PayAnyLife => Effect::PayAnyLife,
+            CoreEffect::PayEnergyCount(n) => Effect::PayEnergyCount(*n),
             CoreEffect::Proliferate { times } => Effect::Proliferate {
                 times: (*times != antikythera_core::card::Num::N(1)).then_some(*times),
                 again: false,

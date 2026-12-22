@@ -9272,6 +9272,10 @@ pub enum Effect {
     /// may pay any amount of {E}", the amount chosen as it resolves; later
     /// "X" and "that much" in the resolution are the amount paid.
     PayEnergy(u32),
+    /// "you may pay an amount of {E} equal to that permanent's mana value"
+    /// (Confiscation Coup, CR 107.14): the count, fixed as it resolves,
+    /// paid only if its controller has that much (`did` false otherwise).
+    PayEnergyCount(Num),
     /// "You may pay any amount of life." (Necrodominance, Plunge into
     /// Darkness; CR 119.4): the amount chosen as it resolves, 0 to the
     /// life its controller has; later "X" and "that much"/"that many" in

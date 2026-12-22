@@ -1,0 +1,6 @@
+card "Die Young" {
+  oracle_id 4bcc54d1-8ab6-4ad3-91b6-97fb02b88cc0
+  cost {1}{B}
+  type Sorcery
+  spell: choose target creature; you get 2 energy then you may pay any energy; the target 1 gets -1/-1 count each energy paid
+}

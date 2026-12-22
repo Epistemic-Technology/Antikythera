@@ -29603,6 +29603,16 @@ impl GameState {
                 ctx.trigger_amount = paid;
                 self.bump();
             }
+            Effect::PayEnergyCount(count) => {
+                let p = ctx.controller;
+                let n = self.eval_num(*count, ctx);
+                if self.player(p).energy >= n {
+                    self.player_mut(p).energy -= n;
+                    self.bump();
+                } else {
+                    ctx.did = false;
+                }
+            }
             Effect::PayEnergy(n) => {
                 let p = ctx.controller;
                 if self.player(p).energy >= *n {

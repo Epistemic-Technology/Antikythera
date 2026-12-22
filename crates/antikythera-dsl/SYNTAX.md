@@ -9095,3 +9095,10 @@ player) pairs.
 | `whenever unowned permanent is put into a graveyard from battlefield` | "Whenever a permanent owned by another player is put into a graveyard from the battlefield" (Kothophed, Soul Hoarder): whoever controlled it (a card goes to its owner's graveyard). |
 | `when this dies if you own this: put this into library 3 from top` | "When this creature is put into your graveyard from the battlefield, put it into your library third from the top." (Enigma Sphinx): a dies trigger that triggers only when the ability's controller owns the source; `if you own this` is checked as it triggers. |
 | `exile it with croak counter`; `play exiled owned with croak counter among lands and spells` | "Whenever a permanent card is put into your graveyard from your library, exile it with a croak counter on it. You may play lands and cast spells from among cards you own in exile with croak counters on them." (Grolnok, the Omnivore): the triggering card, from your graveyard; `among` is wording only. |
+
+### Casting and costs forms added for Modern (push-casting-1)
+
+| DSL | Meaning |
+|---|---|
+| `you may pay energy count equal mana value of that target 1; if you do, gain control of target 1 indefinitely` | "then you may pay an amount of {E} equal to that permanent's mana value. If you do, gain control of it." (Confiscation Coup, CR 107.14; "that card's" for a card target, Jolted Awake): the amount is counted as it resolves, and paid only if its controller has that much (with less, `if you do` fails); 0 may be paid. |
+| `target player loses count each plus 2 2 Spirit sacrificed this way life` | "Target player loses 2 life plus 2 life for each Spirit sacrificed this way." (Devouring Greed): `count each plus N M <count>` on a life amount prints the fixed part, then the part per counted thing. |

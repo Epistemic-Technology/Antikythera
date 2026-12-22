@@ -1,0 +1,7 @@
+card "Jolted Awake" {
+  oracle_id 4306a9e5-6845-4fd4-96ad-8888147612aa
+  cost {W}
+  type Sorcery
+  spell: choose up to 1 target artifact or creature card from your graveyard; you get 2 energy; then you may pay energy count equal mana value of that target 1; if you do, return target 1 to battlefield
+  cycling {2}
+}

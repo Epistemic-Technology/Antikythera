@@ -9110,6 +9110,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
         Effect::UnlessPays { x, .. } if *x != Num::X => vec![*x],
+        Effect::PayEnergyCount(n) => vec![*n],
         Effect::Scry(n)
         | Effect::Fateseal(n)
         | Effect::Surveil(n)
@@ -12006,7 +12007,27 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     None => format!("{lead}, {}", c.text),
                 };
             }
-            CountStyle::Each | CountStyle::EachFirst => {
+            CountStyle::Each | CountStyle::EachFirst => 'each: {
+                // "loses 2 life plus 2 life for each Spirit sacrificed this
+                // way" (Devouring Greed): a fixed amount, then the count.
+                if let crate::ast::CountExpr::Plus {
+                    n,
+                    word: false,
+                    after: false,
+                    inner,
+                } = &count.expr
+                    && c.text.contains("X life")
+                {
+                    let per = match &**inner {
+                        crate::ast::CountExpr::Times(m, _) => *m,
+                        _ => 1,
+                    };
+                    c.text = c
+                        .text
+                        .replacen("X life", &format!("{n} life plus {per} life"), 1);
+                    let _ = write!(c.tail, " {}", count_phrase_in(inner, ctx, true));
+                    break 'each;
+                }
                 // "gain 1 life for each", "deals 1 damage ... for each".
                 let per = match &count.expr {
                     crate::ast::CountExpr::Times(n, _) => *n,
@@ -17396,6 +17417,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("pay any amount of {E}".to_string())
         }
         Effect::PayEnergy(n) => Clause::imperative(format!("pay {}", energy(*n))),
+        // "pay an amount of {E} equal to that permanent's mana value": the
+        // count's "equal to ..." follows.
+        Effect::PayEnergyCount(_) => Clause::imperative("pay an amount of {E}".to_string()),
         Effect::PayAnyLife => Clause::imperative("pay any amount of life".to_string()),
         Effect::AddPoison { count, who } => {
             let s = ctx.subj(*who);
@@ -41095,6 +41119,18 @@ fn conditional_static(
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "Then you may pay an amount of {E} equal to that card's mana value.
+    // If you do, return it from your graveyard to the battlefield."
+    // (Jolted Awake): the target card named by its zone again.
+    if text.contains(" equal to that card's mana value. If you do, return it to the battlefield.")
+        && text.contains(" target artifact or creature card in your graveyard.")
+    {
+        text = text.replacen(
+            " equal to that card's mana value. If you do, return it to the battlefield.",
+            " equal to that card's mana value. If you do, return it from your graveyard to the battlefield.",
+            1,
+        );
+    }
     // "you may pay {1}{G} if this permanent is attached to a creature you
     // control. If you do, create a token that's a copy of that creature.
     // If you didn't create a token this way, create ..." (Springheart

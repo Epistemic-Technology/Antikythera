@@ -1,0 +1,6 @@
+card "Spark of Creativity" {
+  oracle_id 22504fd0-0353-4ef0-baf4-4b7be28d1a66
+  cost {R}
+  type Sorcery
+  spell: choose target creature; exile top 1 card; you may this deal count equal mana value of the exiled card damage to that target 1; if you dont, may play that card until end of turn
+}

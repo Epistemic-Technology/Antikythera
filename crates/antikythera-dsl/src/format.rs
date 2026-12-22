@@ -3280,6 +3280,7 @@ impl Fmt {
                 "pay any energy".to_string()
             }
             Effect::PayEnergy(n) => format!("pay {n} energy"),
+            Effect::PayEnergyCount(n) => format!("pay energy {}", num(*n)),
             Effect::PayAnyLife => "pay any life".to_string(),
             Effect::AddPoison { count, who } => {
                 let v = if *who == Recipient::You {

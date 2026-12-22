@@ -12494,6 +12494,9 @@ pub enum Effect {
     },
     /// `pay 2 energy`, inside `may`.
     PayEnergy(u32),
+    /// `pay energy count equal mana value of target 1`: "pay an amount of
+    /// {E} equal to that permanent's mana value" (Confiscation Coup).
+    PayEnergyCount(Num),
     /// `pay any life`: "pay any amount of life" (Necrodominance).
     PayAnyLife,
     /// `if creature card was exiled this way, <sentence>`, `if the

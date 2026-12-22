@@ -11131,6 +11131,7 @@ impl Compiler<'_> {
                 who: r(*who),
             }),
             Effect::PayEnergy(n) => out.push(CoreEffect::PayEnergy(*n)),
+            Effect::PayEnergyCount(n) => out.push(CoreEffect::PayEnergyCount(*n)),
             Effect::PayAnyLife => out.push(CoreEffect::PayAnyLife),
         }
         Ok(())
