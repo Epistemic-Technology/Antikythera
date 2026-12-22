@@ -1,0 +1,6 @@
+card "Biomantic Mastery" {
+  oracle_id c302d64b-8026-401a-a8dd-52cf01160046
+  cost {4}{G/U}{G/U}{G/U}
+  type Sorcery
+  spell: draw count each creature target player controls cards, then draw count each creature another target player controls cards
+}

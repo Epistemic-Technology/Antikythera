@@ -141,6 +141,8 @@ struct Runner {
     pending_mode: Option<usize>,
     /// The scripted X, sacrifice, and discard of the spell being cast.
     pending_x: Option<u32>,
+    /// `x N multikicked M`: the multikicker count, asked apart from X.
+    pending_kicks: Option<u32>,
     pending_sacrifice: Option<String>,
     pending_discard: Option<String>,
     /// Whether the spell being cast is scripted `kicked`.
@@ -313,6 +315,7 @@ impl Runner {
             legal_after_illegal: None,
             pending_mode: None,
             pending_x: None,
+            pending_kicks: None,
             pending_division: Vec::new(),
             targets_done: None,
             pending_sacrifice: None,
@@ -1017,6 +1020,12 @@ impl Runner {
                         .is_empty() =>
             {
                 self.choose_named(d, pos)
+            }
+            DecisionKind::Multikicker { .. } if self.pending_kicks.is_some() => {
+                let x = self.pending_x.replace(self.pending_kicks.take().unwrap_or(0));
+                let r = self.choose_x(d);
+                self.pending_x = x;
+                r
             }
             DecisionKind::ChooseX { .. }
             | DecisionKind::Replicate { .. }
@@ -2434,6 +2443,10 @@ impl Runner {
                         };
                         self.pending_life = match &a.action {
                             Action::Cast { life, .. } => *life,
+                            _ => None,
+                        };
+                        self.pending_kicks = match &a.action {
+                            Action::Cast { kicks, .. } => *kicks,
                             _ => None,
                         };
                         self.pending_mode = pending_mode;

@@ -12482,6 +12482,7 @@ impl GameState {
                     what: crate::card::SameWhat::SharesType
                         | crate::card::SameWhat::SharesPermanentType
                         | crate::card::SameWhat::SharesCreatureType
+                        | crate::card::SameWhat::SharesNoCreatureType
                         | crate::card::SameWhat::DifferentController
                         | crate::card::SameWhat::SameController,
                     ..

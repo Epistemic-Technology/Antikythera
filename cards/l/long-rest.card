@@ -1,0 +1,6 @@
+card "Long Rest" {
+  oracle_id fc8df5c8-fda6-454c-a1ac-21c6e3d75b9c
+  cost {X}{G}{G}{G}
+  type Sorcery
+  spell: return X target with different mana values card from your graveyard to hand; if count 8 permanent you own returned this way, your life total becomes starting; exile this
+}

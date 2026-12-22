@@ -340,6 +340,10 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
 /// Target specifications by their text, longest first. `,` stands for a
 /// comma token.
 pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
+    (&["opponent", "or", "battle"], TargetSpec::OpponentOrBattle),
+    // `another target battle or opponent` (Invasion of Regatha): with
+    // `another`, `OtherBattleOrOpponent`.
+    (&["battle", "or", "opponent"], TargetSpec::OpponentOrBattle),
     // "counter target activated or triggered ability you don't control"
     // (Nimble Obstructionist).
     (
@@ -821,6 +825,8 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         TargetSpec::OpponentOrPlaneswalker,
     ),
     (&["opponent"], TargetSpec::Opponent),
+    // "another target player" (Biomantic Mastery).
+    (&["another", "player"], TargetSpec::OtherPlayer),
     // "target player who lost life this turn" (Rix Maadi Guildmage),
     // "target player dealt damage by this creature this turn" (Wicked
     // Akuba).
@@ -21684,6 +21690,9 @@ impl P {
                     // "Choose X target creatures your opponents control."
                     // (Dominion Infiltration).
                     || self.at_words(&["x", "target"])
+                    // "Choose any target, then choose another target for
+                    // each time this spell was kicked." (Comet Storm).
+                    || (self.at_words(&["count", "where", "plus"]) && self.at_many())
                     || (matches!(self.peek(), Some(Tok::Num(2 | 3)))
                         && self.word_at(1).as_deref() == Some("target")) =>
             {
@@ -29012,6 +29021,20 @@ impl P {
             || (self.at_words(&["up", "to", "that", "much"])
                 && (target(4) || (self.word_at(4).as_deref() == Some("another") && target(5))))
             || (self.at_words(&["up", "to", "count", "where", "times", "kicked"]) && target(6))
+            // "for each isolation counter on it, exile up to one target
+            // nonland permanent an opponent controls" (Quarantine Field): a
+            // count known as the targets are chosen, leading the sentence.
+            || (self.at_words(&["up", "to", "count", "foreach"])
+                && (4..16)
+                    .take_while(|&k| matches!(self.peek_at(k), Some(Tok::Word(_))))
+                    .any(target))
+            // "Choose any target, then choose another target for each time
+            // this spell was kicked" (Comet Storm): one more than the kicks.
+            || (self.at_words(&["count", "where", "plus"])
+                && matches!(self.peek_at(3), Some(Tok::Num(1)))
+                && self.word_at(4).as_deref() == Some("times")
+                && self.word_at(5).as_deref() == Some("kicked")
+                && target(6))
             || (self.at_words(&["any", "number", "of"])
                 && (target(3) || (self.word_at(3).as_deref() == Some("another") && target(4))))
             || (matches!(self.peek(), Some(Tok::Num(_)))
@@ -29041,13 +29064,21 @@ impl P {
                 return self.fail("`that much`: this trigger's event has no amount");
             }
             (Num::N(0), Some(Num::ThatMuch))
-        } else if self.at_words(&["up", "to", "count", "where"]) {
+        } else if self.at_words(&["up", "to", "count", "where"])
+            || self.at_words(&["up", "to", "count", "foreach"])
+        {
             // "return up to X target creature cards ..., where X is the
             // number of times this enchantment was kicked" (Marshal's
             // Anthem): a count known as the targets are chosen.
             self.pos += 2;
             let n = self.num()?;
             (Num::N(0), Some(n))
+        } else if self.at_words(&["count", "where", "plus"]) {
+            // "Choose any target, then choose another target for each time
+            // this spell was kicked" (Comet Storm): exactly one more target
+            // than the kicks, known as the targets are chosen (CR 601.2b-c).
+            let n = self.num()?;
+            (n, Some(n))
         } else if self.eat_words(&["any", "number", "of"]) {
             (Num::N(0), None)
         } else {
@@ -30504,6 +30535,10 @@ impl P {
                         && self.word_at(ws.len() + 1).as_deref() == Some("than")
                         || (self.word_at(ws.len()).as_deref() == Some("blocking")
                         && matches!(self.word_at(ws.len() + 1).as_deref(), Some("this" | "it" | "or")))
+                        // "each creature except for creatures you control
+                        // with flying" (Flame Sweep).
+                        || (self.word_at(ws.len()).as_deref() == Some("except")
+                            && self.word_at(ws.len() + 1).as_deref() == Some("for"))
                         // "each creature target player controls".
                         || (self.word_at(ws.len()).as_deref() == Some("target")
                             && matches!(
@@ -30596,6 +30631,28 @@ impl P {
             // control get +1/+1" (In Oketra's Name): in a spell, "other"
             // after another group means not that group, but `other`
             // excludes only the source.
+            // The earlier group named only by its subtypes, of the same
+            // player's: "other" is the rest of them, not those subtypes.
+            if self.in_spell
+                && f.relation == Relation::Other
+                && f.not_subtypes.is_empty()
+                && let Some(prev) = self.groups.last()
+                && !prev.subtypes.is_empty()
+                && prev.who == f.who
+                && prev.relation == Relation::Any
+                && (prev.types.is_empty() || prev.types == f.types)
+                && *prev
+                    == (Filter {
+                        subtypes: prev.subtypes.clone(),
+                        types: prev.types.clone(),
+                        who: prev.who,
+                        ..Filter::default()
+                    })
+            {
+                f.not_subtypes.clone_from(&prev.subtypes);
+                f.relation = Relation::Any;
+                f.other_than_group = true;
+            }
             if self.in_spell && f.relation == Relation::Other && self.groups.iter().any(|g| *g != f)
             {
                 return self.fail(
@@ -31660,6 +31717,19 @@ impl P {
                 "other" if self.at_except_list(&f, "other", "than") => {
                     self.except_list(&mut f, true)?;
                 }
+                // "for each creature another target player controls"
+                // (Biomantic Mastery): a second player target.
+                "another"
+                    if f.that_player.is_none()
+                        && self.at_words(&["another", "target", "player", "controls"]) =>
+                {
+                    self.pos += 4;
+                    self.targets.push(Target::Spec(TargetSpec::OtherPlayer));
+                    f.that_player = Some(antikythera_core::card::ThatPlayer::Target(
+                        u8::try_from(self.targets.len() - 1).unwrap_or(u8::MAX),
+                    ));
+                    f.that_another = true;
+                }
                 "other" | "another" => {
                     f.relation = Relation::Other;
                     self.pos += 1;
@@ -31703,6 +31773,7 @@ impl P {
                     ));
                     f.that_opponent = opponent;
                 }
+
                 // `that player 1 controls`, `that player or planeswalker 1
                 // controls`: the 1st target, a player, or its controller.
                 "that"
@@ -32523,6 +32594,29 @@ impl P {
                 }
                 // "all permanents except for Giants, Wizards, and lands"
                 // (`except for Giant or Wizard or land`).
+                // "each creature except for creatures you control with
+                // flying" (Flame Sweep): without it, or not yours.
+                "except"
+                    if f.types == [CardType::Creature]
+                        && f.who.is_none()
+                        && f.or.is_none()
+                        && f.except_yours_with.is_none()
+                        && self
+                            .at_words(&["except", "for", "creature", "you", "control", "with"]) =>
+                {
+                    self.pos += 6;
+                    let Some(k) = self.keyword() else {
+                        return self.fail("expected a keyword after `you control with`");
+                    };
+                    f.not_keywords.push(k);
+                    f.or = Some(Box::new(Filter {
+                        types: vec![CardType::Creature],
+                        who: Some(Who::Opponents),
+                        dont_control: true,
+                        ..Filter::default()
+                    }));
+                    f.except_yours_with = Some(k);
+                }
                 "except" if self.at_except_list(&f, "except", "for") => {
                     self.except_list(&mut f, false)?;
                 }
@@ -33200,6 +33294,15 @@ impl P {
                 {
                     self.pos += 4;
                     f.same = Some(SameRef::ShareCreatureType);
+                }
+                // "two target creatures that share no creature types"
+                // (Rivals' Duel).
+                "that"
+                    if self.at_words(&["that", "share", "no", "creature", "type"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 5;
+                    f.same = Some(SameRef::ShareNoCreatureType);
                 }
                 // "two target creatures controlled by different players".
                 "controlled"
@@ -39677,6 +39780,10 @@ fn other_target(spec: Target) -> Option<Target> {
         // `another target any`: "any other target".
         Target::Spec(TargetSpec::Any) => Target::Spec(TargetSpec::AnyOther),
         Target::Spec(TargetSpec::Permanent) => Target::Spec(TargetSpec::OtherPermanent),
+        Target::Spec(TargetSpec::Player) => Target::Spec(TargetSpec::OtherPlayer),
+        Target::Spec(TargetSpec::OpponentOrBattle) => {
+            Target::Spec(TargetSpec::OtherBattleOrOpponent)
+        }
         Target::Spec(TargetSpec::AttackingCreature) => Target::Filter(Filter {
             types: vec![CardType::Creature],
             attacking: true,

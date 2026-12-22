@@ -2455,6 +2455,10 @@ pub enum SameWhat {
     /// 702.73a): "two target creature cards that share a creature type".
     /// Only a relation between targets (`GameState::that_player_ok`).
     SharesCreatureType,
+    /// Shares no creature type with the other target ("two target
+    /// creatures that share no creature types", Rivals' Duel). Only a
+    /// relation between targets (`GameState::that_player_ok`).
+    SharesNoCreatureType,
     /// Controlled by a player other than the other targets' controllers
     /// ("two target creatures controlled by different players"; as they
     /// last existed if they have left the battlefield). Only a relation
@@ -2729,6 +2733,7 @@ impl ObjFilter {
             }
             // Judged against the other target (`that_player_ok`).
             SameWhat::SharesCreatureType
+            | SameWhat::SharesNoCreatureType
             | SameWhat::DifferentController
             | SameWhat::SameController
             | SameWhat::LesserManaValue
@@ -6773,6 +6778,11 @@ pub enum TargetSpec {
     ArtifactOrCreature,
     /// "target player or battle".
     PlayerOrBattle,
+    /// "target opponent or battle" (Ayara, Widow of the Realm).
+    OpponentOrBattle,
+    /// "another target battle or opponent" (Invasion of Regatha): a
+    /// battle other than the source, or an opponent.
+    OtherBattleOrOpponent,
     /// "target permanent or player" (Powerful Broker).
     PermanentOrPlayer,
     /// "target attacking or blocking creature".
@@ -6844,6 +6854,9 @@ pub enum TargetSpec {
     /// "target player who lost life this turn" (Rix Maadi Guildmage; CR
     /// 119.3: `TurnEvent::LifeLost`).
     PlayerLostLife,
+    /// "another target player" (Biomantic Mastery): a player no other
+    /// "target" word of the spell or ability chose (CR 115.3).
+    OtherPlayer,
     /// "target player dealt damage by this creature this turn" (Wicked
     /// Akuba): the ability's source dealt damage to that player this turn
     /// (`GameState::damaged_players_this_turn`).

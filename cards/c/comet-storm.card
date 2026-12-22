@@ -1,0 +1,7 @@
+card "Comet Storm" {
+  oracle_id 9c2b262b-53c0-41a1-8f1a-0c336453d4bf
+  cost {X}{R}{R}
+  type Instant
+  multikicker {1}
+  spell: choose count where plus 1 times kicked target any; deal X damage to target 1
+}

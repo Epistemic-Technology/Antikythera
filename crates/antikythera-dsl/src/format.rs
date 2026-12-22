@@ -9147,6 +9147,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         f.same,
         Some(
             crate::ast::SameRef::ShareCreatureType
+                | crate::ast::SameRef::ShareNoCreatureType
                 | crate::ast::SameRef::ShareCardType
                 | crate::ast::SameRef::SharePermanentType
                 | crate::ast::SameRef::DifferentControllers
@@ -9280,6 +9281,18 @@ fn static_subject(f: &Filter) -> String {
 
 #[allow(clippy::too_many_lines)] // one arm per filter word
 pub fn filter(f: &Filter) -> String {
+    // `creature except for creature you control with flying` (Flame Sweep).
+    if let Some(k) = f.except_yours_with {
+        let mut g = f.clone();
+        g.except_yours_with = None;
+        g.or = None;
+        g.not_keywords.retain(|x| *x != k);
+        return format!(
+            "{} except for creature you control with {}",
+            filter(&g),
+            keyword_name(k)
+        );
+    }
     if f.chosen_linked {
         return "the chosen creature".to_string();
     }
@@ -9416,6 +9429,15 @@ pub fn filter(f: &Filter) -> String {
 
 #[allow(clippy::too_many_lines)] // one clause per qualifier
 fn filter_one(f: &Filter) -> String {
+    // `other creature you control` after `Zombie you control` (In
+    // Oketra's Name): parsed back to the same.
+    if f.other_than_group {
+        let mut g = f.clone();
+        g.other_than_group = false;
+        g.not_subtypes.clear();
+        g.relation = Relation::Other;
+        return filter_one(&g);
+    }
     // `choose up to that much creature tapped this way chosen`: the words
     // follow the whole filter (parsed only there).
     if f.status.tapped_this_way {
@@ -9919,6 +9941,8 @@ fn filter_one(f: &Filter) -> String {
                 "target player owns"
             } else if f.that_opponent {
                 "target opponent controls"
+            } else if f.that_another {
+                "another target player controls"
             } else {
                 "target player controls"
             }
@@ -10181,6 +10205,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::ShareCardType => "that share card type".to_string(),
         SameRef::SharePermanentType => "that share permanent type".to_string(),
         SameRef::ShareCreatureType => "that share creature type".to_string(),
+        SameRef::ShareNoCreatureType => "that share no creature type".to_string(),
         SameRef::DifferentControllers => "controlled by different players".to_string(),
         SameRef::SameController => "controlled by the same player".to_string(),
         SameRef::SameOpponent => "controlled by the same opponent".to_string(),
