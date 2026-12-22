@@ -2252,8 +2252,41 @@ impl GameState {
                         };
                         continue;
                     }
+                    // "target creature of an opponent's choice they
+                    // control" (Evangelize): another player chooses.
+                    let mut chooser = caster;
+                    if let TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } =
+                        self.pool.base_spec(spec)
+                        && let Some(by) = self.pool.filter(f).chooser
+                    {
+                        chooser = match by {
+                            crate::card::TargetChooser::Opponent => {
+                                self.next_player_in_game(caster)
+                            }
+                            crate::card::TargetChooser::ThatPlayer => self.objects[spell]
+                                .ability
+                                .and_then(|a| a.trigger_player)
+                                .unwrap_or(caster),
+                        };
+                        // "... they control": that opponent's (CR 601.2c).
+                        if by == crate::card::TargetChooser::Opponent
+                            && self.pool.filter(f).who == Some(crate::card::Who::Opponents)
+                        {
+                            options.retain(|c| match c {
+                                Choice::Target(Target::Object(id)) => self
+                                    .objects
+                                    .get(*id)
+                                    .is_some_and(|o| o.controller == chooser),
+                                _ => true,
+                            });
+                            if options.is_empty() {
+                                self.undo_cast(spell, is_ability);
+                                continue;
+                            }
+                        }
+                    }
                     return StepResult::Decision(Decision {
-                        player: caster,
+                        player: chooser,
                         kind: DecisionKind::ChooseTarget {
                             spell,
                             index: self.objects[spell].targets.len(),

@@ -1524,6 +1524,10 @@ pub enum CountExpr {
         /// `power of target creature possessive`: "target creature's
         /// power" (Dazzling Reflection); wording only.
         possessive: bool,
+        /// `mana value of target artifact or creature you control`: the
+        /// target's mana value instead ("the mana value of target artifact
+        /// or creature you control", Fateful Handoff).
+        mv: bool,
     },
     /// `attached to them Curse`: "the number of Curses attached to them"
     /// (the player the source enchants).
@@ -2259,6 +2263,9 @@ pub struct Filter {
     /// the source chose as it entered (`as this enters choose other
     /// creature you control`).
     pub chosen_linked: bool,
+    /// `of opponent choice`, `of their choice`: another player chooses
+    /// the target (`ObjFilter::chooser`).
+    pub chooser: Option<antikythera_core::card::TargetChooser>,
     pub no_abilities: bool,
     /// `who` is `Opponents`, written and printed "you don't control".
     pub dont_control: bool,
@@ -2873,6 +2880,9 @@ pub enum SameRef {
     SameNameAs(usize),
     /// `that shares color with target 1`: "that shares a color with it".
     SharesColorWith(usize),
+    /// `that shares card type with target 1`: "that shares a card type
+    /// with it" (Counterlash: a spell in hand and the countered spell).
+    SharesTypeWith(usize),
     /// `that share card type`, in the spec of a spell's first targets:
     /// "two target nonland permanents that share a card type" (each
     /// shares one with the first).

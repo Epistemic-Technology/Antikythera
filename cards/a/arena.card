@@ -1,0 +1,5 @@
+card "Arena" {
+  oracle_id 12326d23-1fb5-4084-a23a-d6e2c90ea36c
+  type Land
+  activated {3}, {T}: tap target creature you control and target creature an opponent controls of opponent choice; those targets fight each other
+}

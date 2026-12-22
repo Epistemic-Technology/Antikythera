@@ -7032,14 +7032,17 @@ impl Fmt {
                         tapped,
                         graveyard,
                         counter: c,
+                        counters,
+                        late,
                     } => format!(
-                        "put {n} {f} {cs} from hand{} onto battlefield{}{} chosen",
+                        "put {n} {f} {cs} from hand{} onto battlefield{}{}{} chosen",
                         if *graveyard { " or graveyard" } else { "" },
                         if *tapped { " tapped" } else { "" },
-                        c.map_or_else(String::new, |k| format!(
-                            " with 1 {}",
-                            counter(k, Num::N(1))
-                        ))
+                        c.map_or_else(String::new, |k| {
+                            let m = u32::from((*counters).max(1));
+                            format!(" with {m} {}", counter(k, Num::N(m)))
+                        }),
+                        if *late { " late" } else { "" }
                     ),
                     ChooseAct::ThisWayHandToBattlefield => format!(
                         "put {n} {f} {cs} returned this way onto battlefield instead of hand chosen"
@@ -8151,6 +8154,13 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::AllHands => "all hands".to_string(),
         CountExpr::ScryLooked => "looked at while scrying".to_string(),
         CountExpr::TargetPowerDeclared {
+            target, mv: true, ..
+        } => match target {
+            Target::Spec(s) => format!("mana value of {}", target_phrase(*s)),
+            Target::Filter(f) => format!("mana value of target {}", filter(f)),
+            _ => "mana value of target permanent".to_string(),
+        },
+        CountExpr::TargetPowerDeclared {
             target, possessive, ..
         } => {
             let base = match target {
@@ -9253,6 +9263,17 @@ pub fn filter(f: &Filter) -> String {
     if f.chosen_linked {
         return "the chosen creature".to_string();
     }
+    if let Some(c) = f.chooser {
+        let g = Filter {
+            chooser: None,
+            ..f.clone()
+        };
+        let by = match c {
+            antikythera_core::card::TargetChooser::Opponent => "opponent",
+            antikythera_core::card::TargetChooser::ThatPlayer => "their",
+        };
+        return format!("{} of {by} choice", filter(&g));
+    }
     if f.and_list {
         let g = Filter {
             and_list: false,
@@ -10136,6 +10157,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::NotNamedThis => "not named this".to_string(),
         SameRef::SameNameAs(n) => format!("with same name as target {}", n + 1),
         SameRef::SharesColorWith(n) => format!("that shares color with target {}", n + 1),
+        SameRef::SharesTypeWith(n) => format!("that shares card type with target {}", n + 1),
         SameRef::ShareCardType => "that share card type".to_string(),
         SameRef::SharePermanentType => "that share permanent type".to_string(),
         SameRef::ShareCreatureType => "that share creature type".to_string(),

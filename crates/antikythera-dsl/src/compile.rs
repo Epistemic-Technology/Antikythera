@@ -2995,6 +2995,7 @@ impl Compiler<'_> {
                 Some(
                     SameRef::SameNameAs(_)
                     | SameRef::SharesColorWith(_)
+                    | SameRef::SharesTypeWith(_)
                     | SameRef::ExiledName(_)
                     | SameRef::TriggeringName
                     | SameRef::TriggeringTotalPt
@@ -3052,6 +3053,10 @@ impl Compiler<'_> {
                     SameRef::SharesColorWith(n) => Same {
                         of: target(n),
                         what: SameWhat::Color,
+                    },
+                    SameRef::SharesTypeWith(n) => Same {
+                        of: target(n),
+                        what: SameWhat::SharesType,
                     },
                     SameRef::ItsColors => Same {
                         of: SameOf::Source,
@@ -3120,6 +3125,7 @@ impl Compiler<'_> {
             }),
             enchanted: f.enchanted,
             chosen_linked: f.chosen_linked,
+            chooser: f.chooser,
             paired: f.paired.is_some(),
             no_abilities: f.no_abilities,
             any_types: TypeSet::of(f.any_types.iter().copied()),
@@ -4614,6 +4620,9 @@ impl Compiler<'_> {
             A::Const { n, .. } => C::Const(*n),
             A::HighestLife | A::HighestLifeAll => C::HighestLife,
             A::AllHands => C::Sum(Box::new(C::CardsInHand), Box::new(C::CardsInOpponentsHands)),
+            A::TargetPowerDeclared { n, mv: true, .. } => {
+                C::TargetManaValue(target_index(self.tmap, *n))
+            }
             A::TargetPowerDeclared { n, .. } => C::TargetStat {
                 n: target_index(self.tmap, *n),
                 toughness: false,
@@ -17001,6 +17010,14 @@ fn layers_ignore(c: &StaticCondition) -> Option<String> {
             rest.counter = None;
         }
         rest.entered_this_turn &= !keep.entered_this_turn;
+        // "another Aura is attached to it" (Face of Divinity): enchanted
+        // too, judged together.
+        if keep.aura_other && rest.aura_other {
+            rest.aura_other = false;
+            if rest.enchanted == Some(true) {
+                rest.enchanted = None;
+            }
+        }
         rest.transformed &= !keep.transformed;
         rest.toxic &= !keep.toxic;
         rest.attacking_alone &= !keep.attacking_alone;
@@ -17041,6 +17058,7 @@ fn layers_ignore(c: &StaticCondition) -> Option<String> {
             StatusQuals {
                 toxic: true,
                 attacking_alone: true,
+                aura_other: true,
                 ..any_counter
             },
         ),

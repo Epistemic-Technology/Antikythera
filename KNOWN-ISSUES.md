@@ -18,7 +18,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 184 |
 | 3. The engine chooses for the player | 48 |
-| 4. Multiplayer only | 14 |
+| 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
 | 7. Tools and performance | 55 |
@@ -1042,6 +1042,14 @@ hand first.
 
 Right with two players, wrong with three or more.
 
+### Targets
+
+- **A target "of an opponent's choice" is chosen by the next opponent in
+  turn order.** The controller should choose the opponent first (Arena's
+  ruling: a different opponent each activation), and that opponent the
+  target. `TargetChooser::Opponent` in `Flow::Casting` asks the next player
+  in the game. Evangelize, Arena, Magus of the Arena, Mausoleum Turnkey.
+
 ### Triggered abilities
 
 - **"When one or more of your opponents are dealt combat damage" names only
@@ -1199,9 +1207,13 @@ same wording. The fix is usually for the compiler to refuse the form.
   permanents.** `ThatPlayer::Targets` is honoured by `CountExpr::Permanents`
   only; for a group (`each creature those players control`) `that_player_in`
   returns no restriction. No card known.
-- **`with disturb` in `Spirit or creature with disturb or enchantment` seems
-  to bind to the whole union.** The quality should restrict the creature
-  alternative only (Thraben Exorcism, not in).
+- **A qualifier before `creature or enchantment` covers both types.** In
+  `Spirit or a with disturb creature or enchantment`, `or` followed by a
+  card type joins the types (`any_types`), so "with disturb" restricts the
+  enchantment too, and it prints "Spirit or creature or enchantment with
+  disturb". Write `or an enchantment` to start a side of its own, as
+  Thraben Exorcism is written ("Spirit, creature with disturb, or
+  enchantment").
 - **A trailing `if target N is ...` covers the whole sentence.** `mill 2 cards
   then destroy target 1 if target 1 is ...` checks before the mill and skips
   the mill when the check fails. Write `if target N last is` (the last clause

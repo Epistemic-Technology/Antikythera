@@ -1,0 +1,7 @@
+card "Magus of the Arena" {
+  oracle_id 44865261-16f8-42d2-a388-a57173142eb0
+  cost {4}{R}{R}
+  type Creature — Human Wizard
+  pt 5/5
+  activated {3}, {T}: tap target creature you control and target creature an opponent controls of opponent choice; those targets fight each other
+}

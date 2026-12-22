@@ -319,7 +319,7 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Targets and filters
 
 - **Sharing a creature type, color, card type or permanent type with a
-  non-target object.** [17] Variants: the sacrificed permanent (Endemic
+  non-target object.** [16] Variants: the sacrificed permanent (Endemic
   Plague, Fatal Grudge, Spirit-Sister's Call); the dying creature (Heirloom
   Blade, Faces of the Past); the entering one (Spreading Plague, Cloudstone
   Curio); the attacker (Conjurer's Mantle); this; tapped creatures; a creature
@@ -328,17 +328,25 @@ open faults are in `KNOWN-ISSUES.md`.
   Past; Spreading Plague; Cloudstone Curio ("shares a permanent type");
   Conjurer's Mantle; Haunted One; Folk Hero; Mistform Warchief; Cryptic
   Gateway; Descendants' Path; Radagast the Brown; Jaded Response ("if it
-  shares a color with a creature you control"); Holistic Wisdom; Counterlash;
-  Grindstone.
-- **Targets and groups.** [15] *(wording)* The card can be written but the
+  shares a color with a creature you control"); Holistic Wisdom; Grindstone.
+  (A cast from hand sharing a card type with a target is in: `that shares
+  card type with target 1`, Counterlash.)
+- **Targets and groups.** [10] *(wording)* The card can be written but the
   rendered text of its target or group differs from Oracle. Cards: Nicol
-  Bolas, God-Pharaoh (a player-or-permanent target); Thraben Exorcism; Path of
-  Mettle // Metzali, Tower of Triumph; Living Inferno (a divided bite);
-  Fulgent Distraction; Dance of the Manse; Invasion of New Capenna // Holy
-  Frazzle-Cannon; Fateful Handoff; Devastating Mastery; Fall of the Impostor;
-  Depala, Pilot Exemplar; Face of Divinity; Animation Module (player
-  counters); The Animus (memory counters); Kozilek, the Great Distortion (a
-  discard with mana value X).
+  Bolas, God-Pharaoh (a player-or-permanent target: "target opponent,
+  creature an opponent controls, or planeswalker an opponent controls" has
+  no `TargetSpec`; its other abilities write as Stolen Goods and Mind
+  Swords do); Path of Mettle // Metzali, Tower of Triumph; Fulgent
+  Distraction ("unattach all Equipment from them": `attached to` takes one
+  target, not a group); Dance of the Manse; Invasion of New Capenna // Holy
+  Frazzle-Cannon (a group sharing a creature type with the attacker);
+  Devastating Mastery ("an opponent chooses up to two nonland permanents
+  they control and returns them": `an opponent` isn't a chooser); Fall of
+  the Impostor ("Exile a creature with the greatest power among creatures
+  target opponent controls": a chosen, not targeted, permanent of a target
+  player declared in the same phrase); Animation Module (player counters);
+  The Animus (memory counters); Kozilek, the Great Distortion (a discard
+  with mana value X).
 - **"The same name as" an object that isn't the source.** [13] Variants: in a
   search, in a count, in a return, in a filter; three cards unplaced. Cards:
   Pack Hunt (search); Verdant Succession (search); Infernal Tutor (search);
@@ -346,13 +354,12 @@ open faults are in `KNOWN-ISSUES.md`.
   (count); Mirror Box (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter); Guardian Project; Tainted
   Pact.
-- **Stat bounds in filters.** [12] Variants: base power; even or odd mana
+- **Stat bounds in filters.** [11] Variants: base power; even or odd mana
   value; a bound computed from a count; below 0; power only; another target's
   power; greater power than the source. Cards: Primo, the Unbounded (base
   power); Sword of the Squeak (base power); Desecrate Reality (even or odd
   mana value); Fell the Mighty ("greater than <count>"); Obscura Ascendancy
-  ("1 plus the number of counters"); Nissa of Shadowed Boughs (a bound from a
-  count); Evolving Door (the sacrificed creature's mana value plus one, in a
+  ("1 plus the number of counters"); Evolving Door (the sacrificed creature's mana value plus one, in a
   search); Wasp, Shrinking Savior (below 0); Ensign Harry Kim, Operations
   (power only); Spawnbroker (another target's power); Earthshape (another
   target's power); Éowyn, Fearless Knight ("with greater power").
@@ -366,17 +373,24 @@ open faults are in `KNOWN-ISSUES.md`.
   activated ability with {T} in its cost"); Path of Mettle // Metzali, Tower
   of Triumph ("doesn't have" each of several keywords).
 - **One-off targets, subjects and choices.** [10] Each card needs its own
-  target, subject or choice shape; which one is not recorded. Cards: Curse of
-  the Pierced Heart; Linessa, Zephyr Mage; Ral and the Implicit Maze; Sengir
-  Nosferatu; Xathrid Gorgon; Deification; Liar's Pendulum; Mindblaze;
-  Painter's Servant; The Three Seasons.
-- **A target or card "of an opponent's choice".** [9] The opponent, not the
-  controller, picks the object. Variants: a permanent or creature of an
-  opponent's choice, a card from their graveyard, a card from your graveyard.
-  Cards: Magus of the Abyss; Arena; Magus of the Arena; Evangelize; Mausoleum
-  Turnkey; Necrotic Plague; Scrounge (a card from their graveyard); The Kami
-  War // O-Kagachi Made Manifest (a card from your graveyard); Drana, the Last
-  Bloodchief (a card from your graveyard).
+  target, subject or choice shape. Cards: Curse of the Pierced Heart;
+  Linessa, Zephyr Mage; Ral and the Implicit Maze (chapters I and II write;
+  III's "Create a Spellgorger Weird token" with its reminder needs a token
+  made from a named card's definition); Sengir Nosferatu; Xathrid Gorgon
+  ("It gains defender and becomes a colorless artifact in addition to its
+  other types. Its activated abilities can't be activated.": colors set
+  while a type is added, joined with a keyword grant, has no form;
+  `becomes colorless` takes no type after it); Deification; Liar's
+  Pendulum; Mindblaze; Painter's Servant; The Three Seasons.
+- **A target or card "of an opponent's choice".** [4] The opponent, not the
+  controller, picks the object. Targets an opponent or the triggering player
+  chooses are in (`of opponent choice`, `of their choice`); left: a target
+  the dying creature's controller chooses (Necrotic Plague, also "return
+  this card ... attached to that creature"), and a card a player chooses as
+  the effect resolves, not targeted: from their graveyard (Scrounge) or from
+  yours (The Kami War // O-Kagachi Made Manifest; Drana, the Last
+  Bloodchief). Cards: Necrotic Plague; Scrounge; The Kami War // O-Kagachi
+  Made Manifest; Drana, the Last Bloodchief.
 - **Variable target counts.** [8] The number of targets is a computed amount,
   including one more target per kick and one target per counter on the source.
   Cards: Agility Bobblehead; Reap; Vile Requiem; Recantation; Strength of the
@@ -434,18 +448,16 @@ open faults are in `KNOWN-ISSUES.md`.
   cards, each with a different mana value (the engine has it for a group of
   graveyard targets, `any number of target with different mana values ...`;
   Long Rest's wording isn't rendered). Cards: Long Rest.
-- **A count over a target named inside the count.** [2] The amount is counted
+- **A count over a target named inside the count.** [1] The amount is counted
   over something belonging to a target that is declared inside the count
-  expression itself. Cards: Fateful Handoff; Cerebral Eruption.
+  expression itself (`power of target ...` and `mana value of target ...`
+  are in). Cards: Cerebral Eruption.
 - **Targets bounded by a total.** [1] Any number of targets with total power
   10 or less; a group bounded by its total mana value (no card named). Cards:
   Nethroi, Apex of Death (total power).
 - **One target that may be in any of several zones.** [1] A single target that
   is a spell, a permanent or a card in a graveyard; mixed battlefield and
   graveyard targets. Cards: Endless Detour.
-- **A list of target kinds with one qualifier.** [1] One target chosen from a
-  list of three kinds of object, with a filter that applies to all three.
-  Cards: Thraben Exorcism.
 - **A group with an excluded subgroup.** [1] "Each creature except for
   creatures you control with flying". Cards: Flame Sweep.
 - **A spell filter by its controller.** [1] Target spell an opponent (or a
@@ -894,9 +906,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Same-name counts and conditions.** [2] Counting or testing for permanents
   or cards with the same name as another object. Cards: Mirror Box; Guardian
   Project.
-- **Static and grant wordings.** [1] *(wording)* One static or grant each.
-  Cards: Depala, Pilot Exemplar ("as long as it's a creature" as a condition
-  on each affected permanent, not on the source).
 - **"This combat" durations and one duration per clause.** [1] An effect that
   lasts for this combat, and a sentence whose clauses each carry their own
   duration. Cards: Sizzling Soloist.

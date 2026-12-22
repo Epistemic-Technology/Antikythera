@@ -3490,7 +3490,10 @@ word `enchanted` is the permanent this is attached to), `with other aura`
 ("Enchant creature with another Aura attached to it", Daybreak Coronet: as
 `with aura`, and once the Aura with this enchant ability is attached it
 needs an Aura other than itself there, else it goes to the graveyard, CR
-704.5m), `enchanted by aura
+704.5m; as a static ability's condition, `static as long as attached is
+with other aura, enchanted: has first strike, lifelink` is "As long as
+another Aura is attached to enchanted creature, it has first strike and
+lifelink.", Face of Divinity), `enchanted by aura
 you control` ("other creatures you control that are enchanted by Auras you
 control", Archon of the Wild Rose; "Each creature that's enchanted by an
 Aura you control can't attack you", `ban attacking you or planeswalkers
@@ -6350,6 +6353,11 @@ colorless, CR 105.2c), and targets. After such a recipient, `those
 creatures` is the target and the group together ("Untap target creature
 and each other creature that shares a color with it. Those creatures get
 +2/+0 until end of turn.", Rally the Righteous).
+`counter target spell; cast free that shares card type with target 1 spell
+from hand` is "Counter target spell. You may cast a spell that shares a
+card type with it from your hand without paying its mana cost."
+(Counterlash): a card in hand sharing a card type with the target as it
+is or last existed (CR 608.2h).
 Two subjects, one of them a target, each doing the same thing: `you and
 target opponent each draw 1 card` ("You and target opponent each draw a
 card.", you first, then the target) and `this and up to 1 another target
@@ -6509,6 +6517,22 @@ creature": any of the three), `artifact, enchantment, or tapped creature`
 tapped creature", Banishing Slash), `attacking
 creature`, `blocking creature`, `<Subtype> creature` ("target Assembly-Worker creature"), and any filter
 ("target nonblack creature", "target creature an opponent controls").
+A target another player chooses (CR 601.2c): `of opponent choice` after
+the filter, `gain control of target creature an opponent controls of
+opponent choice indefinitely` ("Gain control of target creature of an
+opponent's choice they control.", Evangelize), `return target creature of
+opponent choice card from your graveyard to hand` ("return target creature
+card of an opponent's choice from your graveyard to your hand", Mausoleum
+Turnkey): an opponent (in a multiplayer game, the next in turn order)
+chooses that target as the spell or ability is put on the stack, among
+their own permanents with `an opponent controls`; `of their choice` after
+`that player controls` ("destroy target nonartifact creature that player
+controls of their choice", Magus of the Abyss) is the triggering player's
+choice. The controller still controls the spell or ability, so hexproof
+and the like are judged for them; scenarios script the choice on the
+chooser's target queue (`cast "Evangelize" targeting auto` with `target B:
+"Grizzly Bears"`).
+
 Targets relative to a player: `target creature that player controls` (the
 triggering player: "Whenever this creature deals combat damage to a
 player, ... target creature that player controls"; outside a triggered
@@ -6811,7 +6835,9 @@ do` then sees:
   hand or graveyard` ("put a land card from your hand or graveyard onto
   the battlefield"; with more than one, "up to X land cards from your hand
   and/or graveyard", Worldsoul's Rage), `tapped` and `with 1 finality
-  counter` after `onto battlefield` as above (Kastral, the Windcrested):
+  counter` after `onto battlefield` as above (Kastral, the Windcrested;
+  `with 2 +1/+1 counters late`, "onto the battlefield from your hand or
+  graveyard with two +1/+1 counters on it", Nissa of Shadowed Boughs):
   each card the controller chooses enters under their control, one at a
   time; `them` after it is the cards put (`they gain haste`); a mana value
   after the noun, `put 1 permanent card with mana value X or less from
@@ -8470,6 +8496,7 @@ Forms that change only how Oracle words what an existing form does:
 | `count each 2 their graveyard of target 1 creature` | "2 ... for each creature card in their graveyard": `graveyard of target 1` worded "their". |
 | `count each looked at while scrying` | "for each card looked at while scrying this way": in a `whenever you scry` trigger, the cards the scry looked at (CR 701.22a; the trigger's amount). |
 | `count equal power of target creature you control` | "the power of target creature you control": declares the target (a creature, or a filtered one). |
+| `draw count equal mana value of target artifact or creature you control cards` | "Draw cards equal to the mana value of target artifact or creature you control." (Fateful Handoff): `mana value of target <filter>` declares the target, later `that target 1`. |
 | `count foreach nonland discarded this way` | "For each nonland card discarded this way, ...". |
 | `count equal attached to them Curse` | "the number of Curses attached to them": on an Aura with `enchant player`, the permanents matching the filter attached to the enchanted player. Resolving effects only. |
 ### Wording forms added in the twenty-seventh wave (wording-14)
@@ -8523,7 +8550,7 @@ Forms that change only how Oracle words what an existing form does:
 | `kicker {4}`, `vanishing 2`, `if kicked, enters with 3 time counters` | "If this creature was kicked, it enters with three additional time counters on it." (Ravaging Riftwurm): with vanishing, the time counters are "additional". |
 | `additional cost sacrifice creature`, `additional cost or sacrifice modified creature`, `if the sacrificed creature was modified, ...` | "If the modified creature was sacrificed, ..." (Lethal Throwdown): the creature is judged modified as it is sacrificed (CR 700.9), while its Equipment and Auras are still attached. |
 | `if you control artifact with greatest mana value of all` | "if you control the artifact with the greatest mana value or tied for the greatest mana value" (Padeem, Consul of Innovation; also `creature`). |
-| `static each land creature: +2/+2` | "Each land gets +2/+2 as long as it's a creature." (Earth Surge): the same lands. |
+| `static each land creature: +2/+2` | "Each land gets +2/+2 as long as it's a creature." (Earth Surge): the same lands; `static each Vehicle creature you control: +1/+1` likewise prints "Each Vehicle you control gets +1/+1 as long as it's a creature." (Depala, Pilot Exemplar). |
 | `target 1 gains ability { triggered when you don't control legendary Vampire: exile this } indefinitely` | 'It gains "When you don't control a legendary Vampire, exile this creature."' (Olivia, Crimson Bride): a granted state trigger is checked from the time it is granted (CR 603.8). |
 | `search artifact card with mana cost {0} or {1} to battlefield` | "Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle." (Urza's Saga): the printed mana cost is that single generic symbol; a card with no mana cost, {X}, or a colored symbol doesn't match (CR 202.1). |
 | `exile target creature if target 1 is with power at most count equal power of the revealed card` | "Exile target creature if its power is less than or equal to the revealed card's power." (Titan's Presence): judged as the spell resolves, not a target restriction. |
@@ -8682,6 +8709,7 @@ Forms that change only how Oracle words what an existing form does:
 | `enters with 6 +1/+1 counters` and `escapes with 12 +1/+1 counters instead` | "Polukranos enters with six +1/+1 counters on it. It escapes with twelve +1/+1 counters on it instead." (Polukranos, Unchained): the card's `enters with` +1/+1 counters only if it didn't escape. |
 | `clash; if you win, that player skips next controlled creature untap worded the player` | "If you win, creatures that player controls don't untap during the player's next untap step." (Pollen Lullaby): `skips next controlled creature untap`, worded so. |
 | `deal x damage divided among any number of target creature your opponents control; target 1 each bites this` | "... Each of those creatures deals damage equal to its power to Polukranos." (Polukranos, World Eater). |
+| `deal count equal power damage divided among any number of target creature; target 1 each bites this` | "This creature deals damage equal to its power divided as you choose among any number of target creatures. Each of those creatures deals damage equal to its power to this creature." (Living Inferno): the amount is fixed as the division is announced (CR 601.2d). |
 | `target opponent sacrifices 1 creature or planeswalker they control with greatest mana value` | "Target opponent sacrifices a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control." (Riveteers Charm). |
 | `remove count where Elf you control counters from target permanent` | "Remove X counters from target permanent, where X is the number of Elves you control." (Thornmantle Striker): any kinds, each counter's kind chosen by the controller (CR 122.8; scenarios `choose "2"`, the second kind on it; unscripted, the first). The same for `remove 2 counters from ...`. `remove count each hand of target opponent +1/+1 counters from this` after `put ... on this` prints "then remove a +1/+1 counter from this creature for each card in target opponent's hand" (Descendant of Masumaro). |
 | `remove up to X counters from target permanent` | "Remove up to X counters from target permanent." (Hex Parasite): up to the resolution's X, one at a time, each of a kind the controller chooses, or stop (`choose done`); X is then the number removed, so `count foreach counters removed this way` after it counts them. |
@@ -8811,7 +8839,7 @@ player) pairs.
 | `escape {3}{R} exile 4 worded` | "You may cast this card from your graveyard by paying {3}{R} and exiling four other cards from your graveyard rather than paying its mana cost." (Squee, Dubious Monarch): escape's rule (CR 702.138a) printed without the keyword. |
 | `until your next turn, up to 1 target noncreature artifact becomes artifact creature base count equal mana value of target 1` | "... becomes an artifact creature with power and toughness each equal to its mana value" (Karn, the Great Creator): the base power and toughness (CR 613.4b) set to the target's own mana value. |
 | `if it is red card, ...` | "If it's red, ..." (Chandra, Dressed to Kill): a card check by color alone. |
-| `dig 2 reveal take all land card onto battlefield rest hand among`, `dig 5 take any permanent card onto battlefield rest hand` | "Reveal the top two cards of your library. Put all land cards from among them onto the battlefield and the rest into your hand." (Nissa, Nature's Artisan), "Put any number of permanent cards from among them onto the battlefield and the rest into your hand." (Genesis Ultimatum): `rest hand` after any take puts the cards not taken into the hand; `among` after `take all ... onto battlefield` prints "from among them". |
+| `dig 2 reveal take all land card onto battlefield rest hand among`, `dig 5 take any permanent card onto battlefield rest hand` | "Reveal the top two cards of your library. Put all land cards from among them onto the battlefield and the rest into your hand." (Nissa, Nature's Artisan), "Put any number of permanent cards from among them onto the battlefield and the rest into your hand." (Genesis Ultimatum): `rest hand` after any take puts the cards not taken into the hand; `among` after `take all ... onto battlefield` prints "from among them". `dig X then reveal take all andlist Dwarf or Vehicle card rest bottom random among` prints "reveal the top X cards of your library, put all Dwarf and Vehicle cards from among them into your hand, then put the rest on the bottom of your library in a random order" (Depala, Pilot Exemplar). |
 | `dig 4 take card may top rest exile` | "Look at the top four cards of your library. You may put one of those cards back on top of your library. Exile the rest." (Devourer of Destiny): `rest exile` exiles the cards not taken, face up. |
 | `dig 5 take any card rest graveyard`, `count each 3 returned this way` | "Look at the top five cards of your library. You may put any number of them into your hand and the rest into your graveyard. You lose 3 life for each card you put into your hand this way." (Search for Blex): an unfiltered `take any`; `returned this way` with no filter counts every card put into a hand by the resolution, printed "card you put into your hand this way". |
 | `target opponent reveals until 4 land card is revealed`, `that player reveals until 4 land card` | "Target opponent reveals cards from the top of their library until four land cards are revealed. That player puts ..." (Mind Funeral), "... until they reveal four land cards" (Mirko Vosk, Mind Drinker): a number before the filter reveals until that many matching cards are revealed (CR 701.20; the whole library with fewer); `all revealed` / `those revealed` after it are every card revealed, `that card` the last match. |

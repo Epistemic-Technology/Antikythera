@@ -1665,6 +1665,25 @@ pub struct ObjFilter {
     /// nowhere else).
     #[serde(default)]
     pub chosen_linked: bool,
+    /// "target creature of an opponent's choice they control" (Evangelize),
+    /// "target nonartifact creature that player controls of their choice"
+    /// (Magus of the Abyss): a target filter's target is chosen by another
+    /// player as the spell or ability is put on the stack (CR 601.2c);
+    /// the spell's controller still controls it, so hexproof and the like
+    /// are judged for them. Read only where targets are chosen.
+    #[serde(default)]
+    pub chooser: Option<TargetChooser>,
+}
+
+/// Who chooses a target of a filter with `ObjFilter::chooser`.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum TargetChooser {
+    /// "of an opponent's choice": an opponent of the controller (in a
+    /// multiplayer game, the next in turn order); with "they control"
+    /// (`Who::Opponents`), one of that opponent's permanents.
+    Opponent,
+    /// "that player controls of their choice": the triggering player.
+    ThatPlayer,
 }
 
 /// The player a filter's `that_player` means.
@@ -11611,12 +11630,18 @@ pub enum ChooseAct {
     /// "put any number of creature cards from your hand onto the
     /// battlefield", "put a land card from your hand or graveyard onto the
     /// battlefield" (`graveyard`: cards in your graveyard too), "... with
-    /// a finality counter on it" (`counter`). Each chosen card enters
-    /// under your control.
+    /// a finality counter on it" (`counter`; `counters` of them, 0 for
+    /// one: "with two +1/+1 counters on it", Nissa of Shadowed Boughs).
+    /// Each chosen card enters under your control. `late`: printed "onto
+    /// the battlefield from your hand or graveyard" (wording only).
     HandToBattlefield {
         tapped: bool,
         graveyard: bool,
         counter: Option<CounterKind>,
+        #[serde(default)]
+        counters: u8,
+        #[serde(default)]
+        late: bool,
     },
     /// "return a creature card put into your graveyard this way to the
     /// battlefield under your control" (`any`: "put into a graveyard this
