@@ -1,0 +1,7 @@
+card "Urza's Sylex" {
+  oracle_id fb4d99c2-daec-430a-9ca2-5a178a96618b
+  cost {3}
+  type Legendary Artifact
+  activated {2}{W}{W}, {T}, exile this, sorcery: each player chooses 6 land they control; destroy all unchosen permanent
+  triggered when this is put into exile from battlefield: you may pay {2}; if you do, search planeswalker card reveal to hand
+}

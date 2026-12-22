@@ -1747,6 +1747,15 @@ impl GameState {
                     to: Zone::Graveyard | Zone::Exile,
                     ..
                 },
+            )
+            | (
+                TriggerSpec::ExiledFromBattlefield(what),
+                Event::ZoneChange {
+                    old,
+                    from: Zone::Battlefield,
+                    to: Zone::Exile,
+                    ..
+                },
             ) => {
                 // Look back: the object as it last existed on the battlefield.
                 let l = self.lki.get(old)?;
@@ -2815,13 +2824,21 @@ impl GameState {
                 }
             }
             (
-                TriggerSpec::DealsDamageTo { what, filter },
+                TriggerSpec::DealsDamageTo {
+                    what,
+                    filter,
+                    combat,
+                },
                 Event::Damage {
                     source,
                     target: Target::Object(o),
+                    combat: c,
                     ..
                 },
             ) => {
+                if *combat && !*c {
+                    return None;
+                }
                 let ok = match what {
                     TriggerObj::This => *source == w.source,
                     TriggerObj::Filter(_) => on_battlefield(what, *source).is_some(),
@@ -3459,6 +3476,21 @@ impl GameState {
                     .matches(*new, o.owner, &c, Some(w.source), Some(w.controller))
                     .then_some((Some(*new), Some(o.owner)))
             }
+            // "Whenever one or more cards are put into exile" (Stonebinder's
+            // Familiar): from any zone; a token isn't a card (CR 111.1).
+            (
+                TriggerSpec::CardsToExile,
+                Event::ZoneChange {
+                    new,
+                    from,
+                    to: Zone::Exile,
+                    ..
+                },
+            ) => {
+                let o = self.objects.get(*new)?;
+                (*from != Zone::Exile && o.kind == crate::state::ObjKind::Card)
+                    .then_some((Some(*new), Some(o.owner)))
+            }
             // "are put into exile from graveyards and/or the battlefield":
             // the card in exile, a new object (CR 400.7).
             (
@@ -3729,6 +3761,29 @@ impl GameState {
                     .find(|a| a.attacking == Target::Object(pw))?;
                 (first.id == *attacker).then_some((Some(pw), Some(p)))
             }
+            // Once for the declaration: on the first attacker at any of
+            // the controller's planeswalkers.
+            (TriggerSpec::OpponentAttacksYourPlaneswalkers, Event::Attack { attacker, target }) => {
+                let p = self.objects.get(*attacker)?.controller;
+                if p == w.controller {
+                    return None;
+                }
+                let yours = |t: &Target| match *t {
+                    Target::Object(pw) => self.objects.get(pw).is_some_and(|o| {
+                        o.controller == w.controller
+                            && self.characteristics(pw).is_some_and(|c| {
+                                c.types.contains(crate::card::CardType::Planeswalker)
+                            })
+                    }),
+                    Target::Player(_) => false,
+                };
+                if !yours(target) {
+                    return None;
+                }
+                let c = self.combat.as_ref()?;
+                let first = c.attackers.iter().find(|a| yours(&a.attacking))?;
+                (first.id == *attacker).then_some((None, Some(p)))
+            }
             (TriggerSpec::PlayersAttacked { whose, each }, Event::Attack { attacker, target }) => {
                 let Target::Player(p) = *target else {
                     return None;
@@ -3896,7 +3951,8 @@ impl GameState {
                 Some((Some(*vehicle), Some(p)))
             }
             (TriggerSpec::BecomesSaddled(what), Event::BecameSaddled { obj })
-            | (TriggerSpec::BecomesCrewed(what), Event::BecameCrewed { obj }) => {
+            | (TriggerSpec::BecomesCrewed(what), Event::BecameCrewed { obj })
+            | (TriggerSpec::PhasesIn(what), Event::PhasedIn { obj }) => {
                 let p = match what {
                     TriggerObj::This => (*obj == w.source).then_some(w.controller)?,
                     TriggerObj::Filter(f) => matches_now(f, *obj)?,
@@ -4089,6 +4145,9 @@ impl GameState {
                     }
                     crate::card::ActivationKind::Boast => {
                         ab.keyword == Some(crate::card::ActivatedKeyword::Boast)
+                    }
+                    crate::card::ActivationKind::OutlastThis => {
+                        *source == w.source && ab.text.starts_with("Outlast ")
                     }
                     crate::card::ActivationKind::OfEquippedNonMana => {
                         let host = self.objects.get(w.source)?.attached_to?;

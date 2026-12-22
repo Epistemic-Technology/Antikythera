@@ -1,0 +1,9 @@
+card "King of the Oathbreakers" {
+  oracle_id 3ee451e7-2b2f-4ce7-af96-540bba555c60
+  cost {2}{W}{B}
+  type Legendary Creature — Spirit Noble
+  pt 3/3
+  keywords flying
+  triggered whenever this or Spirit you control becomes targeted by spell: it phases out
+  triggered whenever this or Spirit you control phases in: create 1 tapped "1/1 white Spirit creature with flying"
+}

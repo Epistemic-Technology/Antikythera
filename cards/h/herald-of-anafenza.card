@@ -1,0 +1,8 @@
+card "Herald of Anafenza" {
+  oracle_id 889d1056-4d3d-42f0-96f2-16529a4a94e3
+  cost {W}
+  type Creature — Human Soldier
+  pt 1/2
+  outlast {2}{W}
+  triggered whenever you activate this creature's outlast ability: create 1 "1/1 white Warrior creature"
+}

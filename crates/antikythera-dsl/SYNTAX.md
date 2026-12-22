@@ -9389,3 +9389,15 @@ player) pairs.
 | `except { its not legendary; loyalty 1 }` | "except it's not legendary and its starting loyalty is 1" (CR 306.5b, 707.9b): a copy with these exceptions enters with that many loyalty counters. |
 | `any number of target creature you control becomes a copy of that created creature until end of turn` | "Any number of target creatures you control each become a copy of that creature until end of turn." (Polymorphous Rush): a variable group of targets "each become"; `choose 1 creature chosen` prints "Choose a creature on the battlefield." |
 | `triggered at beginning of your upkeep: you may copy a card exiled with this may cast free` | "At the beginning of your upkeep, you may copy a card exiled with this artifact. If you do, you may cast the copy without paying its mana cost." (Panoptic Mirror): one of the cards exiled with it, however many there are; each is offered in turn until one copy is cast. |
+
+### Triggers added for Modern (push-2-triggered-a)
+
+| DSL | Meaning |
+|---|---|
+| `whenever you get one or more energy: this deals that much damage to any target` | "Whenever you get one or more {E}, this enchantment deals that much damage to any target." (Aether Revolt): `that much` is the energy got (CR 107.14). |
+| `whenever one or more cards are put into exile during your turn` | Stonebinder's Familiar (CR 603.2c, 111.1): once for the cards (not tokens) put into exile together from any zone; `during your turn` and `once each turn` as for any trigger. |
+| `whenever you activate this creature's outlast ability` | Herald of Anafenza (CR 702.107): the source's own `outlast` ability, not another creature's. |
+| `whenever this deals damage to one or more creature`, `whenever this deals combat damage to one or more blocking creature` | "Whenever this creature deals damage to one or more creatures" (Briarbridge Patrol), "... deals combat damage to one or more blocking creatures" (Arashin War Beast; CR 603.2c): once for the matching permanents dealt damage at once (first-strike and regular damage are two events); `combat` only combat damage. |
+| `whenever this or Spirit you control phases in` | "Whenever King of the Oathbreakers or another Spirit you control phases in" (CR 702.26a): the permanent that phased in, with its controller's other permanents, as the untap step begins; the triggering object ("it"). |
+| `whenever an opponent attacks one or more planeswalkers you control` | Mila, Crafty Companion (CR 508.1): once for a declaration in which an opponent's creatures attack any of the controller's planeswalkers, however many; the attacking player is `that player`. |
+| `when this is put into exile from battlefield` | "When Urza's Sylex is put into exile from the battlefield" (CR 603.6c, 603.10a): the source leaves the battlefield for exile (as a cost too). |

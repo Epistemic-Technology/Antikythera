@@ -1,0 +1,7 @@
+card "Stonebinder's Familiar" {
+  oracle_id 87266dec-ac03-4f21-b235-67c14c3024db
+  cost {W}
+  type Creature — Spirit Dog
+  pt 1/1
+  triggered once each turn whenever one or more cards are put into exile during your turn: put 1 +1/+1 counter on this
+}

@@ -13956,6 +13956,9 @@ pub enum TriggerSpec {
     /// exile" (Kaya's Ghostform): leaves the battlefield for a graveyard or
     /// exile, judged as it last existed.
     DiesOrExiled(TriggerObj),
+    /// "When Urza's Sylex is put into exile from the battlefield": leaves
+    /// the battlefield for exile, judged as it last existed.
+    ExiledFromBattlefield(TriggerObj),
     /// "Whenever ~ deals combat damage to a player".
     DealsCombatDamageToPlayer(TriggerObj),
     /// "Whenever one or more creatures you control deal combat damage to a
@@ -14235,7 +14238,15 @@ pub enum TriggerSpec {
     /// "Whenever this creature deals damage to a Vampire", "to a Goblin or
     /// Orc": the damaged permanent, which must match `filter`, is the
     /// triggering object ("that creature").
-    DealsDamageTo { what: TriggerObj, filter: ObjFilter },
+    /// `combat`: combat damage only ("Whenever this creature deals combat
+    /// damage to one or more blocking creatures", Arashin War Beast, as a
+    /// `Batch`).
+    DealsDamageTo {
+        what: TriggerObj,
+        filter: ObjFilter,
+        #[serde(default)]
+        combat: bool,
+    },
     /// "Whenever you cast an artifact spell", "a multicolored spell", "a
     /// Spirit or Arcane spell": the spell matches the filter.
     CastsFiltered {
@@ -14538,6 +14549,12 @@ pub enum TriggerSpec {
     /// declaration. The planeswalker is the triggering object, the
     /// attacking player the triggering player.
     OpponentAttacksYourPlaneswalker,
+    /// "Whenever an opponent attacks one or more planeswalkers you
+    /// control" (Mila, Crafty Companion; CR 508.1): once for each
+    /// declaration in which an opponent's creatures attack any of the
+    /// controller's planeswalkers. The attacking player is the triggering
+    /// player.
+    OpponentAttacksYourPlaneswalkers,
     /// "Whenever you gain or lose life" (CR 119.3, 119.9), `your_turn`:
     /// "... during your turn".
     GainsOrLosesLife { your_turn: bool },
@@ -14566,6 +14583,10 @@ pub enum TriggerSpec {
     /// "Whenever this Vehicle becomes crewed" (CR 702.122b): its crew
     /// ability resolved, whether or not it was a creature already.
     BecomesCrewed(TriggerObj),
+    /// "Whenever this creature or another Spirit you control phases in"
+    /// (King of the Oathbreakers; CR 702.26a): the permanent that phased
+    /// in is the triggering object.
+    PhasesIn(TriggerObj),
     /// "Whenever a creature you control explores" (CR 701.44): the
     /// exploring creature is the triggering object. With `Some(true)`,
     /// "explores a land card" (it revealed a land card); `Some(false)`,
@@ -14725,6 +14746,11 @@ pub enum TriggerSpec {
         whose: Who,
         from: Option<crate::state::Zone>,
     },
+    /// "Whenever one or more cards are put into exile during your turn"
+    /// (Stonebinder's Familiar, as a `Batch`): a card (not a token, CR
+    /// 111.1) put into exile from any zone. The card in exile is the
+    /// triggering object, its owner the triggering player.
+    CardsToExile,
     /// "Whenever one or more cards are put into exile from graveyards
     /// and/or the battlefield", "... creatures you control and/or creature
     /// cards in your graveyard are put into exile" (`Batch` of it, CR
@@ -14986,6 +15012,10 @@ pub enum ActivationKind {
     NonManaOf(u8),
     /// "a boast ability" (CR 702.142).
     Boast,
+    /// "this creature's outlast ability" (Herald of Anafenza; CR
+    /// 702.107): the source's own outlast ability (its text names the
+    /// keyword, `ActivatedAbility::text`).
+    OutlastThis,
     /// "Whenever an ability of equipped creature is activated, if it isn't
     /// a mana ability" (Illusionist's Bracers): a non-mana ability of the
     /// creature the source is attached to, whoever activates it. The
@@ -15184,6 +15214,7 @@ impl TriggerSpec {
             | TriggerSpec::ExiledWhileCrafting
             | TriggerSpec::ReturnedToHand(_)
             | TriggerSpec::DiesOrExiled(_)
+            | TriggerSpec::ExiledFromBattlefield(_)
             | TriggerSpec::EntersBatch(_)
             | TriggerSpec::LeavesBatch { .. }
             | TriggerSpec::LeavesGraveyard(_)
@@ -15194,6 +15225,7 @@ impl TriggerSpec {
             | TriggerSpec::ThisToHandFromGraveyard
             | TriggerSpec::PutIntoGraveyardFrom { .. }
             | TriggerSpec::PutIntoExile { .. }
+            | TriggerSpec::CardsToExile
             | TriggerSpec::PutIntoGraveyardFromBattlefield(_)
             | TriggerSpec::LandToGraveyardByOpponent
             | TriggerSpec::EntersFromGraveyard(_)
@@ -15218,6 +15250,7 @@ impl TriggerSpec {
             | TriggerSpec::AttacksWithOthers { .. }
             | TriggerSpec::PlayersAttacked { .. }
             | TriggerSpec::OpponentAttacksYourPlaneswalker
+            | TriggerSpec::OpponentAttacksYourPlaneswalkers
             | TriggerSpec::AttacksYou { .. } => WATCH_ATTACK,
             TriggerSpec::Blocks(_)
             | TriggerSpec::BlocksMany(..)
@@ -15338,6 +15371,7 @@ impl TriggerSpec {
             | TriggerSpec::Crews(_)
             | TriggerSpec::BecomesSaddled(_)
             | TriggerSpec::BecomesCrewed(_)
+            | TriggerSpec::PhasesIn(_)
             | TriggerSpec::Explores(..)
             | TriggerSpec::Activates { .. }
             | TriggerSpec::ActivatesOfSubtype { .. }

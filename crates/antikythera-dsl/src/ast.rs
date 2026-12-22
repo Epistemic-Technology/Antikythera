@@ -7348,6 +7348,8 @@ pub enum Trigger {
     /// battlefield` prints "... is put into exile from the battlefield"
     /// (the God-Eternals; wording only, the bool).
     DiesOrExiled(TriggerObj, bool),
+    /// `when this is put into exile from battlefield` (Urza's Sylex).
+    ExiledFromBattlefield(TriggerObj),
     /// `at beginning of every upkeep`: "At the beginning of each upkeep"
     /// (each player's, worded without "player's", as werewolves are).
     EveryStep(Step),
@@ -7737,6 +7739,9 @@ pub enum Trigger {
     DealsDamageTo {
         obj: TriggerObj,
         filter: Box<Filter>,
+        /// `whenever this deals combat damage to one or more blocking
+        /// creature` (batched only).
+        combat: bool,
     },
     /// `whenever you cast artifact spell`, `whenever a player casts
     /// multicolored spell`.
@@ -8051,6 +8056,9 @@ pub enum Trigger {
     /// `whenever an opponent attacks a planeswalker you control with one
     /// or more creatures` (Oath of Kaya).
     OpponentAttacksYourPlaneswalker,
+    /// `whenever an opponent attacks one or more planeswalkers you
+    /// control` (Mila, Crafty Companion).
+    OpponentAttacksYourPlaneswalkers,
     /// `whenever you gain or lose life`, `... during your turn`.
     GainsOrLosesLife {
         your_turn: bool,
@@ -8080,6 +8088,9 @@ pub enum Trigger {
     /// `whenever this becomes crewed`: "Whenever this Vehicle becomes
     /// crewed" (Mobilizer Mech).
     BecomesCrewed(TriggerObj),
+    /// `whenever this or Spirit you control phases in`
+    /// (`TriggerSpec::PhasesIn`).
+    PhasesIn(TriggerObj),
     /// `whenever creature you control explores` (CR 701.44); `explores
     /// land card` / `explores nonland card` (`Some(true)` / `Some(false)`):
     /// "explores a land card", by what it revealed (Nicanzil).
@@ -8179,6 +8190,9 @@ pub enum Trigger {
         /// andor your graveyard` (Laelia, the Blade Reforged).
         library: Option<Box<Filter>>,
     },
+    /// `whenever one or more cards are put into exile` (batched only;
+    /// `TriggerSpec::CardsToExile`).
+    CardsToExile,
     /// `whenever you or permanent you control becomes targeted by
     /// opponent`, `whenever you andor permanent you control ...`
     /// (`TriggerSpec::YouOrYoursTargeted`).

@@ -32568,7 +32568,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter_a(b, ctx.card)
         ),
         // Otherwise only batched (`Trigger::Batch`).
-        Trigger::PutIntoExile { .. } | Trigger::PutIntoGraveyards(_) => {
+        Trigger::PutIntoExile { .. } | Trigger::PutIntoGraveyards(_) | Trigger::CardsToExile => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), ctx, next)
         }
         // "When you next cast an instant or sorcery spell" (the delayed
@@ -32584,6 +32584,22 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             .replacen("whenever you activate", "when you next activate", 1),
         // CR 603.2c.
         Trigger::Batch(inner) => match &**inner {
+            // "Whenever this creature deals damage to one or more
+            // creatures" (Briarbridge Patrol).
+            Trigger::DealsDamageTo {
+                obj,
+                filter,
+                combat,
+            } => {
+                let s = format!(
+                    "whenever {} deals {}damage to one or more {}",
+                    trigger_subject(obj, ctx),
+                    if *combat { "combat " } else { "" },
+                    filter_phrase(filter, ctx.card, true)
+                );
+                ctx.source_mentioned = false;
+                s
+            }
             // "Whenever you discard one or more artifact cards" (Urza,
             // Powerstone Prodigy).
             Trigger::Discards { whose, filter: f } => format!(
@@ -32669,6 +32685,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             Trigger::DiscardsBatch { .. } => {
                 "whenever one or more players discard one or more cards".to_string()
             }
+            Trigger::CardsToExile => "whenever one or more cards are put into exile".to_string(),
             Trigger::YouTap(f) => format!(
                 "whenever you tap one or more {}",
                 controller_first(f, filter_phrase(f, ctx.card, true))
@@ -33163,6 +33180,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::OpponentAttacksYourPlaneswalker => {
             "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string()
         }
+        // Mila, Crafty Companion.
+        Trigger::OpponentAttacksYourPlaneswalkers => {
+            "whenever an opponent attacks one or more planeswalkers you control".to_string()
+        }
         Trigger::PlayersAttacked { whose, each } => {
             crate::format::players_attacked_words(*whose, *each).to_string()
         }
@@ -33350,6 +33371,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         ),
         // "Whenever this Vehicle becomes crewed" (Mobilizer Mech).
         Trigger::BecomesCrewed(o) => format!("whenever {} becomes crewed", trigger_subject(o, ctx)),
+        Trigger::PhasesIn(o) => format!("whenever {} phases in", trigger_subject(o, ctx)),
         // "Whenever a creature you control exploits a nontoken creature"
         // (Skull Skaab).
         Trigger::CreatureExploits { exploiter, victim } => format!(
@@ -33438,6 +33460,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             } else {
                 "leave the battlefield"
             }
+        ),
+        // "When Urza's Sylex is put into exile from the battlefield".
+        Trigger::ExiledFromBattlefield(o) => format!(
+            "when {} is put into exile from the battlefield",
+            trigger_subject(o, ctx)
         ),
         Trigger::DiesOrExiled(o, from_bf) => {
             let dies = trigger_text(&Trigger::Dies(o.clone()), ctx, next);
@@ -34213,7 +34240,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 trigger_subject(o, ctx)
             )
         }
-        Trigger::DealsDamageTo { obj, filter } => {
+        Trigger::DealsDamageTo { obj, filter, .. } => {
             let s = format!(
                 "whenever {} deals damage to {}",
                 trigger_subject(obj, ctx),

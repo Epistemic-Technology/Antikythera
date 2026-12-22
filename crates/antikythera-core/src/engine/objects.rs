@@ -3800,6 +3800,10 @@ impl GameState {
         }
         if !back.is_empty() {
             self.cbump();
+            // "Whenever ... phases in" (King of the Oathbreakers).
+            for id in &back {
+                self.emit(crate::event::Event::PhasedIn { obj: *id });
+            }
         }
         back
     }

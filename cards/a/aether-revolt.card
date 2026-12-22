@@ -1,0 +1,7 @@
+card "Aether Revolt" {
+  oracle_id b73661a6-d136-4c65-804c-461e83484f4b
+  cost {2}{R}{R}
+  type Enchantment
+  label "Revolt" replace noncombat damage from permanent you control to opponent and permanent an opponent controls aslongas permanent left this turn: plus 2
+  triggered whenever you get one or more energy: this deals that much damage to any target
+}

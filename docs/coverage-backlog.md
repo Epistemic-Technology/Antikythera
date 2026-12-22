@@ -477,7 +477,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Triggered abilities
 
-- **Triggers on keyword actions and events that have no trigger.** [21] Each
+- **Triggers on keyword actions and events that have no trigger.** [19] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
   Ollenbock (a creature trains); Renegade Krasis (evolves); Grudge Keeper
@@ -492,13 +492,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Kalamax, the Stormsire (copying an instant); Multani's Presence (a spell you
   control counters a spell); Shah of Naar Isle ("this creature's echo cost is
   paid"); Foul Emissary ("when you sacrifice this while casting a spell with
-  emerge"); Aether Revolt ("whenever you get one or more {E}", also a revolt
-  condition on a replacement); Herald of Anafenza ("whenever you activate a
-  creature's outlast ability"); Vizier of the Anointed (an eternalize or
+  emerge"); Vizier of the Anointed (an eternalize or
   embalm ability activated); Tom Bombadil (a final chapter ability resolves);
   Corruption of Towashi (another permanent transforms "or enters
   transformed").
-- **Zone-move triggers with zones or filters the trigger can't name.** [14]
+- **Zone-move triggers with zones or filters the trigger can't name.** [12]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
   graveyard from a library"; "exiled from the battlefield" or from a graveyard
@@ -507,30 +505,29 @@ open faults are in `KNOWN-ISSUES.md`.
   the Annihilator; Disa the Restless; Desert Warfare; Planar Void; Captain
   Marvel, Shooting Star; The War Doctor; Wan Shi Tong, All-Knowing; Dutiful
   Knowledge Seeker; Lazav, Dimir Mastermind
-  ("into an opponent's graveyard from anywhere"); Urza's Sylex ("put into exile from the
-  battlefield"); Stonebinder's Familiar (exile batches from libraries and
-  graveyards); Ashnod's Intervention (granted by a spell: "into a
+  ("into an opponent's graveyard from anywhere"; the trigger exists now,
+  `whenever creature card is put into an opponent's graveyard from
+  anywhere`, the copy with its exceptions does not); Ashnod's Intervention (granted by a spell: "into a
   graveyard or exile from the battlefield", the exile half is missing).
 - **A trigger on a player attacking, or on a creature attacking one of your
-  opponents.** [19] "Whenever a player attacks you", "attacks one of your
+  opponents.** [18] "Whenever a player attacks you", "attacks one of your
   opponents", "attacks enchanted player", "attacks a player who has more life
   than you". Cards: Lulu, Stern Guardian; Mirkwood Trapper; Suppressor
   Skyguard; Genestealer Locus; Calculating Lich; Skyboon Evangelist; Mazzy,
   Truesword Paladin; Curse of Chaos; Curse of Verbosity; Archnemesis; Namor,
   Atlantean King; Guild Artisan; Agent of the Shadow Thieves; Coveted Jewel;
-  Avatar Roku, Firebender; Cunning Rhetoric; Mila, Crafty Companion; Combat
+  Avatar Roku, Firebender; Cunning Rhetoric; Combat
   Calligrapher; Shredder, Shadow Master.
 - **Damage triggers with a filter on the source, the recipient or the batch.**
-  [17] Noncombat damage; damage by a spell as the source, or by one of two
+  [15] (`whenever this deals combat damage to one or more blocking creature`
+  exists now: a batch to creatures matching a filter.) Noncombat damage; damage by a spell as the source, or by one of two
   listed kinds; a source of a chosen color; a red source, batched; the first
   time each turn; damage "to one or more creatures" as one event; to blocking
   creatures, to "a player or planeswalker", to a battle; a creature dealt
   damage by equipped creature dies; "those creatures" after combat damage.
   Cards: Smaug the Impenetrable; Tephraderm; Raphael, Tag Team Tough; The Red
   Terror; Unscythe, Killer of Kings; Heroes in a Half Shell; Spiritualize;
-  Briarbridge Patrol ("deals damage to one or more creatures", also "if you
-  sacrificed three or more Clues this turn"); Arashin War
-  Beast ("to one or more blocking creatures"); Rampaging Raptor (combat damage to an opponent,
+  Rampaging Raptor (combat damage to an opponent,
   with a battle filter); Zurgo and Ojutai ("one or more Dragons deal combat
   damage to a player or battle"); Circle of Affliction ("a source of the
   chosen color deals damage to you"); Vengeful Pharaoh ("combat damage is
@@ -538,9 +535,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Phoenix (passive "is dealt damage by ... or by ..."); Bloodfeather Phoenix
   (an instant or sorcery spell as the source); Flame Channeler // Embodiment
   of Flame (a spell as the source).
-- **One-off trigger events and conditions.** [16] Each card needs its own
+- **One-off trigger events and conditions.** [15] Each card needs its own
   trigger event or condition; the entry does not say which. Cards: Shuriken;
-  Isildur's Fateful Strike; Evershrike; The Creation of Avacyn; Orvar, the
+  Isildur's Fateful Strike; The Creation of Avacyn; Orvar, the
   All-Form ("if it targets one or more other permanents you control", then a
   token copy of one of those targets, chosen as it resolves); Borborygmos and Fblthp; Heliod's Punishment; Dog Umbra; Helm of
   Kaldra; Kitsune Mystic // Autumn-Tail, Kitsune Sage; Dancing Sword;
@@ -554,10 +551,11 @@ open faults are in `KNOWN-ISSUES.md`.
   spell becomes, and `SpellGainsForever` takes keywords only); Rocco, Street
   Chef (the trigger works; "Until your next end step, each player may play
   the card they exiled this way" has no form).
-- **Phasing in or out as an event or an effect.** [8] Includes a trigger on a
+- **Phasing in or out as an event or an effect.** [7] Includes a trigger on a
   permanent that "phases in". Cards: Warping Wurm; Teferi's Imp; Shimmering
-  Efreet; Ertai's Familiar; Spatial Binding; Time and Tide; Out of Time; King
-  of the Oathbreakers (phases in).
+  Efreet; Ertai's Familiar; Spatial Binding; Time and Tide; Out of Time.
+  ("Phases in" as a trigger exists now: `whenever this or Spirit you control
+  phases in`.)
 - **Batched discard and life-loss triggers with a filter.** [7] "One or more"
   discards or life losses as one event, filtered by card type or by an exact
   amount. Cards: Doctor Doom, King of Latveria; Veronica, Dissident Scribe;
@@ -761,9 +759,9 @@ open faults are in `KNOWN-ISSUES.md`.
   source); Sphere of Truth (colored source); Sphere of Duty (colored source);
   Martyrs of Korlis (colored source); Energy Storm (spell sources); Chandra's
   Phoenix (spell sources); Absorbing Man and Titania ("creature sources").
-- **A conditional prevention or replacement.** [2] *(wording)* A prevention or
-  replacement that applies only under a condition. Cards: Aether Revolt;
-  Winding Constrictor.
+- **A conditional prevention or replacement.** [1] *(wording)* A prevention or
+  replacement that applies only under a condition. Cards: Winding
+  Constrictor.
 - **Token-creation replacements.** [5] Replacing or adding to the tokens an
   effect would create: by token name, for any player, with an optional choice
   of what is created instead, or changing who controls the token. Cards:
